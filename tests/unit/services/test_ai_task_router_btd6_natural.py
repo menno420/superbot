@@ -263,6 +263,10 @@ def test_pronoun_followup_stays_general_without_cue(text):
         "what is the last message you can see",
         "can you tell me about the server",
         "thanks, that was great",  # pronoun "that" excluded on purpose
+        # Conversation-meta with a pronoun (ai-review #19, live 2026-12-16).
+        "why does it need to be connected to what we just talked about? "
+        "you can start a new conversation lol",
+        "can we change the subject? is it ok to talk about something else",
     ],
 )
 def test_conversation_cue_does_not_route_standalone_questions(text):
