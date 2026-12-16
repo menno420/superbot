@@ -233,6 +233,8 @@ def test_r_shorthand_does_not_over_route(text):
         "which of those items can damage lead",
         # Refers back to the game discussion — not conversation management.
         "does it make coins at the end of the round like we talked about?",
+        "does it start again at the beginning of each round?",
+        "does it need to be connected to a village to get the buff?",
     ],
 )
 def test_pronoun_followup_routes_btd6_with_conversation_cue(text):
