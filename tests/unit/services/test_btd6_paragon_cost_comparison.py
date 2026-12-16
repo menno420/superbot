@@ -62,9 +62,10 @@ def test_compare_resolves_aliases_and_tower_names():
 
 
 def test_compare_equal_base_prices_is_a_real_tie():
-    # Ascended Shadow and Navarch share a $500,000 base — a genuine all-equal.
+    # Magus Perfectus and S.P.I.D.E.R. Monkey share an $800,000 base (v58.1
+    # game data) — a genuine all-equal.
     result = btd6_data_service.compare_paragon_costs(
-        ["ascended shadow", "navarch of the seas"],
+        ["magus perfectus", "spider monkey"],
     )
     assert result["found"] is True
     assert result["all_equal"] is True
@@ -85,7 +86,9 @@ def test_compare_needs_two_distinct():
 
 
 def test_compare_skips_unknown_names_never_guesses():
-    result = btd6_data_service.compare_paragon_costs(["glaive dominus", "not a paragon"])
+    result = btd6_data_service.compare_paragon_costs(
+        ["glaive dominus", "not a paragon"]
+    )
     assert result["found"] is False
     assert result["priced"] == 1
 
@@ -144,7 +147,7 @@ def test_reply_difficulty_token_routes_pricing():
 
 def test_reply_tie_states_same_price():
     reply = btd6_context_service.deterministic_paragon_cost_comparison_reply(
-        "do the ascended shadow and navarch paragons cost the same?",
+        "do the magus perfectus and spider monkey paragons cost the same?",
     )
     assert reply is not None
     assert "cost the **same**" in reply
