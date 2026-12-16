@@ -288,11 +288,11 @@ def _looks_like_short_alias_money(lowered: str) -> bool:
 # (owner live-test 2026-12-16, ai-review entry #19).
 _CONVERSATION_META_RE = re.compile(
     # Conversation-MANAGEMENT intent only — "like we talked about" refers back
-    # to the game discussion and must keep the follow-up leg (Codex, #2473).
+    # to the game discussion and must keep the follow-up leg (Codex, #2473);
+    # bare "start over/again" and "need to be connected to" are gameplay too
+    # ("does it start again each round", "does it need to be connected to a village").
     r"\b(?:new|fresh|different|another) (?:conversation|convo|topic|chat)\b"
-    r"|\bstart (?:over|fresh|again)\b"
     r"|\bchange (?:the )?(?:subject|topic)\b"
-    r"|\b(?:need|have) to be (?:connected|related|linked) to\b"
     r"|\btalk about something else\b",
 )
 
