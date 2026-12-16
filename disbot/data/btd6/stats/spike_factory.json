@@ -1,7 +1,7 @@
 {
   "tower_id": "spike_factory",
   "canonical": "SpikeFactory",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 1000,
   "category": "support",
@@ -74,7 +74,7 @@
       "path": 2,
       "tier": 4,
       "name": "Spike Storm",
-      "cost": 7000,
+      "cost": 8000,
       "xp": 11000,
       "description": "Spike Storm ability: Shoots out a thick layer of spikes over the entire track."
     },
@@ -82,7 +82,7 @@
       "path": 2,
       "tier": 5,
       "name": "Carpet of Spikes",
-      "cost": 41000,
+      "cost": 45000,
       "xp": 35000,
       "description": "Regularly sets a carpet of spikes over the whole track."
     },

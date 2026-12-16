@@ -1,7 +1,7 @@
 {
   "tower_id": "monkey_sub",
   "canonical": "MonkeySub",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 325,
   "category": "military",
@@ -2333,7 +2333,7 @@
       ],
       "abilities": [
         {
-          "name": "First Strike Capability",
+          "name": "Preemp First Strike Capability",
           "cooldown": 45,
           "projectiles": [
             {
@@ -2370,7 +2370,7 @@
               "name": "Explosion",
               "pierce": 80,
               "maxPierce": 0,
-              "ignoreBlockers": true,
+              "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
               "radius": 65,
@@ -2491,7 +2491,7 @@
       ],
       "abilities": [
         {
-          "name": "First Strike Capability",
+          "name": "Preemp First Strike Capability",
           "cooldown": 45,
           "projectiles": [
             {
@@ -2528,7 +2528,7 @@
               "name": "Explosion",
               "pierce": 80,
               "maxPierce": 0,
-              "ignoreBlockers": true,
+              "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
               "radius": 65,
@@ -2670,7 +2670,7 @@
       ],
       "abilities": [
         {
-          "name": "First Strike Capability",
+          "name": "Preemp First Strike Capability",
           "cooldown": 45,
           "projectiles": [
             {
@@ -2707,7 +2707,7 @@
               "name": "Explosion",
               "pierce": 80,
               "maxPierce": 0,
-              "ignoreBlockers": true,
+              "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
               "radius": 65,
@@ -3625,7 +3625,7 @@
       ],
       "abilities": [
         {
-          "name": "First Strike Capability",
+          "name": "Preemp First Strike Capability",
           "cooldown": 45,
           "projectiles": [
             {
@@ -3662,7 +3662,7 @@
               "name": "Explosion",
               "pierce": 80,
               "maxPierce": 0,
-              "ignoreBlockers": true,
+              "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
               "radius": 65,
@@ -4580,7 +4580,7 @@
       ],
       "abilities": [
         {
-          "name": "First Strike Capability",
+          "name": "Preemp First Strike Capability",
           "cooldown": 45,
           "projectiles": [
             {
@@ -4617,7 +4617,7 @@
               "name": "Explosion",
               "pierce": 80,
               "maxPierce": 0,
-              "ignoreBlockers": true,
+              "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
               "radius": 65,
@@ -5134,7 +5134,7 @@
             },
             {
               "name": "Pulse",
-              "pierce": 50,
+              "pierce": 35,
               "maxPierce": 0,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": true,
@@ -5242,7 +5242,7 @@
             },
             {
               "name": "Pulse",
-              "pierce": 50,
+              "pierce": 35,
               "maxPierce": 0,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": true,
@@ -5371,7 +5371,7 @@
             },
             {
               "name": "Pulse",
-              "pierce": 50,
+              "pierce": 35,
               "maxPierce": 0,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": true,
@@ -5479,7 +5479,7 @@
             },
             {
               "name": "Pulse",
-              "pierce": 100,
+              "pierce": 85,
               "maxPierce": 0,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": true,
@@ -5587,7 +5587,7 @@
             },
             {
               "name": "Pulse",
-              "pierce": 100,
+              "pierce": 85,
               "maxPierce": 0,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": true,

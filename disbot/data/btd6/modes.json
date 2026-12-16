@@ -1,6 +1,6 @@
 {
   "data_version": "3.0",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "Curated from the in-game difficulty/mode select screens (rules are gameplay code, not exported in the Mod Helper dump)",
   "modes": [
     {
@@ -314,7 +314,7 @@
       "rules": {
         "start_round": 6,
         "starting_lives": 1,
-        "cost_multiplier": 1.2,
+        "cost_multiplier": 1.12,
         "end_round": 100
       }
     },

@@ -112,6 +112,9 @@ PARAGONS: tuple[Paragon, ...] = (
     ),
     Paragon("herald_of_everfrost", "Herald of Everfrost", "Ice Monkey", 300_000),
     Paragon("root_of_all_nature", "Root of all Nature", "Druid", 475_000),
+    # Added in game v58 — price is the dump's paragon UpgradeModel cost
+    # (Btd6ModHelper/btd6-game-data @ 58.1, Upgrades/SniperMonkey Paragon.json).
+    Paragon("spider_monkey", "S.P.I.D.E.R. Monkey", "Sniper Monkey", 800_000),
 )
 
 BASE_PRICES_MEDIUM: dict[str, int] = {
@@ -164,6 +167,10 @@ _ALIASES: dict[str, str] = {
     "druid": "root_of_all_nature",
     "root": "root_of_all_nature",
     "nature": "root_of_all_nature",
+    "sniper": "spider_monkey",
+    "spider": "spider_monkey",
+    "s.p.i.d.e.r.": "spider_monkey",
+    "spider monkey": "spider_monkey",
 }
 
 

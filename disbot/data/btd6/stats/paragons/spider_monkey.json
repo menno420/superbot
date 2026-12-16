@@ -1,0 +1,186 @@
+{
+  "paragon_id": "spider_monkey",
+  "tower_id": "sniper_monkey",
+  "canonical": "S.P.I.D.E.R. Monkey",
+  "tower_canonical": "Sniper Monkey",
+  "game_version": "58.1",
+  "source": "BTD Mod Helper game data export",
+  "cost": 800000,
+  "cost_chimps": null,
+  "xp": 750000,
+  "base": {
+    "placeableOnLand": true,
+    "placeableOnWater": false,
+    "placeableOnTrack": false,
+    "range": 20,
+    "towerSelectionMenuThemeId": "Camo",
+    "footprintRadius": 6,
+    "doesntBlockTowerPlacement": false,
+    "attacks": [
+      {
+        "name": "Attack_SniperParagonAttack",
+        "rate": 7.5,
+        "eject": "-0.86, 15.9, 48.27",
+        "fireWithoutTarget": false,
+        "fireBetweenRounds": false,
+        "projectiles": [
+          {
+            "name": "Projectile",
+            "pierce": 2,
+            "maxPierce": 2,
+            "ignoreBlockers": false,
+            "usePointCollisionWithBloons": false,
+            "canCollisionBeBlockedByMapLos": false,
+            "radius": 0.2,
+            "vsBlockerRadius": 0,
+            "damage": 500,
+            "maxDamage": -1,
+            "damage_type": "Normal",
+            "cannot_pop": "Can damage any Bloon type",
+            "immuneBloonProperties": 0,
+            "distributeToChildren": true,
+            "overrideDistributeBlocker": false,
+            "ignoreImmunityDestroy": false,
+            "damageModifierForMoabs": 24000,
+            "damageModifierForBoss": 500,
+            "filterInvisible": false
+          },
+          {
+            "name": "Shrapnel",
+            "pierce": 1,
+            "maxPierce": 1,
+            "ignoreBlockers": false,
+            "usePointCollisionWithBloons": false,
+            "canCollisionBeBlockedByMapLos": false,
+            "radius": 0.2,
+            "vsBlockerRadius": 0,
+            "damage": 5,
+            "maxDamage": 0,
+            "damage_type": "Normal",
+            "cannot_pop": "Can damage any Bloon type",
+            "immuneBloonProperties": 0,
+            "distributeToChildren": true,
+            "overrideDistributeBlocker": false,
+            "ignoreImmunityDestroy": false,
+            "damageModifierForMoabs": 135,
+            "filterInvisible": false
+          },
+          {
+            "name": "Explosion",
+            "pierce": 10,
+            "maxPierce": 0,
+            "ignoreBlockers": true,
+            "usePointCollisionWithBloons": false,
+            "canCollisionBeBlockedByMapLos": false,
+            "radius": 8,
+            "vsBlockerRadius": 0,
+            "damage": 500,
+            "maxDamage": 0,
+            "damage_type": "Normal",
+            "cannot_pop": "Can damage any Bloon type",
+            "immuneBloonProperties": 0,
+            "distributeToChildren": true,
+            "overrideDistributeBlocker": false,
+            "ignoreImmunityDestroy": false,
+            "filterInvisible": false,
+            "effects": [
+              {
+                "name": "Stun",
+                "lifespan": 3
+              }
+            ]
+          }
+        ],
+        "count": 1,
+        "targetTypes": "Depends on targeting option",
+        "range": 9999999,
+        "attackThroughWalls": true,
+        "framesBeforeRetarget": 0,
+        "sharedGridRange": 0,
+        "filterInvisible": false
+      },
+      {
+        "name": "SupplyDrop",
+        "rate": 2.1,
+        "eject": "0, 0, 0",
+        "fireWithoutTarget": false,
+        "fireBetweenRounds": true,
+        "projectiles": [
+          {
+            "name": "Crate",
+            "pierce": 9999999,
+            "maxPierce": 0,
+            "ignoreBlockers": true,
+            "usePointCollisionWithBloons": false,
+            "canCollisionBeBlockedByMapLos": false,
+            "radius": 2,
+            "vsBlockerRadius": 0,
+            "filterInvisible": false
+          },
+          {
+            "name": "Collectable",
+            "pierce": 9999999,
+            "maxPierce": 0,
+            "ignoreBlockers": true,
+            "usePointCollisionWithBloons": false,
+            "canCollisionBeBlockedByMapLos": false,
+            "radius": 2,
+            "vsBlockerRadius": 0,
+            "cashMinimum": 200,
+            "cashMaximum": 200,
+            "filterInvisible": false
+          }
+        ],
+        "count": 1,
+        "targetTypes": "Depends on targeting option",
+        "range": 9999999,
+        "attackThroughWalls": true,
+        "framesBeforeRetarget": 0,
+        "sharedGridRange": 0,
+        "filterInvisible": false
+      }
+    ],
+    "abilities": [
+      {
+        "name": "SniperParaogonAmmoSwap",
+        "cooldown": 90,
+        "projectiles": [
+          {
+            "name": "Plane",
+            "pierce": 9999999,
+            "maxPierce": 0,
+            "ignoreBlockers": true,
+            "usePointCollisionWithBloons": false,
+            "canCollisionBeBlockedByMapLos": false,
+            "radius": 2,
+            "vsBlockerRadius": 0,
+            "filterInvisible": false
+          },
+          {
+            "name": "Collectable",
+            "pierce": 9999999,
+            "maxPierce": 0,
+            "ignoreBlockers": true,
+            "usePointCollisionWithBloons": false,
+            "canCollisionBeBlockedByMapLos": false,
+            "radius": 2,
+            "vsBlockerRadius": 0,
+            "filterInvisible": false
+          }
+        ]
+      },
+      {
+        "name": "SingleOut",
+        "cooldown": 180
+      },
+      {
+        "name": "Retaliation",
+        "cooldown": 10
+      }
+    ],
+    "targetTypeFirst": true,
+    "targetTypeLast": true,
+    "targetTypeClose": true,
+    "targetTypeStrong": true
+  }
+}

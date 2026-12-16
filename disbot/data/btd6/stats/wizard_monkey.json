@@ -1,7 +1,7 @@
 {
   "tower_id": "wizard_monkey",
   "canonical": "WizardMonkey",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 250,
   "category": "magic",
@@ -106,7 +106,7 @@
       "path": 3,
       "tier": 3,
       "name": "Shimmer",
-      "cost": 1500,
+      "cost": 1300,
       "xp": 2200,
       "description": "Gains a dark magic attack that periodically reveals location of all nearby Camo Bloons permanently."
     },

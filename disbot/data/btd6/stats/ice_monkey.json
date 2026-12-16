@@ -1,7 +1,7 @@
 {
   "tower_id": "ice_monkey",
   "canonical": "IceMonkey",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 400,
   "category": "primary",
@@ -74,7 +74,7 @@
       "path": 2,
       "tier": 4,
       "name": "Snowstorm",
-      "cost": 4000,
+      "cost": 4750,
       "xp": 8500,
       "description": "Snowstorm Ability: Freezes all regular Bloons on screen, briefly freezes White, Zebra, and Camo, and slows MOAB-class."
     },
@@ -4730,7 +4730,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 1.2,
+          "rate": 1.56,
           "eject": "0, 0, 7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -4797,7 +4797,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 1.2,
+          "rate": 1.56,
           "eject": "0, 0, 7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -4864,7 +4864,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 1.2,
+          "rate": 1.56,
           "eject": "0, 0, 7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -4931,7 +4931,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.9,
+          "rate": 1.17,
           "eject": "0, 0, 7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -4998,7 +4998,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.9,
+          "rate": 1.17,
           "eject": "0, 0, 7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,

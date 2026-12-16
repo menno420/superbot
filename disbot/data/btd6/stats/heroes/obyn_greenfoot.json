@@ -1,7 +1,7 @@
 {
   "hero_id": "obyn_greenfoot",
   "canonical": "ObynGreenfoot",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 650,
   "cost_chimps": 650,
@@ -120,7 +120,7 @@
       "targetTypeClose": true,
       "targetTypeStrong": true,
       "level": 2,
-      "description": "Nature's Wrath - all Druids in range get +1 pierce."
+      "description": "Nature's Wrath - all Druids and Skywardens in range get +1 pierce."
     },
     "3": {
       "placeableOnLand": true,
@@ -279,7 +279,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -443,7 +443,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -543,7 +543,7 @@
       "targetTypeClose": true,
       "targetTypeStrong": true,
       "level": 5,
-      "description": "Increased attack speed. Druids of the Jungle have increased range. Grants bonus cash generation to Druids."
+      "description": "Increased attack speed. Druids of the Jungle and Wind Weaver Skywardens have increased range. Grants bonus cash generation to Druids."
     },
     "6": {
       "placeableOnLand": true,
@@ -613,7 +613,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -783,7 +783,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -953,7 +953,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -1059,7 +1059,7 @@
       "targetTypeClose": true,
       "targetTypeStrong": true,
       "level": 8,
-      "description": "Nature's ward totems slow Bloons 40%. All Druids in range get Camo detection."
+      "description": "Nature's ward totems slow Bloons 40%. All Druids and Skywardens in range get Camo detection."
     },
     "9": {
       "placeableOnLand": true,
@@ -1129,7 +1129,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -1235,7 +1235,7 @@
       "targetTypeClose": true,
       "targetTypeStrong": true,
       "level": 9,
-      "description": "Obyn deals more damage. Druids of the Storm create larger storms more frequently."
+      "description": "Obyn deals more damage. Druids of the Storm create larger storms more frequently, and Galvanic Conduit Skywardens have larger blast radius."
     },
     "10": {
       "placeableOnLand": true,
@@ -1305,7 +1305,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -1517,7 +1517,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -1664,6 +1664,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1672,7 +1673,7 @@
       "targetTypeClose": true,
       "targetTypeStrong": true,
       "level": 11,
-      "description": "Nature's Clarity - all Magic Monkeys in range get +5 range and +2 pierce, and Druids get an additional +1 pierce."
+      "description": "Nature's Clarity - all Magic Monkeys in range get +5 range and +2 pierce. Druids and Skywardens get an additional +1 pierce."
     },
     "12": {
       "placeableOnLand": true,
@@ -1742,7 +1743,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -1889,6 +1890,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1967,7 +1969,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -2114,6 +2116,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2192,7 +2195,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -2339,6 +2342,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2417,7 +2421,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -2564,6 +2568,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2642,7 +2647,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -2789,6 +2794,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2867,7 +2873,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -3014,6 +3020,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -3092,7 +3099,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -3239,6 +3246,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -3247,7 +3255,7 @@
       "targetTypeClose": true,
       "targetTypeStrong": true,
       "level": 18,
-      "description": "Improved Wrath - all Druid of Wrath pops start each round at 200."
+      "description": "Improved Wrath - all Druid of Wrath pops start each round at 200. Coldchain Skywardens can shatter even stronger frozen Bloons."
     },
     "19": {
       "placeableOnLand": true,
@@ -3317,7 +3325,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -3464,6 +3472,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -3542,7 +3551,7 @@
           "count": 1,
           "targetTypes": "Depends on targeting option",
           "range": 43,
-          "attackThroughWalls": false,
+          "attackThroughWalls": true,
           "framesBeforeRetarget": 60,
           "sharedGridRange": 0,
           "filterInvisible": false
@@ -3689,6 +3698,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],

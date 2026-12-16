@@ -1,7 +1,7 @@
 {
   "tower_id": "desperado",
   "canonical": "Desperado",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 300,
   "category": "primary",
@@ -28,7 +28,7 @@
       "name": "Big Iron",
       "cost": 1200,
       "xp": 2100,
-      "description": "Upgrades pistol to a 6-shot revolver. Attacks even faster the fewer Bloons are in range."
+      "description": "Upgrades pistol to a 6-shot revolver that can pop Lead Bloons. Attacks even faster the fewer Bloons are in range."
     },
     {
       "path": 1,
@@ -92,7 +92,7 @@
       "name": "Wanderer",
       "cost": 220,
       "xp": 150,
-      "description": "A Wanderer works best alone. Desperado attacks much faster, but less so when more Monkeys are in each weapon's attack range."
+      "description": "Wanderers work best with their own. Each weapon gains 5 fire rate buff stacks, but loses one for each non-Wanderer monkey in that weapon's radius."
     },
     {
       "path": 3,
@@ -147,7 +147,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -199,7 +199,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -251,7 +251,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -315,7 +315,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -416,7 +416,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -539,7 +539,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -596,7 +596,7 @@
             },
             {
               "name": "Shrapnel",
-              "pierce": 10,
+              "pierce": 6,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -673,7 +673,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -725,7 +725,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -777,7 +777,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -841,7 +841,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -942,7 +942,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -1065,7 +1065,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -1122,7 +1122,7 @@
             },
             {
               "name": "Shrapnel",
-              "pierce": 10,
+              "pierce": 6,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -1199,7 +1199,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -1251,7 +1251,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -1303,7 +1303,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -1367,7 +1367,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -1468,7 +1468,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -1591,7 +1591,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -1648,7 +1648,7 @@
             },
             {
               "name": "Shrapnel",
-              "pierce": 10,
+              "pierce": 6,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -1725,7 +1725,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -1819,7 +1819,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -1913,7 +1913,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2019,7 +2019,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2100,6 +2100,10 @@
               "effects": [
                 {
                   "name": "DesperadoMarkOverlay",
+                  "lifespan": 9999999
+                },
+                {
+                  "name": "DesperadoCashGain",
                   "lifespan": 9999999
                 }
               ]
@@ -2155,7 +2159,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2237,6 +2241,10 @@
                 {
                   "name": "DesperadoMarkOverlay",
                   "lifespan": 9999999
+                },
+                {
+                  "name": "DesperadoCashGain",
+                  "lifespan": 9999999
                 }
               ]
             }
@@ -2291,7 +2299,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2372,6 +2380,10 @@
               "effects": [
                 {
                   "name": "DesperadoMarkOverlay",
+                  "lifespan": 9999999
+                },
+                {
+                  "name": "DesperadoCashGain",
                   "lifespan": 9999999
                 }
               ]
@@ -2439,7 +2451,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2458,6 +2470,10 @@
               "effects": [
                 {
                   "name": "DesperadoMark2Overlay",
+                  "lifespan": 9999999
+                },
+                {
+                  "name": "DesperadoCashGain",
                   "lifespan": 9999999
                 }
               ]
@@ -2546,6 +2562,10 @@
               "effects": [
                 {
                   "name": "DesperadoMark2Overlay",
+                  "lifespan": 9999999
+                },
+                {
+                  "name": "DesperadoCashGain",
                   "lifespan": 9999999
                 }
               ]
@@ -2596,7 +2616,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2615,6 +2635,10 @@
               "effects": [
                 {
                   "name": "DesperadoMark2Overlay",
+                  "lifespan": 9999999
+                },
+                {
+                  "name": "DesperadoCashGain",
                   "lifespan": 9999999
                 }
               ]
@@ -2703,6 +2727,10 @@
               "effects": [
                 {
                   "name": "DesperadoMark2Overlay",
+                  "lifespan": 9999999
+                },
+                {
+                  "name": "DesperadoCashGain",
                   "lifespan": 9999999
                 }
               ]
@@ -2753,7 +2781,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2772,6 +2800,10 @@
               "effects": [
                 {
                   "name": "DesperadoMark2Overlay",
+                  "lifespan": 9999999
+                },
+                {
+                  "name": "DesperadoCashGain",
                   "lifespan": 9999999
                 }
               ]
@@ -2860,6 +2892,10 @@
               "effects": [
                 {
                   "name": "DesperadoMark2Overlay",
+                  "lifespan": 9999999
+                },
+                {
+                  "name": "DesperadoCashGain",
                   "lifespan": 9999999
                 }
               ]
@@ -2922,7 +2958,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2974,7 +3010,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3026,7 +3062,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3090,7 +3126,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3191,7 +3227,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3314,7 +3350,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3371,7 +3407,7 @@
             },
             {
               "name": "Shrapnel",
-              "pierce": 10,
+              "pierce": 6,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -3449,7 +3485,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3501,7 +3537,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3553,7 +3589,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3647,7 +3683,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3729,6 +3765,10 @@
                 {
                   "name": "DesperadoMarkOverlay",
                   "lifespan": 9999999
+                },
+                {
+                  "name": "DesperadoCashGain",
+                  "lifespan": 9999999
                 }
               ]
             }
@@ -3783,7 +3823,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3802,6 +3842,10 @@
               "effects": [
                 {
                   "name": "DesperadoMark2Overlay",
+                  "lifespan": 9999999
+                },
+                {
+                  "name": "DesperadoCashGain",
                   "lifespan": 9999999
                 }
               ]
@@ -3891,6 +3935,10 @@
                 {
                   "name": "DesperadoMark2Overlay",
                   "lifespan": 9999999
+                },
+                {
+                  "name": "DesperadoCashGain",
+                  "lifespan": 9999999
                 }
               ]
             }
@@ -3940,7 +3988,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3992,7 +4040,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4044,7 +4092,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4108,7 +4156,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4209,7 +4257,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4332,7 +4380,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4389,7 +4437,7 @@
             },
             {
               "name": "Shrapnel",
-              "pierce": 10,
+              "pierce": 6,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -4466,7 +4514,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4518,7 +4566,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4570,7 +4618,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4664,7 +4712,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4746,6 +4794,10 @@
                 {
                   "name": "DesperadoMarkOverlay",
                   "lifespan": 9999999
+                },
+                {
+                  "name": "DesperadoCashGain",
+                  "lifespan": 9999999
                 }
               ]
             }
@@ -4800,7 +4852,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4819,6 +4871,10 @@
               "effects": [
                 {
                   "name": "DesperadoMark2Overlay",
+                  "lifespan": 9999999
+                },
+                {
+                  "name": "DesperadoCashGain",
                   "lifespan": 9999999
                 }
               ]
@@ -4908,6 +4964,10 @@
                 {
                   "name": "DesperadoMark2Overlay",
                   "lifespan": 9999999
+                },
+                {
+                  "name": "DesperadoCashGain",
+                  "lifespan": 9999999
                 }
               ]
             }
@@ -4957,7 +5017,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4965,9 +5025,9 @@
               "vsBlockerRadius": 0,
               "damage": 2,
               "maxDamage": 0,
-              "damage_type": "Sharp",
-              "cannot_pop": "Cannot damage Lead or frozen",
-              "immuneBloonProperties": 17,
+              "damage_type": "Normal",
+              "cannot_pop": "Can damage any Bloon type",
+              "immuneBloonProperties": 0,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -5009,7 +5069,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -5017,9 +5077,9 @@
               "vsBlockerRadius": 0,
               "damage": 2,
               "maxDamage": 0,
-              "damage_type": "Sharp",
-              "cannot_pop": "Cannot damage Lead or frozen",
-              "immuneBloonProperties": 17,
+              "damage_type": "Normal",
+              "cannot_pop": "Can damage any Bloon type",
+              "immuneBloonProperties": 0,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -5061,7 +5121,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -5069,9 +5129,9 @@
               "vsBlockerRadius": 0,
               "damage": 2,
               "maxDamage": 0,
-              "damage_type": "Sharp",
-              "cannot_pop": "Cannot damage Lead or frozen",
-              "immuneBloonProperties": 17,
+              "damage_type": "Normal",
+              "cannot_pop": "Can damage any Bloon type",
+              "immuneBloonProperties": 0,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -5125,7 +5185,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -5133,9 +5193,9 @@
               "vsBlockerRadius": 0,
               "damage": 2,
               "maxDamage": 0,
-              "damage_type": "Sharp",
-              "cannot_pop": "Cannot damage Lead or frozen",
-              "immuneBloonProperties": 17,
+              "damage_type": "Normal",
+              "cannot_pop": "Can damage any Bloon type",
+              "immuneBloonProperties": 0,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -5177,7 +5237,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -5185,9 +5245,9 @@
               "vsBlockerRadius": 0,
               "damage": 2,
               "maxDamage": 0,
-              "damage_type": "Sharp",
-              "cannot_pop": "Cannot damage Lead or frozen",
-              "immuneBloonProperties": 17,
+              "damage_type": "Normal",
+              "cannot_pop": "Can damage any Bloon type",
+              "immuneBloonProperties": 0,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -5229,7 +5289,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -5237,9 +5297,9 @@
               "vsBlockerRadius": 0,
               "damage": 6,
               "maxDamage": 0,
-              "damage_type": "Sharp",
-              "cannot_pop": "Cannot damage Lead or frozen",
-              "immuneBloonProperties": 17,
+              "damage_type": "Normal",
+              "cannot_pop": "Can damage any Bloon type",
+              "immuneBloonProperties": 0,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -5281,7 +5341,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -5289,9 +5349,9 @@
               "vsBlockerRadius": 0,
               "damage": 6,
               "maxDamage": 0,
-              "damage_type": "Sharp",
-              "cannot_pop": "Cannot damage Lead or frozen",
-              "immuneBloonProperties": 17,
+              "damage_type": "Normal",
+              "cannot_pop": "Can damage any Bloon type",
+              "immuneBloonProperties": 0,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -5333,7 +5393,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -5341,9 +5401,9 @@
               "vsBlockerRadius": 0,
               "damage": 6,
               "maxDamage": 0,
-              "damage_type": "Sharp",
-              "cannot_pop": "Cannot damage Lead or frozen",
-              "immuneBloonProperties": 17,
+              "damage_type": "Normal",
+              "cannot_pop": "Can damage any Bloon type",
+              "immuneBloonProperties": 0,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -5397,7 +5457,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -5405,9 +5465,9 @@
               "vsBlockerRadius": 0,
               "damage": 6,
               "maxDamage": 0,
-              "damage_type": "Sharp",
-              "cannot_pop": "Cannot damage Lead or frozen",
-              "immuneBloonProperties": 17,
+              "damage_type": "Normal",
+              "cannot_pop": "Can damage any Bloon type",
+              "immuneBloonProperties": 0,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -5449,7 +5509,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -5457,9 +5517,9 @@
               "vsBlockerRadius": 0,
               "damage": 6,
               "maxDamage": 0,
-              "damage_type": "Sharp",
-              "cannot_pop": "Cannot damage Lead or frozen",
-              "immuneBloonProperties": 17,
+              "damage_type": "Normal",
+              "cannot_pop": "Can damage any Bloon type",
+              "immuneBloonProperties": 0,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -5501,7 +5561,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -5571,7 +5631,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -5641,7 +5701,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -5723,7 +5783,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -5793,7 +5853,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": true,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,

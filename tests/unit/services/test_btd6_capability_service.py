@@ -89,10 +89,10 @@ def test_capabilities_constant_is_the_supported_set():
     }
 
 
-def test_paragon_camo_covers_all_13_and_splits_correctly():
+def test_paragon_camo_covers_all_14_and_splits_correctly():
     hits = cap.paragons_with_capability(cap.CAMO_DETECTION)
-    # Exactly the 13 tower paragons, no heroes.
-    assert len(hits) == len(ss.list_paragon_ids()) == 13
+    # Exactly the 14 tower paragons (v58 added S.P.I.D.E.R. Monkey), no heroes.
+    assert len(hits) == len(ss.list_paragon_ids()) == 14
     can = {h.paragon for h in hits if h.has_capability}
     cannot = {h.paragon for h in hits if not h.has_capability}
     # The five without innate camo (curated from bloonswiki + stats).
@@ -107,6 +107,7 @@ def test_paragon_camo_covers_all_13_and_splits_correctly():
     assert "Glaive Dominus" in can  # "innate camo detection"
     assert "Ascended Shadow" in can  # grants global camo detection
     assert "Herald of Everfrost" not in can  # only receives camo buffs
+    assert "S.P.I.D.E.R. Monkey" in can  # v58 dump: FilterInvisible inactive
 
 
 def test_paragon_camo_curation_keys_match_real_paragons():

@@ -1,7 +1,7 @@
 {
   "tower_id": "boomerang_monkey",
   "canonical": "BoomerangMonkey",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 315,
   "category": "primary",
@@ -3913,7 +3913,7 @@
           "fireBetweenRounds": false,
           "projectiles": [
             {
-              "name": "Projectile",
+              "name": "OrbitingGlaive",
               "pierce": 200,
               "maxPierce": 0,
               "ignoreBlockers": true,
@@ -4021,7 +4021,7 @@
           "fireBetweenRounds": false,
           "projectiles": [
             {
-              "name": "Projectile",
+              "name": "OrbitingGlaive",
               "pierce": 200,
               "maxPierce": 0,
               "ignoreBlockers": true,
@@ -4129,7 +4129,7 @@
           "fireBetweenRounds": false,
           "projectiles": [
             {
-              "name": "Projectile",
+              "name": "OrbitingGlaive",
               "pierce": 200,
               "maxPierce": 0,
               "ignoreBlockers": true,
@@ -4237,7 +4237,7 @@
           "fireBetweenRounds": false,
           "projectiles": [
             {
-              "name": "Projectile",
+              "name": "OrbitingGlaive",
               "pierce": 200,
               "maxPierce": 0,
               "ignoreBlockers": true,
@@ -4345,7 +4345,7 @@
           "fireBetweenRounds": false,
           "projectiles": [
             {
-              "name": "Projectile",
+              "name": "OrbitingGlaive",
               "pierce": 200,
               "maxPierce": 0,
               "ignoreBlockers": true,

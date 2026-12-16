@@ -1,7 +1,7 @@
 {
   "hero_id": "ezili",
   "canonical": "Ezili",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 550,
   "cost_chimps": 550,
@@ -745,6 +745,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.2,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -939,6 +940,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.2,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -1133,6 +1135,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.2,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -1350,6 +1353,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.2,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -1567,6 +1571,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.2,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -1618,7 +1623,7 @@
       "targetTypeClose": true,
       "targetTypeStrong": true,
       "level": 11,
-      "description": "Increased attack range. Increases pierce of reanimated Bloons by 50%."
+      "description": "Increased attack range. Sacrificial Totem increases pierce of reanimated Bloons by 50%."
     },
     "12": {
       "placeableOnLand": true,
@@ -1784,6 +1789,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.2,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -2001,6 +2007,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.2,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -2218,6 +2225,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.2,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -2435,6 +2443,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.2,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -2652,6 +2661,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.2,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -2869,6 +2879,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.2,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -3086,6 +3097,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.2,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -3303,6 +3315,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.2,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -3520,6 +3533,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.2,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {

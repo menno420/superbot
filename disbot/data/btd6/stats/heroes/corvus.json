@@ -1,7 +1,7 @@
 {
   "hero_id": "corvus",
   "canonical": "Corvus",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 1325,
   "cost_chimps": 1325,
@@ -4367,7 +4367,7 @@
       "targetTypeClose": true,
       "targetTypeStrong": true,
       "level": 15,
-      "description": "Ember's fire drops more often and does more damage. Nourishment gives more XP per Mana."
+      "description": "Ember's fire drops more often and does more damage. Nourishment gives more Cash per Mana."
     },
     "16": {
       "placeableOnLand": true,
@@ -6237,7 +6237,7 @@
       "targetTypeClose": true,
       "targetTypeStrong": true,
       "level": 20,
-      "description": "The Spirit base damage increases and does extra damage to MOABs. Ancestral Might does more damage. Overload does more damage."
+      "description": "The Spirit base damage increases and does extra damage to MOABs. Ancestral Might does more damage. Overload does more damage. Nourishment gives more Cash."
     }
   }
 }

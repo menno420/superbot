@@ -1,7 +1,7 @@
 {
   "tower_id": "glue_gunner",
   "canonical": "GlueGunner",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 225,
   "category": "primary",
@@ -36,7 +36,7 @@
       "name": "Bloon Liquefier",
       "cost": 5000,
       "xp": 9000,
-      "description": "Applies liquifying compounds that do 10 pops every second, and drops powerful acid onto the track after destroying a Bloon."
+      "description": "Applies liquefying compounds that do 10 pops every second, and drops powerful acid onto the track after destroying a Bloon."
     },
     {
       "path": 1,
@@ -58,7 +58,7 @@
       "path": 2,
       "tier": 2,
       "name": "Glue Splatter",
-      "cost": 970,
+      "cost": 650,
       "xp": 900,
       "description": "Splatters glue across up to 5 Bloons per shot."
     },
@@ -74,9 +74,9 @@
       "path": 2,
       "tier": 4,
       "name": "Glue Strike",
-      "cost": 4000,
+      "cost": 6000,
       "xp": 8500,
-      "description": "Glue Strike Ability: Glues all Bloons on screen, causing them to take more damage from all sources while it lasts."
+      "description": "Glue Strike Ability: Glues all Bloons on screen, removing Lead immunity, and causing them to take more damage from all sources while it lasts."
     },
     {
       "path": 2,
@@ -84,7 +84,7 @@
       "name": "Glue Storm",
       "cost": 16000,
       "xp": 25000,
-      "description": "Glue Storm Ability: Pelts the whole screen with glue for 10 seconds."
+      "description": "Glue Storm Ability: Pelts the whole screen with glue for 20 seconds."
     },
     {
       "path": 3,
@@ -159,7 +159,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -211,7 +211,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -263,7 +263,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -315,7 +315,7 @@
               "effects": [
                 {
                   "name": "GlueStronger",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -367,15 +367,15 @@
               "effects": [
                 {
                   "name": "GlueStronger",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplat",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplatEffect",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -435,7 +435,7 @@
               "effects": [
                 {
                   "name": "GlueStrongerDot",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "MoabDamageOnHit",
@@ -443,11 +443,11 @@
                 },
                 {
                   "name": "GlueDegradeSplat",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplatEffect",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -499,7 +499,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -551,7 +551,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -603,7 +603,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -655,7 +655,7 @@
               "effects": [
                 {
                   "name": "GlueStronger",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -707,15 +707,15 @@
               "effects": [
                 {
                   "name": "GlueStronger",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplat",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplatEffect",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -775,7 +775,7 @@
               "effects": [
                 {
                   "name": "GlueStrongerDot",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "MoabDamageOnHit",
@@ -783,11 +783,11 @@
                 },
                 {
                   "name": "GlueDegradeSplat",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplatEffect",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -839,7 +839,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -856,7 +856,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -908,7 +908,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             },
@@ -925,7 +925,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -977,7 +977,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             },
@@ -994,7 +994,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -1046,7 +1046,7 @@
               "effects": [
                 {
                   "name": "GlueStronger",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             },
@@ -1063,7 +1063,7 @@
               "effects": [
                 {
                   "name": "GlueStronger",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -1115,15 +1115,15 @@
               "effects": [
                 {
                   "name": "GlueStronger",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplat",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplatEffect",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             },
@@ -1140,15 +1140,15 @@
               "effects": [
                 {
                   "name": "GlueStronger",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplat",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplatEffect",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -1208,7 +1208,7 @@
               "effects": [
                 {
                   "name": "GlueStrongerDot",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "MoabDamageOnHit",
@@ -1216,11 +1216,11 @@
                 },
                 {
                   "name": "GlueDegradeSplat",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplatEffect",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             },
@@ -1245,7 +1245,7 @@
               "effects": [
                 {
                   "name": "GlueStronger",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "MoabDamageOnHit",
@@ -1253,11 +1253,11 @@
                 },
                 {
                   "name": "GlueDegradeSplat",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplatEffect",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -1309,7 +1309,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -1326,7 +1326,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -1378,7 +1378,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             },
@@ -1395,7 +1395,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -1447,7 +1447,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             },
@@ -1464,7 +1464,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -1516,7 +1516,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -1533,7 +1533,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -1565,7 +1565,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -1610,7 +1610,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             },
@@ -1627,7 +1627,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -1659,7 +1659,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -1704,7 +1704,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             },
@@ -1721,7 +1721,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -1753,7 +1753,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -1798,7 +1798,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -1815,7 +1815,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -1847,7 +1847,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -1892,7 +1892,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             },
@@ -1909,7 +1909,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -1941,7 +1941,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -1986,7 +1986,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             },
@@ -2003,7 +2003,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -2035,7 +2035,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -2080,7 +2080,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -2132,7 +2132,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -2184,7 +2184,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -2236,7 +2236,7 @@
               "effects": [
                 {
                   "name": "GlueStronger",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -2288,15 +2288,15 @@
               "effects": [
                 {
                   "name": "GlueStronger",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplat",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplatEffect",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -2356,7 +2356,7 @@
               "effects": [
                 {
                   "name": "GlueStrongerDot",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "MoabDamageOnHit",
@@ -2364,11 +2364,11 @@
                 },
                 {
                   "name": "GlueDegradeSplat",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplatEffect",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -2420,7 +2420,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -2472,7 +2472,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -2489,7 +2489,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -2541,7 +2541,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -2558,7 +2558,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -2610,7 +2610,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -2627,7 +2627,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -2659,7 +2659,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -2704,7 +2704,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -2721,7 +2721,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -2753,7 +2753,7 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -2798,11 +2798,11 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -2854,15 +2854,15 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -2914,15 +2914,15 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -2974,11 +2974,11 @@
               "effects": [
                 {
                   "name": "GlueStronger",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueStronger",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -3030,19 +3030,19 @@
               "effects": [
                 {
                   "name": "GlueStronger",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueStronger",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplat",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplatEffect",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -3102,11 +3102,11 @@
               "effects": [
                 {
                   "name": "GlueStrongerDot",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueStrongerDot",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "MoabDamageOnHit",
@@ -3114,11 +3114,11 @@
                 },
                 {
                   "name": "GlueDegradeSplat",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDegradeSplatEffect",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -3170,11 +3170,11 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -3226,11 +3226,11 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -3247,11 +3247,11 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -3303,11 +3303,11 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -3324,11 +3324,11 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -3380,11 +3380,11 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -3401,11 +3401,11 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -3437,11 +3437,11 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -3486,11 +3486,11 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -3507,11 +3507,11 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -3543,11 +3543,11 @@
               "effects": [
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueBasic",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -3592,11 +3592,11 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -3649,15 +3649,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -3710,15 +3710,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -3771,15 +3771,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -3831,15 +3831,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -3856,11 +3856,11 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -3912,15 +3912,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -3972,19 +3972,19 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -4036,19 +4036,19 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -4100,19 +4100,19 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -4164,19 +4164,19 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -4193,15 +4193,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -4253,15 +4253,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -4278,15 +4278,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -4338,15 +4338,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             },
@@ -4363,15 +4363,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -4423,15 +4423,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             },
@@ -4448,15 +4448,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 24
+                  "lifespan": 18
                 }
               ]
             }
@@ -4508,15 +4508,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -4533,15 +4533,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }
@@ -4593,15 +4593,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             },
@@ -4618,15 +4618,15 @@
               "effects": [
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 },
                 {
                   "name": "GlueDissolve",
-                  "lifespan": 11
+                  "lifespan": 9
                 }
               ]
             }

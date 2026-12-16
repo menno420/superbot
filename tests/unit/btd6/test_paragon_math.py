@@ -148,10 +148,14 @@ def test_resolver_matches_id_name_tower_and_aliases():
     assert pm.resolve_paragon("") is None
 
 
-def test_catalogue_has_thirteen_paragons_with_base_prices():
-    assert len(pm.PARAGONS) == 13
+def test_catalogue_has_fourteen_paragons_with_base_prices():
+    # 14 since game v58 added the Sniper Monkey's S.P.I.D.E.R. Monkey.
+    assert len(pm.PARAGONS) == 14
     assert all(p.base_price_medium > 0 for p in pm.PARAGONS)
     assert pm.BASE_PRICES_MEDIUM["apex_plasma_master"] == 150_000
+    assert pm.BASE_PRICES_MEDIUM["spider_monkey"] == 800_000
+    assert pm.resolve_paragon("sniper").paragon_id == "spider_monkey"
+    assert pm.resolve_paragon("S.P.I.D.E.R. Monkey").paragon_id == "spider_monkey"
 
 
 # --- validation warnings -----------------------------------------------------

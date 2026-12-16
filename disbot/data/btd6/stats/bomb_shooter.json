@@ -1,7 +1,7 @@
 {
   "tower_id": "bomb_shooter",
   "canonical": "BombShooter",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 375,
   "category": "primary",
@@ -308,7 +308,7 @@
             },
             {
               "name": "Frag",
-              "pierce": 1,
+              "pierce": 2,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -356,7 +356,7 @@
         {
           "name": "Attack",
           "rate": 1.5,
-          "eject": "0, 9.88, 10.08",
+          "eject": "0, 9, 10",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -451,7 +451,7 @@
         {
           "name": "Attack",
           "rate": 1.5,
-          "eject": "0, 7, 11.83",
+          "eject": "0, 9, 10",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -608,7 +608,7 @@
         {
           "name": "Attack",
           "rate": 0.9,
-          "eject": "0, 10.63, 9.8",
+          "eject": "0, 9, 10",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -919,7 +919,7 @@
             },
             {
               "name": "Frag",
-              "pierce": 1,
+              "pierce": 2,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -967,7 +967,7 @@
         {
           "name": "Attack",
           "rate": 1.125,
-          "eject": "0, 7.46, 9.69",
+          "eject": "0, 9, 10",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -1062,7 +1062,7 @@
         {
           "name": "Attack",
           "rate": 1.125,
-          "eject": "0, 7, 11.83",
+          "eject": "0, 9, 10",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -1219,7 +1219,7 @@
         {
           "name": "Attack",
           "rate": 0.675,
-          "eject": "0, 10.63, 9.8",
+          "eject": "0, 9, 10",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -1362,7 +1362,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 28.2, 11.95",
+          "eject": "0, 2, 9.08",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -1427,7 +1427,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 28.2, 11.95",
+          "eject": "0, 2, 9.08",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -1492,7 +1492,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 28.2, 11.95",
+          "eject": "0, 2, 9.08",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -1530,7 +1530,7 @@
             },
             {
               "name": "Frag",
-              "pierce": 1,
+              "pierce": 2,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -1578,7 +1578,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 17.07, 11.12",
+          "eject": "0, 9, 10",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -1673,7 +1673,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 14.11, 12.73",
+          "eject": "0, 9, 10",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -1830,7 +1830,7 @@
         {
           "name": "Attack",
           "rate": 0.495,
-          "eject": "0, 18, 11.73",
+          "eject": "0, 9, 10",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -1973,7 +1973,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 27.1, 16.3",
+          "eject": "0, 2, 9.08",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -2039,7 +2039,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 27.1, 16.3",
+          "eject": "0, 2, 16.3",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -2105,7 +2105,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 27.1, 16.3",
+          "eject": "0, 2, 16.3",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -2144,7 +2144,7 @@
             },
             {
               "name": "Frag",
-              "pierce": 1,
+              "pierce": 2,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -2161,7 +2161,7 @@
               "ignoreImmunityDestroy": false,
               "speed": 300,
               "lifespan": 0.16666667,
-              "damageModifierForMoabs": 4,
+              "damageModifierForMoabs": 3,
               "filterInvisible": true
             }
           ],
@@ -2193,7 +2193,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 36.2, 17.06",
+          "eject": "0, 0, 9.08",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -2307,7 +2307,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 36.2, 17.06",
+          "eject": "0, 0, 17.06",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -2421,7 +2421,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 36.2, 17.06",
+          "eject": "0, 0, 17.06",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -2460,7 +2460,7 @@
             },
             {
               "name": "Frag",
-              "pierce": 1,
+              "pierce": 2,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -2537,7 +2537,7 @@
             },
             {
               "name": "Frag",
-              "pierce": 2,
+              "pierce": 3,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -2579,7 +2579,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 39.77, 25.03",
+          "eject": "0, 0, 9.08",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -2693,7 +2693,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 39.77, 25.03",
+          "eject": "0, 0, 9.08",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -2807,7 +2807,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 39.77, 25.03",
+          "eject": "0, 0, 9.08",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -2846,7 +2846,7 @@
             },
             {
               "name": "Frag",
-              "pierce": 1,
+              "pierce": 2,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -2923,7 +2923,7 @@
             },
             {
               "name": "Frag",
-              "pierce": 2,
+              "pierce": 3,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -3133,7 +3133,7 @@
             },
             {
               "name": "Frag",
-              "pierce": 1,
+              "pierce": 2,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -3276,7 +3276,7 @@
         {
           "name": "Attack",
           "rate": 1.5,
-          "eject": "0, 7, 11.83",
+          "eject": "0, 9, 10",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -3433,7 +3433,7 @@
         {
           "name": "Attack",
           "rate": 0.9,
-          "eject": "0, 10.63, 9.8",
+          "eject": "0, 9, 10",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -3641,7 +3641,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 28.2, 11.95",
+          "eject": "0, -4, 9.08",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -3706,7 +3706,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 27.1, 16.3",
+          "eject": "0, 2, 16.3",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -3772,7 +3772,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 36.2, 17.06",
+          "eject": "0, 0, 17.06",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -3886,7 +3886,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 39.77, 25.03",
+          "eject": "0, 0, 9.08",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -4168,7 +4168,7 @@
             },
             {
               "name": "Frag",
-              "pierce": 1,
+              "pierce": 2,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -4311,7 +4311,7 @@
         {
           "name": "Attack",
           "rate": 1.5,
-          "eject": "0, 7, 11.83",
+          "eject": "0, 9, 10",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -4468,7 +4468,7 @@
         {
           "name": "Attack",
           "rate": 0.9,
-          "eject": "0, 10.63, 9.8",
+          "eject": "0, 9, 10",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -4676,7 +4676,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 28.2, 11.95",
+          "eject": "0, -4, 9.08",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -4741,7 +4741,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 27.1, 16.3",
+          "eject": "0, 2, 16.3",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -4807,7 +4807,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 36.2, 17.06",
+          "eject": "0, 0, 17.06",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -4921,7 +4921,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 39.77, 25.03",
+          "eject": "0, 0, 9.08",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -5035,7 +5035,7 @@
         {
           "name": "Attack",
           "rate": 1.5,
-          "eject": "0, 5.19, 9.57",
+          "eject": "0, 4.85, 9.6",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -5221,7 +5221,7 @@
             },
             {
               "name": "Frag",
-              "pierce": 2,
+              "pierce": 3,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -5269,7 +5269,7 @@
         {
           "name": "Attack",
           "rate": 1.125,
-          "eject": "0, 10.7, 9.61",
+          "eject": "0, 4.85, 9.61",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -5340,7 +5340,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 11, 9.8",
+          "eject": "0, 4.85, 9.8",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -5411,7 +5411,7 @@
         {
           "name": "Attack",
           "rate": 1.5,
-          "eject": "0, 15.7, 11.55",
+          "eject": "0, 4.85, 11.55",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -5488,7 +5488,7 @@
         {
           "name": "Attack",
           "rate": 1.5,
-          "eject": "0, 15.7, 11.55",
+          "eject": "0, 4.85, 11.55",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -5565,7 +5565,7 @@
         {
           "name": "Attack",
           "rate": 1.5,
-          "eject": "0, 15.7, 11.55",
+          "eject": "0, 4.85, 11.55",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -5615,7 +5615,7 @@
             },
             {
               "name": "Frag",
-              "pierce": 3,
+              "pierce": 4,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -5663,7 +5663,7 @@
         {
           "name": "Attack",
           "rate": 1.125,
-          "eject": "0, 15.7, 11.55",
+          "eject": "0, 4.85, 11.55",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -5740,7 +5740,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 13.3, 11.7",
+          "eject": "0, 4.85, 11.7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -6021,7 +6021,7 @@
             },
             {
               "name": "Frag",
-              "pierce": 20,
+              "pierce": 21,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -6146,7 +6146,7 @@
         {
           "name": "Attack",
           "rate": 0.825,
-          "eject": "0, 13.2, 17.02",
+          "eject": "0, 8.69, 17.02",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [

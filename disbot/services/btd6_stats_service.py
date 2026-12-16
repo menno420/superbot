@@ -133,8 +133,9 @@ class ParagonStats:
 
     Only the degree-INDEPENDENT base node is stored; the degree-dependent table
     (pierce / damage / cooldown / boss multiplier per degree 1..100) is derived
-    on demand from the wiki's formulas via :func:`degree`. All thirteen paragons
-    have a file: eleven from their bloonswiki stats module, and two (Root of all
+    on demand from the wiki's formulas via :func:`degree`. Every paragon
+    has a file (S.P.I.D.E.R. Monkey, new in v58, straight from the game-data
+    dump): eleven from their bloonswiki stats module, and two (Root of all
     Nature, Herald of Everfrost) transcribed from their article prose because no
     machine-readable module exists — :attr:`is_prose_sourced` flags those so the
     UI / AI can label the lower-fidelity origin.

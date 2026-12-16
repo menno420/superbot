@@ -1,7 +1,7 @@
 {
   "tower_id": "mermonkey",
   "canonical": "Mermonkey",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 300,
   "category": "magic",
@@ -28,7 +28,7 @@
       "name": "Abyss Dweller",
       "cost": 1800,
       "xp": 2800,
-      "description": "The Abyssal Creature awakens, angrily lashing out at Bloons with powerful tentacles and granting nearby Monkeys a small pierce increase."
+      "description": "The Abyssal Creature awakens, angrily lashing out at Bloons with powerful tentacles."
     },
     {
       "path": 1,
@@ -36,7 +36,7 @@
       "name": "Abyssal Warrior",
       "cost": 4200,
       "xp": 11000,
-      "description": "Coats tridents in a thick ink that slows Bloons. Abyssal Creature grows in power, destroying most Bloons with ease and enhancing nearby Monkeys with more pierce."
+      "description": "Coats tridents in a thick ink that slows Bloons. Abyssal Creature grows in power, destroying most Bloons with ease."
     },
     {
       "path": 1,
@@ -44,7 +44,7 @@
       "name": "Lord of the Abyss",
       "cost": 23000,
       "xp": 68000,
-      "description": "The fully unleashed wrath of the Abyssal Creature brings the power of the depths to the surface, annihilating most Bloons, and greatly enhancing the pierce of nearby Monkeys."
+      "description": "The fully unleashed wrath of the Abyssal Creature brings the power of the depths to the surface, annihilating most Bloons."
     },
     {
       "path": 2,
@@ -190,7 +190,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -262,7 +262,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -334,7 +334,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -441,7 +441,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -566,7 +566,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -688,6 +688,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.15,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -714,7 +715,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -794,7 +795,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -866,7 +867,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -938,7 +939,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -1045,7 +1046,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -1170,7 +1171,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -1292,6 +1293,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.15,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -1318,7 +1320,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -1404,7 +1406,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -1482,7 +1484,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -1560,7 +1562,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -1673,7 +1675,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -1804,7 +1806,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -1932,6 +1934,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.15,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -1958,7 +1961,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -2060,7 +2063,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -2154,7 +2157,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -2248,7 +2251,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -2387,7 +2390,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -2518,7 +2521,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -2649,7 +2652,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -2813,7 +2816,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -2969,7 +2972,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -3125,7 +3128,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -3205,7 +3208,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -3277,7 +3280,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -3349,7 +3352,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -3456,7 +3459,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -3581,7 +3584,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -3703,6 +3706,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.15,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -3729,7 +3733,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -3809,7 +3813,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -3887,7 +3891,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -3981,7 +3985,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -4112,7 +4116,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -4268,7 +4272,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -4340,7 +4344,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -4412,7 +4416,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -4484,7 +4488,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -4591,7 +4595,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -4716,7 +4720,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -4838,6 +4842,7 @@
               "rangeAdditive": 0,
               "rangePercentage": 0.15,
               "isGlobal": false,
+              "maxStacks": 0,
               "maxStackSize": 0
             },
             {
@@ -4864,7 +4869,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -4944,7 +4949,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -5022,7 +5027,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -5116,7 +5121,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -5247,7 +5252,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -5403,7 +5408,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -5843,16 +5848,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
-        },
-        {
-          "kind": "PiercePercentageSupport",
-          "name": "Pierce buff",
-          "pierceMultiplier": 1.1,
-          "isGlobal": false,
-          "maxStackSize": 0,
-          "customRadius": 0,
-          "appliesToOwningTower": false
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -6292,16 +6288,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
-        },
-        {
-          "kind": "PiercePercentageSupport",
-          "name": "Pierce buff",
-          "pierceMultiplier": 1.1,
-          "isGlobal": false,
-          "maxStackSize": 0,
-          "customRadius": 0,
-          "appliesToOwningTower": false
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -6741,16 +6728,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
-        },
-        {
-          "kind": "PiercePercentageSupport",
-          "name": "Pierce buff",
-          "pierceMultiplier": 1.1,
-          "isGlobal": false,
-          "maxStackSize": 0,
-          "customRadius": 0,
-          "appliesToOwningTower": false
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -7198,16 +7176,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
-        },
-        {
-          "kind": "PiercePercentageSupport",
-          "name": "Pierce buff",
-          "pierceMultiplier": 1.1,
-          "isGlobal": false,
-          "maxStackSize": 0,
-          "customRadius": 0,
-          "appliesToOwningTower": false
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -7653,16 +7622,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
-        },
-        {
-          "kind": "PiercePercentageSupport",
-          "name": "Pierce buff",
-          "pierceMultiplier": 1.1,
-          "isGlobal": false,
-          "maxStackSize": 0,
-          "customRadius": 0,
-          "appliesToOwningTower": false
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -8116,16 +8076,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
-        },
-        {
-          "kind": "PiercePercentageSupport",
-          "name": "Pierce buff",
-          "pierceMultiplier": 1.2,
-          "isGlobal": false,
-          "maxStackSize": 0,
-          "customRadius": 0,
-          "appliesToOwningTower": false
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -8579,16 +8530,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
-        },
-        {
-          "kind": "PiercePercentageSupport",
-          "name": "Pierce buff",
-          "pierceMultiplier": 1.2,
-          "isGlobal": false,
-          "maxStackSize": 0,
-          "customRadius": 0,
-          "appliesToOwningTower": false
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -9042,16 +8984,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
-        },
-        {
-          "kind": "PiercePercentageSupport",
-          "name": "Pierce buff",
-          "pierceMultiplier": 1.2,
-          "isGlobal": false,
-          "maxStackSize": 0,
-          "customRadius": 0,
-          "appliesToOwningTower": false
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -9513,16 +9446,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
-        },
-        {
-          "kind": "PiercePercentageSupport",
-          "name": "Pierce buff",
-          "pierceMultiplier": 1.2,
-          "isGlobal": false,
-          "maxStackSize": 0,
-          "customRadius": 0,
-          "appliesToOwningTower": false
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -9980,16 +9904,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
-        },
-        {
-          "kind": "PiercePercentageSupport",
-          "name": "Pierce buff",
-          "pierceMultiplier": 1.2,
-          "isGlobal": false,
-          "maxStackSize": 0,
-          "customRadius": 0,
-          "appliesToOwningTower": false
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -10443,16 +10358,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
-        },
-        {
-          "kind": "PiercePercentageSupport",
-          "name": "Pierce buff",
-          "pierceMultiplier": 1.4,
-          "isGlobal": false,
-          "maxStackSize": 0,
-          "customRadius": 0,
-          "appliesToOwningTower": false
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -10906,16 +10812,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
-        },
-        {
-          "kind": "PiercePercentageSupport",
-          "name": "Pierce buff",
-          "pierceMultiplier": 1.4,
-          "isGlobal": false,
-          "maxStackSize": 0,
-          "customRadius": 0,
-          "appliesToOwningTower": false
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -11369,16 +11266,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
-        },
-        {
-          "kind": "PiercePercentageSupport",
-          "name": "Pierce buff",
-          "pierceMultiplier": 1.4,
-          "isGlobal": false,
-          "maxStackSize": 0,
-          "customRadius": 0,
-          "appliesToOwningTower": false
+          "rangeMultiplier": 1.3
         },
         {
           "kind": "SupportStackingRange",
@@ -11840,16 +11728,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
-        },
-        {
-          "kind": "PiercePercentageSupport",
-          "name": "Pierce buff",
-          "pierceMultiplier": 1.4,
-          "isGlobal": false,
-          "maxStackSize": 0,
-          "customRadius": 0,
-          "appliesToOwningTower": false
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,
@@ -12307,16 +12186,7 @@
         {
           "kind": "PlacementAreaTypeRangeBuff",
           "name": "Buff when in water",
-          "rangeMultiplier": 1.35
-        },
-        {
-          "kind": "PiercePercentageSupport",
-          "name": "Pierce buff",
-          "pierceMultiplier": 1.4,
-          "isGlobal": false,
-          "maxStackSize": 0,
-          "customRadius": 0,
-          "appliesToOwningTower": false
+          "rangeMultiplier": 1.3
         }
       ],
       "targetTypeFirst": true,

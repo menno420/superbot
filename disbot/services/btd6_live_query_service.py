@@ -105,12 +105,14 @@ _TOWER_ID_TO_API_KEY: dict[str, str] = {
     "alchemist": "Alchemist",
     "druid": "Druid",
     "mermonkey": "Mermonkey",
+    "skywarden": "Skywarden",
     # Support
     "banana_farm": "BananaFarm",
     "spike_factory": "SpikeFactory",
     "monkey_village": "MonkeyVillage",
     "engineer_monkey": "EngineerMonkey",
     "beast_handler": "BeastHandler",
+    "bloonscrapper": "Bloonscrapper",
 }
 
 _HERO_ID_TO_API_KEY: dict[str, str] = {

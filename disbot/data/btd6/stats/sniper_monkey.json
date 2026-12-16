@@ -1,7 +1,7 @@
 {
   "tower_id": "sniper_monkey",
   "canonical": "SniperMonkey",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 350,
   "category": "military",
@@ -76,7 +76,7 @@
       "name": "Supply Drop",
       "cost": 7600,
       "xp": 11000,
-      "description": "Supply Drop Ability: drops a crate full of cash. Activates Supply Drop for other Snipers. Regular attack also damages Lead Bloons and increases Shrapnel popping power."
+      "description": "Supply Drop Ability: toggles either a crate full of cash, or a special ammo crate that grants improved shrapnel that can pop all Bloon types for the next few shots."
     },
     {
       "path": 2,
@@ -84,7 +84,7 @@
       "name": "Elite Sniper",
       "cost": 12000,
       "xp": 35000,
-      "description": "Supply drop gives much more cash. Grants Elite targeting prio and faster reload to all snipers."
+      "description": "Cash Supply Drop gives much more cash. Ammo Supply Drop buffs up to 2 other nearby Snipers. Grants Elite targeting prio and faster reload to all snipers"
     },
     {
       "path": 3,
@@ -147,7 +147,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -199,7 +199,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -251,7 +251,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -302,8 +302,8 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 5,
-              "maxPierce": 0,
+              "pierce": 1,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -354,8 +354,8 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 5,
-              "maxPierce": 0,
+              "pierce": 1,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -407,8 +407,8 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 5,
-              "maxPierce": 0,
+              "pierce": 1,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -467,7 +467,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -520,7 +520,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -573,7 +573,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -625,8 +625,8 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 5,
-              "maxPierce": 0,
+              "pierce": 1,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -678,8 +678,8 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 5,
-              "maxPierce": 0,
+              "pierce": 1,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -732,8 +732,8 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 5,
-              "maxPierce": 0,
+              "pierce": 1,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -793,7 +793,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -868,7 +868,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -943,7 +943,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -1017,8 +1017,8 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 5,
-              "maxPierce": 0,
+              "pierce": 1,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -1092,8 +1092,8 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 5,
-              "maxPierce": 0,
+              "pierce": 1,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -1169,8 +1169,8 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 5,
-              "maxPierce": 0,
+              "pierce": 1,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -1464,7 +1464,7 @@
       "placeableOnWater": false,
       "placeableOnTrack": false,
       "range": 20,
-      "towerSelectionMenuThemeId": "Camo",
+      "towerSelectionMenuThemeId": "AmmoSwap",
       "footprintRadius": 6,
       "doesntBlockTowerPlacement": false,
       "attacks": [
@@ -1486,9 +1486,9 @@
               "vsBlockerRadius": 0,
               "damage": 2,
               "maxDamage": 0,
-              "damage_type": "Normal",
-              "cannot_pop": "Can damage any Bloon type",
-              "immuneBloonProperties": 0,
+              "damage_type": "Sharp",
+              "cannot_pop": "Cannot damage Lead or frozen",
+              "immuneBloonProperties": 17,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -1497,7 +1497,7 @@
             },
             {
               "name": "Shrapnel",
-              "pierce": 5,
+              "pierce": 3,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -1557,6 +1557,34 @@
               "filterInvisible": false
             }
           ]
+        },
+        {
+          "name": "AmmoSwap",
+          "cooldown": 90,
+          "projectiles": [
+            {
+              "name": "Plane",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            },
+            {
+              "name": "Collectable",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            }
+          ]
         }
       ],
       "targetTypeFirst": true,
@@ -1571,7 +1599,7 @@
       "placeableOnWater": false,
       "placeableOnTrack": false,
       "range": 20,
-      "towerSelectionMenuThemeId": "Camo",
+      "towerSelectionMenuThemeId": "AmmoSwap",
       "footprintRadius": 6,
       "doesntBlockTowerPlacement": false,
       "attacks": [
@@ -1593,9 +1621,9 @@
               "vsBlockerRadius": 0,
               "damage": 2,
               "maxDamage": 0,
-              "damage_type": "Normal",
-              "cannot_pop": "Can damage any Bloon type",
-              "immuneBloonProperties": 0,
+              "damage_type": "Sharp",
+              "cannot_pop": "Cannot damage Lead or frozen",
+              "immuneBloonProperties": 17,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -1604,7 +1632,7 @@
             },
             {
               "name": "Shrapnel",
-              "pierce": 5,
+              "pierce": 3,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -1664,6 +1692,34 @@
               "filterInvisible": false
             }
           ]
+        },
+        {
+          "name": "AmmoSwap",
+          "cooldown": 90,
+          "projectiles": [
+            {
+              "name": "Plane",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            },
+            {
+              "name": "Collectable",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            }
+          ]
         }
       ],
       "targetTypeFirst": true,
@@ -1678,7 +1734,7 @@
       "placeableOnWater": false,
       "placeableOnTrack": false,
       "range": 20,
-      "towerSelectionMenuThemeId": "Camo",
+      "towerSelectionMenuThemeId": "AmmoSwap",
       "footprintRadius": 6,
       "doesntBlockTowerPlacement": false,
       "attacks": [
@@ -1700,9 +1756,9 @@
               "vsBlockerRadius": 0,
               "damage": 2,
               "maxDamage": 0,
-              "damage_type": "Normal",
-              "cannot_pop": "Can damage any Bloon type",
-              "immuneBloonProperties": 0,
+              "damage_type": "Sharp",
+              "cannot_pop": "Cannot damage Lead or frozen",
+              "immuneBloonProperties": 17,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -1711,7 +1767,7 @@
             },
             {
               "name": "Shrapnel",
-              "pierce": 5,
+              "pierce": 3,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -1771,6 +1827,34 @@
               "filterInvisible": false
             }
           ]
+        },
+        {
+          "name": "AmmoSwap",
+          "cooldown": 90,
+          "projectiles": [
+            {
+              "name": "Plane",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            },
+            {
+              "name": "Collectable",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            }
+          ]
         }
       ],
       "targetTypeFirst": true,
@@ -1785,7 +1869,7 @@
       "placeableOnWater": false,
       "placeableOnTrack": false,
       "range": 20,
-      "towerSelectionMenuThemeId": "Camo",
+      "towerSelectionMenuThemeId": "AmmoSwap",
       "footprintRadius": 6,
       "doesntBlockTowerPlacement": false,
       "attacks": [
@@ -1807,9 +1891,9 @@
               "vsBlockerRadius": 0,
               "damage": 2,
               "maxDamage": 0,
-              "damage_type": "Normal",
-              "cannot_pop": "Can damage any Bloon type",
-              "immuneBloonProperties": 0,
+              "damage_type": "Sharp",
+              "cannot_pop": "Cannot damage Lead or frozen",
+              "immuneBloonProperties": 17,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -1818,7 +1902,7 @@
             },
             {
               "name": "Shrapnel",
-              "pierce": 5,
+              "pierce": 3,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -1850,7 +1934,35 @@
       ],
       "abilities": [
         {
-          "name": "Supply Drop",
+          "name": "Tier5AmmoSwap",
+          "cooldown": 90,
+          "projectiles": [
+            {
+              "name": "Plane",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            },
+            {
+              "name": "Collectable",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            }
+          ]
+        },
+        {
+          "name": "Supply Drop 5",
           "cooldown": 90,
           "projectiles": [
             {
@@ -1904,7 +2016,7 @@
       "placeableOnWater": false,
       "placeableOnTrack": false,
       "range": 20,
-      "towerSelectionMenuThemeId": "Camo",
+      "towerSelectionMenuThemeId": "AmmoSwap",
       "footprintRadius": 6,
       "doesntBlockTowerPlacement": false,
       "attacks": [
@@ -1926,9 +2038,9 @@
               "vsBlockerRadius": 0,
               "damage": 2,
               "maxDamage": 0,
-              "damage_type": "Normal",
-              "cannot_pop": "Can damage any Bloon type",
-              "immuneBloonProperties": 0,
+              "damage_type": "Sharp",
+              "cannot_pop": "Cannot damage Lead or frozen",
+              "immuneBloonProperties": 17,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -1937,7 +2049,7 @@
             },
             {
               "name": "Shrapnel",
-              "pierce": 5,
+              "pierce": 3,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -1969,7 +2081,7 @@
       ],
       "abilities": [
         {
-          "name": "Supply Drop",
+          "name": "Supply Drop 5",
           "cooldown": 90,
           "projectiles": [
             {
@@ -1994,6 +2106,34 @@
               "vsBlockerRadius": 0,
               "cashMinimum": 3000,
               "cashMaximum": 3000,
+              "filterInvisible": false
+            }
+          ]
+        },
+        {
+          "name": "Tier5AmmoSwap",
+          "cooldown": 90,
+          "projectiles": [
+            {
+              "name": "Plane",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            },
+            {
+              "name": "Collectable",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
               "filterInvisible": false
             }
           ]
@@ -2023,7 +2163,7 @@
       "placeableOnWater": false,
       "placeableOnTrack": false,
       "range": 20,
-      "towerSelectionMenuThemeId": "Camo",
+      "towerSelectionMenuThemeId": "AmmoSwap",
       "footprintRadius": 6,
       "doesntBlockTowerPlacement": false,
       "attacks": [
@@ -2045,9 +2185,9 @@
               "vsBlockerRadius": 0,
               "damage": 2,
               "maxDamage": 0,
-              "damage_type": "Normal",
-              "cannot_pop": "Can damage any Bloon type",
-              "immuneBloonProperties": 0,
+              "damage_type": "Sharp",
+              "cannot_pop": "Cannot damage Lead or frozen",
+              "immuneBloonProperties": 17,
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
@@ -2056,7 +2196,7 @@
             },
             {
               "name": "Shrapnel",
-              "pierce": 5,
+              "pierce": 3,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -2088,7 +2228,7 @@
       ],
       "abilities": [
         {
-          "name": "Supply Drop",
+          "name": "Supply Drop 5",
           "cooldown": 90,
           "projectiles": [
             {
@@ -2113,6 +2253,34 @@
               "vsBlockerRadius": 0,
               "cashMinimum": 3000,
               "cashMaximum": 3000,
+              "filterInvisible": false
+            }
+          ]
+        },
+        {
+          "name": "Tier5AmmoSwap",
+          "cooldown": 90,
+          "projectiles": [
+            {
+              "name": "Plane",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            },
+            {
+              "name": "Collectable",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
               "filterInvisible": false
             }
           ]
@@ -2156,7 +2324,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2208,7 +2376,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2260,7 +2428,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2311,8 +2479,8 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 5,
-              "maxPierce": 0,
+              "pierce": 1,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2363,8 +2531,8 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 5,
-              "maxPierce": 0,
+              "pierce": 1,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2416,8 +2584,8 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 5,
-              "maxPierce": 0,
+              "pierce": 1,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2476,7 +2644,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2529,7 +2697,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2665,7 +2833,7 @@
       "placeableOnWater": false,
       "placeableOnTrack": false,
       "range": 20,
-      "towerSelectionMenuThemeId": "Camo",
+      "towerSelectionMenuThemeId": "AmmoSwap",
       "footprintRadius": 6,
       "doesntBlockTowerPlacement": false,
       "attacks": [
@@ -2698,7 +2866,7 @@
             },
             {
               "name": "Shrapnel",
-              "pierce": 5,
+              "pierce": 3,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -2758,6 +2926,34 @@
               "filterInvisible": false
             }
           ]
+        },
+        {
+          "name": "AmmoSwap",
+          "cooldown": 90,
+          "projectiles": [
+            {
+              "name": "Plane",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            },
+            {
+              "name": "Collectable",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            }
+          ]
         }
       ],
       "targetTypeFirst": true,
@@ -2772,7 +2968,7 @@
       "placeableOnWater": false,
       "placeableOnTrack": false,
       "range": 20,
-      "towerSelectionMenuThemeId": "Camo",
+      "towerSelectionMenuThemeId": "AmmoSwap",
       "footprintRadius": 6,
       "doesntBlockTowerPlacement": false,
       "attacks": [
@@ -2805,7 +3001,7 @@
             },
             {
               "name": "Shrapnel",
-              "pierce": 5,
+              "pierce": 3,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -2837,7 +3033,7 @@
       ],
       "abilities": [
         {
-          "name": "Supply Drop",
+          "name": "Supply Drop 5",
           "cooldown": 90,
           "projectiles": [
             {
@@ -2862,6 +3058,34 @@
               "vsBlockerRadius": 0,
               "cashMinimum": 3000,
               "cashMaximum": 3000,
+              "filterInvisible": false
+            }
+          ]
+        },
+        {
+          "name": "Tier5AmmoSwap",
+          "cooldown": 90,
+          "projectiles": [
+            {
+              "name": "Plane",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            },
+            {
+              "name": "Collectable",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
               "filterInvisible": false
             }
           ]
@@ -2905,7 +3129,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -2957,7 +3181,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3009,7 +3233,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3060,8 +3284,8 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 5,
-              "maxPierce": 0,
+              "pierce": 1,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3112,8 +3336,8 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 5,
-              "maxPierce": 0,
+              "pierce": 1,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3165,8 +3389,8 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 5,
-              "maxPierce": 0,
+              "pierce": 1,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3225,7 +3449,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3278,7 +3502,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3414,7 +3638,7 @@
       "placeableOnWater": false,
       "placeableOnTrack": false,
       "range": 20,
-      "towerSelectionMenuThemeId": "Camo",
+      "towerSelectionMenuThemeId": "AmmoSwap",
       "footprintRadius": 6,
       "doesntBlockTowerPlacement": false,
       "attacks": [
@@ -3447,7 +3671,7 @@
             },
             {
               "name": "Shrapnel",
-              "pierce": 5,
+              "pierce": 3,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -3507,6 +3731,34 @@
               "filterInvisible": false
             }
           ]
+        },
+        {
+          "name": "AmmoSwap",
+          "cooldown": 90,
+          "projectiles": [
+            {
+              "name": "Plane",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            },
+            {
+              "name": "Collectable",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            }
+          ]
         }
       ],
       "targetTypeFirst": true,
@@ -3521,7 +3773,7 @@
       "placeableOnWater": false,
       "placeableOnTrack": false,
       "range": 20,
-      "towerSelectionMenuThemeId": "Camo",
+      "towerSelectionMenuThemeId": "AmmoSwap",
       "footprintRadius": 6,
       "doesntBlockTowerPlacement": false,
       "attacks": [
@@ -3554,7 +3806,7 @@
             },
             {
               "name": "Shrapnel",
-              "pierce": 5,
+              "pierce": 3,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -3586,7 +3838,7 @@
       ],
       "abilities": [
         {
-          "name": "Supply Drop",
+          "name": "Supply Drop 5",
           "cooldown": 90,
           "projectiles": [
             {
@@ -3611,6 +3863,34 @@
               "vsBlockerRadius": 0,
               "cashMinimum": 3000,
               "cashMaximum": 3000,
+              "filterInvisible": false
+            }
+          ]
+        },
+        {
+          "name": "Tier5AmmoSwap",
+          "cooldown": 90,
+          "projectiles": [
+            {
+              "name": "Plane",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
+              "filterInvisible": false
+            },
+            {
+              "name": "Collectable",
+              "pierce": 9999999,
+              "maxPierce": 0,
+              "ignoreBlockers": true,
+              "usePointCollisionWithBloons": false,
+              "canCollisionBeBlockedByMapLos": false,
+              "radius": 2,
+              "vsBlockerRadius": 0,
               "filterInvisible": false
             }
           ]
@@ -3654,7 +3934,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3707,7 +3987,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3760,7 +4040,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3813,7 +4093,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3867,7 +4147,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3943,7 +4223,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -3996,7 +4276,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4049,7 +4329,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4102,7 +4382,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4156,7 +4436,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4232,7 +4512,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4304,7 +4584,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4376,7 +4656,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4448,7 +4728,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4521,7 +4801,7 @@
             {
               "name": "Projectile",
               "pierce": 1,
-              "maxPierce": 0,
+              "maxPierce": 1,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
               "canCollisionBeBlockedByMapLos": false,
@@ -4598,6 +4878,6 @@
       "crosspath": "5-2-0"
     }
   },
-  "paragon_cost": null,
-  "paragon_name": null
+  "paragon_cost": 800000,
+  "paragon_name": "S.P.I.D.E.R. Monkey"
 }

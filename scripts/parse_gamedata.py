@@ -726,6 +726,10 @@ def _clean_subtower_name(nested: dict) -> str:
     if isinstance(display, str) and display:
         return display
     name = str(nested.get("name") or "Minion")
+    # The v58 Mod Helper serializer prefixes every model's ``name`` with its
+    # model class ("TowerModel_BuccaneerPlane"); v55 dumps carried the bare
+    # id ("BuccaneerPlane"). Strip it so curated-name lookups stay stable.
+    name = name.removeprefix("TowerModel_")
     # strip a trailing level/index ("MasquedMacaque 10" -> "MasquedMacaque").
     head, _, tail = name.rpartition(" ")
     return head if head and tail.isdigit() else name
@@ -1578,10 +1582,18 @@ def _upgrades_for(tdir: Path, dump: Path) -> list[dict]:
         tier = up.get("tier")
         if not isinstance(path, int) or not isinstance(tier, int):
             continue
+        display = up.get("name", name)
+        # Newer towers (Skywarden, v58) use CamelCase upgrade ids
+        # ("AerialAttunement") whose player-facing name lives only in
+        # textTable under the LocsKey ("Aerial Attunement"). Older towers'
+        # ids already are the display name, so this only fires on spaceless ids.
+        locs_name = tt.get(str(up.get("LocsKey") or ""))
+        if " " not in str(display) and isinstance(locs_name, str) and locs_name:
+            display = locs_name
         entry = {
             "path": path + 1,
             "tier": tier + 1,
-            "name": up.get("name", name),
+            "name": display,
             "cost": _num(up.get("cost", 0)),
             "xp": _num(up.get("xpCost", 0)),
         }
@@ -2467,6 +2479,13 @@ _CUTOVER_NAME_RETIREMENTS: dict[str, frozenset[str]] = {
     # The #638 hero re-export committed the dump's internal buff-icon id as a
     # name; the cutover name policy now strips internal ids instead.
     "benjamin": frozenset({"BuffIconBenjamin"}),
+    # Game change between v55.1 and v58.1 (dump-verified): the Abyss Dweller line's nearby-monkey pierce buff
+    # (PiercePercentageSupportModel "BuffMermonkeyPierce") was moved off the
+    # tower into the new Monkey Knowledge "Coral Sharpening" (Knowledge/Magic/
+    # CoralSharpening.json); the 3xx/4xx/5xx upgrade descriptions dropped the
+    # pierce text in the same patch. The effect now lives in
+    # monkey_knowledge.json, not on the base tower.
+    "mermonkey": frozenset({"Pierce buff"}),
 }
 
 # Committed entries the mapper cannot yet reproduce from the dump — carried

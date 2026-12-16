@@ -1,6 +1,6 @@
 {
   "data_version": "1.0",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "hand-curated from public BTD6 reference data",
   "towers": [
     {
@@ -217,7 +217,7 @@
       "upgrade_costs": {
         "top": [
           150,
-          300,
+          220,
           600,
           3500,
           45500
@@ -230,8 +230,8 @@
           15000
         ],
         "bot": [
-          110,
-          110,
+          150,
+          150,
           450,
           3200,
           20000
@@ -284,7 +284,7 @@
           200,
           300,
           2750,
-          4000,
+          4750,
           21000
         ],
         "bot": [
@@ -340,9 +340,9 @@
         ],
         "mid": [
           100,
-          970,
+          650,
           1950,
-          4000,
+          6000,
           16000
         ],
         "bot": [
@@ -569,8 +569,8 @@
       "upgrade_costs": {
         "top": [
           275,
-          425,
-          3350,
+          325,
+          3450,
           8000,
           26000
         ],
@@ -579,7 +579,7 @@
           500,
           900,
           3900,
-          27000
+          29000
         ],
         "bot": [
           200,
@@ -645,7 +645,7 @@
           550,
           2550,
           23400,
-          85000
+          90000
         ]
       },
       "wiki_url": "https://www.bloonswiki.com/Monkey_Ace_(BTD6)"
@@ -688,8 +688,8 @@
         "top": [
           800,
           500,
-          1850,
-          19600,
+          1450,
+          20000,
           45000
         ],
         "mid": [
@@ -814,7 +814,7 @@
           950,
           4500,
           5000,
-          65000
+          55000
         ],
         "bot": [
           150,
@@ -877,7 +877,7 @@
         "bot": [
           300,
           300,
-          1500,
+          1300,
           2800,
           26500
         ]
@@ -1179,6 +1179,65 @@
       "wiki_url": "https://www.bloonswiki.com/Mermonkey_(BTD6)"
     },
     {
+      "id": "skywarden",
+      "canonical": "Skywarden",
+      "aliases": [
+        "warden",
+        "sky warden",
+        "skywardens"
+      ],
+      "category": "magic",
+      "base_cost": 205,
+      "description": "",
+      "upgrade_paths": {
+        "top": [
+          "Aerial Attunement",
+          "Zephyr Sense",
+          "Wind Weaver",
+          "Galesage",
+          "Farwind Seer"
+        ],
+        "mid": [
+          "Storm's Pulse",
+          "Thundering Arc",
+          "Galvanic Conduit",
+          "Thunder's Decree",
+          "Stormwrath Archon"
+        ],
+        "bot": [
+          "Shatterpoint",
+          "Icebore",
+          "Coldchain",
+          "Frozen Verdict",
+          "Winter's Mercy"
+        ]
+      },
+      "upgrade_costs": {
+        "top": [
+          140,
+          175,
+          1200,
+          3000,
+          19000
+        ],
+        "mid": [
+          175,
+          275,
+          2500,
+          3500,
+          32000
+        ],
+        "bot": [
+          150,
+          250,
+          1500,
+          3900,
+          20000
+        ]
+      },
+      "wiki_url": "https://www.bloonswiki.com/Skywarden_(BTD6)"
+    },
+    {
       "id": "banana_farm",
       "canonical": "Banana Farm",
       "aliases": [
@@ -1284,8 +1343,8 @@
           600,
           800,
           2500,
-          7000,
-          41000
+          8000,
+          45000
         ],
         "bot": [
           150,
@@ -1473,6 +1532,66 @@
         ]
       },
       "wiki_url": "https://www.bloonswiki.com/Beast_Handler_(BTD6)"
+    },
+    {
+      "id": "bloonscrapper",
+      "canonical": "Bloonscrapper",
+      "aliases": [
+        "scrapper",
+        "bloon scrapper",
+        "scrappers",
+        "bloonscrappers"
+      ],
+      "category": "support",
+      "base_cost": 850,
+      "description": "",
+      "upgrade_paths": {
+        "top": [
+          "Suckier",
+          "Heavy Duty Suction",
+          "Xenofitted Bloonchipper",
+          "Super Warp Funnel",
+          "Omni-Scrapper"
+        ],
+        "mid": [
+          "Wider Maw",
+          "Metal Muncher",
+          "Scrap Chomper",
+          "Scrap Belcher",
+          "Molten Maw"
+        ],
+        "bot": [
+          "Long Range Suck",
+          "Larger Capacity",
+          "All-Terrain Vac",
+          "Red-Activated Grind Engine",
+          "Roving Instrument Of Termination"
+        ]
+      },
+      "upgrade_costs": {
+        "top": [
+          350,
+          450,
+          2500,
+          9500,
+          43210
+        ],
+        "mid": [
+          200,
+          500,
+          1200,
+          7200,
+          50000
+        ],
+        "bot": [
+          150,
+          650,
+          1100,
+          3000,
+          48000
+        ]
+      },
+      "wiki_url": "https://www.bloonswiki.com/Bloonscrapper_(BTD6)"
     }
   ]
 }

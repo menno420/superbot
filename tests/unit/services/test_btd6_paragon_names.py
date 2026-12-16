@@ -47,7 +47,7 @@ def test_every_paragon_cost_tower_has_a_name():
         else:
             assert not d.get("paragon_name"), f"{f.name} names a non-existent paragon"
     # BTD6 has exactly 13 monkey paragons.
-    assert named == 13
+    assert named == 14  # v58 added S.P.I.D.E.R. Monkey
 
 
 def test_super_monkey_has_no_paragon():
@@ -62,7 +62,7 @@ def test_super_monkey_has_no_paragon():
 
 def test_superlative_paragon_rows_carry_real_names():
     rows = btd6_superlative_service.rank("paragon_cost", limit=25)
-    assert len(rows) == 13
+    assert len(rows) == 14
     whats = " | ".join(h.what for h in rows)
     assert "Apex Plasma Master" in whats
     assert "Goliath Doomship" in whats  # priciest (Monkey Ace, 900k)
