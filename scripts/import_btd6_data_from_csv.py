@@ -569,6 +569,34 @@ def _existing_game_version(json_path: Path) -> str:
     return str(value) if value else "TBD"
 
 
+def _carry_added_in(
+    entries: list[dict[str, Any]],
+    json_path: Path,
+    key: str,
+) -> None:
+    """Keep each entity's ``added_in`` from the existing catalog.
+
+    ``added_in`` is measured from the Mod Helper game-data dump history, not
+    curated in the CSVs, so a regeneration must carry it over or the
+    newest-tower/hero grounding silently goes empty.
+    """
+    if not json_path.exists():
+        return
+    try:
+        existing = json.loads(json_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return
+    by_id = {
+        str(e.get("id")): str(e["added_in"])
+        for e in existing.get(key, [])
+        if isinstance(e, dict) and e.get("added_in")
+    }
+    for entry in entries:
+        added_in = by_id.get(str(entry.get("id")))
+        if added_in and not entry.get("added_in"):
+            entry["added_in"] = added_in
+
+
 def convert(
     *,
     towers_csv: Path,
@@ -649,6 +677,9 @@ def convert(
         for err in errors:
             print(err.render())
         return 1
+
+    _carry_added_in(converted_towers, towers_json, "towers")
+    _carry_added_in(converted_heroes, heroes_json, "heroes")
 
     resolved_game_version = (
         game_version if game_version else _existing_game_version(towers_json)

@@ -33,6 +33,8 @@ current version … it could state which version was currently live on the bot".
   Rosalia 43.0, Corvus 40.0. Blank = already in the 38.3 dump (Beast Handler).
   Optional field on `TowerEntry`/`HeroEntry`.
 - Tests: `test_btd6_version_facts.py` (7).
+- Codex round 1 (P2): the CSV catalog importer would drop `added_in` on regeneration;
+  `_carry_added_in` now keeps it from the existing catalogs (+1 importer test).
 
 ## Verification
 

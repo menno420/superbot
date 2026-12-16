@@ -408,3 +408,25 @@ def test_scaffold_roster_matches_api_key_mappings(importer):
     ]
     assert not missing_towers, missing_towers
     assert not missing_heroes, missing_heroes
+
+
+def test_regeneration_keeps_measured_added_in(importer, tmp_path):
+    # added_in is measured from the game-data dump history, not in the CSVs —
+    # a regeneration must carry it over from the existing catalogs.
+    (tmp_path / "towers.json").write_text(
+        json.dumps({"towers": [{"id": "dart_monkey", "added_in": "58.0"}]}),
+        encoding="utf-8",
+    )
+    (tmp_path / "heroes.json").write_text(
+        json.dumps({"heroes": [{"id": "quincy", "added_in": "50.0"}]}),
+        encoding="utf-8",
+    )
+    rc, towers_json, heroes_json = _run(
+        importer,
+        tmp_path,
+        tower_rows=[_valid_tower_row()],
+        hero_rows=[_valid_hero_row()],
+    )
+    assert rc == 0
+    assert json.loads(towers_json.read_text())["towers"][0]["added_in"] == "58.0"
+    assert json.loads(heroes_json.read_text())["heroes"][0]["added_in"] == "50.0"
