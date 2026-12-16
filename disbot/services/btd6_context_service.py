@@ -1609,6 +1609,62 @@ def _roster_lines(kind: str, count: int, entries: list[str], note: str) -> list[
     return lines
 
 
+_VERSION_CUE_RE = re.compile(
+    r"\bversions?\b|\bupdates?\b|\bpatch(?:es)?\b|\bnewest\b|\blatest\b"
+    r"|\bnew (?:towers?|heroes|hero)\b|\brecently added\b|\bmost recent\b",
+)
+
+
+def _version_sort_key(version: str) -> tuple[int, ...]:
+    return tuple(int(p) for p in re.findall(r"\d+", version))
+
+
+def _version_facts(message_text: str) -> list[str]:
+    """Ground the data's game version and the newest towers/heroes.
+
+    Owner live-test 2026-12-16: "which btd version are you on now? name the
+    newest towers" got "the exact version label isn't exposed to me" and
+    named Beast Handler as newest — the version only reached the prompt under
+    a few catalog phrasings, and nothing carried release order. ``added_in``
+    is measured from the Mod Helper game-data dump history (the first dump
+    containing the entity); blank means it was already in the earliest dump.
+    """
+    text = (message_text or "").lower()
+    if not _VERSION_CUE_RE.search(text):
+        return []
+    from services import btd6_data_service
+
+    dataset = btd6_data_service.get_dataset()
+    out: list[str] = []
+    if dataset.game_version:
+        out.append(
+            f"[btd6_version] This bot's BTD6 data is game version "
+            f"{dataset.game_version} — state it as the version the data is on "
+            f"(source: {_dataset_label()})",
+        )
+    for kind, entries in (("tower", dataset.towers), ("hero", dataset.heroes)):
+        if kind == "hero" and "hero" not in text:
+            continue
+        if kind == "tower" and "hero" in text and "tower" not in text:
+            continue
+        dated = sorted(
+            (e for e in entries if getattr(e, "added_in", "")),
+            key=lambda e: _version_sort_key(e.added_in),
+            reverse=True,
+        )
+        if not dated:
+            continue
+        plural = "heroes" if kind == "hero" else "towers"
+        listed = ", ".join(f"{e.canonical} (v{e.added_in})" for e in dated)
+        out.append(
+            _cap(
+                f"[btd6_version] Newest {plural}, newest first (version added): "
+                f"{listed}. All other {plural} are older (in game by v38.3)",
+            ),
+        )
+    return out
+
+
 def _entity_roster_facts(message_text: str) -> list[str]:
     """Ground the authoritative hero / tower roster for roster-level questions.
 
@@ -5508,6 +5564,7 @@ async def build(
         facts.extend(_paragon_name_facts(message_text, resolved_tower_ids))
         facts.extend(_paragon_roster_facts(message_text))
         facts.extend(_entity_roster_facts(message_text))
+        facts.extend(_version_facts(message_text))
 
         # Pass 3b3: a paragon DEGREE named in the text ("d67 dart", "degree 67")
         # — only paragons have degrees (1-100). The name/tower passes above

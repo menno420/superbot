@@ -366,6 +366,7 @@
       ],
       "category": "primary",
       "base_cost": 300,
+      "added_in": "49.0",
       "description": "",
       "upgrade_paths": {
         "top": [
@@ -1129,6 +1130,7 @@
       ],
       "category": "magic",
       "base_cost": 300,
+      "added_in": "44.0",
       "description": "",
       "upgrade_paths": {
         "top": [
@@ -1188,6 +1190,7 @@
       ],
       "category": "magic",
       "base_cost": 205,
+      "added_in": "56.0",
       "description": "",
       "upgrade_paths": {
         "top": [
@@ -1544,6 +1547,7 @@
       ],
       "category": "support",
       "base_cost": 850,
+      "added_in": "58.0",
       "description": "",
       "upgrade_paths": {
         "top": [
