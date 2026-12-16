@@ -1,6 +1,6 @@
 # 2026-12-16 — AI router: conversation-meta questions never ride the BTD6 follow-up leg
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** runtime bugfix · owner-directed (live, 2026-12-16)
 
 - **📊 Model:** opus-5 · medium · runtime bugfix
@@ -33,6 +33,7 @@ guard refused it.
 ## Verification
 
 - `check_quality.py --full`: 13,946 passed.
+- Codex: round 1 one P2 (narrowed), round 2 clean at `1d86051`.
 
 ## 💡 Session idea
 
