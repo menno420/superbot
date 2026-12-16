@@ -287,9 +287,13 @@ def _looks_like_short_alias_money(lowered: str) -> bool:
 # the model answered the (non-BTD6) topic and the grounding guard refused it
 # (owner live-test 2026-12-16, ai-review entry #19).
 _CONVERSATION_META_RE = re.compile(
-    r"\b(?:conversations?|convo|talk(?:ed|ing)? about|new topic|different topic"
-    r"|change (?:the )?(?:subject|topic)|start (?:a )?(?:new|fresh|over)"
-    r"|this chat|our chat)\b",
+    # Conversation-MANAGEMENT intent only — "like we talked about" refers back
+    # to the game discussion and must keep the follow-up leg (Codex, #2473).
+    r"\b(?:new|fresh|different|another) (?:conversation|convo|topic|chat)\b"
+    r"|\bstart (?:over|fresh|again)\b"
+    r"|\bchange (?:the )?(?:subject|topic)\b"
+    r"|\b(?:need|have) to be (?:connected|related|linked) to\b"
+    r"|\btalk about something else\b",
 )
 
 

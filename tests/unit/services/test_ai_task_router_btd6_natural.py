@@ -231,6 +231,8 @@ def test_r_shorthand_does_not_over_route(text):
         "how much do they cost",
         "is it any good against camo",
         "which of those items can damage lead",
+        # Refers back to the game discussion — not conversation management.
+        "does it make coins at the end of the round like we talked about?",
     ],
 )
 def test_pronoun_followup_routes_btd6_with_conversation_cue(text):

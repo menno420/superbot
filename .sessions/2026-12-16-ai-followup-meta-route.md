@@ -23,7 +23,8 @@ guard refused it.
 
 - Cause (reproduced): `classify(q)` → general; `classify(q, conversation_btd6_context=True)`
   → `btd6.answer` via the follow-up leg ("it" + question shape).
-- `_CONVERSATION_META_RE` in `ai_task_router`: questions about the conversation
+- `_CONVERSATION_META_RE` in `ai_task_router` (narrowed after Codex round 1 to
+  conversation-MANAGEMENT wording; "like we talked about" keeps the follow-up leg):
   itself (conversation / talked about / new topic / change the subject / start
   over / this chat) never take the follow-up leg. Explicit BTD6 signals (keywords,
   entities) still route BTD6 regardless.
