@@ -231,6 +231,8 @@ def test_r_shorthand_does_not_over_route(text):
         "how much do they cost",
         "is it any good against camo",
         "which of those items can damage lead",
+        # Refers back to the game discussion — not conversation management.
+        "does it make coins at the end of the round like we talked about?",
     ],
 )
 def test_pronoun_followup_routes_btd6_with_conversation_cue(text):
@@ -263,6 +265,10 @@ def test_pronoun_followup_stays_general_without_cue(text):
         "what is the last message you can see",
         "can you tell me about the server",
         "thanks, that was great",  # pronoun "that" excluded on purpose
+        # Conversation-meta with a pronoun (ai-review #19, live 2026-12-16).
+        "why does it need to be connected to what we just talked about? "
+        "you can start a new conversation lol",
+        "can we change the subject? is it ok to talk about something else",
     ],
 )
 def test_conversation_cue_does_not_route_standalone_questions(text):

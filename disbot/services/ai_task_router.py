@@ -281,8 +281,26 @@ def _looks_like_short_alias_money(lowered: str) -> bool:
     return bool(tokens & _SHORT_ALIAS_MONEY_TOKENS)
 
 
+# A question about the conversation itself is never a BTD6 follow-up, even with
+# "it" in it: "why does it need to be connected to what we just talked about?
+# you can start a new conversation" rode the follow-up leg onto the BTD6 path,
+# the model answered the (non-BTD6) topic and the grounding guard refused it
+# (owner live-test 2026-12-16, ai-review entry #19).
+_CONVERSATION_META_RE = re.compile(
+    # Conversation-MANAGEMENT intent only — "like we talked about" refers back
+    # to the game discussion and must keep the follow-up leg (Codex, #2473).
+    r"\b(?:new|fresh|different|another) (?:conversation|convo|topic|chat)\b"
+    r"|\bstart (?:over|fresh|again)\b"
+    r"|\bchange (?:the )?(?:subject|topic)\b"
+    r"|\b(?:need|have) to be (?:connected|related|linked) to\b"
+    r"|\btalk about something else\b",
+)
+
+
 def _looks_like_conversation_followup(lowered: str) -> bool:
     stripped = lowered.strip()
+    if _CONVERSATION_META_RE.search(stripped):
+        return False
     return bool(
         _FOLLOWUP_PRONOUN_RE.search(stripped) and _QUESTION_SHAPE_RE.search(stripped),
     )
