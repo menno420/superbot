@@ -1,7 +1,7 @@
 {
   "tower_id": "monkey_village",
   "canonical": "MonkeyVillage",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 1200,
   "category": "support",
@@ -143,6 +143,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -175,6 +176,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -212,6 +214,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -249,11 +252,12 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
           "kind": "CashIncrease",
-          "cashPerPopMultiplier": 1.5
+          "cashPerPopMultiplier": 0.5
         }
       ],
       "targetTypeFirst": false,
@@ -290,11 +294,12 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
           "kind": "CashIncrease",
-          "cashPerPopMultiplier": 1.5
+          "cashPerPopMultiplier": 0.5
         },
         {
           "kind": "MonkeyCityIncomeSupport",
@@ -337,11 +342,12 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
           "kind": "CashIncrease",
-          "cashPerPopMultiplier": 1.5
+          "cashPerPopMultiplier": 0.5
         },
         {
           "kind": "MonkeyCityIncomeSupport",
@@ -378,6 +384,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -414,6 +421,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -455,6 +463,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -496,11 +505,12 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
           "kind": "CashIncrease",
-          "cashPerPopMultiplier": 1.5
+          "cashPerPopMultiplier": 0.5
         }
       ],
       "targetTypeFirst": false,
@@ -541,11 +551,12 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
           "kind": "CashIncrease",
-          "cashPerPopMultiplier": 1.5
+          "cashPerPopMultiplier": 0.5
         },
         {
           "kind": "MonkeyCityIncomeSupport",
@@ -592,11 +603,12 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
           "kind": "CashIncrease",
-          "cashPerPopMultiplier": 1.5
+          "cashPerPopMultiplier": 0.5
         },
         {
           "kind": "MonkeyCityIncomeSupport",
@@ -633,6 +645,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -675,6 +688,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -722,6 +736,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -769,6 +784,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -779,7 +795,7 @@
         },
         {
           "kind": "CashIncrease",
-          "cashPerPopMultiplier": 1.5
+          "cashPerPopMultiplier": 0.5
         }
       ],
       "targetTypeFirst": false,
@@ -820,6 +836,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -830,7 +847,7 @@
         },
         {
           "kind": "CashIncrease",
-          "cashPerPopMultiplier": 1.5
+          "cashPerPopMultiplier": 0.5
         },
         {
           "kind": "MonkeyCityIncomeSupport",
@@ -877,6 +894,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -887,7 +905,7 @@
         },
         {
           "kind": "CashIncrease",
-          "cashPerPopMultiplier": 1.5
+          "cashPerPopMultiplier": 0.5
         },
         {
           "kind": "MonkeyCityIncomeSupport",
@@ -924,6 +942,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -972,6 +991,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1025,6 +1045,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1074,6 +1095,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1128,6 +1150,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1187,6 +1210,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1236,6 +1260,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1290,6 +1315,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1349,6 +1375,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1386,6 +1413,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1418,6 +1446,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1455,6 +1484,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1492,11 +1522,12 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
           "kind": "CashIncrease",
-          "cashPerPopMultiplier": 1.5
+          "cashPerPopMultiplier": 0.5
         }
       ],
       "targetTypeFirst": false,
@@ -1533,11 +1564,12 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
           "kind": "CashIncrease",
-          "cashPerPopMultiplier": 1.5
+          "cashPerPopMultiplier": 0.5
         },
         {
           "kind": "MonkeyCityIncomeSupport",
@@ -1580,11 +1612,12 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
           "kind": "CashIncrease",
-          "cashPerPopMultiplier": 1.5
+          "cashPerPopMultiplier": 0.5
         },
         {
           "kind": "MonkeyCityIncomeSupport",
@@ -1621,6 +1654,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1652,6 +1686,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1689,6 +1724,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1738,6 +1774,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1787,6 +1824,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1824,6 +1862,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1862,6 +1901,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1905,6 +1945,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1948,6 +1989,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -1958,7 +2000,7 @@
         },
         {
           "kind": "CashIncrease",
-          "cashPerPopMultiplier": 1.5
+          "cashPerPopMultiplier": 0.5
         }
       ],
       "targetTypeFirst": false,
@@ -1995,6 +2037,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2005,7 +2048,7 @@
         },
         {
           "kind": "CashIncrease",
-          "cashPerPopMultiplier": 1.5
+          "cashPerPopMultiplier": 0.5
         },
         {
           "kind": "MonkeyCityIncomeSupport",
@@ -2048,6 +2091,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2058,7 +2102,7 @@
         },
         {
           "kind": "CashIncrease",
-          "cashPerPopMultiplier": 1.5
+          "cashPerPopMultiplier": 0.5
         },
         {
           "kind": "MonkeyCityIncomeSupport",
@@ -2095,6 +2139,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2132,6 +2177,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2175,6 +2221,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2230,6 +2277,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2285,6 +2333,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2328,6 +2377,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2353,6 +2403,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2385,6 +2436,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2410,6 +2462,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2447,6 +2500,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2472,6 +2526,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2503,6 +2558,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2528,6 +2584,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2559,6 +2616,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2590,6 +2648,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2615,6 +2674,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2640,6 +2700,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2659,6 +2720,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2691,6 +2753,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2716,6 +2779,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2735,6 +2799,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2772,6 +2837,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2797,6 +2863,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2816,6 +2883,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2847,6 +2915,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2872,6 +2941,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2891,6 +2961,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2922,6 +2993,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2953,6 +3025,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -2972,6 +3045,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -3035,6 +3109,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -3060,6 +3135,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -3079,6 +3155,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -3149,6 +3226,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -3174,6 +3252,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -3193,6 +3272,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -3268,6 +3348,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -3293,6 +3374,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -3312,6 +3394,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -3381,6 +3464,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -3406,6 +3490,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -3425,6 +3510,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -3494,6 +3580,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -3525,6 +3612,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         },
         {
@@ -3544,6 +3632,7 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],

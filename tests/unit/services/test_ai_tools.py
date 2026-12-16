@@ -78,7 +78,7 @@ async def test_btd6_list_roster_returns_full_verified_rosters():
     assert "Quincy" in heroes["names"]
 
     paragons = await ai_tools._btd6_list_roster({"kind": "paragons"})
-    assert paragons["count"] == 13
+    assert paragons["count"] == 14
     assert "Apex Plasma Master" in paragons["names"]
 
     towers = await ai_tools._btd6_list_roster({"kind": "towers"})
@@ -990,12 +990,12 @@ async def test_btd6_cumulative_cost_sums_base_plus_priors_per_difficulty():
     top = med["paths"]["top"]
     assert top[0]["cumulative_cost"] == 410  # 260 base + 150
     assert top[-1]["name"] == "Inferno Ring"
-    assert top[-1]["cumulative_cost"] == 50310
+    assert top[-1]["cumulative_cost"] == 50230  # v58: Even Faster Shooting 300 -> 220
     easy = await h["btd6_cumulative_cost"](
         {"tower": "Tack Shooter", "difficulty": "easy", "path": "top"},
     )
     assert easy["base_cost"] == 220
-    assert easy["paths"]["top"][-1]["cumulative_cost"] == 42760  # not 42765
+    assert easy["paths"]["top"][-1]["cumulative_cost"] == 42690  # per-item rounding; v58 price cut
     # Whole-tower (all three paths) + error paths.
     full = await h["btd6_cumulative_cost"]({"tower": "Tack Shooter"})
     assert set(full["paths"]) == {"top", "mid", "bot"}

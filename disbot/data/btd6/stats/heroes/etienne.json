@@ -1,7 +1,7 @@
 {
   "hero_id": "etienne",
   "canonical": "Etienne",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 650,
   "cost_chimps": 650,
@@ -61,6 +61,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -104,6 +105,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -147,6 +149,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -190,6 +193,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -233,6 +237,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -276,6 +281,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -309,7 +315,7 @@
         {
           "name": "UAVSpawner",
           "rate": 1,
-          "eject": "0, 11, -3.6",
+          "eject": "0, 0, 0",
           "fireWithoutTarget": true,
           "fireBetweenRounds": true,
           "projectiles": [
@@ -323,7 +329,7 @@
               "radius": 0,
               "vsBlockerRadius": 0,
               "speed": 0,
-              "lifespan": "NaN",
+              "lifespan": 0,
               "filterInvisible": false
             }
           ],
@@ -385,6 +391,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -418,7 +425,7 @@
         {
           "name": "UAVSpawner",
           "rate": 1,
-          "eject": "0, 11, -3.6",
+          "eject": "0, 0, 0",
           "fireWithoutTarget": true,
           "fireBetweenRounds": true,
           "projectiles": [
@@ -432,7 +439,7 @@
               "radius": 0,
               "vsBlockerRadius": 0,
               "speed": 0,
-              "lifespan": "NaN",
+              "lifespan": 0,
               "filterInvisible": false
             }
           ],
@@ -494,6 +501,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -527,7 +535,7 @@
         {
           "name": "UAVSpawner",
           "rate": 1,
-          "eject": "0, 11, -3.6",
+          "eject": "0, 0, 0",
           "fireWithoutTarget": true,
           "fireBetweenRounds": true,
           "projectiles": [
@@ -541,7 +549,7 @@
               "radius": 0,
               "vsBlockerRadius": 0,
               "speed": 0,
-              "lifespan": "NaN",
+              "lifespan": 0,
               "filterInvisible": false
             }
           ],
@@ -607,6 +615,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -640,7 +649,7 @@
         {
           "name": "UAVSpawner",
           "rate": 1,
-          "eject": "0, 11, -3.6",
+          "eject": "0, 0, 0",
           "fireWithoutTarget": true,
           "fireBetweenRounds": true,
           "projectiles": [
@@ -654,7 +663,7 @@
               "radius": 0,
               "vsBlockerRadius": 0,
               "speed": 0,
-              "lifespan": "NaN",
+              "lifespan": 0,
               "filterInvisible": false
             }
           ],
@@ -720,6 +729,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -753,7 +763,7 @@
         {
           "name": "UAVSpawner",
           "rate": 1,
-          "eject": "0, 11, -3.6",
+          "eject": "0, 0, 0",
           "fireWithoutTarget": true,
           "fireBetweenRounds": true,
           "projectiles": [
@@ -767,7 +777,7 @@
               "radius": 0,
               "vsBlockerRadius": 0,
               "speed": 0,
-              "lifespan": "NaN",
+              "lifespan": 0,
               "filterInvisible": false
             }
           ],
@@ -833,6 +843,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -866,7 +877,7 @@
         {
           "name": "UAVSpawner",
           "rate": 1,
-          "eject": "0, 11, -3.6",
+          "eject": "0, 0, 0",
           "fireWithoutTarget": true,
           "fireBetweenRounds": true,
           "projectiles": [
@@ -880,7 +891,7 @@
               "radius": 0,
               "vsBlockerRadius": 0,
               "speed": 0,
-              "lifespan": "NaN",
+              "lifespan": 0,
               "filterInvisible": false
             }
           ],
@@ -946,6 +957,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -979,7 +991,7 @@
         {
           "name": "UAVSpawner",
           "rate": 1,
-          "eject": "0, 11, -3.6",
+          "eject": "0, 0, 0",
           "fireWithoutTarget": true,
           "fireBetweenRounds": true,
           "projectiles": [
@@ -993,7 +1005,7 @@
               "radius": 0,
               "vsBlockerRadius": 0,
               "speed": 0,
-              "lifespan": "NaN",
+              "lifespan": 0,
               "filterInvisible": false
             }
           ],
@@ -1059,6 +1071,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1092,7 +1105,7 @@
         {
           "name": "UAVSpawner",
           "rate": 1,
-          "eject": "0, 11, -3.6",
+          "eject": "0, 0, 0",
           "fireWithoutTarget": true,
           "fireBetweenRounds": true,
           "projectiles": [
@@ -1106,7 +1119,7 @@
               "radius": 0,
               "vsBlockerRadius": 0,
               "speed": 0,
-              "lifespan": "NaN",
+              "lifespan": 0,
               "filterInvisible": false
             }
           ],
@@ -1172,6 +1185,7 @@
           "rangeAdditive": 0,
           "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1205,7 +1219,7 @@
         {
           "name": "UAVSpawner",
           "rate": 1,
-          "eject": "0, 11, -3.6",
+          "eject": "0, 0, 0",
           "fireWithoutTarget": true,
           "fireBetweenRounds": true,
           "projectiles": [
@@ -1219,7 +1233,7 @@
               "radius": 0,
               "vsBlockerRadius": 0,
               "speed": 0,
-              "lifespan": "NaN",
+              "lifespan": 0,
               "filterInvisible": false
             }
           ],
@@ -1283,8 +1297,17 @@
         {
           "kind": "RangeSupport",
           "rangeAdditive": 0,
-          "rangePercentage": 0.2,
+          "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1318,7 +1341,7 @@
         {
           "name": "UAVSpawner",
           "rate": 1,
-          "eject": "0, 11, -3.6",
+          "eject": "0, 0, 0",
           "fireWithoutTarget": true,
           "fireBetweenRounds": true,
           "projectiles": [
@@ -1332,7 +1355,7 @@
               "radius": 0,
               "vsBlockerRadius": 0,
               "speed": 0,
-              "lifespan": "NaN",
+              "lifespan": 0,
               "filterInvisible": false
             }
           ],
@@ -1396,8 +1419,17 @@
         {
           "kind": "RangeSupport",
           "rangeAdditive": 0,
-          "rangePercentage": 0.2,
+          "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1431,7 +1463,7 @@
         {
           "name": "UAVSpawner",
           "rate": 1,
-          "eject": "0, 11, -3.6",
+          "eject": "0, 0, 0",
           "fireWithoutTarget": true,
           "fireBetweenRounds": true,
           "projectiles": [
@@ -1445,7 +1477,7 @@
               "radius": 0,
               "vsBlockerRadius": 0,
               "speed": 0,
-              "lifespan": "NaN",
+              "lifespan": 0,
               "filterInvisible": false
             }
           ],
@@ -1509,8 +1541,17 @@
         {
           "kind": "RangeSupport",
           "rangeAdditive": 0,
-          "rangePercentage": 0.2,
+          "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1544,7 +1585,7 @@
         {
           "name": "UAVSpawner",
           "rate": 1,
-          "eject": "0, 11, -3.6",
+          "eject": "0, 0, 0",
           "fireWithoutTarget": true,
           "fireBetweenRounds": true,
           "projectiles": [
@@ -1558,7 +1599,7 @@
               "radius": 0,
               "vsBlockerRadius": 0,
               "speed": 0,
-              "lifespan": "NaN",
+              "lifespan": 0,
               "filterInvisible": false
             }
           ],
@@ -1622,8 +1663,17 @@
         {
           "kind": "RangeSupport",
           "rangeAdditive": 0,
-          "rangePercentage": 0.2,
+          "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1657,7 +1707,7 @@
         {
           "name": "UAVSpawner",
           "rate": 1,
-          "eject": "0, 15.9, -3.6",
+          "eject": "0, 0, 0",
           "fireWithoutTarget": true,
           "fireBetweenRounds": true,
           "projectiles": [
@@ -1671,7 +1721,7 @@
               "radius": 0,
               "vsBlockerRadius": 0,
               "speed": 0,
-              "lifespan": "NaN",
+              "lifespan": 0,
               "filterInvisible": false
             }
           ],
@@ -1772,8 +1822,17 @@
         {
           "kind": "RangeSupport",
           "rangeAdditive": 0,
-          "rangePercentage": 0.2,
+          "rangePercentage": 0.1,
           "isGlobal": false,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": false,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],

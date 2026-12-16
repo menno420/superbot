@@ -2561,6 +2561,43 @@ def test_upgrades_for_synthesizes_colon_id_cards(mod, tmp_path):
     assert "cost" not in card
 
 
+def test_upgrades_for_resolves_camelcase_ids_through_locs_key(mod, tmp_path):
+    # v58's Skywarden uses spaceless ids ("ZephyrSense") whose display name
+    # lives only in textTable under the LocsKey; spaced ids are left alone.
+    dump = tmp_path / "dump"
+    tdir = dump / "Towers" / "Skywarden"
+    tdir.mkdir(parents=True)
+    (dump / "Upgrades").mkdir()
+    (dump / "textTable.json").write_text(
+        json.dumps({"ZephyrSense": "Zephyr Sense", "Sharp Shots": "Renamed"}),
+    )
+    for uid, path in (("ZephyrSense", 0), ("Sharp Shots", 1)):
+        (dump / "Upgrades" / f"{uid}.json").write_text(
+            json.dumps(
+                {"name": uid, "LocsKey": uid, "path": path, "tier": 1,
+                 "cost": 175, "xpCost": 550},
+            ),
+        )
+    state = _tower_model()
+    state["upgrades"] = [
+        {"tower": "Skywarden-200", "upgrade": "ZephyrSense"},
+        {"tower": "Skywarden-020", "upgrade": "Sharp Shots"},
+    ]
+    (tdir / "Skywarden-100.json").write_text(json.dumps(state))
+    names = [c["name"] for c in mod._upgrades_for(tdir, dump)]
+    assert names == ["Zephyr Sense", "Sharp Shots"]
+
+
+def test_subtower_name_strips_v58_model_class_prefix(mod):
+    # v58 dumps prefix model names with their class ("TowerModel_BuccaneerPlane");
+    # the curated-name map is keyed on the bare id.
+    assert mod._clean_subtower_name({"name": "TowerModel_BuccaneerPlane"}) == (
+        "BuccaneerPlane"
+    )
+    assert mod._clean_subtower_name({"name": "TowerModel_Sentry 3"}) == "Sentry"
+    assert mod._clean_subtower_name({"name": "BuccaneerPlane"}) == "BuccaneerPlane"
+
+
 # --- the 2026-06-10 carry-forward decode pass (former _CUTOVER_CARRYFORWARD) -
 
 

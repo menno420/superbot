@@ -22,9 +22,9 @@ def _fresh():
 def test_registry_covers_every_upgrade():
     upgrades = up.all_upgrades()
     # 25 towers x 3 paths x 5 tiers.
-    assert len(upgrades) == 375
+    assert len(upgrades) == 405  # 27 towers x 15 (v58: Skywarden, Bloonscrapper)
     ids = {u.upgrade_id for u in upgrades}
-    assert len(ids) == 375  # unique
+    assert len(ids) == 405  # unique
     for u in upgrades:
         assert u.upgrade_id == f"{u.tower_id}:{u.code}"
         assert u.crosspath == "-".join(u.code)

@@ -3,7 +3,7 @@
   "tower_id": "monkey_buccaneer",
   "canonical": "Navarch of the Seas",
   "tower_canonical": "Monkey Buccaneer",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "cost": 550000,
   "cost_chimps": null,
@@ -472,7 +472,7 @@
             "radius": 0,
             "vsBlockerRadius": 0,
             "speed": 0,
-            "lifespan": "NaN",
+            "lifespan": 0,
             "filterInvisible": false
           }
         ],

@@ -3,7 +3,7 @@
   "tower_id": "spike_factory",
   "canonical": "Mega Massive Munitions Factory",
   "tower_canonical": "Spike Factory",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "cost": 750000,
   "cost_chimps": null,
@@ -61,7 +61,7 @@
             "distributeToChildren": true,
             "overrideDistributeBlocker": false,
             "ignoreImmunityDestroy": false,
-            "damageModifierForMoabs": 100,
+            "damageModifierForMoabs": 200,
             "filterInvisible": false
           },
           {

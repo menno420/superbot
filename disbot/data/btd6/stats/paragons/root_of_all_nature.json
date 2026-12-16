@@ -3,7 +3,7 @@
   "tower_id": "druid",
   "canonical": "Root of all Nature",
   "tower_canonical": "Druid",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "cost": 475000,
   "cost_chimps": null,
@@ -33,7 +33,7 @@
             "canCollisionBeBlockedByMapLos": false,
             "radius": 0,
             "vsBlockerRadius": 0,
-            "damage": 55,
+            "damage": 70,
             "maxDamage": 0,
             "damage_type": "Normal",
             "cannot_pop": "Can damage any Bloon type",
@@ -43,7 +43,7 @@
             "ignoreImmunityDestroy": false,
             "speed": 300,
             "lifespan": 0.6666667,
-            "damageModifierForBoss": 110,
+            "damageModifierForBoss": 130,
             "filterInvisible": false
           }
         ],
@@ -188,6 +188,10 @@
         "distributeToChildren": true,
         "damageModifierForCeramicOrMoabs": 300,
         "radius": 50
+      },
+      {
+        "kind": "AddBehaviorToBloonInZone",
+        "zoneRadius": 9999999
       }
     ],
     "targetTypeFirst": true,

@@ -1,7 +1,7 @@
 {
   "tower_id": "banana_farm",
   "canonical": "BananaFarm",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 1250,
   "category": "support",

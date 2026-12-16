@@ -1,7 +1,7 @@
 {
   "tower_id": "dartling_gunner",
   "canonical": "DartlingGunner",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 850,
   "category": "military",
@@ -82,7 +82,7 @@
       "path": 2,
       "tier": 5,
       "name": "M.A.D",
-      "cost": 65000,
+      "cost": 55000,
       "xp": 60000,
       "description": "MOAB Assured Destroyer. Slower firing mega missiles deal extreme damage to MOAB-class Bloons."
     },
@@ -2537,7 +2537,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForMoabs": 250,
+              "damageModifierForMoabs": 200,
               "damageModifierForCeramic": 5,
               "filterInvisible": false
             }
@@ -2653,7 +2653,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForMoabs": 250,
+              "damageModifierForMoabs": 200,
               "damageModifierForCeramic": 5,
               "filterInvisible": false
             }
@@ -2769,7 +2769,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForMoabs": 250,
+              "damageModifierForMoabs": 200,
               "damageModifierForCeramic": 5,
               "filterInvisible": false
             }
@@ -3762,7 +3762,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForMoabs": 250,
+              "damageModifierForMoabs": 200,
               "damageModifierForCeramic": 5,
               "filterInvisible": false
             }
@@ -4869,7 +4869,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForMoabs": 250,
+              "damageModifierForMoabs": 200,
               "damageModifierForCeramic": 5,
               "filterInvisible": false
             }

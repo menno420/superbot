@@ -1,6 +1,6 @@
 {
   "data_version": "2.0",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "maps": [
     {
@@ -436,6 +436,15 @@
       "removables": "A monkey statue (line-of-sight blocker); removing it opens placeable terrain."
     },
     {
+      "id": "scrapyard_derby",
+      "canonical": "Scrapyard Derby",
+      "aliases": [],
+      "difficulty": "Intermediate",
+      "description": "Intermediate map.",
+      "lines_of_sight_notes": "No water tiles — land-only tower placement.",
+      "has_water": false
+    },
+    {
       "id": "spice_islands",
       "canonical": "Spice Islands",
       "aliases": [],
@@ -491,6 +500,15 @@
       "lines_of_sight_notes": "Has water tiles — naval towers (Monkey Sub, Monkey Buccaneer) can be placed.",
       "has_water": true,
       "removables": "Two brick pallets; removing them opens placeable terrain that is otherwise walled off from the track."
+    },
+    {
+      "id": "ascent",
+      "canonical": "Ascent",
+      "aliases": [],
+      "difficulty": "Advanced",
+      "description": "Advanced map. Contains water.",
+      "lines_of_sight_notes": "Has water tiles — naval towers (Monkey Sub, Monkey Buccaneer) can be placed.",
+      "has_water": true
     },
     {
       "id": "cargo",
@@ -634,6 +652,15 @@
     {
       "id": "peninsula",
       "canonical": "Peninsula",
+      "aliases": [],
+      "difficulty": "Advanced",
+      "description": "Advanced map. Contains water.",
+      "lines_of_sight_notes": "Has water tiles — naval towers (Monkey Sub, Monkey Buccaneer) can be placed.",
+      "has_water": true
+    },
+    {
+      "id": "ship_capture",
+      "canonical": "Ship Capture",
       "aliases": [],
       "difficulty": "Advanced",
       "description": "Advanced map. Contains water.",

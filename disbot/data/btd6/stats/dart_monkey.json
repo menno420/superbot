@@ -1,7 +1,7 @@
 {
   "tower_id": "dart_monkey",
   "canonical": "DartMonkey",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 200,
   "category": "primary",
@@ -76,7 +76,7 @@
       "name": "Super Monkey Fan Club",
       "cost": 7200,
       "xp": 9500,
-      "description": "Super Monkey Fan Club Ability: Converts up to 10 nearby Dart Monkeys including itself into Super Monkeys for 15 seconds. Regular attack speed also increased."
+      "description": "Super Monkey Fan Club Ability: Converts up to 10 nearby Dart Monkeys including itself into Super Monkeys for 15 seconds."
     },
     {
       "path": 2,
@@ -308,7 +308,7 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 4,
+              "pierce": 5,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -362,7 +362,7 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 4,
+              "pierce": 5,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -409,7 +409,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.2375,
+          "rate": 0.475,
           "eject": "-1.5, 4.83, 9",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -632,7 +632,7 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 4,
+              "pierce": 5,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -686,7 +686,7 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 4,
+              "pierce": 5,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -733,7 +733,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.201875,
+          "rate": 0.40375,
           "eject": "-1.5, 4.83, 9",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -956,7 +956,7 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 4,
+              "pierce": 5,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -1010,7 +1010,7 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 4,
+              "pierce": 5,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -1057,7 +1057,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.159125,
+          "rate": 0.31825,
           "eject": "-1.5, 4.83, 9",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -1273,7 +1273,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.2386875,
+          "rate": 0.477375,
           "eject": "-2.7, 13.49, 7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -1333,7 +1333,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.2386875,
+          "rate": 0.477375,
           "eject": "-1.99, 8.17, 7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -1393,7 +1393,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.2386875,
+          "rate": 0.477375,
           "eject": "-1.99, 8.17, 7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -1453,7 +1453,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.2386875,
+          "rate": 0.477375,
           "eject": "-2.7, 13.49, 7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -1513,7 +1513,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.2386875,
+          "rate": 0.477375,
           "eject": "-2.7, 13.49, 7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -1573,7 +1573,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.2386875,
+          "rate": 0.477375,
           "eject": "-2.7, 13.49, 7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -1802,7 +1802,7 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 7,
+              "pierce": 8,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -1856,7 +1856,7 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 7,
+              "pierce": 8,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -1903,7 +1903,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.2375,
+          "rate": 0.475,
           "eject": "-1.5, 4.83, 9",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -2119,7 +2119,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.2386875,
+          "rate": 0.477375,
           "eject": "-1.99, 8.17, 7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -2179,7 +2179,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.2386875,
+          "rate": 0.477375,
           "eject": "-2.7, 13.49, 7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -2408,7 +2408,7 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 12,
+              "pierce": 13,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -2462,7 +2462,7 @@
           "projectiles": [
             {
               "name": "Projectile",
-              "pierce": 12,
+              "pierce": 13,
               "maxPierce": 0,
               "ignoreBlockers": false,
               "usePointCollisionWithBloons": false,
@@ -2509,7 +2509,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.2375,
+          "rate": 0.475,
           "eject": "-1.5, 4.83, 9",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -2725,7 +2725,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.2386875,
+          "rate": 0.477375,
           "eject": "-1.99, 8.17, 7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
@@ -2785,7 +2785,7 @@
       "attacks": [
         {
           "name": "Attack",
-          "rate": 0.2386875,
+          "rate": 0.477375,
           "eject": "-2.7, 13.49, 7",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,

@@ -1930,7 +1930,7 @@ async def test_btd6_meta_question_serves_answerability_summary(
     assert "99 towers" not in sent  # the hallucinated counts never ship
     assert "verified BTD6 data" not in sent  # NOT the no-data refusal
     assert "What I know about BTD6" in sent  # the code-built summary is served
-    assert "towers (25)" in sent
+    assert "towers (27)" in sent
     assert stub_services[-1]["decision"] == "replied"
     assert stub_services[-1]["reason_code"] is PolicyDenialReason.NONE
 

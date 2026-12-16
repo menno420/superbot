@@ -22,7 +22,7 @@ _PARAGONS = Path(svc.PARAGON_STATS_ROOT)
 # The two paragons with no bloonswiki stats module — transcribed from article
 # prose instead, so they carry a stats file but are flagged prose-sourced.
 _PROSE_SOURCED = {"root_of_all_nature", "herald_of_everfrost"}
-_EXPECTED_PARAGONS = 13
+_EXPECTED_PARAGONS = 14  # v58 added S.P.I.D.E.R. Monkey
 
 
 @pytest.fixture(autouse=True)

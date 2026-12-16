@@ -57,7 +57,7 @@ class CapabilityHit:
 # reliably (the `filterInvisible` flag is absent for several paragons, and the
 # tower-line derivation disagrees with it), so this is the authoritative truth,
 # sourced from each paragon's bloonswiki article + the stats `filterInvisible`
-# where present. Tests assert it covers exactly the 13 paragons.
+# where present. Tests assert it covers every paragon in the roster.
 _PARAGON_CAMO: dict[str, bool] = {
     # Innate Camo detection.
     "apex_plasma_master": True,
@@ -68,6 +68,9 @@ _PARAGON_CAMO: dict[str, bool] = {
     "master_builder": True,  # Master Builder + its Sentries detect Camo
     "navarch_of_the_seas": True,
     "nautic_siege_core": True,
+    # v58 dump: every FilterInvisibleModel on SniperMonkey-Paragon is inactive
+    # (the Goliath signature) and it targets with *PrioCamoModel.
+    "spider_monkey": True,
     # No innate Camo detection — needs external support.
     "ballistic_obliteration_missile_bunker": False,
     "crucible_of_steel_and_flame": False,

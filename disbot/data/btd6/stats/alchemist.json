@@ -1,7 +1,7 @@
 {
   "tower_id": "alchemist",
   "canonical": "Alchemist",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 550,
   "category": "magic",
@@ -386,7 +386,7 @@
                   "lifespan": 4.05
                 },
                 {
-                  "name": "LeadToGoldEffect",
+                  "name": "LeadToGold",
                   "lifespan": -1
                 }
               ]
@@ -459,7 +459,7 @@
                   "lifespan": 4.05
                 },
                 {
-                  "name": "LeadToGoldEffect",
+                  "name": "LeadToGold",
                   "lifespan": -1
                 }
               ]
@@ -500,7 +500,13 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 21,
               "vsBlockerRadius": 1,
-              "filterInvisible": true
+              "filterInvisible": true,
+              "effects": [
+                {
+                  "name": "AlchemistGold",
+                  "lifespan": 14
+                }
+              ]
             }
           ],
           "count": 1,
@@ -570,7 +576,7 @@
                   "lifespan": 4.05
                 },
                 {
-                  "name": "LeadToGoldEffect",
+                  "name": "LeadToGold",
                   "lifespan": -1
                 }
               ]
@@ -611,7 +617,13 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 21,
               "vsBlockerRadius": 1,
-              "filterInvisible": true
+              "filterInvisible": true,
+              "effects": [
+                {
+                  "name": "AlchemistGold",
+                  "lifespan": 14
+                }
+              ]
             }
           ],
           "count": 1,
@@ -926,7 +938,7 @@
                   "lifespan": 4.55
                 },
                 {
-                  "name": "LeadToGoldEffect",
+                  "name": "LeadToGold",
                   "lifespan": -1
                 }
               ]
@@ -999,7 +1011,7 @@
                   "lifespan": 4.55
                 },
                 {
-                  "name": "LeadToGoldEffect",
+                  "name": "LeadToGold",
                   "lifespan": -1
                 }
               ]
@@ -1040,7 +1052,13 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 21,
               "vsBlockerRadius": 1,
-              "filterInvisible": true
+              "filterInvisible": true,
+              "effects": [
+                {
+                  "name": "AlchemistGold",
+                  "lifespan": 14
+                }
+              ]
             }
           ],
           "count": 1,
@@ -1110,7 +1128,7 @@
                   "lifespan": 4.55
                 },
                 {
-                  "name": "LeadToGoldEffect",
+                  "name": "LeadToGold",
                   "lifespan": -1
                 }
               ]
@@ -1151,7 +1169,13 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 21,
               "vsBlockerRadius": 1,
-              "filterInvisible": true
+              "filterInvisible": true,
+              "effects": [
+                {
+                  "name": "AlchemistGold",
+                  "lifespan": 14
+                }
+              ]
             }
           ],
           "count": 1,
@@ -1470,7 +1494,7 @@
                   "lifespan": 4.55
                 },
                 {
-                  "name": "LeadToGoldEffect",
+                  "name": "LeadToGold",
                   "lifespan": -1
                 }
               ]
@@ -1544,7 +1568,7 @@
                   "lifespan": 4.55
                 },
                 {
-                  "name": "LeadToGoldEffect",
+                  "name": "LeadToGold",
                   "lifespan": -1
                 }
               ]
@@ -1585,7 +1609,13 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 21,
               "vsBlockerRadius": 1,
-              "filterInvisible": true
+              "filterInvisible": true,
+              "effects": [
+                {
+                  "name": "AlchemistGold",
+                  "lifespan": 14
+                }
+              ]
             }
           ],
           "count": 1,
@@ -1656,7 +1686,7 @@
                   "lifespan": 4.55
                 },
                 {
-                  "name": "LeadToGoldEffect",
+                  "name": "LeadToGold",
                   "lifespan": -1
                 }
               ]
@@ -1697,7 +1727,13 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 21,
               "vsBlockerRadius": 1,
-              "filterInvisible": true
+              "filterInvisible": true,
+              "effects": [
+                {
+                  "name": "AlchemistGold",
+                  "lifespan": 14
+                }
+              ]
             }
           ],
           "count": 1,
@@ -3449,7 +3485,7 @@
                   "lifespan": 4.05
                 },
                 {
-                  "name": "LeadToGoldEffect",
+                  "name": "LeadToGold",
                   "lifespan": -1
                 }
               ]
@@ -3522,7 +3558,7 @@
                   "lifespan": 4.05
                 },
                 {
-                  "name": "LeadToGoldEffect",
+                  "name": "LeadToGold",
                   "lifespan": -1
                 }
               ]
@@ -3563,7 +3599,13 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 31.5,
               "vsBlockerRadius": 1,
-              "filterInvisible": true
+              "filterInvisible": true,
+              "effects": [
+                {
+                  "name": "AlchemistGold",
+                  "lifespan": 14
+                }
+              ]
             }
           ],
           "count": 1,
@@ -3633,7 +3675,7 @@
                   "lifespan": 4.05
                 },
                 {
-                  "name": "LeadToGoldEffect",
+                  "name": "LeadToGold",
                   "lifespan": -1
                 }
               ]
@@ -3674,7 +3716,13 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 31.5,
               "vsBlockerRadius": 1,
-              "filterInvisible": true
+              "filterInvisible": true,
+              "effects": [
+                {
+                  "name": "AlchemistGold",
+                  "lifespan": 14
+                }
+              ]
             }
           ],
           "count": 1,
@@ -4697,7 +4745,7 @@
                   "lifespan": 4.05
                 },
                 {
-                  "name": "LeadToGoldEffect",
+                  "name": "LeadToGold",
                   "lifespan": -1
                 }
               ]
@@ -4800,7 +4848,7 @@
                   "lifespan": 4.05
                 },
                 {
-                  "name": "LeadToGoldEffect",
+                  "name": "LeadToGold",
                   "lifespan": -1
                 }
               ]
@@ -4871,7 +4919,13 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 31.5,
               "vsBlockerRadius": 1,
-              "filterInvisible": true
+              "filterInvisible": true,
+              "effects": [
+                {
+                  "name": "AlchemistGold",
+                  "lifespan": 14
+                }
+              ]
             }
           ],
           "count": 1,
@@ -4941,7 +4995,7 @@
                   "lifespan": 4.05
                 },
                 {
-                  "name": "LeadToGoldEffect",
+                  "name": "LeadToGold",
                   "lifespan": -1
                 }
               ]
@@ -5012,7 +5066,13 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 31.5,
               "vsBlockerRadius": 1,
-              "filterInvisible": true
+              "filterInvisible": true,
+              "effects": [
+                {
+                  "name": "AlchemistGold",
+                  "lifespan": 14
+                }
+              ]
             }
           ],
           "count": 1,

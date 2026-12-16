@@ -250,10 +250,17 @@ def build_towers_embed() -> discord.Embed:
         title="🐵 BTD6 — Towers",
         color=discord.Color.green(),
     )
+    # One field per CATEGORY, not per tower: Discord rejects an embed with more
+    # than 25 fields, and v58 took the roster to 27 towers.
+    by_category: dict[str, list[str]] = {}
     for tower in btd6_knowledge_service.list_towers():
+        by_category.setdefault(tower.category, []).append(
+            f"{tower.canonical} — ${tower.base_cost}",
+        )
+    for category, lines in by_category.items():
         embed.add_field(
-            name=tower.canonical,
-            value=f"Cost: {tower.base_cost} • Category: {tower.category}",
+            name=category.title(),
+            value="\n".join(lines)[:1024],
             inline=True,
         )
     from utils.btd6.context_footer import append_context_footer

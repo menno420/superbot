@@ -1,6 +1,6 @@
 {
   "data_version": "1.0",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "powers": [
     {
@@ -162,6 +162,16 @@
       "quantity": 1,
       "between_rounds": true,
       "is_power_pro": false
+    },
+    {
+      "id": "portable_lake_pro",
+      "canonical": "Portable Lake Pro",
+      "power_id": "PortableLakePro",
+      "description": "Portable Lake Pro, wider than ever, and able to support land and water Monkeys. Land monkeys have reduced range.",
+      "monkey_money_cost": 150,
+      "quantity": 1,
+      "between_rounds": true,
+      "is_power_pro": true
     },
     {
       "id": "road_spikes",

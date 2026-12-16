@@ -1,7 +1,7 @@
 {
   "hero_id": "silas",
   "canonical": "Silas",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 850,
   "cost_chimps": 850,
@@ -735,7 +735,7 @@
       "targetTypeClose": true,
       "targetTypeStrong": true,
       "level": 7,
-      "description": "Frozen Cascade ability: Creates a shattering blast of ice around Silas then other Ice Monkeys spreading out from Silas. Frozen Bloons take extra damage from ability."
+      "description": "Frozen Cascade ability: Creates a shattering blast of ice around Silas then other Ice Monkeys and Coldchain Skywardens, spreading out from Silas. Frozen Bloons take extra damage from ability."
     },
     "8": {
       "placeableOnLand": true,
@@ -862,6 +862,15 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": true,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": true,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -870,7 +879,7 @@
       "targetTypeClose": true,
       "targetTypeStrong": true,
       "level": 8,
-      "description": "Buffs the ranges of all Ice Monkeys & grants more Hero XP for each Tier 3 Ice Monkey."
+      "description": "Buffs the ranges of all Ice Monkeys and Coldchain Skywardens, and grants more Hero XP for each Tier 3 Ice Monkey."
     },
     "9": {
       "placeableOnLand": true,
@@ -997,6 +1006,15 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": true,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": true,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1136,6 +1154,15 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": true,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": true,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1285,6 +1312,15 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": true,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": true,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1434,6 +1470,15 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": true,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": true,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1588,6 +1633,15 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": true,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": true,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1742,6 +1796,15 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": true,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": true,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -1896,6 +1959,15 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": true,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": true,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2050,6 +2122,15 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": true,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": true,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2204,6 +2285,15 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": true,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": true,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2358,6 +2448,15 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": true,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": true,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2512,6 +2611,15 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": true,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": true,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],
@@ -2666,6 +2774,15 @@
           "rangeAdditive": 5,
           "rangePercentage": 0,
           "isGlobal": true,
+          "maxStacks": 0,
+          "maxStackSize": 0
+        },
+        {
+          "kind": "RangeSupport",
+          "rangeAdditive": 0,
+          "rangePercentage": 0.1,
+          "isGlobal": true,
+          "maxStacks": 0,
           "maxStackSize": 0
         }
       ],

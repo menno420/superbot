@@ -1,6 +1,6 @@
 {
   "data_version": "1.0",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "knowledge": [
     {
@@ -886,6 +886,17 @@
       }
     },
     {
+      "id": "comortarated_strike",
+      "canonical": "Comortarated Strike",
+      "category": "Military",
+      "description": "Activated Ability: retargets all of your Mortars to one selected location.",
+      "monkey_money_cost": 1000,
+      "investment_required": 0,
+      "prerequisites": [
+        "budget_battery"
+      ]
+    },
+    {
       "id": "cross_the_streams",
       "canonical": "Cross the Streams",
       "category": "Military",
@@ -943,10 +954,21 @@
       "id": "emergency_unlock",
       "canonical": "Emergency Unlock",
       "category": "Military",
-      "description": "Activated ability: unlocks locked Dartling Gunners and boosts their swivel speed for a short time.",
+      "description": "Activated ability toggle on: all Dartling Gunners follow cursor and get boosted swivel speed for a short time. When toggled off: all Dartling Gunners swap back to their previous target priority.",
       "monkey_money_cost": 0,
       "investment_required": 0,
       "prerequisites": []
+    },
+    {
+      "id": "explosive_entry",
+      "canonical": "Explosive Entry",
+      "category": "Military",
+      "description": "While the only non-Hero Monkey placed is a tier 0 Mortar, it has double attack rate but 75% reduced pierce.",
+      "monkey_money_cost": 0,
+      "investment_required": 0,
+      "prerequisites": [
+        "elite_military_training"
+      ]
     },
     {
       "id": "extra_burny_stuff",
@@ -955,7 +977,9 @@
       "description": "Burny Stuff pops every second.",
       "monkey_money_cost": 0,
       "investment_required": 4,
-      "prerequisites": [],
+      "prerequisites": [
+        "explosive_entry"
+      ],
       "effect": {
         "factors": [
           {
@@ -1072,11 +1096,6 @@
             "use_all_heroes": false,
             "multiplier": 0.33,
             "charges": 1
-          },
-          {
-            "kind": "on_monkey_knowledge_purchase",
-            "towers": "SniperMonkey,MonkeySub,MonkeyBuccaneer,MonkeyAce,HeliPilot,MortarMonkey,DartlingGunner",
-            "xp_to_add": 1000
           }
         ]
       }
@@ -1255,7 +1274,7 @@
       "id": "cheaper_doubles",
       "canonical": "Cheaper Doubles",
       "category": "Magic",
-      "description": "Ninja Double Shot cost reduced by 100.",
+      "description": "Ninja Double Shot cost reduced by 50.",
       "monkey_money_cost": 0,
       "investment_required": 0,
       "prerequisites": [
@@ -1265,7 +1284,7 @@
         "factors": [
           {
             "kind": "upgrade_cost",
-            "amount_reduced": 100,
+            "amount_reduced": 50,
             "upgrade_name": "Double Shot"
           }
         ]
@@ -1283,23 +1302,24 @@
       ]
     },
     {
+      "id": "coral_sharpening",
+      "canonical": "Coral Sharpening",
+      "category": "Magic",
+      "description": "Abyss Dweller grants nearby monkeys a 10% bonus pierce, Abyssal Warrior grants 20% and Lord of the Abyss 40%.",
+      "monkey_money_cost": 0,
+      "investment_required": 4,
+      "prerequisites": []
+    },
+    {
       "id": "deadly_tranquility",
       "canonical": "Deadly Tranquility",
       "category": "Magic",
-      "description": "Bloonjitsu and Grandmaster Ninja get an extra shuriken per throw.",
+      "description": "1 Ninja at Bloonjitsu, Grandmaster Ninja, or Ascended Shadow, gets an extra shuriken per throw. Applies to your highest tier Ninja.",
       "monkey_money_cost": 500,
       "investment_required": 8,
       "prerequisites": [
         "diversion_tactics"
-      ],
-      "effect": {
-        "factors": [
-          {
-            "kind": "emission_arc_count",
-            "additional_count": 1
-          }
-        ]
-      }
+      ]
     },
     {
       "id": "diversion_tactics",
@@ -1382,7 +1402,7 @@
       "id": "lingering_magic",
       "canonical": "Lingering Magic",
       "category": "Magic",
-      "description": "Longer projectile lifespan for Wizard Monkey, Super Monkey, Ninja Monkey, and Druid.",
+      "description": "Longer projectile lifespan for Wizard Monkey, Super Monkey, Skywarden, and Druid.",
       "monkey_money_cost": 0,
       "investment_required": 0,
       "prerequisites": [],
@@ -1419,6 +1439,17 @@
       }
     },
     {
+      "id": "make_asplash",
+      "canonical": "Make A Splash",
+      "category": "Magic",
+      "description": "Echosense also increases Mermonkey projectile size 3% per stack.",
+      "monkey_money_cost": 250,
+      "investment_required": 0,
+      "prerequisites": [
+        "coral_sharpening"
+      ]
+    },
+    {
       "id": "mana_shield",
       "canonical": "Mana Shield",
       "category": "Magic",
@@ -1426,7 +1457,8 @@
       "monkey_money_cost": 1000,
       "investment_required": 8,
       "prerequisites": [
-        "arcane_impale"
+        "arcane_impale",
+        "the_oceans_chosen"
       ],
       "effect": {
         "factors": [
@@ -1533,6 +1565,25 @@
             "kind": "range",
             "multiplier": 1,
             "additive": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "the_oceans_chosen",
+      "canonical": "The Ocean's Chosen",
+      "category": "Magic",
+      "description": "Mermonkey have another 10% range in water. While only 1 Mermonkey placed, its upgrades are 10% cheaper and freezes 50% longer.",
+      "monkey_money_cost": 1000,
+      "investment_required": 0,
+      "prerequisites": [
+        "make_asplash"
+      ],
+      "effect": {
+        "factors": [
+          {
+            "kind": "placement_area_type_range_buff",
+            "range_buff": 0.1
           }
         ]
       }
@@ -1700,6 +1751,17 @@
       }
     },
     {
+      "id": "degrees_of_insight",
+      "canonical": "Degrees Of Insight",
+      "category": "Support",
+      "description": "Paragon creation prompts will predict the resulting Paragon degree, up to the highest previously achieved for that Paragon.",
+      "monkey_money_cost": 1000,
+      "investment_required": 14,
+      "prerequisites": [
+        "hi_value_mines"
+      ]
+    },
+    {
       "id": "farm_subsidy",
       "canonical": "Farm Subsidy",
       "category": "Support",
@@ -1864,6 +1926,17 @@
       }
     },
     {
+      "id": "laser_beam_sharks",
+      "canonical": "Laser Beam Sharks",
+      "category": "Support",
+      "description": "One simple request: sharks with laser beams attached to their heads!",
+      "monkey_money_cost": 0,
+      "investment_required": 0,
+      "prerequisites": [
+        "the_early_bird"
+      ]
+    },
+    {
       "id": "monkey_education",
       "canonical": "Monkey Education",
       "category": "Support",
@@ -1924,7 +1997,8 @@
       "monkey_money_cost": 1000,
       "investment_required": 14,
       "prerequisites": [
-        "veteran_monkey_training"
+        "veteran_monkey_training",
+        "degrees_of_insight"
       ],
       "effect": {
         "factors": [
@@ -1934,6 +2008,38 @@
           }
         ]
       }
+    },
+    {
+      "id": "philosoraptors",
+      "canonical": "Philosoraptors",
+      "category": "Support",
+      "description": "+1 to all Velociraptor intelligence rolls! Also if all Dinos are the same tier and unmerged, they attack 10% faster for each extra placed up to 30%.",
+      "monkey_money_cost": 250,
+      "investment_required": 3,
+      "prerequisites": [
+        "laser_beam_sharks",
+        "monkey_education"
+      ]
+    },
+    {
+      "id": "suns_enlighten",
+      "canonical": "Sun's Enlightenment",
+      "category": "Support",
+      "description": "Awaken the true knowledge of the Sun Temple.",
+      "monkey_money_cost": 1000,
+      "investment_required": 14,
+      "prerequisites": [
+        "global_ability_cooldowns"
+      ]
+    },
+    {
+      "id": "the_early_bird",
+      "canonical": "The Early Bird",
+      "category": "Support",
+      "description": "First Golden Eagle each game costs $300 less.",
+      "monkey_money_cost": 0,
+      "investment_required": 0,
+      "prerequisites": []
     },
     {
       "id": "thicker_foams",
@@ -1972,6 +2078,15 @@
           }
         ]
       }
+    },
+    {
+      "id": "united_in_our_differences",
+      "canonical": "United In Our Differences",
+      "category": "Support",
+      "description": "While only 1 of any Monkey is placed, all placed Monkeys attack 1% faster.",
+      "monkey_money_cost": 2500,
+      "investment_required": 20,
+      "prerequisites": []
     },
     {
       "id": "very_shreddy",
@@ -2288,7 +2403,7 @@
       "id": "ambush_tech",
       "canonical": "Ambush Tech",
       "category": "Powers",
-      "description": "Techbot gains a targeting option to trigger only when Bloons enter a specific track area.",
+      "description": "Tech Bot gains a targeting option to trigger only when Bloons enter a specific track area.",
       "monkey_money_cost": 250,
       "investment_required": 3,
       "prerequisites": [

@@ -140,6 +140,26 @@
         "cooldown": null,
         "description": "At the end of each round, when a BAD is popped, or when a Boss Skull is broken, generates 1 life and $120 cash, boosted by nearby Banana Farms and Storm Trees up to a $10,000 cap."
       }
+    ],
+    "spider_monkey": [
+      {
+        "name": "Ammo Swap",
+        "kind": "activated",
+        "cooldown": 90,
+        "description": "Switches the Paragon's ammunition (game id SniperParaogonAmmoSwap, 90s cooldown). The game-data export carries no player-facing text for it, so the exact per-ammo effects are not in this record."
+      },
+      {
+        "name": "Single Out",
+        "kind": "activated",
+        "cooldown": 180,
+        "description": "Activated ability with a 180s cooldown (game id SingleOut). The game-data export carries no player-facing text for it, so its exact effect is not in this record."
+      },
+      {
+        "name": "Retaliation",
+        "kind": "passive",
+        "cooldown": 10,
+        "description": "Inherited from Elite Defender: a lost life gives this Sniper 2x attack speed for a short time in retaliation."
+      }
     ]
   }
 }

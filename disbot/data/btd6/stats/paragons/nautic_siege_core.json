@@ -3,7 +3,7 @@
   "tower_id": "monkey_sub",
   "canonical": "Nautic Siege Core",
   "tower_canonical": "Monkey Sub",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "cost": 400000,
   "cost_chimps": null,

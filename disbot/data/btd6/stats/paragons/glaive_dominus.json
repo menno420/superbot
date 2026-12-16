@@ -3,7 +3,7 @@
   "tower_id": "boomerang_monkey",
   "canonical": "Glaive Dominus",
   "tower_canonical": "Boomerang Monkey",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "cost": 375000,
   "cost_chimps": null,
@@ -80,7 +80,7 @@
         "fireBetweenRounds": false,
         "projectiles": [
           {
-            "name": "Projectile",
+            "name": "OrbitingGlaive",
             "pierce": 200,
             "maxPierce": 0,
             "ignoreBlockers": true,

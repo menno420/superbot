@@ -445,7 +445,7 @@ async def test_build_grounds_paragon_nonlinear_scaling_note():
 async def test_build_grounds_paragon_roster_and_excludes_heroes():
     ctx = await btd6_context_service.build("which paragons can't see camo")
     blob = "\n".join(f for f in ctx.facts if "paragon_roster" in f)
-    assert "exactly 13 paragons" in blob
+    assert "exactly 14 paragons" in blob
     assert "NEVER a paragon" in blob  # the hero-exclusion rule
     assert "Magus Perfectus" in blob and "Glaive Dominus" in blob
     # A specific-paragon question must NOT trigger the roster dump.
@@ -502,12 +502,12 @@ async def test_build_grounds_map_summary_counts():
     blob = "\n".join(f for f in ctx.facts if "[btd6_map]" in f)
     # 86 real player maps — the 3 non-standard (Blons / Base Editor Map / Protect
     # the Yacht, IsStandard=False) are filtered out of the catalogue.
-    assert "86 maps total" in blob
-    assert "67 have water" in blob and "19 are land-only" in blob
-    assert "26 Beginner" in blob and "25 Intermediate" in blob
+    assert "89 maps total" in blob
+    assert "69 have water" in blob and "20 are land-only" in blob
+    assert "26 Beginner" in blob and "26 Intermediate" in blob
     # A specific-map question must NOT dump the summary.
     specific = await btd6_context_service.build("does Cargo have water")
-    assert "86 maps total" not in "\n".join(specific.facts)
+    assert "89 maps total" not in "\n".join(specific.facts)
 
 
 def test_deterministic_roster_reply_lists_full_rosters():
@@ -546,15 +546,15 @@ def test_deterministic_roster_reply_maps_water_land_removables():
     r = btd6_context_service.deterministic_roster_reply
     count = r("how many maps have water")
     assert (
-        count is not None and "67 have water" in count and "19 are land-only" in count
+        count is not None and "69 have water" in count and "20 are land-only" in count
     )
     water = r("list all maps with water")
-    assert water is not None and "67 of 86" in water and "Cubism" in water
+    assert water is not None and "69 of 89" in water and "Cubism" in water
     land = r("land-only maps")  # fires without a generic list verb
-    assert land is not None and "19 of 86" in land
+    assert land is not None and "20 of 89" in land
     assert "Monkey Meadow" in land and "Cornfield" in land
     rem = r("list maps with removables")
-    assert rem is not None and "18 of 86" in rem
+    assert rem is not None and "18 of 89" in rem
     assert "Cargo" in rem and "Bazaar" in rem
     # Combined request returns both sections.
     both = r("list all maps with water and all maps with removables")
@@ -603,7 +603,7 @@ def test_deterministic_roster_reply_filters_maps_by_named_difficulty():
     assert count is not None and "13 Expert maps" in count
     # No named difficulty still lists all maps grouped (unchanged behaviour).
     everything = r("list all maps")
-    assert everything is not None and "BTD6 Maps (86)" in everything
+    assert everything is not None and "BTD6 Maps (89)" in everything
 
 
 # --- hero per-level game descriptions (step 4b) -----------------------------
@@ -759,7 +759,7 @@ def test_deterministic_meta_reply_answers_capability_questions():
         reply = btd6_context_service.deterministic_meta_reply(question)
         assert reply is not None, question
         assert "What I know about BTD6" in reply
-        assert "towers (25)" in reply  # counts are code-built, never recalled
+        assert "towers (27)" in reply  # counts are code-built, never recalled
         assert "Not covered" in reply  # explicit gaps stay honest
         assert len(reply) <= 1900
 

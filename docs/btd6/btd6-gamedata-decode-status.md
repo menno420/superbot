@@ -24,6 +24,25 @@ works** (the traps we hit), and what is still un-decoded.
 
 ## ⭐ Next session — start here (updated 2026-06-10 — **cutover DONE (#649) · VERIFIED (#655) · carry-forwards DECODED (#653+#655) · Ask parity + dark renders (#658) · items 6a–c + the Navarch routing fix (#662) · item 7 slice 1 + zero-fact sweep (#668; probe tool #666); next = item 3 (demand-driven) + item 4 (maintainer spot-check)**)
 
+> **2026-12-16 — v58.1 data refresh (dump `ecbe17b3`, from `4e22e586` @ 55.1):** the full
+> mode chain (`--all`, `--descriptions`, `--maps`, `--powers --knowledge --geraldo --bosses`,
+> `--bloons`, `--modes`, `--abr-rounds`, `--income-sets`) was first re-run against the 55.1 dump
+> and reproduced the committed data with **zero diff**, then run against 58.1; a second 58.1
+> pass is also zero-diff. New content: towers **Skywarden** (magic) and **Bloonscrapper**
+> (support) added to `towers.json`; the Sniper paragon **S.P.I.D.E.R. Monkey** (`spider_monkey`,
+> $800,000, camo); maps Scrapyard Derby, Ascent, Ship Capture; 11 Monkey Knowledge points.
+> 16 upgrade prices changed and `towers.json` costs were re-synced from the stats files (it had
+> also held Flying Fortress at 85,000 against the dump's 90,000). Two mapper fixes: v58 prefixes
+> model names with their class (`TowerModel_BuccaneerPlane`) — stripped in
+> `_clean_subtower_name`; spaceless upgrade ids resolve their display name through the
+> `LocsKey` (`ZephyrSense` → "Zephyr Sense"). One approved name retirement: Mermonkey's
+> "Pierce buff" moved off the tower into the **Coral Sharpening** knowledge.
+> **Still open:** the hero catalog (`heroes.json`) disagrees with the hero stats files on
+> Ezili / Etienne / Corvus base cost — the disagreement predates this refresh and was
+> not changed; paragon `cost` in the stats files is carried from the committed file, and two
+> disagree with the dump's paragon UpgradeModel cost (B.O.M.B. 600k vs 650k, Master Builder
+> 650k vs 600k) — also pre-existing, left for an owner call.
+>
 > **2026-06-21 (PR #1235 + #1249 — Alchemist buff-uptime + buff-WINDOW decode · VERIFIED + DATA POPULATED):**
 > owner live-test ("uptime of a 4-0-0 Alch on a 5-0-0 Ninja") — the bot had the brew **throw
 > cadence** (`BeserkerBrewAttack.rate` = 8s) but not the buff **window**, so it punted. Shipped the

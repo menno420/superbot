@@ -1,7 +1,7 @@
 {
   "tower_id": "super_monkey",
   "canonical": "SuperMonkey",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 2500,
   "category": "magic",
@@ -161,7 +161,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -215,7 +215,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -269,7 +269,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForCamo": 1,
               "filterInvisible": false
@@ -324,7 +324,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForMoabs": 2,
               "damageModifierForCamo": 1,
@@ -386,7 +386,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForMoabs": 3,
               "damageModifierForCeramic": 2,
@@ -449,7 +449,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForMoabs": 25,
               "damageModifierForCeramic": 4,
@@ -516,7 +516,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -570,7 +570,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -624,7 +624,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForCamo": 1,
               "filterInvisible": false
@@ -679,7 +679,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForMoabs": 2,
               "damageModifierForCamo": 1,
@@ -741,7 +741,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForMoabs": 3,
               "damageModifierForCeramic": 2,
@@ -804,7 +804,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForMoabs": 25,
               "damageModifierForCeramic": 4,
@@ -2213,7 +2213,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -2267,7 +2267,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -2321,7 +2321,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForCamo": 1,
               "filterInvisible": false
@@ -2376,7 +2376,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForMoabs": 2,
               "damageModifierForCamo": 1,
@@ -2438,7 +2438,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForMoabs": 3,
               "damageModifierForCeramic": 2,
@@ -2501,7 +2501,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForMoabs": 25,
               "damageModifierForCeramic": 4,
@@ -2568,7 +2568,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -3003,7 +3003,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -3057,7 +3057,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -3111,7 +3111,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForCamo": 1,
               "filterInvisible": false
@@ -3166,7 +3166,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForMoabs": 2,
               "damageModifierForCamo": 1,
@@ -3228,7 +3228,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForMoabs": 3,
               "damageModifierForCeramic": 2,
@@ -3291,7 +3291,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "damageModifierForMoabs": 25,
               "damageModifierForCeramic": 4,
@@ -3358,7 +3358,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 200,
+              "speed": 250,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -3793,7 +3793,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 400,
+              "speed": 500,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -3847,7 +3847,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 400,
+              "speed": 500,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -3901,7 +3901,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 400,
+              "speed": 500,
               "lifespan": 0.6,
               "damageModifierForCamo": 1,
               "filterInvisible": false
@@ -3956,7 +3956,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 400,
+              "speed": 500,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -4063,7 +4063,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 400,
+              "speed": 500,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -4113,7 +4113,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -4199,7 +4199,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -4284,8 +4284,8 @@
                   "distributeToChildren": true,
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
-                  "speed": 400,
-                  "lifespan": 0.6,
+                  "speed": 500,
+                  "lifespan": 0.24,
                   "filterInvisible": true
                 }
               ],
@@ -4344,7 +4344,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 400,
+              "speed": 500,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -4394,7 +4394,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -4480,7 +4480,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -4565,8 +4565,8 @@
                   "distributeToChildren": true,
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
-                  "speed": 400,
-                  "lifespan": 0.6,
+                  "speed": 500,
+                  "lifespan": 0.24,
                   "filterInvisible": true
                 }
               ],
@@ -4625,7 +4625,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 400,
+              "speed": 500,
               "lifespan": 0.6,
               "damageModifierForCamo": 1,
               "filterInvisible": false
@@ -4676,7 +4676,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -4762,7 +4762,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -4847,8 +4847,8 @@
                   "distributeToChildren": true,
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
-                  "speed": 400,
-                  "lifespan": 0.6,
+                  "speed": 500,
+                  "lifespan": 0.24,
                   "filterInvisible": true
                 }
               ],
@@ -4907,7 +4907,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 400,
+              "speed": 500,
               "lifespan": 0.6,
               "filterInvisible": true
             }
@@ -4957,7 +4957,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -5043,7 +5043,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -5128,8 +5128,8 @@
                   "distributeToChildren": true,
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
-                  "speed": 400,
-                  "lifespan": 0.6,
+                  "speed": 500,
+                  "lifespan": 0.24,
                   "filterInvisible": true
                 }
               ],
@@ -5238,7 +5238,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -5324,7 +5324,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -5409,8 +5409,8 @@
                   "distributeToChildren": true,
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
-                  "speed": 400,
-                  "lifespan": 0.6,
+                  "speed": 500,
+                  "lifespan": 0.24,
                   "filterInvisible": true
                 }
               ],
@@ -5469,8 +5469,8 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 400,
-              "lifespan": 0.6,
+              "speed": 500,
+              "lifespan": 0.3,
               "filterInvisible": true
             }
           ],
@@ -5519,7 +5519,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -5605,7 +5605,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -5690,8 +5690,8 @@
                   "distributeToChildren": true,
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
-                  "speed": 400,
-                  "lifespan": 0.6,
+                  "speed": 500,
+                  "lifespan": 0.24,
                   "filterInvisible": true
                 }
               ],
@@ -5750,8 +5750,8 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 400,
-              "lifespan": 0.6,
+              "speed": 500,
+              "lifespan": 0.3,
               "filterInvisible": true
             }
           ],
@@ -5800,7 +5800,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -5886,7 +5886,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -5971,8 +5971,8 @@
                   "distributeToChildren": true,
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
-                  "speed": 400,
-                  "lifespan": 0.6,
+                  "speed": 500,
+                  "lifespan": 0.24,
                   "filterInvisible": true
                 }
               ],
@@ -6031,8 +6031,8 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 400,
-              "lifespan": 0.6,
+              "speed": 500,
+              "lifespan": 0.3,
               "damageModifierForCamo": 1,
               "filterInvisible": false
             }
@@ -6082,7 +6082,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -6168,7 +6168,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -6253,8 +6253,8 @@
                   "distributeToChildren": true,
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
-                  "speed": 400,
-                  "lifespan": 0.6,
+                  "speed": 500,
+                  "lifespan": 0.24,
                   "filterInvisible": true
                 }
               ],
@@ -6313,8 +6313,8 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "speed": 400,
-              "lifespan": 0.6,
+              "speed": 500,
+              "lifespan": 0.3,
               "filterInvisible": true
             }
           ],
@@ -6363,7 +6363,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -6449,7 +6449,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -6534,8 +6534,8 @@
                   "distributeToChildren": true,
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
-                  "speed": 400,
-                  "lifespan": 0.6,
+                  "speed": 500,
+                  "lifespan": 0.24,
                   "filterInvisible": true
                 }
               ],
@@ -6595,7 +6595,7 @@
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
               "speed": 700,
-              "lifespan": 0.6,
+              "lifespan": 0.21428572,
               "filterInvisible": true
             }
           ],
@@ -6644,7 +6644,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -6730,7 +6730,7 @@
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
                   "speed": 400,
-                  "lifespan": 1.25,
+                  "lifespan": 0.875,
                   "filterInvisible": true
                 },
                 {
@@ -6815,8 +6815,8 @@
                   "distributeToChildren": true,
                   "overrideDistributeBlocker": false,
                   "ignoreImmunityDestroy": false,
-                  "speed": 400,
-                  "lifespan": 0.6,
+                  "speed": 500,
+                  "lifespan": 0.24,
                   "filterInvisible": true
                 }
               ],

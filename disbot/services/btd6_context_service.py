@@ -1493,12 +1493,12 @@ def _paragon_roster_facts(message_text: str) -> list[str]:
         return []
     names = [p.name.split(" (")[0].strip() for p in paragon_math.PARAGONS]
     lines = [
-        "[btd6_paragon_roster] BTD6 has exactly 13 paragons (tier-6 super-"
-        "upgrades), one per tower. ONLY towers have paragons — a hero (Quincy, "
+        f"[btd6_paragon_roster] BTD6 has exactly {len(paragon_math.PARAGONS)} "
+        "paragons (tier-6 super-upgrades), at most one per tower. ONLY towers have paragons — a hero (Quincy, "
         "Gwendolin, Adora, Benjamin, …) is NEVER a paragon; never list heroes "
         "as paragons.",
     ]
-    prefix = "[btd6_paragon_roster] The 13: "
+    prefix = f"[btd6_paragon_roster] The {len(paragon_math.PARAGONS)}: "
     line = prefix
     for name in names:
         addition = name if line == prefix else f", {name}"

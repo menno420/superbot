@@ -1,7 +1,7 @@
 {
   "tower_id": "mortar_monkey",
   "canonical": "MortarMonkey",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 600,
   "category": "military",
@@ -92,7 +92,7 @@
       "name": "Increased Accuracy",
       "cost": 200,
       "xp": 140,
-      "description": "Makes the shots more accurate."
+      "description": "Makes the shots more accurate, enough to hit Camo Bloons!"
     },
     {
       "path": 3,
@@ -235,7 +235,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true
+              "filterInvisible": false
             }
           ],
           "count": 1,
@@ -244,7 +244,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -298,7 +298,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Fire",
@@ -313,7 +313,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -756,7 +756,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true
+              "filterInvisible": false
             }
           ],
           "count": 1,
@@ -765,7 +765,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -819,7 +819,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Fire",
@@ -834,7 +834,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -1277,7 +1277,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true
+              "filterInvisible": false
             }
           ],
           "count": 1,
@@ -1286,7 +1286,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -1340,7 +1340,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Fire",
@@ -1355,7 +1355,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -1804,7 +1804,7 @@
               "damageModifierForCeramic": 3,
               "damageModifierForMoabs": 1,
               "damageModifierForFortified": 1,
-              "filterInvisible": true
+              "filterInvisible": false
             }
           ],
           "count": 1,
@@ -1813,7 +1813,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -1870,7 +1870,7 @@
               "damageModifierForCeramic": 3,
               "damageModifierForMoabs": 1,
               "damageModifierForFortified": 1,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Fire",
@@ -1885,7 +1885,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -2014,7 +2014,7 @@
               "damageModifierForCeramic": 3,
               "damageModifierForMoabs": 1,
               "damageModifierForFortified": 1,
-              "filterInvisible": true
+              "filterInvisible": false
             }
           ],
           "count": 1,
@@ -2023,7 +2023,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "abilities": [
@@ -2086,7 +2086,7 @@
               "damageModifierForCeramic": 3,
               "damageModifierForMoabs": 1,
               "damageModifierForFortified": 1,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Fire",
@@ -2101,7 +2101,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "abilities": [
@@ -2271,7 +2271,7 @@
               "damageModifierForCeramic": 3,
               "damageModifierForMoabs": 1,
               "damageModifierForFortified": 1,
-              "filterInvisible": true
+              "filterInvisible": false
             }
           ],
           "count": 1,
@@ -2280,7 +2280,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "abilities": [
@@ -2378,7 +2378,7 @@
               "damageModifierForCeramic": 3,
               "damageModifierForMoabs": 1,
               "damageModifierForFortified": 1,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Fire",
@@ -2393,7 +2393,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "abilities": [
@@ -2555,7 +2555,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true
+              "filterInvisible": false
             }
           ],
           "count": 1,
@@ -2564,7 +2564,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -2618,7 +2618,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Fire",
@@ -2633,7 +2633,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -3447,7 +3447,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true
+              "filterInvisible": false
             }
           ],
           "count": 1,
@@ -3456,7 +3456,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -3510,7 +3510,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Fire",
@@ -3525,7 +3525,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -4367,7 +4367,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true
+              "filterInvisible": false
             },
             {
               "name": "Stun",
@@ -4378,7 +4378,7 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 19,
               "vsBlockerRadius": 0,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Stun",
@@ -4395,7 +4395,7 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 57,
               "vsBlockerRadius": 0,
-              "filterInvisible": true
+              "filterInvisible": false
             }
           ],
           "count": 1,
@@ -4404,7 +4404,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -4458,7 +4458,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Fire",
@@ -4475,7 +4475,7 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 19,
               "vsBlockerRadius": 0,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Stun",
@@ -4492,7 +4492,7 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 57,
               "vsBlockerRadius": 0,
-              "filterInvisible": true
+              "filterInvisible": false
             }
           ],
           "count": 1,
@@ -4501,7 +4501,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -4829,7 +4829,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true
+              "filterInvisible": false
             },
             {
               "name": "Stun",
@@ -4840,7 +4840,7 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 29,
               "vsBlockerRadius": 0,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Stun",
@@ -4858,7 +4858,7 @@
               "radius": 87,
               "vsBlockerRadius": 0,
               "damageModifierForCeramic": 2,
-              "filterInvisible": true
+              "filterInvisible": false
             }
           ],
           "count": 1,
@@ -4867,7 +4867,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -4921,7 +4921,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Fire",
@@ -4938,7 +4938,7 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 29,
               "vsBlockerRadius": 0,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Stun",
@@ -4956,7 +4956,7 @@
               "radius": 87,
               "vsBlockerRadius": 0,
               "damageModifierForCeramic": 2,
-              "filterInvisible": true
+              "filterInvisible": false
             }
           ],
           "count": 1,
@@ -4965,7 +4965,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -5295,7 +5295,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true
+              "filterInvisible": false
             },
             {
               "name": "Stun",
@@ -5306,7 +5306,7 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 37,
               "vsBlockerRadius": 0,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Stun",
@@ -5324,7 +5324,7 @@
               "radius": 111,
               "vsBlockerRadius": 0,
               "damageModifierForCeramic": 20,
-              "filterInvisible": true
+              "filterInvisible": false
             }
           ],
           "count": 1,
@@ -5333,7 +5333,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,
@@ -5387,7 +5387,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Fire",
@@ -5404,7 +5404,7 @@
               "canCollisionBeBlockedByMapLos": false,
               "radius": 37,
               "vsBlockerRadius": 0,
-              "filterInvisible": true,
+              "filterInvisible": false,
               "effects": [
                 {
                   "name": "Stun",
@@ -5422,7 +5422,7 @@
               "radius": 111,
               "vsBlockerRadius": 0,
               "damageModifierForCeramic": 20,
-              "filterInvisible": true
+              "filterInvisible": false
             }
           ],
           "count": 1,
@@ -5431,7 +5431,7 @@
           "attackThroughWalls": true,
           "framesBeforeRetarget": 0,
           "sharedGridRange": 30,
-          "filterInvisible": true
+          "filterInvisible": false
         }
       ],
       "targetTypeFirst": false,

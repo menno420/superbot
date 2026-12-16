@@ -1,7 +1,7 @@
 {
   "hero_id": "pat_fusty",
   "canonical": "PatFusty",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 800,
   "cost_chimps": 800,
@@ -18,7 +18,7 @@
         {
           "name": "Attack",
           "rate": 1.1,
-          "eject": "0, 12.52, 0",
+          "eject": "0, 17.2, 0",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -91,7 +91,7 @@
         {
           "name": "Attack",
           "rate": 1.1,
-          "eject": "0, 12.52, 0",
+          "eject": "0, 17.2, 0",
           "fireWithoutTarget": false,
           "fireBetweenRounds": false,
           "projectiles": [
@@ -541,7 +541,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 3,
               "filterInvisible": true
             },
             {
@@ -561,7 +561,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 3,
               "filterInvisible": true,
               "effects": [
                 {
@@ -643,7 +643,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 3,
               "filterInvisible": true
             },
             {
@@ -663,7 +663,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 3,
               "filterInvisible": true,
               "effects": [
                 {
@@ -745,7 +745,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 3,
               "filterInvisible": true
             },
             {
@@ -765,7 +765,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 3,
               "filterInvisible": true,
               "effects": [
                 {
@@ -847,7 +847,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 3,
               "filterInvisible": true
             },
             {
@@ -867,7 +867,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 3,
               "filterInvisible": true,
               "effects": [
                 {
@@ -980,7 +980,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 4,
               "filterInvisible": true
             },
             {
@@ -1000,7 +1000,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 4,
               "filterInvisible": true,
               "effects": [
                 {
@@ -1113,7 +1113,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 4,
               "filterInvisible": true
             },
             {
@@ -1133,7 +1133,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 4,
               "filterInvisible": true,
               "effects": [
                 {
@@ -1246,7 +1246,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 4,
               "filterInvisible": true
             },
             {
@@ -1266,7 +1266,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 4,
               "filterInvisible": true,
               "effects": [
                 {
@@ -1379,7 +1379,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 4,
               "filterInvisible": true
             },
             {
@@ -1399,7 +1399,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 4,
               "filterInvisible": true,
               "effects": [
                 {
@@ -1512,7 +1512,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 4,
               "filterInvisible": true
             },
             {
@@ -1532,7 +1532,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 2,
+              "damageModifierForCeramic": 4,
               "filterInvisible": true,
               "effects": [
                 {
@@ -1645,7 +1645,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 7,
+              "damageModifierForCeramic": 8,
               "filterInvisible": true
             },
             {
@@ -1778,7 +1778,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 7,
+              "damageModifierForCeramic": 8,
               "filterInvisible": true
             },
             {
@@ -1911,7 +1911,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 7,
+              "damageModifierForCeramic": 8,
               "filterInvisible": true
             },
             {
@@ -2044,7 +2044,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 7,
+              "damageModifierForCeramic": 18,
               "filterInvisible": true
             },
             {
@@ -2064,7 +2064,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 8,
+              "damageModifierForCeramic": 18,
               "filterInvisible": true,
               "effects": [
                 {
@@ -2177,7 +2177,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 7,
+              "damageModifierForCeramic": 18,
               "filterInvisible": true
             },
             {
@@ -2197,7 +2197,7 @@
               "distributeToChildren": true,
               "overrideDistributeBlocker": false,
               "ignoreImmunityDestroy": false,
-              "damageModifierForCeramic": 8,
+              "damageModifierForCeramic": 18,
               "filterInvisible": true,
               "effects": [
                 {

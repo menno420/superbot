@@ -1,7 +1,7 @@
 {
   "hero_id": "geraldo",
   "canonical": "Geraldo",
-  "game_version": "55.1",
+  "game_version": "58.1",
   "source": "BTD Mod Helper game data export",
   "base_cost": 750,
   "cost_chimps": 750,
