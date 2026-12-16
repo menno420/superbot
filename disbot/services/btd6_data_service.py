@@ -61,6 +61,10 @@ class TowerEntry:
     # Per-upgrade costs (medium difficulty); 0 means not yet populated.
     # Parallel structure to upgrade_paths: same keys, same length tuples.
     upgrade_costs: dict[str, tuple[int, ...]] = field(default_factory=dict)
+    # Game version the entity first appears in the BTD Mod Helper game-data
+    # dump history (Btd6ModHelper/btd6-game-data, earliest dump 38.3). Blank =
+    # already present in that earliest dump, i.e. added at or before 38.3.
+    added_in: str = ""
 
 
 @dataclass(frozen=True)
@@ -79,6 +83,10 @@ class HeroEntry:
     description: str
     abilities: tuple[HeroAbility, ...]
     wiki_url: str
+    # Game version the entity first appears in the BTD Mod Helper game-data
+    # dump history (Btd6ModHelper/btd6-game-data, earliest dump 38.3). Blank =
+    # already present in that earliest dump, i.e. added at or before 38.3.
+    added_in: str = ""
 
 
 @dataclass(frozen=True)
@@ -563,6 +571,7 @@ def _parse_tower(raw: dict[str, Any]) -> TowerEntry:
         upgrade_paths=upgrade_paths,
         upgrade_costs=upgrade_costs,
         wiki_url=str(raw["wiki_url"]),
+        added_in=str(raw.get("added_in", "") or ""),
     )
 
 
@@ -600,6 +609,7 @@ def _parse_hero(raw: dict[str, Any]) -> HeroEntry:
         description=str(raw["description"]),
         abilities=tuple(abilities),
         wiki_url=str(raw["wiki_url"]),
+        added_in=str(raw.get("added_in", "") or ""),
     )
 
 

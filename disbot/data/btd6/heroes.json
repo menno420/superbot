@@ -338,6 +338,7 @@
         "raven hero"
       ],
       "base_cost": 1325,
+      "added_in": "40.0",
       "description": "",
       "abilities": [
         {
@@ -360,6 +361,7 @@
         "rosa"
       ],
       "base_cost": 875,
+      "added_in": "43.0",
       "description": "",
       "abilities": [
         {
@@ -383,6 +385,7 @@
         "ice hero"
       ],
       "base_cost": 850,
+      "added_in": "50.0",
       "description": "",
       "abilities": [
         {
