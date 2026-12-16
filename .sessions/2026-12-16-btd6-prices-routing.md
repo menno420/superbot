@@ -1,6 +1,6 @@
 # 2026-12-16 — BTD6: game-data prices for heroes/paragons + paragon/map question routing
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** data fix + runtime bugfix · owner-directed (live, 2026-12-16)
 
 - **📊 Model:** opus-5 · medium · runtime bugfix
@@ -50,6 +50,7 @@ cost" and single-map questions to BTD6 grounding.
   paragon price fact; cubism / ship capture / ascent → btd6.answer with the map
   line (Cubism `hasWater: true` confirmed in `Maps/Beginner/Cubism.json`).
 - `check_quality.py --full`: 13,935 passed · `check_architecture.py --mode strict`: 0.
+- Codex: round 1 one P2 (fixed), round 2 clean at `7492a18`.
 - Deploy note: `towers.json` stays at 58.1, so boot auto-seed will not re-sync the
   postgres store — the price edits need `!btd6ops seed-data` (or show as content
   drift in the boot log).
