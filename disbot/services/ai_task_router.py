@@ -312,6 +312,102 @@ def _looks_like_paragon_degree(lowered: str) -> bool:
         return False
 
 
+def _looks_like_paragon_question(lowered: str) -> bool:
+    """A question naming a tower's paragon ("what does the ace paragon cost").
+
+    "paragon" alone is not a keyword ("a paragon of virtue"), and the tower
+    surfaces these questions use (sniper / ace / sub / boat) are the short
+    single-word aliases the entity matcher drops — so "what does the sniper
+    paragon cost" routed general and the model answered prices from memory
+    (owner live-test 2026-12-16). Conservative: the word "paragon" AND a
+    paragon that actually resolves from the text.
+    """
+    if "paragon" not in lowered:
+        return False
+    try:
+        from services import btd6_stats_service
+
+        return btd6_stats_service.resolve_paragon(lowered) is not None
+    except Exception:  # noqa: BLE001 — defensive: cue only, never break routing
+        return False
+
+
+_map_alias_lock = threading.Lock()
+_map_aliases: tuple[frozenset[str], frozenset[str]] | None = None  # (multi, single)
+_MAP_CUE_RE = re.compile(r"\bmaps?\b")
+# A map name is an ordinary word ("logs", "resort"), so beyond the "map" cue it
+# must sit right next to "map" ("the ascent map") or come with a map-property
+# word — otherwise "the map of the logs in my server" over-routes.
+_MAP_PROPERTY_CUE_RE = re.compile(
+    r"\b(?:water|land|naval|removables?|obstacles?|difficulty|beginner"
+    r"|intermediate|advanced|expert)\b",
+)
+
+
+def _get_map_aliases() -> tuple[frozenset[str], frozenset[str]]:
+    global _map_aliases
+    if _map_aliases is not None:
+        return _map_aliases
+    with _map_alias_lock:
+        if _map_aliases is not None:
+            return _map_aliases
+        multi: set[str] = set()
+        single: set[str] = set()
+        try:
+            from services import btd6_data_service
+
+            ds = btd6_data_service.get_dataset()
+        except Exception:
+            _map_aliases = (frozenset(), frozenset())
+            return _map_aliases
+        for game_map in ds.maps:
+            for surface in (game_map.canonical, *game_map.aliases):
+                words = re.findall(r"[a-z0-9]+", surface.lower())
+                if len(words) > 1:
+                    multi.add(" ".join(words))
+                elif words and len(words[0]) >= 4:
+                    single.add(words[0])
+        _map_aliases = (frozenset(multi), frozenset(single))
+        return _map_aliases
+
+
+def _looks_like_named_map_question(lowered: str) -> bool:
+    """A question about one named map ("is cubism a water map").
+
+    Map names are mostly ordinary words (cubism, ascent, logs, resort), so a
+    name alone is no BTD6 signal — gated on the word "map". Unguarded these
+    routed general and the model guessed water/removables from memory (owner
+    live-test 2026-12-16).
+    """
+    multi, single = _get_map_aliases()
+    words = re.findall(r"[a-z0-9]+", lowered)
+    joined = " " + " ".join(words) + " "
+    property_cue = bool(_MAP_PROPERTY_CUE_RE.search(lowered))
+    # A multi-word map name with a property word is distinctive on its own
+    # ("does dark castle have removables").
+    if property_cue and any(f" {phrase} " in joined for phrase in multi):
+        return True
+    if not _MAP_CUE_RE.search(lowered):
+        return False
+    for phrase in multi:
+        if f" {phrase} " in joined and (
+            property_cue
+            or f" {phrase} map" in joined
+            or f" map {phrase} " in joined
+            or f" maps {phrase} " in joined
+        ):
+            return True
+    for i, word in enumerate(words):
+        if word not in single:
+            continue
+        if property_cue:
+            return True
+        neighbours = words[max(i - 1, 0) : i] + words[i + 1 : i + 2]
+        if any(n in ("map", "maps") for n in neighbours):
+            return True
+    return False
+
+
 @dataclass(frozen=True)
 class RoutedTask:
     task: AITask
@@ -362,6 +458,10 @@ def classify(
         looks_btd6 = _looks_like_paragon_degree(lowered)
     if not looks_btd6:
         looks_btd6 = _looks_like_mk_tower_question(lowered)
+    if not looks_btd6:
+        looks_btd6 = _looks_like_paragon_question(lowered)
+    if not looks_btd6:
+        looks_btd6 = _looks_like_named_map_question(lowered)
     if not looks_btd6 and conversation_btd6_context:
         looks_btd6 = via_cue = _looks_like_conversation_followup(lowered)
     if channel_is_strategy_intake and looks_btd6:

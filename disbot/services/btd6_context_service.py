@@ -888,6 +888,49 @@ def _render_tower_crosspath(tower_id: str, canonical: str, code: str) -> list[st
     return lines
 
 
+def _render_fixture_map(entry: Any) -> list[str]:
+    """Render a MapEntry as one grounding line (difficulty, water, removables).
+
+    Single-map questions ("is cubism a water map", "tell me about the ascent
+    map") resolved the map but grounded nothing: map facts came only from the
+    live fact store, which holds no ``btd6_map`` rows (owner live-test
+    2026-12-16). The committed maps dataset carries the answer.
+    """
+    canonical = _sanitise(
+        getattr(entry, "canonical", "") or str(getattr(entry, "id", "")),
+    )
+    difficulty = _sanitise(getattr(entry, "difficulty", "") or "")
+    water = (
+        "has water (naval towers can be placed)"
+        if getattr(entry, "has_water", False)
+        else "land-only (no water — naval towers cannot be placed)"
+    )
+    parts = [f"{difficulty} map" if difficulty else "map", water]
+    removables = _sanitise(getattr(entry, "removables", "") or "")
+    # A blank field means the dataset has no removables data for this map —
+    # not that it has none — so never turn it into a verified negative.
+    parts.append(
+        f"removables: {removables}"
+        if removables
+        else "removables: not recorded in the dataset (unknown)",
+    )
+    lines = [
+        _cap(
+            f"[btd6_map] {canonical} — "
+            + "; ".join(parts)
+            + f" (source: {_dataset_label()})",
+        ),
+    ]
+    detail = [
+        _sanitise(getattr(entry, "description", "") or ""),
+        _sanitise(getattr(entry, "lines_of_sight_notes", "") or ""),
+    ]
+    detail_str = " ".join(d for d in detail if d)
+    if detail_str:
+        lines.append(_cap(f"[btd6_map] {canonical} notes: {detail_str}"))
+    return lines
+
+
 def _render_fixture_hero(entry: Any) -> list[str]:
     """Render a HeroEntry as 1-3 grounding lines for the AI context."""
     canonical = _sanitise(
@@ -5007,6 +5050,13 @@ def _fixture_facts_for_intent(intent: Any, *, message_text: str = "") -> list[st
         record = btd6_data_service.get_hero(hero_id)
         if record is not None:
             lines.extend(_render_fixture_hero(record))
+    for game_map in getattr(intent, "maps", ()) or ():
+        map_id = str(getattr(game_map, "id", "") or "")
+        if not map_id:
+            continue
+        record = btd6_data_service.get_map(map_id)
+        if record is not None:
+            lines.extend(_render_fixture_map(record))
     for bloon in getattr(intent, "bloons", ()) or ():
         bloon_id = str(getattr(bloon, "id", "") or "")
         if not bloon_id:

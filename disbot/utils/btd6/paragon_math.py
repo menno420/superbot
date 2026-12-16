@@ -83,13 +83,17 @@ class Paragon:
 # base_price_medium values captured once from the live Paragon Calculator API
 # (POST /api/paragon/calculate, difficulty="medium") and committed so the local
 # fallback and reverse solver stay deterministic without a network round-trip.
+# 2026-12-16 (owner: "use the game data prices"): every value now matches the
+# game's own paragon UpgradeModel cost in the v58.1 Mod Helper dump
+# (Upgrades/<Tower> Paragon.json) — Navarch 550k, Master Builder 600k and
+# B.O.M.B. 650k were the three that had disagreed.
 PARAGONS: tuple[Paragon, ...] = (
     Paragon("apex_plasma_master", "Apex Plasma Master", "Dart Monkey", 150_000),
     Paragon("glaive_dominus", "Glaive Dominus", "Boomerang Monkey", 375_000),
     Paragon("ascended_shadow", "Ascended Shadow", "Ninja Monkey", 500_000),
-    Paragon("navarch_of_the_seas", "Navarch of the Seas", "Monkey Buccaneer", 500_000),
+    Paragon("navarch_of_the_seas", "Navarch of the Seas", "Monkey Buccaneer", 550_000),
     Paragon("nautic_siege_core", "Nautic Siege Core", "Monkey Sub", 400_000),
-    Paragon("master_builder", "Master Builder", "Engineer Monkey", 650_000),
+    Paragon("master_builder", "Master Builder", "Engineer Monkey", 600_000),
     Paragon("magus_perfectus", "Magus Perfectus", "Wizard Monkey", 800_000),
     Paragon("goliath_doomship", "Goliath Doomship", "Monkey Ace", 900_000),
     Paragon(
@@ -108,7 +112,7 @@ PARAGONS: tuple[Paragon, ...] = (
         "ballistic_obliteration_missile_bunker",
         "Ballistic Obliteration Missile Bunker (B.O.M.B.)",
         "Bomb Shooter",
-        600_000,
+        650_000,
     ),
     Paragon("herald_of_everfrost", "Herald of Everfrost", "Ice Monkey", 300_000),
     Paragon("root_of_all_nature", "Root of all Nature", "Druid", 475_000),

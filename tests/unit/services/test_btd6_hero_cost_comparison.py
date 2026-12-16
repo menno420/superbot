@@ -59,8 +59,9 @@ def test_compare_resolves_aliases_and_canonicals():
 
 
 def test_compare_equal_base_costs_is_a_real_tie():
-    # Ezili and Sauda share a $600 placement cost — a genuine all-equal.
-    result = btd6_data_service.compare_hero_costs(["ezili", "sauda"])
+    # Adora and Psi share a $1,000 placement cost (v58.1 game data) — a
+    # genuine all-equal.
+    result = btd6_data_service.compare_hero_costs(["adora", "psi"])
     assert result["found"] is True
     assert result["all_equal"] is True
     assert result["spread"] == 0
@@ -139,7 +140,7 @@ def test_reply_difficulty_token_routes_pricing():
 
 def test_reply_tie_states_same_price():
     reply = btd6_context_service.deterministic_hero_cost_comparison_reply(
-        "do ezili and sauda cost the same to place?",
+        "do adora and psi cost the same to place?",
     )
     assert reply is not None
     assert "cost the **same**" in reply

@@ -20,7 +20,7 @@ def test_loads_bomb_shooter():
     assert stats is not None
     assert stats.has_combat_stats
     assert stats.base_cost == 375
-    assert stats.paragon_cost == 600000
+    assert stats.paragon_cost == 650000  # B.O.M.B., v58.1 game data
     assert len(stats.upgrades) == 15
     codes = stats.tier_codes()
     # The 16 single-path tiers come first (in canonical order), then crosspaths.
@@ -54,7 +54,10 @@ def test_normal_stats_bloon_crush_flips_to_normal_and_stuns():
 
 def test_paragon_abilities_load_named_with_cooldowns():
     mp = svc.get_paragon_stats("magus_perfectus")
-    assert [a.name for a in mp.abilities] == ["Phoenix Explosion", "Arcane Metamorphosis"]
+    assert [a.name for a in mp.abilities] == [
+        "Phoenix Explosion",
+        "Arcane Metamorphosis",
+    ]
     assert mp.abilities[0].kind == "activated"
     assert mp.abilities[0].cooldown == 40
     assert "Phoenix Rebirth" in mp.abilities[0].description  # internal-name note kept
