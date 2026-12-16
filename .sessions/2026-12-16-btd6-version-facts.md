@@ -1,6 +1,6 @@
 # 2026-12-16 — BTD6: the bot states its live data version; newest towers/heroes from dump history
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** runtime bugfix · owner-directed (live, 2026-12-16)
 
 - **📊 Model:** opus-5 · medium · runtime bugfix
@@ -41,6 +41,7 @@ current version … it could state which version was currently live on the bot".
 - Probe: the owner's exact question, "what version is btd6 on", "what is the newest
   hero" → `[btd6_version]` facts with 58.1 and the order above.
 - `check_quality.py --full`: 13,943 passed · `check_architecture.py --mode strict`: 0.
+- Codex: round 1 one P2 (fixed), round 2 clean at `5d43ccf`.
 - Deploy: towers.json/heroes.json change at the same game version → needs
   `!btd6ops seed-data` for the `added_in` field to reach the postgres store; the
   version fact itself works without it.
