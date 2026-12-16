@@ -38,6 +38,8 @@ cost" and single-map questions to BTD6 grounding.
 - **Grounding** (`btd6_context_service`): single-map questions resolved the map but
   grounded nothing — map facts came only from the live fact store, which has no
   `btd6_map` rows. Added a fixture pass: difficulty, water, removables, notes.
+  Codex round 1 (P2): a blank `removables` is "no data", not "none" — the line now
+  says "not recorded in the dataset (unknown)" instead of asserting none.
 - Tests: `test_btd6_prices_routing.py` (19); three tie/price pins moved to the new
   genuine ties (Adora = Psi $1,000; Magus Perfectus = S.P.I.D.E.R. $800k) and
   B.O.M.B. 650k.

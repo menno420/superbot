@@ -907,7 +907,13 @@ def _render_fixture_map(entry: Any) -> list[str]:
     )
     parts = [f"{difficulty} map" if difficulty else "map", water]
     removables = _sanitise(getattr(entry, "removables", "") or "")
-    parts.append(f"removables: {removables}" if removables else "no removables")
+    # A blank field means the dataset has no removables data for this map —
+    # not that it has none — so never turn it into a verified negative.
+    parts.append(
+        f"removables: {removables}"
+        if removables
+        else "removables: not recorded in the dataset (unknown)",
+    )
     lines = [
         _cap(
             f"[btd6_map] {canonical} — "

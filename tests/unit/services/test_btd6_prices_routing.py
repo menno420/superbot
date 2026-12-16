@@ -90,3 +90,10 @@ def test_single_map_question_is_grounded():
     ctx = asyncio.run(btd6_context_service.build("is cubism a water map"))
     line = next(f for f in ctx.facts if f.startswith("[btd6_map] Cubism —"))
     assert "Beginner map" in line and "has water" in line
+
+
+def test_blank_removables_is_unknown_not_none():
+    ctx = asyncio.run(btd6_context_service.build("does dark castle have removables"))
+    line = next(f for f in ctx.facts if f.startswith("[btd6_map] Dark Castle —"))
+    assert "no removables" not in line
+    assert "not recorded" in line
