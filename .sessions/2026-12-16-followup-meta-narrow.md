@@ -1,6 +1,6 @@
 # 2026-12-16 — AI router: drop gameplay-colliding phrases from the conversation-meta exclusion
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** runtime bugfix · post-merge Codex finding on sb #2473
 
 - **📊 Model:** opus-5 · medium · runtime bugfix
@@ -26,6 +26,7 @@ lost the BTD6 follow-up leg. A regression I introduced.
 
 - Owner's ai-review #19 message → `general.nl_answer`; router tests 91 passed;
   `check_quality.py` green.
+- Codex: clean at `43f6809`.
 
 ## 💡 Session idea
 
