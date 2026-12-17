@@ -5,7 +5,7 @@
 
 - **📊 Model:** opus-5 · low · runtime bugfix
 - **📍 Venue:** cloud-container
-- **🔗 Session:** [session_01QRypXXQ64xyuV7HM1Si4cQ](https://claude.ai/code/session_01QRypXXQ64xyuV7HM1Si4cQ)
+- **🔗 Session:** [session_01QRypXXQ64xyuV7HM1Si4cQ](https://claude.ai/code/session_01QRypXXQ64xyuV7HM1Si4cQ) · "Prohibited words feature improvement"
 
 ## Previous-session review
 
@@ -44,6 +44,12 @@ prohibited words feature to be improved."
 
 `pytest tests/unit` → 13837 passed, 0 failed. `ruff format --check` / `ruff check` on
 the changed runtime files clean.
+
+## 💡 Session idea
+
+Log every prohibited-word deletion's matched *form* (raw token vs configured word) to
+`mod_logs`, so the owner can see which evasions are being tried and whether a new
+pattern class needs a rule — today only "Prohibited word match" is recorded.
 
 ## Not done / owner calls
 
