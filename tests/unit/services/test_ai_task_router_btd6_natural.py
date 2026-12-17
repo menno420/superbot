@@ -374,7 +374,7 @@ def test_paragon_degree_questions_route_to_btd6_answer(text):
         "its 67 degrees outside today",  # temperature ("degrees" after the number)
         "i rolled a d20 for initiative",  # tabletop dice, no paragon
         "what is a paragon of virtue",  # English "paragon", no degree number
-        "how many degrees does a paragon have",  # paragon + "degrees" but no number
+        "she is a paragon of virtue",  # English "paragon", no game mechanic
     ],
 )
 def test_degree_without_paragon_or_paragon_without_degree_stays_general(text):
@@ -382,6 +382,26 @@ def test_degree_without_paragon_or_paragon_without_degree_stays_general(text):
     assert (
         decision.task is AITask.GENERAL_NL_ANSWER
     ), f"{text!r} routed to {decision.task!r} instead of GENERAL_NL_ANSWER"
+
+
+@pytest.mark.parametrize(
+    "text",
+    # Live miss 2026-12-17: paragon MECHANICS questions (how degree / power
+    # works, what to sacrifice) carry no degree number, so they went
+    # ungrounded and the model taught the pre-v58 upgrade-tier system.
+    [
+        "How do you get a d100 paragon",  # the verbatim screenshot phrasing
+        "how does paragon degree work",
+        "how many degrees does a paragon have",
+        "how is paragon power calculated",
+        "do upgrade tiers still count for paragon sacrifices",
+    ],
+)
+def test_paragon_mechanics_questions_route_to_btd6_answer(text):
+    decision = ai_task_router.classify(text)
+    assert (
+        decision.task is AITask.BTD6_ANSWER
+    ), f"{text!r} routed to {decision.task!r} instead of BTD6_ANSWER"
 
 
 @pytest.mark.parametrize(

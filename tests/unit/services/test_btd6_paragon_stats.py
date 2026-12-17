@@ -274,3 +274,27 @@ def test_paragon_degree_facts_grounds_a_named_paragon_too():
 
     joined = "\n".join(ctx._paragon_degree_facts("glaive dominus at degree 50"))
     assert "Glaive Dominus at Degree 50" in joined
+
+
+def test_paragon_mechanics_facts_teach_the_v58_power_system():
+    # Live miss 2026-12-17: "How do you get a d100 paragon" got NO grounding, so
+    # the model taught the pre-v58 four-source system (incl. upgrade tiers).
+    from services import btd6_context_service as ctx
+
+    lines = ctx._paragon_mechanics_facts("How do you get a d100 paragon")
+    joined = "\n".join(lines)
+    assert lines and all(line.startswith("[btd6_paragon_degree]") for line in lines)
+    assert "200,000" in joined  # Degree 100 threshold
+    assert "125,000" in joined  # pops cap (v58)
+    assert "80,000" in joined  # cash cap (v58)
+    assert "NO power" in joined  # upgrade tiers removed
+    assert "90,000" not in joined and "60,000" not in joined  # no pre-v58 caps
+
+
+@pytest.mark.parametrize(
+    "text", ["what is the dart paragon's damage", "she is a paragon of virtue"]
+)
+def test_paragon_mechanics_facts_stay_quiet_without_a_mechanics_cue(text):
+    from services import btd6_context_service as ctx
+
+    assert ctx._paragon_mechanics_facts(text) == []

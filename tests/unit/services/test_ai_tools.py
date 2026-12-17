@@ -592,7 +592,6 @@ async def test_paragon_calculate_tool_returns_degree(monkeypatch):
     assert out["result"]["degree"] == 74
     assert set(out["result"]["breakdown"]) == {
         "pops",
-        "upgrades",
         "cash",
         "extra_t5s",
         "totems",
@@ -679,7 +678,6 @@ async def test_paragon_requirements_tool_returns_build(monkeypatch):
     assert {
         "pops",
         "cash_spent",
-        "upgrade_count",
         "tier5_count",
         "geraldo_totems",
     } <= set(result["recommended_inputs"])

@@ -66,12 +66,6 @@ class ParagonForwardModal(discord.ui.Modal, title="Paragon — enter your number
         required=False,
         max_length=12,
     )
-    upgrade_count = discord.ui.TextInput(  # type: ignore[var-annotated]
-        label="Upgrade tiers (a 0-2-4 tower = 6)",
-        placeholder="e.g. 60",
-        required=False,
-        max_length=4,
-    )
     geraldo_totems = discord.ui.TextInput(  # type: ignore[var-annotated]
         label="Geraldo totems",
         placeholder="e.g. 0",
@@ -88,7 +82,6 @@ class ParagonForwardModal(discord.ui.Modal, title="Paragon — enter your number
             pops = _parse_int(self.pops.value, field="Pops")
             cash = _parse_int(self.cash_spent.value, field="Cash spent")
             slider = _parse_int(self.slider_cash.value, field="Slider cash")
-            upgrades = _parse_int(self.upgrade_count.value, field="Upgrade tiers")
             totems = _parse_int(self.geraldo_totems.value, field="Geraldo totems")
         except ValueError as exc:
             await interaction.response.send_message(f"❌ {exc}", ephemeral=True)
@@ -101,7 +94,6 @@ class ParagonForwardModal(discord.ui.Modal, title="Paragon — enter your number
             pops=pops,
             cash_spent=cash,
             slider_cash=slider,
-            upgrade_count=upgrades,
             tier5_count=self._parent.tier5_count,
             geraldo_totems=totems,
             player_count=self._parent.player_count,

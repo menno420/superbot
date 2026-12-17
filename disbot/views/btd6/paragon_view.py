@@ -4,7 +4,7 @@ Two flows share one config surface:
 
 * **Calculate** — pick a paragon, players, difficulty, and extra-T5 count, then
   enter your numbers in a modal to get the resulting degree.
-* **Requirements** — pick a strategy (balanced / least cash / tiers / pops) and a
+* **Requirements** — pick a strategy (balanced / least cash / least pops) and a
   target degree to get a recommended build.
 
 All compute goes through :mod:`services.paragon_service` (live API with a
@@ -57,7 +57,6 @@ _AXIS_LABEL = {
 _STRATEGY_LABEL = {
     SolveStrategy.BALANCED: "Balanced (even split)",
     SolveStrategy.LEAST_CASH: "Least cash",
-    SolveStrategy.LEAST_TIERS: "Least tiers",
     SolveStrategy.LEAST_POPS: "Least pops",
 }
 _DIFFICULTIES = (
@@ -120,7 +119,7 @@ def build_calculator_embed(view: ParagonCalculatorView) -> discord.Embed:
     )
     embed.add_field(
         name="🧮 Calculate degree",
-        value="Enter your pops / cash / tiers / totems to see the degree you'd get.",
+        value="Enter your pops / cash / totems to see the degree you'd get.",
         inline=False,
     )
     embed.add_field(
@@ -239,7 +238,6 @@ def build_requirement_embed(req: ParagonRequirementResult) -> discord.Embed:
         name="Recommended sacrifices",
         value=(
             f"💥 **Pops:** {_fmt(inputs.pops)}\n"
-            f"⬆️ **Upgrade tiers:** {inputs.upgrade_count}\n"
             f"💰 **Cash:** ${_fmt(inputs.cash_spent)}\n"
             f"🛡️ **Extra T5s:** {inputs.tier5_count}\n"
             f"🔱 **Geraldo totems:** {inputs.geraldo_totems}"

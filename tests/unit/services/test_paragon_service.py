@@ -207,7 +207,7 @@ async def test_server_error_falls_back_to_local_estimate(monkeypatch):
     assert res.source == "local_formula"
     assert res.base_price_source == "local_table"
     assert res.api_version is None
-    assert res.breakdown.degree == 68  # the validated local replica
+    assert res.breakdown.degree == 66  # == the live v58 API for these inputs
     assert any(w.type == "api_unavailable" for w in res.warnings)
 
 
