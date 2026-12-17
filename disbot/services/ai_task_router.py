@@ -330,6 +330,15 @@ def _looks_like_paragon_degree(lowered: str) -> bool:
         return False
 
 
+# "power" only directly after "paragon" ("paragon power") — "a paragon of
+# power" is ordinary English.
+_PARAGON_MECHANICS_RE = re.compile(
+    r"\bparagons?\s+power\b"
+    r"|\bparagons?\b.{0,40}\b(?:degrees?|sacrific\w*)\b"
+    r"|\b(?:degrees?|sacrific\w*)\b.{0,40}\bparagons?\b",
+)
+
+
 def _looks_like_paragon_question(lowered: str) -> bool:
     """A question naming a tower's paragon ("what does the ace paragon cost").
 
@@ -342,6 +351,10 @@ def _looks_like_paragon_question(lowered: str) -> bool:
     """
     if "paragon" not in lowered:
         return False
+    # Degree mechanics with no tower named ("how does paragon degree work") —
+    # "paragon" next to degree/power/sacrifice wording is unambiguous.
+    if _PARAGON_MECHANICS_RE.search(lowered):
+        return True
     try:
         from services import btd6_stats_service
 

@@ -108,11 +108,14 @@ def test_requirements_view_has_strategy_select_and_three_buttons():
 # --- modals (Discord limits) -------------------------------------------------
 
 
-def test_forward_modal_has_exactly_five_text_inputs():
+def test_forward_modal_has_four_text_inputs_and_no_upgrade_tiers():
     view = ParagonCalculatorView(_AUTHOR)
     modal = ParagonForwardModal(view)
     text_inputs = [c for c in modal.children if isinstance(c, discord.ui.TextInput)]
-    assert len(text_inputs) == 5  # Discord's hard cap
+    assert len(text_inputs) == 4  # within Discord's cap of 5
+    # Upgrade tiers give no paragon power since game v58 — no input for them.
+    labels = [(t.label or "").lower() for t in text_inputs]
+    assert not any("upgrade tier" in label for label in labels)
 
 
 def test_target_modal_has_one_text_input():

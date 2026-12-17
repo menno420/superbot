@@ -646,6 +646,58 @@ def _render_paragon_stats(tower_id: str, name: str) -> list[str]:
     return lines
 
 
+_PARAGON_MECHANICS_CUE_RE = re.compile(
+    r"\bdegrees?\b|\bd\d{1,3}\b|\bpower\b|\bsacrific|\bhow (?:do|to|can)\b"
+    r"|\b(?:get|reach|max)\b",
+)
+
+
+def _paragon_mechanics_facts(message_text: str) -> list[str]:
+    """Ground HOW paragon degree is earned (the v58 power model).
+
+    Owner live-test 2026-12-17: "How do you get a d100 paragon" grounded zero
+    facts, so the model answered from memory with the pre-v58 system (upgrade
+    tiers as a power source). Built from ``paragon_math``'s constants, which
+    mirror the game's ``paragonDegreeData.json`` — so this can't drift from the
+    calculator.
+    """
+    text = (message_text or "").lower()
+    if "paragon" not in text or not _PARAGON_MECHANICS_CUE_RE.search(text):
+        return []
+    from utils.btd6 import paragon_math as pm
+
+    max_pops = pm.POPS_POWER_CAP * pm.POPS_PER_POWER
+    cash_multiple = pm.CASH_POWER_CAP // pm.CASH_POWER_NUMERATOR
+    return [
+        _cap(
+            "[btd6_paragon_degree] Paragon degree (1-100) is set by total POWER from "
+            "the towers sacrificed when the paragon is built; Degree 100 needs "
+            f"{pm.TOTAL_POWER_FOR_MAX_DEGREE:,} power (source: {_dataset_label()})",
+        ),
+        _cap(
+            f"[btd6_paragon_degree] Pops: 1 power per {pm.POPS_PER_POWER} pops by the "
+            f"sacrifices ($1 of income = {pm.INCOME_TO_POPS} pops), max "
+            f"{pm.POPS_POWER_CAP:,} power ({max_pops:,} pops)",
+        ),
+        _cap(
+            "[btd6_paragon_degree] Cash: money spent on the sacrificed towers (or "
+            "paid via the slider, 5% less efficient), max "
+            f"{pm.CASH_POWER_CAP:,} power = {cash_multiple}x the paragon's base price",
+        ),
+        _cap(
+            "[btd6_paragon_degree] Extras: each extra tier-5 beyond the 3 required "
+            f"+{pm.POWER_PER_EXTRA_T5:,} (max {pm.T5_POWER_CAP:,}; solo allows at "
+            f"most 1, co-op more); Geraldo Paragon Power Totem +{pm.POWER_PER_TOTEM:,} "
+            "each, uncapped",
+        ),
+        _cap(
+            "[btd6_paragon_degree] Upgrade tiers on sacrificed towers give NO power "
+            "since game v58 (removed). Maxed pops + maxed cash "
+            f"({pm.POPS_POWER_CAP + pm.CASH_POWER_CAP:,}) reach Degree 100 on their own",
+        ),
+    ]
+
+
 def _paragon_degree_facts(message_text: str) -> list[str]:
     """Ground a paragon's stats at a SPECIFIC degree named in the text (BUG-0015).
 
@@ -5575,6 +5627,7 @@ async def build(
         # other passes.
         try:
             facts.extend(_paragon_degree_facts(message_text))
+            facts.extend(_paragon_mechanics_facts(message_text))
         except Exception as exc:  # noqa: BLE001 — defensive
             logger.debug(
                 "btd6_context_service: paragon-degree grounding unavailable (%s)",

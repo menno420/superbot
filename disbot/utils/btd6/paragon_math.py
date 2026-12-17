@@ -7,21 +7,27 @@ live endpoint) so the bot can:
 * compute a degree offline as a **labelled fallback** when the live API is
   unreachable, and
 * solve the inverse problem the API does **not** expose — "what inputs reach
-  Degree X for the least cash / least tiers / least pops, or balanced".
+  Degree X for the least cash / least pops, or balanced".
 
 The HTTP wrapper, response caching, and live-vs-local reconciliation live in
 ``services/paragon_service.py``; this module never performs I/O.
 
-Formula (per the API reference, confirmed against the live endpoint)::
+Formula — game v58 (``paragonDegreeData.json`` in the Btd6ModHelper game-data
+dump @ 58.0/58.1, and the live API's ``formula_revision: btd6-v58.0``)::
 
-    popsPower    = min(90000, floor((pops + income*4) / 180))
-    upgradesPower= min(10000, upgrade_count * 100)            # upgrade_count cap 100
-    cashPower    = min(60000, floor(cash_spent*(20000/base) + slider*(20000/(base*1.05))))
+    popsPower    = min(125000, floor((pops + income*4) / 180))
+    cashPower    = min(80000, floor(cash_spent*(20000/base) + slider*(20000/(base*1.05))))
     t5Power      = min(50000, tier5_count * 6000)
     totemsPower  = geraldo_totems * 2000                      # uncapped
     total_power  = sum of the above                           # reported RAW (may exceed 200000)
-    threshold(D) = floor((50*D^3 + 5025*D^2 + 168324*D + 843000) / 600), threshold(100)=200000
+    threshold(D) = round((50*D^3 + 5025*D^2 + 168324*D + 843000) / 600) for D 2..99,
+                   threshold(1)=0, threshold(100)=200000      # == the dump's powerDegreeRequirements
     degree       = max D in 1..100 with threshold(D) <= total_power
+
+Upgrade tiers on sacrificed towers no longer give power (the dump's
+``maxPowerFromNonTier5Count`` went 10000 -> 0 between the 55.x and 58.0 dumps;
+the live API dates it to v57.0). Pops + cash alone (125k + 80k) now cover
+Degree 100. Before v58 the caps were pops 90k / cash 60k / tiers 10k.
 
 ``base`` (the paragon's adjusted base price for the difficulty) is required for
 the cash axis; the committed :data:`BASE_PRICES_MEDIUM` table was captured from
@@ -42,9 +48,11 @@ from utils.btd6.difficulty_costs import cost_for_difficulty
 MAX_DEGREE = 100
 TOTAL_POWER_FOR_MAX_DEGREE = 200_000
 
-POPS_POWER_CAP = 90_000
-UPGRADES_POWER_CAP = 10_000
-CASH_POWER_CAP = 60_000
+POPS_POWER_CAP = 125_000
+# Upgrade tiers were removed as a power source (game v57/v58). Kept at 0 so the
+# ``upgrades`` axis the live API still reports parses and always contributes 0.
+UPGRADES_POWER_CAP = 0
+CASH_POWER_CAP = 80_000
 T5_POWER_CAP = 50_000
 
 POPS_PER_POWER = 180
@@ -226,12 +234,19 @@ def base_price(paragon: Paragon, difficulty: str) -> int:
 
 
 def threshold(degree: int) -> int:
-    """Minimum total power required to reach ``degree`` (1..100)."""
+    """Minimum total power required to reach ``degree`` (1..100).
+
+    Rounded (not floored) — matches all 100 entries of the game's own
+    ``powerDegreeRequirements`` table (v58.1 dump); the old floor was 1 power
+    low at Degree 6, 7, 8, 9, 14, ….
+    """
     if degree >= MAX_DEGREE:
         return TOTAL_POWER_FOR_MAX_DEGREE
     if degree <= 1:
-        return (50 + 5025 + 168324 + 843000) // 600  # threshold(1) == 1693
-    return (50 * degree**3 + 5025 * degree**2 + 168324 * degree + 843000) // 600
+        return 0
+    return round(
+        (50 * degree**3 + 5025 * degree**2 + 168324 * degree + 843000) / 600,
+    )
 
 
 def degree_from_power(power: int) -> int:
@@ -348,7 +363,8 @@ class ParagonBreakdown:
 
     @property
     def axes(self) -> tuple[AxisBreakdown, ...]:
-        return (self.pops, self.upgrades, self.cash, self.extra_t5s, self.totems)
+        """The live power sources (upgrade tiers no longer count — omitted)."""
+        return (self.pops, self.cash, self.extra_t5s, self.totems)
 
 
 @dataclass(frozen=True)
@@ -364,7 +380,6 @@ class SolveStrategy(str, Enum):
 
     BALANCED = "balanced"
     LEAST_CASH = "least_cash"
-    LEAST_TIERS = "least_tiers"
     LEAST_POPS = "least_pops"
 
 
@@ -433,7 +448,7 @@ def compute_breakdown(inputs: ParagonInputs, base_price_value: int) -> ParagonBr
             UPGRADES_POWER_CAP,
             up_power >= UPGRADES_POWER_CAP,
             _fill_pct(up_power, UPGRADES_POWER_CAP),
-            "100 power per upgrade tier (max 100 tiers)",
+            "Removed in game v58: upgrade tiers no longer give power",
         ),
         cash=AxisBreakdown(
             "cash",
@@ -505,11 +520,11 @@ def validate_inputs(inputs: ParagonInputs) -> list[ParagonWarning]:
                         f"Extra T5s clamped to {limit} for this mode/paragon.",
                     ),
                 )
-    if inputs.upgrade_count > MAX_UPGRADE_TIERS:
+    if inputs.upgrade_count > 0:
         warnings.append(
             ParagonWarning(
-                "upgrades_capped",
-                f"upgrade_count above {MAX_UPGRADE_TIERS} adds no power (10,000 cap).",
+                "upgrades_ignored",
+                "Upgrade tiers no longer give paragon power (game v58) — ignored.",
             ),
         )
     slider_cap = int(SLIDER_MAX_BASE_MULTIPLE * base_price(paragon, inputs.difficulty))
@@ -545,7 +560,6 @@ def _alloc_to_inputs(
             if alloc["t5"]
             else 0
         ),
-        upgrade_count=math.ceil(alloc["upgrades"] / POWER_PER_UPGRADE_TIER),
         geraldo_totems=(
             math.ceil(alloc["totems"] / POWER_PER_TOTEM) if alloc["totems"] else 0
         ),
@@ -567,7 +581,7 @@ def solve_requirements(
     Works in power space, then converts to integer inputs (rounded up, so the
     result always reaches at least the target). Geraldo totems fill **only** the
     remainder that the capped axes cannot supply at their collective maximum —
-    they never displace a capped axis (so "least cash/tiers/pops" stays a real
+    they never displace a capped axis (so "least cash/pops" stays a real
     minimum instead of collapsing to zero via unlimited totems).
     """
     target = max(1, min(MAX_DEGREE, target_degree))
@@ -580,20 +594,18 @@ def solve_requirements(
 
     caps: dict[str, int] = {
         "pops": POPS_POWER_CAP,
-        "upgrades": UPGRADES_POWER_CAP,
         "cash": CASH_POWER_CAP,
         "t5": t5_cap,
     }
     capped_total = sum(caps.values())
-    alloc: dict[str, int] = {"pops": 0, "upgrades": 0, "cash": 0, "t5": 0, "totems": 0}
+    alloc: dict[str, int] = {"pops": 0, "cash": 0, "t5": 0, "totems": 0}
 
     if strategy is SolveStrategy.BALANCED:
-        three_cap = POPS_POWER_CAP + UPGRADES_POWER_CAP + CASH_POWER_CAP
-        fraction = min(1.0, need / three_cap)
+        two_cap = POPS_POWER_CAP + CASH_POWER_CAP
+        fraction = min(1.0, need / two_cap)
         alloc["pops"] = math.ceil(fraction * POPS_POWER_CAP)
-        alloc["upgrades"] = math.ceil(fraction * UPGRADES_POWER_CAP)
         alloc["cash"] = math.ceil(fraction * CASH_POWER_CAP)
-        covered = alloc["pops"] + alloc["upgrades"] + alloc["cash"]
+        covered = alloc["pops"] + alloc["cash"]
         if need > covered:
             alloc["t5"] = min(t5_cap, need - covered)
             covered += alloc["t5"]
@@ -602,18 +614,17 @@ def solve_requirements(
     else:
         axis = {
             SolveStrategy.LEAST_CASH: "cash",
-            SolveStrategy.LEAST_TIERS: "upgrades",
             SolveStrategy.LEAST_POPS: "pops",
         }[strategy]
         if need > capped_total:
-            for key in ("pops", "upgrades", "cash", "t5"):
+            for key in ("pops", "cash", "t5"):
                 alloc[key] = caps[key]
             alloc["totems"] = need - capped_total
         else:
             min_axis_power = max(0, need - (capped_total - caps[axis]))
             alloc[axis] = min_axis_power
             remaining = need - min_axis_power
-            for key in ("pops", "upgrades", "t5", "cash"):
+            for key in ("pops", "t5", "cash"):
                 if key == axis or remaining <= 0:
                     continue
                 take = min(caps[key], remaining)

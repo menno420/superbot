@@ -17,7 +17,12 @@ _DART = "apex_plasma_master"
 
 
 def test_threshold_anchors_and_monotonic():
-    assert pm.threshold(1) == 1693
+    # == the game's powerDegreeRequirements (v58.1 dump): D1 is 0, values are
+    # ROUNDED (the old floor was 1 low at D6 = 3408, D14 = 7203, ...).
+    assert pm.threshold(1) == 0
+    assert pm.threshold(2) == 2000
+    assert pm.threshold(6) == 3408
+    assert pm.threshold(14) == 7203
     assert pm.threshold(100) == 200_000
     assert all(pm.threshold(d) < pm.threshold(d + 1) for d in range(1, 100))
 
@@ -58,6 +63,8 @@ def test_forward_matches_validated_api_example():
         ),
         _dart_bp(),
     )
+    # Live API (formula_revision btd6-v58.0) answers the same input with
+    # degree 66 / 80,444 power — upgrade tiers contribute nothing since v58.
     assert (
         bd.pops.power,
         bd.upgrades.power,
@@ -66,13 +73,14 @@ def test_forward_matches_validated_api_example():
         bd.totems.power,
     ) == (
         44444,
-        6000,
+        0,
         20000,
         6000,
         10000,
     )
-    assert bd.total_power == 86444
-    assert bd.degree == 68
+    assert bd.total_power == 80444
+    assert bd.degree == 66
+    assert [a.key for a in bd.axes] == ["pops", "cash", "extra_t5s", "totems"]
 
 
 def test_total_power_is_reported_raw_while_degree_caps_at_100():
@@ -87,7 +95,7 @@ def test_total_power_is_reported_raw_while_degree_caps_at_100():
         ),
         _dart_bp(),
     )
-    assert bd.total_power == 306000
+    assert bd.total_power == 331000  # 125k pops + 6k T5 + 200k totems (live API)
     assert bd.degree == 100
 
 
@@ -175,10 +183,10 @@ def test_validate_clamps_coop_extra_t5():
     assert any(w.type == "extra_t5_clamped" for w in warnings)
 
 
-def test_validate_flags_upgrade_overflow_and_unknown_tower():
+def test_validate_flags_ignored_upgrades_and_unknown_tower():
     assert any(
-        w.type == "upgrades_capped"
-        for w in pm.validate_inputs(ParagonInputs(tower=_DART, upgrade_count=200))
+        w.type == "upgrades_ignored"
+        for w in pm.validate_inputs(ParagonInputs(tower=_DART, upgrade_count=20))
     )
     assert any(
         w.type == "unknown_tower"
@@ -230,25 +238,36 @@ def test_least_cash_minimises_cash_versus_balanced():
     assert least.inputs.cash_spent == 0
 
 
-def test_least_tiers_and_least_pops_minimise_their_axis():
+def test_least_cash_and_least_pops_minimise_their_axis():
     dart = pm.resolve_paragon(_DART)
-    least_tiers = pm.solve_requirements(
-        dart, 60, SolveStrategy.LEAST_TIERS, player_count=1
+    least_cash = pm.solve_requirements(
+        dart, 60, SolveStrategy.LEAST_CASH, player_count=1
     )
     least_pops = pm.solve_requirements(
         dart, 60, SolveStrategy.LEAST_POPS, player_count=1
     )
     balanced = pm.solve_requirements(dart, 60, SolveStrategy.BALANCED, player_count=1)
-    assert least_tiers.inputs.upgrade_count <= balanced.inputs.upgrade_count
+    assert least_cash.inputs.cash_spent <= balanced.inputs.cash_spent
     assert least_pops.inputs.pops <= balanced.inputs.pops
+    # Upgrade tiers are never recommended (no power since v58).
+    for sol in (least_cash, least_pops, balanced):
+        assert sol.inputs.upgrade_count == 0
 
 
-def test_solo_non_dart_degree_100_needs_twenty_totems():
-    # The API reference's own tip: maxing the capped sources leaves a 40k gap.
+def test_no_least_tiers_strategy():
+    assert "least_tiers" not in {s.value for s in SolveStrategy}
+
+
+def test_solo_non_dart_degree_100_needs_no_totems():
+    # v58: maxed pops (125k) + cash (80k) = 205k >= 200k, so Degree 100 needs no
+    # totems; least-cash maxes pops and buys the 75k remainder with cash.
     sub = pm.resolve_paragon("Monkey Sub")
     sol = pm.solve_requirements(sub, 100, SolveStrategy.LEAST_CASH, player_count=1)
-    assert sol.inputs.geraldo_totems == 20
-    assert sol.requires_totems is True
+    assert sol.inputs.geraldo_totems == 0
+    assert sol.requires_totems is False
+    assert sol.inputs.pops == 22_500_000
+    assert sol.breakdown.cash.power == 75_000
+    assert sol.breakdown.degree == 100
 
 
 def test_coop_reaches_degree_100_without_totems():

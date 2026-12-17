@@ -1745,13 +1745,14 @@ _PARAGON_CALCULATE_SPEC = AIToolSpec(
         "Calculate the BTD6 Paragon DEGREE a set of sacrifices would produce — "
         "use for 'what degree will I get with ...' questions. Give the tower or "
         "paragon plus any of: pops (total pops/damage), income, cash_spent (cash "
-        "used building the non-T5 sacrifices), slider_cash, upgrade_count (non-T5 "
-        "upgrade tiers, e.g. a 0-2-4 tower = 6), tier5_count (extra T5s beyond the "
+        "used building the non-T5 sacrifices), slider_cash, tier5_count (extra T5s beyond the "
         "3 required — solo allows 1 and only on Dart Monkey, co-op allows up to 9), "
         "geraldo_totems, player_count (1 = solo, 2-4 = co-op), and difficulty. "
         "Returns degree (1-100), total power, a per-source power breakdown, and "
-        "warnings. If the result has estimated=true the live calculator was "
-        "unreachable and the numbers are a local estimate — tell the user."
+        "warnings. Since game v58 upgrade tiers on sacrificed towers give NO "
+        "power — degree comes from pops (incl. income) and cash, plus extra T5s "
+        "and Geraldo totems. If the result has estimated=true the live calculator "
+        "was unreachable and the numbers are a local estimate — tell the user."
     ),
     parameters={
         "type": "object",
@@ -1775,10 +1776,6 @@ _PARAGON_CALCULATE_SPEC = AIToolSpec(
             "slider_cash": {
                 "type": "integer",
                 "description": "Cash injected via the in-game slider.",
-            },
-            "upgrade_count": {
-                "type": "integer",
-                "description": "Total non-T5 upgrade tiers (cap 100).",
             },
             "tier5_count": {
                 "type": "integer",
@@ -1813,12 +1810,12 @@ _PARAGON_REQUIREMENTS_SPEC = AIToolSpec(
     name="btd6_paragon_requirements",
     description=(
         "Work out what it takes to REACH a target BTD6 Paragon degree — use for "
-        "'what do I need for Degree X' and 'least money / least tiers / least pops "
-        "to hit Degree X' questions. Give the tower/paragon, target_degree (1-100), "
-        "and a strategy: 'least_cash', 'least_tiers', or 'least_pops' (minimise that "
-        "one input while maxing the others), or 'balanced' (spread evenly across "
-        "pops/tiers/cash). Optional player_count (1 solo, 2-4 co-op) and difficulty. "
-        "Returns a concrete recommended build (pops, upgrade tiers, cash, extra T5s, "
+        "'what do I need for Degree X' and 'least money / least pops to hit Degree X' "
+        "questions. Give the tower/paragon, target_degree (1-100), and a strategy: "
+        "'least_cash' or 'least_pops' (minimise that input while maxing the other), "
+        "or 'balanced' (spread evenly across pops/cash). Upgrade tiers no longer "
+        "give power (game v58). Optional player_count (1 solo, 2-4 co-op) and "
+        "difficulty. Returns a concrete recommended build (pops, cash, extra T5s, "
         "Geraldo totems) that reaches the degree. Geraldo totems are only used as a "
         "final topper for very high degrees that capped inputs alone cannot reach."
     ),
@@ -1837,7 +1834,7 @@ _PARAGON_REQUIREMENTS_SPEC = AIToolSpec(
             },
             "strategy": {
                 "type": "string",
-                "enum": ["balanced", "least_cash", "least_tiers", "least_pops"],
+                "enum": ["balanced", "least_cash", "least_pops"],
                 "description": "Which input to minimise, or 'balanced' (default).",
             },
             "player_count": {
@@ -1926,7 +1923,6 @@ async def _paragon_calculate(arguments: dict[str, Any]) -> dict[str, Any]:
         income=_paragon_int(arguments.get("income")),
         cash_spent=_paragon_int(arguments.get("cash_spent")),
         slider_cash=_paragon_int(arguments.get("slider_cash")),
-        upgrade_count=_paragon_int(arguments.get("upgrade_count")),
         tier5_count=_paragon_int(arguments.get("tier5_count")),
         geraldo_totems=_paragon_int(arguments.get("geraldo_totems")),
         player_count=_paragon_int(arguments.get("player_count"), 1) or 1,
@@ -2015,7 +2011,6 @@ async def _paragon_requirements(arguments: dict[str, Any]) -> dict[str, Any]:
             "recommended_inputs": {
                 "pops": chosen.pops,
                 "cash_spent": chosen.cash_spent,
-                "upgrade_count": chosen.upgrade_count,
                 "tier5_count": chosen.tier5_count,
                 "geraldo_totems": chosen.geraldo_totems,
                 "player_count": chosen.player_count,
