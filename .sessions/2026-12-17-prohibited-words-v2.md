@@ -28,7 +28,7 @@ prohibited words feature to be improved."
 ## What was done
 
 - `utils/text_obfuscation.compile_word_pattern` — one shared matcher:
-  `\bword(s|es|'s|ed|er|ers|ing|in|y|…)?\b`; with `elongation=True` (strict pass)
+  `\bword(s|es|'s|ed|er|ers|ing)?\b` (not `y`/`in`/`d`: `spicy`, `cumin`); with `elongation=True` (strict pass)
   each letter may repeat. Leading boundary unchanged: `therapist` still never trips
   `rapist`; `Toktik`/`Teektok` are different words and still pass.
 - Live filter, strict pass and `!cleanuphistory prohibited` all use it.

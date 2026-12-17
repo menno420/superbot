@@ -248,12 +248,13 @@ def _collapse_spaced(text: str) -> str:
 
 # Inflection suffixes a banned word may carry and still be the banned word:
 # plurals / possessives ("tiktoks", "tiktok's"), verb forms ("fucked",
-# "fucking", "fuckin"), agent nouns ("fucker", "fuckers").  Before these, a
+# "fucking"), agent nouns ("fucker", "fuckers").  Before these, a
 # banned ``tiktok`` let ``tiktoks`` straight through because ``\b`` failed
 # after the ``k``.  The leading word boundary is unchanged, so a banned word is
 # still never matched as the *tail* of an unrelated word (``therapist`` never
-# trips ``rapist``).
-WORD_SUFFIX = r"(?:s|es|'s|\u2019s|z|d|ed|er|ers|ing|in|y)?"
+# trips ``rapist``).  Deliberately NOT included: ``y`` / ``in`` / ``d`` — they
+# turn real words into hits (``spic`` → ``spicy``, ``cum`` → ``cumin``).
+WORD_SUFFIX = r"(?:s|es|'s|\u2019s|ed|er|ers|ing)?"
 
 
 def compile_word_pattern(word: str, *, elongation: bool = False) -> re.Pattern[str]:

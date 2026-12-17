@@ -200,3 +200,10 @@ def test_elongation_only_in_strict_pattern():
 )
 def test_strict_match_catches_combined_evasion(text):
     assert find_obfuscated_match(text, ["tiktok"]) == "tiktok"
+
+
+@pytest.mark.parametrize(
+    ("word", "text"), [("spic", "spicy food"), ("cum", "add cumin")]
+)
+def test_word_pattern_skips_suffixes_that_form_real_words(word, text):
+    assert not compile_word_pattern(word).search(text)
