@@ -21,6 +21,7 @@ from cogs.cleanup_cog import (
     CleanupStage,
 )
 from core.runtime.message_pipeline import MessagePipelineContext
+from utils.text_obfuscation import compile_word_pattern
 
 
 def _make_cog():
@@ -32,7 +33,9 @@ def _make_cog():
     return cog
 
 
-def _make_message(*, content: str, guild_id: int = 99, channel_id: int = 1, author_id: int = 42):
+def _make_message(
+    *, content: str, guild_id: int = 99, channel_id: int = 1, author_id: int = 42
+):
     msg = MagicMock()
     msg.content = content
     msg.id = 555
@@ -397,3 +400,51 @@ class TestAntiEvasionStrictMode:
 
         assert handled is False
         auto_delete.assert_not_awaited()
+
+
+class TestEditedMessagesAreRechecked:
+    """A banned word edited into an existing message must be removed too."""
+
+    def _payload(self, *, before: str | None, after: str, bot: bool = False):
+        after_msg = _make_message(content=after)
+        after_msg.author.bot = bot
+        cached = _make_message(content=before) if before is not None else None
+        return SimpleNamespace(guild_id=99, message=after_msg, cached_message=cached)
+
+    @pytest.mark.asyncio
+    async def test_edit_into_banned_word_is_deleted(self):
+        cog = _make_cog()
+        cog._check_prohibited = AsyncMock(return_value=True)
+        payload = self._payload(before="Tiktik", after="Tiktok")
+        await cog.on_raw_message_edit(payload)
+        cog._check_prohibited.assert_awaited_once_with(payload.message)
+
+    @pytest.mark.asyncio
+    async def test_uncached_edit_is_still_checked(self):
+        cog = _make_cog()
+        cog._check_prohibited = AsyncMock(return_value=False)
+        payload = self._payload(before=None, after="Tiktok")
+        await cog.on_raw_message_edit(payload)
+        cog._check_prohibited.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_unchanged_content_and_bots_are_skipped(self):
+        cog = _make_cog()
+        cog._check_prohibited = AsyncMock()
+        await cog.on_raw_message_edit(self._payload(before="same", after="same"))
+        await cog.on_raw_message_edit(self._payload(before="a", after="b", bot=True))
+        cog._check_prohibited.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_edit_flow_deletes_plural_end_to_end(self):
+        cog = _make_cog()
+        cog._word_cache[99] = ["tiktok"]
+        cog._pattern_cache[99] = [compile_word_pattern("tiktok")]
+        cog._strict_cache[99] = False
+        payload = self._payload(before="clean", after="Tiktoks")
+        with patch(
+            "cogs.cleanup_cog.moderation_service.auto_delete",
+            new_callable=AsyncMock,
+        ) as auto_delete:
+            await cog.on_raw_message_edit(payload)
+        auto_delete.assert_awaited_once()

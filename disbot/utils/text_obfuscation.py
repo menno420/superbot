@@ -246,6 +246,32 @@ def _collapse_spaced(text: str) -> str:
     return _SPACED_RUN.sub(collapse, text)
 
 
+# Inflection suffixes a banned word may carry and still be the banned word:
+# plurals / possessives ("tiktoks", "tiktok's"), verb forms ("fucked",
+# "fucking", "fuckin"), agent nouns ("fucker", "fuckers").  Before these, a
+# banned ``tiktok`` let ``tiktoks`` straight through because ``\b`` failed
+# after the ``k``.  The leading word boundary is unchanged, so a banned word is
+# still never matched as the *tail* of an unrelated word (``therapist`` never
+# trips ``rapist``).
+WORD_SUFFIX = r"(?:s|es|'s|\u2019s|z|d|ed|er|ers|ing|in|y)?"
+
+
+def compile_word_pattern(word: str, *, elongation: bool = False) -> re.Pattern[str]:
+    r"""Compile the matcher for one banned *word*, case-insensitive.
+
+    ``\b<word><optional inflection suffix>\b``.  With ``elongation=True``
+    every letter may repeat (``tiiiktok``, ``fuuuck``) — used by the
+    anti-evasion pass on de-obfuscated text.
+    """
+    if elongation:
+        body = "".join(
+            f"{re.escape(ch)}+" if ch.isalnum() else re.escape(ch) for ch in word
+        )
+    else:
+        body = re.escape(word)
+    return re.compile(rf"\b{body}{WORD_SUFFIX}\b", re.IGNORECASE)
+
+
 def find_obfuscated_match(content: str, words: Iterable[str]) -> str | None:
     """Return the first word in ``words`` that ``content`` trips after
     de-obfuscation, or ``None``.
@@ -272,10 +298,15 @@ def find_obfuscated_match(content: str, words: Iterable[str]) -> str | None:
         normalized = deobfuscate(word)
         if not normalized:
             continue
-        pattern = re.compile(rf"\b{re.escape(normalized)}\b")
+        pattern = compile_word_pattern(normalized, elongation=True)
         if any(pattern.search(h) for h in haystacks):
             return word
     return None
 
 
-__all__ = ["deobfuscate", "find_obfuscated_match"]
+__all__ = [
+    "WORD_SUFFIX",
+    "compile_word_pattern",
+    "deobfuscate",
+    "find_obfuscated_match",
+]

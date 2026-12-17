@@ -147,7 +147,7 @@ async def test_cleanuphistory_commands_mode_deletes_prefixed_messages():
 async def test_cleanuphistory_prohibited_mode_uses_word_boundary():
     cog = Cleanup(MagicMock())
     exact = _msg("this has badword here")
-    partial = _msg("this has badwording")
+    partial = _msg("this has badwordification")
     ctx = _ctx([exact, partial])
     confirm = MagicMock(id=100)
     confirm.add_reaction = AsyncMock()
