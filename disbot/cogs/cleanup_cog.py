@@ -8,6 +8,7 @@ import re
 import discord
 from discord.ext import commands
 
+from cogs.cleanup import word_filter
 from core.runtime.interaction_helpers import help_ctx_shim, safe_defer
 from core.runtime.message_pipeline import (
     MessagePipelineContext,
@@ -21,7 +22,7 @@ from services.history_cleanup import (
     build_history_cleanup_plan,
 )
 from utils import db
-from utils.text_obfuscation import find_obfuscated_match
+from utils.text_obfuscation import compile_word_pattern
 from utils.ui_constants import ADMIN_COLOR
 from views.base import HubView, send_panel
 
@@ -149,9 +150,7 @@ class Cleanup(commands.Cog):
     async def _load_guild(self, guild_id: int) -> None:
         words = await db.get_prohibited_words(guild_id)
         self._word_cache[guild_id] = words
-        self._pattern_cache[guild_id] = [
-            re.compile(rf"\b{re.escape(w)}\b", re.IGNORECASE) for w in words
-        ]
+        self._pattern_cache[guild_id] = [compile_word_pattern(w) for w in words]
         self._strict_cache[guild_id] = await db.get_wordfilter_strict(guild_id)
 
     async def _get_patterns(self, guild_id: int) -> list:
@@ -271,46 +270,34 @@ class Cleanup(commands.Cog):
             # by setting its cleanup policy to Off instead.)
             return False
 
+        return await self._check_prohibited(message)
+
+    async def _check_prohibited(self, message) -> bool:
+        """Delete *message* if it contains a prohibited word; return whether it did."""
         guild_id = message.guild.id if message.guild else 0
-
-        # Exact pass (default, always on): \bword\b on the raw content.
-        for pattern in await self._get_patterns(guild_id):
-            if pattern.search(message.content):
-                return await self._delete_prohibited(message)
-
-        # Anti-evasion pass (opt-in, migration 097): de-obfuscate the message
-        # and re-match, catching leet / unicode-confusable / invisible-character
-        # / spaced-letter bypasses that walk straight through the exact match.
-        # ``_get_patterns`` above already triggered ``_load_guild`` (which
-        # populates the strict-mode cache) on the first message per guild, so
-        # read the flag directly — no second DB round-trip on the hot path.
-        if self._strict_cache.get(guild_id, False):
-            words = self._word_cache.get(guild_id) or []
-            if find_obfuscated_match(message.content, words) is not None:
-                return await self._delete_prohibited(message)
-
+        patterns = await self._get_patterns(guild_id)  # also loads strict + words
+        if word_filter.is_prohibited(
+            message.content,
+            patterns,
+            strict=self._strict_cache.get(guild_id, False),
+            words=self._word_cache.get(guild_id) or [],
+        ):
+            return await word_filter.delete_prohibited(message, self.logger)
         return False
 
-    async def _delete_prohibited(self, message) -> bool:
-        """Remove a prohibited-word match (audited) and post a brief notice.
-
-        Shared by the exact and anti-evasion passes so both route through one
-        ``moderation_service.auto_delete`` seam (``mod_logs`` + ``EVT_MOD_ACTION``).
+    @commands.Cog.listener()
+    async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent) -> None:
+        """Re-check edits: before this, a banned word could be edited into an
+        existing message. Only the word filter re-runs, not command policy.
         """
-        await moderation_service.auto_delete(
-            message,
-            reason="Prohibited word match",
-            rule="cleanup.prohibited_words",
-        )
+        if not word_filter.edit_changed_content(payload):
+            return
+        if self.command_pattern.match(payload.message.content):
+            return  # same command exemption as the create path
         try:
-            warning_msg = await message.channel.send(
-                f"A message from {message.author.mention} was deleted "
-                "because it contained prohibited content.",
-            )
-            await warning_msg.delete(delay=10)
-        except discord.DiscordException as e:
-            self.logger.error("Failed to post prohibited-word warning: %s", e)
-        return True
+            await self._check_prohibited(payload.message)
+        except Exception:  # noqa: BLE001 — never crash the listener
+            self.logger.exception("Prohibited-word check on edit failed")
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: discord.Guild) -> None:
@@ -507,7 +494,7 @@ class Cleanup(commands.Cog):
     @word_cmd.command(name="add")  # type: ignore[arg-type]
     @admin_or_owner()
     async def word_add(self, ctx, *, word: str):
-        """Adds a word to the prohibited words list."""
+        """Adds a word to the prohibited words list (end it with * to also match longer forms: fuck* → fucking)."""
         word = word.lower()
         added = await prohibited_words_service.add_prohibited_word(
             ctx.guild.id,

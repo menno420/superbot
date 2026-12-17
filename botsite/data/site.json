@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-08-10T15:36:37Z",
+    "generated_at": "2026-12-17T15:17:20Z",
     "build": {
-      "commit": "3385cc04",
-      "subject": "docs: 56th Q-0107 reconciliation pass (band-#2393)",
-      "committed_at": "2026-08-10T15:36:37Z"
+      "commit": "2593a0a",
+      "subject": "fix(cleanup): drop y/in/d/z suffixes that turn real words into hits",
+      "committed_at": "2026-12-17T15:17:20Z"
     }
   },
   "counts": {
@@ -11295,8 +11295,8 @@
       "category": "moderation",
       "cooldown": null,
       "permissions": "administrator",
-      "usage": "Adds a word to the prohibited words list.",
-      "description": "Adds a word to the prohibited words list.",
+      "usage": "Adds a word to the prohibited words list (end it with * to also match longer forms: fuck* → fucking).",
+      "description": "Adds a word to the prohibited words list (end it with * to also match longer forms: fuck* → fucking).",
       "use_cases": null,
       "examples": [],
       "status": "finished",

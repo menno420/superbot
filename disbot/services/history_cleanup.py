@@ -8,6 +8,8 @@ from typing import Literal
 
 import discord
 
+from utils.text_obfuscation import compile_word_pattern
+
 logger = logging.getLogger("bot.history_cleanup")
 
 # A URL in the message body — used by the ``links`` content-type sweep mode.
@@ -73,10 +75,7 @@ async def build_history_cleanup_plan(
     scanned_messages: list[discord.Message] = []
     exclude_message_ids = exclude_message_ids or set()
     command_prefixes = command_prefixes or []
-    prohibited_patterns = [
-        re.compile(rf"\b{re.escape(w)}\b", re.IGNORECASE)
-        for w in (prohibited_words or [])
-    ]
+    prohibited_patterns = [compile_word_pattern(w) for w in (prohibited_words or [])]
     keyword_norm = keyword.lower() if keyword else None
     spam_last_seen: dict[str, dt.datetime] = {}
 

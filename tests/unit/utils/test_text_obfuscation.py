@@ -10,7 +10,11 @@ from __future__ import annotations
 
 import pytest
 
-from utils.text_obfuscation import deobfuscate, find_obfuscated_match
+from utils.text_obfuscation import (
+    compile_word_pattern,
+    deobfuscate,
+    find_obfuscated_match,
+)
 
 WORDS = ["bad", "spam", "ass"]
 
@@ -151,3 +155,81 @@ def test_match_edge_cases_return_none(content: str, words: list[str]) -> None:
 
 def test_deobfuscate_empty() -> None:
     assert deobfuscate("") == ""
+
+
+# ---------------------------------------------------------------------------
+# compile_word_pattern — inflections + elongation (2026-12-17 live report:
+# a banned "tiktok" let "Tiktoks" through, and "tiiiktok"-style stretching)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Tiktok",
+        "TIKTOK",
+        "Tiktoks",
+        "tiktok's",
+        "tiktok’s",
+    ],
+)
+def test_word_pattern_catches_inflections(text):
+    assert compile_word_pattern("tiktok").search(f"lol {text} now")
+
+
+@pytest.mark.parametrize("text", ["Toktik", "Teektok", "mytiktok", "tiktokification"])
+def test_word_pattern_keeps_word_boundaries(text):
+    assert not compile_word_pattern("tiktok").search(text)
+
+
+def test_word_pattern_does_not_cross_into_unrelated_prefix():
+    assert not compile_word_pattern("rapist").search("my therapist said")
+
+
+def test_elongation_only_in_strict_pattern():
+    assert compile_word_pattern("tiktok", elongation=True).search("tiiiktooook")
+    assert not compile_word_pattern("tiktok").search("tiiiktooook")
+
+
+@pytest.mark.parametrize(
+    "text", ["Tikt0ks", "t i k t o k s", "tiiiktok", "ＴＩＫＴＯＫＳ"]
+)
+def test_strict_match_catches_combined_evasion(text):
+    assert find_obfuscated_match(text, ["tiktok"]) == "tiktok"
+
+
+@pytest.mark.parametrize(
+    ("word", "text"),
+    [
+        ("spic", "spicy food"),
+        ("spic", "add spices to taste"),
+        ("spic", "spicing it up"),
+        ("cum", "add cumin"),
+        ("tiktok", "tiktoker"),
+    ],
+)
+def test_word_pattern_skips_suffixes_that_form_real_words(word, text):
+    assert not compile_word_pattern(word).search(text)
+
+
+@pytest.mark.parametrize("text", ["fuck", "fucking", "FUCKER", "fuckers", "fucked"])
+def test_stem_marker_matches_longer_forms(text):
+    assert compile_word_pattern("fuck*").search(f"oh {text} no")
+    assert find_obfuscated_match(f"oh {text} no", ["fuck*"]) == "fuck*"
+
+
+def test_stem_marker_keeps_leading_boundary():
+    assert not compile_word_pattern("fuck*").search("motherfuck")  # prefix, not tail
+
+
+def test_elongation_does_not_turn_real_words_into_hits():
+    assert find_obfuscated_match("have a good day", ["god"]) is None
+    assert find_obfuscated_match("gooood", ["god"]) == "god"
+
+
+def test_elongation_has_no_catastrophic_backtracking():
+    import time
+
+    start = time.perf_counter()
+    assert find_obfuscated_match("x" * 2000 + "a", ["xxx", "tiktok"]) is None
+    assert time.perf_counter() - start < 0.5
