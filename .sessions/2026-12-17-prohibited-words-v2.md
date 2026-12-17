@@ -1,6 +1,6 @@
 # 2026-12-17 — Prohibited-word filter: inflections, edits, stretched letters
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** runtime bugfix · owner-reported live miss (screenshot, #general)
 
 - **📊 Model:** opus-5 · low · runtime bugfix
@@ -47,13 +47,13 @@ prohibited words feature to be improved."
 
 ## Review
 
-Codex round 1 (head `2593a0a`): 4 findings, all fixed — P1 elongation ReDoS
+Codex round 1 (head `2593a0a`): 4 findings, all fixed in `ec6de1c`; round 2 at `ec6de1c`: no findings — P1 elongation ReDoS
 (`xxx` × long near-miss), P2 `spic`→`spices` suffix hits, P2 `good`→`god` elongation
 hit, P2 edited commands losing their exemption. Each has a regression test.
 
 ## Verification
 
-`pytest tests/unit` → 13837 passed, 0 failed. `ruff format --check` / `ruff check` on
+`pytest tests/unit` → 13846 passed + the export test after re-export (one run: 1 failed — dashboard command-help drift from the `!word add` docstring — fixed by re-export, 188 passed on the affected suites). `ruff format --check` / `ruff check` on
 the changed runtime files clean.
 
 ## 💡 Session idea
