@@ -1,6 +1,6 @@
 # 2026-12-17 — Paragon degree: v58 power system (no upgrade tiers) + mechanics grounding
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** runtime bugfix · owner-reported live miss ("How do you get a d100 paragon")
 
 - **📊 Model:** opus-5 · medium · runtime bugfix
@@ -40,7 +40,7 @@ already on these rules (`formula_revision btd6-v58.0`).
 
 - Local formula == live API on two inputs (degree 66 / 80,444; degree 100 /
   331,000). Probe: the owner's question now yields 5 grounding facts.
-- Full suite 13,955 passed; `check_quality.py --full` and
+- Codex: clean at `473e19c`. Full suite 13,955 passed; `check_quality.py --full` and
   `check_architecture.py --mode strict` green.
 
 ## 💡 Session idea
