@@ -171,10 +171,6 @@ def test_deobfuscate_empty() -> None:
         "Tiktoks",
         "tiktok's",
         "tiktok’s",
-        "tiktoked",
-        "tiktoker",
-        "tiktokers",
-        "tiktoking",
     ],
 )
 def test_word_pattern_catches_inflections(text):
@@ -203,7 +199,37 @@ def test_strict_match_catches_combined_evasion(text):
 
 
 @pytest.mark.parametrize(
-    ("word", "text"), [("spic", "spicy food"), ("cum", "add cumin")]
+    ("word", "text"),
+    [
+        ("spic", "spicy food"),
+        ("spic", "add spices to taste"),
+        ("spic", "spicing it up"),
+        ("cum", "add cumin"),
+        ("tiktok", "tiktoker"),
+    ],
 )
 def test_word_pattern_skips_suffixes_that_form_real_words(word, text):
     assert not compile_word_pattern(word).search(text)
+
+
+@pytest.mark.parametrize("text", ["fuck", "fucking", "FUCKER", "fuckers", "fucked"])
+def test_stem_marker_matches_longer_forms(text):
+    assert compile_word_pattern("fuck*").search(f"oh {text} no")
+    assert find_obfuscated_match(f"oh {text} no", ["fuck*"]) == "fuck*"
+
+
+def test_stem_marker_keeps_leading_boundary():
+    assert not compile_word_pattern("fuck*").search("motherfuck")  # prefix, not tail
+
+
+def test_elongation_does_not_turn_real_words_into_hits():
+    assert find_obfuscated_match("have a good day", ["god"]) is None
+    assert find_obfuscated_match("gooood", ["god"]) == "god"
+
+
+def test_elongation_has_no_catastrophic_backtracking():
+    import time
+
+    start = time.perf_counter()
+    assert find_obfuscated_match("x" * 2000 + "a", ["xxx", "tiktok"]) is None
+    assert time.perf_counter() - start < 0.5

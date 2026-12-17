@@ -28,17 +28,28 @@ prohibited words feature to be improved."
 ## What was done
 
 - `utils/text_obfuscation.compile_word_pattern` — one shared matcher:
-  `\bword(s|es|'s|ed|er|ers|ing)?\b` (not `y`/`in`/`d`: `spicy`, `cumin`); with `elongation=True` (strict pass)
-  each letter may repeat. Leading boundary unchanged: `therapist` still never trips
-  `rapist`; `Toktik`/`Teektok` are different words and still pass.
+  `\bword(s|'s)?\b` (plural/possessive only). A word configured with a trailing `*`
+  (`fuck*`) also matches every longer form (`fucking`, `fucker`) — explicit, per word,
+  because blanket suffixes delete real words (`spic` → `spices`, `cum` → `cumin`).
+  Strict pass: a letter may be stretched (`tiiiktok`), but each run must be its exact
+  length or a deliberate 3+ stretch, so `good` never trips `god`; runs compile to one
+  quantifier (no `x+x+x+` backtracking). Leading boundary unchanged: `therapist` never
+  trips `rapist`; `Toktik` / `Teektok` are different words and still pass.
 - Live filter, strict pass and `!cleanuphistory prohibited` all use it.
 - `on_raw_message_edit` re-runs the word filter on edits (raw event, so messages sent
-  before the last restart are covered). Command policy is not re-run on edits.
+  before the last restart are covered). Prefixed commands keep the create path's
+  exemption; command policy is not re-run on edits.
 - Word-filter decision/delete moved to `cogs/cleanup/word_filter.py` to keep the cog
   under the 800-LOC invariant.
 - Tests: inflections, boundaries, elongation, combined evasion, edit flow (cached,
   uncached, unchanged, bot). One old test asserted `badwording` survives — updated to
   a non-inflection partial (`badwordification`), since that survival was the bug.
+
+## Review
+
+Codex round 1 (head `2593a0a`): 4 findings, all fixed — P1 elongation ReDoS
+(`xxx` × long near-miss), P2 `spic`→`spices` suffix hits, P2 `good`→`god` elongation
+hit, P2 edited commands losing their exemption. Each has a regression test.
 
 ## Verification
 

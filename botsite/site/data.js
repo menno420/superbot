@@ -7738,7 +7738,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "3385cc04",
+    "build": "2593a0a",
     "title": "New public bot website",
     "changes": [
       {
@@ -7750,7 +7750,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "3385cc04",
+    "build": "2593a0a",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7762,7 +7762,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "3385cc04",
+    "build": "2593a0a",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9143,9 +9143,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "3385cc04",
-  "subject": "docs: 56th Q-0107 reconciliation pass (band-#2393)",
-  "committed_at": "2026-08-10T15:36:37Z"
+  "commit": "2593a0a",
+  "subject": "fix(cleanup): drop y/in/d/z suffixes that turn real words into hits",
+  "committed_at": "2026-12-17T15:17:20Z"
 };
 
 const COUNTS = {

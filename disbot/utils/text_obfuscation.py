@@ -246,31 +246,52 @@ def _collapse_spaced(text: str) -> str:
     return _SPACED_RUN.sub(collapse, text)
 
 
-# Inflection suffixes a banned word may carry and still be the banned word:
-# plurals / possessives ("tiktoks", "tiktok's"), verb forms ("fucked",
-# "fucking"), agent nouns ("fucker", "fuckers").  Before these, a
-# banned ``tiktok`` let ``tiktoks`` straight through because ``\b`` failed
-# after the ``k``.  The leading word boundary is unchanged, so a banned word is
-# still never matched as the *tail* of an unrelated word (``therapist`` never
-# trips ``rapist``).  Deliberately NOT included: ``y`` / ``in`` / ``d`` — they
-# turn real words into hits (``spic`` → ``spicy``, ``cum`` → ``cumin``).
-WORD_SUFFIX = r"(?:s|es|'s|\u2019s|ed|er|ers|ing)?"
+# Plural / possessive forms a banned word may carry and still be the banned
+# word ("tiktoks", "tiktok's").  Before this, a banned ``tiktok`` let
+# ``tiktoks`` straight through because ``\b`` failed after the ``k``.  Only
+# these: broader suffixes turn real words into hits (``spic`` → ``spices`` /
+# ``spicy``, ``cum`` → ``cumin``).  A word that should also catch every longer
+# form is configured with a trailing ``*`` (``fuck*`` → ``fucking``,
+# ``fucker``) — an explicit, per-word stem match.  The leading boundary is
+# unchanged, so a banned word never matches the *tail* of another word
+# (``therapist`` never trips ``rapist``).
+WORD_SUFFIX = r"(?:s|'s|\u2019s)?"
+STEM_MARKER = "*"
+
+
+def _elongated(word: str) -> str:
+    """Regex for *word* where a letter may be deliberately stretched.
+
+    Each run of one character becomes a single quantifier (never ``x+x+x+``,
+    which backtracks catastrophically on long near-misses).  A run of length
+    ``n`` matches exactly ``n`` or a stretch of ``max(n, 3)`` or more — so
+    ``tiiiktok`` hits ``tiktok`` but ``good`` (a 2-run) never hits ``god``.
+    """
+    parts: list[str] = []
+    for run in re.finditer(r"(.)\1*", word):
+        ch, n = run.group(1), len(run.group(0))
+        esc = re.escape(ch)
+        if not ch.isalnum():
+            parts.append(esc * n)
+        elif n >= 3:
+            parts.append(f"{esc}{{{n},}}")
+        else:
+            parts.append(f"(?:{esc}{{{n}}}|{esc}{{3,}})")
+    return "".join(parts)
 
 
 def compile_word_pattern(word: str, *, elongation: bool = False) -> re.Pattern[str]:
     r"""Compile the matcher for one banned *word*, case-insensitive.
 
-    ``\b<word><optional inflection suffix>\b``.  With ``elongation=True``
-    every letter may repeat (``tiiiktok``, ``fuuuck``) — used by the
-    anti-evasion pass on de-obfuscated text.
+    ``\b<word>(s|'s)?\b``; a trailing ``*`` on the configured word instead
+    matches any longer word starting with it.  With ``elongation=True``
+    (anti-evasion pass) letters may be deliberately stretched (``tiiiktok``).
     """
-    if elongation:
-        body = "".join(
-            f"{re.escape(ch)}+" if ch.isalnum() else re.escape(ch) for ch in word
-        )
-    else:
-        body = re.escape(word)
-    return re.compile(rf"\b{body}{WORD_SUFFIX}\b", re.IGNORECASE)
+    stem = word.endswith(STEM_MARKER)
+    word = word.rstrip(STEM_MARKER)
+    body = _elongated(word) if elongation else re.escape(word)
+    tail = r"\w*" if stem else rf"{WORD_SUFFIX}\b"
+    return re.compile(rf"\b{body}{tail}", re.IGNORECASE)
 
 
 def find_obfuscated_match(content: str, words: Iterable[str]) -> str | None:
@@ -296,10 +317,14 @@ def find_obfuscated_match(content: str, words: Iterable[str]) -> str | None:
     haystacks = (norm, _leet_fold(collapsed)) if collapsed != norm else (norm,)
 
     for word in words:
-        normalized = deobfuscate(word)
+        stem = word.endswith(STEM_MARKER)
+        normalized = deobfuscate(word.rstrip(STEM_MARKER))
         if not normalized:
             continue
-        pattern = compile_word_pattern(normalized, elongation=True)
+        pattern = compile_word_pattern(
+            normalized + (STEM_MARKER if stem else ""),
+            elongation=True,
+        )
         if any(pattern.search(h) for h in haystacks):
             return word
     return None

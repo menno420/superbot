@@ -448,3 +448,12 @@ class TestEditedMessagesAreRechecked:
         ) as auto_delete:
             await cog.on_raw_message_edit(payload)
         auto_delete.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_edited_command_keeps_create_path_exemption(self):
+        cog = _make_cog()
+        cog._check_prohibited = AsyncMock()
+        await cog.on_raw_message_edit(
+            self._payload(before="!word add tiktok", after="!word add tiktok "),
+        )
+        cog._check_prohibited.assert_not_awaited()

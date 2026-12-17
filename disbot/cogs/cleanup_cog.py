@@ -292,6 +292,8 @@ class Cleanup(commands.Cog):
         """
         if not word_filter.edit_changed_content(payload):
             return
+        if self.command_pattern.match(payload.message.content):
+            return  # same command exemption as the create path
         try:
             await self._check_prohibited(payload.message)
         except Exception:  # noqa: BLE001 — never crash the listener
@@ -492,7 +494,7 @@ class Cleanup(commands.Cog):
     @word_cmd.command(name="add")  # type: ignore[arg-type]
     @admin_or_owner()
     async def word_add(self, ctx, *, word: str):
-        """Adds a word to the prohibited words list."""
+        """Adds a word to the prohibited words list (end it with * to also match longer forms: fuck* → fucking)."""
         word = word.lower()
         added = await prohibited_words_service.add_prohibited_word(
             ctx.guild.id,
