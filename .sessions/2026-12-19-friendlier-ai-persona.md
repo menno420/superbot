@@ -1,11 +1,11 @@
 # 2026-12-19 — AI persona: playful, length-matched, plays along with jokes
 
 > **Status:** `in-progress`
-> **Run type:** prompt change · owner-directed live
+> **Run type:** feature build · owner-directed live
 
-- **📊 Model:** opus-5 · low · prompt change
+- **📊 Model:** opus-5 · medium · feature build
 - **📍 Venue:** cloud-container
-- **🔗 Session:** [session_01QRypXWnzwnncc55b8FKEmy](https://claude.ai/code/session_01QRypXWnzwnncc55b8FKEmy)
+- **🔗 Session:** [session_01QRypXWnzwnncc55b8FKEmy](https://claude.ai/code/session_01QRypXWnzwnncc55b8FKEmy) · "Friendlier AI tone in fleet-manager/superbot"
 
 ## Previous-session review
 
@@ -39,3 +39,13 @@ keeping guardrails against abuse.
 
 Full suite: 13996 passed, 49 skipped, 2 xfailed. Live tone is unverified until deployed
 and tried in Discord.
+
+## 💡 Session idea
+
+Make tone a per-channel setting through the existing channel AI profile layer, so a
+serious help channel can stay terse while #general gets the playful persona.
+
+## Not done / owner calls
+
+- Live tone in Discord is untested until deploy; try a joke, a short "hi", and
+  "repeat banana 100 times" after merge.
