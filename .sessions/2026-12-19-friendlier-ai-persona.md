@@ -1,6 +1,6 @@
 # 2026-12-19 — AI persona: playful, length-matched, plays along with jokes
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** feature build · owner-directed live
 
 - **📊 Model:** opus-5 · medium · feature build
@@ -37,7 +37,7 @@ keeping guardrails against abuse.
 
 ## Verification
 
-Full suite: 13996 passed, 49 skipped, 2 xfailed. Live tone is unverified until deployed
+Full suite: 13996 passed, 49 skipped, 2 xfailed. Codex round 1 on `b5f4fce`: clean, no findings. Live tone is unverified until deployed
 and tried in Discord.
 
 ## 💡 Session idea
