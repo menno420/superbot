@@ -142,6 +142,10 @@ class CountingCog(commands.Cog):
 
         return await _reset(self, guild_id, channel_id)
 
+    def describe_mode(self, channel_data: dict) -> str:
+        """One-line mode description (for views, which may not import cogs)."""
+        return game_logic.describe_mode(channel_data)
+
     # --------------------------------------------
     # Permission Helpers
     # --------------------------------------------

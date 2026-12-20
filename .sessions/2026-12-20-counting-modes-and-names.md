@@ -50,7 +50,7 @@ fresh `!start_match skip 5`).
 
 ## Verification
 
-Full suite: 14004 passed, 49 skipped, 2 xfailed. ruff format/check clean, mypy clean. Codex round 1 on `566579c`: clean, no findings.
+Full suite: 14004 passed, 49 skipped, 2 xfailed. ruff format/check clean, mypy clean. Codex round 1 on `566579c`: clean, no findings. After it: a telemetry row, and the panel now reads the mode description through `cog.describe_mode` (views may not import cogs — check_architecture caught it in CI); verified by check_architecture strict + the full suite, not re-sent to Codex.
 New regression tests in `tests/unit/cogs/test_counting_modes.py` pin each fix.
 Not live-tested in Discord: whether Discord accepts every new name/topic is unverified until deployed.
 
