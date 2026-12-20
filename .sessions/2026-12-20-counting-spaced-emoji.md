@@ -1,6 +1,6 @@
 # 2026-12-20 — counting: spaced number emoji (2️⃣ 0️⃣ = 20)
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** runtime bugfix · owner-directed live
 
 - **📊 Model:** opus-5 · low · runtime bugfix
@@ -36,7 +36,7 @@ which inserts a space after each emoji: `2️⃣ 0️⃣` was parsed as 2 + 0 = 
 ## Verification
 
 Full suite 14043 passed, 49 skipped, 2 xfailed; ruff, mypy and check_architecture clean.
-New cases in `tests/unit/cogs/test_counting_number_emoji.py`.
+New cases in `tests/unit/cogs/test_counting_number_emoji.py`. Codex round 1 on `575413d`: clean.
 
 ## 💡 Session idea
 
