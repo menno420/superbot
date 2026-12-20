@@ -251,70 +251,88 @@ async def rename_counting_channel(
     return True
 
 
+def _kickoff_text(ch_data: dict) -> str:
+    """The "start here" line for a freshly reset channel, from its live state."""
+    description = game_logic.describe_mode(ch_data)
+    if ch_data.get("mode") == "random":
+        kickoff = (
+            f"Guess the secret number — it's between "
+            f"**{ch_data['range_lo']}–{ch_data['range_hi']}**."
+        )
+    else:
+        first = game_logic.calculate_expected_count(
+            ch_data,
+            ch_data["current_count"],
+            ch_data.get("mode", "normal"),
+        )
+        kickoff = f"Start with **{first}**."
+    return f"🔄 Count reset. 🔢 **{description}**\n{kickoff}"
+
+
+def _migrate_and_reset(ch_data: dict) -> None:
+    mode = ch_data.get("mode", "normal")
+    if mode in ("skip", "multiples") and game_logic.jump_size(ch_data) < 2:
+        ch_data["step"] = LEGACY_SKIP_DEFAULT
+        if mode == "multiples":
+            ch_data["multiple"] = LEGACY_SKIP_DEFAULT
+    _reset_state(ch_data)
+
+
 async def refresh_all_channels(cog, guild, actor_id: int) -> list[str]:
     """Reset every active counting channel in *guild* and give it its proper name.
 
-    Per channel: legacy skip/multiples matches with a jump of 1 move to
-    jump 5; the count restarts; a bot-named channel is renamed to the name
-    ``!start_match`` would give it today (hand-named ones keep their name);
-    the topic is set and a kickoff message posted.  Returns one report line
-    per channel.
+    Per channel, one at a time: legacy skip/multiples matches with a jump of
+    1 move to jump 5; the count restarts under the channel's own scope lock
+    (the one the message handler takes), and the kickoff is built from that
+    live state and posted right away — so counts landing during a long
+    refresh can't run ahead of their announcement.  Then a bot-named channel
+    is renamed to the name ``!start_match`` would give it today (hand-named
+    ones keep their name) and the topic is set.  Returns one report line per
+    channel.
     """
     guild_id = str(guild.id)
-    plans: list[tuple[str, dict]] = []
     async with cog.lock:
-        channels = cog.count_data.get(guild_id, {}).get("channels", {})
-        for channel_id, ch_data in channels.items():
-            mode = ch_data.get("mode", "normal")
-            if mode in ("skip", "multiples") and game_logic.jump_size(ch_data) < 2:
-                ch_data["step"] = LEGACY_SKIP_DEFAULT
-                if mode == "multiples":
-                    ch_data["multiple"] = LEGACY_SKIP_DEFAULT
-            _reset_state(ch_data)
-            plans.append((channel_id, dict(ch_data)))
-        if plans:
-            tasks.spawn(f"counting:save:{guild_id}", cog._save_guild(guild_id))
+        channel_ids = list(cog.count_data.get(guild_id, {}).get("channels", {}))
 
     lines: list[str] = []
     taken = {c.name for c in guild.text_channels}
-    for channel_id, ch_data in plans:
+    for channel_id in channel_ids:
+        ch_data = cog.count_data.get(guild_id, {}).get("channels", {}).get(channel_id)
+        if ch_data is None:  # disabled mid-refresh
+            continue
+        async with scope_locks.lock_for(_scope_id(channel_id)):
+            _migrate_and_reset(ch_data)
+            kickoff = _kickoff_text(ch_data)
+            snapshot = dict(ch_data)
+        tasks.spawn(f"counting:save:{guild_id}", cog._save_guild(guild_id))
+
         channel = resources.resolve_channel(guild, channel_id=channel_id)
         if channel is None:
             lines.append(f"• `{channel_id}` — channel not found, state reset only")
             continue
-        description = game_logic.describe_mode(ch_data)
+        try:
+            await channel.send(kickoff)
+        except discord.HTTPException:
+            pass
+
+        description = game_logic.describe_mode(snapshot)
         new_name = None
         if BOT_NAMED.match(channel.name):
-            base = proper_name(ch_data)
+            base = proper_name(snapshot)
             new_name, n = base, 2
             while new_name != channel.name and new_name in taken:
                 new_name, n = f"{base}-{n}", n + 1
             taken.add(new_name)
+        old_name = channel.name
         ok = await rename_counting_channel(
             channel,
             new_name=new_name,
             description=description,
             actor_id=actor_id,
         )
-        first = game_logic.calculate_expected_count(
-            ch_data,
-            ch_data["current_count"],
-            ch_data.get("mode", "normal"),
-        )
-        if ch_data.get("mode") == "random":
-            kickoff = (
-                f"Guess the secret number — it's between "
-                f"**{ch_data['range_lo']}–{ch_data['range_hi']}**."
-            )
-        else:
-            kickoff = f"Start with **{first}**."
-        try:
-            await channel.send(f"🔄 Count reset. 🔢 **{description}**\n{kickoff}")
-        except discord.HTTPException:
-            pass
         if not ok:
             note = " (couldn't rename — missing Manage Channels?)"
-        elif new_name and new_name != channel.name:
+        elif new_name and new_name != old_name:
             note = f" → renamed `{new_name}`"
         else:
             note = ""

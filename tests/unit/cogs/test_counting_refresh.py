@@ -104,3 +104,25 @@ def test_bot_named_pattern():
         assert cm.BOT_NAMED.match(name), name
     assert not cm.BOT_NAMED.match("general")
     assert not cm.BOT_NAMED.match("our-counting-room")
+
+
+def test_kickoff_reflects_live_state_when_counts_land_mid_refresh():
+    # Codex P2 on #2479: a count landing in channel B while channel A is being
+    # edited must not leave B's kickoff stale. B is reset (and announced) only
+    # when its own turn comes, so its kickoff matches what the handler expects.
+    guild = _Guild()
+    a = guild.add(10, "counting")
+    b = guild.add(11, "counting-2")
+    channels = {"10": _cfg("normal", current_count=30), "11": _cfg("normal")}
+    cog = _cog(channels)
+
+    async def edit_and_count(*, name=None, topic=None):
+        # While A is being edited, someone counts "1" in B.
+        channels["11"]["current_count"] = 1
+        a.topic = topic
+
+    a.edit = edit_and_count
+    asyncio.run(cm.refresh_all_channels(cog, guild, actor_id=5))
+    # B was reset after that count landed, and its kickoff matches the state.
+    assert channels["11"]["current_count"] == 0
+    assert "Start with **1**" in b.sent[-1]
