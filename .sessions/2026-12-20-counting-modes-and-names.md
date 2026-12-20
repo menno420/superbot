@@ -1,6 +1,6 @@
 # 2026-12-20 — counting: readable channel names, every mode playable, edit call-outs
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** feature build · owner-directed live
 
 - **📊 Model:** opus-5 · low · feature build
@@ -50,7 +50,7 @@ fresh `!start_match skip 5`).
 
 ## Verification
 
-Full suite: 14004 passed, 49 skipped, 2 xfailed. ruff format/check clean, mypy clean.
+Full suite: 14004 passed, 49 skipped, 2 xfailed. ruff format/check clean, mypy clean. Codex round 1 on `566579c`: clean, no findings.
 New regression tests in `tests/unit/cogs/test_counting_modes.py` pin each fix.
 Not live-tested in Discord: whether Discord accepts every new name/topic is unverified until deployed.
 
