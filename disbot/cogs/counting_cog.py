@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+import re
 
 import discord
 from discord.ext import commands
@@ -41,6 +41,11 @@ from views.base import send_panel
 from views.counting import _CountingHubView
 
 logger = logging.getLogger("bot.cogs.counting")
+
+
+# Channel names this cog generated for skip matches, old and new style —
+# only these are renamed by ``!set_skip_numbers`` (never a hand-named one).
+_BOT_NAMED_SKIP = re.compile(r"^(?:skip|multiples)-counting-(?:by-)?\d+(?:-\d+)?$")
 
 
 def _scope_id_for_channel(channel_id: str) -> str:
@@ -137,6 +142,10 @@ class CountingCog(commands.Cog):
 
         return await _reset(self, guild_id, channel_id)
 
+    def describe_mode(self, channel_data: dict) -> str:
+        """One-line mode description (for views, which may not import cogs)."""
+        return game_logic.describe_mode(channel_data)
+
     # --------------------------------------------
     # Permission Helpers
     # --------------------------------------------
@@ -200,7 +209,8 @@ class CountingCog(commands.Cog):
 
         Available modes: normal, reverse, skip, random, multiples, prime,
         fibonacci, squares, cubes, factorials, custom.
-        For 'multiples' specify the multiple (e.g., 3 for multiples of 3).
+        For 'skip' (alias 'multiples') give the jump: ``!start_match skip 5``
+        counts 5, 10, 15, … in a channel named ``skip-counting-by-5``.
         For 'custom' provide a sequence of numbers separated by commas.
         """
         guild = ctx.guild
@@ -241,6 +251,7 @@ class CountingCog(commands.Cog):
                 multiple = int(args[0])
                 if multiple < 1:
                     raise ValueError
+                skip_step = multiple
             except ValueError:
                 await ctx.send("Multiple must be a positive integer.", delete_after=10)
                 return
@@ -275,19 +286,27 @@ class CountingCog(commands.Cog):
                 )
                 return
 
+        jump = skip_step if mode in ("skip", "multiples") else None
         async with self.lock:
-            timestamp = datetime.now(tz=timezone.utc).strftime("%Y%m%d%H%M%S")
-            channel_name = f"{mode}-counting-{timestamp}"
-            existing_channel = resources.resolve_channel(guild, name=channel_name)
-            if existing_channel:
-                await ctx.send(
-                    f"A channel named '{channel_name}' already exists.",
-                    delete_after=10,
-                )
-                return
+            base_name = game_logic.channel_name_for(mode, jump=jump)
+            channel_name = base_name
+            suffix = 2
+            while resources.resolve_channel(guild, name=channel_name):
+                channel_name = f"{base_name}-{suffix}"
+                suffix += 1
 
+            preview = {
+                "mode": mode,
+                "step": skip_step,
+                "multiple": multiple,
+                "custom_sequence": custom_sequence,
+            }
+            description = game_logic.describe_mode(preview)
             try:
-                channel = await guild.create_text_channel(channel_name)
+                channel = await guild.create_text_channel(
+                    channel_name,
+                    topic=f"🔢 {description}",
+                )
                 self.logger.info(
                     f"Created channel '{channel_name}' in guild '{guild.name}'.",
                 )
@@ -321,62 +340,34 @@ class CountingCog(commands.Cog):
                 )
                 return
 
-            starting_count = (
-                0
-                if mode
-                in [
-                    "normal",
-                    "random",
-                    "skip",
-                    "multiples",
-                    "prime",
-                    "fibonacci",
-                    "squares",
-                    "cubes",
-                    "factorials",
-                    "custom",
-                ]
-                else 1000
+            from cogs.counting._channel_manager import default_channel_config
+
+            channel_config = default_channel_config(
+                mode,
+                skip_step=skip_step,
+                multiple=multiple,
+                custom_sequence=custom_sequence,
             )
-            rand_target = rand_lo = rand_hi = None
-            if mode == "random":
-                rand_target, rand_lo, rand_hi = game_logic.start_random_round(
-                    starting_count,
-                )
-            channel_config = {
-                "current_count": starting_count,
-                "last_user": None,
-                "taking_turns": False,
-                "leaderboard": {},
-                "mode": mode,
-                "step": skip_step if mode == "skip" else 1,
-                "multiple": multiple if mode == "multiples" else None,
-                "custom_sequence": custom_sequence if mode == "custom" else None,
-                "sequence_index": 0,
-                "last_count_time": datetime.now(tz=timezone.utc).timestamp(),
-                "reset_on_wrong_count": False,
-                "next_expected": rand_target,
-                "range_lo": rand_lo,
-                "range_hi": rand_hi,
-            }
-
-            if mode == "prime":
-                channel_config["prime_numbers"] = []
-
+            starting_count = channel_config["current_count"]
+            rand_lo, rand_hi = channel_config["range_lo"], channel_config["range_hi"]
             self.count_data[guild_id]["channels"][channel_id] = channel_config
             tasks.spawn(f"counting:save:{guild_id}", self._save_guild(guild_id))
 
-        if mode == "skip":
-            extra = (
-                f" Count up by **{skip_step}** — 1, {1 + skip_step}, "
-                f"{1 + 2 * skip_step}, …"
-            )
-        elif mode == "random":
-            extra = f" Guess the secret number — it's between **{rand_lo}–{rand_hi}**."
+        first = game_logic.calculate_expected_count(
+            channel_config,
+            starting_count,
+            mode,
+        )
+        if mode == "random":
+            kickoff = f"Guess the secret number — it's between **{rand_lo}–{rand_hi}**."
         else:
-            extra = ""
+            kickoff = f"Start with **{first}**."
+        try:
+            await channel.send(f"🔢 **{description}**\n{kickoff}")
+        except discord.HTTPException:
+            pass
         await ctx.send(
-            f"Started a **{mode.capitalize()}** counting match in {channel.mention}!{extra}",
+            f"Started a counting match in {channel.mention} — {description}.",
             delete_after=10,
         )
 
@@ -439,45 +430,12 @@ class CountingCog(commands.Cog):
         guild_id = str(ctx.guild.id)
         channel_id = str(channel.id)
 
-        async with self.lock:
-            if guild_id not in self.count_data or channel_id not in self.count_data[
-                guild_id
-            ].get("channels", {}):
-                await ctx.send(
-                    "Counting game is not set up for this channel.",
-                    delete_after=10,
-                )
-                return
-
-            channel_data = self.count_data[guild_id]["channels"][channel_id]
-            mode = channel_data.get("mode", "normal")
-            start = (
-                0
-                if mode
-                in [
-                    "normal",
-                    "random",
-                    "skip",
-                    "multiples",
-                    "prime",
-                    "fibonacci",
-                    "squares",
-                    "cubes",
-                    "factorials",
-                    "custom",
-                ]
-                else 1000
+        if not await self.reset_channel_count(guild_id, channel_id):
+            await ctx.send(
+                "Counting game is not set up for this channel.",
+                delete_after=10,
             )
-            channel_data["current_count"] = start
-            channel_data["sequence_index"] = 0
-            channel_data["last_user"] = None
-            channel_data["leaderboard"] = {}
-            channel_data["last_count_time"] = datetime.now(tz=timezone.utc).timestamp()
-            if mode == "random":
-                target, lo, hi = game_logic.start_random_round(start)
-                channel_data["next_expected"] = target
-                channel_data["range_lo"], channel_data["range_hi"] = lo, hi
-            tasks.spawn(f"counting:save:{guild_id}", self._save_guild(guild_id))
+            return
 
         await ctx.send(
             f"The count has been reset in {channel.mention}.",
@@ -537,12 +495,17 @@ class CountingCog(commands.Cog):
             current_count = channel_data.get("current_count", 0)
             taking_turns = channel_data.get("taking_turns", False)
             mode = channel_data.get("mode", "normal").capitalize()
-            step = channel_data.get("step", 1)
+            step = game_logic.jump_size(channel_data)
+            channel_data = dict(channel_data)
             reset_on_wrong_count = channel_data.get("reset_on_wrong_count", False)
             leaderboard = dict(channel_data.get("leaderboard", {}))
 
         embed = discord.Embed(title="Counting Info", color=discord.Color.blue())
-        embed.add_field(name="Mode", value=mode, inline=False)
+        embed.add_field(
+            name="Mode",
+            value=f"{mode} — {game_logic.describe_mode(channel_data)}",
+            inline=False,
+        )
         embed.add_field(name="Current Count", value=str(current_count), inline=False)
         embed.add_field(name="Taking Turns Mode", value=str(taking_turns), inline=False)
         embed.add_field(
@@ -558,10 +521,8 @@ class CountingCog(commands.Cog):
                 value=(f"{lo}–{hi}" if lo is not None and hi is not None else "—"),
                 inline=False,
             )
-        elif mode == "Skip":
-            embed.add_field(name="Skip step", value=str(step), inline=False)
-        else:
-            embed.add_field(name="Step", value=str(step), inline=False)
+        elif mode in ("Skip", "Multiples"):
+            embed.add_field(name="Jump", value=str(step), inline=False)
 
         top_value = counting_leaderboard.top_field_value(ctx.guild, leaderboard)
         if top_value:
@@ -641,7 +602,12 @@ class CountingCog(commands.Cog):
         *,
         numbers: str = "",
     ):
-        """Set the skip step N for a 'skip' match (count climbs 1, 1+N, 1+2N, …)."""
+        """Set the jump N for a 'skip' match (N, 2N, 3N, …).
+
+        Restarts the count at 0 so the new jump begins cleanly, and renames
+        a bot-named channel (``skip-counting-by-N`` / the old timestamped
+        ``skip-counting-<digits>``) to match.
+        """
         if not channel:
             channel = ctx.channel
 
@@ -659,7 +625,7 @@ class CountingCog(commands.Cog):
                 return
 
             channel_data = self.count_data[guild_id]["channels"][channel_id]
-            if channel_data.get("mode") != "skip":
+            if channel_data.get("mode") not in ("skip", "multiples"):
                 await ctx.send(
                     "The skip step can only be set for a 'skip' match.",
                     delete_after=10,
@@ -677,11 +643,28 @@ class CountingCog(commands.Cog):
                 )
                 return
             channel_data["step"] = step
-            tasks.spawn(f"counting:save:{guild_id}", self._save_guild(guild_id))
-            await ctx.send(
-                f"Skip step updated to **{step}** — 1, {1 + step}, {1 + 2 * step}, …",
-                delete_after=10,
+            channel_data["multiple"] = (
+                step if channel_data.get("mode") == "multiples" else None
             )
+            channel_data["current_count"] = 0
+            channel_data["last_user"] = None
+            channel_data["last_message_id"] = None
+            tasks.spawn(f"counting:save:{guild_id}", self._save_guild(guild_id))
+            description = game_logic.describe_mode(channel_data)
+
+        if _BOT_NAMED_SKIP.match(channel.name):
+            from cogs.counting._channel_manager import rename_skip_channel
+
+            await rename_skip_channel(
+                channel,
+                jump=step,
+                description=description,
+                actor_id=ctx.author.id,
+            )
+        await ctx.send(
+            f"Jump set to **{step}** and the count restarted — {description}. "
+            f"Next number: **{step}**.",
+        )
 
     @commands.command(name="toggle_reset_on_wrong_count", aliases=["trwc"])
     @staff_or_owner()
@@ -767,6 +750,35 @@ class CountingCog(commands.Cog):
         # ---- APPLY OUTSIDE the lock (Discord I/O) ----
         await handler.apply_decision(decision, message)
         return decision.delete_message
+
+    @commands.Cog.listener()
+    async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent) -> None:
+        content = payload.data.get("content") if payload.data else None
+        from cogs.counting._channel_manager import handle_count_tamper
+
+        await handle_count_tamper(
+            self,
+            payload.guild_id,
+            payload.channel_id,
+            payload.message_id,
+            "edit",
+            content,
+        )
+
+    @commands.Cog.listener()
+    async def on_raw_message_delete(
+        self,
+        payload: discord.RawMessageDeleteEvent,
+    ) -> None:
+        from cogs.counting._channel_manager import handle_count_tamper
+
+        await handle_count_tamper(
+            self,
+            payload.guild_id,
+            payload.channel_id,
+            payload.message_id,
+            "delete",
+        )
 
     # --------------------------------------------
     # Cog Unload

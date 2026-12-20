@@ -8,6 +8,35 @@ from __future__ import annotations
 import math
 import random
 
+# Where a fresh match starts.  ``reverse`` is a countdown to 0; every
+# other mode counts up from 0 (the first expected number is mode-specific).
+REVERSE_START = 1000
+
+# Modes that advance a ``sequence_index`` on every accepted count.
+SEQUENCE_MODES = ("fibonacci", "squares", "cubes", "factorials", "custom")
+
+
+def starting_count(mode: str) -> int:
+    """The ``current_count`` a fresh (or reset) match of *mode* starts at."""
+    return REVERSE_START if mode == "reverse" else 0
+
+
+def jump_size(channel_data: dict) -> int:
+    """The jump N for ``skip`` / ``multiples`` (``multiples`` stores it as
+    ``multiple``; legacy ``multiples`` rows carry ``step=1``).
+    """
+    if channel_data.get("mode") == "multiples" and channel_data.get("multiple"):
+        return max(1, int(channel_data["multiple"]))
+    return max(1, int(channel_data.get("step", 1) or 1))
+
+
+def next_prime(after: int) -> int:
+    """The smallest prime strictly greater than *after*."""
+    candidate = max(2, after + 1)
+    while not is_prime(candidate):
+        candidate += 1
+    return candidate
+
 
 def calculate_expected_count(
     channel_data: dict,
@@ -16,20 +45,22 @@ def calculate_expected_count(
 ) -> int | None:
     """Return the next expected count for *channel_data* under *mode*.
 
-    Falls back to ``current_count + step`` for the default ``normal``,
-    ``multiples``, and ``prime`` modes.  ``custom`` mode returns
-    ``None`` once the configured sequence is exhausted.
+    ``custom`` returns ``None`` only for an empty sequence; a finished
+    sequence wraps around to its first number.
     """
     if mode == "reverse":
         return current_count - channel_data.get("step", 1)
-    if mode == "skip":
-        # "skip N": the count climbs by N each step, anchored at 1 —
-        # 1, 1+N, 1+2N, …  (e.g. ``!start_match skip 5`` → 1, 6, 11, 16).
-        # N is stored as ``step``; the first valid number is always 1.
-        step = channel_data.get("step", 1)
+    if mode in ("skip", "multiples"):
+        # Skip counting by N: N, 2N, 3N, …  (``!start_match skip 5`` →
+        # 5, 10, 15).  ``multiples N`` is the same game.  A match already
+        # in progress (e.g. a legacy 1, 6, 11 channel) keeps its offset and
+        # simply continues +N.
+        n = jump_size({**channel_data, "mode": mode})
         if current_count < 1:
-            return 1
-        return current_count + step
+            return n
+        return current_count + n
+    if mode == "prime":
+        return next_prime(current_count)
     if mode == "random":
         # Use the pre-rolled value so it doesn't change between calls.
         return channel_data.get("next_expected", current_count + 1)
@@ -48,11 +79,62 @@ def calculate_expected_count(
         index = channel_data.get("sequence_index", 0) + 1
         return math.factorial(index)
     if mode == "custom":
-        sequence = channel_data.get("custom_sequence", [])
+        sequence = channel_data.get("custom_sequence") or []
+        if not sequence:
+            return None
         index = channel_data.get("sequence_index", 0)
-        return sequence[index] if index < len(sequence) else None
-    # normal, multiples, prime — simple step increment.
+        return sequence[index % len(sequence)]
+    # normal — simple step increment.
     return current_count + channel_data.get("step", 1)
+
+
+def describe_mode(channel_data: dict) -> str:
+    """One human line saying what to count, e.g. ``Skip counting by 5 — 5, 10, 15, …``."""
+    mode = channel_data.get("mode", "normal")
+    if mode in ("skip", "multiples"):
+        n = jump_size(channel_data)
+        return f"Skip counting by {n} — {n}, {2 * n}, {3 * n}, …"
+    if mode == "reverse":
+        return f"Countdown from {REVERSE_START} to 0 — {REVERSE_START - 1}, {REVERSE_START - 2}, …"
+    if mode == "prime":
+        return "Prime numbers only — 2, 3, 5, 7, 11, …"
+    if mode == "fibonacci":
+        return "Fibonacci — 1, 1, 2, 3, 5, 8, …"
+    if mode == "squares":
+        return "Square numbers — 1, 4, 9, 16, …"
+    if mode == "cubes":
+        return "Cube numbers — 1, 8, 27, 64, …"
+    if mode == "factorials":
+        return "Factorials — 1, 2, 6, 24, 120, …"
+    if mode == "random":
+        return "Guess the secret number — the bot gives a range and higher/lower hints"
+    if mode == "custom":
+        seq = channel_data.get("custom_sequence") or []
+        shown = ", ".join(str(n) for n in seq[:6]) + (", …" if len(seq) > 6 else "")
+        return f"Custom sequence (repeats) — {shown}"
+    return "Count up by 1 — 1, 2, 3, …"
+
+
+def channel_name_for(mode: str, *, jump: int | None = None) -> str:
+    """A readable Discord channel name for a new match of *mode*.
+
+    Discord lower-cases text-channel names and turns spaces into hyphens,
+    so ``skip counting: 5`` is rendered as ``skip-counting-by-5``; the
+    full human description goes in the channel topic instead.
+    """
+    if mode in ("skip", "multiples"):
+        return f"skip-counting-by-{jump or 1}"
+    return {
+        "normal": "counting",
+        "reverse": f"countdown-from-{REVERSE_START}",
+        "random": "guess-the-number",
+        "prime": "prime-counting",
+        "fibonacci": "fibonacci-counting",
+        "squares": "square-counting",
+        "cubes": "cube-counting",
+        "factorials": "factorial-counting",
+        "custom": "custom-counting",
+    }.get(mode, f"{mode}-counting")
 
 
 def is_prime(number: int) -> bool:

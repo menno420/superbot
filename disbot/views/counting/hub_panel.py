@@ -232,8 +232,8 @@ class _CountingHubView(HubView):
             embed.description = f"Managing {self._selected_mention()}"
             embed.add_field(
                 name="Mode",
-                value=ch_data.get("mode", "normal").capitalize(),
-                inline=True,
+                value=self.cog.describe_mode(ch_data),
+                inline=False,
             )
             embed.add_field(
                 name="Current Count",
