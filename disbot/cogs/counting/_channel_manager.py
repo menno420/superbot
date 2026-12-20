@@ -11,6 +11,7 @@ contracts change.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timezone
 
 import discord
@@ -115,23 +116,28 @@ async def toggle_channel_flag(cog, guild_id: str, channel_id: str, flag: str) ->
     return True
 
 
+def _reset_state(ch_data: dict) -> None:
+    """Put one channel back at its starting count (config kept)."""
+    mode = ch_data.get("mode", "normal")
+    ch_data["current_count"] = game_logic.starting_count(mode)
+    ch_data["sequence_index"] = 0
+    ch_data["last_user"] = None
+    ch_data["last_message_id"] = None
+    ch_data["leaderboard"] = {}
+    ch_data["last_count_time"] = datetime.now(tz=timezone.utc).timestamp()
+    if mode == "random":
+        target, lo, hi = game_logic.start_random_round(ch_data["current_count"])
+        ch_data["next_expected"] = target
+        ch_data["range_lo"], ch_data["range_hi"] = lo, hi
+
+
 async def reset_channel_count(cog, guild_id: str, channel_id: str) -> bool:
     """Reset a counting channel to its starting state."""
     async with cog.lock:
         ch_data = cog.count_data.get(guild_id, {}).get("channels", {}).get(channel_id)
         if ch_data is None:
             return False
-        mode = ch_data.get("mode", "normal")
-        ch_data["current_count"] = game_logic.starting_count(mode)
-        ch_data["sequence_index"] = 0
-        ch_data["last_message_id"] = None
-        ch_data["last_user"] = None
-        ch_data["leaderboard"] = {}
-        ch_data["last_count_time"] = datetime.now(tz=timezone.utc).timestamp()
-        if mode == "random":
-            target, lo, hi = game_logic.start_random_round(ch_data["current_count"])
-            ch_data["next_expected"] = target
-            ch_data["range_lo"], ch_data["range_hi"] = lo, hi
+        _reset_state(ch_data)
         tasks.spawn(f"counting:save:{guild_id}", cog._save_guild(guild_id))
     return True
 
@@ -178,20 +184,54 @@ async def handle_count_tamper(
         pass
 
 
-async def rename_skip_channel(
-    channel, *, jump: int, description: str, actor_id: int
-) -> None:
-    """Rename a bot-named skip channel to ``skip-counting-by-<jump>`` + topic, audited."""
+# Channel names this cog generates, old (``skip-counting-20260515040000``)
+# and new (``skip-counting-by-5``, ``countdown-from-1000`` …) — only these are
+# ever renamed; a channel staff named by hand keeps its name.
+_MODES_RE = (
+    "normal|reverse|skip|random|multiples|prime|fibonacci|squares|cubes|"
+    "factorials|custom"
+)
+BOT_NAMED = re.compile(
+    rf"^(?:(?:{_MODES_RE})-counting-\d+"
+    r"|skip-counting-by-\d+|countdown-from-\d+|guess-the-number|counting"
+    r"|(?:prime|fibonacci|square|cube|factorial|custom)-counting)(?:-\d+)?$",
+)
+
+# A legacy skip match with a jump below this is plain counting in disguise
+# (pre-2026-05-29 channels were stored with step=1); refresh moves it to 5.
+LEGACY_SKIP_DEFAULT = 5
+
+
+def proper_name(ch_data: dict) -> str:
+    """The name ``!start_match`` would give a channel with this config."""
+    mode = ch_data.get("mode", "normal")
+    jump = game_logic.jump_size(ch_data) if mode in ("skip", "multiples") else None
+    return game_logic.channel_name_for(mode, jump=jump)
+
+
+async def rename_counting_channel(
+    channel,
+    *,
+    new_name: str | None,
+    description: str,
+    actor_id: int,
+) -> bool:
+    """Set a counting channel's topic (and name, when given), audited.
+
+    Returns ``False`` if Discord refused the edit.
+    """
     from uuid import uuid4
 
     from services.audit_events import emit_audit_action
 
     old_name = channel.name
-    new_name = game_logic.channel_name_for("skip", jump=jump)
+    kwargs: dict = {"topic": f"🔢 {description}"}
+    if new_name and new_name != old_name:
+        kwargs["name"] = new_name
     try:
-        await channel.edit(name=new_name, topic=f"🔢 {description}")
+        await channel.edit(**kwargs)
     except discord.HTTPException:
-        return
+        return False
     try:
         await emit_audit_action(
             mutation_id=str(uuid4()),
@@ -201,10 +241,82 @@ async def rename_skip_channel(
             scope="guild",
             guild_id=channel.guild.id if channel.guild else None,
             prev_value=old_name,
-            new_value=new_name,
+            new_value=kwargs.get("name", old_name),
             actor_id=actor_id,
             actor_type="user",
             occurred_at=datetime.now(tz=timezone.utc),
         )
-    except Exception:  # noqa: BLE001 — audit is best-effort; the rename stands
+    except Exception:  # noqa: BLE001 — audit is best-effort; the edit stands
         pass
+    return True
+
+
+async def refresh_all_channels(cog, guild, actor_id: int) -> list[str]:
+    """Reset every active counting channel in *guild* and give it its proper name.
+
+    Per channel: legacy skip/multiples matches with a jump of 1 move to
+    jump 5; the count restarts; a bot-named channel is renamed to the name
+    ``!start_match`` would give it today (hand-named ones keep their name);
+    the topic is set and a kickoff message posted.  Returns one report line
+    per channel.
+    """
+    guild_id = str(guild.id)
+    plans: list[tuple[str, dict]] = []
+    async with cog.lock:
+        channels = cog.count_data.get(guild_id, {}).get("channels", {})
+        for channel_id, ch_data in channels.items():
+            mode = ch_data.get("mode", "normal")
+            if mode in ("skip", "multiples") and game_logic.jump_size(ch_data) < 2:
+                ch_data["step"] = LEGACY_SKIP_DEFAULT
+                if mode == "multiples":
+                    ch_data["multiple"] = LEGACY_SKIP_DEFAULT
+            _reset_state(ch_data)
+            plans.append((channel_id, dict(ch_data)))
+        if plans:
+            tasks.spawn(f"counting:save:{guild_id}", cog._save_guild(guild_id))
+
+    lines: list[str] = []
+    taken = {c.name for c in guild.text_channels}
+    for channel_id, ch_data in plans:
+        channel = resources.resolve_channel(guild, channel_id=channel_id)
+        if channel is None:
+            lines.append(f"• `{channel_id}` — channel not found, state reset only")
+            continue
+        description = game_logic.describe_mode(ch_data)
+        new_name = None
+        if BOT_NAMED.match(channel.name):
+            base = proper_name(ch_data)
+            new_name, n = base, 2
+            while new_name != channel.name and new_name in taken:
+                new_name, n = f"{base}-{n}", n + 1
+            taken.add(new_name)
+        ok = await rename_counting_channel(
+            channel,
+            new_name=new_name,
+            description=description,
+            actor_id=actor_id,
+        )
+        first = game_logic.calculate_expected_count(
+            ch_data,
+            ch_data["current_count"],
+            ch_data.get("mode", "normal"),
+        )
+        if ch_data.get("mode") == "random":
+            kickoff = (
+                f"Guess the secret number — it's between "
+                f"**{ch_data['range_lo']}–{ch_data['range_hi']}**."
+            )
+        else:
+            kickoff = f"Start with **{first}**."
+        try:
+            await channel.send(f"🔄 Count reset. 🔢 **{description}**\n{kickoff}")
+        except discord.HTTPException:
+            pass
+        if not ok:
+            note = " (couldn't rename — missing Manage Channels?)"
+        elif new_name and new_name != channel.name:
+            note = f" → renamed `{new_name}`"
+        else:
+            note = ""
+        lines.append(f"• {channel.mention} — {description}{note}")
+    return lines

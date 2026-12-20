@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import re
 
 import discord
 from discord.ext import commands
@@ -41,11 +40,6 @@ from views.base import send_panel
 from views.counting import _CountingHubView
 
 logger = logging.getLogger("bot.cogs.counting")
-
-
-# Channel names this cog generated for skip matches, old and new style —
-# only these are renamed by ``!set_skip_numbers`` (never a hand-named one).
-_BOT_NAMED_SKIP = re.compile(r"^(?:skip|multiples)-counting-(?:by-)?\d+(?:-\d+)?$")
 
 
 def _scope_id_for_channel(channel_id: str) -> str:
@@ -446,29 +440,17 @@ class CountingCog(commands.Cog):
     @staff_or_owner()
     async def toggle_turns(self, ctx, channel: discord.TextChannel = None):
         """Toggles the 'taking turns' mode."""
-        if not channel:
-            channel = ctx.channel
-
-        guild_id = str(ctx.guild.id)
-        channel_id = str(channel.id)
-
-        async with self.lock:
-            if guild_id not in self.count_data or channel_id not in self.count_data[
-                guild_id
-            ].get("channels", {}):
-                await ctx.send(
-                    "Counting game is not set up for this channel.",
-                    delete_after=10,
-                )
-                return
-
-            channel_data = self.count_data[guild_id]["channels"][channel_id]
-            channel_data["taking_turns"] = not channel_data.get("taking_turns", False)
-            tasks.spawn(f"counting:save:{guild_id}", self._save_guild(guild_id))
-
-            status = "enabled" if channel_data["taking_turns"] else "disabled"
+        channel = channel or ctx.channel
+        gid, cid = str(ctx.guild.id), str(channel.id)
+        if not await self.toggle_channel_flag(gid, cid, "taking_turns"):
+            await ctx.send(
+                "Counting game is not set up for this channel.",
+                delete_after=10,
+            )
+            return
+        on = self.count_data[gid]["channels"][cid].get("taking_turns", False)
         await ctx.send(
-            f"'Taking turns' mode has been {status} in {channel.mention}.",
+            f"'Taking turns' has been {'enabled' if on else 'disabled'} in {channel.mention}.",
             delete_after=10,
         )
 
@@ -652,18 +634,38 @@ class CountingCog(commands.Cog):
             tasks.spawn(f"counting:save:{guild_id}", self._save_guild(guild_id))
             description = game_logic.describe_mode(channel_data)
 
-        if _BOT_NAMED_SKIP.match(channel.name):
-            from cogs.counting._channel_manager import rename_skip_channel
+        from cogs.counting import _channel_manager as cm
 
-            await rename_skip_channel(
+        if cm.BOT_NAMED.match(channel.name):
+            await cm.rename_counting_channel(
                 channel,
-                jump=step,
+                new_name=game_logic.channel_name_for("skip", jump=step),
                 description=description,
                 actor_id=ctx.author.id,
             )
         await ctx.send(
             f"Jump set to **{step}** and the count restarted — {description}. "
             f"Next number: **{step}**.",
+        )
+
+    @commands.command(name="count_refresh", aliases=["reset_all_counts", "crf"])
+    @staff_or_owner()
+    async def count_refresh(self, ctx):
+        """Reset EVERY counting channel here and rename each to match its mode.
+
+        Bot-named channels (old timestamped ones too) get the name
+        ``!start_match`` gives today, e.g. ``skip-counting-by-5``; hand-named
+        channels keep their name. Each gets a topic and a kickoff message;
+        old skip matches stuck at a jump of 1 move to 5.
+        """
+        from cogs.counting._channel_manager import refresh_all_channels
+
+        lines = await refresh_all_channels(self, ctx.guild, ctx.author.id)
+        if not lines:
+            await ctx.send("No active counting channels in this server.")
+            return
+        await ctx.send(
+            f"🔄 Reset {len(lines)} counting channel(s):\n" + "\n".join(lines)[:1900],
         )
 
     @commands.command(name="toggle_reset_on_wrong_count", aliases=["trwc"])
@@ -674,32 +676,17 @@ class CountingCog(commands.Cog):
         channel: discord.TextChannel = None,
     ):
         """Toggles the 'reset on wrong count' feature."""
-        if not channel:
-            channel = ctx.channel
-
-        guild_id = str(ctx.guild.id)
-        channel_id = str(channel.id)
-
-        async with self.lock:
-            if guild_id not in self.count_data or channel_id not in self.count_data[
-                guild_id
-            ].get("channels", {}):
-                await ctx.send(
-                    "Counting game is not set up for this channel.",
-                    delete_after=10,
-                )
-                return
-
-            channel_data = self.count_data[guild_id]["channels"][channel_id]
-            channel_data["reset_on_wrong_count"] = not channel_data.get(
-                "reset_on_wrong_count",
-                False,
+        channel = channel or ctx.channel
+        gid, cid = str(ctx.guild.id), str(channel.id)
+        if not await self.toggle_channel_flag(gid, cid, "reset_on_wrong_count"):
+            await ctx.send(
+                "Counting game is not set up for this channel.",
+                delete_after=10,
             )
-            tasks.spawn(f"counting:save:{guild_id}", self._save_guild(guild_id))
-
-            status = "enabled" if channel_data["reset_on_wrong_count"] else "disabled"
+            return
+        on = self.count_data[gid]["channels"][cid].get("reset_on_wrong_count", False)
         await ctx.send(
-            f"'Reset on wrong count' has been {status} in {channel.mention}.",
+            f"'Reset on wrong count' has been {'enabled' if on else 'disabled'} in {channel.mention}.",
             delete_after=10,
         )
 

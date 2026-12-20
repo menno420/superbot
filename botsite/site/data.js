@@ -1627,6 +1627,24 @@ const COMMANDS = [
     "planned": []
   },
   {
+    "name": "count_refresh",
+    "area": "games",
+    "status": "finished",
+    "summary": "Reset EVERY counting channel here and rename each to match its mode.",
+    "description": "Reset EVERY counting channel here and rename each to match its mode.",
+    "usage": "!count_refresh",
+    "aliases": [
+      "reset_all_counts",
+      "crf"
+    ],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [
+      "!start_match"
+    ],
+    "planned": []
+  },
+  {
     "name": "count_rules",
     "area": "games",
     "status": "finished",
@@ -7740,7 +7758,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "9241843",
+    "build": "d5b7a2d",
     "title": "New public bot website",
     "changes": [
       {
@@ -7752,7 +7770,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "9241843",
+    "build": "d5b7a2d",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7764,7 +7782,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "9241843",
+    "build": "d5b7a2d",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9145,13 +9163,13 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "9241843",
-  "subject": "Merge pull request #2477 from menno420/claude/friendlier-ai-persona",
-  "committed_at": "2026-12-19T22:50:06Z"
+  "commit": "d5b7a2d",
+  "subject": "Merge pull request #2478 from menno420/claude/amazing-galileo-e78upm",
+  "committed_at": "2026-12-20T15:14:53Z"
 };
 
 const COUNTS = {
-  "commands": 485,
+  "commands": 486,
   "features": 43,
   "games": 12
 };

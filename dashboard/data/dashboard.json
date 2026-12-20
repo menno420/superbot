@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-08-14T11:26:32Z",
+    "generated_at": "2026-12-20T15:14:53Z",
     "build": {
-      "commit": "c7fd8d38",
-      "subject": "Merge pull request #2444 from menno420/bot/dashboard-refresh",
-      "committed_at": "2026-08-14T11:26:32Z"
+      "commit": "d5b7a2d",
+      "subject": "Merge pull request #2478 from menno420/claude/amazing-galileo-e78upm",
+      "committed_at": "2026-12-20T15:14:53Z"
     },
     "schema_version": 1,
     "counts": {
@@ -16,7 +16,7 @@
       "updates": 60,
       "env_vars": 40,
       "cogs": 55,
-      "commands": 485,
+      "commands": 486,
       "setting_keys": 124,
       "setting_domains": 17,
       "typed_settings": 104,
@@ -3485,6 +3485,78 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-20-counting-modes-and-names.md",
+      "date": "2026-12-20",
+      "title": "2026-12-20 — counting: readable channel names, every mode playable, edit call-outs",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-19-friendlier-ai-persona.md",
+      "date": "2026-12-19",
+      "title": "2026-12-19 — AI persona: playful, length-matched, plays along with jokes",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-17-prohibited-words-v2.md",
+      "date": "2026-12-17",
+      "title": "2026-12-17 — Prohibited-word filter: inflections, edits, stretched letters",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-17-paragon-degree-v58.md",
+      "date": "2026-12-17",
+      "title": "2026-12-17 — Paragon degree: v58 power system (no upgrade tiers) + mechanics grounding",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-16-followup-meta-narrow.md",
+      "date": "2026-12-16",
+      "title": "2026-12-16 — AI router: drop gameplay-colliding phrases from the conversation-meta exclusion",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-16-btd6-version-facts.md",
+      "date": "2026-12-16",
+      "title": "2026-12-16 — BTD6: the bot states its live data version; newest towers/heroes from dump history",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-16-btd6-prices-routing.md",
+      "date": "2026-12-16",
+      "title": "2026-12-16 — BTD6: game-data prices for heroes/paragons + paragon/map question routing",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-16-btd6-data-v58-1.md",
+      "date": "2026-12-16",
+      "title": "2026-12-16 — BTD6 data refresh to game v58.1 (BTD Mod Helper dump)",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-16-ai-followup-meta-route.md",
+      "date": "2026-12-16",
+      "title": "2026-12-16 — AI router: conversation-meta questions never ride the BTD6 follow-up leg",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-08-13-substrate-kit-v1-21-0.md",
       "date": "2026-08-13",
       "title": "2026-08-13 — adopt substrate-kit v1.21.0 + disposition the 14 false-wall findings",
@@ -3890,78 +3962,6 @@
       "title": "Session — 43rd Q-0107 reconciliation pass (band-#1980)",
       "status": "complete",
       "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-order-002-hub-self-review.md",
-      "date": "2026-07-11",
-      "title": "2026-07-11 — ORDER 002: hub self-review → docs/retro + control/status.md",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-next-round-founding-prompts.md",
-      "date": "2026-07-11",
-      "title": "2026-07-11 — verify + improve project prompts/instructions for the next batch",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-multi-project-review-dispatch.md",
-      "date": "2026-07-11",
-      "title": "2026-07-11 — Multi-project review + fleet centralization plan + dispatch kit",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-games-retro-and-mineweb-packages.md",
-      "date": "2026-07-11",
-      "title": "Session — round-3 games program: Retro-Games + mining-browsergame founding packages",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-fleet-triage-pointer.md",
-      "date": "2026-07-11",
-      "title": "2026-07-11 — fleet-triage register: supersede pointer to fleet-manager",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-fleet-strategy-synthesis.md",
-      "date": "2026-07-11",
-      "title": "2026-07-11 — synthesize 4 external strategy reviews + dispose the Codex PRs",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-07-11-fleet-overview-codex-prompts.md",
-      "date": "2026-07-11",
-      "title": "2026-07-11 — Fleet overview: Codex prompts · PR hygiene · owner queue · product catalog · review-skill generalization",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-fleet-night-review.md",
-      "date": "2026-07-11",
-      "title": "2026-07-11 — fleet night review + routine/model fix plan + owner vocab & skills",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-fleet-merge-continuation.md",
-      "date": "2026-07-11",
-      "title": "2026-07-11 — fleet merge continuation (post-compact): superbot-games #52/#54/#55 landed + handoff reconciled",
-      "status": "complete",
-      "run_type": "",
       "self_initiated": false
     }
   ],
@@ -5495,6 +5495,132 @@
         "ci_green_first_push": false,
         "checker_findings": "check_session_gate born-red hold + telemetry-row (fixed in-PR); kit check --strict 16 findings -> 2 (14 false-wall dispositioned; orientation-budget + enforcement-unwired flagged out-of-scope under the oracle freeze)",
         "merged_pr": 2436,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-16-btd6-data-v58-1",
+      "date": "2026-12-16",
+      "model": "opus-5",
+      "effort": "medium",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": "born-red hold only; Codex clean at 1a0ac4f9",
+        "merged_pr": 2470,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-16-btd6-prices-routing",
+      "date": "2026-12-16",
+      "model": "opus-5",
+      "effort": "medium",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-16-btd6-version-facts",
+      "date": "2026-12-16",
+      "model": "opus-5",
+      "effort": "medium",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-16-ai-followup-meta-route",
+      "date": "2026-12-16",
+      "model": "opus-5",
+      "effort": "medium",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-16-followup-meta-narrow",
+      "date": "2026-12-16",
+      "model": "opus-5",
+      "effort": "medium",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-17-paragon-degree-v58",
+      "date": "2026-12-17",
+      "model": "opus-5",
+      "effort": "medium",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-17-prohibited-words-v2",
+      "date": "2026-12-17",
+      "model": "opus-5",
+      "effort": "low",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-19-friendlier-ai-persona",
+      "date": "2026-12-19",
+      "model": "opus-5",
+      "effort": "medium",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-20-counting-modes-and-names",
+      "date": "2026-12-20",
+      "model": "opus-5",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
         "reverted_within_window": null
       }
     }
@@ -8496,7 +8622,7 @@
           "is_group": false,
           "parent": "word",
           "aliases": [],
-          "brief": "Adds a word to the prohibited words list.",
+          "brief": "Adds a word to the prohibited words list (end it with * to also match longer forms: fuck* → fucking).",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -8637,6 +8763,20 @@
           "button_backed": false
         },
         {
+          "name": "count_refresh",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "aliases": [
+            "reset_all_counts",
+            "crf"
+          ],
+          "brief": "Reset EVERY counting channel here and rename each to match its mode.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
           "name": "count_rules",
           "type": "prefix",
           "is_group": false,
@@ -8710,7 +8850,7 @@
           "aliases": [
             "ssn"
           ],
-          "brief": "Set the skip step N for a 'skip' match (count climbs 1, 1+N, 1+2N, …).",
+          "brief": "Set the jump N for a 'skip' match (N, 2N, 3N, …).",
           "classification": "",
           "has_panel": false,
           "button_backed": false
