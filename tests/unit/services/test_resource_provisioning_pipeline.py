@@ -63,7 +63,7 @@ class _FakePermissions:
     moderate_members: bool = False
 
 
-@dataclass
+@dataclass(eq=False)  # hashable: it keys a permission-overwrite dict
 class _FakeMe:
     guild_permissions: _FakePermissions
 
@@ -116,6 +116,8 @@ class _FakeGuild:
         self.text_channels = [c for c in self.channels if c.type.value == 0]
         self.voice_channels = [c for c in self.channels if c.type.value == 2]
         self.me = _FakeMe(guild_permissions=permissions or _FakePermissions())
+        self.default_role = object()  # hashable @everyone stand-in
+        self.create_kwargs: list[dict] = []
         self._next_id = 1_000_000
         self._create_raises = create_raises
 
@@ -137,6 +139,7 @@ class _FakeGuild:
     async def create_text_channel(self, name, **_kwargs):
         if self._create_raises is not None:
             raise self._create_raises
+        self.create_kwargs.append(_kwargs)
         self._next_id += 1
         ch = _FakeChannel(self._next_id, name, kind="text")
         self.channels.append(ch)
@@ -666,6 +669,9 @@ async def test_create_channel_happy_path(_isolated_state):
     assert _isolated_state["binding_calls"][-1]["target_id"] == result.resource_id
     # Channel actually exists on the fake guild.
     assert any(ch.name == "mod-logs" for ch in guild.text_channels)
+    # Privacy (2026-12-20): a logging channel is created staff-only.
+    overwrites = guild.create_kwargs[-1]["overwrites"]
+    assert overwrites[guild.default_role].view_channel is False
 
 
 @pytest.mark.asyncio

@@ -614,3 +614,142 @@ async def test_on_member_update_reports_added_role():
     # args: (member, added, removed)
     assert added in args[1]
     assert args[2] == []
+
+
+# ---------------------------------------------------------------------------
+# Privacy — 2026-12-20 fresh-server test: a locked channel's edit and a closed
+# ticket's command were copied into a log channel every member could read.
+# ---------------------------------------------------------------------------
+
+
+def _embed_text(channel: MagicMock) -> str:
+    embed = channel.send.await_args.kwargs["embed"]
+    return " ".join(f"{f.name}={f.value}" for f in embed.fields)
+
+
+def _policy_messages_on():
+    return patch(
+        "services.server_logging_config.load_policy",
+        new_callable=AsyncMock,
+        return_value=EventLoggingPolicy(enabled=True, messages_enabled=True),
+    )
+
+
+@pytest.mark.asyncio
+async def test_edit_in_private_channel_is_redacted_in_wider_log():
+    log = _channel()
+    before = _message(content="Private log check 42")
+    after = _message(content="Private log check 43")
+    with _policy_messages_on(), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=log,
+    ), patch("utils.channel_privacy.content_may_flow", return_value=False):
+        sent = await server_logging.log_message_edit(before, after)
+    assert sent is True
+    text = _embed_text(log)
+    assert "Private log check" not in text
+    assert "hidden" in text
+    counters = server_logging.counters_snapshot()["counters"]
+    assert counters["event_content_redacted"] == 1
+
+
+@pytest.mark.asyncio
+async def test_delete_in_private_channel_is_redacted_in_wider_log():
+    log = _channel()
+    msg = _message(content="!ticket add secret")
+    msg.attachments = [MagicMock(filename="evidence.png")]
+    with _policy_messages_on(), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=log,
+    ), patch("utils.channel_privacy.content_may_flow", return_value=False):
+        await server_logging.log_message_delete(msg)
+    text = _embed_text(log)
+    assert "secret" not in text
+    assert "evidence.png" not in text
+
+
+@pytest.mark.asyncio
+async def test_public_channel_content_still_logged():
+    log = _channel()
+    before = _message(content="old words")
+    after = _message(content="new words")
+    with _policy_messages_on(), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=log,
+    ), patch(
+        "utils.channel_privacy.content_may_flow",
+        return_value=True,
+    ) as flow:
+        await server_logging.log_message_edit(before, after)
+    text = _embed_text(log)
+    assert "old words" in text
+    assert "new words" in text
+    # The check is made against the actual source and destination channels.
+    flow.assert_called_once_with(after.channel, log)
+
+
+@pytest.mark.asyncio
+async def test_bot_command_cleanup_deletion_is_not_logged():
+    log = _channel()
+    msg = _message(content="!ticket add Menno420")
+    msg.id = 123456
+    server_logging.note_bot_cleanup(123456)
+    with _policy_messages_on(), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=log,
+    ):
+        sent = await server_logging.log_message_delete(msg)
+        # Consumed once: a later, genuine delete of the same id still logs.
+        sent_again = await server_logging.log_message_delete(msg)
+    assert sent is False
+    assert sent_again is True
+    counters = server_logging.counters_snapshot()["counters"]
+    assert counters["event_skipped_bot_cleanup"] == 1
+
+
+@pytest.mark.asyncio
+async def test_bot_command_cleanup_uncached_deletion_is_not_logged():
+    log = _channel()
+    server_logging.note_bot_cleanup(777)
+    with _policy_messages_on(), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=log,
+    ):
+        sent = await server_logging.log_uncached_message_delete(_guild(), 5, 777)
+    assert sent is False
+    log.send.assert_not_awaited()
+
+
+def test_bot_cleanup_registry_is_bounded():
+    for i in range(server_logging._BOT_CLEANUP_MAX + 50):
+        server_logging.note_bot_cleanup(i)
+    assert len(server_logging._BOT_CLEANUP_IDS) == server_logging._BOT_CLEANUP_MAX
+    assert 0 not in server_logging._BOT_CLEANUP_IDS
+
+
+@pytest.mark.asyncio
+async def test_auto_created_log_channel_is_staff_only():
+    guild = _guild()
+    guild.default_role = MagicMock(name="@everyone")
+    guild.me = MagicMock(name="me")
+    guild.get_role = MagicMock(return_value=None)
+    created = MagicMock(spec=discord.TextChannel)
+    with patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=None,
+    ), patch(
+        "core.runtime.guild_resources.ensure_channel",
+        new_callable=AsyncMock,
+        return_value=created,
+    ) as ensure, patch("utils.db.get_setting", new=AsyncMock(return_value="")):
+        result = await server_logging.ensure_log_channel(guild, "events")
+    assert result is created
+    overwrites = ensure.await_args.kwargs["overwrites"]
+    assert overwrites[guild.default_role].view_channel is False
+    assert overwrites[guild.me].view_channel is True
