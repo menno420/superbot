@@ -1,6 +1,6 @@
 # 2026-12-20 — counting: readable channel names, every mode playable, edit call-outs
 
-> **Status:** `complete`
+> **Status:** `in-progress`
 > **Run type:** feature build · owner-directed live
 
 - **📊 Model:** opus-5 · low · feature build
