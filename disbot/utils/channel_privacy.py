@@ -70,40 +70,59 @@ def content_may_flow(source: Any, destination: Any) -> bool:
     """True when copying content from *source* into *destination* exposes it
     to nobody new.
 
-    The rule: every role (``@everyone`` included) and every member with a
-    member-specific overwrite that can view *destination* must also be able to
-    view *source*.  A public source can flow anywhere.  A private thread never
-    flows (its membership is per-user and not expressible as overwrites).
-    Unknown sources/destinations, uncached overwrite targets, or any error →
-    ``False`` (redact).
+    Three sweeps, any failure → ``False`` (redact):
+
+    1. every role (``@everyone`` included) that can view *destination* on its
+       own must also be able to view *source* on its own;
+    2. every member a *source* overwrite singles out — members of a role the
+       source explicitly denies, and member-specific source overwrites — must
+       not see *destination* without seeing *source* (a role-level deny beats
+       an ``@everyone``-level allow, which sweep 1 cannot see);
+    3. every member-specific *destination* overwrite likewise.
+
+    There is deliberately no "public source" shortcut: a channel ``@everyone``
+    can read may still deny a role.  A private thread never flows (its
+    membership is per-user and not expressible as overwrites).  Unknown
+    channels, uncached overwrite targets, or any error fail closed.
     """
     if source is None or destination is None:
         return False
     if _is_private_thread(source):
         return False
-    if is_visible_to_everyone(source):
-        return True
     src = _perm_source(source)
     guild = getattr(destination, "guild", None)
     if src is None or guild is None:
         return False
+
+    def _leaks(obj: Any) -> bool:
+        return bool(
+            destination.permissions_for(obj).view_channel
+            and not src.permissions_for(obj).view_channel,
+        )
+
     try:
         for role in getattr(guild, "roles", ()) or ():
-            if (
-                destination.permissions_for(role).view_channel
-                and not src.permissions_for(role).view_channel
-            ):
+            if _leaks(role):
                 return False
-        overwrites = getattr(destination, "overwrites", {}) or {}
-        for target in overwrites:
-            if isinstance(target, discord.Role):
-                continue  # covered by the role sweep above
-            if not isinstance(target, discord.Member):
-                return False  # uncached member overwrite — cannot verify
-            if (
-                destination.permissions_for(target).view_channel
-                and not src.permissions_for(target).view_channel
-            ):
+        members: dict[int, Any] = {}
+        for owner, overwrites in (
+            (src, getattr(src, "overwrites", {}) or {}),
+            (destination, getattr(destination, "overwrites", {}) or {}),
+        ):
+            for target, overwrite in overwrites.items():
+                if isinstance(target, discord.Role):
+                    if (
+                        owner is src
+                        and getattr(overwrite, "view_channel", None) is False
+                    ):
+                        for member in getattr(target, "members", ()) or ():
+                            members[id(member)] = member
+                    continue
+                if not isinstance(target, discord.Member):
+                    return False  # uncached member overwrite — cannot verify
+                members[id(target)] = target
+        for member in members.values():
+            if _leaks(member):
                 return False
     except Exception:  # noqa: BLE001 — fail closed
         logger.debug("channel_privacy: containment check failed", exc_info=True)

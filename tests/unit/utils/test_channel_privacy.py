@@ -42,6 +42,46 @@ def _channel(guild: MagicMock, viewers: set, overwrites: dict | None = None):
     return ch
 
 
+def test_public_source_with_role_deny_blocked_from_log_that_role_reads():
+    """Codex P1 (#2482): @everyone can read the source but a role is denied —
+    a log that role can read must not get the content."""
+    muted = _role("Muted")
+    guild = _guild(muted)
+    src = _channel(guild, {guild.default_role})  # muted denied
+    dest = _channel(guild, {guild.default_role, muted})
+    assert cp.content_may_flow(src, dest) is False
+
+
+def test_source_role_deny_applies_to_members_with_an_allowing_role():
+    """A member reads the staff log via Staff but is in a role the source
+    explicitly denies — per-member check, not just per-role."""
+    staff, banned = _role("Staff"), _role("Banned")
+    guild = _guild(staff, banned)
+    member = MagicMock(spec=discord.Member)
+    banned.members = [member]
+    deny = SimpleNamespace(view_channel=False)
+    src = _channel(guild, {staff}, overwrites={banned: deny})
+    dest = _channel(guild, {staff, member})
+    assert cp.content_may_flow(src, dest) is False
+
+
+def test_source_only_member_deny_is_checked():
+    """Codex P1 (#2482): the source denies one staff member individually."""
+    staff = _role("Staff")
+    guild = _guild(staff)
+    member = MagicMock(spec=discord.Member)
+    src = _channel(guild, {staff}, overwrites={member: object()})
+    dest = _channel(guild, {staff, member})
+    assert cp.content_may_flow(src, dest) is False
+
+
+def test_uncached_source_overwrite_fails_closed():
+    guild = _guild()
+    src = _channel(guild, {guild.default_role}, overwrites={discord.Object(id=9): 1})
+    dest = _channel(guild, {guild.default_role})
+    assert cp.content_may_flow(src, dest) is False
+
+
 def test_public_source_flows_anywhere():
     guild = _guild()
     src = _channel(guild, {guild.default_role})
