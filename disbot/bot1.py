@@ -442,6 +442,11 @@ async def _maybe_cleanup_successful_command(ctx: commands.Context) -> None:
         policy = await governance_service.resolve_cleanup_policy(gctx)
         if not policy.delete_message:
             return
+        # Routine cleanup is not user activity: keep it out of the message
+        # log (and keep a private ticket's commands out of a public log).
+        from services import server_logging
+
+        server_logging.note_bot_cleanup(ctx.message.id)
         await ctx.message.delete(delay=policy.delete_after_seconds)
     except discord.NotFound:
         return

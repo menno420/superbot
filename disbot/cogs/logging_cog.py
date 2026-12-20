@@ -124,6 +124,25 @@ async def build_logging_status_embed(guild: discord.Guild | None) -> discord.Emb
             ),
             inline=False,
         )
+    # Privacy (2026-12-20): logs show member names, reasons and message
+    # content — flag any routed log channel that @everyone can read.
+    from utils.channel_privacy import is_visible_to_everyone
+
+    public = []
+    for ch in (mod_channel, cleanup_channel, events_channel):
+        if ch is not None and ch not in public and is_visible_to_everyone(ch):
+            public.append(ch)
+    if public:
+        embed.add_field(
+            name="⚠️ Privacy",
+            value=(
+                ", ".join(ch.mention for ch in public)
+                + " can be read by **everyone**. Make log channels staff-only "
+                "(Channel settings → Permissions → @everyone → View Channel ✗). "
+                "Message content from private channels is hidden in these logs."
+            ),
+            inline=False,
+        )
     embed.add_field(
         name="Counters (process-local)",
         value="\n".join(f"`{k}` = {v}" for k, v in sorted(counters.items())),
