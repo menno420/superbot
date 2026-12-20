@@ -1,6 +1,6 @@
 # 2026-12-20 — fresh-server test report, batch 1: log privacy
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** runtime bugfix · owner-directed (unattended overnight)
 
 - **📊 Model:** opus-5 · high · runtime bugfix
@@ -48,7 +48,7 @@ Full suite (pre-review head): 14062 passed, 1 failed (`test_no_raw_guild_lookups
 — fixed: `resolve_role`), 49 skipped. After Codex round 1: targeted suites + runtime/invariants
 green; ruff/mypy/check_architecture clean. Codex round 1 on `f384861`: two P1s on the
 containment rule (role-level deny on a public source; source-only member deny) — both real,
-both fixed with regression tests.
+both fixed with regression tests. Codex round 2 on `6270f62`: clean.
 
 ## 💡 Session idea
 
