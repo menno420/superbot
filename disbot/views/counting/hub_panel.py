@@ -13,6 +13,7 @@ from __future__ import annotations
 import discord
 from discord.ext import commands
 
+from cogs.counting import game_logic
 from core.runtime import resources
 from views.base import HubView
 
@@ -232,8 +233,8 @@ class _CountingHubView(HubView):
             embed.description = f"Managing {self._selected_mention()}"
             embed.add_field(
                 name="Mode",
-                value=ch_data.get("mode", "normal").capitalize(),
-                inline=True,
+                value=game_logic.describe_mode(ch_data),
+                inline=False,
             )
             embed.add_field(
                 name="Current Count",

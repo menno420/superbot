@@ -22,7 +22,6 @@ Discord API call.
 from __future__ import annotations
 
 import logging
-import random
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
@@ -33,24 +32,6 @@ from cogs.counting import game_logic, parsing
 from services import moderation_service
 
 logger = logging.getLogger("bot.counting.handler")
-
-# Modes that reset to 0 on a wrong count (everything in the bot today).
-# Preserved verbatim from the pre-refactor listener so behavior matches.
-_RESET_TO_ZERO_MODES = (
-    "normal",
-    "random",
-    "skip",
-    "multiples",
-    "prime",
-    "fibonacci",
-    "squares",
-    "cubes",
-    "factorials",
-    "custom",
-)
-
-# Modes whose success path advances a sequence_index counter.
-_SEQUENCE_MODES = ("fibonacci", "squares", "cubes", "factorials", "custom")
 
 
 @dataclass(frozen=True)
@@ -91,7 +72,6 @@ def compute_decision(
     taking_turns = channel_data.get("taking_turns", False)
     current_count = channel_data.get("current_count", 0)
     last_user = channel_data.get("last_user")
-    multiple = channel_data.get("multiple")
     reset_on_wrong = channel_data.get("reset_on_wrong_count", False)
 
     parsed = parsing.parse_message(message.content)
@@ -109,6 +89,12 @@ def compute_decision(
         return _decide_random(channel_data, parsed, user_id)
 
     expected = game_logic.calculate_expected_count(channel_data, current_count, mode)
+    if expected is None:
+        return CountingDecision(
+            accepted=False,
+            delete_message=True,
+            reply="This counting channel has no sequence configured — ask staff to restart it.",
+        )
 
     if parsed != expected:
         if reset_on_wrong:
@@ -138,34 +124,36 @@ def compute_decision(
             reply=f"{message.author.mention}, you cannot count twice in a row!",
         )
 
-    if mode == "multiples" and multiple and parsed % multiple != 0:
-        return CountingDecision(
-            accepted=False,
-            delete_message=True,
-            reply=(
-                f"{message.author.mention}, please count in multiples of {multiple}."
-            ),
-        )
-
-    if mode == "prime" and not game_logic.is_prime(parsed):
-        return CountingDecision(
-            accepted=False,
-            delete_message=True,
-            reply=f"{message.author.mention}, please count prime numbers only.",
-        )
-
     # Success — mutate channel_data in place.
     channel_data["current_count"] = parsed
     channel_data["last_user"] = user_id
     channel_data["last_count_time"] = datetime.now(tz=timezone.utc).timestamp()
-    if mode == "random":
-        rng = channel_data.get("random_range", [1, 3])
-        channel_data["next_expected"] = parsed + random.randint(*rng)
-    if mode in _SEQUENCE_MODES:
-        channel_data["sequence_index"] = channel_data.get("sequence_index", 0) + 1
+    _remember_last_message(channel_data, message, parsed)
+    if mode in game_logic.SEQUENCE_MODES:
+        index = channel_data.get("sequence_index", 0) + 1
+        sequence = channel_data.get("custom_sequence") or []
+        if mode == "custom" and sequence:
+            index %= len(sequence)  # the sequence repeats
+        channel_data["sequence_index"] = index
     leaderboard = channel_data.get("leaderboard", {})
     leaderboard[user_id] = leaderboard.get(user_id, 0) + 1
     channel_data["leaderboard"] = leaderboard
+
+    if mode == "reverse" and parsed <= 0:
+        # Countdown finished — celebrate and start a new one (leaderboard kept).
+        channel_data["current_count"] = game_logic.starting_count(mode)
+        channel_data["last_user"] = None
+        return CountingDecision(
+            accepted=True,
+            add_reaction="🎉",
+            state_mutated=True,
+            reply=(
+                f"🎉 Countdown complete — {message.author.mention} landed **0**! "
+                f"Starting again from {game_logic.REVERSE_START}: the next number "
+                f"is **{game_logic.REVERSE_START - 1}**."
+            ),
+            reply_delete_after=None,
+        )
 
     return CountingDecision(
         accepted=True,
@@ -174,17 +162,23 @@ def compute_decision(
     )
 
 
+def _remember_last_message(channel_data: dict[str, Any], message, value: int) -> None:
+    """Record the accepted message so an edit/delete of it can be called out."""
+    msg_id = getattr(message, "id", None)
+    channel_data["last_message_id"] = str(msg_id) if msg_id is not None else None
+    channel_data["last_value"] = value
+
+
 def _reset_channel_data(channel_data: dict[str, Any], mode: str) -> None:
     """Wipe channel_data to the start-of-match state, preserving config.
 
     Mirrors the inline reset block that lived in the pre-refactor
-    listener.  The reset-target for ``current_count`` is mode-specific:
-    1000 for modes that are NOT in the reset-to-zero list (today only
-    "reverse"; left as future-proofing in case more reverse modes are
-    added).
+    listener.  The reset-target for ``current_count`` is mode-specific
+    (``game_logic.starting_count``: 1000 for ``reverse``, else 0).
     """
-    channel_data["current_count"] = 0 if mode in _RESET_TO_ZERO_MODES else 1000
+    channel_data["current_count"] = game_logic.starting_count(mode)
     channel_data["sequence_index"] = 0
+    channel_data["last_message_id"] = None
     channel_data["last_user"] = None
     channel_data["leaderboard"] = {}
     channel_data["last_count_time"] = datetime.now(tz=timezone.utc).timestamp()
@@ -245,6 +239,46 @@ def _decide_random(
         reply=f"❌ Not **{parsed}**. {direction} — it's between **{n_lo}–{n_hi}**.",
         reply_delete_after=None,
     )
+
+
+def tamper_notice(
+    channel_data: dict[str, Any],
+    *,
+    message_id: str,
+    kind: str,
+    new_content: str | None = None,
+) -> str | None:
+    """Call out an edit/delete of the LAST accepted count, or return ``None``.
+
+    Without this, a player can edit ``40`` into ``39`` after it was accepted
+    and the channel reads as if the count jumped (39 → 42).  Only the most
+    recent accepted message is tracked; an edit that keeps the same number
+    (typo fix, added text) is ignored.  Clears the tracked id when it fires,
+    so the caller must hold the channel's scope_lock and persist on a
+    non-``None`` result.
+    """
+    if not message_id or message_id != channel_data.get("last_message_id"):
+        return None
+    value = channel_data.get("last_value")
+    if kind == "edit":
+        if new_content is None or parsing.parse_message(new_content) == value:
+            return None
+        verb = "edited"
+    else:
+        verb = "deleted"
+    channel_data["last_message_id"] = None
+    mode = channel_data.get("mode", "normal")
+    user = channel_data.get("last_user")
+    who = f"<@{user}>" if user else "Someone"
+    line = f"⚠️ {who} {verb} their count of **{value}**."
+    if mode == "random":
+        return line
+    expected = game_logic.calculate_expected_count(
+        channel_data,
+        channel_data.get("current_count", 0),
+        mode,
+    )
+    return f"{line} The count is still **{value}** — the next number is **{expected}**."
 
 
 async def apply_decision(

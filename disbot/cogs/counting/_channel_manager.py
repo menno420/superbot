@@ -13,8 +13,10 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from cogs.counting import game_logic
-from core.runtime import scope_locks, tasks
+import discord
+
+from cogs.counting import game_logic, handler
+from core.runtime import resources, scope_locks, tasks
 
 # No-argument modes panel can enable directly. ``multiples`` (factor)
 # and ``custom`` (sequence) need extra input, so they stay on !start_match.
@@ -37,9 +39,15 @@ def _scope_id(channel_id: str) -> str:
     return f"counting:channel:{channel_id}"
 
 
-def default_channel_config(mode: str, *, skip_step: int = 5) -> dict:
-    """Build a fresh per-channel counting config for a no-arg mode."""
-    starting_count = 1000 if mode == "reverse" else 0
+def default_channel_config(
+    mode: str,
+    *,
+    skip_step: int = 5,
+    multiple: int | None = None,
+    custom_sequence: list[int] | None = None,
+) -> dict:
+    """Build a fresh per-channel counting config (panel and ``!start_match``)."""
+    starting_count = game_logic.starting_count(mode)
     rand_target = rand_lo = rand_hi = None
     if mode == "random":
         rand_target, rand_lo, rand_hi = game_logic.start_random_round(starting_count)
@@ -49,9 +57,9 @@ def default_channel_config(mode: str, *, skip_step: int = 5) -> dict:
         "taking_turns": False,
         "leaderboard": {},
         "mode": mode,
-        "step": skip_step if mode == "skip" else 1,
-        "multiple": None,
-        "custom_sequence": None,
+        "step": skip_step if mode in ("skip", "multiples") else 1,
+        "multiple": multiple if mode == "multiples" else None,
+        "custom_sequence": custom_sequence if mode == "custom" else None,
         "sequence_index": 0,
         "last_count_time": datetime.now(tz=timezone.utc).timestamp(),
         "reset_on_wrong_count": False,
@@ -114,14 +122,89 @@ async def reset_channel_count(cog, guild_id: str, channel_id: str) -> bool:
         if ch_data is None:
             return False
         mode = ch_data.get("mode", "normal")
-        ch_data["current_count"] = 1000 if mode == "reverse" else 0
+        ch_data["current_count"] = game_logic.starting_count(mode)
         ch_data["sequence_index"] = 0
+        ch_data["last_message_id"] = None
         ch_data["last_user"] = None
         ch_data["leaderboard"] = {}
         ch_data["last_count_time"] = datetime.now(tz=timezone.utc).timestamp()
         if mode == "random":
-            ch_data["next_expected"] = None
-            ch_data["range_lo"] = None
-            ch_data["range_hi"] = None
+            target, lo, hi = game_logic.start_random_round(ch_data["current_count"])
+            ch_data["next_expected"] = target
+            ch_data["range_lo"], ch_data["range_hi"] = lo, hi
         tasks.spawn(f"counting:save:{guild_id}", cog._save_guild(guild_id))
     return True
+
+
+async def handle_count_tamper(
+    cog,
+    guild_id,
+    channel_id,
+    message_id,
+    kind: str,
+    new_content: str | None = None,
+) -> None:
+    """Announce an edit/delete of the last accepted count (see handler)."""
+    if guild_id is None:
+        return
+    guild_key, channel_key = str(guild_id), str(channel_id)
+    channel_data = (
+        cog.count_data.get(guild_key, {}).get("channels", {}).get(channel_key)
+    )
+    if channel_data is None:
+        return
+    async with scope_locks.lock_for(_scope_id(channel_key)):
+        notice = handler.tamper_notice(
+            channel_data,
+            message_id=str(message_id),
+            kind=kind,
+            new_content=new_content,
+        )
+        if notice is None:
+            return
+        tasks.spawn(f"counting:save:{guild_key}", cog._save_guild(guild_key))
+    guild = cog.bot.get_guild(int(guild_id))
+    channel = (
+        resources.resolve_channel(guild, channel_id=channel_key) if guild else None
+    )
+    if channel is None:
+        return
+    try:
+        await channel.send(
+            notice,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+    except discord.HTTPException:
+        pass
+
+
+async def rename_skip_channel(
+    channel, *, jump: int, description: str, actor_id: int
+) -> None:
+    """Rename a bot-named skip channel to ``skip-counting-by-<jump>`` + topic, audited."""
+    from uuid import uuid4
+
+    from services.audit_events import emit_audit_action
+
+    old_name = channel.name
+    new_name = game_logic.channel_name_for("skip", jump=jump)
+    try:
+        await channel.edit(name=new_name, topic=f"🔢 {description}")
+    except discord.HTTPException:
+        return
+    try:
+        await emit_audit_action(
+            mutation_id=str(uuid4()),
+            subsystem="counting",
+            mutation_type="counting_channel_rename",
+            target=f"channel:{channel.id}",
+            scope="guild",
+            guild_id=channel.guild.id if channel.guild else None,
+            prev_value=old_name,
+            new_value=new_name,
+            actor_id=actor_id,
+            actor_type="user",
+            occurred_at=datetime.now(tz=timezone.utc),
+        )
+    except Exception:  # noqa: BLE001 — audit is best-effort; the rename stands
+        pass

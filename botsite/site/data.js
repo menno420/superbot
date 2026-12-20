@@ -5615,8 +5615,8 @@ const COMMANDS = [
     "name": "set_skip_numbers",
     "area": "games",
     "status": "finished",
-    "summary": "Set the skip step N for a 'skip' match (count climbs 1, 1+N, 1+2N, …).",
-    "description": "Set the skip step N for a 'skip' match (count climbs 1, 1+N, 1+2N, …).",
+    "summary": "Set the jump N for a 'skip' match (N, 2N, 3N, …).",
+    "description": "Set the jump N for a 'skip' match (N, 2N, 3N, …).",
     "usage": "!set_skip_numbers",
     "aliases": [
       "ssn"
@@ -6267,7 +6267,9 @@ const COMMANDS = [
     ],
     "permissions": "anyone",
     "cooldown": null,
-    "examples": [],
+    "examples": [
+      "!start_match skip 5"
+    ],
     "planned": []
   },
   {
@@ -7738,7 +7740,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "2593a0a",
+    "build": "9241843",
     "title": "New public bot website",
     "changes": [
       {
@@ -7750,7 +7752,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "2593a0a",
+    "build": "9241843",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7762,7 +7764,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "2593a0a",
+    "build": "9241843",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9143,9 +9145,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "2593a0a",
-  "subject": "fix(cleanup): drop y/in/d/z suffixes that turn real words into hits",
-  "committed_at": "2026-12-17T15:17:20Z"
+  "commit": "9241843",
+  "subject": "Merge pull request #2477 from menno420/claude/friendlier-ai-persona",
+  "committed_at": "2026-12-19T22:50:06Z"
 };
 
 const COUNTS = {

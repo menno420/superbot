@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-17T15:17:20Z",
+    "generated_at": "2026-12-19T22:50:06Z",
     "build": {
-      "commit": "2593a0a",
-      "subject": "fix(cleanup): drop y/in/d/z suffixes that turn real words into hits",
-      "committed_at": "2026-12-17T15:17:20Z"
+      "commit": "9241843",
+      "subject": "Merge pull request #2477 from menno420/claude/friendlier-ai-persona",
+      "committed_at": "2026-12-19T22:50:06Z"
     }
   },
   "counts": {
@@ -8732,8 +8732,8 @@
       "category": "games",
       "cooldown": null,
       "permissions": "user",
-      "usage": "Set the skip step N for a 'skip' match (count climbs 1, 1+N, 1+2N, …).",
-      "description": "Set the skip step N for a 'skip' match (count climbs 1, 1+N, 1+2N, …).",
+      "usage": "Set the jump N for a 'skip' match (N, 2N, 3N, …).",
+      "description": "Set the jump N for a 'skip' match (N, 2N, 3N, …).",
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -9326,7 +9326,9 @@
       "usage": "Starts a new counting match with the specified mode.",
       "description": "Starts a new counting match with the specified mode.",
       "use_cases": null,
-      "examples": [],
+      "examples": [
+        "!start_match skip 5"
+      ],
       "status": "finished",
       "linked_ideas": [],
       "notes": null
