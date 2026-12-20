@@ -773,10 +773,18 @@ class ResourceProvisioningPipeline:
                         guild,
                         category_id=request.category_id,
                     )
+                overwrites = None
+                if request.subsystem == "logging":
+                    # Log channels carry member names, reasons and message
+                    # content — never create one readable by @everyone.
+                    from services.server_logging import log_channel_overwrites
+
+                    overwrites = await log_channel_overwrites(guild)
                 return await guild_resources.ensure_channel(
                     guild,
                     target_name,
                     category=category,
+                    overwrites=overwrites,
                 )
             if kind == "category":
                 return await guild_resources.ensure_category(guild, target_name)

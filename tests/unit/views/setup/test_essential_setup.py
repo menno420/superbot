@@ -26,8 +26,17 @@ def _member(admin: bool = True):
     )
 
 
-def _guild(gid: int = 1):
-    return SimpleNamespace(id=gid, name="Test")
+def _guild(gid: int = 1, channels: dict | None = None, roles: dict | None = None):
+    chans = channels or {}
+    role_map = roles or {}
+    return SimpleNamespace(
+        id=gid,
+        name="Test",
+        default_role=MagicMock(name="@everyone"),
+        me=None,
+        get_channel=chans.get,
+        get_role=role_map.get,
+    )
 
 
 def _interaction():
@@ -431,6 +440,61 @@ async def test_log_channel_defaults_create_both_and_bind(
         c.args[3] == BindingKind.CHANNEL
         for c in binding_pipeline.set_binding.await_args_list
     )
+    assert flow.index == 5
+
+
+@pytest.mark.asyncio
+async def test_log_channel_created_staff_only(
+    pipeline,
+    binding_pipeline,
+    channel_service,
+):
+    """Privacy (2026-12-20 fresh-server test): a log channel setup creates is
+    never readable by @everyone — the moderator role can read it."""
+    mod_role = MagicMock(name="Mods")
+    guild = _guild(roles={321: mod_role})
+    flow = es.EssentialFlow(_member(), guild)
+    flow.index = 4
+    step = es.LogChannelStep(flow)
+    channel_service.create_channels.side_effect = [_created(111), _created(222)]
+
+    with patch(
+        "utils.db.get_setting",
+        new=AsyncMock(return_value="321"),
+    ):
+        await step.apply(_interaction())
+
+    assert channel_service.create_channels.await_count == 2
+    for call in channel_service.create_channels.await_args_list:
+        overwrites = call.kwargs["overwrites"]
+        assert overwrites[guild.default_role].view_channel is False
+        assert overwrites[mod_role].view_channel is True
+        assert overwrites[mod_role].send_messages is False
+
+
+@pytest.mark.asyncio
+async def test_log_channel_picked_public_channel_warns(
+    pipeline,
+    binding_pipeline,
+    channel_service,
+):
+    """Picking an existing log channel @everyone can read warns the owner."""
+    public = MagicMock()
+    public.mention = "<#700>"
+    public.guild.default_role = MagicMock()
+    public.permissions_for.return_value = SimpleNamespace(view_channel=True)
+    flow = es.EssentialFlow(_member(), _guild(channels={700: public}))
+    flow.index = 4
+    step = es.LogChannelStep(flow)
+    step.activity = set()
+    step.mod_channel_id = 700
+    interaction = _interaction()
+
+    await step.apply(interaction)
+
+    sent = " ".join(str(c) for c in interaction.followup.send.await_args_list)
+    assert "can be read by **everyone**" in sent
+    assert "readable by everyone" in flow.applied[-1]
     assert flow.index == 5
 
 

@@ -86,6 +86,11 @@ _COUNTERS: dict[str, int] = {
     # subject id is on the guild's ignore list.
     "event_skipped_ignored": 0,
     "event_missing_channel": 0,
+    # Privacy fix 2026-12-20 — message content hidden because the log is
+    # readable by someone who cannot read the source channel.
+    "event_content_redacted": 0,
+    # Bot-initiated command-cleanup deletions are not user activity.
+    "event_skipped_bot_cleanup": 0,
 }
 
 
@@ -105,6 +110,7 @@ def _reset_for_tests() -> None:
     global _BOT, _SUBSCRIBED
     for k in list(_COUNTERS):
         _COUNTERS[k] = 0
+    _BOT_CLEANUP_IDS.clear()
     _BOT = None
     # Tear the bus subscription down too, so a test that called setup()
     # cannot leak _on_audit_action / _on_moderation_action onto the
@@ -319,11 +325,46 @@ async def resolve_log_channel(
     return None
 
 
+async def log_staff_roles(guild: discord.Guild) -> list[discord.Role]:
+    """The roles that should be able to read a bot-created log channel.
+
+    Today: the configured moderator role (``moderation.moderator_role``), when
+    it still resolves.  Administrators need no grant — they see every channel.
+    Fail-safe: a settings read error yields ``[]`` (the channel is then
+    admin-only, which is the safe direction).
+    """
+    from utils.settings_keys import MODERATOR_TIER_ROLE_ID
+
+    try:
+        raw = await db.get_setting(guild.id, MODERATOR_TIER_ROLE_ID, "")
+    except Exception:  # noqa: BLE001 — privacy default must not depend on a read
+        logger.debug("server_logging: moderator role read failed", exc_info=True)
+        return []
+    from core.runtime.guild_resources import resolve_role
+
+    value = str(raw or "").strip()
+    role = resolve_role(guild, role_id=value) if value else None
+    return [role] if role is not None else []
+
+
+async def log_channel_overwrites(
+    guild: discord.Guild,
+) -> dict[Any, discord.PermissionOverwrite]:
+    """Staff-only permission template for a log channel the bot creates."""
+    from utils.channel_privacy import staff_only_overwrites
+
+    return staff_only_overwrites(guild, await log_staff_roles(guild))
+
+
 async def ensure_log_channel(
     guild: discord.Guild,
     kind: str,
 ) -> discord.TextChannel | None:
     """Resolve or create the log channel for *kind*.
+
+    A created channel is **staff-only** (:func:`log_channel_overwrites`) —
+    logs carry member names, reasons and message content, so they are never
+    created readable by ``@everyone``.
 
     Returns the existing/created text channel, or ``None`` if creation
     fails (caller may not have ``manage_channels`` permission, or
@@ -340,7 +381,12 @@ async def ensure_log_channel(
         _log_keys.DEFAULT_MOD_CHANNEL_NAME,
     )
     try:
-        created = await ensure_channel(guild, fallback_name, kind="text")
+        created = await ensure_channel(
+            guild,
+            fallback_name,
+            kind="text",
+            overwrites=await log_channel_overwrites(guild),
+        )
     except discord.Forbidden:
         _bump("permission_error")
         logger.warning(
@@ -999,8 +1045,22 @@ def _relative_ts(when: datetime.datetime | None) -> str | None:
     return f"<t:{int(when.timestamp())}:R>"
 
 
-def format_message_delete_embed(message: discord.Message) -> discord.Embed:
-    """Render a deleted message as a log embed (author · channel · content)."""
+_REDACTED_CONTENT = (
+    "*(hidden — the message was in a private channel that some readers of "
+    "this log cannot see)*"
+)
+
+
+def format_message_delete_embed(
+    message: discord.Message,
+    *,
+    redact: bool = False,
+) -> discord.Embed:
+    """Render a deleted message as a log embed (author · channel · content).
+
+    ``redact`` hides the content and attachment names (the privacy gate —
+    see :func:`_log_event_if_enabled`); the author/channel record stays.
+    """
     embed = discord.Embed(
         title="🗑️ Message deleted",
         color=discord.Color.red(),
@@ -1018,6 +1078,9 @@ def format_message_delete_embed(message: discord.Message) -> discord.Embed:
         value=getattr(message.channel, "mention", "*(unknown)*"),
         inline=True,
     )
+    if redact:
+        embed.add_field(name="Content", value=_REDACTED_CONTENT, inline=False)
+        return embed
     content = message.content or ""
     embed.add_field(
         name="Content",
@@ -1033,8 +1096,14 @@ def format_message_delete_embed(message: discord.Message) -> discord.Embed:
 def format_message_edit_embed(
     before: discord.Message,
     after: discord.Message,
+    *,
+    redact: bool = False,
 ) -> discord.Embed:
-    """Render a message edit as a log embed (before/after + jump link)."""
+    """Render a message edit as a log embed (before/after + jump link).
+
+    ``redact`` replaces both versions with a privacy notice (the jump link
+    stays — only people who can already read the channel can follow it).
+    """
     embed = discord.Embed(
         title="✏️ Message edited",
         color=discord.Color.gold(),
@@ -1052,16 +1121,19 @@ def format_message_edit_embed(
         value=getattr(after.channel, "mention", "*(unknown)*"),
         inline=True,
     )
-    embed.add_field(
-        name="Before",
-        value=_truncate(before.content) if before.content else "*(empty)*",
-        inline=False,
-    )
-    embed.add_field(
-        name="After",
-        value=_truncate(after.content) if after.content else "*(empty)*",
-        inline=False,
-    )
+    if redact:
+        embed.add_field(name="Content", value=_REDACTED_CONTENT, inline=False)
+    else:
+        embed.add_field(
+            name="Before",
+            value=_truncate(before.content) if before.content else "*(empty)*",
+            inline=False,
+        )
+        embed.add_field(
+            name="After",
+            value=_truncate(after.content) if after.content else "*(empty)*",
+            inline=False,
+        )
     jump = getattr(after, "jump_url", None)
     if jump:
         embed.add_field(name="Jump", value=f"[Go to message]({jump})", inline=False)
@@ -1211,15 +1283,25 @@ async def _post_event_embed(
     category: str,
     *,
     per_category: bool,
-    embed: discord.Embed,
+    embed: discord.Embed | None = None,
+    embed_for: Any = None,
 ) -> bool:
-    """Resolve the routed channel and send ``embed`` — fail-safe + counted."""
+    """Resolve the routed channel and send ``embed`` — fail-safe + counted.
+
+    ``embed_for`` (a one-arg callable taking the resolved destination channel)
+    replaces ``embed`` when the embed's content depends on *where* it is
+    posted — the message-content privacy gate (:func:`_message_embed_for`).
+    """
     channel = await resolve_event_channel(guild, category, per_category=per_category)
     if channel is None and await auto_create_enabled(guild.id):
         kind = _CATEGORY_TO_ROUTE[category] if per_category else "events"
         channel = await ensure_log_channel(guild, kind)
     if channel is None:
         _bump("event_missing_channel")
+        return False
+    if embed_for is not None:
+        embed = embed_for(channel)
+    if embed is None:
         return False
     try:
         await channel.send(embed=embed)
@@ -1261,8 +1343,14 @@ async def _log_event_if_enabled(
     *,
     channel_id: int | None = None,
     user_id: int | None = None,
+    source_channel: Any = None,
 ) -> bool:
     """Shared gate for every passive handler.
+
+    ``source_channel`` marks a *content-carrying* event (a message delete or
+    edit): ``embed_factory`` is then called with ``redact=`` and the content is
+    hidden whenever the destination log is readable by someone who cannot read
+    the source channel (:func:`utils.channel_privacy.content_may_flow`).
 
     Loads the policy, applies the master+category gate **and** the ignore
     lists (completion cert punch #1: skip events whose ``channel_id`` or
@@ -1283,6 +1371,13 @@ async def _log_event_if_enabled(
         if policy.is_ignored(channel_id=channel_id, user_id=user_id):
             _bump("event_skipped_ignored")
             return False
+        if source_channel is not None:
+            return await _post_event_embed(
+                guild,
+                category,
+                per_category=policy.per_category,
+                embed_for=_message_embed_for(embed_factory, source_channel),
+            )
         return await _post_event_embed(
             guild,
             category,
@@ -1299,16 +1394,63 @@ async def _log_event_if_enabled(
         return False
 
 
+# Message ids the bot itself is about to delete as routine command cleanup
+# (``bot1._maybe_cleanup_successful_command``).  Logging those as "Message
+# deleted" was noise — and, inside a private ticket, a leak of the command
+# into the server log.  Bounded FIFO so a missed consume can never grow it.
+_BOT_CLEANUP_MAX = 1024
+_BOT_CLEANUP_IDS: dict[int, None] = {}
+
+
+def note_bot_cleanup(message_id: int) -> None:
+    """Mark *message_id* as a bot-initiated command-cleanup deletion."""
+    _BOT_CLEANUP_IDS[int(message_id)] = None
+    while len(_BOT_CLEANUP_IDS) > _BOT_CLEANUP_MAX:
+        _BOT_CLEANUP_IDS.pop(next(iter(_BOT_CLEANUP_IDS)))
+
+
+def _consume_bot_cleanup(message_id: Any) -> bool:
+    try:
+        key = int(message_id)
+    except (TypeError, ValueError):
+        return False
+    if key in _BOT_CLEANUP_IDS:
+        del _BOT_CLEANUP_IDS[key]
+        _bump("event_skipped_bot_cleanup")
+        return True
+    return False
+
+
+def _message_embed_for(embed_factory: Any, source_channel: Any) -> Any:
+    """Bind the content-privacy decision to the resolved destination channel."""
+    from utils.channel_privacy import content_may_flow
+
+    def _build(destination: Any) -> discord.Embed:
+        redact = not content_may_flow(source_channel, destination)
+        if redact:
+            _bump("event_content_redacted")
+        return embed_factory(redact=redact)
+
+    return _build
+
+
 async def log_message_delete(message: discord.Message) -> bool:
-    """Post a deleted-message embed when the messages category is enabled."""
+    """Post a deleted-message embed when the messages category is enabled.
+
+    Skips the bot's own routine command cleanup (:func:`note_bot_cleanup`).
+    """
     from services.server_logging_config import CATEGORY_MESSAGES
+
+    if _consume_bot_cleanup(getattr(message, "id", None)):
+        return False
 
     return await _log_event_if_enabled(
         message.guild,
         CATEGORY_MESSAGES,
-        lambda: format_message_delete_embed(message),
+        lambda redact=False: format_message_delete_embed(message, redact=redact),
         channel_id=getattr(message.channel, "id", None),
         user_id=getattr(message.author, "id", None),
+        source_channel=message.channel,
     )
 
 
@@ -1322,9 +1464,10 @@ async def log_message_edit(
     return await _log_event_if_enabled(
         after.guild,
         CATEGORY_MESSAGES,
-        lambda: format_message_edit_embed(before, after),
+        lambda redact=False: format_message_edit_embed(before, after, redact=redact),
         channel_id=getattr(after.channel, "id", None),
         user_id=getattr(after.author, "id", None),
+        source_channel=after.channel,
     )
 
 
@@ -1818,6 +1961,8 @@ async def log_uncached_message_delete(
     """
     from services.server_logging_config import CATEGORY_MESSAGES
 
+    if _consume_bot_cleanup(message_id):
+        return False
     return await _log_event_if_enabled(
         guild,
         CATEGORY_MESSAGES,
