@@ -1,6 +1,6 @@
 # 2026-12-20 — counting: number emoji (🕑0️⃣ = 20)
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** feature build · owner-directed live
 
 - **📊 Model:** opus-5 · low · feature build
@@ -29,7 +29,7 @@ bare digits, so adjacent ones compose like typed digits:
 - 💯 = 100, 🥇🥈🥉 = 1/2/3
 - circled / parenthesised / full-width digits and Roman-numeral characters via NFKC
   (`⑳`, `⒇`, `２０`, `Ⅻ`)
-- superscripts as powers (`5²` = 25)
+- superscripts as powers (`5²` = 25, expanded to `**` so `5² + 1` = 26)
 - Discord custom emotes by name (`<:twenty:…>` = 20, `<:num_5:…>` = 5)
 
 Non-number emoji (🍕, `<:pepe:…>`) are still rejected.
@@ -37,7 +37,7 @@ Non-number emoji (🍕, `<:pepe:…>`) are still rejected.
 ## Verification
 
 Full suite 14031 passed, 49 skipped, 2 xfailed; ruff, mypy and check_architecture clean.
-`tests/unit/cogs/test_counting_number_emoji.py` pins every case above. Not tried in Discord yet.
+`tests/unit/cogs/test_counting_number_emoji.py` pins every case above. Codex round 1 (`d1aa641`): two P2s — NFKC turned `⑴`/`⒇` into parenthesised digits and `Ⅹ` into the letter X, and `^` gave superscripts XOR precedence (`5² + 1` = 125); fixed in `6d1b05a` (glyphs by `unicodedata.numeric` before NFKC; `**`), with the reported inputs added as tests. Codex round 2 on `6d1b05a`: clean. Not tried in Discord yet.
 
 ## 💡 Session idea
 
