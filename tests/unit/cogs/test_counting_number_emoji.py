@@ -40,6 +40,14 @@ from cogs.counting.parsing import parse_message
         ("<:twenty:123456>", 20),  # Discord custom emote by name
         ("<a:number_5:1>", 5),
         ("<:num_2:1><:num_0:2>", 20),
+        # Discord's emoji picker adds a space after each emoji — the 2️⃣0️⃣ that
+        # was rejected in production on 2026-12-20.
+        ("2️⃣ 0️⃣", 20),
+        ("🕑 0️⃣", 20),
+        ("1️⃣ 0️⃣ 0️⃣", 100),
+        ("2️⃣ 0️⃣ + 1", 21),
+        ("<:num_2:1> <:num_0:2>", 20),
+        ("2\u200d\ufe0f\u20e30\ufe0f\u20e3", 20),  # stray zero-width joiner
     ],
 )
 def test_number_symbols_parse(text, expected):
@@ -52,6 +60,7 @@ def test_non_number_emoji_still_rejected(text):
 
 
 def test_plain_inputs_unchanged():
+    assert parse_message("2 0") == 2  # typed digits keep the old rule
     assert parse_message("42+1") == 43
     assert parse_message("21 +21") == 42
     assert parse_message("twenty one") == 21

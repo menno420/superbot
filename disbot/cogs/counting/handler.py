@@ -76,6 +76,7 @@ def compute_decision(
 
     parsed = parsing.parse_message(message.content)
     if parsed is None:
+        _log_rejected(message.content, parsed, None)
         return CountingDecision(
             accepted=False,
             delete_message=True,
@@ -97,6 +98,7 @@ def compute_decision(
         )
 
     if parsed != expected:
+        _log_rejected(message.content, parsed, expected)
         if reset_on_wrong:
             _reset_channel_data(channel_data, mode)
             return CountingDecision(
@@ -159,6 +161,19 @@ def compute_decision(
         accepted=True,
         add_reaction="✅",
         state_mutated=True,
+    )
+
+
+def _log_rejected(content: str, parsed: int | None, expected: int | None) -> None:
+    """Log the raw text of a rejected count (escaped, truncated) so a symbol
+    the parser misreads can be diagnosed from the logs — the message itself
+    is deleted, so nothing else keeps it.
+    """
+    logger.info(
+        "counting: rejected %s (parsed=%s, expected=%s)",
+        ascii(content[:80]),
+        parsed,
+        expected,
     )
 
 
