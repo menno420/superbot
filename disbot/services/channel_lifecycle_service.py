@@ -268,8 +268,12 @@ class ChannelLifecycleService:
         kind: str = "text",
         reason: str | None = None,
         actor_type: str = "user",
+        overwrites: dict | None = None,
     ) -> lc.LifecycleResult:
         """Create one or more channels through the audited lifecycle seam.
+
+        ``overwrites`` (optional) is applied to every created channel — used by
+        setup to create log channels staff-only from the start.
 
         This is the audited *manual* channel creator — the channel-domain sibling
         of :class:`services.role_lifecycle_service.RoleLifecycleService` (Q-0100,
@@ -328,6 +332,7 @@ class ChannelLifecycleService:
                     requested,
                     category,
                     reason,
+                    overwrites,
                 )
             except discord.Forbidden:
                 steps.append(lc.StepResult(0, requested, False, "missing permission"))
@@ -476,6 +481,7 @@ class ChannelLifecycleService:
         requested_name: str,
         category: discord.CategoryChannel | None,
         reason: str | None,
+        overwrites: dict | None = None,
     ) -> discord.abc.GuildChannel:
         """Create a single channel with a collision-safe name.
 
@@ -486,13 +492,20 @@ class ChannelLifecycleService:
         from utils.channels import safe_channel_name
 
         safe = await safe_channel_name(guild, requested_name)
+        extra: dict = {"overwrites": overwrites} if overwrites else {}
         if kind == "voice":
             return await guild.create_voice_channel(
                 safe,
                 category=category,
                 reason=reason,
+                **extra,
             )
-        return await guild.create_text_channel(safe, category=category, reason=reason)
+        return await guild.create_text_channel(
+            safe,
+            category=category,
+            reason=reason,
+            **extra,
+        )
 
     def _create_summary(
         self,

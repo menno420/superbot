@@ -1087,7 +1087,31 @@ class LogChannelStep(_StepView):
                 ephemeral=True,
             )
             return
-        await self.complete(interaction, self._summary(mod_id, activity_id, created))
+        summary = self._summary(mod_id, activity_id, created)
+        warnings = self._public_log_warnings(mod_id, activity_id)
+        if warnings:
+            summary += " · ⚠️ readable by everyone"
+            await safe_followup(interaction, "\n".join(warnings), ephemeral=True)
+        await self.complete(interaction, summary)
+
+    def _public_log_warnings(
+        self,
+        mod_id: int | None,
+        activity_id: int | None,
+    ) -> list[str]:
+        """Warn when a picked (pre-existing) log channel is public."""
+        from utils.channel_privacy import public_log_warning
+
+        lines: list[str] = []
+        seen: set[int] = set()
+        for channel_id in (mod_id, activity_id):
+            if not channel_id or channel_id in seen:
+                continue
+            seen.add(channel_id)
+            warning = public_log_warning(self.flow.guild.get_channel(channel_id))
+            if warning:
+                lines.append(warning)
+        return lines
 
     def _summary(
         self,
@@ -1119,11 +1143,15 @@ class LogChannelStep(_StepView):
         pipelines are not imported at module top level here).
         """
         from services.channel_lifecycle_service import ChannelLifecycleService
+        from services.server_logging import log_channel_overwrites
 
+        # Logs carry member names, moderation reasons and message content, so
+        # a channel created here is staff-only from the first second.
         result = await ChannelLifecycleService().create_channels(
             self.flow.guild,
             [name],
             self.flow.author,
+            overwrites=await log_channel_overwrites(self.flow.guild),
         )
         if not result.applied:
             logger.warning(
