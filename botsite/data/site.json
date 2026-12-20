@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-19T22:50:06Z",
+    "generated_at": "2026-12-20T15:14:53Z",
     "build": {
-      "commit": "9241843",
-      "subject": "Merge pull request #2477 from menno420/claude/friendlier-ai-persona",
-      "committed_at": "2026-12-19T22:50:06Z"
+      "commit": "d5b7a2d",
+      "subject": "Merge pull request #2478 from menno420/claude/amazing-galileo-e78upm",
+      "committed_at": "2026-12-20T15:14:53Z"
     }
   },
   "counts": {
-    "commands": 485,
+    "commands": 486,
     "features": 43,
     "games": 12
   },
@@ -5122,6 +5122,25 @@
       "description": "Displays the current count and configuration.",
       "use_cases": null,
       "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "count_refresh",
+      "aliases": [
+        "reset_all_counts",
+        "crf"
+      ],
+      "category": "games",
+      "cooldown": null,
+      "permissions": "user",
+      "usage": "Reset EVERY counting channel here and rename each to match its mode.",
+      "description": "Reset EVERY counting channel here and rename each to match its mode.",
+      "use_cases": null,
+      "examples": [
+        "!start_match"
+      ],
       "status": "finished",
       "linked_ideas": [],
       "notes": null
