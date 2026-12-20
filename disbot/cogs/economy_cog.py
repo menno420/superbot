@@ -62,7 +62,12 @@ class EconomyCog(commands.Cog):
         register_schemas()
 
     @commands.cooldown(rate=3, per=10, type=commands.BucketType.user)
-    @commands.command(name="economymenu")
+    @commands.command(
+        name="economymenu",
+        aliases=["economy"],
+        # The slash is /economy; the typed twin is advertised too (2026-12-20).
+        extras={"alias_classification": "power_user_shortcut"},
+    )
     async def economy_menu(self, ctx: commands.Context):
         """Open the interactive economy control panel."""
         view = EconomyPanelView()

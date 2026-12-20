@@ -145,12 +145,20 @@ class CreatureMenuView(HubView):
         )
 
 
+#: The dex filter's "All elements" option value (never empty — see below).
+_ALL_ELEMENTS = "__all__"
+
+
 class _ElementFilterSelect(discord.ui.Select):
     """The dex browser's element filter — All + one option per element."""
 
     def __init__(self) -> None:
         options = [
-            discord.SelectOption(label="All elements", value="", default=True),
+            # Discord rejects an empty option value (HTTP 400), which made the
+            # whole Dex button fail — "All" needs a real sentinel value.
+            discord.SelectOption(
+                label="All elements", value=_ALL_ELEMENTS, default=True
+            ),
         ]
         options += [
             discord.SelectOption(label=element, value=element) for element in ELEMENTS
@@ -167,7 +175,8 @@ class _ElementFilterSelect(discord.ui.Select):
         view = self.view
         if not isinstance(view, CreatureDexView):
             return
-        element = self.values[0] or None
+        chosen = self.values[0]
+        element = None if chosen in (_ALL_ELEMENTS, "") else chosen
         _, level, log = await load_progress(view._author.id, view.guild_id)
         embed = build_dex_embed(
             view._author.display_name,

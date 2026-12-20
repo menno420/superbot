@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-20T15:14:53Z",
+    "generated_at": "2026-12-21T00:40:02Z",
     "build": {
-      "commit": "d5b7a2d",
-      "subject": "Merge pull request #2478 from menno420/claude/amazing-galileo-e78upm",
-      "committed_at": "2026-12-20T15:14:53Z"
+      "commit": "347e7eb",
+      "subject": "Merge pull request #2482 from menno420/claude/test-report-b1-log-privacy",
+      "committed_at": "2026-12-21T00:40:02Z"
     },
     "schema_version": 1,
     "counts": {
@@ -16,7 +16,7 @@
       "updates": 60,
       "env_vars": 40,
       "cogs": 55,
-      "commands": 486,
+      "commands": 487,
       "setting_keys": 124,
       "setting_domains": 17,
       "typed_settings": 104,
@@ -3485,9 +3485,49 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-20-test-report-b3-broken-commands.md",
+      "date": "2026-12-20",
+      "title": "2026-12-20 — fresh-server test report, batch 3: broken commands",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-20-test-report-b1-log-privacy.md",
+      "date": "2026-12-20",
+      "title": "2026-12-20 — fresh-server test report, batch 1: log privacy",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-20-counting-spaced-emoji.md",
+      "date": "2026-12-20",
+      "title": "2026-12-20 — counting: spaced number emoji (2️⃣ 0️⃣ = 20)",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-20-counting-number-emoji.md",
+      "date": "2026-12-20",
+      "title": "2026-12-20 — counting: number emoji (🕑0️⃣ = 20)",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-20-counting-modes-and-names.md",
       "date": "2026-12-20",
       "title": "2026-12-20 — counting: readable channel names, every mode playable, edit call-outs",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-20-count-refresh.md",
+      "date": "2026-12-20",
+      "title": "2026-12-20 — `!count_refresh`: reset every counting channel and give it its proper name",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -3922,46 +3962,6 @@
       "title": "Session — round-3 dispatch, part 4j: check-in sweep — venture-lab LIVE, ⚑B/⚑D unfrozen",
       "status": "complete",
       "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-round3-dispatch-4i-checkin-verify.md",
-      "date": "2026-07-11",
-      "title": "Session — round-3 dispatch, part 4i: check-in sweep — games seats BOOTED→LIVE",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-round3-dispatch-4h-session-close.md",
-      "date": "2026-07-11",
-      "title": "Session — round-3 dispatch, part 4h: session close + next-session prep",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-retire-fleet-manifest.md",
-      "date": "2026-07-11",
-      "title": "2026-07-11 — Retire fleet-manifest to a pointer stub (fm roster canonical)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-reconcile-band2010.md",
-      "date": "2026-07-11",
-      "title": "Session — forty-fourth Q-0107 docs reconciliation pass (band-#2010)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-reconcile-band1980.md",
-      "date": "2026-07-11",
-      "title": "Session — 43rd Q-0107 reconciliation pass (band-#1980)",
-      "status": "complete",
-      "run_type": "routine",
       "self_initiated": false
     }
   ],
@@ -5619,6 +5619,76 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-20-count-refresh",
+      "date": "2026-12-20",
+      "model": "opus-5",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-20-counting-number-emoji",
+      "date": "2026-12-20",
+      "model": "opus-5",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-20-counting-spaced-emoji",
+      "date": "2026-12-20",
+      "model": "opus-5",
+      "effort": "low",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-20-test-report-b1-log-privacy",
+      "date": "2026-12-20",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-20-test-report-b3-broken-commands",
+      "date": "2026-12-20",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null
@@ -8304,7 +8374,9 @@
           "type": "prefix",
           "is_group": false,
           "parent": null,
-          "aliases": [],
+          "aliases": [
+            "wordchain"
+          ],
           "brief": "Open the interactive chain management panel.",
           "classification": "",
           "has_panel": true,
@@ -8795,7 +8867,8 @@
           "is_group": false,
           "parent": null,
           "aliases": [
-            "cm"
+            "cm",
+            "counting"
           ],
           "brief": "Open the interactive counting game management panel.",
           "classification": "",
@@ -9021,7 +9094,7 @@
             "challenge",
             "dm"
           ],
-          "brief": "Challenge another user to a deathmatch duel.",
+          "brief": "Challenge another user to a deathmatch duel (no user: open the panel).",
           "classification": "power_user_shortcut",
           "has_panel": true,
           "button_backed": true
@@ -9261,9 +9334,11 @@
           "type": "prefix",
           "is_group": false,
           "parent": null,
-          "aliases": [],
+          "aliases": [
+            "economy"
+          ],
           "brief": "Open the interactive economy control panel.",
-          "classification": "",
+          "classification": "power_user_shortcut",
           "has_panel": true,
           "button_backed": true
         },
@@ -11844,6 +11919,20 @@
             "describesetup"
           ],
           "brief": "Describe your server in words; propose how to wire it to the bot.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "setupstatus",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "aliases": [
+            "setup-status",
+            "setup_status"
+          ],
+          "brief": "Quick at-a-glance setup state — prefix twin of ``/setup-status``.",
           "classification": "",
           "has_panel": false,
           "button_backed": false

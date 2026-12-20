@@ -55,14 +55,41 @@ def _stored_state(
     return farm_mod.FarmState(chickens, eggs, ts or now, coop)
 
 
+async def _read_farm(
+    user_id: int,
+    guild_id: int,
+    now: int,
+) -> tuple[int, int, int, int]:
+    """Read the stored farm row, starting the laying clock on first sight.
+
+    An uninitialized farm (``eggs_updated_at == 0``) is normalized to *now* by
+    :func:`_stored_state` — but until 2026-12-20 nothing *persisted* that start,
+    so every later read normalized to its own *now* again and a brand-new
+    farmer's coop stayed at 0 eggs forever (the fresh-server test: one hen at
+    "12 eggs/hour", still 0/20 after 9½ minutes). The first read now stores the
+    start time once; the write only touches a row whose clock is still 0, so it
+    can never clobber a concurrent purchase. Fail-safe: a write error leaves the
+    read result intact (the next read tries again).
+    """
+    chickens, eggs, ts, coop = await db.get_chicken_farm(user_id, guild_id)
+    if not ts:
+        try:
+            await db.start_chicken_farm_clock(user_id, guild_id, now)
+        except Exception:  # noqa: BLE001 — a display read must never fail on this
+            logger.warning("farm: could not start the laying clock", exc_info=True)
+        ts = now
+    return chickens, eggs, ts, coop
+
+
 async def get_state(user_id: int, guild_id: int) -> farm_mod.FarmState:
-    """The player's *settled* farm state (read-only — writes nothing).
+    """The player's *settled* farm state.
 
     Accrual is pure (a stored value + a timestamp), so showing the panel never
-    needs to persist; only the coin-moving ops below settle-and-write.
+    needs to persist accrual; the only write is :func:`_read_farm` starting a
+    brand-new farm's laying clock once.
     """
     now = int(time.time())
-    chickens, eggs, ts, coop = await db.get_chicken_farm(user_id, guild_id)
+    chickens, eggs, ts, coop = await _read_farm(user_id, guild_id, now)
     return farm_mod.settle(_stored_state(now, chickens, eggs, ts, coop), now)
 
 
@@ -87,7 +114,7 @@ async def get_status(user_id: int, guild_id: int) -> FarmStatus:
     reports ``eggs_gained=0`` / ``elapsed_seconds=0`` — no spurious return-moment.
     """
     now = int(time.time())
-    chickens, eggs, ts, coop = await db.get_chicken_farm(user_id, guild_id)
+    chickens, eggs, ts, coop = await _read_farm(user_id, guild_id, now)
     stored = _stored_state(now, chickens, eggs, ts, coop)
     settled = farm_mod.settle(stored, now)
     return FarmStatus(
@@ -120,7 +147,7 @@ async def collect(user_id: int, guild_id: int) -> CollectResult:
     nothing. Events emit after commit.
     """
     now = int(time.time())
-    chickens, eggs, ts, coop = await db.get_chicken_farm(user_id, guild_id)
+    chickens, eggs, ts, coop = await _read_farm(user_id, guild_id, now)
     settled = farm_mod.settle(_stored_state(now, chickens, eggs, ts, coop), now)
     if settled.eggs <= 0:
         return CollectResult(
@@ -196,7 +223,7 @@ async def buy_chicken(user_id: int, guild_id: int) -> PurchaseResult:
     inside ONE transaction. Insufficient funds rolls everything back.
     """
     now = int(time.time())
-    chickens, eggs, ts, coop = await db.get_chicken_farm(user_id, guild_id)
+    chickens, eggs, ts, coop = await _read_farm(user_id, guild_id, now)
     if not farm_mod.can_buy_chicken(chickens):
         return PurchaseResult(
             False,
@@ -255,7 +282,7 @@ async def upgrade_coop(user_id: int, guild_id: int) -> PurchaseResult:
     price and raises the coop level by one inside ONE transaction.
     """
     now = int(time.time())
-    chickens, eggs, ts, coop = await db.get_chicken_farm(user_id, guild_id)
+    chickens, eggs, ts, coop = await _read_farm(user_id, guild_id, now)
     if not farm_mod.can_upgrade_coop(coop):
         return PurchaseResult(
             False,

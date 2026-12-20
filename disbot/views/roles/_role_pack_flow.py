@@ -322,6 +322,10 @@ async def _commit_custom_roles(
 # ---------------------------------------------------------------------------
 
 
+#: The colour walk's "No colour" option value (Discord rejects an empty value).
+_NO_COLOUR = "__none__"
+
+
 class _PerRoleColourSelect(discord.ui.Select):
     """One step of the walk: pick the current role's colour (or no colour)."""
 
@@ -332,7 +336,8 @@ class _PerRoleColourSelect(discord.ui.Select):
             row=0,
             max_values=1,
             options=[
-                discord.SelectOption(label="⬜ No colour (default)", value=""),
+                # Never an empty value: Discord rejects it (HTTP 400).
+                discord.SelectOption(label="⬜ No colour (default)", value=_NO_COLOUR),
                 *(
                     discord.SelectOption(label=label, value=hex_value)
                     for label, hex_value in _COLOR_OPTIONS
@@ -379,7 +384,7 @@ class _PerRoleColourView(BaseView):
             await safe_defer(interaction)
             return
         color = discord.Color.default()
-        if hex_value:
+        if hex_value and hex_value != _NO_COLOUR:
             try:
                 color = _parse_color(hex_value)
             except (ValueError, OverflowError):  # pragma: no cover - constant data

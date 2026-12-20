@@ -39,8 +39,11 @@ from discord.ext import commands
 # empty at startup and the wizard renders "No setup sections available for this
 # depth" until the hub (the only other importer) is opened.
 import views.setup.sections  # noqa: F401
-from cogs.setup._helpers import build_status_embed as _build_status_embed
+from cogs.setup._helpers import (
+    build_status_embed as _build_status_embed,  # noqa: F401 — re-export
+)
 from cogs.setup._helpers import resolve_hub_entry as _resolve_hub_entry
+from cogs.setup._helpers import setup_status_reply as _setup_status_reply
 from cogs.setup._helpers import toggle_delegate as _toggle_delegate
 from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
 from services import setup_access, setup_session
@@ -558,48 +561,29 @@ class SetupCog(commands.Cog):
             )
             return
 
-        try:
-            session = await setup_session.resume_session(guild.id)
-        except Exception:
-            logger.exception("setup_cog.setup_status_slash: resume failed")
-            session = None
-
-        if not setup_access.is_setup_admin(member, session):
-            await interaction.response.send_message(
-                "Only the server owner, an administrator, or a delegated "
-                "setup admin can view setup status.",
-                ephemeral=True,
-            )
-            return
-
-        from services import setup_draft
-
-        try:
-            pending_ops = await setup_draft.count(guild.id)
-        except Exception:
-            logger.exception("setup_cog.setup_status_slash: draft.count failed")
-            pending_ops = 0
-
-        embed = _build_status_embed(session, pending_ops=pending_ops)
-        # Aggressive ephemeral policy: post the status snapshot to the
-        # workspace as a durable notice (event log) rather than a
-        # per-user ephemeral. The wizard anchor stays in place, so
-        # running /setup-status mid-wizard does not clobber state.
-        # Reply with a short ephemeral pointer.
-        from views.setup._anchor import push_setup_notice
-
-        posted = await push_setup_notice(guild, embed=embed)
-        if posted:
-            channel_id = session.setup_channel_id if session is not None else None
-            ref = f"<#{channel_id}>" if channel_id else "the setup workspace"
-            await interaction.response.send_message(
-                f"📋 Setup status posted in {ref}.",
-                ephemeral=True,
-            )
-        else:
-            # Fall back to the historic ephemeral when the workspace is
-            # unreachable so the operator still sees the snapshot.
+        text, embed = await _setup_status_reply(guild, member)
+        if embed is not None:
             await interaction.response.send_message(embed=embed, ephemeral=True)
+        else:
+            await interaction.response.send_message(text, ephemeral=True)
+
+    @commands.command(name="setupstatus", aliases=["setup-status", "setup_status"])
+    @admin_or_owner()
+    @commands.guild_only()
+    async def setup_status_prefix(self, ctx: commands.Context) -> None:
+        """Quick at-a-glance setup state — prefix twin of ``/setup-status``.
+
+        The 2026-12-20 fresh-server test typed ``!setup-status`` (the
+        spelling the arrival card advertises as a slash) and got "Command
+        not found"; both front doors now answer the same way.
+        """
+        if not isinstance(ctx.author, discord.Member):
+            return
+        text, embed = await _setup_status_reply(ctx.guild, ctx.author)
+        if embed is not None:
+            await ctx.send(embed=embed)
+        else:
+            await ctx.send(text)
 
     @commands.Cog.listener()
     async def on_guild_join(self, guild: discord.Guild) -> None:

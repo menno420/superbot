@@ -94,6 +94,43 @@ async def top_farmers(
     return [(r["user_id"], r["chickens"], r["coop_level"]) for r in rows]
 
 
+_START_CLOCK_SQL = """
+    INSERT INTO chicken_farm
+        (user_id, guild_id, chickens, eggs, eggs_updated_at, coop_level)
+    VALUES ($1, $2, $3, $4, $5, $6)
+    ON CONFLICT (user_id, guild_id) DO UPDATE SET
+        eggs_updated_at = EXCLUDED.eggs_updated_at
+    WHERE chicken_farm.eggs_updated_at = 0
+"""
+
+
+async def start_chicken_farm_clock(
+    user_id: int,
+    guild_id: int,
+    now: int,
+    *,
+    conn: asyncpg.Connection | None = None,
+) -> None:
+    """Persist a new farm's laying start time (no-op once the clock runs).
+
+    Creates the starter row when none exists; on an existing row it only
+    fills an *unset* (``0``) timestamp, so it never overwrites a farm a
+    concurrent collect/purchase already wrote.
+    """
+    await pool.execute(
+        _START_CLOCK_SQL,
+        (
+            user_id,
+            guild_id,
+            _DEFAULT_CHICKENS,
+            _DEFAULT_EGGS,
+            now,
+            _DEFAULT_COOP_LEVEL,
+        ),
+        conn=conn,
+    )
+
+
 async def set_chicken_farm(
     user_id: int,
     guild_id: int,

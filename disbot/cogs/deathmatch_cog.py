@@ -461,8 +461,20 @@ class Deathmatch(commands.Cog):
         extras={"alias_classification": "power_user_shortcut"},
     )
     @cooldown(1, 30, BucketType.user)
-    async def challenge(self, ctx: commands.Context, opponent: discord.Member):
-        """Challenge another user to a deathmatch duel."""
+    async def challenge(
+        self,
+        ctx: commands.Context,
+        opponent: discord.Member | None = None,
+    ):
+        """Challenge another user to a deathmatch duel (no user: open the panel)."""
+        if opponent is None:
+            # A bare ``!deathmatch`` used to fail with "An error occurred while
+            # processing the command." (missing argument). Open the same panel
+            # Help/Games show instead: Fight Bot · Challenge Player · Rules.
+            if ctx.command is not None:
+                ctx.command.reset_cooldown(ctx)  # opening a panel is not a challenge
+            await self._send_panel(ctx)
+            return
         if opponent == ctx.author:
             await ctx.send("You cannot challenge yourself!")
             return
@@ -492,6 +504,18 @@ class Deathmatch(commands.Cog):
         embed.set_footer(text="You have 30 seconds to respond.")
         view = _ChallengeView(self, ctx.author, opponent, duel_key, ctx)  # type: ignore[arg-type]
         view.message = await ctx.send(embed=embed, view=view)
+
+    async def _send_panel(self, ctx: commands.Context) -> None:
+        from views.games.deathmatch_panel import (
+            DeathmatchPanelView,
+            build_deathmatch_overview_embed,
+        )
+
+        view = DeathmatchPanelView(ctx.author)
+        view.message = await ctx.send(
+            embed=build_deathmatch_overview_embed(),
+            view=view,
+        )
 
     async def update_leaderboard(
         self,

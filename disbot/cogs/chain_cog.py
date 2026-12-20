@@ -250,7 +250,7 @@ class ChainCog(commands.Cog):
             logger.error(f"Error in remove_limit command: {error}")
 
     @commands.cooldown(rate=2, per=10, type=commands.BucketType.user)
-    @commands.command(name="chainmenu")
+    @commands.command(name="chainmenu", aliases=["wordchain"])
     @admin_or_owner()
     async def chain_menu(self, ctx):
         """Open the interactive chain management panel."""

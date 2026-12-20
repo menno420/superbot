@@ -171,7 +171,7 @@ def build_single_command_embed(
     label = discovery_label(cmd)
     title_suffix = f"  ·  {label}" if label else ""
     embed = discord.Embed(
-        title=f"`{prefix}{cmd.name}`{title_suffix}",
+        title=f"`{prefix}{cmd.qualified_name}`{title_suffix}",
         description=cmd.help or "No description.",
         color=UTILITY_COLOR,
     )
@@ -183,7 +183,7 @@ def build_single_command_embed(
     sig = f" {cmd.signature}" if cmd.signature else ""
     embed.add_field(
         name="Usage",
-        value=f"`{prefix}{cmd.name}{sig}`",
+        value=f"`{prefix}{cmd.qualified_name}{sig}`",
         inline=False,
     )
     return embed
@@ -235,9 +235,12 @@ def resolve_route(name: str, *, bot: commands.Bot) -> HelpRoute:
         if n == sname.lower() or n == meta.get("display_name", "").lower():
             return HelpRoute(key=name, kind="subsystem", target=sname)
 
-    cmd = bot.get_command(name)
+    cmd = bot.get_command(" ".join(name.split()))
     if cmd is not None:
-        return HelpRoute(key=name, kind="command", target=cmd.name)
+        # The *qualified* name: ``ticket add`` must stay ``ticket add`` — the
+        # bare ``add`` re-resolved to nothing, so "Use !help ticket add" (the
+        # missing-argument hint) dead-ended in "No command … found".
+        return HelpRoute(key=name, kind="command", target=cmd.qualified_name)
 
     return HelpRoute(key=name, kind="unknown")
 

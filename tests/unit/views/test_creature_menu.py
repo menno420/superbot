@@ -255,3 +255,29 @@ async def test_opponent_select_opens_the_challenge():
     from views.creature_battle import CreatureBattleChallengeView
 
     assert isinstance(kwargs["view"], CreatureBattleChallengeView)
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-20 — the Dex button failed: Discord rejects an empty option value
+# ---------------------------------------------------------------------------
+
+
+def test_dex_filter_options_never_have_an_empty_value():
+    dex = CreatureDexView(_author(), guild_id=99)
+    select = next(c for c in dex.children if isinstance(c, _ElementFilterSelect))
+    for option in select.options:
+        assert option.to_dict()["value"], option.label
+
+
+@pytest.mark.asyncio
+async def test_element_filter_all_option_shows_every_element():
+    from views.creature.menu import _ALL_ELEMENTS
+
+    dex = CreatureDexView(_author(), guild_id=99)
+    select = next(c for c in dex.children if isinstance(c, _ElementFilterSelect))
+    select._values = [_ALL_ELEMENTS]
+    interaction = _interaction()
+    with patch(f"{_MENU_MOD}.load_progress", AsyncMock(return_value=(0, 1, {}))):
+        await select.callback(interaction)
+    _, kwargs = interaction.response.edit_message.await_args
+    assert "filtered to" not in kwargs["embed"].description

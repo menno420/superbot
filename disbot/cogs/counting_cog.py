@@ -179,7 +179,7 @@ class CountingCog(commands.Cog):
     # Commands
     # --------------------------------------------
 
-    @commands.command(name="countingmenu", aliases=["cm"])
+    @commands.command(name="countingmenu", aliases=["cm", "counting"])
     @staff_or_owner()
     async def counting_menu(self, ctx):
         """Open the interactive counting game management panel."""
