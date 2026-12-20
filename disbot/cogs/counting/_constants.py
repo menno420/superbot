@@ -158,6 +158,43 @@ EMOJI_NUMBER_MAPPING: dict[str, str] = {
     "🔟": "10",
 }
 
+# Pictographs that depict a number — rewritten to digits before parsing so
+# they compose with neighbouring digits: ``🕑0️⃣`` → ``20``.
+# Clock faces read as their hour (🕐 1 … 🕛 12; the half-hour faces 🕜…🕧
+# also read as the hour they show, so ``🕝`` is 2).
+PICTOGRAPH_NUMBER_MAPPING: dict[str, str] = {
+    **{chr(0x1F550 + i): str(i + 1) for i in range(12)},  # 🕐…🕛
+    **{chr(0x1F55C + i): str(i + 1) for i in range(12)},  # 🕜…🕧
+    "💯": "100",
+    "🥇": "1",
+    "🥈": "2",
+    "🥉": "3",
+}
+
+# Keycap emoji: a digit, an optional VS16 (U+FE0F), then U+20E3.  Discord
+# and some keyboards send the bare ``2⃣`` form without the VS16, which the
+# literal EMOJI_NUMBER_MAPPING above misses.
+KEYCAP_PATTERN = re.compile("([0-9])\ufe0f?\u20e3")
+
+# Discord custom emotes arrive as ``<:name:id>`` / ``<a:name:id>``; the name
+# is kept (``<:twenty:…>`` → ``twenty``) so number-named emotes count.
+CUSTOM_EMOTE_PATTERN = re.compile(r"<a?:([A-Za-z0-9_]+):\d+>")
+
+# Superscript digits mean exponentiation: ``5²`` → ``5^2``.
+SUPERSCRIPT_DIGITS: dict[str, str] = {
+    "⁰": "0",
+    "¹": "1",
+    "²": "2",
+    "³": "3",
+    "⁴": "4",
+    "⁵": "5",
+    "⁶": "6",
+    "⁷": "7",
+    "⁸": "8",
+    "⁹": "9",
+}
+SUPERSCRIPT_RUN = re.compile("[⁰¹²³⁴⁵⁶⁷⁸⁹]+")
+
 # ---------------------------------------------------------------------------
 # DoS guards.  The parser runs on the on_message hot path for every message
 # in a counting channel, so a single crafted expression must never be able

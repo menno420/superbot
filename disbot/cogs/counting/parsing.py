@@ -7,7 +7,8 @@ cog.
 The pipeline ``parse_message(content)`` accepts any user-typed string
 and returns either an integer count or ``None`` (unrecognised input).
 It tolerates word numbers ("twenty-one"), phrases ("a dozen"), Roman
-numerals, emojis, and arithmetic expressions ("3 + 4 = 7").
+numerals, number emoji (keycaps, clock faces, 💯, circled digits — see
+``normalize_number_symbols``), and arithmetic expressions ("3 + 4 = 7").
 
 Expressions go well beyond the four basic operators: alongside
 ``+ - * /`` it understands integer/float division (``//``), modulo
@@ -29,10 +30,13 @@ import ast
 import difflib
 import logging
 import re
+import unicodedata
 from typing import Any
 
 from cogs.counting._constants import (
+    CUSTOM_EMOTE_PATTERN,
     EMOJI_NUMBER_MAPPING,
+    KEYCAP_PATTERN,
     MATH_CONSTANTS,
     MATH_FUNCTIONS,
     NUMBER_WORDS_SET,
@@ -40,25 +44,64 @@ from cogs.counting._constants import (
     OPERATORS,
     ORDINAL_MAPPING,
     PHRASE_NUMBER_MAPPING,
+    PICTOGRAPH_NUMBER_MAPPING,
     ROMAN_NUMERAL_MAPPING,
+    SUPERSCRIPT_DIGITS,
+    SUPERSCRIPT_RUN,
     word_to_num,
 )
 
 logger = logging.getLogger("CountingCog.parsing")
 
 
+def _custom_emote_text(match: re.Match[str]) -> str:
+    """``<:num_20:…>`` → ``20``; ``<:twenty:…>`` → ``twenty``.
+
+    A name holding digits keeps only its digits (no padding, so it composes
+    with neighbours like any digit emoji); otherwise its words are kept.
+    """
+    name = match.group(1)
+    digits = "".join(ch for ch in name if ch.isdigit())
+    return digits if digits else " " + name.replace("_", " ") + " "
+
+
+def normalize_number_symbols(content: str) -> str:
+    """Rewrite emoji / Unicode symbols that depict numbers as plain digits.
+
+    Runs before tokenising, and each symbol becomes bare digits with no
+    separator, so adjacent symbols compose into one number exactly like
+    typed digits do: ``🕑0️⃣`` → ``20``, ``2⃣0⃣`` → ``20``, ``①⑨`` → ``19``.
+
+    Covered: keycaps with or without VS16 (``2️⃣`` / ``2⃣``), 🔟, clock faces
+    (hour), 💯, 🥇🥈🥉, circled / parenthesised / full-width digits and
+    numbers (``⑳``, ``⒇``, ``２０``, via NFKC), Roman-numeral characters
+    (``Ⅻ``), superscripts as powers (``5²`` → ``5^2``), and Discord custom
+    emotes by name (``<:twenty:123>`` → ``twenty``, ``<:num_5:123>`` → ``5``).
+    """
+    content = CUSTOM_EMOTE_PATTERN.sub(_custom_emote_text, content)
+    content = KEYCAP_PATTERN.sub(r"\1", content)
+    for emote, num_str in EMOJI_NUMBER_MAPPING.items():
+        content = content.replace(emote, num_str)
+    for symbol, num_str in PICTOGRAPH_NUMBER_MAPPING.items():
+        content = content.replace(symbol, num_str)
+    content = SUPERSCRIPT_RUN.sub(
+        lambda m: "^" + "".join(SUPERSCRIPT_DIGITS[c] for c in m.group(0)),
+        content,
+    )
+    # NFKC folds ①→1, ⑳→20, ⒇→(20), ２→2, Ⅻ→XII; then drop leftover
+    # variation selectors so they can't break tokenising.
+    content = unicodedata.normalize("NFKC", content)
+    return content.replace("\ufe0f", "")
+
+
 def parse_message(content: str) -> int | None:
     """Parse user-typed text and return the embedded number, or None."""
-    content = content.strip().lower()
+    content = normalize_number_symbols(content).strip().lower()
 
     # Replace phrases with their numeric equivalents
     for phrase, num in PHRASE_NUMBER_MAPPING.items():
         pattern = r"\b" + re.escape(phrase) + r"\b"
         content = re.sub(pattern, str(num), content)
-
-    # Replace number emotes with their numeric equivalents
-    for emote, num_str in EMOJI_NUMBER_MAPPING.items():
-        content = content.replace(emote, num_str)
 
     # Replace hyphens within words (e.g. "twenty-one") with spaces
     # but keep hyphens used as operators intact.
