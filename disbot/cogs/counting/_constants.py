@@ -180,7 +180,8 @@ KEYCAP_PATTERN = re.compile("([0-9])\ufe0f?\u20e3")
 # is kept (``<:twenty:…>`` → ``twenty``) so number-named emotes count.
 CUSTOM_EMOTE_PATTERN = re.compile(r"<a?:([A-Za-z0-9_]+):\d+>")
 
-# Superscript digits mean exponentiation: ``5²`` → ``5^2``.
+# Superscript digits mean exponentiation: ``5²`` → ``5**2`` (``**``, not
+# ``^`` — ``^`` parses with XOR precedence, so ``5² + 1`` would be 125).
 SUPERSCRIPT_DIGITS: dict[str, str] = {
     "⁰": "0",
     "¹": "1",

@@ -30,6 +30,13 @@ from cogs.counting.parsing import parse_message
         ("Ⅻ", 12),  # Roman-numeral character
         ("5²", 25),  # superscript = power
         ("🕑0️⃣ + 1", 21),  # emoji inside an expression
+        # Codex P2s on #2480: parenthesised / Roman glyphs compose as digits,
+        # and superscripts keep power precedence inside expressions.
+        ("⑴⑵", 12),
+        ("⒇0️⃣", 200),
+        ("Ⅹ", 10),
+        ("5² + 1", 26),
+        ("2 * 3²", 18),
         ("<:twenty:123456>", 20),  # Discord custom emote by name
         ("<a:number_5:1>", 5),
         ("<:num_2:1><:num_0:2>", 20),
@@ -39,7 +46,7 @@ def test_number_symbols_parse(text, expected):
     assert parse_message(text) == expected
 
 
-@pytest.mark.parametrize("text", ["🍕", "<:pepe:123>", "🕑🍕"])
+@pytest.mark.parametrize("text", ["🍕", "<:pepe:123>", "🕑🍕", "½"])
 def test_non_number_emoji_still_rejected(text):
     assert parse_message(text) is None
 

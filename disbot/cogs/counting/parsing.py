@@ -65,6 +65,16 @@ def _custom_emote_text(match: re.Match[str]) -> str:
     return digits if digits else " " + name.replace("_", " ") + " "
 
 
+def _glyph_digits(ch: str) -> str:
+    """``⑳``/``⒇``/``２``/``Ⅻ`` → their decimal digits; anything else unchanged."""
+    if ch.isascii():
+        return ch
+    value = unicodedata.numeric(ch, None)
+    if value is None or value != int(value) or value < 0:
+        return ch  # not a number, or a fraction like ½
+    return str(int(value))
+
+
 def normalize_number_symbols(content: str) -> str:
     """Rewrite emoji / Unicode symbols that depict numbers as plain digits.
 
@@ -74,8 +84,8 @@ def normalize_number_symbols(content: str) -> str:
 
     Covered: keycaps with or without VS16 (``2️⃣`` / ``2⃣``), 🔟, clock faces
     (hour), 💯, 🥇🥈🥉, circled / parenthesised / full-width digits and
-    numbers (``⑳``, ``⒇``, ``２０``, via NFKC), Roman-numeral characters
-    (``Ⅻ``), superscripts as powers (``5²`` → ``5^2``), and Discord custom
+    numbers (``⑳``, ``⒇``, ``⑴``, ``２０``) and Roman-numeral characters (``Ⅻ``),
+    by their Unicode numeric value, superscripts as powers (``5²`` → ``5**2``), and Discord custom
     emotes by name (``<:twenty:123>`` → ``twenty``, ``<:num_5:123>`` → ``5``).
     """
     content = CUSTOM_EMOTE_PATTERN.sub(_custom_emote_text, content)
@@ -85,11 +95,15 @@ def normalize_number_symbols(content: str) -> str:
     for symbol, num_str in PICTOGRAPH_NUMBER_MAPPING.items():
         content = content.replace(symbol, num_str)
     content = SUPERSCRIPT_RUN.sub(
-        lambda m: "^" + "".join(SUPERSCRIPT_DIGITS[c] for c in m.group(0)),
+        lambda m: "**" + "".join(SUPERSCRIPT_DIGITS[c] for c in m.group(0)),
         content,
     )
-    # NFKC folds ①→1, ⑳→20, ⒇→(20), ２→2, Ⅻ→XII; then drop leftover
-    # variation selectors so they can't break tokenising.
+    # Any other non-ASCII glyph whose Unicode value is a whole number
+    # becomes that number's digits — directly, not via NFKC, which would
+    # turn ⑴ into "(1)" and Ⅹ into the letter X (read as ×).
+    content = "".join(_glyph_digits(ch) for ch in content)
+    # NFKC folds what's left (full-width letters/operators); then drop
+    # leftover variation selectors so they can't break tokenising.
     content = unicodedata.normalize("NFKC", content)
     return content.replace("\ufe0f", "")
 
