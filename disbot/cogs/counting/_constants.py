@@ -180,6 +180,23 @@ KEYCAP_PATTERN = re.compile("([0-9])\ufe0f?\u20e3")
 # is kept (``<:twenty:…>`` → ``twenty``) so number-named emotes count.
 CUSTOM_EMOTE_PATTERN = re.compile(r"<a?:([A-Za-z0-9_]+):\d+>")
 
+# A single number-depicting symbol (keycap, 🔟, 💯, clock face, circled /
+# parenthesised / dingbat digit, digit-named custom emote).  Whitespace
+# BETWEEN two of these is dropped, because Discord's emoji picker inserts a
+# space after every emoji: a player picking 2️⃣ then 0️⃣ sends "2️⃣ 0️⃣" and
+# means 20, not 2 + 0.  (Production log 2026-12-20: a 2️⃣0️⃣ count was
+# rejected with "the next number should be 20"; the picker's trailing space
+# is the likely cause — the raw text was not logged then, it is now.)
+NUMBER_SYMBOL = (
+    "(?:[0-9]\ufe0f?\u20e3|\U0001f51f|\U0001f4af|[\U0001f550-\U0001f567]"
+    "|[\u2460-\u249b\u24ea-\u24ff\u2776-\u2793]|<a?:\\w*\\d\\w*:\\d+>)"
+)
+SPACED_NUMBER_SYMBOLS = re.compile(rf"({NUMBER_SYMBOL})\s+(?={NUMBER_SYMBOL})")
+
+# Invisible characters some keyboards put inside emoji sequences (zero-width
+# space / non-joiner / joiner, word joiner, text-presentation selector).
+INVISIBLE_CHARS = re.compile("[\u200b-\u200d\u2060\ufe0e]")
+
 # Superscript digits mean exponentiation: ``5²`` → ``5**2`` (``**``, not
 # ``^`` — ``^`` parses with XOR precedence, so ``5² + 1`` would be 125).
 SUPERSCRIPT_DIGITS: dict[str, str] = {

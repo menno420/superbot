@@ -36,6 +36,7 @@ from typing import Any
 from cogs.counting._constants import (
     CUSTOM_EMOTE_PATTERN,
     EMOJI_NUMBER_MAPPING,
+    INVISIBLE_CHARS,
     KEYCAP_PATTERN,
     MATH_CONSTANTS,
     MATH_FUNCTIONS,
@@ -46,6 +47,7 @@ from cogs.counting._constants import (
     PHRASE_NUMBER_MAPPING,
     PICTOGRAPH_NUMBER_MAPPING,
     ROMAN_NUMERAL_MAPPING,
+    SPACED_NUMBER_SYMBOLS,
     SUPERSCRIPT_DIGITS,
     SUPERSCRIPT_RUN,
     word_to_num,
@@ -85,9 +87,13 @@ def normalize_number_symbols(content: str) -> str:
     Covered: keycaps with or without VS16 (``2️⃣`` / ``2⃣``), 🔟, clock faces
     (hour), 💯, 🥇🥈🥉, circled / parenthesised / full-width digits and
     numbers (``⑳``, ``⒇``, ``⑴``, ``２０``) and Roman-numeral characters (``Ⅻ``),
-    by their Unicode numeric value, superscripts as powers (``5²`` → ``5**2``), and Discord custom
+    by their Unicode numeric value; number symbols separated only by spaces
+    join (``2️⃣ 0️⃣`` → ``20`` — Discord's picker adds a space after each
+    emoji); superscripts as powers (``5²`` → ``5**2``), and Discord custom
     emotes by name (``<:twenty:123>`` → ``twenty``, ``<:num_5:123>`` → ``5``).
     """
+    content = INVISIBLE_CHARS.sub("", content)
+    content = SPACED_NUMBER_SYMBOLS.sub(r"\1", content)
     content = CUSTOM_EMOTE_PATTERN.sub(_custom_emote_text, content)
     content = KEYCAP_PATTERN.sub(r"\1", content)
     for emote, num_str in EMOJI_NUMBER_MAPPING.items():
