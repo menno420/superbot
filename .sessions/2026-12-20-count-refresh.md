@@ -1,6 +1,6 @@
 # 2026-12-20 — `!count_refresh`: reset every counting channel and give it its proper name
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** feature build · owner-directed live
 
 - **📊 Model:** opus-5 · low · feature build
@@ -34,7 +34,7 @@ proper name for the mode they are set to.
 
 Full suite 14007 passed, 49 skipped, 2 xfailed; ruff, mypy, check_architecture strict and
 check_audit_seam clean. `tests/unit/cogs/test_counting_refresh.py` covers rename, legacy
-migration, hand-named channels, dedupe and a missing channel. Not run in Discord yet.
+migration, hand-named channels, dedupe and a missing channel. Codex round 1 (`f6c1c7d`): one P2 — resetting every channel up front let counts landing mid-refresh run ahead of their kickoff; fixed in `ebb3397` (per-channel reset under the handler's scope lock, kickoff from live state, regression test). Codex round 2 on `ebb3397`: clean. Not run in Discord yet.
 
 ## 💡 Session idea
 
