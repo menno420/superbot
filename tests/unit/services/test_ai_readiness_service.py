@@ -601,3 +601,31 @@ def test_server_choice_wins():
     )
     assert finding.status == ai_readiness_service.STATUS_OK
     assert "server setting" in finding.detail
+
+
+def test_effective_chat_provider_honours_a_task_route(monkeypatch):
+    """A chat-task route (AI_ROUTING_GENERAL_NL_ANSWER) beats the bot default.
+
+    Codex P2 on #2483: with AI_DEFAULT_PROVIDER=deterministic and the chat
+    task routed to OpenAI, mentions do get replies — readiness must not
+    report the provider as unusable.
+    """
+    from services import ai_readiness_service as svc
+
+    monkeypatch.setenv("AI_DEFAULT_PROVIDER", "deterministic")
+    monkeypatch.setenv("AI_ROUTING_GENERAL_NL_ANSWER", "openai:gpt-4o-mini")
+    provider = SimpleNamespace(default_provider="deterministic")
+    policy = SimpleNamespace(default_provider="")
+    assert svc.effective_chat_provider(provider, policy) == ("openai", "bot")
+    # A server's own provider still wins over the task route.
+    policy = SimpleNamespace(default_provider="anthropic")
+    assert svc.effective_chat_provider(provider, policy) == ("anthropic", "server")
+
+
+def test_effective_chat_provider_without_task_route_uses_bot_default(monkeypatch):
+    from services import ai_readiness_service as svc
+
+    monkeypatch.setenv("AI_DEFAULT_PROVIDER", "deterministic")
+    monkeypatch.delenv("AI_ROUTING_GENERAL_NL_ANSWER", raising=False)
+    provider = SimpleNamespace(default_provider="deterministic")
+    assert svc.effective_chat_provider(provider, None) == ("deterministic", "bot")

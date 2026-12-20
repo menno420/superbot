@@ -1538,8 +1538,8 @@ TOOL_EVENT_TICKET_OFFER = "ticket_offer_posted"
 #: The one reply sent after a ticket offer — fixed so it can never claim a
 #: ticket exists before the member creates it.
 TICKET_OFFER_REPLY = (
-    "I've posted an **Open ticket** button — press it and fill in the short "
-    "form to open a private ticket with staff. Nothing is created until you do."
+    "I've posted an **Open ticket** button — pressing it opens a private "
+    "ticket with staff (or press **Cancel**). No ticket exists until you do."
 )
 
 # A markdown link with no real target, e.g. ``[Open Ticket](#)`` — the model

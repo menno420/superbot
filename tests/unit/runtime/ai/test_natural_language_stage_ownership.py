@@ -129,7 +129,10 @@ async def test_is_ticket_channel_fails_safe(monkeypatch):
 def test_ticket_offer_replaces_model_claim():
     claim = "I've set up a support ticket for you! [Open Ticket](#)"
     assert _truthful_reply_text(claim, [TOOL_EVENT_TICKET_OFFER]) == TICKET_OFFER_REPLY
-    assert "Nothing is created until you do" in TICKET_OFFER_REPLY
+    assert "No ticket exists until you do" in TICKET_OFFER_REPLY
+    # Pressing the button opens the ticket at once (TicketConfirmView.open) —
+    # the reply must not promise a form that never appears (Codex P2, #2483).
+    assert "form" not in TICKET_OFFER_REPLY.lower()
 
 
 def test_dead_links_are_unlinked():

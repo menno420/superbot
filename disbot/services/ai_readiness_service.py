@@ -136,18 +136,42 @@ async def scan(
 _NON_CHAT_PROVIDERS = frozenset({"deterministic"})
 
 
+def _task_routed_chat_provider() -> str:
+    """The provider a per-task route pins for chat replies, or ``""``.
+
+    ``AI_ROUTING_GENERAL_NL_ANSWER`` (or a runtime override) beats the bot
+    default in ``core.runtime.ai.routing.resolve``; only a route that differs
+    from the plain default counts here.  Fail-safe: ``""``.
+    """
+    try:
+        from core.runtime.ai import routing
+        from core.runtime.ai.contracts import AITask
+
+        routed = routing.resolve(AITask.GENERAL_NL_ANSWER).provider
+        default = routing.ai_default_provider()
+    except Exception:  # noqa: BLE001 — readiness must never raise on this
+        logger.debug("ai_readiness: task routing read failed", exc_info=True)
+        return ""
+    routed = (routed or "").strip().lower()
+    return routed if routed and routed != (default or "").strip().lower() else ""
+
+
 def effective_chat_provider(
     provider: ai_config_projection_service.ProviderSnapshot,
     policy: ai_config_projection_service.PolicySnapshot | None,
 ) -> tuple[str, str]:
-    """``(provider_name, source)`` the gateway will use for this server.
+    """``(provider_name, source)`` the gateway will use for this server's chat.
 
-    Mirrors ``core.runtime.ai.gateway._overlay_guild_policy``: a non-empty
-    per-server ``default_provider`` wins, else the bot-wide default.
+    Mirrors the gateway: a non-empty per-server ``default_provider`` wins
+    (``_overlay_guild_policy``), else a per-task chat route
+    (``AI_ROUTING_GENERAL_NL_ANSWER``), else the bot-wide default.
     """
     server = ((policy.default_provider if policy else None) or "").strip().lower()
     if server:
         return server, "server"
+    routed = _task_routed_chat_provider()
+    if routed:
+        return routed, "bot"
     return ((provider.default_provider or "").strip().lower()), "bot"
 
 

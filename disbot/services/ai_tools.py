@@ -2503,8 +2503,8 @@ def _make_open_support_ticket(guild: Any, member: Any, channel: Any) -> ToolHand
             "subject": subject[:200],
             "note": (
                 "An 'Open ticket' button has been posted. The ticket does NOT "
-                "exist yet — it is created only when the user presses the "
-                "button and submits the form. Tell them to press it. Do not "
+                "exist yet — it is created only when the user presses that "
+                "button. Tell them to press it (or Cancel). Do not "
                 "say a ticket was opened or set up, and do not write a link."
             ),
         }
