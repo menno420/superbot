@@ -190,3 +190,39 @@ class TestProcessChainMessage:
         assert handled is False
         inc.assert_awaited_once_with(msg.channel.id)
         auto_delete.assert_not_awaited()
+
+
+class TestChainMarksGameChannel:
+    """2026-12-20: the chat AI replied inside a word-chain channel."""
+
+    @pytest.mark.asyncio
+    async def test_allowed_word_marks_game_channel(self):
+        cog = _make_cog()
+        msg = _make_message(content="apple")
+        metadata: dict = {}
+        with (
+            patch(
+                "cogs.chain_cog.db.get_chain_channel",
+                new_callable=AsyncMock,
+                return_value={"word": "apple", "word_limit": 0},
+            ),
+            patch(
+                "cogs.chain_cog.chain_service.record_chain_progress",
+                new_callable=AsyncMock,
+            ),
+        ):
+            handled = await cog._process_chain_message(msg, metadata=metadata)
+        assert handled is False
+        assert metadata["game_channel"] == "chain"
+
+    @pytest.mark.asyncio
+    async def test_unchained_channel_not_marked(self):
+        cog = _make_cog()
+        metadata: dict = {}
+        with patch(
+            "cogs.chain_cog.db.get_chain_channel",
+            new_callable=AsyncMock,
+            return_value=None,
+        ):
+            await cog._process_chain_message(_make_message(), metadata=metadata)
+        assert "game_channel" not in metadata

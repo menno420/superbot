@@ -425,8 +425,15 @@ async def _build_projection_snapshot(
         diagnostics: tuple[str, ...] = ()
         if resolution is not None and not resolution.valid:
             diagnostics = resolution.diagnostics
+        inherits = (
+            policy_field in ("default_provider", "default_model")
+            and resolution is not None
+            and getattr(resolution, "provenance", None) == "default"
+            and not typed_value
+        )
         drift = (
-            typed_value is not None
+            not inherits  # unset provider/model is stored "" (inherit), by design
+            and typed_value is not None
             and legacy_value is not None
             and _normalize_for_compare(legacy_value)
             != _normalize_for_compare(typed_value)

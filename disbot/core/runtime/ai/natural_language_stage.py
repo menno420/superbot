@@ -154,6 +154,58 @@ def _is_direct_bot_mention(
     return any(getattr(member, "id", None) == bot_id for member in mentioned)
 
 
+#: ``ctx.metadata`` key a game stage (counting, word chain) sets when the
+#: message was posted in its channel — the chat AI never answers there.
+GAME_CHANNEL_METADATA_KEY = "game_channel"
+
+
+async def _command_prefixes(bot: object, message: discord.Message) -> list[str]:
+    """The bot's text-command prefixes for *message*, minus mention forms.
+
+    A mention prefix (``<@id> ``) is how members talk *to* the AI, so it is
+    never treated as a command marker here.  Fail-safe: ``[]``.
+    """
+    try:
+        raw = await bot.get_prefix(message)  # type: ignore[attr-defined]
+    except Exception:  # noqa: BLE001 — a prefix read must never block chat
+        logger.debug("ai_natural_language_stage: get_prefix failed", exc_info=True)
+        return []
+    prefixes = [raw] if isinstance(raw, str) else list(raw or ())
+    return [p for p in prefixes if p and not p.lstrip().startswith("<@")]
+
+
+async def _owned_by_another_feature(
+    ctx: MessagePipelineContext,
+    message: discord.Message,
+    raw_text: str,
+) -> bool:
+    """True when a command or an active game owns this message.
+
+    * a text command (starts with the command prefix — the command handler
+      answers it, including "command not found"),
+    * a message in an active game channel (counting / word chain mark
+      ``ctx.metadata[GAME_CHANNEL_METADATA_KEY]``).
+    """
+    if ctx.metadata.get(GAME_CHANNEL_METADATA_KEY):
+        return True
+    return any(
+        raw_text.startswith(p) for p in await _command_prefixes(ctx.bot, message)
+    )
+
+
+async def _is_ticket_channel(channel_id: int) -> bool:
+    """True when *channel_id* is an open support-ticket channel.  Fail-safe."""
+    if not channel_id:
+        return False
+    try:
+        from services import ticket_service
+
+        return await ticket_service.get_ticket_for_channel(channel_id) is not None
+    except Exception:  # noqa: BLE001 — lookup failure → not a ticket
+        logger.debug("ai_natural_language_stage: ticket lookup failed", exc_info=True)
+        return False
+
+
 def _strip_bot_mention(text: str, *, bot_user_id: int | None) -> str:
     """Remove all mentions of the bot from ``text``.
 
@@ -245,6 +297,13 @@ class AINaturalLanguageStage:
             return StageResult()
 
         if message.guild is None:
+            return StageResult()
+
+        # Messages another feature owns never reach the chat AI (2026-12-20
+        # fresh-server test: with replies on server-wide the AI answered
+        # `!remind` / `!poll` / `!fish` and counting moves with "that
+        # feature doesn't exist" while the real feature ran).
+        if await _owned_by_another_feature(ctx, message, raw_text):
             return StageResult()
 
         guild_id = message.guild.id
@@ -347,6 +406,12 @@ class AINaturalLanguageStage:
                 policy_snapshot_hash=decision.policy_snapshot_hash,
                 instruction_profile_ids=list(decision.instruction_profile_ids) or None,
             )
+            return StageResult()
+
+        # Support tickets are private conversations with staff — the chat AI
+        # stays out of them (checked only for messages it would answer, so
+        # the lookup costs nothing on the denied path).
+        if await _is_ticket_channel(channel_id):
             return StageResult()
 
         # Cooldown — checked after policy resolved so we can record
@@ -645,10 +710,19 @@ class AINaturalLanguageStage:
             # captured here so the post-generation verifier can ground the
             # reply against them (alongside the auto-grounding facts).
             ledger: list[str] = []
+            # Side-effecting tool outcomes the reply text must agree with
+            # (today: a ticket-offer button was posted).
+            tool_events: list[str] = []
             # Show "Bot is typing…" while the provider call runs so a
             # multi-second reply does not look like a dropped message.
             async with _maybe_typing(message.channel):
-                response = await _invoke_gateway(stack, built, ctx, ledger=ledger)
+                response = await _invoke_gateway(
+                    stack,
+                    built,
+                    ctx,
+                    ledger=ledger,
+                    tool_events=tool_events,
+                )
         except Exception:
             logger.exception(
                 "ai_natural_language_stage: feature pipeline raised "
@@ -963,6 +1037,13 @@ class AINaturalLanguageStage:
                     ctx.metadata["handled_by"] = STAGE_NAME
                     return StageResult(short_circuit=True)
 
+        # The text must match what actually happened (2026-12-20 test: the
+        # model said "I've set up a support ticket for you!" with a dead
+        # "[Open Ticket](#)" link, but no ticket exists until the member
+        # presses the posted button and submits the form).
+        reply_text = _truthful_reply_text(reply_text, tool_events)
+        ticket_offer_posted = TOOL_EVENT_TICKET_OFFER in tool_events
+
         from core.runtime.ai import response_renderer_registry
 
         # A registered renderer may raise (bad render_context, embed
@@ -987,6 +1068,9 @@ class AINaturalLanguageStage:
                 exc_info=True,
             )
             rendered = None
+
+        if ticket_offer_posted:
+            rendered = None  # the fixed truthful line, never a task embed
 
         sent_message: discord.Message | None = None
         try:
@@ -1448,6 +1532,49 @@ async def _serve_btd6_floor(
     return "denied", PolicyDenialReason.GROUNDING_FAILED
 
 
+#: ``tool_events`` marker: ``open_support_ticket`` posted the confirm button.
+TOOL_EVENT_TICKET_OFFER = "ticket_offer_posted"
+
+#: The one reply sent after a ticket offer — fixed so it can never claim a
+#: ticket exists before the member creates it.
+TICKET_OFFER_REPLY = (
+    "I've posted an **Open ticket** button — press it and fill in the short "
+    "form to open a private ticket with staff. Nothing is created until you do."
+)
+
+# A markdown link with no real target, e.g. ``[Open Ticket](#)`` — the model
+# imitating a button it cannot create.  Rendered as plain text instead.
+_DEAD_LINK_RE = re.compile(r"\[([^\]\n]{1,200})\]\(\s*#?\s*\)")
+
+
+def _truthful_reply_text(text: str, tool_events: list[str]) -> str:
+    """Make the reply agree with what the tools actually did."""
+    if TOOL_EVENT_TICKET_OFFER in tool_events:
+        return TICKET_OFFER_REPLY
+    return _DEAD_LINK_RE.sub(r"\1", text)
+
+
+def _wrap_handlers_for_events(
+    handlers: Mapping[str, ToolHandler],
+    tool_events: list[str],
+) -> dict[str, ToolHandler]:
+    """Record side-effecting tool outcomes the reply must not contradict."""
+
+    def _ticket(handler: ToolHandler) -> ToolHandler:
+        async def wrapped(arguments: dict[str, object]) -> object:
+            result = await handler(arguments)
+            if isinstance(result, dict) and result.get("requested") is True:
+                tool_events.append(TOOL_EVENT_TICKET_OFFER)
+            return result
+
+        return wrapped
+
+    return {
+        name: (_ticket(handler) if name == "open_support_ticket" else handler)
+        for name, handler in handlers.items()
+    }
+
+
 def _wrap_handlers_for_ledger(
     handlers: Mapping[str, ToolHandler],
     allowlist: frozenset[str],
@@ -1490,6 +1617,7 @@ async def _invoke_gateway(
     _ctx: MessagePipelineContext,
     *,
     ledger: list[str] | None = None,
+    tool_events: list[str] | None = None,
     grounding_constraint: str | None = None,
 ) -> AIResponse:
     """Run the AI gateway and return the full :class:`AIResponse`.
@@ -1577,6 +1705,8 @@ async def _invoke_gateway(
                 ai_tools.BTD6_GROUNDING_TOOL_NAMES,
                 ledger,
             )
+        if tool_events is not None:
+            handlers = _wrap_handlers_for_events(handlers, tool_events)
         # Phase 4 MVP (Q-0046): the deterministic round-cash plan→execute→
         # verify workflow — gated on the resolved ``workflow`` label. Since
         # the 2026-06-11 BUG-0001 recurrence the compatible default and
