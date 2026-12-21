@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T15:30:02Z",
+    "generated_at": "2026-12-21T15:43:26Z",
     "build": {
-      "commit": "b3a09c6",
-      "subject": "docs(swearjar): close the session card; delete the claim",
-      "committed_at": "2026-12-21T15:30:02Z"
+      "commit": "99df25e",
+      "subject": "Merge branch 'claude/swearjar' into claude/uwulock-styles",
+      "committed_at": "2026-12-21T15:43:26Z"
     }
   },
   "counts": {
@@ -13298,7 +13298,7 @@
       "category": "utility",
       "cooldown": null,
       "permissions": "user",
-      "usage": "Uwulock a member: ``!uwulock add @member [minutes]``.",
+      "usage": "Uwulock a member: ``!uwulock add @member [minutes] [style]``.",
       "description": null,
       "use_cases": null,
       "examples": [],
