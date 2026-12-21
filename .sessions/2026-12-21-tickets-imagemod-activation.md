@@ -1,6 +1,6 @@
 # 2026-12-21 — tickets safe and easy; image moderation actually activates
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed fix (live)
 
 - **📊 Model:** opus-5 · high · runtime bugfix
@@ -74,3 +74,27 @@ GraphQL, not values). Three activation traps:
     categories ready" instead of "everything off").
 - Full suite: 14205 passed, 49 skipped, exit 0. `check_quality.py --check-only` exit 0;
   `mypy disbot/` clean (897 files); `check_architecture.py --mode strict` exit 0.
+
+## Review
+
+- **Codex round 1** (on a9acae9): clean, `has_any_findings: false`.
+- **Gemini:** HTTP 503 (service unavailable). Not retried, since Codex answered.
+- **Residue:** nothing here was run against a live Discord server or production's OpenAI key. The
+  🔎 button is how to confirm that the production key can use moderation, and whether data-URL
+  input is accepted. If inline scanning fails, the URL fallback keeps the old behaviour.
+
+## Re-check in "SuperBot Test 2026-12-20"
+
+1. `!imagemod` → shows **Off**. Press **⚙️ Change settings** → switch **Enabled** on → `!imagemod`
+   shows **Active**.
+2. Press **🔎 Test image scanning**. Expect "✅ Image scanning works". If it reports HTTP 401/403,
+   the production key lacks moderation access.
+3. Open a ticket from the panel. It appears under Tickets, visible only to you, Staff and the bot.
+4. In the ticket, `!ticket add @yourself` → "can already see this ticket". `!ticket remove
+   @opener` → refused.
+5. In a server without ticket setup, `!ticketpanel` → points at `!ticketsetup` and posts nothing.
+
+## Close
+
+Flipped `complete` after the Codex verdict. The merge and Railway deploy check are recorded in the
+fleet-manager thread entry.
