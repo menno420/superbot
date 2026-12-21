@@ -1,0 +1,1 @@
+- `claude/charming-planck-c5ksgk` · live test 3 batch 1: ticket transcript audience check + `#proof` permission snapshot/restore · `disbot/cogs/proof_channel_cog.py`, `disbot/views/tickets/`, `disbot/views/setup/essential_setup.py`, migration 109 · 2026-12-21
