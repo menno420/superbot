@@ -231,11 +231,14 @@ async def test_preflight_set_setting_different_value_changes():
 
 @pytest.mark.asyncio
 async def test_preflight_set_cog_routing_equal_is_noop():
+    # The production draft shape (services/cog_routing_profiles._routing_op).
     op = SetupOperation(
         kind="set_cog_routing",
-        subsystem="economy",
+        subsystem="cog_routing",
         target_id=12345,
-        value=True,
+        target_kind="channel",
+        value="economy",
+        metadata={"enabled": "true"},
     )
     with patch(
         "services.command_routing.is_cog_enabled",

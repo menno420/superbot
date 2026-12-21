@@ -597,28 +597,41 @@ async def _preflight_set_cog_routing(
     op: SetupOperation,
     guild_id: int | None,
 ) -> tuple[ChangeValue, ChangeValue, bool, str | None]:
-    """Read the current cog-routing policy for a given scope."""
+    """Read the current cog-routing state at the draft's scope.
+
+    Decodes the draft exactly as :func:`_apply_set_cog_routing` does: the
+    cog name rides ``op.value``, the requested flag rides
+    ``op.metadata["enabled"]`` and the scope rides ``op.target_kind`` /
+    ``op.target_id`` (``op.subsystem`` is always ``"cog_routing"``). The
+    current value is the effective one at that scope — the same
+    channel → category → guild walk the runtime uses.
+    """
     from services.setup_change_plan import UNKNOWN, ChangeValue
 
-    if guild_id is None or not op.subsystem:
+    scope_kind = (op.target_kind or "").strip().lower()
+    cog_name = op.value if isinstance(op.value, str) else None
+    if (
+        guild_id is None
+        or scope_kind not in _ROUTING_SCOPE_TYPES
+        or not cog_name
+        or (scope_kind != "guild" and op.target_id is None)
+    ):
         return (
             UNKNOWN,
             ChangeValue(kind="value", value=op.value),
             True,
-            "missing guild/subsystem on op",
+            "routing draft is missing its guild, scope or cog",
         )
-    proposed_val = bool(op.value) if op.value is not None else False
+    proposed_val = _coerce_routing_enabled(op)
     proposed = ChangeValue(kind="value", value=proposed_val)
     try:
         from services import command_routing
 
-        # The cog-routing scope is per-channel; the op carries the
-        # scope target_id when present.  Without a target_id we read
-        # the guild-level policy.
         current_val = await command_routing.is_cog_enabled(
-            guild_id,
-            op.subsystem,
-            channel_id=op.target_id,
+            guild_id=guild_id,
+            cog_name=cog_name,
+            channel_id=op.target_id if scope_kind == "channel" else None,
+            category_id=op.target_id if scope_kind == "category" else None,
         )
     except Exception as exc:  # noqa: BLE001 — preflight is fail-safe
         return (
