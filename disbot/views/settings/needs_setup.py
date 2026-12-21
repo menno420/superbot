@@ -14,10 +14,9 @@ from __future__ import annotations
 
 import discord
 
-from views.settings.labels import setting_label
-
 from utils.subsystem_registry import SUBSYSTEMS
 from views.base import HubView
+from views.settings.labels import setting_label
 
 
 def _gather_required_bindings() -> dict[str, list[str]]:

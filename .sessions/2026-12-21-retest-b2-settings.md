@@ -15,3 +15,50 @@ easily all settings can be found."*
 About to do: warn when a log slot is set to a channel everyone can read (at save time, on the
 Settings page and in Missing channels/roles), replace raw setting paths and internal terms on
 owner-facing settings screens, and shorten the routes to prohibited words and the starboard.
+
+## Found
+
+- **Public log destinations (#6).** `channel_privacy` already had a public-channel test and a
+  warning string, but nothing called them when a log slot was *saved*, nor on the Settings page.
+  An owner could point the mod log at #general with no warning.
+- **Jargon (#7).** Owner screens showed raw paths (`logging.mod_channel`), `current=`/repr values,
+  "unbound", "process-local", "S5"/"S7" tags, "KV", "coercion", and feature keys instead of names.
+- **Findability (#8).** Prohibited words were reachable only through Cleanup → a command. The
+  Community description didn't name the Starboard. The Logging page showed the cleanup channel as
+  "#mod-log" (the fallback) while Settings said "not set" — both true, and neither said so.
+
+## Done
+
+- `utils/channel_privacy.py`: `is_log_destination()` decides which slots are log slots (logging
+  subsystem, or a binding name containing "log"/"transcript", never `public_*`);
+  `MAKE_STAFF_ONLY_STEPS` gives the exact click path.
+- Save time: `views/settings/edit_binding.py` appends the warning when a log slot is saved to a
+  channel @everyone can read.
+- Settings page: `subsystem_view._bindings_block` marks such a slot "⚠️ everyone can read this".
+- Diagnostics: Missing channels & roles has a "⚠️ Log channels everyone can read" field.
+- `views/settings/labels.py` (new): `setting_label()` / `plain_value()`. The edit modals, the reset
+  button and the subsystem page use them in place of raw names and reprs.
+- Missing channels/roles, Invalid settings and Needs setup are rewritten in plain words with
+  feature display names.
+- Logging page: "Sent to: …" routing line; cleanup shows "(not set — uses the mod channel)";
+  "Logged since the last restart" replaces "Counters (process-local)".
+- Hub descriptions for Administration, Community (now names Starboard), AI, Settings and Logging
+  are rewritten for the owner, not for developers.
+- Cleanup settings: a new first "Prohibited words" panel opens the same word menu as
+  `!prohibitedwords` (`CleanupCog.build_word_menu` + `domain_openers.open_prohibited_words`).
+
+## Decisions
+
+- Warn, never block: a public log channel can be deliberate (a public audit channel). The save
+  goes through and the warning names the fix.
+- `public_*` bindings are excluded from the log test, so a channel meant to be public is never
+  flagged.
+- The word filter itself is untouched; only a second entry point to the existing menu was added.
+
+## Verification
+
+- `tests/unit/views/test_retest_b2_settings.py`: 9 tests. They cover the save-time warning, the
+  Settings-page mark, the diagnostics field, the `public_*` exclusion, plain labels and the
+  prohibited-words panel. Existing tests were updated where they asserted the old wording.
+- `python3.10 scripts/check_architecture.py --mode strict`: exit 0.
+- `python3.10 scripts/check_quality.py --full`: see Re-check.

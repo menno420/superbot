@@ -90,8 +90,7 @@ CLEANUP_CONFIG_SCHEMA = SubsystemSchema(
         DomainPanelSpec(
             name="Cleanup policies",
             description=(
-                "What gets cleaned up and where: command messages, spam, "
-                "channel rules."
+                "What gets cleaned up and where: command messages, spam, channel rules."
             ),
             capability_required="cleanup.settings.configure",
         ),
