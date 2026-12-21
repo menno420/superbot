@@ -185,6 +185,94 @@ async def test_projection_uses_default_when_no_prior_typed_row(monkeypatch):
     assert captured["guild_instruction_profile_id"] is None
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("provenance", "expected"),
+    [("default", ""), ("legacy_kv", "deterministic")],
+)
+async def test_unset_provider_projects_as_inherit(monkeypatch, provenance, expected):
+    """2026-12-20 fresh-server test: toggling ai_enabled projected the schema
+    default "deterministic" into the policy row, pinning the server to the
+    local-only provider (mentions silent) over the bot-wide OpenAI default.
+    An unset provider/model now projects "" = inherit; an explicit choice —
+    even "deterministic" — is kept."""
+    from services import settings_resolution
+
+    values = {
+        "ai_enabled": True,
+        "ai_natural_language_enabled": True,
+        "ai_default_provider": "deterministic",
+        "ai_default_model": "",
+        "ai_minimum_level_default": 2,
+        "ai_cooldown_seconds": 30,
+        "ai_fresh_user_mention_allowance": 1,
+    }
+
+    async def _resolve(_guild_id, _subsystem, name):
+        source = provenance if name == "ai_default_provider" else "default"
+        return SimpleNamespace(value=values[name], provenance=source)
+
+    monkeypatch.setattr(settings_resolution, "resolve_setting", _resolve)
+    from utils.db import ai as ai_db
+
+    monkeypatch.setattr(ai_db, "get_guild_policy", AsyncMock(return_value=None))
+    captured: dict[str, object] = {}
+
+    async def _set_guild_policy_proxy(guild_id, **kw):
+        captured.update(kw)
+        return ai_policy_mutation.AIPolicyMutationResult(
+            mutation_id="m",
+            table="ai_guild_policy",
+            guild_id=guild_id,
+            target_id=None,
+            generation=1,
+            event_emitted=True,
+        )
+
+    monkeypatch.setattr(ai_policy_mutation, "set_guild_policy", _set_guild_policy_proxy)
+    await ai_policy_mutation.project_from_legacy_settings(
+        guild_id=42,
+        actor=_admin_actor(),
+        mutation_id="m",
+    )
+    assert captured["default_provider"] == expected
+    assert captured["default_model"] == ""
+    assert captured["enabled"] is True  # non-provider defaults still project
+
+
+@pytest.mark.asyncio
+async def test_set_guild_policy_accepts_inherit(monkeypatch):
+    from utils.db import ai as ai_db
+
+    monkeypatch.setattr(ai_db, "upsert_guild_policy", AsyncMock(return_value=3))
+    result = await ai_policy_mutation.set_guild_policy(
+        1,
+        enabled=True,
+        natural_language_enabled=True,
+        default_provider="",
+        default_model="",
+        minimum_level_default=2,
+        cooldown_seconds=30,
+        fresh_user_mention_allowance=1,
+        guild_instruction_profile_id=None,
+        actor=_admin_actor(),
+    )
+    assert result.generation == 3
+    with pytest.raises(ai_policy_mutation.InvalidAIPolicyValueError):
+        await ai_policy_mutation.set_guild_policy(
+            1,
+            enabled=True,
+            natural_language_enabled=True,
+            default_provider="bogus",
+            default_model="",
+            minimum_level_default=2,
+            cooldown_seconds=30,
+            fresh_user_mention_allowance=1,
+            guild_instruction_profile_id=None,
+            actor=_admin_actor(),
+        )
+
+
 # ---------------------------------------------------------------------------
 # Failure handling — structured log + best-effort event, no raw value leak
 # ---------------------------------------------------------------------------

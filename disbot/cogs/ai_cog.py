@@ -178,6 +178,10 @@ async def _build_ai_settings_panel(
 # ---------------------------------------------------------------------------
 
 
+def _yes(flag: object) -> str:
+    return "yes" if flag else "no"
+
+
 def build_status_embed() -> discord.Embed:
     """Compact status: enabled / default provider / last call outcome."""
     snap = ai_diagnostics_service.snapshot_for_cog()
@@ -185,15 +189,13 @@ def build_status_embed() -> discord.Embed:
         title="AI Gateway — Status",
         color=discord.Color.blurple(),
     )
-    embed.add_field(name="Enabled", value="yes" if snap["enabled"] else "no")
-    embed.add_field(name="Default provider", value=str(snap["default_provider"]))
-    embed.add_field(
-        name="Setup advisor provider",
-        value=str(snap["setup_advisor_provider"]),
-    )
-    embed.add_field(name="Active provider", value=str(snap["provider_active"]))
+    # Bot-wide gateway values, not this server's switches (2026-12-20 test).
+    embed.add_field(name="AI available (bot-wide)", value=_yes(snap["enabled"]))
+    embed.add_field(name="Bot default provider", value=str(snap["default_provider"]))
+    embed.add_field(name="Last provider used", value=str(snap["provider_active"]))
     embed.add_field(name="Requests", value=str(snap["requests_observed"]))
     embed.add_field(name="Failures", value=str(snap["failures_observed"]))
+    embed.set_footer(text="This server's own AI settings decide replies: !ai readiness")
     return embed
 
 
