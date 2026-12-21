@@ -152,11 +152,46 @@ async def open_ticket(
         )
 
     channel_id = result.applied[0].target_id
-    channel = guild.get_channel(channel_id)
+    channel: Any = guild.get_channel(channel_id)
+    if channel is None:
+        try:
+            channel = await guild.fetch_channel(channel_id)
+        except Exception:  # noqa: BLE001 — unresolvable → fail closed below
+            logger.warning("ticket open: created channel %s not found", channel_id)
 
-    # 2. Lock the channel down to opener + staff + bot.
-    if isinstance(channel, discord.TextChannel):
-        await _apply_private_overwrites(guild, channel, opener, cfg)
+    # 2. Lock the channel down to opener + staff + bot — FAIL CLOSED.  The
+    #    channel is created first (inheriting its category's permissions), so if
+    #    the lock-down doesn't apply the ticket would stay readable by everyone
+    #    who can see the category.  Tear it down rather than open a public
+    #    "private" ticket.
+    private = isinstance(
+        channel, discord.TextChannel
+    ) and await _apply_private_overwrites(
+        guild,
+        channel,
+        opener,
+        cfg,
+    )
+    if not private:
+        logger.warning(
+            "ticket open: could not make channel=%s private (guild=%s); removing it.",
+            channel_id,
+            guild.id,
+        )
+        if channel is not None:
+            try:
+                await channel.delete(reason="Ticket could not be made private")
+            except Exception:  # pragma: no cover — best-effort cleanup
+                logger.exception("ticket open: non-private channel cleanup failed")
+        return TicketOpenResult(
+            False,
+            message=(
+                "I couldn't make the ticket channel private, so I removed it. "
+                "An admin needs to give me **Manage Channels** and **Manage Roles** "
+                "(also on the tickets category)."
+            ),
+            reason="privacy_failed",
+        )
 
     # 3. Persist the ticket row.
     try:
@@ -222,8 +257,11 @@ async def _apply_private_overwrites(
     channel: discord.TextChannel,
     opener: discord.Member,
     cfg: ticket_service.TicketConfig,
-) -> None:
-    """Make ``channel`` visible only to the opener, staff, and the bot."""
+) -> bool:
+    """Make ``channel`` visible only to the opener, staff, and the bot.
+
+    Returns ``False`` when Discord refused the change (the caller fails closed).
+    """
     overwrites: dict[Any, discord.PermissionOverwrite] = {
         guild.default_role: discord.PermissionOverwrite(view_channel=False),
         opener: discord.PermissionOverwrite(
@@ -256,11 +294,13 @@ async def _apply_private_overwrites(
             )
     try:
         await channel.edit(overwrites=overwrites, reason="Ticket privacy")
-    except Exception:  # pragma: no cover — defensive; ticket still usable
+    except Exception:
         logger.exception(
             "ticket open: overwrite apply failed for channel=%s",
             channel.id,
         )
+        return False
+    return True
 
 
 # --------------------------------------------------------------------------- #
@@ -405,6 +445,11 @@ async def add_participant(
     actor: discord.Member,
 ) -> TicketActionResult:
     """Grant ``member`` access to a ticket channel."""
+    if channel.permissions_for(member).view_channel:
+        return TicketActionResult(
+            True,
+            f"{member.mention} can already see this ticket — nothing to change.",
+        )
     try:
         await channel.set_permissions(
             member,
@@ -433,6 +478,12 @@ async def remove_participant(
     actor: discord.Member,
 ) -> TicketActionResult:
     """Revoke ``member``'s access to a ticket channel."""
+    ticket = await ticket_service.get_ticket_for_channel(channel.id)
+    if ticket is not None and int(ticket.get("opener_id") or 0) == member.id:
+        return TicketActionResult(
+            False,
+            "That's the person who opened this ticket — close the ticket instead.",
+        )
     try:
         await channel.set_permissions(
             member,
@@ -442,7 +493,6 @@ async def remove_participant(
     except Exception:
         logger.exception("ticket remove: set_permissions failed for %s", channel.id)
         return TicketActionResult(False, "I couldn't remove that member.")
-    ticket = await ticket_service.get_ticket_for_channel(channel.id)
     await _emit_audit(
         guild_id=channel.guild.id,
         mutation_type="remove_participant",

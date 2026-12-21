@@ -42,15 +42,18 @@ SUBSYSTEM = "image_moderation"
 # ``resolve_value`` fallback.  A spec default and a policy default can therefore
 # never silently drift (pinned by the schema test).
 #
-# Every flag defaults OFF so a fresh guild behaves exactly as it does today —
-# no image is ever sent to an external API until an operator opts in.
+# The MASTER switch defaults OFF, so a fresh guild sends no image to an external
+# API until an operator opts in.  The clear-cut categories default ON beneath it
+# (2026-12-21, owner: "it should be activated properly"): before, turning the
+# master switch on did nothing until each category was also switched on — a
+# silent trap.  Harassment stays opt-in: on images it mostly fires on meme text.
 # ---------------------------------------------------------------------------
 
 DEFAULT_ENABLED = False  # master switch
-DEFAULT_SEXUAL_ENABLED = False
-DEFAULT_VIOLENCE_ENABLED = False
+DEFAULT_SEXUAL_ENABLED = True
+DEFAULT_VIOLENCE_ENABLED = True
 DEFAULT_HARASSMENT_ENABLED = False
-DEFAULT_HATE_ENABLED = False
+DEFAULT_HATE_ENABLED = True
 
 # Confidence threshold: a category trips when its score reaches this percent.
 # Owner decision Q-0108 / research: action at >= 0.80 to bound false positives.

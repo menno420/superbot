@@ -81,6 +81,18 @@ def _is_image_attachment(attachment: Any) -> bool:
     return any(lowered.endswith(ext) for ext in _IMAGE_EXTENSIONS)
 
 
+def image_attachments(message: Any) -> list[Any]:
+    """Return every image attachment on ``message`` that has a URL (in order)."""
+    out: list[Any] = []
+    for attachment in getattr(message, "attachments", None) or []:
+        if not _is_image_attachment(attachment):
+            continue
+        url = getattr(attachment, "url", None)
+        if isinstance(url, str) and url:
+            out.append(attachment)
+    return out
+
+
 def image_attachment_urls(message: Any) -> list[str]:
     """Return the URLs of every image attachment on ``message`` (order-preserving).
 
@@ -148,3 +160,74 @@ __all__ = [
     "evaluate_scores",
     "image_attachment_urls",
 ]
+
+
+# --------------------------------------------------------------------------- #
+# Self-test — "is image scanning actually working on this bot?"
+# --------------------------------------------------------------------------- #
+
+#: A 32×32 plain green PNG: harmless, tiny, generated (no external host).
+SELF_TEST_IMAGE_DATA_URL = (
+    "data:image/png;base64,"
+    "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAKUlEQVR42u3NMQEAAAQAMMSUTlQl"
+    "+LYCy56OTxXPBAKBQCAQCAQCwZUFqPcBlIjh10IAAAAASUVORK5CYII="
+)
+
+
+@dataclass(frozen=True)
+class SelfTestResult:
+    """Outcome of :func:`run_self_test` — ``ok`` plus a plain owner message."""
+
+    ok: bool
+    message: str
+
+
+async def run_self_test(classifier: Any = None) -> SelfTestResult:
+    """Send one harmless generated image through the real scanning path.
+
+    Image moderation *fails open* (a broken key or endpoint lets every image
+    through, logged only), so "switched on" and "working" can differ silently.
+    This exercises the same classifier the message stage uses and reports the
+    exact problem in owner language.
+    """
+    import time
+
+    from core.runtime.ai.providers.base import ProviderUnavailableError
+
+    if classifier is None:
+        from core.runtime.ai.providers.openai_moderation import default_provider
+
+        classifier = default_provider().classify_image
+    started = time.monotonic()
+    try:
+        scores = await classifier(SELF_TEST_IMAGE_DATA_URL)
+    except ProviderUnavailableError:
+        return SelfTestResult(
+            False,
+            "❌ The bot has no OpenAI key, so images can't be scanned. "
+            "The bot host needs `OPENAI_API_KEY` set.",
+        )
+    except Exception as exc:  # noqa: BLE001 — report every failure plainly
+        status = getattr(exc, "status_code", None)
+        if status in (401, 403):
+            return SelfTestResult(
+                False,
+                f"❌ OpenAI refused the bot's key (HTTP {status}). The key needs "
+                "access to the moderation endpoint (check the key's project "
+                "permissions on platform.openai.com).",
+            )
+        return SelfTestResult(
+            False,
+            f"❌ The test scan failed: {type(exc).__name__}: {str(exc)[:200]}",
+        )
+    if not scores:
+        return SelfTestResult(
+            False,
+            "❌ OpenAI answered, but without any category scores — scanning "
+            "would let every image through.",
+        )
+    elapsed_ms = int((time.monotonic() - started) * 1000)
+    return SelfTestResult(
+        True,
+        f"✅ Image scanning works — OpenAI scored a test image in {elapsed_ms} ms.",
+    )

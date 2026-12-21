@@ -240,6 +240,15 @@ class TicketCog(commands.Cog):
     @perms_or_owner(manage_guild=True)
     async def ticket_panel(self, ctx: commands.Context) -> None:
         """Post the public ticket launcher panel in this channel (managers)."""
+        cfg = await ticket_service.get_config(ctx.guild.id)
+        if cfg is None or not cfg.is_set_up:
+            # A panel posted now would answer every member with "not set up".
+            await ctx.send(
+                "Tickets aren't set up yet, so a panel would only show members an "
+                "error. Run `!ticketsetup` first: pick the staff role, tap **Enable "
+                "tickets**, then **Post open-ticket panel here**.",
+            )
+            return
         await post_launcher(ctx.channel)
         await ctx.message.add_reaction("📮")
 

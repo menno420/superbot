@@ -9,15 +9,24 @@ from services.image_moderation_config import ImageModerationPolicy
 
 
 def test_any_category_enabled():
-    assert not ImageModerationPolicy(enabled=True).any_category_enabled
+    none_on = ImageModerationPolicy(
+        enabled=True,
+        sexual_enabled=False,
+        violence_enabled=False,
+        harassment_enabled=False,
+        hate_enabled=False,
+    )
+    assert not none_on.any_category_enabled
+    # Master on with default categories is enough to scan.
+    assert ImageModerationPolicy(enabled=True).any_category_enabled
     assert ImageModerationPolicy(enabled=True, sexual_enabled=True).any_category_enabled
     assert ImageModerationPolicy(enabled=True, hate_enabled=True).any_category_enabled
 
 
-def test_defaults_are_all_off():
+def test_defaults_master_off_categories_ready():
     pol = ImageModerationPolicy()
-    assert pol.enabled is False
-    assert not pol.any_category_enabled
+    assert pol.enabled is False  # nothing is sent anywhere on a fresh guild
+    assert pol.any_category_enabled  # …but the master switch alone activates it
     assert pol.threshold_percent == 80
 
 

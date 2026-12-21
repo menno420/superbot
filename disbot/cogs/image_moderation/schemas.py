@@ -87,7 +87,7 @@ def _validate_id_csv(value: object) -> None:
 
 
 _PRIVACY_HINT = (
-    "  When on, the image URL is sent to OpenAI's free moderation endpoint "
+    "  When on, uploaded images are sent to OpenAI's free moderation endpoint "
     "for scanning — disclose external image analysis in your server rules."
 )
 
