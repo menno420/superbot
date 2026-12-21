@@ -7841,7 +7841,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "86b44aa",
+    "build": "b23e40f",
     "title": "New public bot website",
     "changes": [
       {
@@ -7853,7 +7853,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "86b44aa",
+    "build": "b23e40f",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7865,7 +7865,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "86b44aa",
+    "build": "b23e40f",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9276,9 +9276,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "86b44aa",
-  "subject": "Merge pull request #2494 from menno420/claude/uwulock",
-  "committed_at": "2026-12-21T14:34:16Z"
+  "commit": "b23e40f",
+  "subject": "Merge remote-tracking branch 'origin/main' into claude/swearjar",
+  "committed_at": "2026-12-21T15:27:16Z"
 };
 
 const COUNTS = {

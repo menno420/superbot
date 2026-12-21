@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T14:34:16Z",
+    "generated_at": "2026-12-21T15:27:16Z",
     "build": {
-      "commit": "86b44aa",
-      "subject": "Merge pull request #2494 from menno420/claude/uwulock",
-      "committed_at": "2026-12-21T14:34:16Z"
+      "commit": "b23e40f",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/swearjar",
+      "committed_at": "2026-12-21T15:27:16Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3564,9 +3564,25 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-21-swearjar.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — swear jar: count the server's swearing",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-21-settings-reach-all.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — !settings reaches every setting",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-routing-snowflake-fix.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — cog-routing lookups work with real channel IDs",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -3999,22 +4015,6 @@
       "file": "2026-07-13-dashboard-conflict-recipe.md",
       "date": "2026-07-13",
       "title": "2026-07-13 — Durable mitigation for the generated-artifact merge-conflict class",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-control-plane-live-review.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Control-plane live centralization review (owner ask)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-reconcile-band2040.md",
-      "date": "2026-07-12",
-      "title": "Session — forty-fifth Q-0107 docs reconciliation pass (band-#2040)",
       "status": "complete",
       "run_type": "routine",
       "self_initiated": false
@@ -5895,6 +5895,34 @@
       "model": "opus-5",
       "effort": "high",
       "task_class": "new subsystem",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-swearjar",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-routing-snowflake-fix",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
