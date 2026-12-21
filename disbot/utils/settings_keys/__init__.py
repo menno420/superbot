@@ -149,6 +149,13 @@ from utils.settings_keys.security import (
     SECURITY_RAID_SLOWMODE_SECONDS,
     SECURITY_RAID_WINDOW_SECONDS,
 )
+from utils.settings_keys.swearjar import (
+    SWEARJAR_ENABLED,
+    SWEARJAR_EXTRA_WORDS,
+    SWEARJAR_FINE,
+    SWEARJAR_REACT,
+    SWEARJAR_USE_DEFAULT_WORDS,
+)
 from utils.settings_keys.uwulock import (
     UWULOCK_DEFAULT_MINUTES,
     UWULOCK_ENABLED,
@@ -239,6 +246,11 @@ __all__ = [
     "KARMA_DAILY_CAP",
     "KARMA_ENABLED",
     "KARMA_REACTION_EMOJI",
+    "SWEARJAR_ENABLED",
+    "SWEARJAR_EXTRA_WORDS",
+    "SWEARJAR_FINE",
+    "SWEARJAR_REACT",
+    "SWEARJAR_USE_DEFAULT_WORDS",
     "UWULOCK_DEFAULT_MINUTES",
     "UWULOCK_ENABLED",
     "UWULOCK_MAX_LOCKED",

@@ -133,8 +133,8 @@ const AREAS = [
       "420",
       "General",
       "Help",
-      "Utility",
-      "Uwulock"
+      "Swear jar",
+      "Utility"
     ]
   },
   {
@@ -4838,6 +4838,19 @@ const COMMANDS = [
     ]
   },
   {
+    "name": "reset",
+    "area": "utility",
+    "status": "finished",
+    "summary": "Empty the jar, or one member's tally.",
+    "description": "Empty the jar, or one member's tally.",
+    "usage": "!reset",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
     "name": "reset_count",
     "area": "games",
     "status": "finished",
@@ -6001,6 +6014,19 @@ const COMMANDS = [
     ]
   },
   {
+    "name": "show",
+    "area": "utility",
+    "status": "finished",
+    "summary": "Show the swear jar.",
+    "description": "Show the swear jar.",
+    "usage": "!show",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
     "name": "sin",
     "area": "games",
     "status": "in-progress",
@@ -6567,6 +6593,21 @@ const COMMANDS = [
         "title": "AI self-curated memory notebook — a write-back learning seam for the…"
       }
     ]
+  },
+  {
+    "name": "swearjar",
+    "area": "utility",
+    "status": "finished",
+    "summary": "The server's swear jar.",
+    "description": "The swear jar: !swearjar [@member].",
+    "usage": "!swearjar",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [
+      "!swearjar [@member]"
+    ],
+    "planned": []
   },
   {
     "name": "syncslash",
@@ -7800,7 +7841,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "718e836",
+    "build": "b3a09c6",
     "title": "New public bot website",
     "changes": [
       {
@@ -7812,7 +7853,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "718e836",
+    "build": "b3a09c6",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7824,7 +7865,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "718e836",
+    "build": "b3a09c6",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9190,6 +9231,21 @@ const FEATURES = [
     "is_game": false
   },
   {
+    "key": "swearjar",
+    "name": "Swear jar",
+    "emoji": "🫙",
+    "area": "utility",
+    "description": "Count the server's swearing, per member",
+    "tags": [
+      "swearjar",
+      "swear",
+      "jar",
+      "fun",
+      "leaderboard"
+    ],
+    "is_game": false
+  },
+  {
     "key": "utility",
     "name": "Utility",
     "emoji": "🔧",
@@ -9220,14 +9276,14 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "718e836",
-  "subject": "Uwulock: Codex round 1 fixes — no truncation loss, no mass pings, serialized limit, retried boot sweep",
-  "committed_at": "2026-12-21T13:17:46Z"
+  "commit": "b3a09c6",
+  "subject": "docs(swearjar): close the session card; delete the claim",
+  "committed_at": "2026-12-21T15:30:02Z"
 };
 
 const COUNTS = {
-  "commands": 494,
-  "features": 44,
+  "commands": 499,
+  "features": 45,
   "games": 12
 };
 

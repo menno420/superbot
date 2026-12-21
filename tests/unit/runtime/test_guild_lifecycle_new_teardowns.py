@@ -26,6 +26,7 @@ _STEPS = [
         "utils.db.proof_channel_locks.delete_for_guild",
     ),
     ("_teardown_uwulock_locks", "utils.db.uwulock.delete_for_guild"),
+    ("_teardown_swear_jar", "utils.db.swearjar.delete_for_guild"),
 ]
 
 

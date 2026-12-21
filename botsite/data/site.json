@@ -1,15 +1,15 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T13:17:46Z",
+    "generated_at": "2026-12-21T15:30:02Z",
     "build": {
-      "commit": "718e836",
-      "subject": "Uwulock: Codex round 1 fixes — no truncation loss, no mass pings, serialized limit, retried boot sweep",
-      "committed_at": "2026-12-21T13:17:46Z"
+      "commit": "b3a09c6",
+      "subject": "docs(swearjar): close the session card; delete the claim",
+      "committed_at": "2026-12-21T15:30:02Z"
     }
   },
   "counts": {
-    "commands": 494,
-    "features": 44,
+    "commands": 499,
+    "features": 45,
     "games": 12
   },
   "catalogue": [
@@ -710,6 +710,24 @@
         "help",
         "commands",
         "discovery"
+      ],
+      "badges": [
+        "utility"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "swearjar",
+      "display_name": "Swear jar",
+      "description": "Count the server's swearing, per member",
+      "emoji": "🫙",
+      "category": "utility",
+      "tags": [
+        "swearjar",
+        "swear",
+        "jar",
+        "fun",
+        "leaderboard"
       ],
       "badges": [
         "utility"
@@ -13625,6 +13643,34 @@
       "notes": null
     },
     {
+      "name": "reset",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "usage": "Empty the jar, or one member's tally.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "reset",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "usage": "Empty the jar or one tally: ``!swearjar reset [@member]``.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
       "name": "serverinfo",
       "aliases": [],
       "category": "utility",
@@ -13634,6 +13680,52 @@
       "description": "Alias for !info server.",
       "use_cases": null,
       "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "show",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "usage": "Show the swear jar.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "swearjar",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "usage": "The server's swear jar.",
+      "description": "The swear jar: !swearjar [@member].",
+      "use_cases": null,
+      "examples": [
+        "!swearjar [@member]"
+      ],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "swearjar",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "usage": "The swear jar: ``!swearjar [@member]``.",
+      "description": "The swear jar: !swearjar [@member].",
+      "use_cases": null,
+      "examples": [
+        "!swearjar [@member]"
+      ],
       "status": "finished",
       "linked_ideas": [],
       "notes": null

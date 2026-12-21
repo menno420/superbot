@@ -19,9 +19,13 @@ Skipped — the message stays as written:
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from core.runtime.message_pipeline import MessagePipelineContext, StageResult
+from core.runtime.message_pipeline import (
+    MessagePipelineContext,
+    StageResult,
+    is_bot_command,
+)
 from services import uwulock_service
 
 from .relay import relay_message
@@ -33,21 +37,6 @@ UWULOCK_STAGE_NAME = "uwulock"
 # Between RPS (40) and the 🍃 egg (50). See the canonical stage-order table
 # in core/runtime/message_pipeline.py.
 UWULOCK_STAGE_ORDER = 45
-
-
-def is_bot_command(bot: Any, content: str | None) -> bool:
-    """True when ``content`` invokes a registered prefix command."""
-    text = (content or "").strip()
-    try:
-        import config
-
-        prefix = config.PREFIX
-        if not prefix or not text.startswith(prefix):
-            return False
-        name = text[len(prefix) :].split(maxsplit=1)
-        return bool(name) and bot.get_command(name[0].lower()) is not None
-    except Exception:  # noqa: BLE001 — a cue only; never break the pipeline
-        return False
 
 
 class UwulockStage:

@@ -1071,6 +1071,7 @@ EXPECTED_SLASH_SURFACE: dict[str, str | None] = {
     # prefix groups stay only as hidden `legacy_duplicate` aliases.
     "btd6": None,
     "uwulock": None,  # timed uwu speech lock (add/remove/list), 2026-12-21
+    "swearjar": None,  # swear jar (show/reset), 2026-12-21
 }
 
 

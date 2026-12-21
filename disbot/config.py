@@ -126,6 +126,7 @@ INITIAL_EXTENSIONS = [
     "cogs.xp_cog",
     "cogs.karma_cog",
     "cogs.uwulock_cog",
+    "cogs.swearjar_cog",
     "cogs.blackjack_cog",
     "cogs.casino_cog",
     "cogs.rps_tournament_cog",

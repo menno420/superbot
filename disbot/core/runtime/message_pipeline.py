@@ -50,6 +50,7 @@ order       tier   stage (constant)                           short-circuits?
 20          auto-mod   chain      (``CHAIN_STAGE_ORDER``)      on delete
 25          auto-mod   image_mod  (``IMAGE_MOD_STAGE_ORDER``)  on delete
 30          rewards    xp         (``XP_STAGE_ORDER``)         no
+35          rewards    swearjar   (``SWEARJAR_STAGE_ORDER``)   no
 40          rewards    rps        (``RPS_STAGE_ORDER``)        no
 45          rewrite    uwulock    (``UWULOCK_STAGE_ORDER``)    on relay
 50          passive    four_twenty(``FOUR_TWENTY_STAGE_ORDER``) no
@@ -252,6 +253,26 @@ def clear() -> None:
 def stages_snapshot() -> list[MessageStage]:
     """Return a defensive copy of the current stages in run order."""
     return list(_STAGES)
+
+
+def is_bot_command(bot: Any, content: str | None) -> bool:
+    """True when ``content`` invokes a registered prefix command.
+
+    Shared by the stages that must leave a real command alone (uwulock does
+    not repost ``!balance``; the swear jar does not count it). A cue only:
+    any failure reads as "not a command" and never breaks the pipeline.
+    """
+    text = (content or "").strip()
+    try:
+        import config
+
+        prefix = config.PREFIX
+        if not prefix or not text.startswith(prefix):
+            return False
+        name = text[len(prefix) :].split(maxsplit=1)
+        return bool(name) and bot.get_command(name[0].lower()) is not None
+    except Exception:  # noqa: BLE001
+        return False
 
 
 # ---------------------------------------------------------------------------

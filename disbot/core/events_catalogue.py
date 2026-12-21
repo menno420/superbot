@@ -73,6 +73,13 @@ KNOWN_EVENTS: frozenset[str] = frozenset(
         # message_count. Subscriber failure is logged + swallowed.
         "uwulock.locked",
         "uwulock.unlocked",
+        # ── Swear jar (services/swearjar_service.py) ─────────────────────
+        # Advisory. counted payload: guild_id, user_id, hits, coins_paid.
+        # reset payload: guild_id, user_id (None = whole jar), actor_id,
+        # removed. Never carries message text. Subscriber failure is
+        # logged + swallowed.
+        "swearjar.counted",
+        "swearjar.reset",
         # ── Moderation (services/moderation_service.py) ──────────────────
         "moderation.action_taken",
         # ── Automod (cogs/automod/listener.py, Q-0108) ───────────────────
