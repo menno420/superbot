@@ -119,6 +119,7 @@ def build_status_embed(
     session: SetupSession | None,
     *,
     pending_ops: int,
+    essentials_line: str | None = None,
 ) -> discord.Embed:
     """Render a read-only status snapshot for ``/setup-status``.
 
@@ -134,6 +135,10 @@ def build_status_embed(
         description=f"**Status:** `{status}`",
         color=color,
     )
+    if essentials_line:
+        # The shared checklist (services.setup_essentials) — the same count
+        # Check my setup and Server Management show.
+        embed.add_field(name="Essentials", value=essentials_line, inline=False)
     if session is None:
         embed.add_field(
             name="No session row",
@@ -182,7 +187,12 @@ def build_status_embed(
             value=f"<#{session.setup_channel_id}>",
             inline=True,
         )
-    embed.set_footer(text="Read-only. Run `!setup` / `/setup` to make changes.")
+    embed.set_footer(
+        text=(
+            "Status, depth, step and readiness describe the advanced setup "
+            "editor (/setup-advanced). Read-only — run !setup to make changes."
+        ),
+    )
     return embed
 
 
@@ -349,7 +359,21 @@ async def setup_status_reply(
         logger.exception("setup status: draft.count failed")
         pending_ops = 0
 
-    embed = build_status_embed(session, pending_ops=pending_ops)
+    essentials_line: str | None = None
+    try:
+        from services import setup_essentials
+
+        status = await setup_essentials.collect(guild.id)
+        essentials_line = (
+            f"**{status.headline()}** — the same checklist as **Check my setup**."
+        )
+    except Exception:
+        logger.exception("setup status: essentials read failed")
+    embed = build_status_embed(
+        session,
+        pending_ops=pending_ops,
+        essentials_line=essentials_line,
+    )
     # Aggressive ephemeral policy: post the status snapshot to the
     # workspace as a durable notice (event log); the caller gets a short
     # pointer. The wizard anchor stays in place, so checking status

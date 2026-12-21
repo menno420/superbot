@@ -538,3 +538,63 @@ def test_setup_registers_audit_subscriber():
     server_logging.setup(bot)
     snap = counters_snapshot()
     assert EVT_AUDIT_ACTION_RECORDED in snap["subscribed_events"]
+
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-20 — one moderation action posted two #mod-log cards
+# ---------------------------------------------------------------------------
+
+_MOD_PAYLOAD = {
+    **_PAYLOAD,
+    "subsystem": "moderation",
+    "mutation_type": "warn",
+    "target": "member:7",
+    "actor_id": None,
+    "actor_type": "moderator",
+}
+
+
+@pytest.mark.asyncio
+async def test_moderation_audit_card_skipped_when_it_shares_the_mod_channel():
+    guild = _guild()
+    channel = _channel("mod-log")
+    channel.id = 500
+    with (
+        patch(
+            "services.server_logging.is_enabled",
+            AsyncMock(return_value=True),
+        ),
+        patch(
+            "services.server_logging.resolve_log_channel",
+            AsyncMock(return_value=channel),
+        ),
+    ):
+        result = await log_audit_event(guild, **_MOD_PAYLOAD)
+    assert result is False
+    channel.send.assert_not_awaited()
+    snap = counters_snapshot()["counters"]
+    assert snap["skipped_duplicate_moderation_audit"] == 1
+
+
+@pytest.mark.asyncio
+async def test_moderation_audit_card_still_posts_to_a_separate_audit_channel():
+    guild = _guild()
+    audit = _channel("audit-log")
+    audit.id = 600
+    mod = _channel("mod-log")
+    mod.id = 500
+
+    async def _resolve(_guild, kind):
+        return audit if kind == "audit" else mod
+
+    with (
+        patch(
+            "services.server_logging.is_enabled",
+            AsyncMock(return_value=True),
+        ),
+        patch("services.server_logging.resolve_log_channel", new=_resolve),
+    ):
+        result = await log_audit_event(guild, **_MOD_PAYLOAD)
+    assert result is True
+    audit.send.assert_awaited_once()

@@ -753,3 +753,50 @@ async def test_auto_created_log_channel_is_staff_only():
     overwrites = ensure.await_args.kwargs["overwrites"]
     assert overwrites[guild.default_role].view_channel is False
     assert overwrites[guild.me].view_channel is True
+
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-20 — one role grant logged twice (passive + audit-log entry)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_role_change_skipped_when_the_audit_log_entry_covers_it():
+    member = _member()
+    member.guild.me = MagicMock()
+    member.guild.me.guild_permissions = discord.Permissions(view_audit_log=True)
+    channel = _channel()
+    with patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=channel,
+    ):
+        sent = await server_logging.log_role_change(member, [_role(5, "Events")], [])
+    assert sent is False
+    channel.send.assert_not_awaited()
+    counters = server_logging.counters_snapshot()["counters"]
+    assert counters["event_skipped_audit_covered"] == 1
+
+
+@pytest.mark.asyncio
+async def test_role_change_still_logged_without_audit_log_access():
+    member = _member()
+    member.guild.me = MagicMock()
+    member.guild.me.guild_permissions = discord.Permissions.none()
+    channel = _channel()
+    with (
+        patch(
+            "services.server_logging_config.load_policy",
+            new_callable=AsyncMock,
+            return_value=EventLoggingPolicy(enabled=True, roles_enabled=True),
+        ),
+        patch(
+            "services.server_logging.resolve_log_channel",
+            new_callable=AsyncMock,
+            return_value=channel,
+        ),
+    ):
+        sent = await server_logging.log_role_change(member, [_role(5, "Events")], [])
+    assert sent is True
+    channel.send.assert_awaited_once()

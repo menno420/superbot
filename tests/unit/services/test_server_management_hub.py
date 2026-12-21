@@ -85,17 +85,26 @@ def _patch_detectors(report: SetupDiagnosticsReport | None, percentage: int | No
         if report is not None
         else AsyncMock(side_effect=RuntimeError("diag down"))
     )
-    readiness_report = MagicMock()
-    readiness_report.percentage = percentage if percentage is not None else 0
+    # ``percentage`` → the shared essentials checklist: how many of the six
+    # are done, scaled (100 → 6/6, 0 → 0/6).
+    from services.setup_essentials import ESSENTIALS, Essential, EssentialsStatus
+
+    done = round(len(ESSENTIALS) * (percentage or 0) / 100)
+    status = EssentialsStatus(
+        tuple(
+            Essential(key, label, i < done)
+            for i, (key, label) in enumerate(ESSENTIALS)
+        ),
+    )
     ready = (
-        AsyncMock(return_value=readiness_report)
+        AsyncMock(return_value=status)
         if percentage is not None
-        else AsyncMock(side_effect=RuntimeError("readiness down"))
+        else AsyncMock(side_effect=RuntimeError("essentials down"))
     )
     return patch.multiple(
         "services.setup_diagnostics",
         collect_setup_diagnostics=diag,
-    ), patch("services.setup_readiness.collect", ready)
+    ), patch("services.setup_essentials.collect", ready)
 
 
 # ---------------------------------------------------------------------------
@@ -218,15 +227,30 @@ async def test_setup_badge_blocked_when_report_has_blocker():
 
 
 @pytest.mark.asyncio
-async def test_setup_badge_healthy_at_high_percentage():
-    diag_p, ready_p = _patch_detectors(_report(), 88)
+async def test_setup_badge_healthy_when_every_essential_is_done():
+    diag_p, ready_p = _patch_detectors(_report(), 100)
     with diag_p, ready_p, patch(
         "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
     ):
         status = await collect_hub_status(_guild())
     badge = _badge(status, hub.SETUP)
     assert badge.glyph == GLYPH_HEALTHY
-    assert "88%" in badge.summary
+    assert badge.summary == "6 of 6 essentials set up"
+
+
+@pytest.mark.asyncio
+async def test_setup_badge_shows_the_shared_essentials_count():
+    """2026-12-20: Server Management said "15% configured — more to do" while
+    Check my setup said "5 of 6 essentials" — both now show the same count."""
+    diag_p, ready_p = _patch_detectors(_report(), 84)  # → 5 of 6
+    with diag_p, ready_p, patch(
+        "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+    ):
+        status = await collect_hub_status(_guild())
+    badge = _badge(status, hub.SETUP)
+    assert badge.glyph == GLYPH_ATTENTION
+    assert badge.summary == "5 of 6 essentials set up"
+    assert "%" not in badge.summary
 
 
 @pytest.mark.asyncio

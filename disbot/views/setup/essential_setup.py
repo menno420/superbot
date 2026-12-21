@@ -35,6 +35,7 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.persistent_views import PersistentView
+from services import setup_essentials
 from views.base import BaseView
 
 if TYPE_CHECKING:
@@ -582,6 +583,74 @@ class GreetMembersStep(_StepView):
 # ---------------------------------------------------------------------------
 
 
+#: Name of the role the "Create a Staff role" button makes (or reuses).
+_STAFF_ROLE_NAME = "Staff"
+
+
+async def _ensure_staff_role(
+    flow: EssentialFlow,
+    interaction: discord.Interaction,
+) -> int | None:
+    """Reuse a role named "Staff", or create one through the audited creator.
+
+    The 2026-12-20 fresh-server test: a new server had no role but the bot's
+    own managed one, so the owner had to leave setup to make one in Discord.
+    """
+    for role in getattr(flow.guild, "roles", None) or ():
+        if getattr(
+            role, "name", ""
+        ).casefold() == _STAFF_ROLE_NAME.casefold() and not getattr(
+            role, "managed", False
+        ):
+            return role.id
+    from services.role_lifecycle_service import (
+        RoleLifecycleRequest,
+        RoleLifecycleService,
+    )
+
+    result = await RoleLifecycleService().apply(
+        flow.guild,
+        RoleLifecycleRequest(operation="create", name=_STAFF_ROLE_NAME),
+        flow.author,
+        confirmed=True,
+    )
+    if not result.applied:
+        logger.warning(
+            "essential setup: staff role create failed (guild=%s): %s",
+            flow.guild.id,
+            result.first_error,
+        )
+        await safe_followup(
+            interaction,
+            "Couldn't make the role — create one in Discord, then pick it here.",
+            ephemeral=True,
+        )
+        return None
+    return result.applied[0].target_id
+
+
+class _CreateStaffRoleButton(discord.ui.Button):  # type: ignore[type-arg]
+    """One click: make (or reuse) a plain "Staff" role and select it."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            label="Create a Staff role for me",
+            emoji="➕",
+            style=discord.ButtonStyle.secondary,
+            row=2,
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        view = self.view
+        if not await safe_defer(interaction):
+            return
+        role_id = await _ensure_staff_role(view.flow, interaction)  # type: ignore[union-attr]
+        if role_id is None:
+            return
+        view.use_staff_role(role_id)  # type: ignore[union-attr]
+        await safe_edit(interaction, embed=view.render(), view=view)  # type: ignore[union-attr]
+
+
 class _ModRoleSelect(discord.ui.RoleSelect):  # type: ignore[type-arg]
     def __init__(self) -> None:
         super().__init__(
@@ -643,11 +712,23 @@ class ModeratorsStep(_StepView):
     def refresh_items(self) -> None:
         """(Re)build the row-0/1/2 controls — used after the DM toggle flips."""
         for child in list(self.children):
-            if isinstance(child, (_ModRoleSelect, _DmToggleButton, _ModSaveButton)):
+            if isinstance(
+                child,
+                (
+                    _ModRoleSelect,
+                    _DmToggleButton,
+                    _ModSaveButton,
+                    _CreateStaffRoleButton,
+                ),
+            ):
                 self.remove_item(child)
         self.add_item(_ModRoleSelect())
         self.add_item(_DmToggleButton(self.dm_on))
+        self.add_item(_CreateStaffRoleButton())
         self.add_item(_ModSaveButton())
+
+    def use_staff_role(self, role_id: int) -> None:
+        self.mod_role_id = role_id
 
     def render(self) -> discord.Embed:
         embed = discord.Embed(
@@ -656,7 +737,8 @@ class ModeratorsStep(_StepView):
                 "Choose the role for people who can warn and remove others. "
                 "We'll use safe defaults for everything else.\n\n"
                 "“Tell members why” sends someone a short note when they're "
-                "warned or removed, so they know what happened."
+                "warned or removed, so they know what happened.\n\n"
+                "No staff role yet? Press **Create a Staff role for me**."
             ),
             color=discord.Color.blurple(),
         )
@@ -1742,7 +1824,11 @@ class HelpDeskStep(_StepView):
     def build_items(self) -> None:
         self.add_item(_StaffRoleSelect())
         self.add_item(_TranscriptChannelSelect())
+        self.add_item(_CreateStaffRoleButton())
         self.add_item(_HelpDeskSaveButton())
+
+    def use_staff_role(self, role_id: int) -> None:
+        self.staff_role_id = role_id
 
     def render(self) -> discord.Embed:
         embed = discord.Embed(
@@ -1750,6 +1836,7 @@ class HelpDeskStep(_StepView):
             description=(
                 "Let members open a private request that only your staff can "
                 "see. Pick who should answer them; we set up the rest.\n\n"
+                "No staff role yet? Press **Create a Staff role for me**. "
                 "Then press **Save & continue**."
             ),
             color=discord.Color.blurple(),
@@ -2081,32 +2168,17 @@ def build_extras_embed() -> discord.Embed:
 # ✅ / ➖ list of the essentials — with none of the bindings/settings vocabulary
 # the raw diagnostics embed exposes.
 
-#: Essentials shown in the health check, mapped to plain operator-facing labels.
-_CHECK_ESSENTIALS: tuple[tuple[str, str], ...] = (
-    ("welcome", "Greeting new members"),
-    ("moderation", "Moderator tools"),
-    ("automod", "Spam & bad-link protection"),
-    ("logging", "Activity logging"),
-    ("xp", "Member rewards"),
-    ("ticket", "Help desk"),
-)
+#: Essentials shown in the health check are the shared checklist in
+#: :mod:`services.setup_essentials` (also rendered by Server Management and
+#: ``/setup-status``), so every setup screen reports the same number.
+_CHECK_ESSENTIALS = setup_essentials.ESSENTIALS
 
 
 async def build_check_setup_embed(guild: discord.Guild) -> discord.Embed:
     """Render the "Check my setup" health embed (plain language, no jargon)."""
-    from services import setup_readiness
-
-    report = await setup_readiness.collect(guild.id, guild=guild)
-    by_name = {sr.subsystem: sr for sr in report.per_subsystem}
-
-    lines: list[str] = []
-    done = 0
-    for key, label in _CHECK_ESSENTIALS:
-        sr = by_name.get(key)
-        configured = sr is not None and (sr.bindings_bound + sr.settings_configured) > 0
-        if configured:
-            done += 1
-        lines.append(f"{'✅' if configured else '➖'} {label}")
+    status = await setup_essentials.collect(guild.id)
+    lines = [f"{'✅' if item.done else '➖'} {item.label}" for item in status.items]
+    done = status.done
 
     total = len(_CHECK_ESSENTIALS)
     if done == total:

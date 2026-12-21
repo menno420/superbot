@@ -1454,3 +1454,54 @@ async def test_open_essential_setup_prefix_points_to_channel():
     ctx.send.assert_awaited_once()
     assert "<#777>" in ctx.send.await_args.args[0]
     assert ctx.send.await_args.kwargs.get("view") is None
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-20 — setup offers to create the Staff role
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("step_cls", ["ModeratorsStep", "HelpDeskStep"])
+async def test_create_staff_role_button_creates_and_selects(step_cls):
+    flow = es.EssentialFlow(_member(), _guild())
+    step = getattr(es, step_cls)(flow)
+    button = _find(step, es._CreateStaffRoleButton)
+    interaction = _interaction()
+    applied = SimpleNamespace(
+        applied=[SimpleNamespace(target_id=777)], first_error=None
+    )
+    with (
+        patch(
+            "services.role_lifecycle_service.RoleLifecycleService.apply",
+            new=AsyncMock(return_value=applied),
+        ) as apply_mock,
+        patch.object(es, "safe_defer", new=AsyncMock(return_value=True)),
+        patch.object(es, "safe_edit", new=AsyncMock(return_value=True)) as edit_mock,
+    ):
+        await button.callback(interaction)
+    request = apply_mock.await_args.args[1]
+    assert request.operation == "create" and request.name == "Staff"
+    chosen = step.mod_role_id if step_cls == "ModeratorsStep" else step.staff_role_id
+    assert chosen == 777
+    edit_mock.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_create_staff_role_reuses_an_existing_staff_role():
+    guild = _guild()
+    guild.roles = [SimpleNamespace(id=55, name="staff", managed=False)]
+    flow = es.EssentialFlow(_member(), guild)
+    step = es.HelpDeskStep(flow)
+    button = _find(step, es._CreateStaffRoleButton)
+    with (
+        patch(
+            "services.role_lifecycle_service.RoleLifecycleService.apply",
+            new=AsyncMock(),
+        ) as apply_mock,
+        patch.object(es, "safe_defer", new=AsyncMock(return_value=True)),
+        patch.object(es, "safe_edit", new=AsyncMock(return_value=True)),
+    ):
+        await button.callback(_interaction())
+    apply_mock.assert_not_awaited()
+    assert step.staff_role_id == 55

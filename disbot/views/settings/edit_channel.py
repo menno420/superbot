@@ -89,8 +89,27 @@ async def _write_channel_value(
     await _refresh_parent(interaction, subsystem, parent_message)
 
 
+#: Subsystems whose channel settings also accept voice / stage channels.
+#: Counters *rename* their channel to show a count — a locked voice channel is
+#: the usual choice (the settings hint says so), but the picker only listed
+#: text channels, so the 2026-12-20 test's TotalCount voice room showed
+#: "No results found".
+_VOICE_OK_SUBSYSTEMS: frozenset[str] = frozenset({"counters"})
+
+
+def channel_types_for(subsystem: str) -> list[discord.ChannelType]:
+    """The channel kinds the picker offers for *subsystem*'s settings."""
+    if subsystem in _VOICE_OK_SUBSYSTEMS:
+        return [
+            discord.ChannelType.voice,
+            discord.ChannelType.stage_voice,
+            discord.ChannelType.text,
+        ]
+    return [discord.ChannelType.text]
+
+
 class _ChannelPickSelect(discord.ui.ChannelSelect):
-    """Native channel select restricted to text-channel kinds."""
+    """Native channel select (text channels; voice too where it fits)."""
 
     def __init__(
         self,
@@ -100,7 +119,7 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
     ) -> None:
         super().__init__(
             placeholder="Pick a channel…",
-            channel_types=[discord.ChannelType.text],
+            channel_types=channel_types_for(subsystem),
             min_values=1,
             max_values=1,
             row=0,

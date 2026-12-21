@@ -36,6 +36,7 @@ import discord
 
 if TYPE_CHECKING:
     from services.setup_diagnostics import SetupDiagnosticsReport
+    from services.setup_essentials import EssentialsStatus
 
 logger = logging.getLogger("bot.services.server_management_hub")
 
@@ -54,9 +55,6 @@ CHANNELS = "channels"
 ROLES = "roles"
 CLEANUP = "cleanup"
 SETUP = "setup"
-
-# Setup-completeness threshold above which setup reads as healthy.
-_SETUP_HEALTHY_PCT = 80
 
 
 @dataclass(frozen=True)
@@ -101,14 +99,14 @@ async def collect_hub_status(guild: discord.Guild) -> HubStatus:
     # One fail-safe diagnostics pass feeds both the cleanup badge and the
     # overall line, so we don't fan out to the detectors twice.
     report = await _safe_collect_diagnostics(guild)
-    setup_pct = await _safe_setup_percentage(guild)
+    essentials = await _safe_essentials(guild)
 
     badges = (
         _moderation_badge(guild),
         _channels_badge(guild),
         _roles_badge(guild),
         _cleanup_badge(report),
-        _setup_badge(setup_pct, report),
+        _setup_badge(essentials, report),
     )
     overall_glyph, overall_summary = _overall(report)
     return HubStatus(
@@ -215,12 +213,18 @@ def _cleanup_badge(report: SetupDiagnosticsReport | None) -> ManagerBadge:
 
 
 def _setup_badge(
-    percentage: int | None,
+    essentials: EssentialsStatus | None,
     report: SetupDiagnosticsReport | None,
 ) -> ManagerBadge:
-    """How complete is setup, and does anything block it?"""
+    """How many setup essentials are done, and does anything block setup?
+
+    Shows the same "N of 6 essentials set up" count as the setup wizard's
+    **Check my setup** (:mod:`services.setup_essentials`).  It used to show
+    the readiness aggregate ("15% configured — more to do"), the share of
+    *every optional* setting changed from its default — not a setup score.
+    """
     try:
-        # A blocker outranks a completeness percentage.
+        # A blocker outranks the checklist.
         if report is not None and report.counts.get("blocker", 0) > 0:
             return ManagerBadge(
                 SETUP,
@@ -229,12 +233,12 @@ def _setup_badge(
                 GLYPH_BLOCKED,
                 "Setup has blocking issues",
             )
-        if percentage is None:
+        if essentials is None:
             glyph, summary = GLYPH_UNKNOWN, "Readiness unavailable"
-        elif percentage >= _SETUP_HEALTHY_PCT:
-            glyph, summary = GLYPH_HEALTHY, f"{percentage}% configured"
-        elif percentage > 0:
-            glyph, summary = GLYPH_ATTENTION, f"{percentage}% configured — more to do"
+        elif essentials.complete:
+            glyph, summary = GLYPH_HEALTHY, essentials.headline()
+        elif essentials.done > 0:
+            glyph, summary = GLYPH_ATTENTION, essentials.headline()
         else:
             glyph, summary = GLYPH_ATTENTION, "Not configured yet — run setup"
     except Exception:
@@ -258,7 +262,9 @@ def _overall(report: SetupDiagnosticsReport | None) -> tuple[str, str]:
         warnings = counts.get("warning", 0)
         advisories = counts.get("advisory", 0)
         if report.is_healthy:
-            return GLYPH_HEALTHY, "No configuration issues need attention"
+            # Problems in what *is* configured — not completeness (the Setup
+            # badge carries that), so say exactly that.
+            return GLYPH_HEALTHY, "No problems found in what's set up"
         parts: list[str] = []
         if blockers:
             parts.append(f"{blockers} blocker{'s' if blockers != 1 else ''}")
@@ -291,20 +297,19 @@ async def _safe_collect_diagnostics(
         return None
 
 
-async def _safe_setup_percentage(guild: discord.Guild) -> int | None:
-    """Return the setup-readiness percentage, or ``None`` if unavailable.
+async def _safe_essentials(guild: discord.Guild) -> EssentialsStatus | None:
+    """Return the shared setup-essentials checklist, or ``None`` if unavailable.
 
     Calls ``collect(guild_id)`` **without** the ``guild`` kwarg on purpose: the
     health view is owned by the diagnostics report above, and passing ``guild``
     would re-run ``resource_health.inspect`` a second time.
     """
     try:
-        from services import setup_readiness
+        from services import setup_essentials
 
-        report = await setup_readiness.collect(guild.id)
-        return int(report.percentage)
+        return await setup_essentials.collect(guild.id)
     except Exception:
-        logger.exception("server_management_hub: setup_readiness failed")
+        logger.exception("server_management_hub: setup_essentials failed")
         return None
 
 
