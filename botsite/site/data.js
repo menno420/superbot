@@ -1213,7 +1213,9 @@ const COMMANDS = [
     "summary": "Open the interactive chain management panel.",
     "description": "Open the interactive chain management panel.",
     "usage": "!chainmenu",
-    "aliases": [],
+    "aliases": [
+      "wordchain"
+    ],
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
@@ -1728,7 +1730,8 @@ const COMMANDS = [
     "description": "Open the interactive counting game management panel.",
     "usage": "!countingmenu",
     "aliases": [
-      "cm"
+      "cm",
+      "counting"
     ],
     "permissions": "anyone",
     "cooldown": null,
@@ -2296,8 +2299,8 @@ const COMMANDS = [
     "name": "dm_challenge",
     "area": "games",
     "status": "finished",
-    "summary": "Challenge another user to a deathmatch duel.",
-    "description": "Challenge another user to a deathmatch duel.",
+    "summary": "Challenge another user to a deathmatch duel (no user: open the panel).",
+    "description": "Challenge another user to a deathmatch duel (no user: open the panel).",
     "usage": "!dm_challenge",
     "aliases": [
       "deathmatch",
@@ -2373,7 +2376,9 @@ const COMMANDS = [
     "summary": "Open the interactive economy control panel.",
     "description": "Open the interactive economy control panel.",
     "usage": "!economymenu",
-    "aliases": [],
+    "aliases": [
+      "economy"
+    ],
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
@@ -5956,6 +5961,24 @@ const COMMANDS = [
     "planned": []
   },
   {
+    "name": "setupstatus",
+    "area": "other",
+    "status": "finished",
+    "summary": "Quick at-a-glance setup state — prefix twin of ``/setup-status``.",
+    "description": "Quick at-a-glance setup state — prefix twin of /setup-status.",
+    "usage": "!setupstatus",
+    "aliases": [
+      "setup-status",
+      "setup_status"
+    ],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [
+      "!setup-status"
+    ],
+    "planned": []
+  },
+  {
     "name": "shop",
     "area": "economy",
     "status": "in-progress",
@@ -7758,7 +7781,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "d5b7a2d",
+    "build": "347e7eb",
     "title": "New public bot website",
     "changes": [
       {
@@ -7770,7 +7793,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "d5b7a2d",
+    "build": "347e7eb",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7782,7 +7805,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "d5b7a2d",
+    "build": "347e7eb",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9163,13 +9186,13 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "d5b7a2d",
-  "subject": "Merge pull request #2478 from menno420/claude/amazing-galileo-e78upm",
-  "committed_at": "2026-12-20T15:14:53Z"
+  "commit": "347e7eb",
+  "subject": "Merge pull request #2482 from menno420/claude/test-report-b1-log-privacy",
+  "committed_at": "2026-12-21T00:40:02Z"
 };
 
 const COUNTS = {
-  "commands": 486,
+  "commands": 487,
   "features": 43,
   "games": 12
 };

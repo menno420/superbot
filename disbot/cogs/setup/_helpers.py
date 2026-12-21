@@ -316,3 +316,49 @@ __all__ = [
     "resolve_hub_entry",
     "toggle_delegate",
 ]
+
+
+async def setup_status_reply(
+    guild: discord.Guild,
+    member: discord.Member,
+) -> tuple[str, discord.Embed | None]:
+    """The ``/setup-status`` · ``!setup-status`` answer for *member*.
+
+    Returns ``(text, None)`` for a denial or for the "posted in the
+    workspace" pointer, and ``("", embed)`` when the snapshot could not be
+    posted to the setup workspace and must be shown to the caller directly.
+    """
+    try:
+        session = await setup_session.resume_session(guild.id)
+    except Exception:
+        logger.exception("setup status: resume failed")
+        session = None
+
+    if not setup_access.is_setup_admin(member, session):
+        return (
+            "Only the server owner, an administrator, or a delegated "
+            "setup admin can view setup status.",
+            None,
+        )
+
+    from services import setup_draft
+
+    try:
+        pending_ops = await setup_draft.count(guild.id)
+    except Exception:
+        logger.exception("setup status: draft.count failed")
+        pending_ops = 0
+
+    embed = build_status_embed(session, pending_ops=pending_ops)
+    # Aggressive ephemeral policy: post the status snapshot to the
+    # workspace as a durable notice (event log); the caller gets a short
+    # pointer. The wizard anchor stays in place, so checking status
+    # mid-wizard does not clobber state.
+    from views.setup._anchor import push_setup_notice
+
+    if await push_setup_notice(guild, embed=embed):
+        channel_id = session.setup_channel_id if session is not None else None
+        ref = f"<#{channel_id}>" if channel_id else "the setup workspace"
+        return f"📋 Setup status posted in {ref}.", None
+    # Workspace unreachable — show the snapshot to the caller instead.
+    return "", embed

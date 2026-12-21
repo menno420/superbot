@@ -1168,6 +1168,10 @@ class _LimitModal(discord.ui.Modal, title="Per-member limit"):  # type: ignore[c
         await self.builder._rerender()
 
 
+#: The card picker's "None" option value (Discord rejects an empty value).
+_NO_CARD = "__none__"
+
+
 class _CardPickView(BaseView):
     """Pick a banner-card style (or None) and optionally set its overlay text."""
 
@@ -1177,7 +1181,8 @@ class _CardPickView(BaseView):
         options = [
             discord.SelectOption(
                 label="✖️ None",
-                value="",
+                # Never an empty value: Discord rejects it (HTTP 400).
+                value=_NO_CARD,
                 description="No banner image",
                 default=not builder.card_template,
             ),
@@ -1202,6 +1207,8 @@ class _CardPickView(BaseView):
 
     async def _on_pick(self, interaction: discord.Interaction) -> None:
         value = self._select.values[0]
+        if value == _NO_CARD:
+            value = ""
         self.builder.card_template = value or None
         card = presentation.get_card_template(value)
         msg = f"✓ Card set to {card.label}." if card else "✓ Banner card removed."

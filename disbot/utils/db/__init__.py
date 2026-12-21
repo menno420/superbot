@@ -95,6 +95,7 @@ from utils.db.games.deathmatch import (
 from utils.db.games.farm import (
     get_chicken_farm,
     set_chicken_farm,
+    start_chicken_farm_clock,
     top_farmers,
 )
 from utils.db.games.fishing import (
@@ -488,6 +489,7 @@ __all__ = [
     "set_fishing_venue",
     "get_chicken_farm",
     "set_chicken_farm",
+    "start_chicken_farm_clock",
     "top_farmers",
     "get_active_bait",
     "set_active_bait",

@@ -85,3 +85,89 @@ async def test_get_status_flags_capacity():
         status = await farm_workflow.get_status(123, 456)
     assert status.at_capacity is True
     assert status.state.eggs == farm_mod.coop_capacity(0)
+
+
+# ------------------------------------------------- 2026-12-20: first egg never laid
+
+
+@pytest.mark.asyncio
+async def test_fresh_farm_clock_is_persisted_so_the_first_egg_arrives():
+    """A brand-new farm must start its laying clock once, then keep it.
+
+    Before the fix, ``eggs_updated_at`` stayed 0 until the first successful
+    collect, so every read normalized to its own *now* — one hen at "12
+    eggs/hour" still showed 0/20 after 9½ minutes (fresh-server test).
+    """
+    interval = farm_mod.LAY_INTERVAL_SECONDS
+    row = {"ts": 0}
+
+    async def _get(_user, _guild):
+        return (1, 0, row["ts"], 0)
+
+    async def _start(_user, _guild, now):
+        if row["ts"] == 0:
+            row["ts"] = now
+
+    start_mock = AsyncMock(side_effect=_start)
+    with (
+        patch("services.farm_workflow.db.get_chicken_farm", new=_get),
+        patch("services.farm_workflow.db.start_chicken_farm_clock", new=start_mock),
+        patch("services.farm_workflow.time.time", return_value=_NOW),
+    ):
+        first = await farm_workflow.get_status(1, 2)
+    assert first.state.eggs == 0
+    start_mock.assert_awaited_once_with(1, 2, _NOW)
+
+    with (
+        patch("services.farm_workflow.db.get_chicken_farm", new=_get),
+        patch("services.farm_workflow.db.start_chicken_farm_clock", new=start_mock),
+        patch(
+            "services.farm_workflow.time.time",
+            return_value=_NOW + 2 * interval + 30,  # ~10.5 minutes later
+        ),
+    ):
+        later = await farm_workflow.get_status(1, 2)
+    assert later.state.eggs == 2  # one hen, two lay intervals
+    start_mock.assert_awaited_once()  # the clock is started exactly once
+
+
+@pytest.mark.asyncio
+async def test_running_farm_clock_is_never_rewritten():
+    start_mock = AsyncMock()
+    with (
+        patch(
+            "services.farm_workflow.db.get_chicken_farm",
+            new=AsyncMock(return_value=(1, 0, _NOW - 10, 0)),
+        ),
+        patch("services.farm_workflow.db.start_chicken_farm_clock", new=start_mock),
+        patch("services.farm_workflow.time.time", return_value=_NOW),
+    ):
+        await farm_workflow.get_state(1, 2)
+    start_mock.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_clock_start_failure_does_not_break_the_panel():
+    with (
+        patch(
+            "services.farm_workflow.db.get_chicken_farm",
+            new=AsyncMock(return_value=(1, 0, 0, 0)),
+        ),
+        patch(
+            "services.farm_workflow.db.start_chicken_farm_clock",
+            new=AsyncMock(side_effect=RuntimeError("db down")),
+        ),
+    ):
+        state = await farm_workflow.get_state(1, 2)
+    assert state.eggs == 0
+
+
+def test_start_clock_sql_only_fills_an_unset_timestamp():
+    from utils.db.games import farm as farm_db
+
+    sql = " ".join(farm_db._START_CLOCK_SQL.split())
+    assert "ON CONFLICT (user_id, guild_id) DO UPDATE" in sql
+    assert "WHERE chicken_farm.eggs_updated_at = 0" in sql
+    # Only the timestamp is touched on conflict — never chickens/eggs/coop.
+    update_part = sql.split("DO UPDATE SET", 1)[1]
+    assert "chickens" not in update_part.split("WHERE")[0]

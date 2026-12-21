@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-20T15:14:53Z",
+    "generated_at": "2026-12-21T00:40:02Z",
     "build": {
-      "commit": "d5b7a2d",
-      "subject": "Merge pull request #2478 from menno420/claude/amazing-galileo-e78upm",
-      "committed_at": "2026-12-20T15:14:53Z"
+      "commit": "347e7eb",
+      "subject": "Merge pull request #2482 from menno420/claude/test-report-b1-log-privacy",
+      "committed_at": "2026-12-21T00:40:02Z"
     }
   },
   "counts": {
-    "commands": 486,
+    "commands": 487,
     "features": 43,
     "games": 12
   },
@@ -3284,7 +3284,9 @@
     },
     {
       "name": "economymenu",
-      "aliases": [],
+      "aliases": [
+        "economy"
+      ],
       "category": "economy",
       "cooldown": null,
       "permissions": "user",
@@ -5098,7 +5100,9 @@
     },
     {
       "name": "chainmenu",
-      "aliases": [],
+      "aliases": [
+        "wordchain"
+      ],
       "category": "games",
       "cooldown": null,
       "permissions": "user",
@@ -5164,7 +5168,8 @@
     {
       "name": "countingmenu",
       "aliases": [
-        "cm"
+        "cm",
+        "counting"
       ],
       "category": "games",
       "cooldown": null,
@@ -5737,8 +5742,8 @@
       "category": "games",
       "cooldown": null,
       "permissions": "user",
-      "usage": "Challenge another user to a deathmatch duel.",
-      "description": "Challenge another user to a deathmatch duel.",
+      "usage": "Challenge another user to a deathmatch duel (no user: open the panel).",
+      "description": "Challenge another user to a deathmatch duel (no user: open the panel).",
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -12846,6 +12851,25 @@
       "description": "Describe your server in words; propose how to wire it to the bot.",
       "use_cases": null,
       "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "setupstatus",
+      "aliases": [
+        "setup-status",
+        "setup_status"
+      ],
+      "category": "other",
+      "cooldown": null,
+      "permissions": "",
+      "usage": "Quick at-a-glance setup state — prefix twin of ``/setup-status``.",
+      "description": "Quick at-a-glance setup state — prefix twin of /setup-status.",
+      "use_cases": null,
+      "examples": [
+        "!setup-status"
+      ],
       "status": "finished",
       "linked_ideas": [],
       "notes": null

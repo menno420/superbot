@@ -24,6 +24,7 @@ def _bot(command_names: tuple[str, ...] = ()) -> MagicMock:
         if name in command_names:
             cmd = MagicMock()
             cmd.name = name
+            cmd.qualified_name = name
             return cmd
         return None
 
