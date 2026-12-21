@@ -79,11 +79,19 @@ CLEANUP_CONFIG_SCHEMA = SubsystemSchema(
     settings=CLEANUP_SETTINGS,
     domain_panels=(
         DomainPanelSpec(
+            name="Prohibited words",
+            description=(
+                "Words SuperBot deletes, plus the anti-evasion switch "
+                "(same panel as !wordmenu)."
+            ),
+            opener="views.settings.domain_openers:open_prohibited_words",
+            capability_required="cleanup.settings.configure",
+        ),
+        DomainPanelSpec(
             name="Cleanup policies",
             description=(
-                "Prohibited words and message-cleanup behavior — configured "
-                "in the dedicated cleanup panel (governance-audited); the "
-                "Settings group routes there."
+                "What gets cleaned up and where: command messages, spam, "
+                "channel rules."
             ),
             capability_required="cleanup.settings.configure",
         ),

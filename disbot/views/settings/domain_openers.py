@@ -61,6 +61,26 @@ async def open_starboard_config(
     return await panel.build_embed(), panel
 
 
+async def open_prohibited_words(
+    interaction: discord.Interaction,
+) -> tuple[discord.Embed, discord.ui.View]:
+    """The prohibited-words panel (same panel as ``!wordmenu``).
+
+    Re-test 2026-12-21: words sat two clicks deeper, under Cleanup policies.
+    Reached through the cog's ``build_word_menu`` (no views → cogs import).
+    """
+    if interaction.guild is None:
+        return _server_only("Prohibited words")
+    cog = interaction.client.get_cog("Cleanup")  # type: ignore[attr-defined]
+    builder = getattr(cog, "build_word_menu", None)
+    if builder is None:
+        return (
+            discord.Embed(description="Prohibited words are unavailable right now."),
+            discord.ui.View(),
+        )
+    return await builder(interaction)
+
+
 async def open_xp_config(
     interaction: discord.Interaction,
 ) -> tuple[discord.Embed, discord.ui.View]:

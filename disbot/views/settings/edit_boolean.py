@@ -17,6 +17,8 @@ import logging
 
 import discord
 
+from views.settings.labels import plain_value, setting_label
+
 logger = logging.getLogger("bot.views.settings.edit_boolean")
 
 
@@ -49,7 +51,7 @@ async def toggle_setting(
     resolution = await resolve_setting(guild.id, subsystem, setting_name)
     if resolution is None:
         await interaction.response.send_message(
-            f"❌ Unknown setting `{subsystem}.{setting_name}`.",
+            f"❌ Unknown setting **{setting_label(setting_name)}**.",
             ephemeral=True,
         )
         return
@@ -82,7 +84,7 @@ async def toggle_setting(
         return
 
     await interaction.response.send_message(
-        f"✅ Toggled `{subsystem}.{setting_name}` → `{result.new_value!r}`.",
+        f"✅ **{setting_label(setting_name)}** is now **{plain_value(result.new_value)}**.",
         ephemeral=True,
     )
     await _refresh_parent(interaction, subsystem, parent_message)

@@ -511,7 +511,7 @@ async def test_build_logging_status_embed_with_disabled_logging():
         "Mod channel",
         "Cleanup channel",
         "Event logging",
-        "Counters (process-local)",
+        "Logged since the last restart",
     ]
     enabled_field = next(f for f in embed.fields if f.name == "Enabled")
     assert "off" in enabled_field.value

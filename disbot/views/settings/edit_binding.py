@@ -117,12 +117,37 @@ async def _commit(
         message = f"✅ **{label}** is no longer set."
     else:
         message = f"✅ **{label}** → {mention_for(spec.kind, target_id)}"
+        warning = _public_log_warning(guild, subsystem, spec, target_id)
+        if warning:
+            message += "\n" + warning
     await interaction.response.send_message(
         message,
         ephemeral=True,
         allowed_mentions=discord.AllowedMentions.none(),
     )
     await _refresh_parent(interaction, subsystem, parent_message)
+
+
+def _public_log_warning(
+    guild: discord.Guild,
+    subsystem: str,
+    spec: BindingSpec,
+    target_id: int,
+) -> str | None:
+    """Warn at save time when a log slot now points at a public channel.
+
+    The 2026-12-21 re-test routed the events log to #announcements from
+    Settings and saw no warning until it opened a separate status page.
+    """
+    if spec.kind is not BindingKind.CHANNEL:
+        return None
+    from core.runtime import resources
+    from utils.channel_privacy import is_log_destination, public_log_warning
+
+    if not is_log_destination(subsystem, spec.name):
+        return None
+    channel = resources.resolve_channel(guild, channel_id=target_id)
+    return public_log_warning(channel)
 
 
 async def _refresh_parent(

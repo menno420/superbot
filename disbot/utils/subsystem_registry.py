@@ -58,7 +58,7 @@ _HUB_GROUP_MAX_LEN = 32
 SUBSYSTEMS: dict[str, dict] = {
     "admin": {
         "display_name": "Administration",
-        "description": "Cog management, server stats, diagnostics",
+        "description": "Bot modules, server stats, diagnostics",
         "emoji": "⚙️",
         "color": ADMIN_COLOR.value,
         # Q-0074 (2026-06-10): administrator-visible placement, matching the
@@ -596,7 +596,7 @@ SUBSYSTEMS: dict[str, dict] = {
     },
     "community": {
         "display_name": "Community",
-        "description": "Progression, roles, and community activities",
+        "description": "Starboard, progression, roles and community activities",
         "emoji": "🌱",
         "color": GENERAL_COLOR.value,
         "visibility_tier": "user",
@@ -1122,10 +1122,8 @@ SUBSYSTEMS: dict[str, dict] = {
     "ai": {
         "display_name": "AI Platform",
         "description": (
-            "Read-only AI gateway diagnostics: provider state, feature "
-            "flags, task routing, and request/failure counters. "
-            "Does not own AI provider logic — that lives in "
-            "core/runtime/ai/."
+            "Turn AI replies on or off for this server and see which "
+            "provider answers and whether it is working."
         ),
         "emoji": "🤖",
         "color": ADMIN_COLOR.value,
@@ -1158,7 +1156,7 @@ SUBSYSTEMS: dict[str, dict] = {
     "settings": {
         "display_name": "Settings Manager",
         "description": (
-            "Read-only browsing of platform settings, bindings, and audit history (S5)"
+            "Change any setting, channel or role SuperBot uses, and see who changed what"
         ),
         "emoji": "⚙️",
         "color": ADMIN_COLOR.value,
@@ -1182,8 +1180,8 @@ SUBSYSTEMS: dict[str, dict] = {
     "logging": {
         "display_name": "Server Logging",
         "description": (
-            "Per-guild moderation/cleanup event logging — channel "
-            "selection, auto-create, and audit (S7)"
+            "Where SuperBot posts moderation, cleanup and server-event logs. "
+            "Keep these channels staff-only."
         ),
         "emoji": "📝",
         "color": ADMIN_COLOR.value,

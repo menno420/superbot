@@ -163,11 +163,31 @@ def staff_only_overwrites(
     return overwrites
 
 
+# How to make a channel staff-only, in the words of the Discord client.  The
+# Windows/desktop client hides @everyone under "Advanced permissions" (re-test
+# 2026-12-21), so the steps name it.
+MAKE_STAFF_ONLY_STEPS = (
+    "Edit Channel → Permissions → Advanced permissions → @everyone → View Channel ✗"
+)
+
 PUBLIC_LOG_WARNING = (
     "⚠️ {mention} can be read by **everyone** in the server. Log channels show "
-    "member names, moderation reasons and edited/deleted messages — make it "
-    "staff-only (Channel settings → Permissions → @everyone → View Channel ✗)."
+    "member names, moderation reasons and edited/deleted messages — pick a "
+    "staff-only channel, or make this one staff-only (" + MAKE_STAFF_ONLY_STEPS + ")."
 )
+
+
+def is_log_destination(subsystem: str, binding_name: str) -> bool:
+    """True for a channel slot that receives logs or transcripts.
+
+    Every Server Logging slot, plus any other feature's ``*log*`` or
+    ``*transcript*`` slot (economy log, AI audit log, ticket transcripts).  A
+    slot named ``public_*`` is public on purpose and is never flagged.
+    """
+    name = str(binding_name or "").lower()
+    if name.startswith("public_"):
+        return False
+    return subsystem == "logging" or "log" in name or "transcript" in name
 
 
 def public_log_warning(channel: Any) -> str | None:
@@ -179,7 +199,9 @@ def public_log_warning(channel: Any) -> str | None:
 
 
 __all__ = [
+    "MAKE_STAFF_ONLY_STEPS",
     "PUBLIC_LOG_WARNING",
+    "is_log_destination",
     "content_may_flow",
     "is_visible_to_everyone",
     "public_log_warning",

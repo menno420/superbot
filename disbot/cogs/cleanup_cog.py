@@ -560,6 +560,18 @@ class Cleanup(commands.Cog):
         view = _WordMenuView(ctx, self)
         await send_panel(ctx, embed=view.build_embed(), view=view)
 
+    async def build_word_menu(
+        self,
+        interaction: discord.Interaction,
+    ) -> tuple[discord.Embed, discord.ui.View]:
+        """Prohibited-words panel for Settings (``domain_openers`` via get_cog)."""
+        from core.runtime.interaction_helpers import help_ctx_shim
+
+        if interaction.guild_id not in self._word_cache:
+            await self._load_guild(interaction.guild_id)
+        view = _WordMenuView(help_ctx_shim(interaction), self)  # type: ignore[arg-type]
+        return view.build_embed(), view
+
     @commands.command(name="cleanup")
     @admin_or_owner()
     async def cleanup_menu(self, ctx):

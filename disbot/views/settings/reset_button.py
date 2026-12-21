@@ -15,6 +15,8 @@ import logging
 
 import discord
 
+from views.settings.labels import plain_value, setting_label
+
 logger = logging.getLogger("bot.views.settings.reset_button")
 
 
@@ -52,7 +54,7 @@ async def reset_setting(
                 break
     if spec is None:
         await interaction.response.send_message(
-            f"❌ Unknown setting `{subsystem}.{setting_name}`.",
+            f"❌ Unknown setting **{setting_label(setting_name)}**.",
             ephemeral=True,
         )
         return
@@ -84,7 +86,8 @@ async def reset_setting(
         return
 
     await interaction.response.send_message(
-        f"✅ Reset `{subsystem}.{setting_name}` to default = `{result.new_value!r}`.",
+        f"✅ **{setting_label(setting_name)}** is back to its default: "
+        f"**{plain_value(result.new_value)}**.",
         ephemeral=True,
     )
     await _refresh_parent(interaction, subsystem, parent_message)

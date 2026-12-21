@@ -13,6 +13,8 @@ import logging
 
 import discord
 
+from views.settings.labels import plain_value, setting_label
+
 logger = logging.getLogger("bot.views.settings.edit_text")
 
 
@@ -28,7 +30,7 @@ class TextSettingModal(discord.ui.Modal):
         parent_message: discord.Message | None = None,
     ) -> None:
         super().__init__(
-            title=f"Edit {subsystem}.{setting_name}"[:45],
+            title=f"Edit {setting_label(setting_name)}"[:45],
             timeout=180,
         )
         self.subsystem = subsystem
@@ -37,9 +39,10 @@ class TextSettingModal(discord.ui.Modal):
         # Multi-line text supports longer values (templates, hint strings).
         self.input: discord.ui.TextInput = discord.ui.TextInput(
             label="New value (text)",
-            placeholder=(f"current={current_value!r} · default={default_value!r}")[
-                :100
-            ],
+            placeholder=(
+                f"Now: {plain_value(current_value)} · default: "
+                f"{plain_value(default_value)}"
+            )[:100],
             default=str(current_value) if current_value else "",
             required=False,
             max_length=2000,

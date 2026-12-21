@@ -20,6 +20,13 @@ from core.runtime.permission_checks import admin_or_owner
 from utils.ui_constants import INFO_COLOR, SUCCESS_COLOR
 
 
+def _routing_label(routing: str) -> str:
+    """``combined`` / ``per_category`` in an owner's words."""
+    if routing == "per_category":
+        return "a separate channel per kind (messages, members, roles)"
+    return "one channel for every kind of event"
+
+
 async def build_logging_status_embed(guild: discord.Guild | None) -> discord.Embed:
     """Build the server-logging status embed.
 
@@ -64,9 +71,16 @@ async def build_logging_status_embed(guild: discord.Guild | None) -> discord.Emb
         value=mod_channel.mention if mod_channel else "*(unset)*",
         inline=False,
     )
-    cleanup_value = (
-        cleanup_channel.mention if cleanup_channel else "*(falls back to mod)*"
-    )
+    # resolve_log_channel("cleanup") falls back to the mod channel, so a
+    # cleanup channel that equals the mod channel is the fallback, not a
+    # separate choice (re-test 2026-12-21: "Cleanup channel #mod-log" here while
+    # Settings said "not set").
+    if cleanup_channel is None:
+        cleanup_value = "*(not set — uses the mod channel)*"
+    elif mod_channel is not None and cleanup_channel.id == mod_channel.id:
+        cleanup_value = f"{cleanup_channel.mention} *(not set — uses the mod channel)*"
+    else:
+        cleanup_value = cleanup_channel.mention
     embed.add_field(
         name="Cleanup channel",
         value=cleanup_value,
@@ -92,7 +106,7 @@ async def build_logging_status_embed(guild: discord.Guild | None) -> discord.Emb
         name="Event logging",
         value=(
             f"Categories: {', '.join(active_categories) if active_categories else '*(none)*'}\n"
-            f"Routing: `{event_policy.routing}`\n"
+            f"Sent to: {_routing_label(event_policy.routing)}\n"
             f"Events channel: {events_channel_value}"
         ),
         inline=False,
@@ -133,18 +147,20 @@ async def build_logging_status_embed(guild: discord.Guild | None) -> discord.Emb
         if ch is not None and ch not in public and is_visible_to_everyone(ch):
             public.append(ch)
     if public:
+        from utils.channel_privacy import MAKE_STAFF_ONLY_STEPS
+
         embed.add_field(
             name="⚠️ Privacy",
             value=(
                 ", ".join(ch.mention for ch in public)
                 + " can be read by **everyone**. Make log channels staff-only "
-                "(Channel settings → Permissions → @everyone → View Channel ✗). "
+                f"({MAKE_STAFF_ONLY_STEPS}). "
                 "Message content from private channels is hidden in these logs."
             ),
             inline=False,
         )
     embed.add_field(
-        name="Counters (process-local)",
+        name="Logged since the last restart",
         value="\n".join(f"`{k}` = {v}" for k, v in sorted(counters.items())),
         inline=False,
     )

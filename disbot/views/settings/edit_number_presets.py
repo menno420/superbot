@@ -17,6 +17,8 @@ import logging
 
 import discord
 
+from views.settings.labels import plain_value, setting_label
+
 logger = logging.getLogger("bot.views.settings.edit_number_presets")
 
 
@@ -67,7 +69,7 @@ async def _write_preset_value(
         return
 
     await interaction.response.send_message(
-        f"✅ Updated `{subsystem}.{setting_name}` = `{result.new_value!r}` "
+        f"✅ **{setting_label(setting_name)}** → **{plain_value(result.new_value)}** "
         f"(was `{result.old_value!r}`).",
         ephemeral=True,
     )
