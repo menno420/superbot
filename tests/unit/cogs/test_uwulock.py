@@ -17,8 +17,9 @@ import discord
 import pytest
 
 from cogs.uwulock import relay as relay_mod
+from cogs.uwulock.recap import format_duration, recap_text
 from cogs.uwulock.stage import UwulockStage
-from cogs.uwulock_cog import UwulockCog, format_duration, recap_text
+from cogs.uwulock_cog import UwulockCog
 from core.runtime.message_pipeline import MessagePipelineContext
 from services import uwulock_service
 from services.uwulock_config import UwulockPolicy
@@ -32,7 +33,12 @@ NOW = datetime(2026, 12, 21, 13, 0, tzinfo=timezone.utc)
 @pytest.fixture(autouse=True)
 def _clean_state():
     uwulock_service._reset_for_tests()
-    yield
+    # These cover uwulock while it is on; test_uwulock_off_switch.py covers off.
+    with (
+        patch("cogs.uwulock.stage.is_enabled", new=AsyncMock(return_value=True)),
+        patch("services.uwulock_service.is_enabled", new=AsyncMock(return_value=True)),
+    ):
+        yield
     uwulock_service._reset_for_tests()
 
 

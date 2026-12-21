@@ -45,6 +45,7 @@ from discord.ext import commands
 from core.runtime.message_pipeline import (
     MessagePipelineContext,
     StageResult,
+    is_bot_command,
 )
 from core.runtime.message_pipeline import register as register_stage
 from core.runtime.message_pipeline import unregister as unregister_stage
@@ -79,10 +80,13 @@ FOUR_TWENTY_STAGE_ORDER = 50
 _EGG_COOLDOWN_SECONDS = 90.0
 
 # Match a standalone 420 / 4:20 / 4-20, or the phrases "blaze it" /
-# "four twenty". ``\b`` around the number avoids firing on 1420, 4200,
-# IDs, prices, etc. Case-insensitive.
+# "four twenty". The number must stand on its own: not part of a longer number
+# (1420, 1,420, 420.50) or of a name or word ("menno420", "user_420"). A digit
+# may touch "blaze it", so "420blazeit" still counts. Case-insensitive.
 _TRIGGER_RE = re.compile(
-    r"(?<!\d)4[:\-\s]?20(?!\d)|blaze\s*it|four[\s\-]?twenty",
+    r"(?<!\w)(?<!\d[.,])4[:\-\s]?20(?:[ap]m)?(?!\w)(?![.,]\d)"
+    r"|(?<![^\W\d])blaze\s*it(?!\w)"
+    r"|(?<!\w)four[\s\-]?twenty(?!\w)",
     re.IGNORECASE,
 )
 
@@ -134,6 +138,8 @@ class FourTwentyStage:
         content = message.content or ""
         if not content or not _TRIGGER_RE.search(content):
             return StageResult()
+        if is_bot_command(ctx.bot, content):
+            return StageResult()  # "!ban 420" is a command, not chat
         # Per-channel rate-limit so a chatty channel can't spam winks.
         channel = message.channel
         if self._on_cooldown(channel.id):

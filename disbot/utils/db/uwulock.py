@@ -88,10 +88,14 @@ async def all_locks() -> list[dict[str, Any]]:
     return await pool.fetchall(f"SELECT {_COLUMNS} FROM uwulock_locks")
 
 
-async def delete_for_guild(guild_id: int) -> int:
-    """Drop every lock for a departed guild (teardown)."""
-    rows = await pool.fetchall(
-        "DELETE FROM uwulock_locks WHERE guild_id=$1 RETURNING user_id",
+async def delete_all(guild_id: int) -> list[dict[str, Any]]:
+    """End every lock in the guild; return the final rows (for the recaps)."""
+    return await pool.fetchall(
+        f"DELETE FROM uwulock_locks WHERE guild_id=$1 RETURNING {_COLUMNS}",
         (guild_id,),
     )
-    return len(rows)
+
+
+async def delete_for_guild(guild_id: int) -> int:
+    """Drop every lock for a departed guild (teardown)."""
+    return len(await delete_all(guild_id))

@@ -15,6 +15,7 @@ import logging
 
 import discord
 
+from views.settings.change_note import change_note
 from views.settings.labels import plain_value, setting_label
 
 logger = logging.getLogger("bot.views.settings.reset_button")
@@ -59,6 +60,7 @@ async def reset_setting(
         )
         return
 
+    note = await change_note(guild.id, subsystem, setting_name, spec.default)
     try:
         result = await SettingsMutationPipeline().set_value(
             guild,
@@ -87,7 +89,7 @@ async def reset_setting(
 
     await interaction.response.send_message(
         f"✅ **{setting_label(setting_name)}** is back to its default: "
-        f"**{plain_value(result.new_value)}**.",
+        f"**{plain_value(result.new_value)}**.{note}",
         ephemeral=True,
     )
     await _refresh_parent(interaction, subsystem, parent_message)

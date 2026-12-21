@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Iterable
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
@@ -41,6 +42,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from cogs.uwulock.recap import recap_text
 from cogs.uwulock.relay import WebhookCache
 from cogs.uwulock.stage import (
     SERVER_BURST_LIMIT,
@@ -48,6 +50,7 @@ from cogs.uwulock.stage import (
     UWULOCK_STAGE_NAME,
     UwulockStage,
 )
+from core.events import bus
 from core.runtime import tasks
 from core.runtime.message_pipeline import register as register_stage
 from core.runtime.message_pipeline import unregister as unregister_stage
@@ -57,7 +60,8 @@ from core.runtime.permission_checks import (
     perms_or_owner,
 )
 from services import uwulock_service
-from services.uwulock_config import MAX_MINUTES, MIN_MINUTES
+from services.settings_mutation import EVT_SETTINGS_CHANGED
+from services.uwulock_config import MAX_MINUTES, MIN_MINUTES, SUBSYSTEM
 from services.uwulock_service import (
     SelfUnlockError,
     UwuLock,
@@ -68,6 +72,7 @@ from services.uwulock_service import (
     UwulockStyleError,
 )
 from utils import embeds as em
+from utils.db.settings import GLOBAL_GUILD_ID
 from utils.speech_styles import STYLE_KEYS, STYLES, get_style
 
 logger = logging.getLogger("bot.cogs.uwulock")
@@ -78,6 +83,8 @@ _TIMER_PREFIX = "uwulock:"
 _TIMER_NAME = "uwulock:expiry"
 # After a failed expiry (DB blip) the lock is retried this many seconds later.
 _EXPIRY_RETRY_SECONDS = 60.0
+# Not under the timer prefix: a cog reload must not cut off half the recaps.
+_SWITCH_OFF_TASK = "uwulock_switch_off"
 
 
 def _ping_only(user_id: int) -> discord.AllowedMentions:
@@ -96,85 +103,6 @@ _DISABLED_TEXT = (
 )
 
 
-def format_duration(seconds: float) -> str:
-    """``613`` → ``"10 minutes 13 seconds"`` (largest two units)."""
-    total = max(0, int(round(seconds)))
-    hours, rest = divmod(total, 3600)
-    minutes, secs = divmod(rest, 60)
-    parts: list[str] = []
-    for value, unit in ((hours, "hour"), (minutes, "minute"), (secs, "second")):
-        if value:
-            parts.append(f"{value} {unit}{'' if value == 1 else 's'}")
-    return " ".join(parts[:2]) or "0 seconds"
-
-
-def recap_text(
-    lock: UwuLock,
-    *,
-    ended_by: discord.abc.User | None,
-    now: datetime,
-    quote_line: bool = True,
-) -> str:
-    """The end-of-lock recap.
-
-    ``quote_line`` must be ``False`` when the recap is posted anywhere but the
-    lock's own channel: the top line was written there, and quoting it in
-    another channel could expose a private channel's text.
-    """
-    lasted = format_duration((now - lock.locked_at).total_seconds())
-    style = get_style(lock.style)
-    if lock.is_server:
-        return _server_recap_text(
-            lock,
-            style_locked=style.locked,
-            style_label=style.label,
-            ended_by=ended_by,
-            lasted=lasted,
-            quote_line=quote_line,
-        )
-    member = f"<@{lock.user_id}>"
-    if ended_by is None:
-        head = f"⏰ Time's up. {member} was {style.locked} for **{lasted}**"
-    else:
-        lock_name = "uwulock" if style.key == "uwu" else f"{style.label.lower()} lock"
-        head = f"🔓 {ended_by.mention} lifted {member}'s {lock_name} after **{lasted}**"
-    if lock.message_count == 0:
-        return f"{head} and didn't send a single message."
-    plural = "" if lock.message_count == 1 else "s"
-    text = f"{head} and sent **{lock.message_count}** message{plural}."
-    if lock.top_line and quote_line:
-        quoted = "\n".join(f"> {line}" for line in lock.top_line.splitlines()[:6])
-        text += f"\n-# Most unhinged line:\n{quoted}"
-    return text
-
-
-def _server_recap_text(
-    lock: UwuLock,
-    *,
-    style_locked: str,
-    style_label: str,
-    ended_by: discord.abc.User | None,
-    lasted: str,
-    quote_line: bool,
-) -> str:
-    """The recap for a whole-server lock (posted with no pings at all)."""
-    if ended_by is None:
-        head = f"⏰ Time's up. The whole server was {style_locked} for **{lasted}**"
-    else:
-        head = (
-            f"🔓 {ended_by.mention} lifted the server-wide "
-            f"{style_label.lower()} lock after **{lasted}**"
-        )
-    if lock.message_count == 0:
-        return f"{head}, and nobody said a word."
-    plural = "" if lock.message_count == 1 else "s"
-    text = f"{head}: **{lock.message_count}** message{plural} rewritten."
-    if lock.top_line and quote_line:
-        quoted = "\n".join(f"> {line}" for line in lock.top_line.splitlines()[:6])
-        text += f"\n-# Most unhinged line in this channel:\n{quoted}"
-    return text
-
-
 def _missing_channel_perms(channel: object, me: discord.Member | None) -> bool:
     if me is None or not hasattr(channel, "permissions_for"):
         return True
@@ -191,6 +119,8 @@ class UwulockCog(commands.Cog):
         self._menu = app_commands.ContextMenu(name="Uwulock", callback=self._menu_lock)
         self._menu.guild_only = True
         self._menu.default_permissions = discord.Permissions(manage_messages=True)
+        # One stable reference: the bus unsubscribes by identity.
+        self._settings_sub = self._on_settings_changed
 
     async def cog_load(self) -> None:
         from cogs.uwulock.schemas import register_schemas
@@ -198,12 +128,14 @@ class UwulockCog(commands.Cog):
         register_schemas()
         register_stage(UwulockStage(self))
         self.bot.tree.add_command(self._menu)
+        bus.on(EVT_SETTINGS_CHANGED, self._settings_sub)
         # Hot reload while connected: on_ready will not fire again.
         if self.bot.is_ready():
             self._reconciled = await self._reconcile_locks()
 
     def cog_unload(self) -> None:
         unregister_stage(UWULOCK_STAGE_NAME)
+        bus.off(EVT_SETTINGS_CHANGED, self._settings_sub)
         self.bot.tree.remove_command(self._menu.name, type=self._menu.type)
         tasks.cancel_by_prefix(_TIMER_PREFIX)
         self._timers.clear()
@@ -269,26 +201,97 @@ class UwulockCog(commands.Cog):
         timer = self._timers.pop((guild_id, user_id), None)
         if timer is not None and timer is not asyncio.current_task():
             timer.cancel()
-        if record is None or ended_by is not None:
-            return record
-        channel = self.bot.get_channel(record.channel_id)
-        if isinstance(channel, discord.abc.Messageable):
-            try:
-                await channel.send(
-                    recap_text(
-                        record, ended_by=None, now=datetime.now(tz=timezone.utc)
-                    ),
-                    allowed_mentions=(
-                        discord.AllowedMentions.none()
-                        if record.is_server
-                        else _ping_only(record.user_id)
-                    ),
-                )
-            except discord.HTTPException:
-                logger.info(
-                    "uwulock: could not post recap in channel %s", record.channel_id
-                )
+        if record is not None and ended_by is None:
+            await self._post_recap(record)
         return record
+
+    async def _post_recap(self, record: UwuLock, *, switched_off: bool = False) -> None:
+        """Post an ended lock's recap where the lock was added.
+
+        A switch-off can end many locks at once, so it pings nobody.
+        """
+        channel = self.bot.get_channel(record.channel_id)
+        if not isinstance(channel, discord.abc.Messageable):
+            return
+        quiet = record.is_server or switched_off
+        try:
+            await channel.send(
+                recap_text(
+                    record,
+                    ended_by=None,
+                    now=datetime.now(tz=timezone.utc),
+                    switched_off=switched_off,
+                ),
+                allowed_mentions=(
+                    discord.AllowedMentions.none()
+                    if quiet
+                    else _ping_only(record.user_id)
+                ),
+            )
+        except discord.HTTPException:
+            logger.info(
+                "uwulock: could not post recap in channel %s", record.channel_id
+            )
+
+    # -------------------------------------------------------- the off switch
+
+    async def _on_settings_changed(
+        self,
+        *,
+        guild_id: int,
+        subsystem: str,
+        name: str,
+        **_: object,
+    ) -> None:
+        """Uwulock may have been switched off: end the locks still running.
+
+        Hears every way the setting is written (``!settings``, reset, the
+        dashboard). In its own task: the bus gives a handler five seconds, and
+        posting many recaps can take longer.
+        """
+        if subsystem != SUBSYSTEM or name != "enabled":
+            return
+        # Guild 0 is the default for every server without its own choice.
+        guild_ids = (
+            uwulock_service.locked_guilds()
+            if guild_id == GLOBAL_GUILD_ID
+            else [guild_id]
+        )
+        tasks.spawn(_SWITCH_OFF_TASK, self._end_locks_where_off(guild_ids))
+
+    async def _end_locks_where_off(
+        self,
+        guild_ids: Iterable[int],
+    ) -> set[tuple[int, int]]:
+        """End every lock, with its recap, in each guild that has uwulock off.
+
+        Returns the (guild id, user id) of each lock ended.
+        If ending fails the locks stay stored but rewrite nothing (the stage
+        checks the setting too); their timers or the next boot end them.
+        """
+        done: set[tuple[int, int]] = set()
+        for guild_id in guild_ids:
+            try:
+                ended = await uwulock_service.end_all_if_off(
+                    guild_id,
+                    on_ended=self._drop_timers,
+                )
+            except Exception:  # noqa: BLE001 — one guild must not stop the rest
+                logger.exception(
+                    "uwulock: could not end locks after switch-off in guild=%s",
+                    guild_id,
+                )
+                continue
+            done.update((guild_id, record.user_id) for record in ended)
+            for record in ended:
+                await self._post_recap(record, switched_off=True)
+        return done
+
+    def _drop_timers(self, ended: list[UwuLock]) -> None:
+        for record in ended:
+            timer = self._timers.pop((record.guild_id, record.user_id), None)
+            if timer is not None:
+                timer.cancel()
 
     async def _reconcile_locks(self) -> bool:
         """Boot recovery: end overdue locks, reschedule the rest.
@@ -301,8 +304,20 @@ class UwulockCog(commands.Cog):
         except Exception:  # noqa: BLE001 — retried on the next ready event
             logger.exception("uwulock: failed to read persisted locks for reconcile")
             return False
+        # Switched off while the bot was down (or before the switch ended locks).
+        ended = await self._end_locks_where_off(
+            sorted(
+                {
+                    lock.guild_id
+                    for lock in locks
+                    if self.bot.get_guild(lock.guild_id) is not None
+                }
+            ),
+        )
         now = datetime.now(tz=timezone.utc)
         for lock in locks:
+            if (lock.guild_id, lock.user_id) in ended:
+                continue
             try:
                 if self.bot.get_guild(lock.guild_id) is None:
                     await uwulock_service.unlock(

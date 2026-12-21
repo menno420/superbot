@@ -40,11 +40,18 @@ class UwulockPolicy:
     default_style: str = DEFAULT_STYLE
 
 
+async def is_enabled(guild_id: int) -> bool:
+    """Whether uwulock is on. The message stage asks before every rewrite."""
+    from services.settings_resolution import resolve_value
+
+    return bool(await resolve_value(guild_id, SUBSYSTEM, "enabled", DEFAULT_ENABLED))
+
+
 async def load_policy(guild_id: int) -> UwulockPolicy:
     """Load the effective :class:`UwulockPolicy` for ``guild_id``."""
     from services.settings_resolution import resolve_value
 
-    enabled = await resolve_value(guild_id, SUBSYSTEM, "enabled", DEFAULT_ENABLED)
+    enabled = await is_enabled(guild_id)
     default_minutes = await resolve_value(
         guild_id,
         SUBSYSTEM,

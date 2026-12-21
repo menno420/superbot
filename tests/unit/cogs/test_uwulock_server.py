@@ -20,13 +20,14 @@ import discord
 import pytest
 import pytest_asyncio
 
+from cogs.uwulock.recap import recap_text
 from cogs.uwulock.stage import (
     SERVER_BURST_LIMIT,
     RelayBudget,
     UwulockStage,
     server_lock_exempt,
 )
-from cogs.uwulock_cog import UwulockCog, recap_text
+from cogs.uwulock_cog import UwulockCog
 from core.runtime.message_pipeline import MessagePipelineContext
 from services import uwulock_service
 from services.uwulock_config import UwulockPolicy
@@ -40,7 +41,12 @@ ON = UwulockPolicy(enabled=True, default_minutes=10, max_locked=1)
 @pytest.fixture(autouse=True)
 def _clean_state():
     uwulock_service._reset_for_tests()
-    yield
+    # These cover uwulock while it is on; test_uwulock_off_switch.py covers off.
+    with (
+        patch("cogs.uwulock.stage.is_enabled", new=AsyncMock(return_value=True)),
+        patch("services.uwulock_service.is_enabled", new=AsyncMock(return_value=True)),
+    ):
+        yield
     uwulock_service._reset_for_tests()
 
 

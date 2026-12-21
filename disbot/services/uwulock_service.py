@@ -28,6 +28,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -39,6 +40,7 @@ from services.uwulock_config import (
     MIN_MINUTES,
     SUBSYSTEM,
     UwulockPolicy,
+    is_enabled,
     load_policy,
 )
 from utils.db import uwulock as db
@@ -167,6 +169,12 @@ def get_server_lock(guild_id: int) -> UwuLock | None:
     return _active.get((guild_id, SERVER_USER_ID))
 
 
+def locked_guilds() -> list[int]:
+    """Every guild with an active lock, or with one being added right now."""
+    adding = {guild_id for guild_id, lock in _guild_locks.items() if lock.locked()}
+    return sorted(adding | {guild_id for guild_id, _ in _active})
+
+
 async def load_all() -> list[UwuLock]:
     """Load every persisted lock into memory (the boot reconcile sweep)."""
     rows = await db.all_locks()
@@ -249,18 +257,20 @@ async def _lock(
     policy: UwulockPolicy | None,
 ) -> UwuLock:
     server = user_id == SERVER_USER_ID
-    effective = policy if policy is not None else await load_policy(guild_id)
-    if not effective.enabled:
-        raise UwulockDisabledError("uwulock is disabled for this guild")
-    duration = effective.default_minutes if minutes is None else minutes
-    if not MIN_MINUTES <= duration <= MAX_MINUTES:
-        raise UwulockDurationError(
-            f"duration must be between {MIN_MINUTES} and {MAX_MINUTES} minutes",
-        )
-    chosen = (style or effective.default_style or DEFAULT_STYLE).strip().lower()
-    if chosen not in STYLE_KEYS:
-        raise UwulockStyleError(f"unknown style {chosen!r}")
     async with _guild_locks.setdefault(guild_id, asyncio.Lock()):
+        # Read inside the lock: a switch-off either sees this lock and ends it
+        # (:func:`end_all_if_off` takes the same one) or is seen here.
+        effective = policy if policy is not None else await load_policy(guild_id)
+        if not effective.enabled:
+            raise UwulockDisabledError("uwulock is disabled for this guild")
+        duration = effective.default_minutes if minutes is None else minutes
+        if not MIN_MINUTES <= duration <= MAX_MINUTES:
+            raise UwulockDurationError(
+                f"duration must be between {MIN_MINUTES} and {MAX_MINUTES} minutes",
+            )
+        chosen = (style or effective.default_style or DEFAULT_STYLE).strip().lower()
+        if chosen not in STYLE_KEYS:
+            raise UwulockStyleError(f"unknown style {chosen!r}")
         already = (guild_id, user_id) in _active
         if (
             not server
@@ -335,9 +345,44 @@ async def unlock(
     if row is None:
         return None
     record = UwuLock.from_row(row)
+    await _announce_unlock(record, actor_id=actor_id, reason=reason)
+    return record
+
+
+async def end_all_if_off(
+    guild_id: int,
+    *,
+    on_ended: Callable[[list[UwuLock]], None],
+) -> list[UwuLock]:
+    """End every lock in the guild, members and server, if uwulock is off there.
+
+    Returns the final records (for the recaps). The switch is read, and the
+    locks deleted, under the lock that admission takes: an ``add`` running at
+    the same moment is ended here or refused there, and a lock added after
+    uwulock is back on is never touched. ``on_ended`` runs before the next
+    ``add`` can start, so the caller's clean-up can't hit a newer lock.
+    """
+    async with _guild_locks.setdefault(guild_id, asyncio.Lock()):
+        if await is_enabled(guild_id):
+            return []
+        records = [UwuLock.from_row(row) for row in await db.delete_all(guild_id)]
+        for key in [key for key in _active if key[0] == guild_id]:
+            _active.pop(key, None)
+        on_ended(records)
+    for record in records:
+        await _announce_unlock(record, actor_id=None, reason="switched_off")
+    return records
+
+
+async def _announce_unlock(
+    record: UwuLock,
+    *,
+    actor_id: int | None,
+    reason: str,
+) -> None:
     await _audit(
-        guild_id,
-        user_id,
+        record.guild_id,
+        record.user_id,
         mutation_type="uwulock.unlock",
         new_value=reason,
         actor_id=actor_id,
@@ -345,14 +390,13 @@ async def unlock(
     )
     await bus.emit(
         EVT_UWULOCK_UNLOCKED,
-        guild_id=guild_id,
-        user_id=user_id,
+        guild_id=record.guild_id,
+        user_id=record.user_id,
         actor_id=actor_id,
         reason=reason,
         message_count=record.message_count,
         scope="server" if record.is_server else "member",
     )
-    return record
 
 
 async def record_relay(
