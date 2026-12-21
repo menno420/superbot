@@ -43,3 +43,19 @@ role mention".
   otherwise silently fall through.
 - The panel code lives in `views/roles/reaction_panel.py`; `role_cog.py` stays under the 800-line cap
   (798).
+
+## Verification
+
+- New `tests/unit/views/test_reaction_roles_entry.py` (13 tests) covers:
+  - the alias;
+  - no or partial arguments opening the panel, with and without the note;
+  - full arguments still binding;
+  - the panel send;
+  - the context-menu shape (message type, guild-only, Manage Roles default);
+  - the modal opening on the clicked message;
+  - refusals without Manage Roles and outside a server;
+  - `cog_load` registering the menu and `cog_unload` removing it;
+  - transcript mentions rendered as names.
+- Full suite: 14179 passed, 49 skipped, exit 0. `check_quality.py --check-only` exit 0;
+  `mypy disbot/` clean; `check_architecture.py --mode strict` exit 0. Dashboard and botsite data
+  re-exported (alias and description).

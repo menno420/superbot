@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T01:31:45Z",
+    "generated_at": "2026-12-21T04:46:15Z",
     "build": {
-      "commit": "ae2606a",
-      "subject": "Merge pull request #2485 from menno420/claude/test-report-b4-setup-consistency",
-      "committed_at": "2026-12-21T01:31:45Z"
+      "commit": "9b8186f",
+      "subject": "reaction roles: no message ID needed; transcript shows names, not raw mentions",
+      "committed_at": "2026-12-21T04:46:15Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3485,6 +3485,22 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-21-settings-reach-all.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — !settings reaches every setting",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-reaction-roles-entry.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — reaction roles without a message ID; transcript shows names",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-20-test-report-b4-setup-consistency.md",
       "date": "2026-12-20",
       "title": "2026-12-20 — fresh-server test report, batch 4: setup consistency + duplicate log entries",
@@ -3944,22 +3960,6 @@
       "file": "2026-07-12-email-finalization-staged.md",
       "date": "2026-07-12",
       "title": "Session — 2026-07-12 — Anthropic email finalization (staged to Gmail)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-settle-once-checker-graduation.md",
-      "date": "2026-07-11",
-      "title": "2026-07-11 — settle-once checker: activate inert cogs/ scope + graduate to error",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-07-11-session-handoff-fleet-mgmt.md",
-      "date": "2026-07-11",
-      "title": "2026-07-11 — session handoff / continuation doc (pre-compact documentation sweep)",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -5711,6 +5711,34 @@
     {
       "session": "2026-12-20-test-report-b2-ai-behaviour",
       "date": "2026-12-20",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-settings-reach-all",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "ux consolidation",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-reaction-roles-entry",
+      "date": "2026-12-21",
       "model": "opus-5",
       "effort": "high",
       "task_class": "runtime bugfix",
@@ -7862,8 +7890,8 @@
           "aliases": [],
           "brief": "Show the current automod policy for this server.",
           "classification": "primary_entrypoint",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         }
       ]
     },
@@ -8827,8 +8855,8 @@
           "aliases": [],
           "brief": "Show the current server-counter channels for this server.",
           "classification": "primary_entrypoint",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         },
         {
           "name": "counters",
@@ -8838,8 +8866,8 @@
           "aliases": [],
           "brief": "Show this server's live counter channels (members / humans / bots).",
           "classification": "",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         }
       ]
     },
@@ -9982,8 +10010,8 @@
           "aliases": [],
           "brief": "Show the current image-moderation policy for this server.",
           "classification": "primary_entrypoint",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         }
       ]
     },
@@ -11731,8 +11759,8 @@
           "aliases": [],
           "brief": "Show the current server-security policy (raid + account-age).",
           "classification": "primary_entrypoint",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         }
       ]
     },
@@ -12460,8 +12488,8 @@
           "aliases": [],
           "brief": "Show the current welcome (greeting) policy for this server.",
           "classification": "primary_entrypoint",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         }
       ]
     },

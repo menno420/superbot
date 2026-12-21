@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T01:31:45Z",
+    "generated_at": "2026-12-21T04:46:15Z",
     "build": {
-      "commit": "ae2606a",
-      "subject": "Merge pull request #2485 from menno420/claude/test-report-b4-setup-consistency",
-      "committed_at": "2026-12-21T01:31:45Z"
+      "commit": "9b8186f",
+      "subject": "reaction roles: no message ID needed; transcript shows names, not raw mentions",
+      "committed_at": "2026-12-21T04:46:15Z"
     }
   },
   "counts": {
