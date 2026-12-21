@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import asyncpg
+
 from utils.db import pool
 
 _COLUMNS = (
@@ -98,11 +100,17 @@ async def all_running() -> list[dict[str, Any]]:
     )
 
 
-async def finish(giveaway_id: int, status: str) -> dict[str, Any] | None:
+async def finish(
+    giveaway_id: int,
+    status: str,
+    *,
+    conn: asyncpg.Connection | None = None,
+) -> dict[str, Any] | None:
     """Move a running giveaway to ``status`` (ended / cancelled), once.
 
     Returns the updated row, or ``None`` when it was no longer running — the
-    race guard between the end timer and a staff end/cancel.
+    race guard between the end timer and a staff end/cancel. The UPDATE takes
+    the row lock that :func:`add_entry`'s ``FOR SHARE`` waits on.
     """
     return await pool.fetchone(
         f"""
@@ -111,23 +119,65 @@ async def finish(giveaway_id: int, status: str) -> dict[str, Any] | None:
         RETURNING {_COLUMNS}
         """,
         (giveaway_id, status),
+        conn=conn,
     )
 
 
-async def add_winners(giveaway_id: int, winner_ids: list[int]) -> None:
+async def add_winners(
+    giveaway_id: int,
+    winner_ids: list[int],
+    *,
+    conn: asyncpg.Connection | None = None,
+) -> None:
     """Append drawn members to the giveaway's winners."""
     await pool.execute(
         "UPDATE giveaways SET winner_ids = winner_ids || $2::bigint[] WHERE id=$1",
         (giveaway_id, winner_ids),
+        conn=conn,
     )
 
 
-async def add_entry(giveaway_id: int, user_id: int) -> bool:
-    """Enter a member; ``False`` when they had already entered."""
+async def add_entry(giveaway_id: int, user_id: int) -> tuple[bool, bool]:
+    """Enter a member while the giveaway is open; return ``(open, inserted)``.
+
+    Open means running and before its end time. ``FOR SHARE`` on the
+    giveaway row serialises an entry with the draw: an entry either commits
+    before the draw reads the entries, or waits and finds it closed — never
+    "You're in!" for an entry the draw did not see.
+    """
     row = await pool.fetchone(
         """
-        INSERT INTO giveaway_entries (giveaway_id, user_id) VALUES ($1, $2)
-        ON CONFLICT DO NOTHING
+        WITH g AS (
+            SELECT id FROM giveaways
+             WHERE id=$1 AND status='running' AND ends_at > NOW()
+             FOR SHARE
+        ), ins AS (
+            INSERT INTO giveaway_entries (giveaway_id, user_id)
+            SELECT id, $2 FROM g
+            ON CONFLICT DO NOTHING
+            RETURNING user_id
+        )
+        SELECT EXISTS (SELECT 1 FROM g) AS open,
+               EXISTS (SELECT 1 FROM ins) AS inserted
+        """,
+        (giveaway_id, user_id),
+    )
+    if row is None:
+        return False, False
+    return bool(row["open"]), bool(row["inserted"])
+
+
+async def remove_entry(giveaway_id: int, user_id: int) -> bool:
+    """Withdraw a member's entry while the giveaway runs; ``False`` otherwise."""
+    row = await pool.fetchone(
+        """
+        DELETE FROM giveaway_entries
+         WHERE giveaway_id=$1 AND user_id=$2
+           AND EXISTS (
+               SELECT 1 FROM giveaways
+                WHERE id=$1 AND status='running'
+                FOR SHARE
+           )
         RETURNING user_id
         """,
         (giveaway_id, user_id),
@@ -135,20 +185,16 @@ async def add_entry(giveaway_id: int, user_id: int) -> bool:
     return row is not None
 
 
-async def remove_entry(giveaway_id: int, user_id: int) -> bool:
-    """Withdraw a member's entry; ``False`` when they had not entered."""
-    row = await pool.fetchone(
-        "DELETE FROM giveaway_entries WHERE giveaway_id=$1 AND user_id=$2 RETURNING user_id",
-        (giveaway_id, user_id),
-    )
-    return row is not None
-
-
-async def entry_ids(giveaway_id: int) -> list[int]:
+async def entry_ids(
+    giveaway_id: int,
+    *,
+    conn: asyncpg.Connection | None = None,
+) -> list[int]:
     """Every entered member id, in entry order."""
     rows = await pool.fetchall(
         "SELECT user_id FROM giveaway_entries WHERE giveaway_id=$1 ORDER BY entered_at, user_id",
         (giveaway_id,),
+        conn=conn,
     )
     return [int(r["user_id"]) for r in rows]
 

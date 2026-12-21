@@ -123,8 +123,12 @@ class GiveawayCommandsMixin(_MixinBase):
         )
 
     def _message_lock(self, giveaway_id: int) -> asyncio.Lock:
-        """Serialises edits of one giveaway's message, so a count refresh
-        never repaints a giveaway that just ended (or was cancelled).
+        """One lock per giveaway for its end, cancel, rerolls and count refresh.
+
+        A count refresh never repaints a giveaway that just ended, and two
+        rerolls never draw from the same past winners. Kept for the process's
+        life (never popped): a dropped lock would let a waiter's rival take a
+        fresh one and skip the queue.
         """
         return self._giveaway_locks.setdefault(giveaway_id, asyncio.Lock())
 
@@ -277,30 +281,34 @@ class GiveawayCommandsMixin(_MixinBase):
         if current is None or not current.running:
             return None
         guild = self.bot.get_guild(current.guild_id)
-        if guild is None:
-            # Server unavailable (outage) or left: don't end it without a
-            # draw. The timer tries again; a left server's rows go at teardown.
+        if guild is None or guild.unavailable:
+            # Server gone from the cache, or in an outage (discord.py keeps
+            # it cached with ``unavailable`` set, and the member cache can't
+            # be trusted): don't end it without a fair draw. The timer tries
+            # again; a left server's rows go at teardown.
             if actor_id is None:
                 self._schedule_giveaway_end(current, retry_in=_GUILD_RETRY_SECONDS)
             return None
         self._cancel_giveaway_timer(giveaway_id)
         async with self._message_lock(giveaway_id):
-            giveaway = await giveaway_service.finish(giveaway_id, actor_id=actor_id)
-            if giveaway is None:
+            try:
+                result = await giveaway_service.end_and_draw(
+                    giveaway_id,
+                    eligible=self._eligible(guild, current),
+                    actor_id=actor_id,
+                )
+            except Exception:
+                # Nothing was committed — it is still running; retry the draw.
+                if actor_id is None:
+                    self._schedule_giveaway_end(
+                        current,
+                        retry_in=_GUILD_RETRY_SECONDS,
+                    )
+                raise
+            if result is None:
                 return None
-            entrants = await giveaway_service.entry_ids(giveaway.id)
-            winner_ids = giveaway_service.draw(
-                entrants,
-                giveaway.winners_count,
-                eligible=self._eligible(guild, giveaway),
-            )
-            await giveaway_service.record_winners(
-                giveaway,
-                winner_ids,
-                actor_id=actor_id,
-            )
-            await self._announce_winners(guild, giveaway, winner_ids, len(entrants))
-        self._giveaway_locks.pop(giveaway_id, None)
+            giveaway, winner_ids, entries = result
+            await self._announce_winners(guild, giveaway, winner_ids, entries)
         return giveaway
 
     async def _reroll_giveaway(
@@ -310,7 +318,21 @@ class GiveawayCommandsMixin(_MixinBase):
         *,
         actor_id: int,
     ) -> list[int]:
-        """Draw ``count`` new winners for an ended giveaway (raises GiveawayError)."""
+        """Draw ``count`` new winners for an ended giveaway (raises GiveawayError).
+
+        Under the giveaway's lock, reading it afresh inside: two rerolls (or a
+        reroll and the end) never draw from the same set of past winners.
+        """
+        async with self._message_lock(giveaway_id):
+            return await self._reroll_locked(giveaway_id, count, actor_id=actor_id)
+
+    async def _reroll_locked(
+        self,
+        giveaway_id: int,
+        count: int,
+        *,
+        actor_id: int,
+    ) -> list[int]:
         giveaway = await giveaway_service.get(giveaway_id)
         if giveaway is None:
             raise GiveawayError(f"There is no giveaway #{giveaway_id}.")
@@ -465,7 +487,6 @@ class GiveawayCommandsMixin(_MixinBase):
                     await message.edit(embed=cancelled_embed(giveaway), view=None)
                 except discord.HTTPException:
                     logger.info("giveaway: could not edit message of #%s", giveaway.id)
-        self._giveaway_locks.pop(giveaway_id, None)
         return giveaway
 
     async def _guild_giveaway(self, guild: discord.Guild, giveaway_id: int) -> Giveaway:

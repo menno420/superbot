@@ -257,7 +257,7 @@ async def test_enter_button_enters_and_asks_for_a_refresh():
     with patch.object(
         giveaway_service, "get_by_message", new=AsyncMock(return_value=_giveaway())
     ), patch.object(
-        giveaway_service, "enter", new=AsyncMock(return_value=True)
+        giveaway_service, "enter", new=AsyncMock(return_value=giveaway_service.ENTERED)
     ), patch.object(giveaway_service, "entry_count", new=AsyncMock(return_value=4)):
         await _click(GiveawayEntryView(), inter)
     assert "You're in" in inter.response.send_message.await_args.args[0]
@@ -269,10 +269,24 @@ async def test_second_click_offers_leave_instead_of_double_entry():
     inter, cog = _interaction()
     with patch.object(
         giveaway_service, "get_by_message", new=AsyncMock(return_value=_giveaway())
-    ), patch.object(giveaway_service, "enter", new=AsyncMock(return_value=False)):
+    ), patch.object(
+        giveaway_service, "enter", new=AsyncMock(return_value=giveaway_service.ALREADY_ENTERED)
+    ):
         await _click(GiveawayEntryView(), inter)
     kwargs = inter.response.send_message.await_args.kwargs
     assert isinstance(kwargs["view"], LeaveGiveawayView)
+    cog.request_giveaway_refresh.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_a_click_that_loses_the_race_with_the_draw_is_told_it_ended():
+    # Codex P2 (sb #2499): never "You're in!" for an entry the draw didn't see.
+    inter, cog = _interaction()
+    with patch.object(
+        giveaway_service, "get_by_message", new=AsyncMock(return_value=_giveaway())
+    ), patch.object(giveaway_service, "enter", new=AsyncMock(return_value=giveaway_service.CLOSED)):
+        await _click(GiveawayEntryView(), inter)
+    assert "ended" in inter.response.send_message.await_args.args[0]
     cog.request_giveaway_refresh.assert_not_called()
 
 
@@ -310,6 +324,7 @@ def _cog_with_guild(members: dict[int, object]):
     bot = MagicMock()
     guild = MagicMock()
     guild.id = 42
+    guild.unavailable = False
     guild.get_member = MagicMock(side_effect=lambda uid: members.get(uid))
     channel = MagicMock(spec=discord.TextChannel)
     channel.id = 100
@@ -324,6 +339,18 @@ def _cog_with_guild(members: dict[int, object]):
     return cog, guild, channel, partial
 
 
+def _fake_end(entrants: list[int], ended: Giveaway | None):
+    """Stand-in for end_and_draw: draws with the cog's own eligibility check."""
+
+    async def fake(_gid, *, eligible, actor_id):
+        if ended is None:
+            return None
+        winners = giveaway_service.draw(entrants, ended.winners_count, eligible=eligible)
+        return ended, winners, len(entrants)
+
+    return AsyncMock(side_effect=fake)
+
+
 @pytest.mark.asyncio
 async def test_end_draws_announces_and_grants_the_proof_channel():
     members = {5: _member(5), 6: _member(6)}
@@ -334,20 +361,16 @@ async def test_end_draws_announces_and_grants_the_proof_channel():
     cog._grant = AsyncMock()  # type: ignore[method-assign]
     ended = _giveaway(status="ended", winners_count=2)
     with patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway(winners_count=2))), \
-         patch.object(giveaway_service, "finish", new=AsyncMock(return_value=ended)), \
-         patch.object(giveaway_service, "entry_ids", new=AsyncMock(return_value=[5, 6, 7])), \
-         patch.object(giveaway_service, "record_winners", new=AsyncMock()) as record, \
+         patch.object(giveaway_service, "end_and_draw", new=_fake_end([5, 6, 7], ended)), \
          patch(
              "cogs.proof_channel.giveaways.load_policy",
              new=AsyncMock(return_value=GiveawayPolicy(enabled=True, proof_minutes=60)),
          ):
         result = await cog._end_giveaway(7, actor_id=None)
     assert result is ended
-    winners = record.await_args.args[1]
-    # 7 left the server, so it can't win: both remaining entrants win.
-    assert sorted(winners) == [5, 6]
     granted = cog._grant.await_args
     assert granted.args[0] is proof
+    # 7 left the server, so it can't win: both remaining entrants win.
     assert sorted(m.id for m in granted.args[1]) == [5, 6]
     assert granted.kwargs["minutes"] == 60
     partial.edit.assert_awaited_once()
@@ -364,10 +387,8 @@ async def test_end_draws_announces_and_grants_the_proof_channel():
 async def test_end_that_lost_the_race_draws_nothing():
     cog, _guild, channel, _p = _cog_with_guild({})
     with patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway())), \
-         patch.object(giveaway_service, "finish", new=AsyncMock(return_value=None)), \
-         patch.object(giveaway_service, "entry_ids", new=AsyncMock()) as entries:
+         patch.object(giveaway_service, "end_and_draw", new=_fake_end([5], None)):
         assert await cog._end_giveaway(7, actor_id=1) is None
-    entries.assert_not_awaited()
     channel.send.assert_not_awaited()
 
 
@@ -376,9 +397,7 @@ async def test_end_with_no_entries_says_nobody_won_and_grants_nothing():
     cog, _guild, channel, _p = _cog_with_guild({})
     cog._grant = AsyncMock()  # type: ignore[method-assign]
     with patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway())), \
-         patch.object(giveaway_service, "finish", new=AsyncMock(return_value=_giveaway(status="ended"))), \
-         patch.object(giveaway_service, "entry_ids", new=AsyncMock(return_value=[])), \
-         patch.object(giveaway_service, "record_winners", new=AsyncMock()):
+         patch.object(giveaway_service, "end_and_draw", new=_fake_end([], _giveaway(status="ended"))):
         await cog._end_giveaway(7, actor_id=None)
     cog._grant.assert_not_awaited()
     assert "nobody won" in channel.send.await_args.args[0]
@@ -389,9 +408,7 @@ async def test_proof_grant_off_announces_without_the_channel():
     cog, _guild, channel, _p = _cog_with_guild({5: _member(5)})
     cog._grant = AsyncMock()  # type: ignore[method-assign]
     with patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway())), \
-         patch.object(giveaway_service, "finish", new=AsyncMock(return_value=_giveaway(status="ended"))), \
-         patch.object(giveaway_service, "entry_ids", new=AsyncMock(return_value=[5])), \
-         patch.object(giveaway_service, "record_winners", new=AsyncMock()), \
+         patch.object(giveaway_service, "end_and_draw", new=_fake_end([5], _giveaway(status="ended"))), \
          patch(
              "cogs.proof_channel.giveaways.load_policy",
              new=AsyncMock(return_value=GiveawayPolicy(enabled=True, grant_proof=False)),
@@ -402,24 +419,73 @@ async def test_proof_grant_off_announces_without_the_channel():
 
 
 @pytest.mark.asyncio
-async def test_end_while_the_server_is_unavailable_retries_instead_of_ending():
-    cog, _guild, _ch, _p = _cog_with_guild({})
-    cog.bot.get_guild = MagicMock(return_value=None)
+@pytest.mark.parametrize("outage", ["gone", "unavailable"])
+async def test_end_while_the_server_is_unavailable_retries_instead_of_ending(outage):
+    # Codex P2 (sb #2499): in an outage discord.py keeps the guild cached with
+    # ``unavailable`` set — that must postpone the draw too.
+    cog, guild, _ch, _p = _cog_with_guild({})
+    if outage == "gone":
+        cog.bot.get_guild = MagicMock(return_value=None)
+    else:
+        guild.unavailable = True
     cog._schedule_giveaway_end = MagicMock()  # type: ignore[method-assign]
     with patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway())), \
-         patch.object(giveaway_service, "finish", new=AsyncMock()) as finish:
+         patch.object(giveaway_service, "end_and_draw", new=AsyncMock()) as end:
         assert await cog._end_giveaway(7, actor_id=None) is None
-    finish.assert_not_awaited()
+    end.assert_not_awaited()
     assert cog._schedule_giveaway_end.call_args.kwargs["retry_in"] > 0
+
+
+@pytest.mark.asyncio
+async def test_a_failed_draw_is_retried_not_lost():
+    cog, _guild, channel, _p = _cog_with_guild({})
+    cog._schedule_giveaway_end = MagicMock()  # type: ignore[method-assign]
+    with patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway())), \
+         patch.object(
+             giveaway_service,
+             "end_and_draw",
+             new=AsyncMock(side_effect=asyncpg.PostgresError("db down")),
+         ):
+        with pytest.raises(asyncpg.PostgresError):
+            await cog._end_giveaway(7, actor_id=None)
+    assert cog._schedule_giveaway_end.call_args.kwargs["retry_in"] > 0
+    channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_concurrent_rerolls_never_draw_the_same_member():
+    # Codex P2 (sb #2499): two staff rerolls at once must not both pick 8.
+    members = {5: _member(5), 8: _member(8), 9: _member(9)}
+    cog, _guild, _ch, _p = _cog_with_guild(members)
+    cog._announce_winners = AsyncMock()  # type: ignore[method-assign]
+    state = {"winners": (5,)}
+
+    async def get(_gid):
+        await asyncio.sleep(0)  # let the other reroll interleave if it can
+        return _giveaway(status="ended", winner_ids=state["winners"])
+
+    async def record(giveaway, winner_ids, *, actor_id, reroll):
+        await asyncio.sleep(0)
+        state["winners"] = (*state["winners"], *winner_ids)
+
+    with patch.object(giveaway_service, "get", new=get), \
+         patch.object(giveaway_service, "entry_ids", new=AsyncMock(return_value=[5, 8, 9])), \
+         patch.object(giveaway_service, "record_winners", new=record):
+        first, second = await asyncio.gather(
+            cog._reroll_giveaway(7, 1, actor_id=1),
+            cog._reroll_giveaway(7, 1, actor_id=2),
+        )
+    assert set(first).isdisjoint(second)
+    assert sorted(state["winners"]) == [5, 8, 9]
 
 
 @pytest.mark.asyncio
 async def test_end_of_an_already_ended_giveaway_does_nothing():
     cog, _guild, _ch, _p = _cog_with_guild({})
     with patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway(status="ended"))), \
-         patch.object(giveaway_service, "finish", new=AsyncMock()) as finish:
+         patch.object(giveaway_service, "end_and_draw", new=AsyncMock()) as end:
         assert await cog._end_giveaway(7, actor_id=1) is None
-    finish.assert_not_awaited()
+    end.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -718,22 +784,29 @@ async def test_giveaway_rows_round_trip(gw_db):
     await giveaway_service.attach_message(g.id, 9_215_000_000_000_000_777)
     g = await giveaway_service.get_by_message(9_215_000_000_000_000_777)
     assert g is not None
-    assert await giveaway_service.enter(g, 10) is True
-    assert await giveaway_service.enter(g, 10) is False
-    assert await giveaway_service.enter(g, 11) is True
+    E, A, C = giveaway_service.ENTERED, giveaway_service.ALREADY_ENTERED, giveaway_service.CLOSED
+    assert await giveaway_service.enter(g, 10) == E
+    assert await giveaway_service.enter(g, 10) == A
+    assert await giveaway_service.enter(g, 11) == E
     assert await giveaway_service.entry_count(g.id) == 2
     assert await giveaway_service.leave(g, 10) is True
     assert await giveaway_service.leave(g, 10) is False
     assert await giveaway_service.entry_ids(g.id) == [11]
     assert [r.id for r in await giveaway_service.running_for_guild(_GUILD)] == [g.id]
 
-    ended = await giveaway_service.finish(g.id, actor_id=None)
-    assert ended is not None and ended.status == "ended"
-    # The timer and a staff end race: the second finish does nothing.
-    assert await giveaway_service.finish(g.id, actor_id=2) is None
+    result = await giveaway_service.end_and_draw(g.id, eligible=lambda _u: True, actor_id=None)
+    assert result is not None
+    ended, winners, entries = result
+    assert ended.status == "ended" and winners == [11] and entries == 1
+    # Ending and the draw committed together: the winners are stored.
+    assert (await giveaway_service.get(g.id)).winner_ids == (11,)
+    # The timer and a staff end race: the second end does nothing.
+    assert await giveaway_service.end_and_draw(g.id, eligible=lambda _u: True, actor_id=2) is None
     assert await giveaway_service.finish(g.id, cancelled=True, actor_id=2) is None
+    # Closed: no new entries, no leaving.
+    assert await giveaway_service.enter(g, 12) == C
+    assert await giveaway_service.leave(g, 11) is False
 
-    await giveaway_service.record_winners(ended, [11], actor_id=None)
     await giveaway_service.record_winners(ended, [12], actor_id=2, reroll=True)
     assert (await giveaway_service.get(g.id)).winner_ids == (11, 12)
     assert await giveaway_service.running_for_guild(_GUILD) == []
@@ -741,3 +814,62 @@ async def test_giveaway_rows_round_trip(gw_db):
     # Teardown drops the giveaway and, by cascade, its entries.
     assert await db.delete_for_guild(_GUILD) == 1
     assert await giveaway_service.entry_count(g.id) == 0
+
+
+async def _new_running(prize: str = "Nitro") -> Giveaway:
+    return await giveaway_service.create(
+        guild_id=_GUILD,
+        channel_id=1,
+        host_id=2,
+        prize=prize,
+        winners=1,
+        duration_seconds=3600,
+    )
+
+
+@pytest.mark.asyncio
+async def test_an_entry_past_the_end_time_is_refused(gw_db):
+    # Codex P2 (sb #2499): a late timer must not keep admitting entries.
+    from utils.db import pool
+
+    g = await _new_running()
+    await pool.execute(
+        "UPDATE giveaways SET ends_at = NOW() - INTERVAL '1 second' WHERE id=$1",
+        (g.id,),
+    )
+    assert await giveaway_service.enter(g, 10) == giveaway_service.CLOSED
+    assert await giveaway_service.entry_count(g.id) == 0
+
+
+@pytest.mark.asyncio
+async def test_an_entry_waits_for_a_draw_in_progress_and_is_refused(gw_db):
+    # Codex P2 (sb #2499): an Enter click racing the draw either lands before
+    # the draw reads the entries or is told the giveaway ended — never both.
+    from utils.db import giveaways as db
+    from utils.db import transaction
+
+    g = await _new_running()
+    async with transaction() as conn:
+        assert await db.finish(g.id, "ended", conn=conn) is not None
+        entering = asyncio.create_task(giveaway_service.enter(g, 13))
+        await asyncio.sleep(0.3)
+        assert not entering.done()  # blocked on the draw's row lock
+    assert await entering == giveaway_service.CLOSED
+    assert await giveaway_service.entry_count(g.id) == 0
+
+
+@pytest.mark.asyncio
+async def test_a_failed_draw_leaves_the_giveaway_running(gw_db):
+    # Codex P2 (sb #2499): ending and recording winners commit together.
+    g = await _new_running()
+    await giveaway_service.enter(g, 10)
+    with patch.object(
+        giveaway_service.db,
+        "add_winners",
+        new=AsyncMock(side_effect=asyncpg.PostgresError("write failed")),
+    ):
+        with pytest.raises(asyncpg.PostgresError):
+            await giveaway_service.end_and_draw(g.id, eligible=lambda _u: True, actor_id=None)
+    still = await giveaway_service.get(g.id)
+    assert still is not None and still.running and still.winner_ids == ()
+

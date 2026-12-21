@@ -17,7 +17,7 @@ from __future__ import annotations
 import logging
 import secrets
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import uuid4
@@ -160,9 +160,20 @@ async def all_running() -> list[Giveaway]:
     return [Giveaway.from_row(r) for r in await db.all_running()]
 
 
-async def enter(giveaway: Giveaway, user_id: int) -> bool:
-    """Enter ``user_id``; ``False`` when they already had."""
-    return await db.add_entry(giveaway.id, user_id)
+ENTERED = "entered"
+ALREADY_ENTERED = "already"
+CLOSED = "closed"
+
+
+async def enter(giveaway: Giveaway, user_id: int) -> str:
+    """Enter ``user_id``: :data:`ENTERED`, :data:`ALREADY_ENTERED`, or
+    :data:`CLOSED` (ended, cancelled, or past its end time — checked in the
+    same statement as the insert, so it cannot race the draw).
+    """
+    is_open, inserted = await db.add_entry(giveaway.id, user_id)
+    if not is_open:
+        return CLOSED
+    return ENTERED if inserted else ALREADY_ENTERED
 
 
 async def leave(giveaway: Giveaway, user_id: int) -> bool:
@@ -225,6 +236,36 @@ async def finish(
     return giveaway
 
 
+async def end_and_draw(
+    giveaway_id: int,
+    *,
+    eligible: Callable[[int], bool],
+    actor_id: int | None,
+) -> tuple[Giveaway, list[int], int] | None:
+    """End a running giveaway and draw its winners in **one** transaction.
+
+    Returns ``(giveaway, winner_ids, entrant_count)``, or ``None`` when it was
+    not running (the end timer and a staff end race; only one draws). Ending
+    and storing the winners commit together, so a crash or a failed write can
+    never leave a giveaway ended with no draw: it stays running and the timer
+    (or the boot sweep) tries again.
+    """
+    from utils.db import transaction
+
+    async with transaction() as conn:
+        row = await db.finish(giveaway_id, STATUS_ENDED, conn=conn)
+        if row is None:
+            return None
+        giveaway = Giveaway.from_row(row)
+        entrants = await db.entry_ids(giveaway_id, conn=conn)
+        winner_ids = draw(entrants, giveaway.winners_count, eligible=eligible)
+        if winner_ids:
+            await db.add_winners(giveaway_id, winner_ids, conn=conn)
+    giveaway = replace(giveaway, winner_ids=tuple(winner_ids))
+    await _audit(giveaway, "giveaway.end", new_value=STATUS_ENDED, actor_id=actor_id)
+    return giveaway, winner_ids, len(entrants)
+
+
 async def record_winners(
     giveaway: Giveaway,
     winner_ids: list[int],
@@ -278,6 +319,9 @@ __all__ = [
     "STATUS_CANCELLED",
     "STATUS_ENDED",
     "STATUS_RUNNING",
+    "ALREADY_ENTERED",
+    "CLOSED",
+    "ENTERED",
     "Giveaway",
     "GiveawayError",
     "all_running",
@@ -285,6 +329,7 @@ __all__ = [
     "create",
     "discard",
     "draw",
+    "end_and_draw",
     "enter",
     "entry_count",
     "entry_ids",

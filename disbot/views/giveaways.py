@@ -146,7 +146,14 @@ class GiveawayEntryView(PersistentView):
                 allowed_mentions=discord.AllowedMentions.none(),
             )
             return
-        if not await giveaway_service.enter(giveaway, interaction.user.id):
+        result = await giveaway_service.enter(giveaway, interaction.user.id)
+        if result == giveaway_service.CLOSED:
+            await interaction.response.send_message(
+                "This giveaway has ended.",
+                ephemeral=True,
+            )
+            return
+        if result == giveaway_service.ALREADY_ENTERED:
             await interaction.response.send_message(
                 "You're already entered. Good luck!",
                 view=LeaveGiveawayView(giveaway.id, interaction.user),
@@ -187,9 +194,9 @@ class LeaveGiveawayView(BaseView):
                 view=None,
             )
             return
-        await giveaway_service.leave(giveaway, self.user_id)
+        left = await giveaway_service.leave(giveaway, self.user_id)
         await interaction.response.edit_message(
-            content="You left the giveaway.",
+            content="You left the giveaway." if left else "You weren't entered.",
             view=None,
         )
         cog = _cog(interaction)
