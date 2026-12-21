@@ -5,7 +5,7 @@
 
 - **📊 Model:** opus-5 · high · runtime bugfix
 - **📍 Venue:** cloud-container
-- **🔗 Session:** [session_01QRypXVZLProfiQaEN9LmEQ](https://claude.ai/code/session_01QRypXVZLProfiQaEN9LmEQ)
+- **🔗 Session:** [session_01QRypXVZLProfiQaEN9LmEQ](https://claude.ai/code/session_01QRypXVZLProfiQaEN9LmEQ) · "SuperBot Retest 2026-12-21 findings fixes"
 
 ## Order
 
