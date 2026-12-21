@@ -414,6 +414,35 @@ def _resolve_channel(
     )
 
 
+async def _finish(
+    interaction: discord.Interaction,
+    panel: _ChainMenuView | None,
+    done: str,
+) -> None:
+    """Answer a chain form and refresh the manager panel it was opened from.
+
+    The panel is edited through the interaction so an ephemeral one (slash
+    Help) refreshes too; the channel-message endpoint can't edit those. The
+    change itself is already saved, so a failed refresh still confirms it.
+    """
+    answered = False
+    if panel is not None:
+        try:
+            await interaction.response.edit_message(
+                embed=await panel.build_embed(),
+                view=panel,
+            )
+        except Exception:  # noqa: BLE001 — the change is saved; still say so
+            logger.warning("chain panel refresh failed", exc_info=True)
+            answered = interaction.response.is_done()
+        else:
+            answered = True
+    if answered:
+        await interaction.followup.send(done, ephemeral=True)
+    else:
+        await interaction.response.send_message(done, ephemeral=True)
+
+
 class _CreateChainModal(discord.ui.Modal, title="Create Chain"):  # type: ignore[call-arg]
     channel_input = discord.ui.TextInput(  # type: ignore[var-annotated]
         label="Channel (mention/ID, blank = current)",
@@ -460,22 +489,7 @@ class _CreateChainModal(discord.ui.Modal, title="Create Chain"):  # type: ignore
             )
             return
         done = f"✅ Chain created in {channel.mention}. Only `{result.new_value}` is allowed."
-        if self.panel is not None:
-            # The manager still said "No active chains" until Refresh (re-test).
-            # Edit through the interaction so an ephemeral panel (slash Help)
-            # refreshes too; the channel-message endpoint can't edit those.
-            try:
-                await interaction.response.edit_message(
-                    embed=await self.panel.build_embed(), view=self.panel
-                )
-                await interaction.followup.send(done, ephemeral=True)
-                return
-            except discord.HTTPException:
-                logger.debug("chain panel refresh after create failed", exc_info=True)
-            if interaction.response.is_done():
-                await interaction.followup.send(done, ephemeral=True)
-                return
-        await interaction.response.send_message(done, ephemeral=True)
+        await _finish(interaction, self.panel, done)
 
 
 class _DeleteChainModal(discord.ui.Modal, title="Delete Chain"):  # type: ignore[call-arg]
@@ -485,9 +499,10 @@ class _DeleteChainModal(discord.ui.Modal, title="Delete Chain"):  # type: ignore
         required=False,
     )
 
-    def __init__(self, cog: ChainCog):
+    def __init__(self, cog: ChainCog, panel: _ChainMenuView | None = None):
         super().__init__()
         self.cog = cog
+        self.panel = panel
 
     async def on_submit(self, interaction: discord.Interaction):
         channel = _resolve_channel(interaction, self.channel_input.value)
@@ -508,9 +523,10 @@ class _DeleteChainModal(discord.ui.Modal, title="Delete Chain"):  # type: ignore
                 ephemeral=True,
             )
             return
-        await interaction.response.send_message(
+        await _finish(
+            interaction,
+            self.panel,
             f"✅ Chain deleted from {channel.mention}.",
-            ephemeral=True,
         )
 
 
@@ -525,9 +541,10 @@ class _SetLimitModal(discord.ui.Modal, title="Set Word Limit"):  # type: ignore[
         max_length=10,
     )
 
-    def __init__(self, cog: ChainCog):
+    def __init__(self, cog: ChainCog, panel: _ChainMenuView | None = None):
         super().__init__()
         self.cog = cog
+        self.panel = panel
 
     async def on_submit(self, interaction: discord.Interaction):
         channel = _resolve_channel(interaction, self.channel_input.value)
@@ -557,15 +574,10 @@ class _SetLimitModal(discord.ui.Modal, title="Set Word Limit"):  # type: ignore[
             )
             return
         if limit == 0:
-            await interaction.response.send_message(
-                f"✅ Word limit removed from {channel.mention}.",
-                ephemeral=True,
-            )
+            done = f"✅ Word limit removed from {channel.mention}."
         else:
-            await interaction.response.send_message(
-                f"✅ Word limit set to {limit} words in {channel.mention}.",
-                ephemeral=True,
-            )
+            done = f"✅ Word limit set to {limit} words in {channel.mention}."
+        await _finish(interaction, self.panel, done)
 
 
 class _ClearLimitModal(discord.ui.Modal, title="Clear Word Limit"):  # type: ignore[call-arg]
@@ -575,9 +587,10 @@ class _ClearLimitModal(discord.ui.Modal, title="Clear Word Limit"):  # type: ign
         required=False,
     )
 
-    def __init__(self, cog: ChainCog):
+    def __init__(self, cog: ChainCog, panel: _ChainMenuView | None = None):
         super().__init__()
         self.cog = cog
+        self.panel = panel
 
     async def on_submit(self, interaction: discord.Interaction):
         channel = _resolve_channel(interaction, self.channel_input.value)
@@ -600,9 +613,10 @@ class _ClearLimitModal(discord.ui.Modal, title="Clear Word Limit"):  # type: ign
                 ephemeral=True,
             )
             return
-        await interaction.response.send_message(
+        await _finish(
+            interaction,
+            self.panel,
             f"✅ Word limit removed from {channel.mention}.",
-            ephemeral=True,
         )
 
 
@@ -660,7 +674,7 @@ class _ChainMenuView(HubView):
 
     @discord.ui.button(label="🗑️ Delete Chain", style=discord.ButtonStyle.danger, row=0)
     async def btn_delete(self, interaction: discord.Interaction, _: discord.ui.Button):
-        await interaction.response.send_modal(_DeleteChainModal(self.cog))
+        await interaction.response.send_modal(_DeleteChainModal(self.cog, self))
 
     @discord.ui.button(label="📏 Set Limit", style=discord.ButtonStyle.blurple, row=0)
     async def btn_setlimit(
@@ -668,7 +682,7 @@ class _ChainMenuView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ):
-        await interaction.response.send_modal(_SetLimitModal(self.cog))
+        await interaction.response.send_modal(_SetLimitModal(self.cog, self))
 
     @discord.ui.button(
         label="🚫 Clear Limit",
@@ -680,7 +694,7 @@ class _ChainMenuView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ):
-        await interaction.response.send_modal(_ClearLimitModal(self.cog))
+        await interaction.response.send_modal(_ClearLimitModal(self.cog, self))
 
     @discord.ui.button(label="🔄 Refresh", style=discord.ButtonStyle.secondary, row=1)
     async def btn_refresh(self, interaction: discord.Interaction, _: discord.ui.Button):

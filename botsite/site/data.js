@@ -7936,7 +7936,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "dfa3e4e",
+    "build": "e84f58f",
     "title": "New public bot website",
     "changes": [
       {
@@ -7948,7 +7948,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "dfa3e4e",
+    "build": "e84f58f",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7960,7 +7960,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "dfa3e4e",
+    "build": "e84f58f",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9372,9 +9372,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "dfa3e4e",
-  "subject": "fix(uwulock,420,settings): switches that stop what they say they stop",
-  "committed_at": "2026-12-21T23:30:09Z"
+  "commit": "e84f58f",
+  "subject": "wip batch 3",
+  "committed_at": "2026-12-21T23:36:40Z"
 };
 
 const COUNTS = {

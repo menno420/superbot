@@ -20,6 +20,14 @@ from views.selectors import attach_role_select
 logger = logging.getLogger("bot")
 
 
+def _or_after_days(row: dict) -> str:
+    """The same role's time rule, if it has one."""
+    if not role_automation.is_time_tier(row):
+        return ""
+    days = row["days_required"]
+    return f" — or after {days} day{'' if days == 1 else 's'} in the server"
+
+
 class XpRolesPanel(BaseView):
     """XP level-based role automation panel."""
 
@@ -61,7 +69,8 @@ class XpRolesPanel(BaseView):
                     continue
                 status = "✅" if r.get("xp_auto_assign") else "⏸️"
                 lines.append(
-                    f"{status} Level **{r['level_required']}** → **{r['role_name']}**",
+                    f"{status} Level **{r['level_required']}** → **{r['role_name']}**"
+                    f"{_or_after_days(r)}",
                 )
             embed.description = "\n".join(lines)
             embed.set_footer(

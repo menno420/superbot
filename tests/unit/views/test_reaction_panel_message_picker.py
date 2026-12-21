@@ -57,6 +57,21 @@ def test_message_label_variants():
     assert rp._message_label(_msg(4, "Bot", "")) == "Bot: [no text]"
 
 
+@pytest.mark.parametrize(
+    ("embed", "shown"),
+    [
+        (discord.Embed(title="Pick  your\ncolour", description="React below"), "Pick your colour"),
+        (discord.Embed(description="React below"), "React below"),
+        (discord.Embed().set_author(name="Poll"), "Poll"),
+        (discord.Embed().add_field(name="Rules", value="Be kind"), "Rules"),
+        (discord.Embed(), "[embed]"),
+    ],
+)
+def test_an_embed_only_message_is_named_by_what_it_says(embed, shown):
+    """Live test 3: every bot panel in the picker read "SuperBot: [embed]"."""
+    assert rp._message_label(_msg(2, "Bot", "", embeds=[embed])) == f"Bot: {shown}"
+
+
 def test_message_desc():
     assert rp._message_desc(_msg(77)) == "id 77"
 

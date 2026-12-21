@@ -96,6 +96,26 @@ class EssentialFlow:
             return EssentialSummaryView(self)
         return self._steps[self.index](self)
 
+    async def prepared_view(self) -> BaseView:
+        """:meth:`current_view`, filled in with what the server already has.
+
+        A failed read must never block the wizard: the step then shows its
+        blank defaults, as it does on a new server.
+        """
+        view = self.current_view()
+        if isinstance(view, _StepView):
+            try:
+                await view.load_saved()
+            except Exception:  # noqa: BLE001 — prefill is a convenience
+                logger.warning(
+                    "essential setup: could not read the saved settings for %s "
+                    "(guild=%s)",
+                    type(view).__name__,
+                    getattr(self.guild, "id", None),
+                    exc_info=True,
+                )
+        return view
+
     def step_counter(self) -> str:
         return f"Step {self.index + 1} of {self.total}"
 
@@ -189,9 +209,16 @@ class _StepView(BaseView):
     def render(self) -> discord.Embed:  # pragma: no cover - trivial in subclasses
         raise NotImplementedError
 
+    async def load_saved(self) -> None:
+        """Fill the step in with the server's saved settings (default: nothing).
+
+        Without it, running setup again showed a set-up feature as if it were
+        new, and "Save & continue" made a second set of channels.
+        """
+
     # --- navigation (shared) ---
     async def _show_current(self, interaction: discord.Interaction) -> None:
-        view = self.flow.current_view()
+        view = await self.flow.prepared_view()
         embed = view.render() if hasattr(view, "render") else None
         # ``safe_edit`` edits the wizard message in place whether or not the
         # step deferred first.  Resource-creating steps (log channel, reward
@@ -944,16 +971,44 @@ class _ActivityTypeSelect(discord.ui.Select):  # type: ignore[type-arg]
         await interaction.response.edit_message(embed=view.render(), view=view)
 
 
+def _picked_channel(
+    guild: discord.Guild,
+    channel_id: int | None,
+) -> list[discord.SelectDefaultValue]:
+    """Show the chosen channel inside its picker.
+
+    Only a plain text channel: the pickers offer nothing else, and a saved
+    announcement channel is still named in the embed above them.
+    """
+    channel = guild.get_channel(channel_id) if channel_id else None
+    if getattr(channel, "type", None) != discord.ChannelType.text:
+        return []
+    return [
+        discord.SelectDefaultValue(
+            id=channel_id,  # type: ignore[arg-type]
+            type=discord.SelectDefaultValueType.channel,
+        ),
+    ]
+
+
 class _LogChannelPicker(discord.ui.ChannelSelect):  # type: ignore[type-arg]
     """One channel picker, reused for both the moderation and activity slots."""
 
-    def __init__(self, *, target: str, placeholder: str, row: int) -> None:
+    def __init__(
+        self,
+        *,
+        target: str,
+        placeholder: str,
+        row: int,
+        chosen: list[discord.SelectDefaultValue],
+    ) -> None:
         self.target = target  # "mod" | "activity"
         super().__init__(
             placeholder=placeholder,
             channel_types=[discord.ChannelType.text],
             min_values=0,
             max_values=1,
+            default_values=chosen,
             row=row,
         )
 
@@ -1038,17 +1093,35 @@ class LogChannelStep(_StepView):
         # Optional custom names for channels we auto-create (None = default).
         self.mod_channel_name: str | None = None
         self.activity_channel_name: str | None = None
+        self.already_on = False
         super().__init__(flow)
 
     def build_items(self) -> None:
         self.refresh_items()
 
+    async def load_saved(self) -> None:
+        from services import server_logging
+        from services.server_logging_config import load_policy
+
+        guild = self.flow.guild
+        mod = await server_logging.resolve_log_channel(guild, "mod")
+        activity = await server_logging.resolve_log_channel(guild, "events")
+        policy = await load_policy(guild.id)
+        self.mod_channel_id = mod.id if mod else None
+        self.activity_channel_id = activity.id if activity else None
+        if policy.enabled:
+            # Already running: show what is on now, not what we'd suggest.
+            self.already_on = True
+            self.activity = {
+                flag for flag, _, _ in _ACTIVITY_TYPES if getattr(policy, flag)
+            }
+        self.refresh_items()
+
     def refresh_items(self) -> None:
         """(Re)build the controls from current state (rows 0/1/2/3).
 
-        Rebuilt on every interaction so the multi-select reflects ``activity``;
-        the channel pickers reset visually but the chosen ids persist on the
-        view and are shown in the embed.
+        Rebuilt on every interaction so the multi-select reflects ``activity``
+        and each picker shows the channel chosen in it.
         """
         for child in list(self.children):
             if isinstance(
@@ -1067,6 +1140,7 @@ class LogChannelStep(_StepView):
                 target="mod",
                 placeholder="Moderation log channel (or leave empty)…",
                 row=1,
+                chosen=_picked_channel(self.flow.guild, self.mod_channel_id),
             ),
         )
         self.add_item(
@@ -1074,6 +1148,7 @@ class LogChannelStep(_StepView):
                 target="activity",
                 placeholder="Activity log channel (or leave empty)…",
                 row=2,
+                chosen=_picked_channel(self.flow.guild, self.activity_channel_id),
             ),
         )
         self.add_item(_NameChannelsButton())
@@ -1091,6 +1166,11 @@ class LogChannelStep(_StepView):
                 f"for you (**#{_NEW_MOD_CHANNEL_NAME}** / "
                 f"**#{_NEW_ACTIVITY_CHANNEL_NAME}** — or tap ✏️ to name it). "
                 "Then press **Save & continue**."
+                + (
+                    "\n\nLogging is already on. Below is how it is set up now."
+                    if self.already_on
+                    else ""
+                )
             ),
             color=discord.Color.blurple(),
         )
@@ -1773,33 +1853,46 @@ class RewardActivityStep(_StepView):
 
 
 class _StaffRoleSelect(discord.ui.RoleSelect):  # type: ignore[type-arg]
-    def __init__(self) -> None:
+    def __init__(self, current: int | None) -> None:
         super().__init__(
             placeholder="Who answers support requests? (staff role)",
             min_values=1,
             max_values=1,
+            default_values=(
+                [
+                    discord.SelectDefaultValue(
+                        id=current,
+                        type=discord.SelectDefaultValueType.role,
+                    ),
+                ]
+                if current
+                else []
+            ),
             row=0,
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: HelpDeskStep = self.view  # type: ignore[assignment]
         view.staff_role_id = self.values[0].id
+        view.refresh_items()
         await interaction.response.edit_message(embed=view.render(), view=view)
 
 
 class _TranscriptChannelSelect(discord.ui.ChannelSelect):  # type: ignore[type-arg]
-    def __init__(self) -> None:
+    def __init__(self, chosen: list[discord.SelectDefaultValue]) -> None:
         super().__init__(
             placeholder="Where to save closed-request logs? (optional)",
             channel_types=[discord.ChannelType.text],
             min_values=1,
             max_values=1,
+            default_values=chosen,
             row=1,
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: HelpDeskStep = self.view  # type: ignore[assignment]
         view.log_channel_id = self.values[0].id
+        view.refresh_items()
         await interaction.response.edit_message(embed=view.render(), view=view)
 
 
@@ -1825,16 +1918,77 @@ class HelpDeskStep(_StepView):
         self.staff_role_id: int | None = flow.staff_role_id
         self.prefilled = flow.staff_role_id is not None
         self.log_channel_id: int | None = None
+        self.saved_hint = ""
         super().__init__(flow)
 
     def build_items(self) -> None:
-        self.add_item(_StaffRoleSelect())
-        self.add_item(_TranscriptChannelSelect())
+        self.refresh_items()
+
+    def refresh_items(self) -> None:
+        """(Re)build the controls so the pickers show what is chosen."""
+        for child in list(self.children):
+            if isinstance(
+                child,
+                (
+                    _StaffRoleSelect,
+                    _TranscriptChannelSelect,
+                    _CreateStaffRoleButton,
+                    _HelpDeskSaveButton,
+                ),
+            ):
+                self.remove_item(child)
+        self.add_item(_StaffRoleSelect(self.staff_role_id))
+        self.add_item(
+            _TranscriptChannelSelect(
+                _picked_channel(self.flow.guild, self.log_channel_id)
+            )
+        )
         self.add_item(_CreateStaffRoleButton())
         self.add_item(_HelpDeskSaveButton())
 
+    async def load_saved(self) -> None:
+        """Show the saved help desk; its own staff role beats step 3's.
+
+        The transcript channel matters most: it stays in use when this step is
+        saved, so showing "none" hid where chat logs were still going.
+        """
+        from core.runtime import resources
+        from services import ticket_service
+
+        guild = self.flow.guild
+        config = await ticket_service.get_config(guild.id)
+        if config is None:
+            return
+        if resources.resolve_role(guild, role_id=config.staff_role_id):
+            self.staff_role_id = config.staff_role_id
+            self.prefilled = False
+            self.saved_hint = (
+                "Your help desk is already on. Below is how it is set up now."
+                if config.enabled
+                else "Your earlier choices are filled in. Press **Save & "
+                "continue** to turn the help desk on."
+            )
+        if config.log_channel_id and guild.get_channel(config.log_channel_id):
+            self.log_channel_id = config.log_channel_id
+        self.refresh_items()
+
     def use_staff_role(self, role_id: int) -> None:
         self.staff_role_id = role_id
+        self.refresh_items()
+
+    def _hint(self) -> str:
+        if self.saved_hint:
+            return self.saved_hint
+        if self.prefilled and self.staff_role_id == self.flow.staff_role_id:
+            return (
+                "Your moderator role from earlier is already picked — "
+                "choose another only if a different team answers requests. "
+                "Then press **Save & continue**."
+            )
+        return (
+            "No staff role yet? Press **Create a Staff role for me**. "
+            "Then press **Save & continue**."
+        )
 
     def render(self) -> discord.Embed:
         embed = discord.Embed(
@@ -1842,14 +1996,7 @@ class HelpDeskStep(_StepView):
             description=(
                 "Let members open a private request that only your staff can "
                 "see. Pick who should answer them; we set up the rest.\n\n"
-                + (
-                    "Your moderator role from earlier is already picked — "
-                    "choose another only if a different team answers requests. "
-                    "Then press **Save & continue**."
-                    if self.prefilled and self.staff_role_id == self.flow.staff_role_id
-                    else "No staff role yet? Press **Create a Staff role for me**. "
-                    "Then press **Save & continue**."
-                )
+                f"{self._hint()}"
             ),
             color=discord.Color.blurple(),
         )
@@ -2451,7 +2598,7 @@ class EssentialSetupResumeView(PersistentView):
         step = session.essential_step if session is not None else None
         if step is not None:
             flow.index = max(0, min(step, flow.total))
-        view = flow.current_view()
+        view = await flow.prepared_view()
         embed = view.render() if hasattr(view, "render") else None
         await interaction.response.edit_message(embed=embed, view=view)
 
