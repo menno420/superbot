@@ -534,3 +534,98 @@ def test_status_codes_exported() -> None:
     assert ai_readiness_service.STATUS_OK == "ok"
     assert ai_readiness_service.STATUS_ERROR == "error"
     assert "skipped" in ai_readiness_service.STATUS_CODES
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-20 fresh-server test: readiness said ready, mentions got silence —
+# the server's effective provider was `deterministic`.
+# ---------------------------------------------------------------------------
+
+
+def _provider(default="openai"):
+    from services.ai_config_projection_service import ProviderSnapshot
+
+    return ProviderSnapshot(
+        enabled=True,
+        default_provider=default,
+        setup_advisor_provider=default,
+        provider_active=None,
+        degraded=False,
+        last_error_type=None,
+        last_fallback_reason=None,
+        requests_observed=0,
+        failures_observed=0,
+        redaction_enabled=True,
+    )
+
+
+def _policy(provider):
+    from services.ai_config_projection_service import PolicySnapshot
+
+    return PolicySnapshot(guild_id=1, enabled=True, default_provider=provider)
+
+
+def test_server_pinned_to_deterministic_is_an_error():
+    finding = ai_readiness_service._check_provider_configured(
+        _provider("openai"),
+        _policy("deterministic"),
+    )
+    assert finding.status == ai_readiness_service.STATUS_ERROR
+    assert "no reply" in finding.detail
+    assert "`openai`" in finding.detail  # names the working bot default
+
+
+def test_server_inherits_working_bot_default():
+    finding = ai_readiness_service._check_provider_configured(
+        _provider("openai"),
+        _policy(""),
+    )
+    assert finding.status == ai_readiness_service.STATUS_OK
+    assert "openai" in finding.detail
+    assert "bot default" in finding.detail
+
+
+def test_bot_default_deterministic_is_an_error():
+    finding = ai_readiness_service._check_provider_configured(
+        _provider("deterministic"),
+        _policy(None),
+    )
+    assert finding.status == ai_readiness_service.STATUS_ERROR
+    assert "bot's default" in finding.detail
+
+
+def test_server_choice_wins():
+    finding = ai_readiness_service._check_provider_configured(
+        _provider("deterministic"),
+        _policy("anthropic"),
+    )
+    assert finding.status == ai_readiness_service.STATUS_OK
+    assert "server setting" in finding.detail
+
+
+def test_effective_chat_provider_honours_a_task_route(monkeypatch):
+    """A chat-task route (AI_ROUTING_GENERAL_NL_ANSWER) beats the bot default.
+
+    Codex P2 on #2483: with AI_DEFAULT_PROVIDER=deterministic and the chat
+    task routed to OpenAI, mentions do get replies — readiness must not
+    report the provider as unusable.
+    """
+    from services import ai_readiness_service as svc
+
+    monkeypatch.setenv("AI_DEFAULT_PROVIDER", "deterministic")
+    monkeypatch.setenv("AI_ROUTING_GENERAL_NL_ANSWER", "openai:gpt-4o-mini")
+    provider = SimpleNamespace(default_provider="deterministic")
+    policy = SimpleNamespace(default_provider="")
+    assert svc.effective_chat_provider(provider, policy) == ("openai", "bot")
+    # A server's own provider still wins over the task route.
+    policy = SimpleNamespace(default_provider="anthropic")
+    assert svc.effective_chat_provider(provider, policy) == ("anthropic", "server")
+
+
+def test_effective_chat_provider_without_task_route_uses_bot_default(monkeypatch):
+    from services import ai_readiness_service as svc
+
+    monkeypatch.setenv("AI_DEFAULT_PROVIDER", "deterministic")
+    monkeypatch.delenv("AI_ROUTING_GENERAL_NL_ANSWER", raising=False)
+    provider = SimpleNamespace(default_provider="deterministic")
+    assert svc.effective_chat_provider(provider, None) == ("deterministic", "bot")

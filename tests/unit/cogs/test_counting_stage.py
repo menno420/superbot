@@ -62,3 +62,37 @@ class TestCountingStage:
         await stage.process(ctx)
 
         cog._process_counting_message.assert_awaited_once_with(message)
+
+
+class TestCountingMarksGameChannel:
+    """2026-12-20: the chat AI replied to the counting move `1`."""
+
+    @pytest.mark.asyncio
+    async def test_counting_channel_marked(self):
+        cog = MagicMock()
+        cog.is_counting_channel = MagicMock(return_value=True)
+        cog._process_counting_message = AsyncMock(return_value=False)
+        ctx = MessagePipelineContext(bot=MagicMock(), message=MagicMock())
+        await CountingStage(cog).process(ctx)
+        assert ctx.metadata["game_channel"] == "counting"
+
+    @pytest.mark.asyncio
+    async def test_other_channel_not_marked(self):
+        cog = MagicMock()
+        cog.is_counting_channel = MagicMock(return_value=False)
+        cog._process_counting_message = AsyncMock(return_value=False)
+        ctx = MessagePipelineContext(bot=MagicMock(), message=MagicMock())
+        await CountingStage(cog).process(ctx)
+        assert "game_channel" not in ctx.metadata
+
+    def test_is_counting_channel_reads_count_data(self):
+        from cogs.counting_cog import CountingCog
+
+        cog = CountingCog.__new__(CountingCog)
+        cog.count_data = {"99": {"channels": {"7": {}}}}
+        msg = MagicMock()
+        msg.guild.id = 99
+        msg.channel.id = 7
+        assert cog.is_counting_channel(msg) is True
+        msg.channel.id = 8
+        assert cog.is_counting_channel(msg) is False

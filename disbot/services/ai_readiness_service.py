@@ -109,7 +109,7 @@ async def scan(
     channel_id = getattr(channel, "id", None) if channel is not None else None
 
     findings: list[AIReadinessFinding] = []
-    findings.append(_check_provider_configured(snapshot.provider))
+    findings.append(_check_provider_configured(snapshot.provider, snapshot.policy))
     findings.append(_check_ai_enabled(snapshot.policy))
     findings.append(_check_nl_or_scoped(snapshot.policy))
     findings.append(await _check_resolver_decision(guild_id, channel))
@@ -131,10 +131,86 @@ async def scan(
 # ---------------------------------------------------------------------------
 
 
+#: Providers that cannot hold a conversation — natural-language replies to a
+#: mention produce nothing when one of these is the effective provider.
+_NON_CHAT_PROVIDERS = frozenset({"deterministic"})
+
+
+def _task_routed_chat_provider() -> str:
+    """The provider a per-task route pins for chat replies, or ``""``.
+
+    ``AI_ROUTING_GENERAL_NL_ANSWER`` (or a runtime override) beats the bot
+    default in ``core.runtime.ai.routing.resolve``; only a route that differs
+    from the plain default counts here.  Fail-safe: ``""``.
+    """
+    try:
+        from core.runtime.ai import routing
+        from core.runtime.ai.contracts import AITask
+
+        routed = routing.resolve(AITask.GENERAL_NL_ANSWER).provider
+        default = routing.ai_default_provider()
+    except Exception:  # noqa: BLE001 — readiness must never raise on this
+        logger.debug("ai_readiness: task routing read failed", exc_info=True)
+        return ""
+    routed = (routed or "").strip().lower()
+    return routed if routed and routed != (default or "").strip().lower() else ""
+
+
+def effective_chat_provider(
+    provider: ai_config_projection_service.ProviderSnapshot,
+    policy: ai_config_projection_service.PolicySnapshot | None,
+) -> tuple[str, str]:
+    """``(provider_name, source)`` the gateway will use for this server's chat.
+
+    Mirrors the gateway: a non-empty per-server ``default_provider`` wins
+    (``_overlay_guild_policy``), else a per-task chat route
+    (``AI_ROUTING_GENERAL_NL_ANSWER``), else the bot-wide default.
+    """
+    server = ((policy.default_provider if policy else None) or "").strip().lower()
+    if server:
+        return server, "server"
+    routed = _task_routed_chat_provider()
+    if routed:
+        return routed, "bot"
+    return ((provider.default_provider or "").strip().lower()), "bot"
+
+
 def _check_provider_configured(
     provider: ai_config_projection_service.ProviderSnapshot,
+    policy: ai_config_projection_service.PolicySnapshot | None = None,
 ) -> AIReadinessFinding:
-    """Gateway has a default provider declared and is not in error state."""
+    """Gateway has a default provider declared and is not in error state.
+
+    Also fails when the provider this server actually resolves to cannot
+    chat (``deterministic``) — the 2026-12-20 test's "readiness says ready,
+    mentions get silence".
+    """
+    effective, source = effective_chat_provider(provider, policy)
+    if effective in _NON_CHAT_PROVIDERS:
+        where = (
+            "This server's AI provider is set to"
+            if source == "server"
+            else "The bot's default AI provider is"
+        )
+        fix = (
+            "Pick `openai` or `anthropic` as **Default provider** in "
+            "`!ai settings`"
+            + (
+                f" (the bot default is `{provider.default_provider}`)."
+                if source == "server"
+                and provider.default_provider
+                and provider.default_provider not in _NON_CHAT_PROVIDERS
+                else "."
+            )
+        )
+        return AIReadinessFinding(
+            name="provider_configured",
+            status=STATUS_ERROR,
+            detail=(
+                f"{where} `{effective}` — a local fallback that cannot hold a "
+                f"conversation, so mentions get no reply. {fix}"
+            ),
+        )
     if not provider.default_provider:
         return AIReadinessFinding(
             name="provider_configured",
@@ -154,7 +230,10 @@ def _check_provider_configured(
     return AIReadinessFinding(
         name="provider_configured",
         status=STATUS_OK,
-        detail=f"Default provider: {provider.default_provider}.",
+        detail=(
+            f"Provider for this server: {effective}"
+            + (" (server setting)." if source == "server" else " (bot default).")
+        ),
     )
 
 

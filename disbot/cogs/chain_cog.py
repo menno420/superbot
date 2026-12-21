@@ -44,7 +44,10 @@ class ChainStage:
         self.cog = cog
 
     async def process(self, ctx: MessagePipelineContext) -> StageResult:
-        deleted = await self.cog._process_chain_message(ctx.message)
+        deleted = await self.cog._process_chain_message(
+            ctx.message,
+            metadata=ctx.metadata,
+        )
         if deleted:
             return StageResult(deleted=True, short_circuit=True)
         return StageResult()
@@ -308,7 +311,7 @@ class ChainCog(commands.Cog):
 
         await ctx.send(embed=embed)
 
-    async def _process_chain_message(self, message) -> bool:
+    async def _process_chain_message(self, message, metadata=None) -> bool:
         """Enforce chain rules and word limits.  Returns True iff deleted.
 
         Called by :class:`ChainStage` from the message pipeline.
@@ -324,6 +327,9 @@ class ChainCog(commands.Cog):
         channel_data = await db.get_chain_channel(message.channel.id)
         if not channel_data:
             return False  # No chain or limit set for this channel
+        if metadata is not None:
+            # An active word-chain channel: the chat AI never answers here.
+            metadata["game_channel"] = "chain"
 
         allowed_word = channel_data.get("word")
         word_limit = channel_data.get("word_limit")
