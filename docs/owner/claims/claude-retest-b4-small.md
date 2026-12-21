@@ -1,1 +1,0 @@
-- claude/retest-b4-small · 2026-12-21 re-test B4: counting ignores real commands; Word Chain rule up front; setup reuses the step-3 staff role and says 'editor open' · disbot/cogs/counting*, disbot/cogs/chain_cog.py, disbot/views/setup/essential_setup.py, disbot/cogs/setup/_helpers.py, tests · 2026-12-21

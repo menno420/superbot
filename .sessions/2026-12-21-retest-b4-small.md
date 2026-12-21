@@ -1,6 +1,6 @@
 # 2026-12-21 — re-test B4: counting, Word Chain and setup small fixes
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed fix (continuation)
 
 - **📊 Model:** opus-5 · high · runtime bugfix
@@ -76,3 +76,20 @@ submitted. Carry the step-3 Staff role into setup step 7. Say "Advanced editor o
      step names the advanced editor.
 
   Tests were updated for both, and the no-panel path got a test of its own.
+- **Codex round 2** (on dbeac87): "Didn't find any major issues". Two rounds this PR.
+- `do-not-automerge` was applied before this flip; the PR is merged by hand on green.
+
+## Re-check in "SuperBot Test 2026-12-21"
+
+1. In #counting, `!counting` opens the manager; #mod-log records no wrong count and the count is
+   unchanged.
+2. `!wordchain` → Word chains → ➕ Create Chain: the form says the channel will accept only that
+   word. After creating, the manager lists the chain without Refresh, including from slash Help.
+3. `!setup`: save a moderator role in step 3; in step 7 it is already picked.
+4. Open `/setup-advanced`, close it, then `/setup-status`: "Started, not finished", current step
+   "advanced editor open — choosing how much to set up".
+
+## Close
+
+Flipped `complete` after the Codex verdict on dbeac87; merge and Railway deploy recorded in the
+fleet-manager thread.
