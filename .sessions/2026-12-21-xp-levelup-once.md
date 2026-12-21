@@ -1,6 +1,6 @@
 # 2026-12-21 — level-up messages post once, in the economy log by default
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed fix
 
 - **📊 Model:** opus-5 · high · runtime bugfix
@@ -52,3 +52,18 @@ channel put one in chat and one in the log, exactly as in the owner's screenshot
   All five fail on `d177227` (before the fix) and pass after it.
 - `python3.10 scripts/check_quality.py --full`: exit 0 (14264 passed, 49 skipped, 2 xfailed, mypy
   clean). `python3.10 scripts/check_architecture.py --mode strict`: exit 0.
+
+## Review
+
+- **Codex round 1** (on bf5317b): "Didn't find any major issues". One round.
+- `do-not-automerge` was applied before this flip; the PR is merged by hand on green.
+
+## Re-check
+
+In a server with an economy log channel and no level-up channel: chat until someone levels up.
+Exactly one "🎉 Level Up! … (Total XP: …)" appears, in the economy log, and none in chat. Then set
+a level-up channel: the next level-up appears there only.
+
+## Close
+
+Flipped `complete` after the Codex verdict on bf5317b.
