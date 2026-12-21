@@ -139,7 +139,9 @@ async def begin(channel: discord.TextChannel) -> bool:
     Returns ``True`` when this call saved them, ``False`` when a session is
     already open: its copy is kept, because the channel now holds the
     winner-only set. Raises :class:`ProofSessionError` when the permissions
-    can't be read or stored.
+    can't be read or stored, or when an untimed session from an older version
+    looks open: that winner's access must not be saved as the channel's own,
+    and a private channel that merely looks the same must not be opened up.
     """
     guild = channel.guild
     try:
@@ -152,8 +154,15 @@ async def begin(channel: discord.TextChannel) -> bool:
         else:
             # Read from Discord, not the cache: right after a session ends the
             # cache can still hold that session's winner-only permissions.
-            fresh = await guild.fetch_channel(channel.id)
-            snapshot = capture(fresh)  # type: ignore[arg-type]
+            fresh = await _fetch(channel)
+            if looks_like_legacy_session(fresh):
+                raise ProofSessionError(
+                    f"A prize session from before my last update looks open in "
+                    f"{channel.mention}. End it with `-prize` first, then try "
+                    "again. That leaves the channel read-only for everyone, "
+                    "because its earlier permissions were never saved.",
+                )
+            snapshot = capture(fresh)
         return await db.insert_if_absent(
             guild_id=guild.id,
             channel_id=channel.id,
@@ -161,8 +170,15 @@ async def begin(channel: discord.TextChannel) -> bool:
             category_id=snapshot.category_id,
             overwrites=list(snapshot.overwrites),
         )
+    except ProofSessionError:
+        raise
     except Exception as exc:
         raise _unavailable(channel, "save the current permissions") from exc
+
+
+async def _fetch(channel: discord.TextChannel) -> discord.TextChannel:
+    """The channel as Discord has it now, not as the cache last saw it."""
+    return await channel.guild.fetch_channel(channel.id)  # type: ignore[return-value]
 
 
 async def end(channel: discord.TextChannel) -> str | None:
@@ -177,9 +193,11 @@ async def end(channel: discord.TextChannel) -> str | None:
     guild = channel.guild
     try:
         row = await db.get(guild.id, channel.id)
+        # From Discord, not the cache: right after a session ended the cache can
+        # still show its winner, which would read as an older version's session.
         legacy = row is None and (
-            looks_like_legacy_session(channel)
-            or await proof_channel_locks.has_lock(guild.id, channel.id)
+            await proof_channel_locks.has_lock(guild.id, channel.id)
+            or looks_like_legacy_session(await _fetch(channel))
         )
     except Exception as exc:
         raise _unavailable(channel, "read the saved permissions") from exc
@@ -216,7 +234,7 @@ async def _restore(channel: discord.TextChannel, snapshot: PermissionSnapshot) -
         return
 
     overwrites: dict[Any, discord.PermissionOverwrite] = {}
-    departed: list[Any] = []
+    uncached: list[Any] = []
     for saved in snapshot.overwrites:
         target: Any
         if saved["type"] == _ROLE:
@@ -227,7 +245,7 @@ async def _restore(channel: discord.TextChannel, snapshot: PermissionSnapshot) -
             target = resources.resolve_member(guild, saved["id"])
             if target is None:
                 target = discord.Object(id=saved["id"], type=discord.Member)
-                departed.append(target)
+                uncached.append(target)
         overwrites[target] = discord.PermissionOverwrite.from_pair(
             discord.Permissions(saved["allow"]),
             discord.Permissions(saved["deny"]),
@@ -235,19 +253,44 @@ async def _restore(channel: discord.TextChannel, snapshot: PermissionSnapshot) -
     try:
         await channel.edit(overwrites=overwrites, reason="Prize session ended")
     except discord.HTTPException as exc:
-        if not departed or isinstance(exc, discord.Forbidden):
-            raise
         # Discord may refuse an overwrite for someone who has left. Don't let
-        # one stale entry keep the winner's access open.
-        for target in departed:
+        # one stale entry keep the winner's access open — but only drop people
+        # Discord says are gone: not cached is not the same as left, and any
+        # other failure is retried with everyone's permissions intact.
+        if exc.status != 400:
+            raise
+        left = [target for target in uncached if await _has_left(guild, target.id)]
+        if not left:
+            raise
+        for target in left:
             overwrites.pop(target, None)
         await channel.edit(overwrites=overwrites, reason="Prize session ended")
 
 
-async def forget(guild_id: int, channel_id: int) -> None:
-    """Drop the saved permissions (they are back, or the channel is gone)."""
+async def _has_left(guild: discord.Guild, member_id: int) -> bool:
+    try:
+        await guild.fetch_member(member_id)
+    except discord.NotFound:
+        return True
+    return False
+
+
+async def discard(guild_id: int, channel_id: int) -> None:
+    """Drop the copy :func:`begin` just saved: Discord refused the grant."""
     try:
         await db.delete(guild_id, channel_id)
+    except Exception:  # noqa: BLE001 — the kept copy is still the right one
+        logger.exception(
+            "proof session: could not drop an unused copy for guild=%s channel=%s",
+            guild_id,
+            channel_id,
+        )
+
+
+async def forget(guild_id: int, channel_id: int) -> None:
+    """Drop all that is stored about a session (it ended, or the channel is gone)."""
+    try:
+        await db.delete_session(guild_id, channel_id)
     except Exception:  # noqa: BLE001 — the channel itself is already right
         logger.exception(
             "proof session: could not clear saved permissions for guild=%s channel=%s",
@@ -272,6 +315,7 @@ __all__ = [
     "ProofSessionError",
     "begin",
     "capture",
+    "discard",
     "end",
     "forget",
     "legacy_end_state",

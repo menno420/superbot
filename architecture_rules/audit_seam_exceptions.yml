@@ -72,3 +72,6 @@ exceptions:
   - file: disbot/services/proof_session.py
     function: forget
     reason: "drops the bot's own saved copy of a channel's permissions once they are back (bookkeeping row, not an operator action)"
+  - file: disbot/services/proof_session.py
+    function: discard
+    reason: "drops a saved copy whose grant Discord refused (bookkeeping row; nothing changed on the channel, so there is no action to audit)"

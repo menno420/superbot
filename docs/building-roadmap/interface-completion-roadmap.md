@@ -43,7 +43,7 @@ This is the current actual state of the roadmap, reconciled against `main`. Per-
 
 | Phase | Audit finding |
 |---|---|
-| 8 — Role, Economy, Proof, Inventory/Leaderboard, Channel panels | Every cog already exposes a fully integrated hub view via `build_help_menu_view`: `RoleHubPanelView`, `EconomyPanelView`, `_PrizeManagerView`, `UnifiedInventoryView` + `LeaderboardView`, `_ChannelManagerView`. No implementation PRs. Future Phase-8-adjacent work is **UX standardization and hub regrouping per `hub-ui-standard.md`**, not panel re-creation. |
+| 8 — Role, Economy, Proof, Inventory/Leaderboard, Channel panels | Every cog already exposes a fully integrated hub view via `build_help_menu_view`: `RoleHubPanelView`, `EconomyPanelView`, `PrizeManagerView`, `UnifiedInventoryView` + `LeaderboardView`, `_ChannelManagerView`. No implementation PRs. Future Phase-8-adjacent work is **UX standardization and hub regrouping per `hub-ui-standard.md`**, not panel re-creation. |
 
 ### Deferred / partial
 
@@ -494,7 +494,7 @@ The roadmap originally listed five sub-phases for cog-by-cog panel implementatio
 |---|---|---|
 | 8a — Role | `RoleHubPanelView` in `disbot/cogs/role_cog.py` (Create / Manage / Time Roles / XP Roles / Reaction Roles / Diagnostics) | Operator Hub |
 | 8b — Economy | `EconomyPanelView` returned from `economy_cog.build_help_menu_view` | Operator Hub |
-| 8c — Proof | `_PrizeManagerView` in `proof_channel_cog.py` | Operator Hub |
+| 8c — Proof | `PrizeManagerView` in `views/proof_channel.py` | Operator Hub |
 | 8d — Inventory + Leaderboard | `UnifiedInventoryView` + `LeaderboardView` | Feature Action Panel / User Navigation Hub |
 | 8e — Channel management | `_ChannelManagerView` in `channel_cog.py` | Operator Hub |
 

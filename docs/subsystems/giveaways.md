@@ -77,13 +77,19 @@ puts back **exactly** what was there before — it is not "read-only again":
 - **A second grant keeps the first copy**, so a reroll mid-session never saves the winner-only set.
 - **Every ending restores it:** `-prize`, the panel's End Session, the timer, and the boot sweep.
   A channel that was synced is synced again. The copy is deleted only after Discord accepted the
-  change, so a refused restore can be retried with `-prize`.
+  change, so a refused restore can be retried with `-prize`; a timer that fails tries again after
+  1, 5 and 15 minutes. The saved copy and the timed deadline are deleted in one statement, so a
+  deadline without a copy always means a session from before migration 109.
+- **Nobody is dropped on a guess:** if Discord rejects the restore (400), only members it confirms
+  have left are taken out; any other error keeps the full copy for the next try.
 - **No session, no change:** `-prize` with nothing open leaves the channel alone (it used to wipe
   its overwrites).
 - During the session only winners, the bot and server administrators see the channel; staff roles
   get their access back when it ends.
 - A session started before migration 109 saved nothing, so it still ends in the old fixed
-  read-only state.
+  read-only state (readable by everyone), and `-prize` says so. An **untimed** one is recognised
+  only by its exact overwrites, so a new grant over it is refused until staff end it with `-prize`
+  — a private channel can look the same, and must not be opened up on a guess.
 
 ## Prize-lock fixes (sb #2499)
 

@@ -58,9 +58,27 @@ async def channel_ids_for_guild(guild_id: int) -> list[int]:
 
 
 async def delete(guild_id: int, channel_id: int) -> None:
-    """Forget a channel's saved permissions (they are back, or it is gone)."""
+    """Drop a channel's saved permissions only (its grant never happened)."""
     await pool.execute(
         "DELETE FROM proof_channel_snapshots WHERE guild_id=$1 AND channel_id=$2",
+        (guild_id, channel_id),
+    )
+
+
+async def delete_session(guild_id: int, channel_id: int) -> None:
+    """Drop everything stored about an ended session, in one statement.
+
+    The saved permissions and the timed deadline go together: a deadline left
+    without its saved permissions would read as a session from before
+    snapshots existed.
+    """
+    await pool.execute(
+        """
+        WITH deadline AS (
+            DELETE FROM proof_channel_locks WHERE guild_id=$1 AND channel_id=$2
+        )
+        DELETE FROM proof_channel_snapshots WHERE guild_id=$1 AND channel_id=$2
+        """,
         (guild_id, channel_id),
     )
 

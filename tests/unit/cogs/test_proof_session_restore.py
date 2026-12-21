@@ -26,6 +26,7 @@ import pytest_asyncio
 
 from cogs.proof_channel_cog import ProofChannelCog
 from services import proof_session
+from utils.db import proof_channel_locks
 
 # ruff: noqa: S101
 
@@ -60,7 +61,9 @@ class _FakeDiscord:
         }
         self.edits: list[int] = []
         self.fail_edit: Exception | None = None
+        self.left: set[int] = set()  # members Discord says are not in the server
         state = MagicMock()
+        state.http.get_member = self._get_member
         state.http.edit_channel = self._edit
         state.http.get_channel = self._get
         state.member_cache_flags = discord.MemberCacheFlags.all()
@@ -123,6 +126,15 @@ class _FakeDiscord:
     async def _get(self, channel_id: int) -> dict:
         return copy.deepcopy(self.channels[channel_id])
 
+    async def _get_member(self, guild_id: int, member_id: int) -> dict:
+        if member_id in self.left:
+            raise _http_error(discord.NotFound, 404)
+        return {
+            "user": {"id": str(member_id), "username": "m", "discriminator": "0",
+                     "avatar": None, "global_name": None},
+            "roles": [], "joined_at": None, "deaf": False, "mute": False, "flags": 0,
+        }
+
     def gateway_update(self) -> None:
         """Deliver CHANNEL_UPDATE: the cache catches up with the edits."""
         for data in self.channels.values():
@@ -164,6 +176,10 @@ class _FakeRows:
     async def delete(self, guild_id, channel_id):
         self.snapshots.pop((guild_id, channel_id), None)
 
+    async def delete_session(self, guild_id, channel_id):
+        self.snapshots.pop((guild_id, channel_id), None)
+        self.locks.pop((guild_id, channel_id), None)
+
     async def upsert_lock(self, *, guild_id, channel_id, winner_id, unlock_at):
         self.locks[(guild_id, channel_id)] = {
             "guild_id": guild_id, "channel_id": channel_id,
@@ -190,6 +206,7 @@ def rows():
         patch(snap + "get", new=fake.get),
         patch(snap + "channel_ids_for_guild", new=fake.channel_ids_for_guild),
         patch(snap + "delete", new=fake.delete),
+        patch(snap + "delete_session", new=fake.delete_session),
         patch(lock + "upsert_lock", new=fake.upsert_lock),
         patch(lock + "delete_lock", new=fake.delete_lock),
         patch(lock + "has_lock", new=fake.has_lock),
@@ -316,6 +333,36 @@ async def test_timed_access_expiring_restores(rows):
     assert world.stored() == before
     assert rows.snapshots == {} and rows.locks == {}
     assert "normal permissions" in notify.send.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_a_failed_expiry_is_tried_again(rows):
+    world = _FakeDiscord(STAFF_ONLY)
+    cog = _cog(world)
+    before = world.stored()
+    await cog._grant(world.proof, [world.member(WINNER)], actor_id=None, minutes=1)
+    cog._timed_tasks[GUILD].cancel()
+    world.gateway_update()
+    world.fail_edit = _http_error(discord.DiscordServerError, 503)
+    await cog._schedule_unlock(world.proof, GUILD, 0, retries=(0,))
+    assert world.stored() != before
+    world.fail_edit = None
+    await cog._timed_tasks[GUILD]
+    assert world.stored() == before
+    assert rows.snapshots == {} and GUILD not in cog._timed_tasks
+
+
+@pytest.mark.asyncio
+async def test_expiry_gives_up_after_the_last_retry_and_keeps_the_rows(rows):
+    world = _FakeDiscord(STAFF_ONLY)
+    cog = _cog(world)
+    await cog._grant(world.proof, [world.member(WINNER)], actor_id=None, minutes=1)
+    cog._timed_tasks[GUILD].cancel()
+    world.gateway_update()
+    world.fail_edit = _http_error(discord.Forbidden, 403)
+    await cog._schedule_unlock(world.proof, GUILD, 0, retries=())
+    assert GUILD not in cog._timed_tasks
+    assert (GUILD, PROOF) in rows.snapshots and (GUILD, PROOF) in rows.locks
 
 
 @pytest.mark.asyncio
@@ -456,6 +503,7 @@ async def test_a_member_who_left_does_not_block_the_restore(rows):
     await cog._grant(world.proof, [world.member(WINNER)], actor_id=1)
     world.gateway_update()
     del world.guild._members[SECOND]
+    world.left.add(SECOND)
     real = world._edit
 
     async def refuse_departed(channel_id, **options):
@@ -470,7 +518,39 @@ async def test_a_member_who_left_does_not_block_the_restore(rows):
     }
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [400, 503])
+async def test_a_failed_restore_never_drops_a_member_who_is_still_here(rows, status):
+    """Codex P1: not cached isn't the same as gone — a denial must survive."""
+    world = _FakeDiscord([*STAFF_ONLY, _ow(SECOND, MEMBER_TYPE, deny=VIEW)])
+    cog = _cog(world)
+    before = world.stored()
+    await cog._grant(world.proof, [world.member(WINNER)], actor_id=1)
+    world.gateway_update()
+    del world.guild._members[SECOND]
+    world.fail_edit = _http_error(discord.HTTPException, status)
+    with pytest.raises(discord.HTTPException):
+        await cog._unlock(world.proof, actor_id=1)
+    assert (GUILD, PROOF) in rows.snapshots
+    world.fail_edit = None
+    assert await cog._unlock(world.proof, actor_id=1)
+    assert world.stored() == before
+
+
 # ---------------------------------------------------------------- nothing open
+
+
+@pytest.mark.asyncio
+async def test_ending_twice_before_the_cache_catches_up_restores_once(rows):
+    """Codex P1: the cached channel still shows the winner after the first end."""
+    world = _FakeDiscord(STAFF_ONLY)
+    cog = _cog(world)
+    before = world.stored()
+    await cog._grant(world.proof, [world.member(WINNER)], actor_id=1)
+    world.gateway_update()
+    assert await cog._unlock(world.proof, actor_id=1)
+    assert not await cog._unlock(world.proof, actor_id=1)
+    assert world.stored() == before
 
 
 @pytest.mark.asyncio
@@ -521,6 +601,66 @@ async def test_an_untimed_session_from_an_older_version_can_still_be_ended(rows)
 
 
 @pytest.mark.asyncio
+async def test_ending_an_older_session_says_the_channel_is_open_to_everyone(rows):
+    world = _FakeDiscord(LEGACY)
+    text = await _cog(world)._end_session(world.proof, actor_id=1)
+    assert "read-only for **everyone**" in text
+    assert "same permissions" not in text
+
+
+@pytest.mark.asyncio
+async def test_granting_over_an_older_untimed_session_is_refused(rows):
+    """Codex P1: its winner's access must not be saved as the channel's own.
+
+    Nor may the bot guess it is safe to open up: a private channel can look
+    exactly the same.
+    """
+    world = _FakeDiscord(LEGACY)
+    cog = _cog(world)
+    text = await cog._grant_or_explain(world.proof, world.member(SECOND), actor_id=1)
+    assert text is not None and "`-prize` first" in text
+    assert world.edits == [] and rows.snapshots == {}
+    await cog._end_session(world.proof, actor_id=1)
+    world.gateway_update()
+    assert await cog._grant_or_explain(world.proof, world.member(SECOND), actor_id=1) is None
+
+
+@pytest.mark.asyncio
+async def test_a_refused_grant_keeps_an_older_timed_sessions_deadline(rows):
+    world = _FakeDiscord(LEGACY)
+    cog = _cog(world)
+    await rows.upsert_lock(
+        guild_id=GUILD, channel_id=PROOF, winner_id=WINNER,
+        unlock_at=datetime.now(tz=timezone.utc) + timedelta(minutes=5),
+    )
+    world.fail_edit = _http_error(discord.Forbidden, 403)
+    await cog._grant_or_explain(world.proof, world.member(SECOND), actor_id=1)
+    assert rows.snapshots == {} and (GUILD, PROOF) in rows.locks
+
+
+@pytest.mark.asyncio
+async def test_a_deadline_never_outlives_its_saved_permissions(rows):
+    """Codex P1: a leftover deadline made the next session end public."""
+    world = _FakeDiscord(STAFF_ONLY)
+    cog = _cog(world)
+    before = world.stored()
+    with patch(
+        "utils.db.proof_channel_locks.delete_lock",
+        new=AsyncMock(side_effect=OSError("db down")),
+    ):
+        await cog._grant(world.proof, [world.member(WINNER)], actor_id=1, minutes=5)
+        world.gateway_update()
+        assert await cog._unlock(world.proof, actor_id=1)
+    cog._timed_tasks.pop(GUILD).cancel()
+    assert rows.locks == {}
+    world.gateway_update()
+    await cog._grant(world.proof, [world.member(SECOND)], actor_id=1)
+    world.gateway_update()
+    await cog._unlock(world.proof, actor_id=1)
+    assert world.stored() == before
+
+
+@pytest.mark.asyncio
 async def test_granting_over_an_older_timed_session_does_not_save_its_winner(rows):
     world = _FakeDiscord(LEGACY)
     cog = _cog(world)
@@ -541,7 +681,7 @@ async def test_granting_over_an_older_timed_session_does_not_save_its_winner(row
 async def pg():
     if not os.environ.get("DATABASE_URL"):
         pytest.skip("DATABASE_URL unset — real-Postgres integration test skipped (CI)")
-    from utils.db import pool, proof_channel_locks, proof_channel_snapshots
+    from utils.db import pool, proof_channel_snapshots
 
     try:
         await pool.init()
@@ -574,6 +714,21 @@ async def test_grant_restart_and_restore_against_real_postgres(pg):
     assert await second._unlock(world.proof, actor_id=None, actor_type="system")
     assert world.stored() == before
     assert await pg.get(GUILD, PROOF) is None
+    assert not await proof_channel_locks.has_lock(GUILD, PROOF)
+
+
+@pytest.mark.asyncio
+async def test_ending_a_session_clears_both_rows_in_one_statement(pg):
+    await pg.insert_if_absent(
+        guild_id=GUILD, channel_id=PROOF, synced=True, category_id=1, overwrites=[]
+    )
+    await proof_channel_locks.upsert_lock(
+        guild_id=GUILD, channel_id=PROOF, winner_id=1,
+        unlock_at=datetime.now(tz=timezone.utc),
+    )
+    await pg.delete_session(GUILD, PROOF)
+    assert await pg.get(GUILD, PROOF) is None
+    assert not await proof_channel_locks.has_lock(GUILD, PROOF)
 
 
 @pytest.mark.asyncio

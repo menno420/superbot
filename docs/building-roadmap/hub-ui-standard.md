@@ -219,7 +219,7 @@ The following views are the working set this standard was distilled from. Use th
 | `RPSPanelView` | `disbot/views/games/rps_panel.py` | User Navigation Hub | Four buttons routing to typed-command instructions. |
 | `RoleHubPanelView` | `disbot/cogs/role_cog.py` | Operator Hub | Six buttons (Create / Manage / Time / XP / Reaction / Diagnostics). |
 | `EconomyPanelView` | `disbot/cogs/economy_cog.py` | Operator Hub | Returned from `build_help_menu_view`. |
-| `_PrizeManagerView` | `disbot/cogs/proof_channel_cog.py` | Operator Hub | Proof-channel admin actions. |
+| `PrizeManagerView` | `disbot/views/proof_channel.py` | Operator Hub | Proof-channel admin actions. |
 | `UnifiedInventoryView` | `disbot/cogs/inventory_cog.py` | Feature Action Panel | Per-user inventory + categories. |
 | `LeaderboardView` | `disbot/cogs/leaderboard_cog.py` | User Navigation Hub | Category select + pagination. |
 | `_ChannelManagerView` | `disbot/cogs/channel_cog.py` | Operator Hub | Create / Delete / Restrict child views. |

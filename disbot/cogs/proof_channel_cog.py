@@ -23,6 +23,9 @@ from views.proof_channel import PrizeManagerView, format_overwrites
 
 logger = logging.getLogger("bot.cogs.proof_channel")
 
+# Waits before each new try when ending a timed session fails.
+_UNLOCK_RETRY_SECONDS = (60, 300, 900)
+
 
 class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
     def __init__(self, bot) -> None:
@@ -109,10 +112,15 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
         delay_seconds: float,
         *,
         notify: discord.abc.Messageable | None = None,
+        retries: Sequence[int] = _UNLOCK_RETRY_SECONDS,
     ) -> asyncio.Task:
         """Spawn (and register) the timer that auto-unlocks *channel* after
         *delay_seconds*. Shared by the timed prize commands and the boot
         reconcile sweep so the auto-unlock body lives in one place.
+
+        A failed unlock (a Discord or database hiccup) is tried again after
+        each of *retries*, so it doesn't leave the winner in the channel. After
+        the last one the row stays for ``-prize`` or the next boot.
         """
 
         async def _auto_unlock() -> None:
@@ -137,9 +145,21 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
                 raise
             except Exception:  # noqa: BLE001 — never let a timer crash the loop
                 logger.exception(
-                    "proof: timed auto-unlock failed for guild %s",
+                    "proof: timed auto-unlock failed for guild %s (%d retries left)",
                     guild_id,
+                    len(retries),
                 )
+                if (
+                    retries
+                    and self._timed_tasks.get(guild_id) is asyncio.current_task()
+                ):
+                    self._schedule_unlock(
+                        channel,
+                        guild_id,
+                        retries[0],
+                        notify=notify,
+                        retries=retries[1:],
+                    )
             finally:
                 # Only forget the entry if it is still this timer: a cancelled
                 # timer's cleanup runs after its replacement was registered.
@@ -316,7 +336,7 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
                 # A 4xx means Discord changed nothing, so no session started.
                 # Anything else may have gone through: keep the saved copy.
                 if saved_now and exc.status < 500:
-                    await proof_session.forget(guild_id, proof_channel.id)
+                    await proof_session.discard(guild_id, proof_channel.id)
                 raise
             if old_task := self._timed_tasks.pop(guild_id, None):
                 old_task.cancel()
@@ -397,7 +417,8 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
                     proof_channel,
                     actor_id=actor_id,
                 )
-                if await self._unlock_held(proof_channel, actor_id=actor_id):
+                outcome = await self._unlock_held(proof_channel, actor_id=actor_id)
+                if outcome is not None:
                     ended.append(proof_channel)
                 if task := self._timed_tasks.pop(guild_id, None):
                     task.cancel()
@@ -409,6 +430,12 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
             return (
                 f"No prize session is open in {proof_channel.mention}, so its "
                 "permissions were left as they are."
+            )
+        if outcome == proof_session.READ_ONLY:
+            return (
+                f"✅ The prize session is over. It started before I saved "
+                f"permissions, so {proof_channel.mention} is now read-only for "
+                "**everyone**. Check that this is what you want."
             )
         mentions = " and ".join(channel.mention for channel in ended)
         return (
@@ -425,11 +452,12 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
     ) -> bool:
         """End the channel's prize session; ``False`` when none was open."""
         async with self._session_lock(proof_channel.guild.id):
-            return await self._unlock_held(
+            outcome = await self._unlock_held(
                 proof_channel,
                 actor_id=actor_id,
                 actor_type=actor_type,
             )
+        return outcome is not None
 
     async def _unlock_held(
         self,
@@ -437,16 +465,17 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
         *,
         actor_id: int | None,
         actor_type: str = "admin",
-    ) -> bool:
+    ) -> str | None:
         """:meth:`_unlock` for a caller that holds the guild's session lock.
 
+        Returns what :func:`proof_session.end` did, ``None`` for no session.
         Puts back exactly the permissions saved at the grant. Raises when they
         can't be read or Discord refuses them; the saved copy is kept then, so
         ending the session can be tried again.
         """
         outcome = await proof_session.end(proof_channel)
         if outcome is None:
-            return False
+            return None
         logger.info("Proof channel prize session ended (%s).", outcome)
         await _emit_prize_audit(
             proof_channel,
@@ -460,7 +489,7 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
         # auto-unlocks, and the reconcile sweep. Best-effort: a DB blip must
         # never undo the permission change (mirrors the best-effort audit).
         await _clear_persisted_lock(proof_channel)
-        return True
+        return outcome
 
     @commands.command(name="+prize")
     @perms_or_owner(manage_channels=True)

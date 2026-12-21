@@ -38,17 +38,28 @@ About to:
 
 - During a session `#proof` is still winner-only: staff roles without Administrator don't see
   it until it ends (unchanged).
-- A session that was already running when this deployed has no saved copy; it ends read-only,
-  as before.
+- A session that was already running when this deployed has no saved copy; it ends read-only for
+  everyone, as before, and `-prize` now says so. A new grant over an untimed one is refused until
+  staff end it.
 
 ## Verification
 
-- `test_proof_session_restore.py`: 24 cases on a fake channel built from real discord.py
-  objects, including two against real Postgres (concurrent grants, restart). The three core
+- `test_proof_session_restore.py`: 34 cases on a fake channel built from real discord.py
+  objects, including three against real Postgres (concurrent grants, restart, clean-up). The three core
   cases fail on a610346.
 - `test_public_transcript_confirm.py` plus the ticket, setup, giveaway and guild-lifecycle suites.
 - `check_architecture.py --mode strict` and mypy exit 0; full suite result in the PR.
 - Not tested in Discord itself: needs the next live test.
+
+## Review
+
+- **Codex round 1, on 20ee70f: four P1s, all real, all fixed**, each with a test. Three could have
+  left a private `#proof` readable by everyone: a second `-prize` before the cache caught up, a
+  leftover deadline row, and members dropped from the restore on any Discord error. The fourth
+  saved an older session's winner as if they were the channel's own access.
+- Added while fixing: a timer whose restore fails now tries again (1, 5, 15 minutes) instead of
+  leaving the winner in until a restart.
+- Round 2 requested because the fixes rewrite the same privacy-critical code.
 
 ## 💡 Session idea
 

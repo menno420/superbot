@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T22:49:57Z",
+    "generated_at": "2026-12-21T23:07:32Z",
     "build": {
-      "commit": "11f0cc4",
-      "subject": "chore(session): open live test 3 batch 1 (privacy and permissions)",
-      "committed_at": "2026-12-21T22:49:57Z"
+      "commit": "20ee70f",
+      "subject": "fix(tickets,proof): warn before public transcripts, restore #proof exactly",
+      "committed_at": "2026-12-21T23:07:32Z"
     }
   },
   "counts": {
