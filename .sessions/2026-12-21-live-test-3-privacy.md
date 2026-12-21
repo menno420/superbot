@@ -1,6 +1,6 @@
 # 2026-12-21 — live test 3, batch 1: ticket transcripts and `#proof` permissions
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed fix
 
 - **📊 Model:** claude · high · runtime bugfix
@@ -48,7 +48,8 @@ About to:
   objects, including three against real Postgres (concurrent grants, restart, clean-up). The three core
   cases fail on a610346.
 - `test_public_transcript_confirm.py` plus the ticket, setup, giveaway and guild-lifecycle suites.
-- `check_architecture.py --mode strict` and mypy exit 0; full suite result in the PR.
+- Full suite on ec71e26: 14,597 passed, 0 failed. `check_architecture.py --mode strict` and mypy
+  exit 0.
 - Not tested in Discord itself: needs the next live test.
 
 ## Review
@@ -59,7 +60,8 @@ About to:
   saved an older session's winner as if they were the channel's own access.
 - Added while fixing: a timer whose restore fails now tries again (1, 5, 15 minutes) instead of
   leaving the winner in until a restart.
-- Round 2 requested because the fixes rewrite the same privacy-critical code.
+- **Round 2, on ec71e26: no findings.** Asked for because the fixes rewrite the same
+  privacy-critical code. No third round.
 
 ## 💡 Session idea
 
