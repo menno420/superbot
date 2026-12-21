@@ -117,6 +117,16 @@ class CountersCog(commands.Cog):
                 counts.for_kind(kind),
             )
             lines.append(f"**{kind.capitalize()}** → {target}\n-# → `{rendered}`")
+        if not any(channel_id for _kind, channel_id, _t in rows):
+            # On-but-invisible was the 2026-12-20 test's finding: nothing
+            # said a counter needs a channel of its own to rename.
+            lines += [
+                "",
+                "⚠️ **No counter channel picked yet** — nothing will show. "
+                "Each counter renames a channel of its own: create one (a "
+                "locked voice channel works best), then pick it in "
+                "`!settings` → Counters.",
+            ]
         embed = discord.Embed(
             title="📊 Server counters",
             description="\n".join(lines),

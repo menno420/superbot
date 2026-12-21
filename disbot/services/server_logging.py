@@ -91,6 +91,11 @@ _COUNTERS: dict[str, int] = {
     "event_content_redacted": 0,
     # Bot-initiated command-cleanup deletions are not user activity.
     "event_skipped_bot_cleanup": 0,
+    # 2026-12-20 duplicate-entry fixes: a moderation audit card whose
+    # moderation card already went to the same channel; a passive role
+    # change the Discord audit-log entry (with the actor) also logs.
+    "skipped_duplicate_moderation_audit": 0,
+    "event_skipped_audit_covered": 0,
 }
 
 
@@ -768,6 +773,20 @@ async def log_audit_event(
     if channel is None:
         _bump("missing_channel")
         return False
+
+    # A moderation action already posts its own card (``moderation.action_taken``
+    # → :func:`log_event`) carrying the same mutation id. When both land in the
+    # same channel the audit card is a duplicate — the 2026-12-20 test saw two
+    # #mod-log cards for one caps warning, one saying "Actor moderator" and one
+    # "Actor system". A separately routed audit channel still gets its copy.
+    if subsystem == "moderation":
+        mod_channel = await resolve_log_channel(
+            guild,
+            _channel_kind_for_action(mutation_type),
+        )
+        if mod_channel is not None and mod_channel.id == channel.id:
+            _bump("skipped_duplicate_moderation_audit")
+            return False
 
     embed = format_audit_embed(
         mutation_id=mutation_id,
@@ -1495,6 +1514,22 @@ async def log_member_leave(member: discord.Member) -> bool:
     )
 
 
+def _audit_log_covers_role_changes(guild: Any) -> bool:
+    """True when the bot receives audit-log entries in *guild*.
+
+    Discord only dispatches ``on_audit_log_entry_create`` to a bot holding
+    **View Audit Log**; with it, every role grant/removal arrives as a
+    ``member_role_update`` entry that names the actor. Fail-safe: ``False``
+    (keep the passive log) when the permission cannot be read.
+    """
+    try:
+        me = getattr(guild, "me", None)
+        perms = getattr(me, "guild_permissions", None)
+        return bool(perms is not None and perms.view_audit_log is True)
+    except Exception:  # noqa: BLE001
+        return False
+
+
 async def log_role_change(
     member: discord.Member,
     added: list[discord.Role],
@@ -1504,6 +1539,13 @@ async def log_role_change(
     from services.server_logging_config import CATEGORY_ROLES
 
     if not added and not removed:
+        return False
+    if _audit_log_covers_role_changes(member.guild):
+        # The Discord audit-log entry for the same change (``member_role_update``
+        # → :func:`log_audit_entry`) logs it too, *with* the actor — so this
+        # passive copy was the second of two entries per grant/removal
+        # (2026-12-20 test: one reaction-role grant → two activity entries).
+        _bump("event_skipped_audit_covered")
         return False
     return await _log_event_if_enabled(
         member.guild,

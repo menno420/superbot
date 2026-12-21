@@ -85,17 +85,25 @@ def _patch_detectors(report: SetupDiagnosticsReport | None, percentage: int | No
         if report is not None
         else AsyncMock(side_effect=RuntimeError("diag down"))
     )
-    readiness_report = MagicMock()
-    readiness_report.percentage = percentage if percentage is not None else 0
+    # ``percentage`` → the shared essentials checklist: how many of the six
+    # are done, scaled (100 → 6/6, 0 → 0/6).
+    from services.setup_essentials import ESSENTIALS, Essential, EssentialsStatus
+
+    done = round(len(ESSENTIALS) * (percentage or 0) / 100)
+    status = EssentialsStatus(
+        tuple(
+            Essential(key, label, i < done) for i, (key, label) in enumerate(ESSENTIALS)
+        ),
+    )
     ready = (
-        AsyncMock(return_value=readiness_report)
+        AsyncMock(return_value=status)
         if percentage is not None
-        else AsyncMock(side_effect=RuntimeError("readiness down"))
+        else AsyncMock(side_effect=RuntimeError("essentials down"))
     )
     return patch.multiple(
         "services.setup_diagnostics",
         collect_setup_diagnostics=diag,
-    ), patch("services.setup_readiness.collect", ready)
+    ), patch("services.setup_essentials.collect", ready)
 
 
 # ---------------------------------------------------------------------------
@@ -106,9 +114,13 @@ def _patch_detectors(report: SetupDiagnosticsReport | None, percentage: int | No
 @pytest.mark.asyncio
 async def test_collect_returns_five_manager_badges():
     diag_p, ready_p = _patch_detectors(_report(), 100)
-    with diag_p, ready_p, patch(
-        "utils.role_feasibility.manageable_roles",
-        return_value=([MagicMock(), MagicMock()], []),
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles",
+            return_value=([MagicMock(), MagicMock()], []),
+        ),
     ):
         status = await collect_hub_status(_guild())
     assert {b.key for b in status.badges} == {
@@ -129,8 +141,12 @@ async def test_collect_returns_five_manager_badges():
 @pytest.mark.asyncio
 async def test_moderation_badge_healthy_when_fully_capable():
     diag_p, ready_p = _patch_detectors(_report(), 100)
-    with diag_p, ready_p, patch(
-        "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+        ),
     ):
         status = await collect_hub_status(_guild())
     assert _badge(status, hub.MOD).glyph == GLYPH_HEALTHY
@@ -139,8 +155,12 @@ async def test_moderation_badge_healthy_when_fully_capable():
 @pytest.mark.asyncio
 async def test_moderation_badge_attention_when_missing_permission():
     diag_p, ready_p = _patch_detectors(_report(), 100)
-    with diag_p, ready_p, patch(
-        "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+        ),
     ):
         status = await collect_hub_status(_guild(ban=False))
     badge = _badge(status, hub.MOD)
@@ -151,8 +171,12 @@ async def test_moderation_badge_attention_when_missing_permission():
 @pytest.mark.asyncio
 async def test_channels_badge_blocked_without_manage_channels():
     diag_p, ready_p = _patch_detectors(_report(), 100)
-    with diag_p, ready_p, patch(
-        "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+        ),
     ):
         status = await collect_hub_status(_guild(manage_channels=False))
     assert _badge(status, hub.CHANNELS).glyph == GLYPH_BLOCKED
@@ -169,9 +193,13 @@ async def test_roles_badge_blocked_without_manage_roles():
 @pytest.mark.asyncio
 async def test_roles_badge_healthy_reports_manageable_count():
     diag_p, ready_p = _patch_detectors(_report(), 100)
-    with diag_p, ready_p, patch(
-        "utils.role_feasibility.manageable_roles",
-        return_value=([MagicMock(), MagicMock(), MagicMock()], [MagicMock()]),
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles",
+            return_value=([MagicMock(), MagicMock(), MagicMock()], [MagicMock()]),
+        ),
     ):
         status = await collect_hub_status(_guild())
     badge = _badge(status, hub.ROLES)
@@ -188,8 +216,12 @@ async def test_roles_badge_healthy_reports_manageable_count():
 async def test_cleanup_badge_attention_on_cleanup_finding():
     report = _report(_finding("warning", subsystem="cleanup"))
     diag_p, ready_p = _patch_detectors(report, 100)
-    with diag_p, ready_p, patch(
-        "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+        ),
     ):
         status = await collect_hub_status(_guild())
     assert _badge(status, hub.CLEANUP).glyph == GLYPH_ATTENTION
@@ -199,8 +231,12 @@ async def test_cleanup_badge_attention_on_cleanup_finding():
 async def test_cleanup_badge_healthy_when_no_cleanup_findings():
     report = _report(_finding("warning", subsystem="moderation"))
     diag_p, ready_p = _patch_detectors(report, 100)
-    with diag_p, ready_p, patch(
-        "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+        ),
     ):
         status = await collect_hub_status(_guild())
     assert _badge(status, hub.CLEANUP).glyph == GLYPH_HEALTHY
@@ -210,30 +246,61 @@ async def test_cleanup_badge_healthy_when_no_cleanup_findings():
 async def test_setup_badge_blocked_when_report_has_blocker():
     report = _report(_finding("blocker", subsystem="moderation"))
     diag_p, ready_p = _patch_detectors(report, 95)
-    with diag_p, ready_p, patch(
-        "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+        ),
     ):
         status = await collect_hub_status(_guild())
     assert _badge(status, hub.SETUP).glyph == GLYPH_BLOCKED
 
 
 @pytest.mark.asyncio
-async def test_setup_badge_healthy_at_high_percentage():
-    diag_p, ready_p = _patch_detectors(_report(), 88)
-    with diag_p, ready_p, patch(
-        "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+async def test_setup_badge_healthy_when_every_essential_is_done():
+    diag_p, ready_p = _patch_detectors(_report(), 100)
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+        ),
     ):
         status = await collect_hub_status(_guild())
     badge = _badge(status, hub.SETUP)
     assert badge.glyph == GLYPH_HEALTHY
-    assert "88%" in badge.summary
+    assert badge.summary == "6 of 6 essentials set up"
+
+
+@pytest.mark.asyncio
+async def test_setup_badge_shows_the_shared_essentials_count():
+    """2026-12-20: Server Management said "15% configured — more to do" while
+    Check my setup said "5 of 6 essentials" — both now show the same count."""
+    diag_p, ready_p = _patch_detectors(_report(), 84)  # → 5 of 6
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+        ),
+    ):
+        status = await collect_hub_status(_guild())
+    badge = _badge(status, hub.SETUP)
+    assert badge.glyph == GLYPH_ATTENTION
+    assert badge.summary == "5 of 6 essentials set up"
+    assert "%" not in badge.summary
 
 
 @pytest.mark.asyncio
 async def test_setup_badge_attention_when_unconfigured():
     diag_p, ready_p = _patch_detectors(_report(), 0)
-    with diag_p, ready_p, patch(
-        "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+        ),
     ):
         status = await collect_hub_status(_guild())
     assert _badge(status, hub.SETUP).glyph == GLYPH_ATTENTION
@@ -247,8 +314,12 @@ async def test_setup_badge_attention_when_unconfigured():
 @pytest.mark.asyncio
 async def test_overall_healthy_when_report_clean():
     diag_p, ready_p = _patch_detectors(_report(), 100)
-    with diag_p, ready_p, patch(
-        "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+        ),
     ):
         status = await collect_hub_status(_guild())
     assert status.overall_glyph == GLYPH_HEALTHY
@@ -262,8 +333,12 @@ async def test_overall_counts_warnings_and_advisories():
         _finding("advisory", "roles"),
     )
     diag_p, ready_p = _patch_detectors(report, 100)
-    with diag_p, ready_p, patch(
-        "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+        ),
     ):
         status = await collect_hub_status(_guild())
     assert status.overall_glyph == GLYPH_ATTENTION
@@ -275,8 +350,12 @@ async def test_overall_counts_warnings_and_advisories():
 async def test_overall_blocked_when_blocker_present():
     report = _report(_finding("blocker", "moderation"))
     diag_p, ready_p = _patch_detectors(report, 100)
-    with diag_p, ready_p, patch(
-        "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+        ),
     ):
         status = await collect_hub_status(_guild())
     assert status.overall_glyph == GLYPH_BLOCKED
@@ -290,8 +369,12 @@ async def test_overall_blocked_when_blocker_present():
 @pytest.mark.asyncio
 async def test_collect_never_raises_when_diagnostics_down():
     diag_p, ready_p = _patch_detectors(None, None)  # both detectors raise
-    with diag_p, ready_p, patch(
-        "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles", return_value=([MagicMock()], [])
+        ),
     ):
         status = await collect_hub_status(_guild())
     # The composer still returns a full set of badges.
@@ -310,9 +393,13 @@ async def test_collect_never_raises_when_diagnostics_down():
 @pytest.mark.asyncio
 async def test_roles_badge_unknown_when_feasibility_raises():
     diag_p, ready_p = _patch_detectors(_report(), 100)
-    with diag_p, ready_p, patch(
-        "utils.role_feasibility.manageable_roles",
-        side_effect=RuntimeError("boom"),
+    with (
+        diag_p,
+        ready_p,
+        patch(
+            "utils.role_feasibility.manageable_roles",
+            side_effect=RuntimeError("boom"),
+        ),
     ):
         status = await collect_hub_status(_guild())
     assert _badge(status, hub.ROLES).glyph == GLYPH_UNKNOWN
