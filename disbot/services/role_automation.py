@@ -71,16 +71,33 @@ class RoleThreshold:
     also_xp_reward: bool = False
 
 
+def is_xp_reward(row: dict) -> bool:
+    """The row is a level reward, switched on or paused."""
+    return bool(row.get("xp_auto_assign")) or row.get("level_required") is not None
+
+
+def is_time_tier(row: dict) -> bool:
+    """The row is given for days in the server — one source of truth.
+
+    XP-only rows share the table and store ``days_required=0``. The Time Roles
+    panel, Role Diagnostics and the engine all ask here, so a role can't be
+    listed at "0 days" in one place and be missing from another.
+    """
+    days = row.get("days_required")
+    if days is None:
+        return False
+    return int(days) > 0 or not is_xp_reward(row)
+
+
 def time_thresholds_from_rows(
     rows: list[dict] | tuple[dict, ...],
 ) -> tuple[
     RoleThreshold,
     ...,
 ]:
-    """The time-based tiers in ``role_thresholds`` rows — one source of truth.
+    """The time-based tiers in ``role_thresholds`` rows (:func:`is_time_tier`).
 
-    A row is a time tier when it carries a day count.  XP-only rows are stored
-    with ``days_required=0`` and are **not** time tiers.  A row that is an XP
+    A row that is an XP
     reward *and* has a real day count (e.g. "Regular at level 10 or 30 days")
     is a time tier flagged ``also_xp_reward``: before 2026-12-21 every
     ``xp_auto_assign`` row was dropped here, so that role's day rule was shown
@@ -88,18 +105,14 @@ def time_thresholds_from_rows(
     """
     out: list[RoleThreshold] = []
     for row in rows:
-        days = row.get("days_required")
-        if days is None:
+        if not is_time_tier(row):
             continue
-        is_xp = bool(row.get("xp_auto_assign"))
-        if is_xp and int(days) <= 0:
-            continue  # XP-only row (time column left at its default 0)
         out.append(
             RoleThreshold(
                 role_name=row["role_name"],
-                days_required=int(days),
+                days_required=int(row["days_required"]),
                 role_id=row.get("role_id"),
-                also_xp_reward=is_xp,
+                also_xp_reward=is_xp_reward(row),
             ),
         )
     return tuple(out)

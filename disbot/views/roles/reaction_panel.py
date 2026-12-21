@@ -358,13 +358,30 @@ class ReactionRolesPanel(BaseView):
 # more emotes, and the flow walks each emote picking its role (💀→A, ❤️→B, 😘→C).
 
 
+def _embed_text(embed: object) -> str:
+    """What an embed-only message is recognised by: its title, else other text."""
+    fields = getattr(embed, "fields", None) or ()
+    candidates = (
+        getattr(embed, "title", None),
+        getattr(getattr(embed, "author", None), "name", None),
+        getattr(embed, "description", None),
+        getattr(fields[0], "name", None) if fields else None,
+    )
+    for text in candidates:
+        cleaned = " ".join((text or "").split())
+        if cleaned:
+            return cleaned
+    return ""
+
+
 def _message_label(message: object) -> str:
     """A one-line picker label for a message: ``author: preview``."""
     author = getattr(getattr(message, "author", None), "display_name", "") or "unknown"
     content = " ".join((getattr(message, "content", "") or "").split())
     if not content:
-        if getattr(message, "embeds", None):
-            content = "[embed]"
+        embeds = getattr(message, "embeds", None)
+        if embeds:
+            content = _embed_text(embeds[0]) or "[embed]"
         elif getattr(message, "attachments", None):
             content = "[attachment]"
         else:

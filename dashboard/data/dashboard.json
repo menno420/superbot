@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T23:30:09Z",
+    "generated_at": "2026-12-21T23:42:25Z",
     "build": {
-      "commit": "dfa3e4e",
-      "subject": "fix(uwulock,420,settings): switches that stop what they say they stop",
-      "committed_at": "2026-12-21T23:30:09Z"
+      "commit": "e7ee1db",
+      "subject": "fix(roles,chain,setup): screens show what is stored",
+      "committed_at": "2026-12-21T23:42:25Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3671,6 +3671,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-21-live-test-3-configuration.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — live test 3, batch 3: configuration that agrees with itself",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-21-giveaways.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — giveaways for the prize channel",
@@ -4010,14 +4018,6 @@
       "file": "2026-07-13-mineverse-flag-1.md",
       "date": "2026-07-13",
       "title": "2026-07-13 — mineverse FLAG 1: mining snapshot relay",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-i1b-disposition-relay.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — I1b frozen-trigger disposition relay (fleet-manager dispatch)",
       "status": "complete",
       "run_type": "routine",
       "self_initiated": false
@@ -6006,6 +6006,20 @@
     },
     {
       "session": "2026-12-21-live-test-3-off-switches",
+      "date": "2026-12-21",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-live-test-3-configuration",
       "date": "2026-12-21",
       "model": "claude",
       "effort": "high",

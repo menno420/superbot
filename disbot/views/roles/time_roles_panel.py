@@ -28,6 +28,20 @@ def _row_is_stale(guild: discord.Guild, row: dict) -> bool:
     return resources.resolve_role(guild, name=row["role_name"]) is None
 
 
+def _days(count: int) -> str:
+    return "1 day" if count == 1 else f"{count} days"
+
+
+def _time_rule(row: dict) -> str:
+    """When this role is given: its day count, and its level if it has one."""
+    days = _days(row["days_required"])
+    if row.get("level_required") is None:
+        return days
+    if row.get("xp_auto_assign"):
+        return f"{days} **or** level {row['level_required']}, whichever comes first"
+    return f"{days} (its level {row['level_required']} reward is paused)"
+
+
 class TimeRolesPanel(BaseView):
     """Days-in-server threshold management panel."""
 
@@ -51,8 +65,13 @@ class TimeRolesPanel(BaseView):
                 row=1,
             )
 
+    async def _time_rows(self) -> list[dict]:
+        """The rows given for days in the server (XP-only rewards left out)."""
+        rows = await db.get_role_thresholds(self.ctx.guild.id)
+        return [row for row in rows if role_automation.is_time_tier(row)]
+
     async def build_embed(self) -> discord.Embed:
-        thresholds = await db.get_role_thresholds(self.ctx.guild.id)
+        thresholds = await self._time_rows()
         embed = discord.Embed(title="⏱️ Time-Based Roles", color=ROLE_COLOR)
         if thresholds:
             lines = []
@@ -63,7 +82,7 @@ class TimeRolesPanel(BaseView):
                 marker = "⚠️ " if stale else ""
                 suffix = "  — *role missing*" if stale else ""
                 lines.append(
-                    f"{marker}**{r['role_name']}** — {r['days_required']} day(s){suffix}",
+                    f"{marker}**{r['role_name']}** — {_time_rule(r)}{suffix}",
                 )
             embed.description = "\n".join(lines)
             if stale_any:
@@ -74,7 +93,10 @@ class TimeRolesPanel(BaseView):
             else:
                 embed.set_footer(text="Roles auto-assigned based on days in server.")
         else:
-            embed.description = "No thresholds configured."
+            embed.description = (
+                "No role is given for days in the server yet.\n"
+                "Roles given for reaching a level are under **XP Roles**."
+            )
             embed.set_footer(text="Roles auto-assigned based on days in server.")
         return embed
 
@@ -107,7 +129,7 @@ class TimeRolesPanel(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        thresholds = await db.get_role_thresholds(self.ctx.guild.id)
+        thresholds = await self._time_rows()
         if not thresholds:
             await interaction.response.send_message(
                 "No thresholds to remove.",
@@ -118,7 +140,7 @@ class TimeRolesPanel(BaseView):
             discord.SelectOption(
                 label=r["role_name"],
                 value=r["role_name"],
-                description=f"{r['days_required']} day(s)",
+                description=_days(r["days_required"]),
             )
             for r in thresholds
         ]
@@ -150,7 +172,7 @@ class TimeRolesPanel(BaseView):
         )
         invalidate_xp_threshold_roles(interaction.guild.id)
         await interaction.response.send_message(
-            f"✅ Removed **{role_name}** from auto-assignment.",
+            f"✅ **{role_name}** is no longer given for days in the server.",
             ephemeral=True,
         )
         await self._rerender()
@@ -166,7 +188,7 @@ class TimeRolesPanel(BaseView):
         # — it can never assign anything and shows as "missing" in diagnostics.
         # Bulk-clear them through the audited seam so the operator does not have
         # to remove each one by hand.
-        thresholds = await db.get_role_thresholds(self.ctx.guild.id)
+        thresholds = await self._time_rows()
         stale = [r for r in thresholds if _row_is_stale(self.ctx.guild, r)]
         if not stale:
             await interaction.response.send_message(
