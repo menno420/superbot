@@ -20,9 +20,10 @@ shows the server total, the top ten swearers and your own count.
 - **Config read model:** `disbot/services/swearjar_config.py` over the `swearjar_*`
   KV settings (`disbot/utils/settings_keys/swearjar.py`); schema in
   `disbot/cogs/swearjar/schemas.py`. The built-in word list lives here.
-- **Matcher:** `utils.text_obfuscation.count_word_hits` — the prohibited-word
+- **Matcher:** `utils.text_obfuscation.count_occurrences` — the prohibited-word
   filter's own matcher (leetspeak, look-alike letters, spaced and stretched
-  letters), counting instead of deciding.
+  letters), counting instead of deciding. One stretch of text counts once,
+  however many listed words match it.
 - **Message stage:** `disbot/cogs/swearjar/stage.py` (`order=35`).
 - **Cog:** `disbot/cogs/swearjar_cog.py` — commands and the Help hook.
 
@@ -43,7 +44,9 @@ shows the server total, the top ten swearers and your own count.
   longer words). Links, code, mentions and custom emoji are ignored.
 - **At most 10 per message** (`MAX_HITS_PER_MESSAGE`).
 - **Fine** — `fine` coins per counted word (default 0 = no fine), taken through
-  `economy_service.debit`; a member pays what they have, never below 0. Reset does
+  `economy_service.debit_in_txn` in the same transaction as the tally (coins are
+  never taken without the jar showing them); a member pays what they have, never
+  below 0. Reset does
   not refund (the debit is in the economy audit log).
 - **No text is ever stored or shown** — only counts, so the jar can post anywhere
   without quoting a private channel (the cross-channel lesson from sb #2494).
