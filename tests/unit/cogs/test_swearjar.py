@@ -443,3 +443,92 @@ async def test_a_failed_tally_write_rolls_the_fine_back(jar_db):
         await root_db.add_coins(
             member, _GUILD, -(await root_db.get_coins(member, _GUILD))
         )
+
+
+# ---------------------------------------------------------------- censored spellings
+# Owner, live 2026-12-21 (screenshot: "f*ck", "f*uck", "f*ucks" got no jar
+# reaction): "why it blind". count_masked counts words with letters hidden
+# behind * or #, and symbol swaps the plain matcher misses.
+
+_WORDS = SwearJarPolicy(enabled=True).words
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "f*ck",
+        "f*uck",
+        "f*ucks",
+        "f**k",
+        "f***ing",
+        "what the f*ck man",
+        "sh*t",
+        "sh#t",
+        "$h*t",
+        "b*tch",
+        "b**ch",
+        "d*mn",
+        "a*****e",
+        "m*therf*cker",
+        "sh!t",
+        "5h1t",
+        "cr@p",
+        "f*cking hell",
+    ],
+)
+def test_censored_spellings_count_once(text):
+    assert swearjar_service.count_swears(text, _WORDS) == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "*important*",
+        "**bold** text",
+        "2*3=6",
+        "a*b",
+        "c*t",
+        "f*k",
+        "pass*word",
+        "st*ff",
+        "cl*ss",
+        "gr*at",
+        "it*s",
+        "455",
+        "4 5 5",
+        "1t5",
+        "hello!",
+        "h*ll",
+    ],
+)
+def test_ordinary_text_with_symbols_is_not_counted(text):
+    assert swearjar_service.count_swears(text, _WORDS) == 0
+
+
+def test_a_plain_and_a_censored_swear_both_count():
+    assert swearjar_service.count_swears("fuck f*ck", _WORDS) == 2
+
+
+def test_italics_are_not_a_censored_spelling():
+    # *fuck* is Discord italics: the plain matcher counts it, once.
+    assert swearjar_service.count_swears("*fuck*", _WORDS) == 1
+
+
+def test_a_token_the_plain_matcher_counts_is_not_counted_again():
+    assert swearjar_service.count_swears("f*fuck", _WORDS) == 1
+
+
+def test_censored_spellings_follow_the_server_word_list():
+    assert swearjar_service.count_swears("h*ck", ("heck",)) == 1
+    assert swearjar_service.count_swears("f*ck", ("heck",)) == 0
+
+
+def test_censored_spellings_inside_code_are_ignored():
+    assert swearjar_service.count_swears("`f*ck` and ```sh*t```", _WORDS) == 0
+
+
+def test_the_prohibited_word_filter_stays_blind_to_masks():
+    # Deliberate: the filter deletes, so it must never guess at hidden letters.
+    from utils.text_obfuscation import find_obfuscated_match
+
+    assert find_obfuscated_match("f*ck", ["fuck"]) is None

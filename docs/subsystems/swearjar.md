@@ -24,6 +24,13 @@ shows the server total, the top ten swearers and your own count.
   filter's own matcher (leetspeak, look-alike letters, spaced and stretched
   letters), counting instead of deciding. One stretch of text counts once,
   however many listed words match it.
+  **Censored spellings** (`f*ck`, `f**k`, `sh#t`, `a*****e`) and symbol swaps the
+  plain matcher misses (`sh!t`, `5h1t`) are counted by a second, jar-only pass,
+  `utils.text_obfuscation.count_masked` (added 2026-12-21 after the owner's
+  *"why it blind"*): a `*`/`#` run hides at most as many letters as it has stars,
+  and at least half the word stays visible unless every star stands for one
+  letter. `*word*` is italics, not a mask. The prohibited-word filter does **not**
+  use it — it deletes, so it never guesses at hidden letters.
 - **Message stage:** `disbot/cogs/swearjar/stage.py` (`order=35`).
 - **Cog:** `disbot/cogs/swearjar_cog.py` — commands and the Help hook.
 

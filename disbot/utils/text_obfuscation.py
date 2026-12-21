@@ -421,9 +421,121 @@ def count_occurrences(content: str, words: Iterable[str]) -> int:
     return max(_merged_count(raw), *(_merged_count(spans) for spans in per_view))
 
 
+# ---------------------------------------------------------------- censored spellings
+#
+# ``f*ck`` / ``f**k`` / ``sh*t`` / ``sh#t``: a writer hides letters behind
+# ``*`` or ``#`` and everyone still reads the word. The matchers above never
+# treat those as letters (and must not: the prohibited-word filter deletes,
+# so a wildcard there would delete ordinary text). :func:`count_masked` is the
+# swear jar's separate, counting-only pass over such words.
+
+MASK_CHARS = "*#"
+_MASKED_TOKEN = re.compile(r"[a-z0-9@$!*#]+", re.IGNORECASE)
+_TOKEN_LEET = str.maketrans(
+    {
+        "0": "o",
+        "1": "i",
+        "3": "e",
+        "4": "a",
+        "5": "s",
+        "7": "t",
+        "@": "a",
+        "$": "s",
+        "!": "i",
+    },
+)
+_MAX_MASKED_TOKEN = 32
+_PLAIN_TAILS = ("", "s", "es")
+
+
+def _mask_runs(token: str) -> list[tuple[str, int]]:
+    """``f**k`` → ``[("f", 0), ("*", 2), ("k", 0)]``: letters, and mask runs
+    with their length.
+    """
+    parts: list[tuple[str, int]] = []
+    for run in re.finditer(r"\*+|[^*]", token):
+        text = run.group(0)
+        parts.append(("*", len(text)) if text[0] == "*" else (text, 0))
+    return parts
+
+
+def _masked_matches(token: str, stem: str, open_ended: bool) -> bool:
+    """Whether ``token`` (letters + ``*``) can be ``stem`` with letters hidden.
+
+    A mask run of ``n`` stars hides 0 to ``n`` letters of the stem (``f*ck``
+    hides one, ``f*uck`` none, ``f**k`` two). Either at least half the stem's
+    letters stay visible, or every star hides exactly one letter
+    (``a*****e``, ``f***ing``). After the stem: anything when the word is
+    open-ended (``fuck*``), otherwise nothing or a plural ``s`` / ``es``.
+    """
+    parts = _mask_runs(token)
+    need_visible = (len(stem) + 1) // 2
+
+    def walk(pi: int, si: int, visible: int, exact: bool) -> bool:
+        if si == len(stem):
+            if visible < need_visible and not exact:
+                return False
+            rest = "".join(text if n == 0 else "*" * n for text, n in parts[pi:])
+            return open_ended or rest in _PLAIN_TAILS
+        if pi == len(parts):
+            return False
+        text, n = parts[pi]
+        if n == 0:
+            return text == stem[si] and walk(pi + 1, si + 1, visible + 1, exact)
+        return any(
+            walk(pi + 1, si + k, visible, exact and k == n)
+            for k in range(min(n, len(stem) - si), -1, -1)
+        )
+
+    return walk(0, 0, 0, True)
+
+
+def count_masked(content: str, words: Iterable[str]) -> int:
+    """Count words written with hidden letters (``f*ck``, ``sh#t``, ``f**king``)
+    or swapped symbols the plain matcher misses (``sh!t``, ``5h1t``).
+
+    Only a token with a mask **inside** it, or a swapped symbol, counts — ``*word*`` is Discord
+    italics, not a censored spelling — and it needs at least two visible
+    letters. A token the plain matcher already counts (``f*fuck``) is left to
+    it, so nothing is counted twice. Counting only: never use this to delete.
+    """
+    if not content:
+        return 0
+    entries = []
+    for word in words:
+        open_ended = word.endswith(STEM_MARKER)
+        stem = word.rstrip(STEM_MARKER).lower()
+        if len(stem) >= 3 and stem.isalpha():
+            entries.append((stem, open_ended))
+    if not entries:
+        return 0
+    plain = list(words)
+    count = 0
+    for match in _MASKED_TOKEN.finditer(content):
+        raw = match.group(0)
+        token = raw.strip(MASK_CHARS).lower()
+        if len(token) > _MAX_MASKED_TOKEN:
+            continue
+        if sum(ch.isalpha() for ch in token) < 2:
+            continue  # numbers ("455") and lone letters are never words here
+        folded = token.translate(_TOKEN_LEET).replace("#", "*")
+        if "*" not in folded and folded == token:
+            continue  # nothing hidden or swapped: the plain matcher's job
+        token = folded
+        if count_occurrences(raw, plain):
+            continue
+        if any(
+            _masked_matches(token, stem, open_ended) for stem, open_ended in entries
+        ):
+            count += 1
+    return count
+
+
 __all__ = [
+    "MASK_CHARS",
     "WORD_SUFFIX",
     "compile_word_pattern",
+    "count_masked",
     "count_occurrences",
     "count_word_hits",
     "deobfuscate",
