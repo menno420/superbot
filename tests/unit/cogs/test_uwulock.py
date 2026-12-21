@@ -94,9 +94,13 @@ def test_uwuify_is_deterministic_without_rng():
     assert uwuify(text) == uwuify(text)
 
 
-def test_uwuify_caps_length():
-    out = uwuify("rl " * 1000)
-    assert len(out) <= MAX_MESSAGE_LEN
+def test_uwuify_leaves_text_whose_rewrite_would_be_too_long():
+    # Codex P2 (round 1): truncating lost the tail (here, the link) while the
+    # relay deleted the full original. Too long → unchanged, score 0.
+    text = "na " * 650 + "https://example.com/important"
+    assert len(text) <= MAX_MESSAGE_LEN
+    out, score = uwuify_scored(text)
+    assert out == text and score == 0
 
 
 # ---------------------------------------------------------------- service
@@ -157,6 +161,32 @@ async def test_lock_limit_and_duration():
         await uwulock_service.lock(1, 11, actor_id=3, channel_id=4, minutes=5, policy=ON)
         with pytest.raises(uwulock_service.UwulockDurationError):
             await uwulock_service.lock(1, 10, actor_id=3, channel_id=4, minutes=0, policy=ON)
+
+
+@pytest.mark.asyncio
+async def test_concurrent_locks_cannot_exceed_the_limit():
+    # Codex P2 (round 1): two overlapping adds for the last slot both passed
+    # the check while the first was still writing.
+    gate = asyncio.Event()
+
+    async def slow_upsert(**kw):
+        await gate.wait()
+        return _row(guild_id=kw["guild_id"], user_id=kw["user_id"])
+
+    (p1, p2, p3), _ = _service_patches(upsert_lock=AsyncMock(side_effect=slow_upsert))
+    one = UwulockPolicy(enabled=True, default_minutes=10, max_locked=1)
+    with p1, p2, p3:
+        first = asyncio.ensure_future(
+            uwulock_service.lock(1, 20, actor_id=3, channel_id=4, policy=one),
+        )
+        second = asyncio.ensure_future(
+            uwulock_service.lock(1, 21, actor_id=3, channel_id=4, policy=one),
+        )
+        await asyncio.sleep(0)
+        gate.set()
+        results = await asyncio.gather(first, second, return_exceptions=True)
+    assert sum(isinstance(r, uwulock_service.UwulockLimitError) for r in results) == 1
+    assert len(uwulock_service.active_for_guild(1)) == 1
 
 
 @pytest.mark.asyncio
@@ -392,7 +422,11 @@ async def test_expiry_posts_recap_in_lock_channel():
     bot.get_channel.assert_called_once_with(4)
     sent = channel.send.await_args
     assert "Time's up" in sent.args[0]
-    assert [u.id for u in sent.kwargs["allowed_mentions"].users] == [2]
+    mentions = sent.kwargs["allowed_mentions"]
+    assert [u.id for u in mentions.users] == [2]
+    # Codex P2 (round 1): the quoted top line is member text — never let it
+    # ping @everyone/@here or roles.
+    assert mentions.everyone is False and mentions.roles is False
 
 
 @pytest.mark.asyncio
@@ -412,6 +446,20 @@ async def test_reconcile_ends_overdue_and_reschedules_pending():
         await cog._reconcile_locks()
     end.assert_awaited_once_with(1, 5, ended_by=None)
     schedule.assert_called_once_with(pending)
+
+
+@pytest.mark.asyncio
+async def test_failed_boot_read_is_retried_on_next_ready():
+    # Codex P2 (round 1): a DB blip at boot used to mark recovery done forever.
+    cog = UwulockCog(MagicMock())
+    load = AsyncMock(side_effect=[RuntimeError("db down"), []])
+    with patch.object(uwulock_service, "load_all", new=load):
+        await cog.on_ready()
+        assert cog._reconciled is False
+        await cog.on_ready()
+        assert cog._reconciled is True
+        await cog.on_ready()
+    assert load.await_count == 2
 
 
 @pytest.mark.asyncio
@@ -443,6 +491,24 @@ async def test_logging_skips_relayed_deletes():
         await LoggingCog.on_message_delete(cog, message)
         message.id = 901
         await LoggingCog.on_message_delete(cog, message)
+    assert log.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_logging_skips_relayed_uncached_deletes():
+    from cogs.logging_cog import LoggingCog
+
+    uwulock_service.mark_relayed(900)
+    cog = LoggingCog.__new__(LoggingCog)
+    cog.bot = MagicMock()
+    payload = SimpleNamespace(guild_id=1, cached_message=None, message_id=900, channel_id=4)
+    with patch(
+        "services.server_logging.log_uncached_message_delete",
+        new=AsyncMock(),
+    ) as log:
+        await LoggingCog.on_raw_message_delete(cog, payload)
+        payload.message_id = 901
+        await LoggingCog.on_raw_message_delete(cog, payload)
     assert log.await_count == 1
 
 

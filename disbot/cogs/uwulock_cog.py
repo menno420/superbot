@@ -55,6 +55,20 @@ logger = logging.getLogger("bot.cogs.uwulock")
 
 _COLOR = discord.Color.from_rgb(255, 143, 199)
 _TIMER_PREFIX = "uwulock:"
+# One constant task name: it is also a metrics label, so no per-member ids.
+_TIMER_NAME = "uwulock:expiry"
+
+
+def _ping_only(user_id: int) -> discord.AllowedMentions:
+    """Ping just this member — never @everyone/@here or roles, whatever the text says."""
+    return discord.AllowedMentions(
+        everyone=False,
+        roles=False,
+        replied_user=False,
+        users=[discord.Object(user_id)],
+    )
+
+
 _DISABLED_TEXT = (
     "Uwulock is off on this server. An admin can turn it on in "
     "`!settings` → **Uwulock**."
@@ -118,7 +132,7 @@ class UwulockCog(commands.Cog):
         self.bot.tree.add_command(self._menu)
         # Hot reload while connected: on_ready will not fire again.
         if self.bot.is_ready():
-            await self._reconcile_locks()
+            self._reconciled = await self._reconcile_locks()
 
     def cog_unload(self) -> None:
         unregister_stage(UWULOCK_STAGE_NAME)
@@ -130,8 +144,9 @@ class UwulockCog(commands.Cog):
     async def on_ready(self) -> None:
         if self._reconciled:
             return
-        self._reconciled = True
-        await self._reconcile_locks()
+        # Only a sweep that could read the locks counts as done: after a DB
+        # blip the next ready event (reconnect) tries again.
+        self._reconciled = await self._reconcile_locks()
 
     # ------------------------------------------------------------ timers
 
@@ -157,10 +172,7 @@ class UwulockCog(commands.Cog):
                 if self._timers.get(key) is asyncio.current_task():
                     self._timers.pop(key, None)
 
-        self._timers[key] = tasks.spawn(
-            f"{_TIMER_PREFIX}{lock.guild_id}:{lock.user_id}",
-            _expire(),
-        )
+        self._timers[key] = tasks.spawn(_TIMER_NAME, _expire())
 
     async def _end_lock(
         self,
@@ -192,9 +204,7 @@ class UwulockCog(commands.Cog):
                     recap_text(
                         record, ended_by=None, now=datetime.now(tz=timezone.utc)
                     ),
-                    allowed_mentions=discord.AllowedMentions(
-                        users=[discord.Object(record.user_id)],
-                    ),
+                    allowed_mentions=_ping_only(record.user_id),
                 )
             except discord.HTTPException:
                 logger.info(
@@ -202,13 +212,17 @@ class UwulockCog(commands.Cog):
                 )
         return record
 
-    async def _reconcile_locks(self) -> None:
-        """Boot recovery: end overdue locks, reschedule the rest."""
+    async def _reconcile_locks(self) -> bool:
+        """Boot recovery: end overdue locks, reschedule the rest.
+
+        Returns ``False`` when the persisted locks could not be read, so the
+        caller retries on the next ready event instead of giving up.
+        """
         try:
             locks = await uwulock_service.load_all()
-        except Exception:  # noqa: BLE001 — no persisted locks is not fatal
+        except Exception:  # noqa: BLE001 — retried on the next ready event
             logger.exception("uwulock: failed to read persisted locks for reconcile")
-            return
+            return False
         now = datetime.now(tz=timezone.utc)
         for lock in locks:
             try:
@@ -229,6 +243,7 @@ class UwulockCog(commands.Cog):
                     lock.guild_id,
                     lock.user_id,
                 )
+        return True
 
     # ------------------------------------------------------------ shared logic
 
@@ -367,7 +382,7 @@ class UwulockCog(commands.Cog):
             return
         await interaction.response.send_message(
             text,
-            allowed_mentions=discord.AllowedMentions(users=[member]),
+            allowed_mentions=_ping_only(member.id),
         )
 
     @uwulock_app.command(name="remove", description="End a member's uwulock early.")
@@ -424,7 +439,7 @@ class UwulockCog(commands.Cog):
             return
         await interaction.response.send_message(
             text,
-            allowed_mentions=discord.AllowedMentions(users=[member]),
+            allowed_mentions=_ping_only(member.id),
         )
 
     # ------------------------------------------------------------ prefix
@@ -450,7 +465,7 @@ class UwulockCog(commands.Cog):
         if error is not None:
             await ctx.send(embed=error, delete_after=10)
             return
-        await ctx.send(text, allowed_mentions=discord.AllowedMentions(users=[member]))
+        await ctx.send(text, allowed_mentions=_ping_only(member.id))
 
     @uwulock.command(name="remove")  # type: ignore[arg-type]
     @perms_or_owner(manage_messages=True)

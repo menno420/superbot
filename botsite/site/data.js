@@ -7800,7 +7800,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "4cbf066",
+    "build": "45ae0dd",
     "title": "New public bot website",
     "changes": [
       {
@@ -7812,7 +7812,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "4cbf066",
+    "build": "45ae0dd",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7824,7 +7824,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "4cbf066",
+    "build": "45ae0dd",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9220,9 +9220,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "4cbf066",
-  "subject": "Merge pull request #2493 from menno420/claude/xp-levelup-once",
-  "committed_at": "2026-12-21T13:00:36Z"
+  "commit": "45ae0dd",
+  "subject": "Uwulock: timed uwu speech lock (webhook relay, recap, off by default)",
+  "committed_at": "2026-12-21T13:09:34Z"
 };
 
 const COUNTS = {

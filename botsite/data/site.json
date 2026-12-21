@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T13:00:36Z",
+    "generated_at": "2026-12-21T13:09:34Z",
     "build": {
-      "commit": "4cbf066",
-      "subject": "Merge pull request #2493 from menno420/claude/xp-levelup-once",
-      "committed_at": "2026-12-21T13:00:36Z"
+      "commit": "45ae0dd",
+      "subject": "Uwulock: timed uwu speech lock (webhook relay, recap, off by default)",
+      "committed_at": "2026-12-21T13:09:34Z"
     }
   },
   "counts": {

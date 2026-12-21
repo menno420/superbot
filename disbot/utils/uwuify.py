@@ -116,8 +116,10 @@ def _decorate(segment: str, rng: random.Random) -> tuple[str, int]:
 def uwuify_scored(text: str, *, rng: random.Random | None = None) -> tuple[str, int]:
     """Rewrite ``text`` in uwu style; return ``(rewritten, change_score)``.
 
-    ``change_score`` is 0 exactly when nothing changed. The result is capped
-    at :data:`MAX_MESSAGE_LEN` characters (a rewrite can grow the message).
+    ``change_score`` is 0 exactly when nothing changed. A rewrite that would
+    exceed :data:`MAX_MESSAGE_LEN` (rewriting can grow a message) is not
+    truncated — the original is returned unchanged with score 0, so the relay
+    leaves it alone instead of losing its tail.
     """
     if not text or not text.strip():
         return text, 0
@@ -146,7 +148,7 @@ def uwuify_scored(text: str, *, rng: random.Random | None = None) -> tuple[str, 
         out = f"{out.rstrip()} {rng.choice(FACES)}"
         score += 3
     if len(out) > MAX_MESSAGE_LEN:
-        out = out[: MAX_MESSAGE_LEN - 1] + "…"
+        return text, 0
     return out, score
 
 

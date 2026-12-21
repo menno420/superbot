@@ -25,6 +25,7 @@ hold for every caller.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections import OrderedDict
 from dataclasses import dataclass, replace
@@ -110,6 +111,9 @@ class UwuLock:
 
 
 _active: dict[tuple[int, int], UwuLock] = {}
+# Serialises lock admission per guild so two concurrent adds can't both pass
+# the limit check while the first is still being written.
+_guild_locks: dict[int, asyncio.Lock] = {}
 _relayed: OrderedDict[int, None] = OrderedDict()
 
 
@@ -170,22 +174,21 @@ async def lock(
         raise UwulockDurationError(
             f"duration must be between {MIN_MINUTES} and {MAX_MINUTES} minutes",
         )
-    already = (guild_id, user_id) in _active
-    if not already and len(active_for_guild(guild_id)) >= effective.max_locked:
-        raise UwulockLimitError(effective.max_locked)
-
-    now = _now()
-    row = await db.upsert_lock(
-        guild_id=guild_id,
-        user_id=user_id,
-        locked_by=actor_id,
-        channel_id=channel_id,
-        unlock_at=now + timedelta(minutes=duration),
-    )
-    if row is None:  # pragma: no cover — RETURNING always yields a row
-        raise UwulockError("lock was not stored")
-    record = UwuLock.from_row(row)
-    _active[(guild_id, user_id)] = record
+    async with _guild_locks.setdefault(guild_id, asyncio.Lock()):
+        already = (guild_id, user_id) in _active
+        if not already and len(active_for_guild(guild_id)) >= effective.max_locked:
+            raise UwulockLimitError(effective.max_locked)
+        row = await db.upsert_lock(
+            guild_id=guild_id,
+            user_id=user_id,
+            locked_by=actor_id,
+            channel_id=channel_id,
+            unlock_at=_now() + timedelta(minutes=duration),
+        )
+        if row is None:  # pragma: no cover — RETURNING always yields a row
+            raise UwulockError("lock was not stored")
+        record = UwuLock.from_row(row)
+        _active[(guild_id, user_id)] = record
     await _audit(
         guild_id,
         user_id,
@@ -294,11 +297,13 @@ def forget_guild(guild_id: int) -> None:
     """Drop a departed guild's locks from memory (the DB rows go in teardown)."""
     for key in [key for key in _active if key[0] == guild_id]:
         _active.pop(key, None)
+    _guild_locks.pop(guild_id, None)
 
 
 def _reset_for_tests() -> None:
     _active.clear()
     _relayed.clear()
+    _guild_locks.clear()
 
 
 async def _audit(

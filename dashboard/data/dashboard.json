@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T13:00:36Z",
+    "generated_at": "2026-12-21T13:09:34Z",
     "build": {
-      "commit": "4cbf066",
-      "subject": "Merge pull request #2493 from menno420/claude/xp-levelup-once",
-      "committed_at": "2026-12-21T13:00:36Z"
+      "commit": "45ae0dd",
+      "subject": "Uwulock: timed uwu speech lock (webhook relay, recap, off by default)",
+      "committed_at": "2026-12-21T13:09:34Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3520,6 +3520,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-21-uwulock.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — uwulock: a timed uwu speech lock",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-21-tickets-imagemod-activation.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — tickets safe and easy; image moderation actually activates",
@@ -3982,14 +3990,6 @@
       "status": "complete",
       "run_type": "routine",
       "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-projects-overnight-review.md",
-      "date": "2026-07-12",
-      "title": "2026-07-12 — overnight fleet review → Anthropic email finalization (full-day owner-live session)",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": true
     }
   ],
   "bot_changelog": [
