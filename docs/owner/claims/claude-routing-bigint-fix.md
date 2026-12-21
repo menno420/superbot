@@ -1,1 +1,0 @@
-- claude/routing-bigint-fix · cog-routing snowflake fix · disbot/utils/db/command_routing.py, services/setup_operations.py · 2026-12-21
