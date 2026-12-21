@@ -1,1 +1,0 @@
-- claude/uwulock · 2026-12-21 uwulock: timed uwu speech lock · disbot/cogs/uwulock*, services/uwulock_*, utils/uwuify.py, migration 105, tests · 2026-12-21
