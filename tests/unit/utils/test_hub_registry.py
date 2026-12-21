@@ -94,6 +94,7 @@ def test_community_hub_uses_new_cog():
     assert community.primary_children == (
         "xp",
         "karma",
+        "uwulock",
         "community_spotlight",
         "role",
         "welcome",

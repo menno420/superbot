@@ -133,7 +133,8 @@ const AREAS = [
       "420",
       "General",
       "Help",
-      "Utility"
+      "Utility",
+      "Uwulock"
     ]
   },
   {
@@ -7248,6 +7249,21 @@ const COMMANDS = [
     "planned": []
   },
   {
+    "name": "uwulock",
+    "area": "utility",
+    "status": "finished",
+    "summary": "Make a member talk in uwu speak for a while.",
+    "description": "Who is uwulocked right now: !uwulock.",
+    "usage": "!uwulock",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [
+      "!uwulock"
+    ],
+    "planned": []
+  },
+  {
     "name": "uxlab",
     "area": "admin",
     "status": "in-progress",
@@ -7784,7 +7800,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "d177227",
+    "build": "4cbf066",
     "title": "New public bot website",
     "changes": [
       {
@@ -7796,7 +7812,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "d177227",
+    "build": "4cbf066",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7808,7 +7824,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "d177227",
+    "build": "4cbf066",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9185,18 +9201,33 @@ const FEATURES = [
       "general"
     ],
     "is_game": false
+  },
+  {
+    "key": "uwulock",
+    "name": "Uwulock",
+    "emoji": "🔒",
+    "area": "utility",
+    "description": "Make a member talk in uwu speak for a while",
+    "tags": [
+      "uwulock",
+      "uwu",
+      "fun",
+      "lock",
+      "moderation"
+    ],
+    "is_game": false
   }
 ];
 
 const BUILD = {
-  "commit": "d177227",
-  "subject": "Merge pull request #2492 from menno420/claude/retest-b4-small",
-  "committed_at": "2026-12-21T12:31:44Z"
+  "commit": "4cbf066",
+  "subject": "Merge pull request #2493 from menno420/claude/xp-levelup-once",
+  "committed_at": "2026-12-21T13:00:36Z"
 };
 
 const COUNTS = {
-  "commands": 487,
-  "features": 43,
+  "commands": 494,
+  "features": 44,
   "games": 12
 };
 

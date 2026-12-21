@@ -200,6 +200,7 @@ HUBS: tuple[HubEntry, ...] = (
         primary_children=(
             "xp",
             "karma",
+            "uwulock",
             "community_spotlight",
             "role",
             "welcome",

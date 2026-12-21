@@ -207,8 +207,11 @@ class LoggingCog(commands.Cog):
         """Log a deleted message when the messages category is enabled."""
         if message.guild is None or message.author.bot:
             return
-        from services import server_logging
+        from services import server_logging, uwulock_service
 
+        if uwulock_service.was_relayed(message.id):
+            # The uwulock relay reposted it in uwu speak — not a real deletion.
+            return
         await server_logging.log_message_delete(message)
 
     @commands.Cog.listener()

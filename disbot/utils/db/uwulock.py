@@ -1,0 +1,87 @@
+"""CRUD primitives for ``uwulock_locks`` (migration 105).
+
+Persists an uwulock's deadline plus its running recap counters so a
+boot-time reconcile sweep can end or resume it after a restart — see
+``services/uwulock_service.py`` (the write boundary). Pure SQL — no
+business logic.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from utils.db import pool
+
+_COLUMNS = (
+    "guild_id, user_id, locked_by, channel_id, unlock_at, locked_at, "
+    "message_count, top_line, top_score"
+)
+
+
+async def upsert_lock(
+    *,
+    guild_id: int,
+    user_id: int,
+    locked_by: int,
+    channel_id: int,
+    unlock_at: Any,
+) -> dict[str, Any] | None:
+    """Create a lock, or replace an existing lock's deadline.
+
+    A re-lock keeps ``locked_at`` and the recap counters, so the recap
+    covers the whole time the member spent locked.
+    """
+    return await pool.fetchone(
+        f"""
+        INSERT INTO uwulock_locks (guild_id, user_id, locked_by, channel_id, unlock_at)
+        VALUES ($1, $2, $3, $4, $5)
+        ON CONFLICT (guild_id, user_id) DO UPDATE
+            SET locked_by = EXCLUDED.locked_by,
+                channel_id = EXCLUDED.channel_id,
+                unlock_at = EXCLUDED.unlock_at
+        RETURNING {_COLUMNS}
+        """,
+        (guild_id, user_id, locked_by, channel_id, unlock_at),
+    )
+
+
+async def delete_lock(guild_id: int, user_id: int) -> dict[str, Any] | None:
+    """Remove a lock; return the final row (for the recap) or ``None``."""
+    return await pool.fetchone(
+        f"DELETE FROM uwulock_locks WHERE guild_id=$1 AND user_id=$2 RETURNING {_COLUMNS}",
+        (guild_id, user_id),
+    )
+
+
+async def record_message(
+    guild_id: int,
+    user_id: int,
+    *,
+    line: str,
+    score: int,
+) -> None:
+    """Count one rewritten message; keep it as the top line if it scores higher."""
+    await pool.execute(
+        """
+        UPDATE uwulock_locks
+           SET message_count = message_count + 1,
+               top_line = CASE WHEN $4 > top_score THEN $3 ELSE top_line END,
+               top_score = GREATEST(top_score, $4)
+         WHERE guild_id = $1 AND user_id = $2
+        """,
+        (guild_id, user_id, line, score),
+    )
+
+
+async def all_locks() -> list[dict[str, Any]]:
+    """Every persisted lock (the boot reconcile sweep reads all guilds)."""
+    return await pool.fetchall(f"SELECT {_COLUMNS} FROM uwulock_locks")
+
+
+async def delete_for_guild(guild_id: int) -> int:
+    """Drop every lock for a departed guild (teardown)."""
+    rows = await pool.fetchall(
+        "DELETE FROM uwulock_locks WHERE guild_id=$1 RETURNING user_id",
+        (guild_id,),
+    )
+    return len(rows)

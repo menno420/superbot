@@ -1,0 +1,469 @@
+"""Uwulock — make a member talk in uwu speak for a while.
+
+Staff lock a member; until the lock ends, every message that member sends
+is deleted and reposted in uwu speak under their name (webhook relay — see
+``cogs/uwulock/relay.py``). The member cannot lift their own lock. When the
+lock ends the bot posts a recap in the channel where it was added: how long
+it lasted, how many messages were rewritten, and the most unhinged line.
+
+Commands (Manage Messages, or the bot owner):
+
+  - ``/uwulock add <member> [minutes]`` · ``!uwulock add @member [minutes]``
+  - ``/uwulock remove <member>``        · ``!uwulock remove @member``
+  - ``/uwulock list``                   · ``!uwulock``
+  - member right-click menu → **Uwulock** (the server's default length)
+
+Off by default — a server turns it on in ``!settings`` → Uwulock. All rules
+and every write live in :mod:`services.uwulock_service`; this cog resolves
+Discord objects, runs the expiry timers and the boot reconcile sweep, and
+renders replies.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from datetime import datetime, timezone
+
+import discord
+from discord import app_commands
+from discord.ext import commands
+
+from cogs.uwulock.relay import WebhookCache
+from cogs.uwulock.stage import UWULOCK_STAGE_NAME, UwulockStage
+from core.runtime import tasks
+from core.runtime.message_pipeline import register as register_stage
+from core.runtime.message_pipeline import unregister as unregister_stage
+from core.runtime.permission_checks import (
+    app_perms_or_owner,
+    member_has_perms_or_owner,
+    perms_or_owner,
+)
+from services import uwulock_service
+from services.uwulock_config import MAX_MINUTES, MIN_MINUTES
+from services.uwulock_service import (
+    SelfUnlockError,
+    UwuLock,
+    UwulockDisabledError,
+    UwulockDurationError,
+    UwulockError,
+    UwulockLimitError,
+)
+from utils import embeds as em
+
+logger = logging.getLogger("bot.cogs.uwulock")
+
+_COLOR = discord.Color.from_rgb(255, 143, 199)
+_TIMER_PREFIX = "uwulock:"
+_DISABLED_TEXT = (
+    "Uwulock is off on this server. An admin can turn it on in "
+    "`!settings` → **Uwulock**."
+)
+
+
+def format_duration(seconds: float) -> str:
+    """``613`` → ``"10 minutes 13 seconds"`` (largest two units)."""
+    total = max(0, int(round(seconds)))
+    hours, rest = divmod(total, 3600)
+    minutes, secs = divmod(rest, 60)
+    parts: list[str] = []
+    for value, unit in ((hours, "hour"), (minutes, "minute"), (secs, "second")):
+        if value:
+            parts.append(f"{value} {unit}{'' if value == 1 else 's'}")
+    return " ".join(parts[:2]) or "0 seconds"
+
+
+def recap_text(
+    lock: UwuLock, *, ended_by: discord.abc.User | None, now: datetime
+) -> str:
+    """The end-of-lock recap posted in the lock's channel."""
+    lasted = format_duration((now - lock.locked_at).total_seconds())
+    member = f"<@{lock.user_id}>"
+    if ended_by is None:
+        head = f"⏰ Time's up. {member} was uwulocked for **{lasted}**"
+    else:
+        head = f"🔓 {ended_by.mention} lifted {member}'s uwulock after **{lasted}**"
+    if lock.message_count == 0:
+        return f"{head} and didn't send a single message."
+    plural = "" if lock.message_count == 1 else "s"
+    text = f"{head} and sent **{lock.message_count}** message{plural}."
+    if lock.top_line:
+        quoted = "\n".join(f"> {line}" for line in lock.top_line.splitlines()[:6])
+        text += f"\n-# Most unhinged line:\n{quoted}"
+    return text
+
+
+def _missing_channel_perms(channel: object, me: discord.Member | None) -> bool:
+    if me is None or not hasattr(channel, "permissions_for"):
+        return True
+    perms = channel.permissions_for(me)  # type: ignore[attr-defined]
+    return not (perms.manage_webhooks and perms.manage_messages)
+
+
+class UwulockCog(commands.Cog):
+    def __init__(self, bot: commands.Bot) -> None:
+        self.bot = bot
+        self.webhooks = WebhookCache()
+        self._timers: dict[tuple[int, int], asyncio.Task] = {}
+        self._reconciled = False
+        self._menu = app_commands.ContextMenu(name="Uwulock", callback=self._menu_lock)
+        self._menu.guild_only = True
+        self._menu.default_permissions = discord.Permissions(manage_messages=True)
+
+    async def cog_load(self) -> None:
+        from cogs.uwulock.schemas import register_schemas
+
+        register_schemas()
+        register_stage(UwulockStage(self))
+        self.bot.tree.add_command(self._menu)
+        # Hot reload while connected: on_ready will not fire again.
+        if self.bot.is_ready():
+            await self._reconcile_locks()
+
+    def cog_unload(self) -> None:
+        unregister_stage(UWULOCK_STAGE_NAME)
+        self.bot.tree.remove_command(self._menu.name, type=self._menu.type)
+        tasks.cancel_by_prefix(_TIMER_PREFIX)
+        self._timers.clear()
+
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        if self._reconciled:
+            return
+        self._reconciled = True
+        await self._reconcile_locks()
+
+    # ------------------------------------------------------------ timers
+
+    def _schedule_expiry(self, lock: UwuLock) -> None:
+        key = (lock.guild_id, lock.user_id)
+        if old := self._timers.pop(key, None):
+            old.cancel()
+        delay = (lock.unlock_at - datetime.now(tz=timezone.utc)).total_seconds()
+
+        async def _expire() -> None:
+            try:
+                await asyncio.sleep(max(0.0, delay))
+                await self._end_lock(lock.guild_id, lock.user_id, ended_by=None)
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 — never let a timer crash the loop
+                logger.exception(
+                    "uwulock: expiry failed for guild=%s user=%s",
+                    lock.guild_id,
+                    lock.user_id,
+                )
+            finally:
+                if self._timers.get(key) is asyncio.current_task():
+                    self._timers.pop(key, None)
+
+        self._timers[key] = tasks.spawn(
+            f"{_TIMER_PREFIX}{lock.guild_id}:{lock.user_id}",
+            _expire(),
+        )
+
+    async def _end_lock(
+        self,
+        guild_id: int,
+        user_id: int,
+        *,
+        ended_by: discord.abc.User | None,
+    ) -> UwuLock | None:
+        """End a lock and post the recap in the lock's channel (expiry path).
+
+        The service refuses a self-unlock before anything changes, so the
+        expiry timer is only cancelled once the lock really ended.
+        """
+        record = await uwulock_service.unlock(
+            guild_id,
+            user_id,
+            actor_id=ended_by.id if ended_by else None,
+            reason="expired" if ended_by is None else "removed",
+        )
+        timer = self._timers.pop((guild_id, user_id), None)
+        if timer is not None and timer is not asyncio.current_task():
+            timer.cancel()
+        if record is None or ended_by is not None:
+            return record
+        channel = self.bot.get_channel(record.channel_id)
+        if isinstance(channel, discord.abc.Messageable):
+            try:
+                await channel.send(
+                    recap_text(
+                        record, ended_by=None, now=datetime.now(tz=timezone.utc)
+                    ),
+                    allowed_mentions=discord.AllowedMentions(
+                        users=[discord.Object(record.user_id)],
+                    ),
+                )
+            except discord.HTTPException:
+                logger.info(
+                    "uwulock: could not post recap in channel %s", record.channel_id
+                )
+        return record
+
+    async def _reconcile_locks(self) -> None:
+        """Boot recovery: end overdue locks, reschedule the rest."""
+        try:
+            locks = await uwulock_service.load_all()
+        except Exception:  # noqa: BLE001 — no persisted locks is not fatal
+            logger.exception("uwulock: failed to read persisted locks for reconcile")
+            return
+        now = datetime.now(tz=timezone.utc)
+        for lock in locks:
+            try:
+                if self.bot.get_guild(lock.guild_id) is None:
+                    await uwulock_service.unlock(
+                        lock.guild_id,
+                        lock.user_id,
+                        actor_id=None,
+                        reason="guild_gone",
+                    )
+                elif lock.unlock_at <= now:
+                    await self._end_lock(lock.guild_id, lock.user_id, ended_by=None)
+                else:
+                    self._schedule_expiry(lock)
+            except Exception:  # noqa: BLE001 — isolate one bad row from the sweep
+                logger.exception(
+                    "uwulock: failed to reconcile lock guild=%s user=%s",
+                    lock.guild_id,
+                    lock.user_id,
+                )
+
+    # ------------------------------------------------------------ shared logic
+
+    async def _do_lock(
+        self,
+        guild: discord.Guild,
+        channel: object,
+        actor: discord.abc.User,
+        member: discord.Member,
+        minutes: int | None,
+    ) -> tuple[str | None, discord.Embed | None]:
+        """Lock ``member``; return (public text, error embed)."""
+        if member.bot:
+            return None, em.error("Bots can't be uwulocked.")
+        try:
+            lock = await uwulock_service.lock(
+                guild.id,
+                member.id,
+                actor_id=actor.id,
+                channel_id=getattr(channel, "id", 0),
+                minutes=minutes,
+            )
+        except UwulockDisabledError:
+            return None, em.error(_DISABLED_TEXT)
+        except UwulockLimitError as exc:
+            return None, em.error(
+                f"This server already has {exc.limit} members uwulocked — "
+                "remove one first, or raise the limit in `!settings` → **Uwulock**.",
+            )
+        except UwulockDurationError:
+            return None, em.error(
+                f"Pick a length between {MIN_MINUTES} and {MAX_MINUTES} minutes.",
+            )
+        self._schedule_expiry(lock)
+        ends = int(lock.unlock_at.timestamp())
+        text = (
+            f"✅ {actor.mention} · Added {member.mention} to uwulock. "
+            f"It ends <t:{ends}:R>.\n"
+            "-# No escape: they can't remove this lock themselves."
+        )
+        if _missing_channel_perms(channel, guild.me):
+            text += (
+                "\n⚠️ I need **Manage Messages** and **Manage Webhooks** here "
+                "to rewrite their messages."
+            )
+        return text, None
+
+    async def _do_unlock(
+        self,
+        guild: discord.Guild,
+        actor: discord.abc.User,
+        member: discord.Member,
+    ) -> tuple[str | None, discord.Embed | None]:
+        """Lift ``member``'s lock; return (public recap, error embed)."""
+        try:
+            record = await self._end_lock(guild.id, member.id, ended_by=actor)
+        except SelfUnlockError:
+            return None, em.error("Nice try — you can't remove your own uwulock.")
+        except UwulockError as exc:
+            return None, em.error(str(exc))
+        if record is None:
+            return None, em.error(f"{member.display_name} isn't uwulocked.")
+        return recap_text(
+            record, ended_by=actor, now=datetime.now(tz=timezone.utc)
+        ), None
+
+    def _list_embed(self, guild: discord.Guild) -> discord.Embed:
+        locks = uwulock_service.active_for_guild(guild.id)
+        embed = discord.Embed(title="🔒 Uwulock", color=_COLOR)
+        if locks:
+            embed.description = "\n".join(
+                f"<@{lock.user_id}> — ends <t:{int(lock.unlock_at.timestamp())}:R> · "
+                f"{lock.message_count} rewritten"
+                for lock in locks
+            )
+        else:
+            embed.description = "Nobody is uwulocked right now."
+        embed.add_field(
+            name="How it works",
+            value=(
+                "`/uwulock add @member [minutes]` (or right-click a member → "
+                "**Uwulock**) makes the bot repost their messages in uwu speak "
+                "until the lock ends. They can't remove it themselves. "
+                "`/uwulock remove @member` ends it early."
+            ),
+            inline=False,
+        )
+        return embed
+
+    async def build_help_menu_view(
+        self,
+        interaction: discord.Interaction,
+    ) -> tuple[discord.Embed, discord.ui.View]:
+        """Help-menu / Community-hub navigation hook — who is locked now."""
+        from views.base import HubView
+
+        if interaction.guild is None:
+            return (
+                discord.Embed(description="Uwulock is only available in a server."),
+                discord.ui.View(),
+            )
+        return self._list_embed(interaction.guild), HubView(interaction.user)
+
+    # ------------------------------------------------------------ slash
+
+    uwulock_app = app_commands.Group(
+        name="uwulock",
+        description="Make a member talk in uwu speak for a while.",
+        guild_only=True,
+        default_permissions=discord.Permissions(manage_messages=True),
+    )
+
+    @uwulock_app.command(name="add", description="Uwulock a member for a while.")
+    @app_commands.describe(
+        member="Who to uwulock.",
+        minutes="How long (minutes). Leave empty for the server's default.",
+    )
+    @app_perms_or_owner(manage_messages=True)
+    async def add_slash(
+        self,
+        interaction: discord.Interaction,
+        member: discord.Member,
+        minutes: app_commands.Range[int, MIN_MINUTES, MAX_MINUTES] | None = None,
+    ) -> None:
+        if interaction.guild is None:
+            return
+        text, error = await self._do_lock(
+            interaction.guild,
+            interaction.channel,
+            interaction.user,
+            member,
+            minutes,
+        )
+        if error is not None:
+            await interaction.response.send_message(embed=error, ephemeral=True)
+            return
+        await interaction.response.send_message(
+            text,
+            allowed_mentions=discord.AllowedMentions(users=[member]),
+        )
+
+    @uwulock_app.command(name="remove", description="End a member's uwulock early.")
+    @app_commands.describe(member="Whose uwulock to end.")
+    @app_perms_or_owner(manage_messages=True)
+    async def remove_slash(
+        self,
+        interaction: discord.Interaction,
+        member: discord.Member,
+    ) -> None:
+        if interaction.guild is None:
+            return
+        text, error = await self._do_unlock(interaction.guild, interaction.user, member)
+        if error is not None:
+            await interaction.response.send_message(embed=error, ephemeral=True)
+            return
+        await interaction.response.send_message(
+            text,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+
+    @uwulock_app.command(name="list", description="Who is uwulocked right now.")
+    async def list_slash(self, interaction: discord.Interaction) -> None:
+        if interaction.guild is None:
+            return
+        await interaction.response.send_message(
+            embed=self._list_embed(interaction.guild),
+            ephemeral=True,
+        )
+
+    async def _menu_lock(
+        self,
+        interaction: discord.Interaction,
+        member: discord.Member,
+    ) -> None:
+        """Member right-click → Uwulock (the server's default length)."""
+        if interaction.guild is None:
+            return
+        if not member_has_perms_or_owner(interaction.user, manage_messages=True):
+            await interaction.response.send_message(
+                embed=em.error("You need **Manage Messages** to uwulock someone."),
+                ephemeral=True,
+            )
+            return
+        text, error = await self._do_lock(
+            interaction.guild,
+            interaction.channel,
+            interaction.user,
+            member,
+            None,
+        )
+        if error is not None:
+            await interaction.response.send_message(embed=error, ephemeral=True)
+            return
+        await interaction.response.send_message(
+            text,
+            allowed_mentions=discord.AllowedMentions(users=[member]),
+        )
+
+    # ------------------------------------------------------------ prefix
+
+    @commands.guild_only()
+    @commands.group(name="uwulock", invoke_without_command=True)
+    async def uwulock(self, ctx: commands.Context) -> None:
+        """Who is uwulocked right now: ``!uwulock``."""
+        await ctx.send(embed=self._list_embed(ctx.guild))
+
+    @uwulock.command(name="add")  # type: ignore[arg-type]
+    @perms_or_owner(manage_messages=True)
+    async def uwulock_add(
+        self,
+        ctx: commands.Context,
+        member: discord.Member,
+        minutes: int | None = None,
+    ) -> None:
+        """Uwulock a member: ``!uwulock add @member [minutes]``."""
+        text, error = await self._do_lock(
+            ctx.guild, ctx.channel, ctx.author, member, minutes
+        )
+        if error is not None:
+            await ctx.send(embed=error, delete_after=10)
+            return
+        await ctx.send(text, allowed_mentions=discord.AllowedMentions(users=[member]))
+
+    @uwulock.command(name="remove")  # type: ignore[arg-type]
+    @perms_or_owner(manage_messages=True)
+    async def uwulock_remove(
+        self, ctx: commands.Context, member: discord.Member
+    ) -> None:
+        """End a member's uwulock early: ``!uwulock remove @member``."""
+        text, error = await self._do_unlock(ctx.guild, ctx.author, member)
+        if error is not None:
+            await ctx.send(embed=error, delete_after=10)
+            return
+        await ctx.send(text, allowed_mentions=discord.AllowedMentions.none())
+
+
+async def setup(bot: commands.Bot) -> None:
+    await bot.add_cog(UwulockCog(bot))

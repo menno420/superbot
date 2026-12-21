@@ -1,15 +1,15 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T12:31:44Z",
+    "generated_at": "2026-12-21T13:00:36Z",
     "build": {
-      "commit": "d177227",
-      "subject": "Merge pull request #2492 from menno420/claude/retest-b4-small",
-      "committed_at": "2026-12-21T12:31:44Z"
+      "commit": "4cbf066",
+      "subject": "Merge pull request #2493 from menno420/claude/xp-levelup-once",
+      "committed_at": "2026-12-21T13:00:36Z"
     }
   },
   "counts": {
-    "commands": 487,
-    "features": 43,
+    "commands": 494,
+    "features": 44,
     "games": 12
   },
   "catalogue": [
@@ -726,6 +726,24 @@
         "utility",
         "tools",
         "general"
+      ],
+      "badges": [
+        "utility"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "uwulock",
+      "display_name": "Uwulock",
+      "description": "Make a member talk in uwu speak for a while",
+      "emoji": "🔒",
+      "category": "utility",
+      "tags": [
+        "uwulock",
+        "uwu",
+        "fun",
+        "lock",
+        "moderation"
       ],
       "badges": [
         "utility"
@@ -13243,6 +13261,34 @@
       "notes": null
     },
     {
+      "name": "add",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "usage": "Uwulock a member for a while.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "add",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "usage": "Uwulock a member: ``!uwulock add @member [minutes]``.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
       "name": "avatar",
       "aliases": [],
       "category": "utility",
@@ -13421,6 +13467,20 @@
       "notes": null
     },
     {
+      "name": "list",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "usage": "Who is uwulocked right now.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
       "name": "membercount",
       "aliases": [
         "members"
@@ -13537,6 +13597,34 @@
       "notes": null
     },
     {
+      "name": "remove",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "usage": "End a member's uwulock early.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "remove",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "usage": "End a member's uwulock early: ``!uwulock remove @member``.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
       "name": "serverinfo",
       "aliases": [],
       "category": "utility",
@@ -13602,6 +13690,38 @@
       "description": "Open the interactive utility panel.",
       "use_cases": null,
       "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "uwulock",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "usage": "Make a member talk in uwu speak for a while.",
+      "description": "Who is uwulocked right now: !uwulock.",
+      "use_cases": null,
+      "examples": [
+        "!uwulock"
+      ],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "uwulock",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "usage": "Who is uwulocked right now: ``!uwulock``.",
+      "description": "Who is uwulocked right now: !uwulock.",
+      "use_cases": null,
+      "examples": [
+        "!uwulock"
+      ],
       "status": "finished",
       "linked_ideas": [],
       "notes": null

@@ -195,6 +195,9 @@ async def teardown(guild_id: int) -> None:
     # 31. Proof-channel timed locks — persisted unlock deadlines (bug #8).
     await _teardown_proof_channel_locks(guild_id)
 
+    # 32. Uwulocks — persisted lock deadlines + recap counters.
+    await _teardown_uwulock_locks(guild_id)
+
     logger.info("guild_lifecycle.teardown: complete for guild=%d", guild_id)
 
 
@@ -847,6 +850,28 @@ async def _teardown_reaction_roles(guild_id: int) -> None:
     except Exception as exc:
         logger.warning(
             "guild_lifecycle: reaction-role teardown failed for guild=%d: %s",
+            guild_id,
+            exc,
+        )
+
+
+async def _teardown_uwulock_locks(guild_id: int) -> None:
+    """Delete every persisted uwulock for the departed guild."""
+    try:
+        from services.uwulock_service import forget_guild
+        from utils.db.uwulock import delete_for_guild as _uwulock_delete
+
+        forget_guild(guild_id)
+        count = await _uwulock_delete(guild_id)
+        if count:
+            logger.debug(
+                "guild_lifecycle: deleted %d uwulock(s) for guild=%d",
+                count,
+                guild_id,
+            )
+    except Exception as exc:
+        logger.warning(
+            "guild_lifecycle: uwulock teardown failed for guild=%d: %s",
             guild_id,
             exc,
         )

@@ -1,0 +1,183 @@
+"""Uwulock relay — repost one message in uwu speak under the member's name.
+
+Bots cannot edit another member's message, so the relay **reposts** the
+rewrite through a channel webhook that borrows the member's display name
+and avatar (Discord shows such messages with an APP tag), then deletes the
+original. The order is deliberate: send first, delete second, so a failed
+send never loses what the member wrote.
+
+What is left alone (the relay returns ``None`` and the message stays):
+
+* messages with attachments, stickers or a poll — only plain text is
+  rewritten;
+* messages the rewrite would not change (``"ok"``, ``"123"``, links, code);
+* channels where the bot lacks Manage Webhooks or Manage Messages, or that
+  cannot host a webhook.
+
+Mentions in the repost never ping (``AllowedMentions.none()``).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import re
+
+import discord
+
+from services import uwulock_service
+from utils.uwuify import uwuify_scored
+
+logger = logging.getLogger("bot.cogs.uwulock")
+
+WEBHOOK_NAME = "SuperBot uwulock"
+
+# Discord rejects webhook usernames containing these words.
+_FORBIDDEN_NAME_PARTS = re.compile(r"discord|clyde", re.IGNORECASE)
+
+
+def safe_webhook_name(display_name: str) -> str:
+    """A webhook username Discord will accept for ``display_name``."""
+    name = _FORBIDDEN_NAME_PARTS.sub(lambda m: m.group(0)[:-1] + "·", display_name)
+    name = name.strip()[:80]
+    return name or "uwulocked member"
+
+
+def relay_text(message: discord.Message) -> tuple[str, int] | None:
+    """The rewrite for ``message`` and its change score, or ``None`` to leave it."""
+    content = message.content or ""
+    if not content.strip():
+        return None
+    if message.attachments or message.stickers or getattr(message, "poll", None):
+        return None
+    text, score = uwuify_scored(content)
+    if score == 0 or text == content:
+        return None
+    return text, score
+
+
+class WebhookCache:
+    """One reusable relay webhook per channel, created on first use."""
+
+    def __init__(self) -> None:
+        self._hooks: dict[int, discord.Webhook] = {}
+        self._locks: dict[int, asyncio.Lock] = {}
+
+    def drop(self, channel_id: int) -> None:
+        self._hooks.pop(channel_id, None)
+
+    async def get(
+        self,
+        channel: discord.abc.GuildChannel,
+        bot_user_id: int,
+    ) -> discord.Webhook | None:
+        cached = self._hooks.get(channel.id)
+        if cached is not None:
+            return cached
+        lock = self._locks.setdefault(channel.id, asyncio.Lock())
+        async with lock:
+            cached = self._hooks.get(channel.id)
+            if cached is not None:
+                return cached
+            try:
+                hooks = await channel.webhooks()  # type: ignore[attr-defined]
+                hook = next(
+                    (
+                        h
+                        for h in hooks
+                        if h.name == WEBHOOK_NAME
+                        and h.token
+                        and h.user is not None
+                        and h.user.id == bot_user_id
+                    ),
+                    None,
+                )
+                if hook is None:
+                    hook = await channel.create_webhook(  # type: ignore[attr-defined]
+                        name=WEBHOOK_NAME,
+                        reason="uwulock: reposts locked members' messages",
+                    )
+            except (discord.Forbidden, discord.HTTPException, AttributeError):
+                logger.info(
+                    "uwulock: no relay webhook available in channel %s", channel.id
+                )
+                return None
+            self._hooks[channel.id] = hook
+            return hook
+
+
+def _webhook_home(
+    channel: discord.abc.Messageable,
+) -> tuple[discord.abc.GuildChannel | None, discord.Thread | None]:
+    """The channel that owns the webhook, and the thread to post into (if any)."""
+    if isinstance(channel, discord.Thread):
+        return channel.parent, channel
+    if isinstance(channel, discord.abc.GuildChannel):
+        return channel, None
+    return None, None
+
+
+async def relay_message(
+    message: discord.Message,
+    cache: WebhookCache,
+    bot_user_id: int,
+) -> tuple[str, int] | None:
+    """Repost ``message`` in uwu speak and delete the original.
+
+    Returns ``(rewritten_text, change_score)`` when the message was relayed,
+    ``None`` when it was left untouched.
+    """
+    rewrite = relay_text(message)
+    if rewrite is None:
+        return None
+    parent, thread = _webhook_home(message.channel)
+    if parent is None or message.guild is None or not hasattr(parent, "create_webhook"):
+        return None
+    perms = message.channel.permissions_for(message.guild.me)  # type: ignore[union-attr]
+    if not (perms.manage_webhooks and perms.manage_messages):
+        return None
+
+    text, score = rewrite
+    author = message.author
+    kwargs: dict = {
+        "content": text,
+        "username": safe_webhook_name(author.display_name),
+        "avatar_url": author.display_avatar.url,
+        "allowed_mentions": discord.AllowedMentions.none(),
+    }
+    if thread is not None:
+        kwargs["thread"] = thread
+
+    for attempt in (1, 2):
+        hook = await cache.get(parent, bot_user_id)
+        if hook is None:
+            return None
+        try:
+            await hook.send(**kwargs)
+            break
+        except discord.NotFound:
+            # Someone deleted the relay webhook — make a fresh one once.
+            cache.drop(parent.id)
+            if attempt == 2:
+                return None
+        except discord.HTTPException:
+            logger.info("uwulock: relay send failed in channel %s", parent.id)
+            return None
+
+    uwulock_service.mark_relayed(message.id)
+    try:
+        await message.delete()
+    except discord.NotFound:
+        pass
+    except discord.HTTPException:
+        logger.info("uwulock: could not delete original message %s", message.id)
+    return text, score
+
+
+__all__ = [
+    "WEBHOOK_NAME",
+    "WebhookCache",
+    "relay_message",
+    "relay_text",
+    "safe_webhook_name",
+]
