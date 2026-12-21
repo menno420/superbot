@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T00:40:02Z",
+    "generated_at": "2026-12-21T01:31:45Z",
     "build": {
-      "commit": "347e7eb",
-      "subject": "Merge pull request #2482 from menno420/claude/test-report-b1-log-privacy",
-      "committed_at": "2026-12-21T00:40:02Z"
+      "commit": "ae2606a",
+      "subject": "Merge pull request #2485 from menno420/claude/test-report-b4-setup-consistency",
+      "committed_at": "2026-12-21T01:31:45Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3485,10 +3485,26 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-20-test-report-b4-setup-consistency.md",
+      "date": "2026-12-20",
+      "title": "2026-12-20 — fresh-server test report, batch 4: setup consistency + duplicate log entries",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-20-test-report-b3-broken-commands.md",
       "date": "2026-12-20",
       "title": "2026-12-20 — fresh-server test report, batch 3: broken commands",
-      "status": "in-progress",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-20-test-report-b2-ai-behaviour.md",
+      "date": "2026-12-20",
+      "title": "2026-12-20 — fresh-server test report, batch 2: AI behaving badly",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
@@ -3944,22 +3960,6 @@
       "file": "2026-07-11-session-handoff-fleet-mgmt.md",
       "date": "2026-07-11",
       "title": "2026-07-11 — session handoff / continuation doc (pre-compact documentation sweep)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-round3-dispatch-4k-checkin-complete.md",
-      "date": "2026-07-11",
-      "title": "Session — round-3 dispatch, part 4k: check-in CAPSTONE — dispatch program COMPLETE",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-round3-dispatch-4j-checkin-venture.md",
-      "date": "2026-07-11",
-      "title": "Session — round-3 dispatch, part 4j: check-in sweep — venture-lab LIVE, ⚑B/⚑D unfrozen",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -5682,6 +5682,34 @@
     },
     {
       "session": "2026-12-20-test-report-b3-broken-commands",
+      "date": "2026-12-20",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-20-test-report-b4-setup-consistency",
+      "date": "2026-12-20",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-20-test-report-b2-ai-behaviour",
       "date": "2026-12-20",
       "model": "opus-5",
       "effort": "high",
@@ -11548,9 +11576,10 @@
           "is_group": false,
           "parent": null,
           "aliases": [
+            "reactionroles",
             "reaktionsrollen"
           ],
-          "brief": "Attach a reaction role to a message. Usage: !reactroles <message_id> <emoji> <@role>",
+          "brief": "Attach a reaction role. Usage: !reactroles <message_id> <emoji> <@role> (alone: menus)",
           "classification": "",
           "has_panel": false,
           "button_backed": false
