@@ -4,14 +4,18 @@ The swear jar counts members' swearing per server. The cog's message stage
 hands each message's text here; this service:
 
 1. Counts the jar's words in it (:func:`count_swears`), with the same matcher
-   the prohibited-words filter uses (:func:`utils.text_obfuscation.count_word_hits`
-   — leetspeak, look-alike letters and spaced-out letters count too). Links,
+   the prohibited-words filter uses (:func:`utils.text_obfuscation.count_occurrences`
+   — leetspeak, look-alike letters and spaced-out letters count too; one
+   occurrence counts once even when two listed words match it). Links,
    inline code, mentions and custom emoji are ignored.
 2. Takes the server's fine, when it sets one, through
-   :func:`services.economy_service.debit` (audited there). A member is never
-   pushed below zero: they pay what they have, up to the fine.
-3. Adds to the member's tally (:mod:`utils.db.swearjar`) and emits the
-   catalogued ``swearjar.counted`` event.
+   :func:`services.economy_service.debit_in_txn` (audited there) in the **same
+   transaction** as the tally, so coins are never taken without the jar
+   showing them. A member is never pushed below zero: they pay what they have,
+   up to the fine.
+3. Adds to the member's tally (:mod:`utils.db.swearjar`) and, after commit,
+   emits ``balance.changed`` (when a fine was paid) and the catalogued
+   ``swearjar.counted`` event.
 
 Emptying the jar (:func:`reset`) is a staff action: it is audited through
 :func:`services.audit_events.emit_audit_action` and emits ``swearjar.reset``.
@@ -35,13 +39,15 @@ from services.swearjar_config import (
     SwearJarPolicy,
 )
 from utils.db import swearjar as db
-from utils.text_obfuscation import count_word_hits
+from utils.text_obfuscation import count_occurrences
 
 logger = logging.getLogger("bot.swearjar_service")
 
 # Event names — also listed in core/events_catalogue.KNOWN_EVENTS.
 EVT_SWEARJAR_COUNTED = "swearjar.counted"
 EVT_SWEARJAR_RESET = "swearjar.reset"
+# The economy audit reason for a fine.
+FINE_REASON = "swearjar:fine"
 
 # Text the jar never reads: links, inline/fenced code, and Discord's
 # <...> tokens (mentions, channels, roles, custom emoji, timestamps).
@@ -77,39 +83,43 @@ def count_swears(content: str | None, words: tuple[str, ...]) -> int:
     if not content or not words:
         return 0
     text = _IGNORED_SPANS.sub(" ", content)
-    total = sum(count_word_hits(text, words).values())
-    return min(total, MAX_HITS_PER_MESSAGE)
+    return min(count_occurrences(text, words), MAX_HITS_PER_MESSAGE)
 
 
-async def _take_fine(guild_id: int, user_id: int, amount: int) -> int:
-    """Debit up to ``amount`` coins; return what was actually taken."""
-    if amount <= 0:
-        return 0
+async def _add_with_fine(
+    guild_id: int,
+    user_id: int,
+    hits: int,
+    amount: int,
+) -> tuple[dict | None, int, int | None]:
+    """Debit up to ``amount`` coins and add the tally in **one** transaction.
+
+    Returns ``(row, paid, new_balance)``. The debit and the tally commit or
+    roll back together, so a member never loses coins the jar does not show.
+    The fine is capped at the balance (``try_debit_coins`` decides inside the
+    transaction); a broke member is still counted.
+    """
     from services import economy_service
     from utils import db as root_db
 
-    try:
-        balance = await root_db.get_coins(user_id, guild_id)
-        take = min(int(balance), amount)
-        if take <= 0:
-            return 0
-        await economy_service.debit(
-            guild_id,
-            user_id,
-            take,
-            reason="swearjar:fine",
-        )
-        return take
-    except economy_service.InsufficientFundsError:
-        return 0  # spent between the read and the debit; the count still stands
-    except Exception:  # noqa: BLE001 — a failed fine never loses the count
-        logger.warning(
-            "swearjar: fine failed guild=%s user=%s",
-            guild_id,
-            user_id,
-            exc_info=True,
-        )
-        return 0
+    async with root_db.transaction() as conn:
+        paid, new_balance = 0, None
+        balance = int(await root_db.get_coins(user_id, guild_id, conn=conn))
+        take = min(balance, amount)
+        if take > 0:
+            try:
+                new_balance = await economy_service.debit_in_txn(
+                    conn,
+                    guild_id,
+                    user_id,
+                    take,
+                    reason=FINE_REASON,
+                )
+                paid = take
+            except economy_service.InsufficientFundsError:
+                pass  # spent meanwhile; nothing was written — count only
+        row = await db.add(guild_id, user_id, swears=hits, coins=paid, conn=conn)
+    return row, paid, new_balance
 
 
 async def record(
@@ -122,8 +132,23 @@ async def record(
     if hits <= 0:
         return None
     hits = min(hits, MAX_HITS_PER_MESSAGE)
-    paid = await _take_fine(guild_id, user_id, policy.fine * hits)
-    row = await db.add(guild_id, user_id, swears=hits, coins=paid)
+    paid, new_balance = 0, None
+    if policy.fine > 0:
+        try:
+            row, paid, new_balance = await _add_with_fine(
+                guild_id, user_id, hits, policy.fine * hits
+            )
+        except Exception:  # noqa: BLE001 — the fine rolled back; still count
+            logger.warning(
+                "swearjar: fine failed guild=%s user=%s",
+                guild_id,
+                user_id,
+                exc_info=True,
+            )
+            paid, new_balance = 0, None
+            row = await db.add(guild_id, user_id, swears=hits, coins=0)
+    else:
+        row = await db.add(guild_id, user_id, swears=hits, coins=0)
     entry = JarEntry(
         hits=hits,
         coins_paid=paid,
@@ -131,6 +156,18 @@ async def record(
         member_coins=int(row["coins"]) if row else paid,
     )
     try:
+        if paid:
+            from services import economy_service
+
+            # After commit, as every *_in_txn workflow does.
+            await bus.emit(
+                economy_service.EVT_BALANCE_CHANGED,
+                guild_id=guild_id,
+                user_id=user_id,
+                delta=-paid,
+                new_balance=new_balance,
+                reason=FINE_REASON,
+            )
         await bus.emit(
             EVT_SWEARJAR_COUNTED,
             guild_id=guild_id,
@@ -138,7 +175,7 @@ async def record(
             hits=hits,
             coins_paid=paid,
         )
-    except Exception:  # noqa: BLE001 — advisory event
+    except Exception:  # noqa: BLE001 — advisory events
         logger.debug("swearjar: counted event failed", exc_info=True)
     return entry
 

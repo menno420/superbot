@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import asyncpg
+
 from utils.db import pool
 
 
@@ -18,8 +20,13 @@ async def add(
     *,
     swears: int,
     coins: int,
+    conn: asyncpg.Connection | None = None,
 ) -> dict[str, Any] | None:
-    """Add to a member's tally (creating the row); return the new totals."""
+    """Add to a member's tally (creating the row); return the new totals.
+
+    ``conn`` joins a caller-owned transaction (the fine's debit, so the coins
+    and the tally commit together).
+    """
     return await pool.fetchone(
         """
         INSERT INTO swear_jar (guild_id, user_id, swears, coins)
@@ -31,6 +38,7 @@ async def add(
         RETURNING guild_id, user_id, swears, coins
         """,
         (guild_id, user_id, swears, coins),
+        conn=conn,
     )
 
 

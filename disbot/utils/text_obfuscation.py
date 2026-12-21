@@ -373,9 +373,58 @@ def count_word_hits(content: str, words: Iterable[str]) -> dict[str, int]:
     return hits
 
 
+def _merged_count(spans: list[tuple[int, int]]) -> int:
+    """How many separate occurrences ``spans`` cover (overlaps merged)."""
+    count, end = 0, -1
+    for start, stop in sorted(spans):
+        if start >= end:
+            count += 1
+            end = stop
+        else:
+            end = max(end, stop)
+    return count
+
+
+def count_occurrences(content: str, words: Iterable[str]) -> int:
+    """How many occurrences of any of ``words`` appear in ``content``.
+
+    Same matching as :func:`count_word_hits`, but one stretch of text counts
+    **once** however many listed words match it (a server's extra ``shit``
+    beside the built-in ``shit*``; ``fuck*`` beside ``motherf*``). Each view
+    (raw, de-obfuscated, spaced-run-collapsed) is counted on its own with
+    overlaps merged, and the largest view total wins. A message that mixes a
+    plain and a spaced-out spelling of the same word can therefore count low
+    (never high): the views do not share positions to merge across.
+    """
+    if not content:
+        return 0
+    norm = deobfuscate(content)
+    collapsed = _leet_fold(_collapse_spaced(norm))
+    views = (norm, collapsed) if collapsed != norm else (norm,)
+
+    raw: list[tuple[int, int]] = []
+    per_view: list[list[tuple[int, int]]] = [[] for _ in views]
+    for word in words:
+        stem = word.endswith(STEM_MARKER)
+        bare = word.rstrip(STEM_MARKER)
+        if not bare:
+            continue
+        raw.extend(m.span() for m in _cached_pattern(word, False).finditer(content))
+        normalized = deobfuscate(bare)
+        if normalized:
+            pattern = _cached_pattern(
+                normalized + (STEM_MARKER if stem else ""),
+                True,
+            )
+            for spans, view in zip(per_view, views, strict=True):
+                spans.extend(m.span() for m in pattern.finditer(view))
+    return max(_merged_count(raw), *(_merged_count(spans) for spans in per_view))
+
+
 __all__ = [
     "WORD_SUFFIX",
     "compile_word_pattern",
+    "count_occurrences",
     "count_word_hits",
     "deobfuscate",
     "find_obfuscated_match",
