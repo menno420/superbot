@@ -26,6 +26,7 @@ from core.runtime.message_pipeline import MessagePipelineContext, StageResult
 from core.runtime.permission_checks import perms_or_owner
 from services import image_moderation_config
 from utils.ui_constants import MOD_COLOR
+from views.moderation.image_scan_test import add_scan_test_button
 from views.settings.open_settings import settings_entry_view, settings_footer
 
 logger = logging.getLogger("bot.cogs.image_moderation")
@@ -82,7 +83,24 @@ class ImageModeration(commands.Cog):
         def _flag(on: bool) -> str:
             return "🟢 on" if on else "⚫ off"
 
+        if not policy.enabled:
+            state = (
+                "⚫ **Off** — no image is scanned. Press **⚙️ Change settings** "
+                "and switch **Enabled** on."
+            )
+        elif not policy.any_category_enabled:
+            state = (
+                "⚠️ **On, but every category is off** — nothing is scanned. "
+                "Switch on at least one category below."
+            )
+        else:
+            state = (
+                "🟢 **Active** — uploaded images are scanned. Press **🔎 Test image "
+                "scanning** to confirm the bot can reach OpenAI."
+            )
         lines = [
+            state,
+            "",
             f"**Master:** {_flag(policy.enabled)}",
             f"**Action threshold:** ≥ {policy.threshold_percent}% confidence",
             "",
@@ -129,7 +147,9 @@ class ImageModeration(commands.Cog):
         policy = await image_moderation_config.load_policy(ctx.guild.id)
         await ctx.send(
             embed=self._policy_embed(policy),
-            view=settings_entry_view(ctx.author, "image_moderation"),
+            view=add_scan_test_button(
+                settings_entry_view(ctx.author, "image_moderation"),
+            ),
         )
 
     async def build_help_menu_view(
@@ -143,9 +163,8 @@ class ImageModeration(commands.Cog):
         summary with the pointer to !settings → Image moderation.
         """
         policy = await image_moderation_config.load_policy(interaction.guild_id)
-        return self._policy_embed(policy), settings_entry_view(
-            interaction.user,
-            "image_moderation",
+        return self._policy_embed(policy), add_scan_test_button(
+            settings_entry_view(interaction.user, "image_moderation"),
         )
 
 

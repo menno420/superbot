@@ -10,6 +10,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock
 
+import discord
 import pytest
 
 from services import ticket_mutation as tm
@@ -33,10 +34,21 @@ def _cfg(**over):
     return ts.TicketConfig(**base)
 
 
-def _guild():
+def _text_channel(*, edit_fails: bool = False):
+    ch = MagicMock(spec=discord.TextChannel)
+    ch.id = 555
+    ch.edit = AsyncMock(side_effect=discord.Forbidden(MagicMock(status=403), "no")
+                        if edit_fails else None)
+    ch.delete = AsyncMock()
+    return ch
+
+
+def _guild(channel=None):
     g = MagicMock()
     g.id = 1
-    g.get_channel.return_value = MagicMock(name="created_channel")  # not a TextChannel
+    g.default_role = MagicMock(name="everyone")
+    g.me = MagicMock(name="me")
+    g.get_channel.return_value = channel if channel is not None else _text_channel()
     return g
 
 

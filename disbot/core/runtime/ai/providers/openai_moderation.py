@@ -78,7 +78,7 @@ class OpenAIModerationProvider:
 
         Raises :class:`ProviderUnavailableError` when the SDK/key is missing.
         Any other fault (network, malformed response) propagates to the caller,
-        which logs + fails open.  Only the URL is transmitted.
+        which logs + fails open.  Only the image (bytes or URL) is transmitted.
         """
         client = self._ensure_client()
         response = await client.moderations.create(

@@ -59,13 +59,20 @@ def test_spec_defaults_match_config_defaults():
         assert by_name[name].default == expected
 
 
-def test_every_flag_default_is_off():
-    """A fresh guild must be unaffected — every bool flag defaults False."""
+def test_master_off_and_clear_categories_on_by_default():
+    """A fresh guild sends nothing (master off); turning the master on is enough.
+
+    2026-12-21: categories used to default off too, so switching the master on
+    silently scanned nothing until each category was also enabled.
+    """
     from cogs.image_moderation.schemas import IMAGE_MODERATION_SETTINGS
 
-    for spec in IMAGE_MODERATION_SETTINGS:
-        if spec.value_type is bool:
-            assert spec.default is False, spec.name
+    defaults = {s.name: s.default for s in IMAGE_MODERATION_SETTINGS}
+    assert defaults["enabled"] is False
+    assert defaults["sexual_enabled"] is True
+    assert defaults["violence_enabled"] is True
+    assert defaults["hate_enabled"] is True
+    assert defaults["harassment_enabled"] is False
 
 
 def test_all_specs_require_a_configure_capability():

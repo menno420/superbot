@@ -9,8 +9,8 @@ so escalation and audit stay one authority (the same shape as
 ``cogs.automod.listener``).
 
 Privacy + cost discipline (family-plan §3): only image attachments are scanned,
-and only the image **URL** is sent externally — never message text, never the
-author.  Exempt channels/members short-circuit *before* any API call, so an
+and only the image itself (its bytes, or its URL as a fallback) is sent
+externally — never message text, never the author.  Exempt channels/members short-circuit *before* any API call, so an
 operator can keep an art/NSFW-gated channel out of the external pipeline.
 
 Fail-open discipline (family-plan §3 rule 4): any fault — config read, a missing
@@ -21,6 +21,7 @@ legitimate upload because of a transient error.
 
 from __future__ import annotations
 
+import base64
 import logging
 from collections.abc import Awaitable, Callable, Mapping
 
@@ -81,15 +82,15 @@ async def process_message(
     if _is_exempt(message, policy):
         return StageResult()
 
-    urls = image_moderation_service.image_attachment_urls(message)
-    if not urls:
+    attachments = image_moderation_service.image_attachments(message)
+    if not attachments:
         return StageResult()
 
     classify = classifier if classifier is not None else _default_classifier()
 
-    for url in urls:
+    for attachment in attachments:
         try:
-            scores = await classify(url)
+            scores = await _classify_attachment(classify, attachment)
         except ProviderUnavailableError as exc:
             # No key / SDK — image moderation is simply unavailable; fail open.
             logger.warning("image_moderation: provider unavailable: %s", exc)
@@ -107,6 +108,54 @@ async def process_message(
             return StageResult(deleted=True, short_circuit=True)
 
     return StageResult()
+
+
+#: Largest attachment sent as bytes; bigger images fall back to their URL.
+MAX_INLINE_IMAGE_BYTES = 4 * 1024 * 1024
+
+
+async def _inline_data_url(attachment: object) -> str | None:
+    """The attachment as a ``data:`` URL, or ``None`` when it can't be read.
+
+    OpenAI has to *download* a plain URL itself, and it refuses some hosts
+    (``image_url_unavailable``) — measured 2026-12-21 on a public Wikimedia
+    image.  Sending the bytes the bot already has access to removes that
+    dependency on OpenAI reaching Discord's CDN.
+    """
+    size = getattr(attachment, "size", None)
+    if not isinstance(size, int) or size <= 0 or size > MAX_INLINE_IMAGE_BYTES:
+        return None
+    content_type = getattr(attachment, "content_type", None)
+    if not isinstance(content_type, str) or not content_type.startswith("image/"):
+        content_type = "image/png"
+    try:
+        data = await attachment.read()  # type: ignore[attr-defined]
+    except Exception:  # noqa: BLE001 — unreadable → fall back to the URL
+        logger.debug("image_moderation: attachment read failed", exc_info=True)
+        return None
+    if not isinstance(data, bytes | bytearray) or not data:
+        return None
+    encoded = base64.b64encode(bytes(data)).decode("ascii")
+    return f"data:{content_type.split(';')[0]};base64,{encoded}"
+
+
+async def _classify_attachment(
+    classify: Classifier,
+    attachment: object,
+) -> Mapping[str, float]:
+    """Classify the image bytes; fall back to the attachment URL on any fault."""
+    data_url = await _inline_data_url(attachment)
+    if data_url is not None:
+        try:
+            return await classify(data_url)
+        except ProviderUnavailableError:
+            raise
+        except Exception:  # noqa: BLE001 — retry once with the plain URL
+            logger.warning(
+                "image_moderation: inline classify failed; retrying with the URL",
+                exc_info=True,
+            )
+    return await classify(attachment.url)  # type: ignore[attr-defined]
 
 
 def _is_exempt(
