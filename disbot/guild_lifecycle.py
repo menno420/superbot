@@ -198,6 +198,9 @@ async def teardown(guild_id: int) -> None:
     # 32. Uwulocks — persisted lock deadlines + recap counters.
     await _teardown_uwulock_locks(guild_id)
 
+    # 33. Swear jar — per-member swear tallies.
+    await _teardown_swear_jar(guild_id)
+
     logger.info("guild_lifecycle.teardown: complete for guild=%d", guild_id)
 
 
@@ -872,6 +875,26 @@ async def _teardown_uwulock_locks(guild_id: int) -> None:
     except Exception as exc:
         logger.warning(
             "guild_lifecycle: uwulock teardown failed for guild=%d: %s",
+            guild_id,
+            exc,
+        )
+
+
+async def _teardown_swear_jar(guild_id: int) -> None:
+    """Delete the departed guild's swear jar tallies."""
+    try:
+        from utils.db.swearjar import delete_for_guild as _swearjar_delete
+
+        count = await _swearjar_delete(guild_id)
+        if count:
+            logger.debug(
+                "guild_lifecycle: deleted %d swear jar tally(s) for guild=%d",
+                count,
+                guild_id,
+            )
+    except Exception as exc:
+        logger.warning(
+            "guild_lifecycle: swear jar teardown failed for guild=%d: %s",
             guild_id,
             exc,
         )

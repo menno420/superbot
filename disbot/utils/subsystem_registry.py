@@ -461,6 +461,32 @@ SUBSYSTEMS: dict[str, dict] = {
             "uwulock.settings.configure",
         ],
     },
+    # Swear jar (2026-12-21, owner-directed). Counts swearing per member;
+    # off by default; config via the !settings widget (cogs/swearjar/schemas.py).
+    "swearjar": {
+        "display_name": "Swear jar",
+        "description": "Count the server's swearing, per member",
+        "emoji": "\U0001fad9",
+        "color": ROLE_COLOR.value,
+        "visibility_tier": "user",
+        "visibility_mode": "normal",
+        "category": "utility",
+        "tags": ["swearjar", "swear", "jar", "fun", "leaderboard"],
+        "entry_points": ["swearjar"],
+        "default_channels": ["general"],
+        "related_subsystems": ["economy", "cleanup"],
+        "dependencies": [],
+        "soft_dependencies": [],
+        "supports_dm": False,
+        "has_cleanup_rules": False,
+        "ui_priority": 72,
+        "parent_hub": "community",
+        "capabilities": [
+            "swearjar.jar.view",
+            "swearjar.jar.reset",
+            "swearjar.settings.configure",
+        ],
+    },
     "role": {
         "display_name": "Roles",
         "description": "Time-based and XP-based automatic role assignment",

@@ -87,6 +87,9 @@ extensions:
   uwulock:
     role: product_subsystem
     note: Timed uwu speech lock — webhook relay of a locked member's messages; audited uwulock_service seam.
+  swearjar:
+    role: product_subsystem
+    note: Swear jar — counts members' swearing per server (counts only, optional coin fine); swearjar_service seam.
   ticket:
     role: product_subsystem
     note: Support tickets — private channels, claim/close/transcript; opens by command, panel, or AI.

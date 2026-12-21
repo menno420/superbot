@@ -1,26 +1,26 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T13:17:46Z",
+    "generated_at": "2026-12-21T14:34:16Z",
     "build": {
-      "commit": "718e836",
-      "subject": "Uwulock: Codex round 1 fixes — no truncation loss, no mass pings, serialized limit, retried boot sweep",
-      "committed_at": "2026-12-21T13:17:46Z"
+      "commit": "86b44aa",
+      "subject": "Merge pull request #2494 from menno420/claude/uwulock",
+      "committed_at": "2026-12-21T14:34:16Z"
     },
     "schema_version": 1,
     "counts": {
-      "functions": 44,
+      "functions": 45,
       "ideas": 256,
       "bugs": 31,
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
       "env_vars": 40,
-      "cogs": 56,
-      "commands": 494,
-      "setting_keys": 127,
-      "setting_domains": 18,
-      "typed_settings": 107,
-      "visible_subsystems": 44,
+      "cogs": 57,
+      "commands": 499,
+      "setting_keys": 132,
+      "setting_domains": 19,
+      "typed_settings": 112,
+      "visible_subsystems": 45,
       "synonyms": 87,
       "bot_changelog": 3
     }
@@ -1132,6 +1132,34 @@
       "capabilities": [
         "help.menu.view",
         "help.settings.configure"
+      ]
+    },
+    {
+      "key": "swearjar",
+      "display_name": "Swear jar",
+      "description": "Count the server's swearing, per member",
+      "emoji": "🫙",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "utility",
+      "tags": [
+        "swearjar",
+        "swear",
+        "jar",
+        "fun",
+        "leaderboard"
+      ],
+      "entry_points": [
+        "swearjar"
+      ],
+      "related_subsystems": [
+        "economy",
+        "cleanup"
+      ],
+      "capabilities": [
+        "swearjar.jar.view",
+        "swearjar.jar.reset",
+        "swearjar.settings.configure"
       ]
     },
     {
@@ -3523,7 +3551,7 @@
       "file": "2026-12-21-uwulock.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — uwulock: a timed uwu speech lock",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
@@ -5860,6 +5888,20 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-21-uwulock",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "new subsystem",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -5928,7 +5970,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 237,
+          "line": 238,
           "layer": "config",
           "has_default": true
         },
@@ -5950,7 +5992,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 236,
+          "line": 237,
           "layer": "config",
           "has_default": true
         }
@@ -5983,7 +6025,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 220,
+          "line": 221,
           "layer": "config",
           "has_default": true
         },
@@ -6021,7 +6063,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 283,
+          "line": 284,
           "layer": "config",
           "has_default": true
         }
@@ -6069,7 +6111,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 275,
+          "line": 276,
           "layer": "config",
           "has_default": true
         }
@@ -6117,7 +6159,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 263,
+          "line": 264,
           "layer": "config",
           "has_default": true
         }
@@ -6133,7 +6175,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 266,
+          "line": 267,
           "layer": "config",
           "has_default": true
         }
@@ -6149,7 +6191,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 269,
+          "line": 270,
           "layer": "config",
           "has_default": true
         }
@@ -6309,7 +6351,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 182,
+          "line": 183,
           "layer": "config",
           "has_default": true
         }
@@ -6405,7 +6447,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 183,
+          "line": 184,
           "layer": "config",
           "has_default": true
         }
@@ -6423,7 +6465,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 219,
+          "line": 220,
           "layer": "config",
           "has_default": true
         },
@@ -6464,7 +6506,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 246,
+          "line": 247,
           "layer": "config",
           "has_default": true
         },
@@ -6487,7 +6529,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 250,
+          "line": 251,
           "layer": "config",
           "has_default": true
         },
@@ -6526,7 +6568,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 218,
+          "line": 219,
           "layer": "config",
           "has_default": true
         },
@@ -6550,7 +6592,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 217,
+          "line": 218,
           "layer": "config",
           "has_default": true
         },
@@ -12184,6 +12226,69 @@
       ]
     },
     {
+      "cog": "SwearjarCog",
+      "file": "disbot/cogs/swearjar_cog.py",
+      "subsystem": "swearjar",
+      "is_cog": true,
+      "commands": [
+        {
+          "name": "swearjar",
+          "type": "slash",
+          "is_group": true,
+          "parent": null,
+          "aliases": [],
+          "brief": "The server's swear jar.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "swearjar",
+          "type": "prefix",
+          "is_group": true,
+          "parent": null,
+          "aliases": [],
+          "brief": "The swear jar: ``!swearjar [@member]``.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "reset",
+          "type": "slash",
+          "is_group": false,
+          "parent": "swearjar",
+          "aliases": [],
+          "brief": "Empty the jar, or one member's tally.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "reset",
+          "type": "prefix",
+          "is_group": false,
+          "parent": "swearjar",
+          "aliases": [],
+          "brief": "Empty the jar or one tally: ``!swearjar reset [@member]``.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "show",
+          "type": "slash",
+          "is_group": false,
+          "parent": "swearjar",
+          "aliases": [],
+          "brief": "Show the swear jar.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        }
+      ]
+    },
+    {
       "cog": "TicketCog",
       "file": "disbot/cogs/ticket_cog.py",
       "subsystem": "ticket",
@@ -13599,6 +13704,52 @@
       ]
     },
     {
+      "domain": "swearjar",
+      "purpose": "Settings keys owned by the swear jar subsystem (cogs.swearjar_cog).",
+      "keys": [
+        {
+          "constant": "SWEARJAR_ENABLED",
+          "key": "swearjar_enabled",
+          "type": "bool",
+          "hint": "Counts swearing per member into a server swear jar, shown with /swearjar. It only counts: nothing is deleted (that is the Prohibited words filter). Off by default.",
+          "allowed_values": [],
+          "default": false
+        },
+        {
+          "constant": "SWEARJAR_USE_DEFAULT_WORDS",
+          "key": "swearjar_use_default_words",
+          "type": "bool",
+          "hint": "Count the built-in list of common English swear words. Turn it off to count only your own words below.",
+          "allowed_values": [],
+          "default": true
+        },
+        {
+          "constant": "SWEARJAR_EXTRA_WORDS",
+          "key": "swearjar_extra_words",
+          "type": "str",
+          "hint": "",
+          "allowed_values": [],
+          "default": ""
+        },
+        {
+          "constant": "SWEARJAR_FINE",
+          "key": "swearjar_fine",
+          "type": "int",
+          "hint": "",
+          "allowed_values": [],
+          "default": 0
+        },
+        {
+          "constant": "SWEARJAR_REACT",
+          "key": "swearjar_react",
+          "type": "bool",
+          "hint": "React with 🫙 on a message that went in the jar.",
+          "allowed_values": [],
+          "default": true
+        }
+      ]
+    },
+    {
       "domain": "uwulock",
       "purpose": "Settings keys owned by the uwulock subsystem (cogs.uwulock_cog).",
       "keys": [
@@ -13922,6 +14073,12 @@
             "emoji": "📚"
           },
           {
+            "key": "swearjar",
+            "display_name": "Swear jar",
+            "category": "utility",
+            "emoji": "🫙"
+          },
+          {
             "key": "utility",
             "display_name": "Utility",
             "category": "utility",
@@ -14066,7 +14223,7 @@
         "subsystems": []
       }
     ],
-    "total_visible": 44,
+    "total_visible": 45,
     "internal_count": 0
   },
   "synonyms": [

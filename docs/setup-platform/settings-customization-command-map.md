@@ -407,6 +407,50 @@ a recap when the lock ends. Audited seam `services/uwulock_service.py`.
     through `uwulock_service.lock`/`unlock` (audited), never a settings mutation.
 21. **target_help_or_menu_route**: Community hub button, Settings → Uwulock group.
 
+### swearjar
+
+Swear jar (2026-12-21, owner-directed: *"see if we can add some different
+features like the swear jar"*) — counts each member's swearing per server; the
+message gets a 🫙 reaction and, only when the server sets a fine, the member pays
+coins into the jar. Counts only, never deletes. Seam `services/swearjar_service.py`.
+
+1. **cog_module**: `disbot/cogs/swearjar_cog.py` (+ `disbot/cogs/swearjar/` with
+   `schemas.py`, `stage.py`).
+2. **subsystem**: `swearjar` (homed under the Community hub).
+3. **current_commands**: `/swearjar show [member]`, `/swearjar reset [member]`,
+   `!swearjar [@member]`, `!swearjar reset [@member]`.
+4. **current_command_groups**: `!swearjar` (`reset`) and `/swearjar`.
+5. **current_command_panel_or_menu**: the jar embed (via the Community hub button
+   / `build_help_menu_view`).
+6. **help_menu_discoverable**: Yes — `SUBSYSTEMS["swearjar"]` + `build_help_menu_view`.
+7. **dedicated_panel_command**: `none` (jar embed, no interactive hub).
+8. **help_menu_direct_navigation_hook**: `build_help_menu_view` (the jar).
+9. **existing_SettingSpec_declarations**: `enabled` (default off),
+   `use_default_words` (on), `extra_words` (comma list), `fine` (0–1000, 0), `react`
+   (on) (`disbot/cogs/swearjar/schemas.py`). Defaults, bounds and the built-in word
+   list live in `disbot/services/swearjar_config.py`.
+10. **existing_settings_keys**: `SWEARJAR_ENABLED`, `SWEARJAR_USE_DEFAULT_WORDS`,
+    `SWEARJAR_EXTRA_WORDS`, `SWEARJAR_FINE`, `SWEARJAR_REACT`
+    (`disbot/utils/settings_keys/swearjar.py`); tallies live in `swear_jar`
+    (migration 106).
+11. **existing_BindingSpec_entries**: none.
+12. **existing_ResourceRequirement_entries**: none.
+13. **current_access_policy_behavior**: `show` is open; `reset` needs Manage Server
+    (or the bot owner); config edits gated on `swearjar.settings.configure`.
+14. **hardcoded_or_env_only_behavior**: the built-in word list and the per-message
+    cap of 10 (`services/swearjar_config.py`).
+15. **current_resource_dependencies**: Add Reactions for the 🫙 reaction (optional —
+    the count stands without it).
+16. **target_settings_fields**: the master switch, the word lists, the fine, the reaction.
+17. **target_bindings**: none.
+18. **target_access_controls**: Manage Server for reset; administrator floor for config.
+19. **acceptance_or_validation_rules**: fine bounded by `MIN_FINE`/`MAX_FINE`; extra
+    words: up to 50, each 2–32 characters, `*` only at the end.
+20. **target_mutation_path**: `SettingsMutationPipeline` (scalars). Tallies change only
+    through `swearjar_service.record`/`reset` (reset audited); fines through
+    `economy_service.debit` (audited there).
+21. **target_help_or_menu_route**: Community hub button, Settings → Swear jar group.
+
 ### image_moderation
 
 image moderation v1 (owner decision Q-0108) — the automated **image**-filter

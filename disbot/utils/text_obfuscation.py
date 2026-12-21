@@ -41,6 +41,7 @@ a message trips, or ``None``.
 
 from __future__ import annotations
 
+import functools
 import re
 import unicodedata
 from collections.abc import Iterable
@@ -330,9 +331,52 @@ def find_obfuscated_match(content: str, words: Iterable[str]) -> str | None:
     return None
 
 
+@functools.lru_cache(maxsize=1024)
+def _cached_pattern(word: str, elongation: bool) -> re.Pattern[str]:
+    return compile_word_pattern(word, elongation=elongation)
+
+
+def count_word_hits(content: str, words: Iterable[str]) -> dict[str, int]:
+    """Count how often each word in ``words`` appears in ``content``.
+
+    The swear jar's counter, built on the same matching as the prohibited-word
+    filter so the two never disagree on what a word is: the exact pass
+    (:func:`compile_word_pattern` on the raw text) and the anti-evasion pass
+    (the de-obfuscated text and its spaced-run-collapsed copy, with stretched
+    letters allowed). Per word the **largest** count over those views wins, so
+    one occurrence is never counted twice because it shows in two views.
+    Returns only words with a non-zero count, keyed by the configured word.
+    """
+    if not content:
+        return {}
+    norm = deobfuscate(content)
+    collapsed = _leet_fold(_collapse_spaced(norm))
+    views = (norm, collapsed) if collapsed != norm else (norm,)
+
+    hits: dict[str, int] = {}
+    for word in words:
+        stem = word.endswith(STEM_MARKER)
+        bare = word.rstrip(STEM_MARKER)
+        if not bare:
+            continue
+        best = len(_cached_pattern(word, False).findall(content))
+        normalized = deobfuscate(bare)
+        if normalized:
+            pattern = _cached_pattern(
+                normalized + (STEM_MARKER if stem else ""),
+                True,
+            )
+            for view in views:
+                best = max(best, len(pattern.findall(view)))
+        if best:
+            hits[word] = best
+    return hits
+
+
 __all__ = [
     "WORD_SUFFIX",
     "compile_word_pattern",
+    "count_word_hits",
     "deobfuscate",
     "find_obfuscated_match",
 ]
