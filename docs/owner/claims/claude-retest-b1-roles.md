@@ -1,1 +1,0 @@
-- claude/retest-b1-roles · 2026-12-21 re-test B1: role management (owner exemption, Role Hub self-assign entry, temp roles, diagnostics, small role fixes) · disbot/utils/role_feasibility.py, disbot/views/roles/, disbot/cogs/role*_cog.py, tests · 2026-12-21

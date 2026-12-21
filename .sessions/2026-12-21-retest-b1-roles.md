@@ -1,6 +1,6 @@
 # 2026-12-21 — re-test B1: a new server owner can manage roles
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed fix (continuation)
 
 - **📊 Model:** opus-5 · high · runtime bugfix
@@ -84,3 +84,26 @@ intuitive to create and manage roles"*. Roles first, then settings/logging.
 - Pre-existing, not from this branch: `tests/unit/cogs/test_cleanup_history.py` fails 12 tests
   when run serially after `test_export_dashboard_data.py` + `tests/unit/invariants` (same on
   main); passes alone and under xdist (CI).
+
+## Review
+
+- **Codex round 1** (on 197287d): clean, `has_any_findings: false`. One round this PR.
+- To keep the flip from triggering a second automatic round, `do-not-automerge` was applied
+  before this flip and the PR is merged by hand on green.
+
+## Re-check in "SuperBot Test 2026-12-21"
+
+1. With no role assigned to the owner: `!roles` → **🗂️ Manage** → **✏️ Edit Role** lists Ocean,
+   Forest, Sunset, Spare, Regular and Staff. **🗑️ Delete Role** lists the same.
+2. `!roles` shows **🧾 Self-Roles** and **⏳ Temp Roles**. Self-Roles → ➕ New Menu builds a
+   dropdown. Temp Roles → pick yourself, Sunset, 30 minutes → ✅ Give role.
+3. `!rolemenu` opens the role-menu list directly.
+4. `!temprole Menno420 1m SuperBot` explains it's an integration role and what to do instead.
+5. Give Sunset for 2 minutes, wait past the deadline, then pick Regular and Sunset in the one-pick
+   menu: Sunset stays after the next sweep (≤ 5 min).
+6. `!roles` → 🔧 Diagnostics: "Time roles" counts only roles with a day rule.
+
+## Close
+
+Flipped `complete` after the Codex verdict on 197287d; merge and Railway deploy recorded in the
+fleet-manager thread.
