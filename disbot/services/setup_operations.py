@@ -616,9 +616,10 @@ async def _preflight_set_cog_routing(
         # scope target_id when present.  Without a target_id we read
         # the guild-level policy.
         current_val = await command_routing.is_cog_enabled(
-            guild_id,
-            op.subsystem,
+            guild_id=guild_id,
+            cog_name=op.subsystem,
             channel_id=op.target_id,
+            category_id=None,
         )
     except Exception as exc:  # noqa: BLE001 — preflight is fail-safe
         return (
