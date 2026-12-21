@@ -84,6 +84,23 @@ def _validate_memory_window(value: object) -> None:
 # Bindings
 # ---------------------------------------------------------------------------
 
+
+def _inherited_provider_label() -> str:
+    """Settings-page text for an unset provider: what replies actually use.
+
+    Unset is stored as "" and the gateway inherits the bot's reply routing
+    or default — not the ``"deterministic"`` schema default the page used to
+    show (2026-12-21 re-test).
+    """
+    from services.ai_readiness_service import (
+        bot_reply_provider,
+        describe_reply_provider,
+    )
+
+    name, source = bot_reply_provider()
+    return f"not set — follows the bot: {describe_reply_provider(name, source)}"
+
+
 AI_BINDINGS: tuple[BindingSpec, ...] = (
     BindingSpec(
         name="audit_log_channel",
@@ -140,17 +157,15 @@ AI_SETTINGS: tuple[SettingSpec, ...] = (
         settings_key=AI_DEFAULT_PROVIDER,
         capability_required=_CAPABILITY,
         hint=(
-            "Default provider used by AI tasks that don't specify "
-            "their own. 'deterministic' keeps responses local; "
-            "'openai' / 'anthropic' route through the configured "
-            "OpenAI / Anthropic account. Leave the model empty so each "
-            "task auto-picks the right model for the provider. This "
-            "per-guild setting wins over the AI_DEFAULT_PROVIDER "
-            "environment default for this server (see "
-            "docs/ai-config-ownership.md § provider precedence)."
+            "Which AI answers in this server. Leave it unset to follow "
+            "the bot's own choice (shown on the Settings page). "
+            "'openai' / 'anthropic' pin this server to that account; "
+            "'deterministic' is a local fallback that cannot hold a "
+            "conversation, so mentions get no reply."
         ),
         validator=_validate_provider,
         allowed_values=("deterministic", "openai", "anthropic"),
+        unset_label=_inherited_provider_label,
     ),
     SettingSpec(
         name="ai_default_model",

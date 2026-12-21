@@ -169,10 +169,57 @@ def effective_chat_provider(
     server = ((policy.default_provider if policy else None) or "").strip().lower()
     if server:
         return server, "server"
+    return bot_reply_provider(provider.default_provider)
+
+
+#: Owner-facing words for each ``effective_chat_provider`` source.
+PROVIDER_SOURCE_LABELS: dict[str, str] = {
+    "server": "this server's AI setting",
+    "route": "the bot's reply routing",
+    "bot": "the bot's default provider",
+}
+
+
+def bot_reply_provider(default_provider: str | None = None) -> tuple[str, str]:
+    """``(provider, source)`` for chat replies when the server sets none.
+
+    ``source`` is ``"route"`` when a per-task chat route pins the provider,
+    else ``"bot"`` (the bot-wide default). The 2026-12-21 re-test saw three
+    different names on three screens because the route was labelled "bot
+    default"; this keeps one answer with its real origin.
+    """
     routed = _task_routed_chat_provider()
     if routed:
-        return routed, "bot"
-    return ((provider.default_provider or "").strip().lower()), "bot"
+        return routed, "route"
+    if default_provider is None:
+        try:
+            from core.runtime.ai import routing
+
+            default_provider = routing.ai_default_provider()
+        except Exception:  # noqa: BLE001 — a label read must never raise
+            default_provider = ""
+    return (default_provider or "").strip().lower(), "bot"
+
+
+def describe_reply_provider(provider: str, source: str) -> str:
+    """``"anthropic (from the bot's reply routing)"`` — one line, one answer."""
+    label = PROVIDER_SOURCE_LABELS.get(source, source)
+    return f"{provider or 'none'} (from {label})"
+
+
+async def reply_provider_line(guild_id: int) -> str | None:
+    """This server's one effective chat provider with its origin, or None.
+
+    The 2026-12-21 re-test saw the bot default, the reply route and the last
+    call shown as three rival answers; ``!ai status`` now leads with this.
+    """
+    try:
+        snapshot = await ai_config_projection_service.build_snapshot(guild_id)
+        name, source = effective_chat_provider(snapshot.provider, snapshot.policy)
+    except Exception:  # noqa: BLE001 — status must never raise on this
+        logger.debug("ai_readiness: reply provider read failed", exc_info=True)
+        return None
+    return describe_reply_provider(name, source)
 
 
 def _check_provider_configured(
@@ -187,11 +234,10 @@ def _check_provider_configured(
     """
     effective, source = effective_chat_provider(provider, policy)
     if effective in _NON_CHAT_PROVIDERS:
-        where = (
-            "This server's AI provider is set to"
-            if source == "server"
-            else "The bot's default AI provider is"
-        )
+        where = {
+            "server": "This server's AI provider is set to",
+            "route": "The bot's reply routing sends replies to",
+        }.get(source, "The bot's default AI provider is")
         fix = (
             "Pick `openai` or `anthropic` as **Default provider** in "
             "`!ai settings`"
@@ -230,10 +276,7 @@ def _check_provider_configured(
     return AIReadinessFinding(
         name="provider_configured",
         status=STATUS_OK,
-        detail=(
-            f"Provider for this server: {effective}"
-            + (" (server setting)." if source == "server" else " (bot default).")
-        ),
+        detail=f"Replies use {describe_reply_provider(effective, source)}.",
     )
 
 
@@ -526,6 +569,11 @@ __all__ = [
     "STATUS_OK",
     "STATUS_SKIPPED",
     "STATUS_WARN",
+    "PROVIDER_SOURCE_LABELS",
+    "bot_reply_provider",
+    "describe_reply_provider",
+    "reply_provider_line",
     "diagnostics",
+    "effective_chat_provider",
     "scan",
 ]

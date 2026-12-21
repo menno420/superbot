@@ -110,12 +110,10 @@ async def _attach_readiness_summary(
     guild: discord.Guild,
     bot: commands.Bot,
 ) -> None:
-    """Best-effort: add a one-line readiness summary to ``embed``.
+    """Best-effort: add this server's reply provider and readiness to ``embed``.
 
-    Used by ``!ai status`` so operators see "Ready" / "Not ready: …"
-    without running the full ``!ai readiness`` scan. Failures are
-    silent — the readiness chain is the diagnostic surface for
-    failures, not the status summary.
+    Failures are silent — ``!ai readiness`` is the diagnostic surface.
+    One effective provider with its origin leads (2026-12-21 re-test).
     """
     try:
         from services import ai_readiness_service
@@ -128,6 +126,9 @@ async def _attach_readiness_summary(
             exc_info=True,
         )
         return
+    line = await ai_readiness_service.reply_provider_line(guild.id)
+    if line:
+        embed.insert_field_at(1, name="Replies here use", value=line, inline=False)
     embed.add_field(name="Readiness", value=report.summary, inline=False)
 
 
@@ -191,8 +192,8 @@ def build_status_embed() -> discord.Embed:
     )
     # Bot-wide gateway values, not this server's switches (2026-12-20 test).
     embed.add_field(name="AI available (bot-wide)", value=_yes(snap["enabled"]))
-    embed.add_field(name="Bot default provider", value=str(snap["default_provider"]))
-    embed.add_field(name="Last provider used", value=str(snap["provider_active"]))
+    embed.add_field(name="Bot-wide default", value=str(snap["default_provider"]))
+    embed.add_field(name="Last call went to", value=str(snap["provider_active"]))
     embed.add_field(name="Requests", value=str(snap["requests_observed"]))
     embed.add_field(name="Failures", value=str(snap["failures_observed"]))
     embed.set_footer(text="This server's own AI settings decide replies: !ai readiness")

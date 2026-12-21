@@ -168,6 +168,11 @@ class SettingSpec:
         Each entry becomes a button labelled with its value.  Empty
         tuple (default) means "no presets — use the free-form modal
         only", which is the previous int/float behaviour.
+    unset_label:
+        Optional zero-arg callable. When the setting was never chosen for a
+        server, the Settings page shows its text instead of ``default`` —
+        for settings whose unset state *inherits* something else (the AI
+        provider follows the bot's reply routing, not ``"deterministic"``).
     """
 
     name: str
@@ -180,6 +185,7 @@ class SettingSpec:
     allowed_values: tuple[Any, ...] = ()
     input_hint: str = ""
     presets: tuple[Any, ...] = ()
+    unset_label: Callable[[], str] | None = None
 
 
 @dataclass(frozen=True)

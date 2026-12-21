@@ -1,0 +1,1 @@
+- claude/retest-b3-ai · 2026-12-21 re-test B3: one effective AI provider on every screen; BTD6 paragon-degree floor · disbot/services/ai_readiness_service.py, disbot/cogs/ai*, disbot/services/btd6_context_service.py, disbot/core/runtime/ai/natural_language_stage.py, tests · 2026-12-21
