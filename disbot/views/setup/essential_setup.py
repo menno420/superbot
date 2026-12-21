@@ -1869,6 +1869,41 @@ class HelpDeskStep(_StepView):
                 ephemeral=True,
             )
             return
+        warning = self._transcript_warning()
+        if warning:
+            from views.tickets import (
+                PublicTranscriptConfirmView,
+                build_public_transcript_embed,
+            )
+
+            confirm = PublicTranscriptConfirmView(
+                self.flow.author,
+                on_confirm=self._save,
+                on_back=self._show_again,
+            )
+            confirm.message = interaction.message
+            await interaction.response.edit_message(
+                embed=build_public_transcript_embed(warning),
+                view=confirm,
+            )
+            return
+        await self._save(interaction)
+
+    def _transcript_warning(self) -> str | None:
+        """Warn when the picked transcript channel is public."""
+        from utils.channel_privacy import public_transcript_warning
+
+        if not self.log_channel_id:
+            return None
+        return public_transcript_warning(
+            self.flow.guild.get_channel(self.log_channel_id),
+        )
+
+    async def _show_again(self, interaction: discord.Interaction) -> None:
+        """Back to this step, keeping what was picked."""
+        await interaction.response.edit_message(embed=self.render(), view=self)
+
+    async def _save(self, interaction: discord.Interaction) -> None:
         try:
             from services import ticket_mutation
 
@@ -1886,10 +1921,10 @@ class HelpDeskStep(_StepView):
                 ephemeral=True,
             )
             return
-        await self.complete(
-            interaction,
-            f"Help desk on, answered by <@&{self.staff_role_id}>",
-        )
+        summary = f"Help desk on, answered by <@&{self.staff_role_id}>"
+        if self._transcript_warning():
+            summary += " · ⚠️ chat logs readable by everyone"
+        await self.complete(interaction, summary)
 
 
 # ---------------------------------------------------------------------------

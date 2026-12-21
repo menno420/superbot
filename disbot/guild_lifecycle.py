@@ -204,6 +204,9 @@ async def teardown(guild_id: int) -> None:
     # 34. Giveaways — the guild's giveaways and (by cascade) their entries.
     await _teardown_giveaways(guild_id)
 
+    # 35. Proof-channel permission snapshots — open prize sessions' saved state.
+    await _teardown_proof_channel_snapshots(guild_id)
+
     logger.info("guild_lifecycle.teardown: complete for guild=%d", guild_id)
 
 
@@ -938,6 +941,28 @@ async def _teardown_proof_channel_locks(guild_id: int) -> None:
     except Exception as exc:
         logger.warning(
             "guild_lifecycle: proof-channel lock teardown failed for guild=%d: %s",
+            guild_id,
+            exc,
+        )
+
+
+async def _teardown_proof_channel_snapshots(guild_id: int) -> None:
+    """Delete the departed guild's saved proof-channel permissions."""
+    try:
+        from utils.db.proof_channel_snapshots import (
+            delete_for_guild as _snapshot_delete,
+        )
+
+        count = await _snapshot_delete(guild_id)
+        if count:
+            logger.debug(
+                "guild_lifecycle: deleted %d proof-channel snapshot(s) for guild=%d",
+                count,
+                guild_id,
+            )
+    except Exception as exc:
+        logger.warning(
+            "guild_lifecycle: proof-channel snapshot teardown failed for guild=%d: %s",
             guild_id,
             exc,
         )

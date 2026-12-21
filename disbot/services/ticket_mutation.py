@@ -533,8 +533,9 @@ async def create_log_channel(
     setup goal). Created through the audited ``ChannelLifecycleService`` seam
     (the same one the ticket-open path uses — never a raw ``guild.create_*``),
     then locked down staff-only: hidden from ``@everyone``, visible to the bot
-    and the staff role. Best-effort — a creation failure (e.g. missing **Manage
-    Channels**) becomes a clear operator message, never a crash.
+    and the staff role. A creation failure (e.g. missing **Manage Channels**)
+    becomes a clear operator message, never a crash. A channel that could not
+    be made private is **not** set as the log: transcripts are private tickets.
     """
     result = await ChannelLifecycleService().create_channels(
         guild,
@@ -557,6 +558,7 @@ async def create_log_channel(
 
     channel_id = result.applied[0].target_id
     channel = guild.get_channel(channel_id)
+    private = False
     if isinstance(channel, discord.TextChannel):
         overwrites: dict[Any, discord.PermissionOverwrite] = {
             guild.default_role: discord.PermissionOverwrite(view_channel=False),
@@ -579,11 +581,20 @@ async def create_log_channel(
                 )
         try:
             await channel.edit(overwrites=overwrites, reason="Ticket log privacy")
-        except Exception:  # pragma: no cover — defensive; channel still usable
+            private = True
+        except Exception:
             logger.exception(
                 "ticket setup: log channel overwrite apply failed for %s",
                 channel_id,
             )
+
+    if not private:
+        return TicketChannelResult(
+            False,
+            f"I created <#{channel_id}> but couldn't make it private, so I didn't "
+            "set it as the transcript log. Give me **Manage Roles**, or make it "
+            "staff-only yourself and then pick it from the menu.",
+        )
 
     await update_config(guild.id, actor_id, log_channel_id=channel_id)
     mention = channel.mention if isinstance(channel, discord.TextChannel) else "the log"

@@ -677,8 +677,16 @@ def _proof_channel():
     return ch
 
 
+@pytest.fixture
+def saved():
+    """The channel's permissions are saved (see ``test_proof_session_restore.py``)."""
+    with patch("services.proof_session.begin", new=AsyncMock(return_value=True)), \
+         patch("services.proof_session.open_elsewhere", new=AsyncMock(return_value=[])):
+        yield
+
+
 @pytest.mark.asyncio
-async def test_plain_grant_cancels_an_earlier_timed_session():
+async def test_plain_grant_cancels_an_earlier_timed_session(saved):
     """+prize after timedprize: the old timer must not end the new session."""
     cog = ProofChannelCog(MagicMock())
     ch = _proof_channel()
@@ -694,7 +702,7 @@ async def test_plain_grant_cancels_an_earlier_timed_session():
 
 
 @pytest.mark.asyncio
-async def test_timed_grant_persists_and_schedules():
+async def test_timed_grant_persists_and_schedules(saved):
     cog = ProofChannelCog(MagicMock())
     ch = _proof_channel()
     with patch("cogs.proof_channel_cog._emit_prize_audit", new=AsyncMock()), \

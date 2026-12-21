@@ -23,7 +23,12 @@ import discord
 
 from core.runtime import guild_resources as resources
 from services import ticket_mutation, ticket_service
+from utils.channel_privacy import public_transcript_warning
 from views.base import BaseView
+from views.tickets.transcript_privacy import (
+    PublicTranscriptConfirmView,
+    build_public_transcript_embed,
+)
 
 logger = logging.getLogger("bot.views.tickets.config_panel")
 
@@ -62,6 +67,7 @@ def build_ticket_config_embed(
         )
         role_text = role.mention if role is not None else f"`{staff_role_id}`"
     log_text = "_(none — tap Auto-create or pick one)_"
+    warning = None
     if log_channel_id:
         log = guild.get_channel(log_channel_id) if guild is not None else None
         log_text = (
@@ -69,6 +75,7 @@ def build_ticket_config_embed(
             if isinstance(log, discord.TextChannel)
             else f"`{log_channel_id}`"
         )
+        warning = public_transcript_warning(log)
     embed.add_field(
         name="Selected" if not enabled else "Current",
         value=(
@@ -79,6 +86,8 @@ def build_ticket_config_embed(
         ),
         inline=False,
     )
+    if warning:
+        embed.add_field(name="Transcript log is public", value=warning, inline=False)
     embed.set_footer(
         text="Tune limits / blacklist later with !ticketlimit and !ticketblacklist.",
     )
@@ -208,6 +217,33 @@ class TicketConfigPanelView(BaseView):
                 "Pick a **staff role** first — it's who can see and handle tickets.",
                 ephemeral=True,
             )
+            return
+        warning = (
+            public_transcript_warning(guild.get_channel(self.log_channel_id))
+            if self.log_channel_id
+            else None
+        )
+        if warning:
+            confirm = PublicTranscriptConfirmView(
+                self._author,
+                on_confirm=self._save,
+                on_back=self._show,
+            )
+            confirm.message = interaction.message
+            await interaction.response.edit_message(
+                embed=build_public_transcript_embed(warning),
+                view=confirm,
+            )
+            return
+        await self._save(interaction)
+
+    async def _show(self, interaction: discord.Interaction) -> None:
+        """Back to the panel from the public-transcript question."""
+        await interaction.response.edit_message(embed=self.render(), view=self)
+
+    async def _save(self, interaction: discord.Interaction) -> None:
+        guild = interaction.guild
+        if guild is None:  # pragma: no cover — ``enable`` already checked
             return
         await ticket_mutation.update_config(
             guild.id,

@@ -4,6 +4,7 @@ import asyncio
 import logging
 from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 import discord
 from discord.ext import commands
@@ -11,12 +12,14 @@ from discord.ext import commands
 from cogs.proof_channel.giveaways import GiveawayCommandsMixin
 from core.runtime import resources, tasks
 from core.runtime.interaction_helpers import help_ctx_shim
-from core.runtime.permission_checks import member_has_perms_or_owner, perms_or_owner
+from core.runtime.permission_checks import perms_or_owner
+from services import proof_session
 from services.giveaway_config import MAX_PROOF_MINUTES
-from utils.helpers import _parse_member
-from utils.ui_constants import ECONOMY_COLOR, SUCCESS_COLOR
-from views.base import HubView, send_panel
+from services.proof_session import ProofSessionError
+from utils.ui_constants import SUCCESS_COLOR
+from views.base import send_panel
 from views.giveaways import GiveawayEntryView
+from views.proof_channel import PrizeManagerView, format_overwrites
 
 logger = logging.getLogger("bot.cogs.proof_channel")
 
@@ -33,6 +36,9 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
         self._giveaway_tasks: dict[int, asyncio.Task] = {}
         self._refresh_pending: set[int] = set()
         self._giveaway_locks: dict[int, asyncio.Lock] = {}
+        # guild id -> serialises grants and ends, so one never saves or
+        # restores permissions the other is still changing.
+        self._session_locks: dict[int, asyncio.Lock] = {}
 
     async def cog_load(self) -> None:
         from cogs.proof_channel.schemas import register_schemas
@@ -113,11 +119,16 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
             try:
                 await asyncio.sleep(delay_seconds)
                 # Timer-driven unlock — system actor (no human at the callback).
-                await self._unlock(channel, actor_id=None, actor_type="system")
-                if notify is not None:
+                ended = await self._unlock(
+                    channel,
+                    actor_id=None,
+                    actor_type="system",
+                )
+                if ended and notify is not None:
                     try:
                         await notify.send(
-                            f"Time is up! {channel.mention} is now read-only again.",
+                            f"Time is up! {channel.mention} is back to its "
+                            "normal permissions.",
                             delete_after=10,
                         )
                     except Exception:  # noqa: BLE001 — notify is best-effort
@@ -160,10 +171,21 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
             channel_id = row["channel_id"]
             try:
                 guild = self.bot.get_guild(guild_id)
+                if guild is not None and guild.unavailable:
+                    # A Discord outage, not a deleted channel: keep the row, or
+                    # the winner would keep the channel for good.
+                    logger.warning(
+                        "proof: guild %s unavailable at boot; its prize session "
+                        "ends at the next restart or with -prize",
+                        guild_id,
+                    )
+                    continue
                 channel = guild.get_channel(channel_id) if guild else None
                 if not isinstance(channel, discord.TextChannel):
                     # Guild/channel gone — the row is stale bookkeeping.
                     await proof_channel_locks.delete_lock(guild_id, channel_id)
+                    if guild is not None:
+                        await proof_session.forget(guild_id, channel_id)
                     continue
                 if row["unlock_at"] <= now:
                     # Deadline already passed while we were down — unlock now
@@ -274,26 +296,125 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
         """The one way a prize session starts (+prize, timedprize, the panel,
         a giveaway draw).
 
-        Cancels the timer of any earlier timed session first — otherwise that
-        timer would make the channel read-only in the middle of the new
-        winner's session. ``minutes > 0`` times the session; ``0`` leaves it
-        until ``-prize`` (and clears an earlier session's persisted deadline,
-        so the boot sweep does not end it either).
+        Saves the channel's permissions first (``services/proof_session.py``) —
+        ending the session puts exactly those back — then cancels the timer of
+        any earlier timed session, which would otherwise end the new winner's
+        session early. ``minutes > 0`` times the session; ``0`` leaves it until
+        ``-prize`` (and clears an earlier session's persisted deadline, so the
+        boot sweep does not end it either).
+
+        Raises :class:`ProofSessionError` or ``discord.HTTPException`` when
+        access could not be granted; the channel is then unchanged.
         """
         guild_id = proof_channel.guild.id
-        if old_task := self._timed_tasks.pop(guild_id, None):
-            old_task.cancel()
-        await self._lock_for_winners(proof_channel, winners, actor_id=actor_id)
-        if minutes > 0:
-            await self._persist_timed_lock(
-                guild_id,
-                proof_channel.id,
-                winners[0].id,
-                minutes,
+        async with self._session_lock(guild_id):
+            await self._end_sessions_elsewhere(proof_channel, actor_id=actor_id)
+            saved_now = await proof_session.begin(proof_channel)
+            try:
+                await self._lock_for_winners(proof_channel, winners, actor_id=actor_id)
+            except discord.HTTPException as exc:
+                # A 4xx means Discord changed nothing, so no session started.
+                # Anything else may have gone through: keep the saved copy.
+                if saved_now and exc.status < 500:
+                    await proof_session.forget(guild_id, proof_channel.id)
+                raise
+            if old_task := self._timed_tasks.pop(guild_id, None):
+                old_task.cancel()
+            if minutes > 0:
+                await self._persist_timed_lock(
+                    guild_id,
+                    proof_channel.id,
+                    winners[0].id,
+                    minutes,
+                )
+                self._schedule_unlock(
+                    proof_channel,
+                    guild_id,
+                    minutes * 60,
+                    notify=notify,
+                )
+            else:
+                await _clear_persisted_lock(proof_channel)
+
+    async def _grant_or_explain(
+        self,
+        proof_channel: discord.TextChannel,
+        winner: discord.Member,
+        **kwargs: Any,
+    ) -> str | None:
+        """:meth:`_grant` for a staff command: ``None``, or why it didn't work."""
+        try:
+            await self._grant(proof_channel, [winner], **kwargs)
+        except ProofSessionError as exc:
+            return f"❌ {exc}"
+        except discord.Forbidden:
+            return _forbidden_text(proof_channel)
+        return None
+
+    def _session_lock(self, guild_id: int) -> asyncio.Lock:
+        return self._session_locks.setdefault(guild_id, asyncio.Lock())
+
+    async def _end_sessions_elsewhere(
+        self,
+        proof_channel: discord.TextChannel,
+        *,
+        actor_id: int | None,
+    ) -> list[discord.TextChannel]:
+        """Close sessions left open on another channel (the setting moved).
+
+        Returns the channels closed. One that can't be closed is logged and
+        keeps its saved permissions, so the next ``-prize`` tries it again.
+        """
+        guild = proof_channel.guild
+        closed: list[discord.TextChannel] = []
+        for channel_id in await proof_session.open_elsewhere(proof_channel):
+            other = guild.get_channel(channel_id)
+            if not isinstance(other, discord.TextChannel):
+                await proof_session.forget(guild.id, channel_id)
+                continue
+            try:
+                if await self._unlock_held(other, actor_id=actor_id):
+                    closed.append(other)
+            except (ProofSessionError, discord.HTTPException):
+                logger.warning(
+                    "proof: could not close the earlier session on channel %s",
+                    channel_id,
+                    exc_info=True,
+                )
+        return closed
+
+    async def _end_session(
+        self,
+        proof_channel: discord.TextChannel,
+        *,
+        actor_id: int,
+    ) -> str:
+        """Staff end the session (``-prize``, the panel); returns what to say."""
+        guild_id = proof_channel.guild.id
+        try:
+            async with self._session_lock(guild_id):
+                ended = await self._end_sessions_elsewhere(
+                    proof_channel,
+                    actor_id=actor_id,
+                )
+                if await self._unlock_held(proof_channel, actor_id=actor_id):
+                    ended.append(proof_channel)
+                if task := self._timed_tasks.pop(guild_id, None):
+                    task.cancel()
+        except ProofSessionError as exc:
+            return f"❌ {exc}"
+        except discord.Forbidden:
+            return _forbidden_text(proof_channel)
+        if not ended:
+            return (
+                f"No prize session is open in {proof_channel.mention}, so its "
+                "permissions were left as they are."
             )
-            self._schedule_unlock(proof_channel, guild_id, minutes * 60, notify=notify)
-        else:
-            await _clear_persisted_lock(proof_channel)
+        mentions = " and ".join(channel.mention for channel in ended)
+        return (
+            f"✅ The prize session is over. {mentions} now has the same "
+            "permissions as before it."
+        )
 
     async def _unlock(
         self,
@@ -301,28 +422,45 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
         *,
         actor_id: int | None,
         actor_type: str = "admin",
-    ) -> None:
-        overwrites = {
-            proof_channel.guild.default_role: discord.PermissionOverwrite(
-                view_channel=True,
-                send_messages=False,
-            ),
-            proof_channel.guild.me: discord.PermissionOverwrite(view_channel=True),
-        }
-        await proof_channel.edit(overwrites=overwrites)  # type: ignore[type-var]
-        logger.info("Proof channel unlocked (read-only).")
+    ) -> bool:
+        """End the channel's prize session; ``False`` when none was open."""
+        async with self._session_lock(proof_channel.guild.id):
+            return await self._unlock_held(
+                proof_channel,
+                actor_id=actor_id,
+                actor_type=actor_type,
+            )
+
+    async def _unlock_held(
+        self,
+        proof_channel: discord.TextChannel,
+        *,
+        actor_id: int | None,
+        actor_type: str = "admin",
+    ) -> bool:
+        """:meth:`_unlock` for a caller that holds the guild's session lock.
+
+        Puts back exactly the permissions saved at the grant. Raises when they
+        can't be read or Discord refuses them; the saved copy is kept then, so
+        ending the session can be tried again.
+        """
+        outcome = await proof_session.end(proof_channel)
+        if outcome is None:
+            return False
+        logger.info("Proof channel prize session ended (%s).", outcome)
         await _emit_prize_audit(
             proof_channel,
             mutation_type="prize_access_revoke",
-            new_value="read_only",
+            new_value=outcome,
             actor_id=actor_id,
             actor_type=actor_type,
         )
-        # Clear any persisted timed-lock row now that the channel is unlocked —
-        # the single chokepoint that covers -prize, the panel end button, both
+        # Clear any persisted deadline now that the channel is right again — the
+        # single chokepoint that covers -prize, the panel end button, the
         # auto-unlocks, and the reconcile sweep. Best-effort: a DB blip must
-        # never block the permission change (mirrors the best-effort audit).
+        # never undo the permission change (mirrors the best-effort audit).
         await _clear_persisted_lock(proof_channel)
+        return True
 
     @commands.command(name="+prize")
     @perms_or_owner(manage_channels=True)
@@ -335,7 +473,9 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
                 delete_after=10,
             )
             return
-        await self._grant(ch, [winner], actor_id=ctx.author.id)
+        if error := await self._grant_or_explain(ch, winner, actor_id=ctx.author.id):
+            await ctx.send(error, delete_after=20)
+            return
         await ctx.send(
             f"{winner.mention} has been granted access to {ch.mention}!",
             delete_after=10,
@@ -344,16 +484,13 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
     @commands.command(name="-prize")
     @perms_or_owner(manage_channels=True)
     async def end_prize_claim(self, ctx):
-        """End the prize session and make #proof read-only again.  Usage: -prize"""
+        """End the prize session and put #proof's permissions back.  Usage: -prize"""
         ch = await self.get_proof_channel(ctx.guild)
         if not ch:
             await ctx.send("Channel '#proof' not found.", delete_after=10)
             return
-        # Cancel any pending timed task for this guild
-        if task := self._timed_tasks.pop(ctx.guild.id, None):
-            task.cancel()
-        await self._unlock(ch, actor_id=ctx.author.id)
-        await ctx.send(f"{ch.mention} is now read-only for everyone.", delete_after=10)
+        text = await self._end_session(ch, actor_id=ctx.author.id)
+        await ctx.send(text, delete_after=20)
 
     @commands.command(name="prizestatus")
     @perms_or_owner(manage_channels=True)
@@ -363,7 +500,7 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
         if not ch:
             await ctx.send("Channel '#proof' not found.", delete_after=10)
             return
-        formatted = _format_overwrites(ch.overwrites)
+        formatted = format_overwrites(ch.overwrites)
         embed = discord.Embed(
             title=f"Proof Channel Status — #{ch.name}",
             description=formatted,
@@ -376,7 +513,7 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
     @perms_or_owner(manage_channels=True)
     async def prize_menu(self, ctx):
         """Open the interactive prize channel management panel."""
-        view = _PrizeManagerView(ctx, self)
+        view = PrizeManagerView(ctx, self)
         await send_panel(ctx, embed=await view.build_embed(), view=view)
 
     async def build_help_menu_view(
@@ -384,7 +521,7 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
         """Help-menu direct-navigation hook (returns the prize channel panel)."""
-        view = _PrizeManagerView(help_ctx_shim(interaction), self)
+        view = PrizeManagerView(help_ctx_shim(interaction), self)
         return await view.build_embed(), view
 
     @commands.command(name="timedprize")
@@ -404,202 +541,27 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
 
         # _grant cancels any earlier timer and persists the new deadline so a
         # restart can recover it (bug #8).
-        await self._grant(
+        error = await self._grant_or_explain(
             ch,
-            [winner],
+            winner,
             actor_id=ctx.author.id,
             minutes=duration,
             notify=ctx.channel,
         )
+        if error:
+            await ctx.send(error, delete_after=20)
+            return
         await ctx.send(
             f"{winner.mention} has been granted access to {ch.mention} for **{duration}** minute(s)!",
             delete_after=10,
         )
 
 
-class _PrizeWinnerModal(discord.ui.Modal, title="Grant Prize Access"):  # type: ignore[call-arg]
-    winner_input = discord.ui.TextInput(  # type: ignore[var-annotated]
-        label="Winner (mention, ID, or name)",
-        max_length=100,
+def _forbidden_text(proof_channel: discord.TextChannel) -> str:
+    return (
+        f"❌ Discord wouldn't let me change {proof_channel.mention}'s permissions. "
+        "Check that I have **Manage Channels** and **Manage Roles**, then try again."
     )
-
-    def __init__(self, cog: ProofChannelCog, timed: bool = False):
-        super().__init__()
-        self.cog = cog
-        self.timed = timed
-
-    async def on_submit(self, interaction: discord.Interaction):
-        if not await _reject_without_manage_channels(interaction):
-            return
-        member = _parse_member(interaction.guild, self.winner_input.value)
-        if not member:
-            await interaction.response.send_message(
-                "❌ Member not found.",
-                ephemeral=True,
-            )
-            return
-        ch = await self.cog.get_proof_channel(interaction.guild)
-        if not ch:
-            await interaction.response.send_message(
-                "Channel '#proof' not found.",
-                ephemeral=True,
-            )
-            return
-        if self.timed:
-            await interaction.response.send_modal(_TimedPrizeModal(self.cog, member))
-        else:
-            await self.cog._grant(ch, [member], actor_id=interaction.user.id)
-            await interaction.response.send_message(
-                f"✅ {member.mention} has been granted access to {ch.mention}!",
-                ephemeral=True,
-            )
-
-
-class _TimedPrizeModal(discord.ui.Modal, title="Timed Prize Access"):  # type: ignore[call-arg]
-    duration_input = discord.ui.TextInput(  # type: ignore[var-annotated]
-        label="Duration (minutes)",
-        placeholder="e.g. 10",
-        max_length=5,
-    )
-
-    def __init__(self, cog: ProofChannelCog, winner: discord.Member):
-        super().__init__()
-        self.cog = cog
-        self.winner = winner
-
-    async def on_submit(self, interaction: discord.Interaction):
-        if not await _reject_without_manage_channels(interaction):
-            return
-        raw = self.duration_input.value.strip()
-        if not raw.isdigit() or not 1 <= int(raw) <= MAX_PROOF_MINUTES:
-            await interaction.response.send_message(
-                f"❌ Duration must be a whole number of minutes (1–{MAX_PROOF_MINUTES}).",
-                ephemeral=True,
-            )
-            return
-        duration = int(raw)
-        ch = await self.cog.get_proof_channel(interaction.guild)
-        if not ch:
-            await interaction.response.send_message(
-                "Channel '#proof' not found.",
-                ephemeral=True,
-            )
-            return
-
-        await self.cog._grant(
-            ch,
-            [self.winner],
-            actor_id=interaction.user.id,
-            minutes=duration,
-        )
-        await interaction.response.send_message(
-            f"✅ {self.winner.mention} has access to {ch.mention} for **{duration}** minute(s).",
-            ephemeral=True,
-        )
-
-
-class _PrizeManagerView(HubView):
-    """Interactive prize channel management panel."""
-
-    def __init__(self, ctx: commands.Context, cog: ProofChannelCog):
-        super().__init__(ctx.author)
-        self.ctx = ctx
-        self.cog = cog
-
-    async def build_embed(self) -> discord.Embed:
-        ch = await self.cog.get_proof_channel(self.ctx.guild)
-        embed = discord.Embed(
-            title="🏆 Prize Channel Manager",
-            color=ECONOMY_COLOR,
-        )
-        if ch:
-            embed.description = f"Managing {ch.mention}"
-            formatted = _format_overwrites(ch.overwrites)
-            embed.add_field(
-                name="Current Permissions",
-                value=formatted[:1000] or "Default",
-                inline=False,
-            )
-        else:
-            embed.description = "⚠️ No `#proof` channel found. Create one first."
-        embed.set_footer(
-            text="Use buttons below to manage prize access · "
-            "/giveaway start runs a giveaway whose winners get this channel.",
-        )
-        return embed
-
-    @discord.ui.button(label="🏆 Grant Access", style=discord.ButtonStyle.green, row=0)
-    async def btn_grant(self, interaction: discord.Interaction, _: discord.ui.Button):
-        if not await _reject_without_manage_channels(interaction):
-            return
-        await interaction.response.send_modal(_PrizeWinnerModal(self.cog, timed=False))
-
-    @discord.ui.button(
-        label="⏱️ Timed Access",
-        style=discord.ButtonStyle.blurple,
-        row=0,
-    )
-    async def btn_timed(self, interaction: discord.Interaction, _: discord.ui.Button):
-        if not await _reject_without_manage_channels(interaction):
-            return
-        await interaction.response.send_modal(_PrizeWinnerModal(self.cog, timed=True))
-
-    @discord.ui.button(label="🔒 End Session", style=discord.ButtonStyle.danger, row=0)
-    async def btn_end(self, interaction: discord.Interaction, _: discord.ui.Button):
-        if not await _reject_without_manage_channels(interaction):
-            return
-        ch = await self.cog.get_proof_channel(interaction.guild)
-        if not ch:
-            await interaction.response.send_message(
-                "Channel '#proof' not found.",
-                ephemeral=True,
-            )
-            return
-        if task := self.cog._timed_tasks.pop(interaction.guild_id, None):
-            task.cancel()
-        await self.cog._unlock(ch, actor_id=interaction.user.id)
-        embed = await self.build_embed()
-        embed.description = f"✅ {ch.mention} is now read-only for everyone."
-        await interaction.response.edit_message(embed=embed, view=self)
-
-    @discord.ui.button(
-        label="🔄 Refresh Status",
-        style=discord.ButtonStyle.secondary,
-        row=1,
-    )
-    async def btn_refresh(self, interaction: discord.Interaction, _: discord.ui.Button):
-        await interaction.response.edit_message(
-            embed=await self.build_embed(),
-            view=self,
-        )
-
-
-def _actor_has_manage_channels(interaction: discord.Interaction) -> bool:
-    """True when the interacting member holds Manage Channels.
-
-    Defensive: a missing member / permissions object degrades to ``False``
-    (deny), never raises.
-    """
-    return member_has_perms_or_owner(
-        getattr(interaction, "user", None),
-        manage_channels=True,
-    )
-
-
-async def _reject_without_manage_channels(interaction: discord.Interaction) -> bool:
-    """Re-check authority at the callback; ``False`` (already replied) if denied.
-
-    Opening the prize panel does not authorize later button/modal callbacks
-    (discord-views rule), so every mutation entry point re-verifies the actor
-    still holds ``manage_channels`` before acting.
-    """
-    if _actor_has_manage_channels(interaction):
-        return True
-    await interaction.response.send_message(
-        "❌ You need **Manage Channels** permission to manage prize access.",
-        ephemeral=True,
-    )
-    return False
 
 
 async def _clear_persisted_lock(proof_channel: discord.TextChannel) -> None:
@@ -660,26 +622,6 @@ async def _emit_prize_audit(
             mutation_type,
             proof_channel.id,
         )
-
-
-def _format_overwrites(overwrites: dict) -> str:
-    lines = []
-    for target, perms in overwrites.items():
-        name = (
-            target.name
-            if isinstance(target, discord.Role)
-            else getattr(target, "display_name", "Unknown")
-        )
-        allow = ", ".join(
-            p.replace("_", " ").title() for p, v in iter(perms) if v is True
-        )
-        deny = ", ".join(
-            p.replace("_", " ").title() for p, v in iter(perms) if v is False
-        )
-        lines.append(
-            f"**{name}**\nAllowed: {allow or 'None'}\nDenied: {deny or 'None'}",
-        )
-    return "\n\n".join(lines) or "No overwrites."
 
 
 async def setup(bot):

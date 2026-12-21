@@ -28,12 +28,16 @@ from core.events import bus
 from core.runtime import guild_resources
 from core.runtime.permission_checks import perms_or_owner
 from services import ticket_mutation, ticket_service
+from utils.channel_privacy import public_transcript_warning
+from views.base import send_panel
 from views.tickets import (
+    PublicTranscriptConfirmView,
     TicketConfirmView,
     TicketControlView,
     TicketLauncherView,
     build_confirm_embed,
     build_control_view,
+    build_public_transcript_embed,
     build_welcome_embed,
     open_ticket_config_panel,
     open_ticket_hub,
@@ -271,17 +275,49 @@ class TicketCog(commands.Cog):
             embed, view = await open_ticket_config_panel(ctx.author, guild=ctx.guild)
             await ctx.send(embed=embed, view=view)
             return
-        await ticket_mutation.update_config(
-            ctx.guild.id,
-            ctx.author.id,
-            enabled=True,
-            staff_role_id=staff_role.id,
-            log_channel_id=log_channel.id if log_channel else None,
-        )
-        extra = f" · log {log_channel.mention}" if log_channel else ""
-        await ctx.send(
-            f"✅ Tickets enabled — staff role {staff_role.mention}{extra}.\n"
-            "Post a panel with `!ticketpanel`, or members can use `!ticket new`.",
+
+        async def _enable() -> str:
+            await ticket_mutation.update_config(
+                ctx.guild.id,
+                ctx.author.id,
+                enabled=True,
+                staff_role_id=staff_role.id,
+                log_channel_id=log_channel.id if log_channel else None,
+            )
+            extra = f" · log {log_channel.mention}" if log_channel else ""
+            return (
+                f"✅ Tickets enabled — staff role {staff_role.mention}{extra}.\n"
+                "Post a panel with `!ticketpanel`, or members can use `!ticket new`."
+            )
+
+        warning = public_transcript_warning(log_channel)
+        if warning is None:
+            await ctx.send(await _enable())
+            return
+
+        async def _confirmed(interaction: discord.Interaction) -> None:
+            await interaction.response.edit_message(
+                content=await _enable(),
+                embed=None,
+                view=None,
+            )
+
+        async def _back(interaction: discord.Interaction) -> None:
+            await interaction.response.edit_message(
+                content="Nothing was changed. Run `!ticketsetup` to pick another "
+                "channel or have me create a private one.",
+                embed=None,
+                view=None,
+            )
+
+        await send_panel(
+            ctx,
+            embed=build_public_transcript_embed(warning),
+            view=PublicTranscriptConfirmView(
+                ctx.author,
+                on_confirm=_confirmed,
+                on_back=_back,
+            ),
         )
 
     @commands.command(name="ticketlimit")

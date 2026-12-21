@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T16:58:37Z",
+    "generated_at": "2026-12-21T22:49:57Z",
     "build": {
-      "commit": "08fc648",
-      "subject": "docs(session): born-red card for giveaways",
-      "committed_at": "2026-12-21T16:58:37Z"
+      "commit": "11f0cc4",
+      "subject": "chore(session): open live test 3 batch 1 (privacy and permissions)",
+      "committed_at": "2026-12-21T22:49:57Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3591,6 +3591,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-21-swearjar-masks.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — swear jar: count censored spellings",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-21-settings-reach-all.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — !settings reaches every setting",
@@ -3647,10 +3655,18 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-21-live-test-3-privacy.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — live test 3, batch 1: ticket transcripts and `#proof` permissions",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-21-giveaways.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — giveaways for the prize channel",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
@@ -4005,22 +4021,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-friend-onboarding-prompt.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Friend-onboarding prompt (webshop beginner)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-fleet-repo-audit-pr-cleanup.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Fleet-wide repo audit + PR cleanup (EAP final night)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": true
     }
   ],
   "bot_changelog": [
@@ -5954,6 +5954,34 @@
       "model": "opus-5",
       "effort": "high",
       "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-giveaways",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-swearjar-masks",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -11727,7 +11755,7 @@
           "is_group": false,
           "parent": null,
           "aliases": [],
-          "brief": "End the prize session and make #proof read-only again. Usage: -prize",
+          "brief": "End the prize session and put #proof's permissions back. Usage: -prize",
           "classification": "",
           "has_panel": false,
           "button_backed": false

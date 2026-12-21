@@ -185,8 +185,8 @@ const COMMANDS = [
     "name": "-prize",
     "area": "moderation",
     "status": "finished",
-    "summary": "End the prize session and make #proof read-only again. Usage: -prize",
-    "description": "End the prize session and make #proof read-only again. Usage: -prize",
+    "summary": "End the prize session and put #proof's permissions back. Usage: -prize",
+    "description": "End the prize session and put #proof's permissions back. Usage: -prize",
     "usage": "!-prize",
     "aliases": [],
     "permissions": "Staff",
@@ -7936,7 +7936,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "08fc648",
+    "build": "11f0cc4",
     "title": "New public bot website",
     "changes": [
       {
@@ -7948,7 +7948,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "08fc648",
+    "build": "11f0cc4",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7960,7 +7960,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "08fc648",
+    "build": "11f0cc4",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9372,9 +9372,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "08fc648",
-  "subject": "docs(session): born-red card for giveaways",
-  "committed_at": "2026-12-21T16:58:37Z"
+  "commit": "11f0cc4",
+  "subject": "chore(session): open live test 3 batch 1 (privacy and permissions)",
+  "committed_at": "2026-12-21T22:49:57Z"
 };
 
 const COUNTS = {

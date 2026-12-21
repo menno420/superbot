@@ -19,12 +19,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import discord
 import pytest
 
-from cogs.proof_channel_cog import (
-    ProofChannelCog,
-    _PrizeManagerView,
-    _PrizeWinnerModal,
-    _reject_without_manage_channels,
-    _TimedPrizeModal,
+from cogs.proof_channel_cog import ProofChannelCog
+from views.proof_channel import (
+    PrizeManagerView,
+    PrizeWinnerModal,
+    TimedPrizeModal,
+    reject_without_manage_channels,
 )
 
 
@@ -62,6 +62,19 @@ def _interaction(*, manage_channels: bool, user_id: int = 7, guild_id: int = 42)
 # ---------------------------------------------------------------------------
 
 
+@pytest.fixture
+def ended():
+    """An open session: restoring its permissions succeeds (the restore itself
+    is covered in ``test_proof_session_restore.py``)."""
+    with (
+        patch(
+            "services.proof_session.end", new=AsyncMock(return_value="restored")
+        ) as end,
+        patch("utils.db.proof_channel_locks.delete_lock", new=AsyncMock()),
+    ):
+        yield end
+
+
 @pytest.mark.asyncio
 async def test_lock_emits_grant_audit_event():
     cog = ProofChannelCog(MagicMock())
@@ -88,7 +101,7 @@ async def test_lock_emits_grant_audit_event():
 
 
 @pytest.mark.asyncio
-async def test_unlock_emits_revoke_audit_event():
+async def test_unlock_emits_revoke_audit_event(ended):
     cog = ProofChannelCog(MagicMock())
     ch = _channel()
 
@@ -97,17 +110,18 @@ async def test_unlock_emits_revoke_audit_event():
     ) as emit:
         await cog._unlock(ch, actor_id=7)
 
-    ch.edit.assert_awaited_once()
+    ended.assert_awaited_once_with(ch)
     emit.assert_awaited_once()
     kw = emit.await_args.kwargs
     assert kw["mutation_type"] == "prize_access_revoke"
+    assert kw["new_value"] == "restored"
     assert kw["target"] == "channel:555"
     assert kw["actor_id"] == 7
     assert kw["actor_type"] == "admin"
 
 
 @pytest.mark.asyncio
-async def test_timer_unlock_is_a_system_actor():
+async def test_timer_unlock_is_a_system_actor(ended):
     cog = ProofChannelCog(MagicMock())
     ch = _channel()
 
@@ -122,7 +136,7 @@ async def test_timer_unlock_is_a_system_actor():
 
 
 @pytest.mark.asyncio
-async def test_audit_bus_failure_does_not_block_the_unlock():
+async def test_audit_bus_failure_does_not_block_the_unlock(ended):
     """A best-effort audit emit must never strand a winner locked out."""
     cog = ProofChannelCog(MagicMock())
     ch = _channel()
@@ -132,8 +146,8 @@ async def test_audit_bus_failure_does_not_block_the_unlock():
         new=AsyncMock(side_effect=RuntimeError("bus down")),
     ):
         # Must NOT raise — audit is best-effort, the access change is authoritative.
-        await cog._unlock(ch, actor_id=7)
-    ch.edit.assert_awaited_once()
+        assert await cog._unlock(ch, actor_id=7)
+    ended.assert_awaited_once_with(ch)
 
 
 # ---------------------------------------------------------------------------
@@ -144,11 +158,11 @@ async def test_audit_bus_failure_does_not_block_the_unlock():
 @pytest.mark.asyncio
 async def test_reject_helper_allows_manager_denies_others():
     ok = _interaction(manage_channels=True)
-    assert await _reject_without_manage_channels(ok) is True
+    assert await reject_without_manage_channels(ok) is True
     ok.response.send_message.assert_not_awaited()
 
     denied = _interaction(manage_channels=False)
-    assert await _reject_without_manage_channels(denied) is False
+    assert await reject_without_manage_channels(denied) is False
     denied.response.send_message.assert_awaited_once()
     assert "Manage Channels" in denied.response.send_message.await_args.args[0]
 
@@ -157,7 +171,7 @@ async def test_reject_helper_allows_manager_denies_others():
 async def test_grant_modal_denies_actor_without_manage_channels():
     cog = ProofChannelCog(MagicMock())
     cog._lock_for_winner = AsyncMock()  # type: ignore[method-assign]
-    modal = _PrizeWinnerModal(cog, timed=False)
+    modal = PrizeWinnerModal(cog, timed=False)
     modal.winner_input = MagicMock()
     modal.winner_input.value = "<@99>"
     interaction = _interaction(manage_channels=False)
@@ -173,7 +187,7 @@ async def test_timed_modal_denies_actor_without_manage_channels():
     cog = ProofChannelCog(MagicMock())
     cog._lock_for_winner = AsyncMock()  # type: ignore[method-assign]
     winner = MagicMock()
-    modal = _TimedPrizeModal(cog, winner)
+    modal = TimedPrizeModal(cog, winner)
     modal.duration_input = MagicMock()
     modal.duration_input.value = "10"
     interaction = _interaction(manage_channels=False)
@@ -191,7 +205,7 @@ async def test_panel_end_session_denies_actor_without_manage_channels():
     cog.get_proof_channel = AsyncMock(return_value=_channel())  # type: ignore[method-assign]
     ctx = MagicMock()
     ctx.author = MagicMock()
-    view = _PrizeManagerView(ctx, cog)
+    view = PrizeManagerView(ctx, cog)
     interaction = _interaction(manage_channels=False)
 
     await view.btn_end.callback(interaction)  # type: ignore[union-attr,misc]
@@ -204,7 +218,7 @@ async def test_panel_end_session_denies_actor_without_manage_channels():
 async def test_panel_grant_button_denies_actor_without_manage_channels():
     cog = ProofChannelCog(MagicMock())
     ctx = MagicMock()
-    view = _PrizeManagerView(ctx, cog)
+    view = PrizeManagerView(ctx, cog)
     interaction = _interaction(manage_channels=False)
 
     await view.btn_grant.callback(interaction)  # type: ignore[union-attr,misc]
