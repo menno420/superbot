@@ -21,6 +21,10 @@ from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.helpers import normalize_name
 from utils.ui_constants import ROLE_COLOR
 from views.roles._helpers import _find_role_normalized, _parse_color
+from views.roles.reaction_panel import (
+    build_reaction_role_menu,
+    open_reaction_roles_panel,
+)
 
 logger = logging.getLogger("bot")
 
@@ -275,9 +279,14 @@ class RoleCog(commands.Cog):
         from cogs.role.schemas import register_schemas
 
         register_schemas()  # role-automation stacking toggles (Settings hub).
+        self._reaction_menu = build_reaction_role_menu()
+        self.bot.tree.add_command(self._reaction_menu)
 
     def cog_unload(self) -> None:
         self.role_check.cancel()
+        self.bot.tree.remove_command(
+            self._reaction_menu.name, type=self._reaction_menu.type
+        )
 
     # ------------------------------------------------------------------ background loop
 
@@ -648,16 +657,19 @@ class RoleCog(commands.Cog):
         except (discord.Forbidden, discord.NotFound, discord.HTTPException):
             pass
 
-    @commands.command(name="reactroles", aliases=["reaktionsrollen"])
+    @commands.command(name="reactroles", aliases=["reactionroles", "reaktionsrollen"])
     @perms_or_owner(manage_roles=True)
     async def setup_reaction_roles(
         self,
         ctx: commands.Context,
-        message_id: int,
-        emoji: str,
-        role: discord.Role,
+        message_id: int | None = None,
+        emoji: str | None = None,
+        role: discord.Role | None = None,
     ) -> None:
-        """Attach a reaction role to a message. Usage: !reactroles <message_id> <emoji> <@role>"""
+        """Attach a reaction role. Usage: !reactroles <message_id> <emoji> <@role> (alone: menus)"""
+        if message_id is None or emoji is None or role is None:
+            await open_reaction_roles_panel(ctx, partial=message_id is not None)
+            return
         try:
             message = await ctx.fetch_message(message_id)
         except discord.NotFound:

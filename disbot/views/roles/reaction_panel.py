@@ -15,6 +15,7 @@ per-message modes (normal / unique / verify).
 from __future__ import annotations
 
 import discord
+from discord import app_commands
 from discord.ext import commands
 
 from core.runtime import resources
@@ -786,3 +787,69 @@ class _AfterBindView(BaseView):
         await interaction.response.send_modal(
             _EmotesModal(self.panel, self.message_id),
         )
+
+
+# -- entry points outside the panel ---------------------------------------------
+
+REACTION_ROLE_MENU_NAME = "Add reaction role"
+
+
+async def add_reaction_role_from_message(
+    interaction: discord.Interaction,
+    message: discord.Message,
+) -> None:
+    """Message context menu: right-click a message → Apps → Add reaction role.
+
+    Skips the message-id step entirely — the clicked message is the target —
+    and goes straight to the same emote → role flow as the panel's ➕ Add.
+    """
+    if interaction.guild is None:
+        await interaction.response.send_message(
+            "Reaction roles only work inside a server.",
+            ephemeral=True,
+        )
+        return
+    if not _can_manage(interaction):
+        await _deny(interaction)
+        return
+    from core.runtime.interaction_helpers import help_ctx_shim
+
+    panel = ReactionRolesPanel(help_ctx_shim(interaction))  # type: ignore[arg-type]
+    await interaction.response.send_modal(_EmotesModal(panel, message.id))
+
+
+def build_reaction_role_menu() -> app_commands.ContextMenu:
+    """The "Add reaction role" message action, hidden from members without
+    Manage Roles (the callback re-checks; Discord's default is only a hint).
+    """
+    menu = app_commands.ContextMenu(
+        name=REACTION_ROLE_MENU_NAME,
+        callback=add_reaction_role_from_message,
+    )
+    menu.guild_only = True
+    menu.default_permissions = discord.Permissions(manage_roles=True)
+    return menu
+
+
+PARTIAL_ARGS_NOTE = (
+    "Missing the emoji or role (or I couldn't find that role). Use "
+    "`!reactroles <message_id> <emoji> <@role>`, or **➕ Add** below to pick "
+    "everything from menus."
+)
+
+
+async def open_reaction_roles_panel(
+    ctx: commands.Context,
+    *,
+    partial: bool = False,
+) -> None:
+    """Send the Reaction Roles panel (``!reactroles`` without full arguments).
+
+    ``partial`` adds a note when some arguments were given but not all.
+    """
+    panel = ReactionRolesPanel(ctx)
+    panel.message = await ctx.send(
+        content=PARTIAL_ARGS_NOTE if partial else None,
+        embed=await panel.build_embed(),
+        view=panel,
+    )

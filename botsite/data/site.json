@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T00:40:02Z",
+    "generated_at": "2026-12-21T04:46:15Z",
     "build": {
-      "commit": "347e7eb",
-      "subject": "Merge pull request #2482 from menno420/claude/test-report-b1-log-privacy",
-      "committed_at": "2026-12-21T00:40:02Z"
+      "commit": "9b8186f",
+      "subject": "reaction roles: no message ID needed; transcript shows names, not raw mentions",
+      "committed_at": "2026-12-21T04:46:15Z"
     }
   },
   "counts": {
@@ -10917,13 +10917,14 @@
     {
       "name": "reactroles",
       "aliases": [
+        "reactionroles",
         "reaktionsrollen"
       ],
       "category": "management",
       "cooldown": null,
       "permissions": "administrator",
-      "usage": "Attach a reaction role to a message. Usage: !reactroles <message_id> <emoji> <@role>",
-      "description": "Attach a reaction role to a message. Usage: !reactroles <message_id> <emoji> <@role>",
+      "usage": "Attach a reaction role. Usage: !reactroles <message_id> <emoji> <@role> (alone: menus)",
+      "description": "Attach a reaction role. Usage: !reactroles <message_id> <emoji> <@role> (alone: menus)",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",

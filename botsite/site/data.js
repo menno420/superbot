@@ -4567,10 +4567,11 @@ const COMMANDS = [
     "name": "reactroles",
     "area": "management",
     "status": "in-progress",
-    "summary": "Attach a reaction role to a message. Usage: !reactroles <message_id> <emoji> <@role>",
-    "description": "Attach a reaction role to a message. Usage: !reactroles <message_id> <emoji> <@role>",
+    "summary": "Attach a reaction role. Usage: !reactroles <message_id> <emoji> <@role> (alone: menus)",
+    "description": "Attach a reaction role. Usage: !reactroles <message_id> <emoji> <@role> (alone: menus)",
     "usage": "!reactroles",
     "aliases": [
+      "reactionroles",
       "reaktionsrollen"
     ],
     "permissions": "Administrator",
@@ -7781,7 +7782,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "347e7eb",
+    "build": "9b8186f",
     "title": "New public bot website",
     "changes": [
       {
@@ -7793,7 +7794,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "347e7eb",
+    "build": "9b8186f",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7805,7 +7806,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "347e7eb",
+    "build": "9b8186f",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9186,9 +9187,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "347e7eb",
-  "subject": "Merge pull request #2482 from menno420/claude/test-report-b1-log-privacy",
-  "committed_at": "2026-12-21T00:40:02Z"
+  "commit": "9b8186f",
+  "subject": "reaction roles: no message ID needed; transcript shows names, not raw mentions",
+  "committed_at": "2026-12-21T04:46:15Z"
 };
 
 const COUNTS = {

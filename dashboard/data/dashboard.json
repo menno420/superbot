@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T00:40:02Z",
+    "generated_at": "2026-12-21T04:46:15Z",
     "build": {
-      "commit": "347e7eb",
-      "subject": "Merge pull request #2482 from menno420/claude/test-report-b1-log-privacy",
-      "committed_at": "2026-12-21T00:40:02Z"
+      "commit": "9b8186f",
+      "subject": "reaction roles: no message ID needed; transcript shows names, not raw mentions",
+      "committed_at": "2026-12-21T04:46:15Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3485,10 +3485,42 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-21-settings-reach-all.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — !settings reaches every setting",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-reaction-roles-entry.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — reaction roles without a message ID; transcript shows names",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-20-test-report-b4-setup-consistency.md",
+      "date": "2026-12-20",
+      "title": "2026-12-20 — fresh-server test report, batch 4: setup consistency + duplicate log entries",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-20-test-report-b3-broken-commands.md",
       "date": "2026-12-20",
       "title": "2026-12-20 — fresh-server test report, batch 3: broken commands",
-      "status": "in-progress",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-20-test-report-b2-ai-behaviour.md",
+      "date": "2026-12-20",
+      "title": "2026-12-20 — fresh-server test report, batch 2: AI behaving badly",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
@@ -3928,38 +3960,6 @@
       "file": "2026-07-12-email-finalization-staged.md",
       "date": "2026-07-12",
       "title": "Session — 2026-07-12 — Anthropic email finalization (staged to Gmail)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-settle-once-checker-graduation.md",
-      "date": "2026-07-11",
-      "title": "2026-07-11 — settle-once checker: activate inert cogs/ scope + graduate to error",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-07-11-session-handoff-fleet-mgmt.md",
-      "date": "2026-07-11",
-      "title": "2026-07-11 — session handoff / continuation doc (pre-compact documentation sweep)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-round3-dispatch-4k-checkin-complete.md",
-      "date": "2026-07-11",
-      "title": "Session — round-3 dispatch, part 4k: check-in CAPSTONE — dispatch program COMPLETE",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-11-round3-dispatch-4j-checkin-venture.md",
-      "date": "2026-07-11",
-      "title": "Session — round-3 dispatch, part 4j: check-in sweep — venture-lab LIVE, ⚑B/⚑D unfrozen",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -5683,6 +5683,62 @@
     {
       "session": "2026-12-20-test-report-b3-broken-commands",
       "date": "2026-12-20",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-20-test-report-b4-setup-consistency",
+      "date": "2026-12-20",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-20-test-report-b2-ai-behaviour",
+      "date": "2026-12-20",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-settings-reach-all",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "ux consolidation",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-reaction-roles-entry",
+      "date": "2026-12-21",
       "model": "opus-5",
       "effort": "high",
       "task_class": "runtime bugfix",
@@ -7834,8 +7890,8 @@
           "aliases": [],
           "brief": "Show the current automod policy for this server.",
           "classification": "primary_entrypoint",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         }
       ]
     },
@@ -8799,8 +8855,8 @@
           "aliases": [],
           "brief": "Show the current server-counter channels for this server.",
           "classification": "primary_entrypoint",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         },
         {
           "name": "counters",
@@ -8810,8 +8866,8 @@
           "aliases": [],
           "brief": "Show this server's live counter channels (members / humans / bots).",
           "classification": "",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         }
       ]
     },
@@ -9954,8 +10010,8 @@
           "aliases": [],
           "brief": "Show the current image-moderation policy for this server.",
           "classification": "primary_entrypoint",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         }
       ]
     },
@@ -11548,9 +11604,10 @@
           "is_group": false,
           "parent": null,
           "aliases": [
+            "reactionroles",
             "reaktionsrollen"
           ],
-          "brief": "Attach a reaction role to a message. Usage: !reactroles <message_id> <emoji> <@role>",
+          "brief": "Attach a reaction role. Usage: !reactroles <message_id> <emoji> <@role> (alone: menus)",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -11702,8 +11759,8 @@
           "aliases": [],
           "brief": "Show the current server-security policy (raid + account-age).",
           "classification": "primary_entrypoint",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         }
       ]
     },
@@ -12431,8 +12488,8 @@
           "aliases": [],
           "brief": "Show the current welcome (greeting) policy for this server.",
           "classification": "primary_entrypoint",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         }
       ]
     },

@@ -162,7 +162,10 @@ async def build_transcript(channel: Any, *, max_messages: int = 500) -> str:
         async for msg in channel.history(limit=max_messages, oldest_first=True):
             stamp = msg.created_at.strftime("%Y-%m-%d %H:%M")
             author = getattr(msg.author, "display_name", str(msg.author))
-            content = msg.content or ""
+            # clean_content renders <@&id>/<@id>/<#id> as @Staff/@name/#chan —
+            # the transcript is read outside Discord, where raw mentions are noise.
+            clean = getattr(msg, "clean_content", None)
+            content = (clean if isinstance(clean, str) else msg.content) or ""
             if msg.attachments:
                 names = ", ".join(a.filename for a in msg.attachments)
                 content = f"{content} [attachments: {names}]".strip()
