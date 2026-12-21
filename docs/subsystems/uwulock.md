@@ -40,7 +40,8 @@ lasted, how many messages were rewritten, and the most unhinged line.
 - `/uwulock list` · `!uwulock` — who is locked and when it ends.
 - Member right-click → **Uwulock** — lock for the server's default length.
 - `/uwulock server start [minutes] [style]` · `!uwulock server [minutes] [style]` —
-  lock the **whole server** (Manage Server).
+  lock the **whole server** (Manage Server and Manage Messages — Discord shows
+  `/uwulock` only to Manage Messages holders).
 - `/uwulock server stop` · `!uwulock server stop` — end it early (recap).
 
 ## Rules & invariants (binding)
@@ -58,7 +59,7 @@ lasted, how many messages were rewritten, and the most unhinged line.
   member's **own lock wins** (its style; its recap). It is not a member lock:
   `active_for_guild` leaves it out, so it never counts toward `max_locked`. Each
   channel has a **burst budget** (`RelayBudget`: 5 relays per 5 seconds, server
-  lock only): past it, messages stay as written instead of hitting webhook rate
+  lock only; a message the relay declines gives its slot back): past it, messages stay as written instead of hitting webhook rate
   limits. Its recap names no member and pings nobody (`AllowedMentions.none()`);
   the quoted line is only ever one written in the lock's own channel, where the
   recap posts. Audited against `guild:<id>`; events carry `scope="server"`.

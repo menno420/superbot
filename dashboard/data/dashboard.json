@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T15:59:36Z",
+    "generated_at": "2026-12-21T16:01:53Z",
     "build": {
-      "commit": "440ab01",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/uwulock-server",
-      "committed_at": "2026-12-21T15:59:36Z"
+      "commit": "51f3b31",
+      "subject": "docs(uwulock): close the server-lock session card; delete the claim",
+      "committed_at": "2026-12-21T16:01:53Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3567,7 +3567,7 @@
       "file": "2026-12-21-uwulock-server.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — uwulock v2: lock the whole server",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },

@@ -30,15 +30,16 @@ different kinds of things"*. Styles landed in the previous PR; this is the whole
   `AllowedMentions.none()`. The quoted line is only ever one written in the lock's own channel,
   where the recap posts (the same rule as v1).
 - **Commands**: `/uwulock server start [minutes] [style]`, `/uwulock server stop`,
-  `!uwulock server [minutes] [style]`, `!uwulock server stop` (Manage Server, or the bot owner).
+  `!uwulock server [minutes] [style]`, `!uwulock server stop` (Manage Server and Manage
+  Messages, or the bot owner).
   The list shows a "🌐 Whole server" line first.
 
 ## Verification
 
-- `tests/unit/cogs/test_uwulock_server.py` (18): the sentinel row, limit and list exclusion, the
+- `tests/unit/cogs/test_uwulock_server.py` (20): the sentinel row, limit and list exclusion, the
   shared rules, the audit target, rewriting, the staff/bot/unreadable exemption, own lock wins,
-  game channels, the burst budget (degrades and recovers; never limits a personal lock; per
-  channel; forgets idle channels), the recap wording and quoting, no pings at expiry, start/stop
+  game channels, the burst budget (degrades and recovers; never limits a personal lock; a declined
+  message gives its slot back; per channel; forgets idle channels), both permissions required, the recap wording and quoting, no pings at expiry, start/stop
   replies, the list, command registration, and a real-Postgres round trip.
 - `test_uwulock.py` and `test_uwulock_styles.py` unchanged and passing: v1 single-member locks
   behave as before.
@@ -47,8 +48,16 @@ different kinds of things"*. Styles landed in the previous PR; this is the whole
 
 ## Review
 
-- One Codex round, asked by hand at the flip head (`do-not-automerge` applied before the flip, so
-  the merge waits for the answer). Result recorded in the PR thread.
+- **Codex round 1** (asked by hand at the flip head `51f3b31`; `do-not-automerge` applied before
+  the flip): two **P2**s, both real, both fixed.
+  1. *Manage Server holders can't see the subgroup*: Discord applies the parent `/uwulock`
+     group's `default_permissions` (Manage Messages) to every subcommand. Making `/uwulock` visible
+     to everyone would change v1, so the server lock now asks for **Manage Server and Manage
+     Messages** (slash and prefix), and every doc says so. A test runs both checks.
+  2. *Declined messages spent budget slots*: a message the relay leaves alone (unchanged text,
+     attachments) now gives its slot back (`RelayBudget.release`), so the budget counts real
+     relays only. A test sends eight declined messages and then gets a relay through.
+- No round 2, by the owner's word; the fixes are covered by the two tests above.
 
 ## Close
 

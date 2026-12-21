@@ -397,7 +397,7 @@ a recap when the lock ends. Audited seam `services/uwulock_service.py`.
 12. **existing_ResourceRequirement_entries**: none.
 13. **current_access_policy_behavior**: `/uwulock add`/`remove` and the member
     menu need Manage Messages (or the bot owner); `server start`/`stop` need Manage
-    Server (or the bot owner); `list` is open; a member can
+    Server and Manage Messages (or the bot owner); `list` is open; a member can
     never remove their own lock; config edits gated on `uwulock.settings.configure`.
 14. **hardcoded_or_env_only_behavior**: the rewrite rules per style (`utils/uwuify.py`,
     `utils/piratify.py`, `utils/gangsterify.py`; registry `utils/speech_styles.py`).

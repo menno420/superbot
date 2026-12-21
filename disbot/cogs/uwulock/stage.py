@@ -82,6 +82,12 @@ class RelayBudget:
             self._forget_idle(now)
         return True
 
+    def release(self, channel_id: int) -> None:
+        """Give back a relay that did not happen (the relay declined)."""
+        sent = self._sent.get(channel_id)
+        if sent:
+            sent.pop()
+
     def _forget_idle(self, now: float) -> None:
         for channel_id in [
             cid
@@ -146,6 +152,10 @@ class UwulockStage:
             message, self.cog.webhooks, bot_user.id, style=lock.style
         )
         if relayed is None:
+            if lock.is_server:
+                # Nothing was sent (unchanged text, attachments, no
+                # permission): the budget counts real relays only.
+                self.budget.release(message.channel.id)
             return StageResult()
         text, score = relayed
         await uwulock_service.record_relay(

@@ -23,7 +23,7 @@
 - [x] **Speech styles (v2, 2026-12-21)** — uwu / pirate / gangster per lock, a server default style;
       v1 rows read as uwu.
 - [x] **Whole-server lock (v2, 2026-12-21)** — `/uwulock server start|stop`, `!uwulock server [stop]`
-      (Manage Server); staff and bots exempt; a member's own lock wins; per-channel burst budget.
+      (Manage Server + Manage Messages); staff and bots exempt; a member's own lock wins; per-channel burst budget.
 - [ ] **Every best-in-class sub-option exists** — deferred: random "roulette" mode, intensity levels,
       re-uploading attachments on locked messages, relaying edits.
 - [x] **Failure modes honest** — disabled server, limit reached, bad length, bot target, self-unlock and

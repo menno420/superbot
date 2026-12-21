@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T15:59:36Z",
+    "generated_at": "2026-12-21T16:01:53Z",
     "build": {
-      "commit": "440ab01",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/uwulock-server",
-      "committed_at": "2026-12-21T15:59:36Z"
+      "commit": "51f3b31",
+      "subject": "docs(uwulock): close the server-lock session card; delete the claim",
+      "committed_at": "2026-12-21T16:01:53Z"
     }
   },
   "counts": {

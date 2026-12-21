@@ -251,6 +251,21 @@ async def test_the_burst_budget_never_limits_a_personal_lock():
     assert result.short_circuit
 
 
+@pytest.mark.asyncio
+async def test_messages_the_relay_declines_give_their_budget_slot_back():
+    # Codex P2 (sb #2498): unchanged text, attachments and the like must not
+    # use up the channel's five relays.
+    _index()
+    stage = UwulockStage(MagicMock())
+    stage.budget = RelayBudget(clock=lambda: 100.0)
+    with patch("cogs.uwulock.stage.relay_message", new=AsyncMock(return_value=None)):
+        for n in range(SERVER_BURST_LIMIT + 3):
+            await stage.process(_ctx(_message(author_id=10 + n)))
+    result, relay, _ = await _run(stage, _message(author_id=60))
+    assert result.short_circuit
+    relay.assert_awaited_once()
+
+
 def test_budget_is_per_channel_and_forgets_idle_channels():
     clock = [0.0]
     budget = RelayBudget(limit=1, window=5.0, clock=lambda: clock[0])
@@ -345,6 +360,34 @@ def test_list_shows_the_server_lock_first():
     assert first.startswith("🌐 **Whole server**")
     assert "7 rewritten" in first
     assert "<@2>" in second
+
+
+@pytest.mark.asyncio
+async def test_server_commands_need_manage_server_and_manage_messages():
+    # Codex P2 (sb #2498): Discord shows /uwulock only to Manage Messages
+    # holders, so the server lock asks for both, and says so.
+    from discord import app_commands
+    from discord.ext import commands
+
+    cog = UwulockCog(MagicMock())
+    group = next(c for c in cog.__cog_app_commands__ if c.name == "uwulock")
+    start = next(c for c in group.commands if c.name == "server").get_command("start")
+
+    def user(**perms):
+        return SimpleNamespace(id=12345, guild_permissions=SimpleNamespace(**perms))
+
+    check = start.checks[0]
+    with pytest.raises(app_commands.MissingPermissions):
+        await check(SimpleNamespace(user=user(manage_guild=True)))
+    with pytest.raises(app_commands.MissingPermissions):
+        await check(SimpleNamespace(user=user(manage_messages=True)))
+    assert await check(
+        SimpleNamespace(user=user(manage_guild=True, manage_messages=True))
+    )
+
+    prefix = cog.uwulock.get_command("server")
+    with pytest.raises(commands.MissingPermissions):
+        await prefix.checks[0](SimpleNamespace(author=user(manage_guild=True)))
 
 
 def test_commands_are_registered_with_manage_server():

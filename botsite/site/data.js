@@ -7882,7 +7882,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "440ab01",
+    "build": "51f3b31",
     "title": "New public bot website",
     "changes": [
       {
@@ -7894,7 +7894,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "440ab01",
+    "build": "51f3b31",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7906,7 +7906,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "440ab01",
+    "build": "51f3b31",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9317,9 +9317,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "440ab01",
-  "subject": "Merge remote-tracking branch 'origin/main' into claude/uwulock-server",
-  "committed_at": "2026-12-21T15:59:36Z"
+  "commit": "51f3b31",
+  "subject": "docs(uwulock): close the server-lock session card; delete the claim",
+  "committed_at": "2026-12-21T16:01:53Z"
 };
 
 const COUNTS = {

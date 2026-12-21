@@ -15,7 +15,9 @@ Commands (Manage Messages, or the bot owner):
   - ``/uwulock list``                   · ``!uwulock``
   - member right-click menu → **Uwulock** (the server's default length)
 
-Whole-server lock (Manage Server, or the bot owner):
+Whole-server lock (Manage Server **and** Manage Messages, or the bot owner —
+both, because Discord shows the whole ``/uwulock`` command only to members
+with Manage Messages):
 
   - ``/uwulock server start [minutes] [style]`` ·
     ``!uwulock server [minutes] [style]`` — every member talks in the style;
@@ -506,7 +508,8 @@ class UwulockCog(commands.Cog):
                 + ", ".join(f"{s.emoji} {s.key}" for s in STYLES.values())
                 + ". They can't remove it themselves. "
                 "`/uwulock remove @member` ends it early. "
-                "`/uwulock server start` locks everyone but staff (Manage Server)."
+                "`/uwulock server start` locks everyone but staff "
+                "(Manage Server + Manage Messages)."
             ),
             inline=False,
         )
@@ -620,7 +623,7 @@ class UwulockCog(commands.Cog):
             for s in STYLES.values()
         ],
     )
-    @app_perms_or_owner(manage_guild=True)
+    @app_perms_or_owner(manage_guild=True, manage_messages=True)
     async def server_start_slash(
         self,
         interaction: discord.Interaction,
@@ -640,7 +643,7 @@ class UwulockCog(commands.Cog):
         )
 
     @server_app.command(name="stop", description="End the whole-server lock.")
-    @app_perms_or_owner(manage_guild=True)
+    @app_perms_or_owner(manage_guild=True, manage_messages=True)
     async def server_stop_slash(self, interaction: discord.Interaction) -> None:
         if interaction.guild is None:
             return
@@ -722,7 +725,7 @@ class UwulockCog(commands.Cog):
         await ctx.send(text, allowed_mentions=discord.AllowedMentions.none())
 
     @uwulock.group(name="server", invoke_without_command=True)  # type: ignore[arg-type]
-    @perms_or_owner(manage_guild=True)
+    @perms_or_owner(manage_guild=True, manage_messages=True)
     async def uwulock_server(
         self,
         ctx: commands.Context,
@@ -739,7 +742,7 @@ class UwulockCog(commands.Cog):
         await ctx.send(text, allowed_mentions=discord.AllowedMentions.none())
 
     @uwulock_server.command(name="stop")  # type: ignore[arg-type]
-    @perms_or_owner(manage_guild=True)
+    @perms_or_owner(manage_guild=True, manage_messages=True)
     async def uwulock_server_stop(self, ctx: commands.Context) -> None:
         """End the whole-server lock: ``!uwulock server stop``."""
         text, error = await self._do_server_unlock(ctx.guild, ctx.channel, ctx.author)
