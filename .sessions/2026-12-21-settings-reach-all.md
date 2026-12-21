@@ -1,6 +1,6 @@
 # 2026-12-21 — !settings reaches every setting
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** UX consolidation · owner-directed (live)
 
 - **📊 Model:** opus-5 · high · UX consolidation
@@ -79,3 +79,25 @@ actually exposed:
      included. The test fails with the call removed and passes with it.
   2. The ⚙️ Change settings button bypassed the `settings.manager_cog.enabled` kill switch. It now
      checks the same flag, failing closed. A test pins the flag name to `SettingsCog`'s.
+- **Codex round 2** (on 11fc5bb, the fix head): clean, `has_any_findings: false`. 2 of 3 rounds used.
+- **Gemini:** two attempts returned HTTP 503 (service unavailable). Not retried, since Codex
+  answered both rounds.
+- **Residue:** the new pickers, panel buttons and ⚙️ button are covered by unit tests only, not
+  clicked in a live server yet.
+
+## Re-check in "SuperBot Test 2026-12-20"
+
+1. `!settings`: the dropdown lists Help desk, Counting, Word chains and Community.
+2. `!settings` → XP: **Change a channel or role…** → pick a level-up channel. The confirmation
+   names it, and the next level-up goes there immediately.
+3. Same page: the **XP config panel** button opens the XP panel; **↩** returns.
+4. `!settings` → Help desk: **Help desk setup** opens the ticket config panel.
+5. `!security` (or `!welcome`, `!automod`, `!counters`): **⚙️ Change settings** opens the editable
+   page. A non-admin gets a refusal.
+6. On every page, setting names read as words (no `snake_case`, tier or key), switches show
+   On/Off, and defaults are marked *(default)*.
+
+## Close
+
+Flipped `complete` after Codex round 2 came back clean. The merge and Railway deploy check are
+recorded in the fleet-manager thread entry.
