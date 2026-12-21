@@ -774,10 +774,20 @@ async def _apply(
 
     if added or removed:
         await _record_pickups(guild.id, added, removed)
+        member_id = getattr(member, "id", None)
+        if member_id is not None:
+            from services import role_grants_service
+
+            await role_grants_service.supersede_grants(
+                guild.id, int(member_id), added + removed
+            )
 
     note = ""
     if blocked and not (added or removed):
-        note = "I can't manage that role (it's above my highest role)."
+        note = (
+            "I can't manage that role (it's above my highest role). "
+            "Ask a moderator to move SuperBot's role above it in Server Settings → Roles."
+        )
     return RoleMenuOutcome(added=added, removed=removed, blocked=blocked, note=note)
 
 

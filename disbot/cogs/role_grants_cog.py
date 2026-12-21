@@ -76,10 +76,13 @@ class RoleGrantsCog(commands.Cog):
                 delete_after=10,
             )
             return
-        if not role_feasibility.evaluate_role(role, bot_member=ctx.guild.me).ok:
+        verdict = role_feasibility.evaluate_role(role, bot_member=ctx.guild.me)
+        if not verdict.ok:
+            step = role_feasibility.remedy_for(verdict.code)
             await ctx.send(
-                "❌ I can't manage that role — it's above my highest role.",
-                delete_after=10,
+                f"❌ I can't give **{role.name}**: {verdict.reason}."
+                + (f" {step}" if step else ""),
+                delete_after=20,
             )
             return
         try:

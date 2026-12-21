@@ -47,6 +47,27 @@ _REASONS: dict[str, str] = {
     ABOVE_ACTOR: "above your highest role",
 }
 
+# The next step an operator can take for each blocking reason, so a refusal
+# never ends without a way forward (2026-12-21 re-test: "no explanation gave a
+# working next step").
+_REMEDIES: dict[str, str] = {
+    EVERYONE: "Pick a named role instead.",
+    MANAGED: (
+        "Roles created by bots or integrations are managed by them — "
+        "make a normal role instead."
+    ),
+    ABOVE_BOT: (
+        "Move SuperBot's role above it in Server Settings → Roles "
+        "(drag it higher in the list)."
+    ),
+    BOT_MISSING_MANAGE_ROLES: (
+        "Give SuperBot the Manage Roles permission in Server Settings → Roles."
+    ),
+    ABOVE_ACTOR: (
+        "Ask the server owner, or someone whose highest role is above it, to do this."
+    ),
+}
+
 # Short human labels for exclusion summaries (footers / embeds).
 _SHORT: dict[str, str] = {
     EVERYONE: "@everyone",
@@ -66,6 +87,24 @@ class RoleFeasibility:
     ok: bool
     code: str
     reason: str
+
+
+def remedy_for(code: str) -> str:
+    """The plain-language next step for a blocking reason code ("" if none)."""
+    return _REMEDIES.get(code, "")
+
+
+def is_guild_owner(member: object) -> bool:
+    """True when *member* owns its guild.
+
+    Discord lets the server owner manage every role below the bot regardless of
+    the owner's own roles, so the actor-hierarchy check must not apply to them.
+    A fresh owner usually holds no role at all (top role = @everyone).
+    """
+    guild = getattr(member, "guild", None)
+    owner_id = getattr(guild, "owner_id", None)
+    member_id = getattr(member, "id", None)
+    return owner_id is not None and member_id is not None and owner_id == member_id
 
 
 def _has_manage_roles(member: object) -> bool:
@@ -128,6 +167,8 @@ def evaluate_role(
 
     ``bot_member`` (``guild.me``) enables the bot-hierarchy / permission
     checks; ``actor`` enables the staff-hierarchy check for manual actions.
+    The guild owner is exempt from the actor check (Discord's own rule), never
+    from the bot's.
     With neither supplied, only the intrinsic checks (``@everyone``,
     ``managed``) can fail.  The first blocking reason in precedence order
     (@everyone → managed → bot permission → bot hierarchy → actor hierarchy)
@@ -151,7 +192,7 @@ def evaluate_role(
         bot_top = getattr(bot_member, "top_role", None)
         if bot_top is not None and _at_or_above(role, bot_top):
             return _verdict(ABOVE_BOT)
-    if actor is not None:
+    if actor is not None and not is_guild_owner(actor):
         actor_top = getattr(actor, "top_role", None)
         if actor_top is not None and _at_or_above(role, actor_top):
             return _verdict(ABOVE_ACTOR)
@@ -216,7 +257,9 @@ __all__ = [
     "RoleFilter",
     "evaluate_role",
     "is_below",
+    "is_guild_owner",
     "manageable_roles",
     "not_everyone",
+    "remedy_for",
     "summarize_exclusions",
 ]

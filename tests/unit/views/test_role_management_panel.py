@@ -22,6 +22,7 @@ def _interaction() -> MagicMock:
     interaction.response.send_message = AsyncMock()
     interaction.response.edit_message = AsyncMock()
     interaction.followup.send = AsyncMock()
+    interaction.edit_original_response = AsyncMock()
     return interaction
 
 
@@ -210,4 +211,6 @@ async def test_confirm_delete_deletes_every_selected_role():
     deleted_ops = {svc.apply.await_args_list[i].args[1].operation for i in range(2)}
     assert deleted_ops == {"delete"}
     parent._rerender.assert_awaited_once()
-    interaction.followup.send.assert_awaited_once()
+    # 2026-12-21 re-test: the result replaces the confirmation and its buttons.
+    interaction.edit_original_response.assert_awaited_once()
+    assert interaction.edit_original_response.await_args.kwargs["view"] is None
