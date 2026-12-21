@@ -1,0 +1,743 @@
+"""Giveaways (proof_channel subsystem) and the prize-lock fixes that ride along.
+
+Covers the pure draw, request validation, the settings defaults (off), the
+Enter button, the cog's end / reroll / cancel / start paths with Discord
+mocked, the prize-lock timer fixes, and the rows against real Postgres.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import random
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import asyncpg
+import discord
+import pytest
+import pytest_asyncio
+
+from cogs.proof_channel_cog import ProofChannelCog
+from services import giveaway_service
+from services.giveaway_config import (
+    DEFAULT_ENABLED,
+    DEFAULT_GRANT_PROOF,
+    DEFAULT_PROOF_MINUTES,
+    MAX_RUNNING_PER_GUILD,
+    GiveawayPolicy,
+    load_policy,
+)
+from services.giveaway_service import Giveaway, GiveawayError
+from views.giveaways import (
+    ENTER_CUSTOM_ID,
+    GiveawayEntryView,
+    LeaveGiveawayView,
+    can_enter,
+    ended_embed,
+    running_embed,
+)
+
+# ruff: noqa: S101
+
+_NOW = datetime.now(tz=timezone.utc)
+
+
+def _giveaway(**overrides) -> Giveaway:
+    base = dict(
+        id=7,
+        guild_id=42,
+        channel_id=100,
+        message_id=900,
+        host_id=1,
+        prize="Discord Nitro",
+        winners_count=1,
+        required_role_id=None,
+        ends_at=_NOW + timedelta(hours=1),
+        status="running",
+        winner_ids=(),
+    )
+    base.update(overrides)
+    return Giveaway(**base)
+
+
+# ---------------------------------------------------------------- the draw
+
+
+def test_draw_picks_distinct_winners_from_entrants():
+    winners = giveaway_service.draw([1, 2, 3, 4, 5], 3, rng=random.Random(0))
+    assert len(winners) == 3
+    assert len(set(winners)) == 3
+    assert set(winners) <= {1, 2, 3, 4, 5}
+
+
+def test_draw_never_picks_excluded_or_ineligible():
+    for seed in range(50):
+        winners = giveaway_service.draw(
+            [1, 2, 3, 4, 5, 6],
+            6,
+            exclude=[1, 2],
+            eligible=lambda uid: uid != 3,
+            rng=random.Random(seed),
+        )
+        assert sorted(winners) == [4, 5, 6]
+
+
+def test_draw_with_fewer_entrants_than_winners_gives_everyone():
+    assert sorted(giveaway_service.draw([5, 9], 10)) == [5, 9]
+
+
+def test_draw_with_nobody_eligible_is_empty():
+    assert giveaway_service.draw([], 3) == []
+    assert giveaway_service.draw([1, 2], 2, eligible=lambda _u: False) == []
+    assert giveaway_service.draw([1, 2], 0) == []
+
+
+def test_draw_counts_a_duplicate_entry_once():
+    assert giveaway_service.draw([4, 4, 4], 3) == [4]
+
+
+# ---------------------------------------------------------------- validation
+
+
+def test_validate_request_cleans_the_prize():
+    assert giveaway_service.validate_request("  Discord   Nitro ", 1, 3600) == "Discord Nitro"
+
+
+@pytest.mark.parametrize(
+    ("prize", "winners", "seconds"),
+    [
+        ("", 1, 3600),
+        ("x" * 201, 1, 3600),
+        ("Nitro", 0, 3600),
+        ("Nitro", 21, 3600),
+        ("Nitro", 1, 59),
+        ("Nitro", 1, 31 * 86400),
+    ],
+)
+def test_validate_request_rejects_out_of_range(prize, winners, seconds):
+    with pytest.raises(GiveawayError):
+        giveaway_service.validate_request(prize, winners, seconds)
+
+
+@pytest.mark.asyncio
+async def test_create_refuses_past_the_per_server_cap():
+    with patch.object(
+        giveaway_service.db,
+        "running_for_guild",
+        new=AsyncMock(return_value=[{}] * MAX_RUNNING_PER_GUILD),
+    ), patch.object(giveaway_service.db, "create", new=AsyncMock()) as create:
+        with pytest.raises(GiveawayError):
+            await giveaway_service.create(
+                guild_id=42,
+                channel_id=1,
+                host_id=1,
+                prize="Nitro",
+                winners=1,
+                duration_seconds=3600,
+            )
+    create.assert_not_awaited()
+
+
+# ---------------------------------------------------------------- settings
+
+
+def test_giveaways_ship_off_and_specs_match_the_policy_defaults():
+    from cogs.proof_channel.schemas import PROOF_CHANNEL_CONFIG_SCHEMA
+
+    specs = {s.name: s for s in PROOF_CHANNEL_CONFIG_SCHEMA.settings}
+    assert DEFAULT_ENABLED is False
+    assert specs["giveaways_enabled"].default is DEFAULT_ENABLED
+    assert specs["giveaway_grant_proof"].default is DEFAULT_GRANT_PROOF
+    assert specs["giveaway_proof_minutes"].default == DEFAULT_PROOF_MINUTES
+    # The existing binding is still there.
+    assert [b.name for b in PROOF_CHANNEL_CONFIG_SCHEMA.bindings] == ["proof_channel"]
+
+
+@pytest.mark.parametrize("bad", [-1, 10081, "60", True])
+def test_proof_minutes_validator_rejects(bad):
+    from cogs.proof_channel.schemas import PROOF_CHANNEL_CONFIG_SCHEMA
+
+    spec = next(
+        s for s in PROOF_CHANNEL_CONFIG_SCHEMA.settings if s.name == "giveaway_proof_minutes"
+    )
+    with pytest.raises(ValueError):
+        spec.validator(bad)
+
+
+@pytest.mark.asyncio
+async def test_load_policy_clamps_a_bad_stored_minutes_value():
+    values = {"giveaways_enabled": True, "giveaway_proof_minutes": 99_999}
+
+    async def fake(_gid, _sub, name, default):
+        return values.get(name, default)
+
+    with patch("services.settings_resolution.resolve_value", new=fake):
+        policy = await load_policy(42)
+    assert policy == GiveawayPolicy(enabled=True, grant_proof=True, proof_minutes=10080)
+
+
+# ---------------------------------------------------------------- embeds + button
+
+
+def test_running_embed_shows_the_essentials():
+    embed = running_embed(_giveaway(required_role_id=55, winners_count=3), 12)
+    assert "Discord Nitro" in embed.description
+    assert "Winners: **3**" in embed.description
+    assert "<@&55>" in embed.description
+    assert "Entries: **12**" in embed.description
+    assert embed.footer.text == "Giveaway #7"
+
+
+def test_ended_embed_names_winners_or_nobody():
+    assert "<@5>, <@6>" in ended_embed(_giveaway(), 9, [5, 6]).description
+    assert "nobody won" in ended_embed(_giveaway(), 0, []).description
+
+
+def test_can_enter_checks_bots_and_the_required_role():
+    role = SimpleNamespace(id=55)
+    assert can_enter(SimpleNamespace(bot=False, roles=[]), _giveaway())
+    assert not can_enter(SimpleNamespace(bot=True, roles=[]), _giveaway())
+    gated = _giveaway(required_role_id=55)
+    assert not can_enter(SimpleNamespace(bot=False, roles=[]), gated)
+    assert can_enter(SimpleNamespace(bot=False, roles=[role]), gated)
+
+
+def test_entry_view_has_one_static_custom_id():
+    view = GiveawayEntryView()
+    ids = [c.custom_id for c in view.children]
+    assert ids == [ENTER_CUSTOM_ID]
+    assert view.timeout is None
+
+
+def _interaction(user_id: int = 5, *, roles=()):
+    inter = MagicMock()
+    inter.user = SimpleNamespace(id=user_id, bot=False, roles=list(roles))
+    inter.message = SimpleNamespace(id=900)
+    inter.response.send_message = AsyncMock()
+    inter.response.edit_message = AsyncMock()
+    cog = MagicMock()
+    inter.client.get_cog = MagicMock(return_value=cog)
+    return inter, cog
+
+
+async def _click(view: GiveawayEntryView, inter) -> None:
+    await view.enter.callback(inter)
+
+
+@pytest.mark.asyncio
+async def test_enter_button_on_an_ended_giveaway():
+    inter, _ = _interaction()
+    with patch.object(
+        giveaway_service, "get_by_message", new=AsyncMock(return_value=_giveaway(status="ended"))
+    ), patch.object(giveaway_service, "enter", new=AsyncMock()) as enter:
+        await _click(GiveawayEntryView(), inter)
+    enter.assert_not_awaited()
+    assert "ended" in inter.response.send_message.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_enter_button_enforces_the_required_role():
+    inter, _ = _interaction()
+    with patch.object(
+        giveaway_service,
+        "get_by_message",
+        new=AsyncMock(return_value=_giveaway(required_role_id=55)),
+    ), patch.object(giveaway_service, "enter", new=AsyncMock()) as enter:
+        await _click(GiveawayEntryView(), inter)
+    enter.assert_not_awaited()
+    kwargs = inter.response.send_message.await_args.kwargs
+    assert kwargs["ephemeral"] is True
+
+
+@pytest.mark.asyncio
+async def test_enter_button_enters_and_asks_for_a_refresh():
+    inter, cog = _interaction()
+    with patch.object(
+        giveaway_service, "get_by_message", new=AsyncMock(return_value=_giveaway())
+    ), patch.object(
+        giveaway_service, "enter", new=AsyncMock(return_value=True)
+    ), patch.object(giveaway_service, "entry_count", new=AsyncMock(return_value=4)):
+        await _click(GiveawayEntryView(), inter)
+    assert "You're in" in inter.response.send_message.await_args.args[0]
+    cog.request_giveaway_refresh.assert_called_once_with(7)
+
+
+@pytest.mark.asyncio
+async def test_second_click_offers_leave_instead_of_double_entry():
+    inter, cog = _interaction()
+    with patch.object(
+        giveaway_service, "get_by_message", new=AsyncMock(return_value=_giveaway())
+    ), patch.object(giveaway_service, "enter", new=AsyncMock(return_value=False)):
+        await _click(GiveawayEntryView(), inter)
+    kwargs = inter.response.send_message.await_args.kwargs
+    assert isinstance(kwargs["view"], LeaveGiveawayView)
+    cog.request_giveaway_refresh.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_leave_button_withdraws_the_entry():
+    inter, _ = _interaction(user_id=5)
+    view = LeaveGiveawayView(7, inter.user)
+    with patch.object(
+        giveaway_service, "get", new=AsyncMock(return_value=_giveaway())
+    ), patch.object(giveaway_service, "leave", new=AsyncMock(return_value=True)) as leave:
+        await view.leave.callback(inter)
+    leave.assert_awaited_once()
+    assert inter.response.edit_message.await_args.kwargs["content"] == "You left the giveaway."
+
+
+# ---------------------------------------------------------------- the cog
+
+
+class _Member:
+    """A hashable stand-in for discord.Member (overwrite dicts key on it)."""
+
+    def __init__(self, uid: int) -> None:
+        self.id = uid
+        self.bot = False
+        self.roles: list = []
+        self.display_name = f"m{uid}"
+        self.mention = f"<@{uid}>"
+
+
+def _member(uid: int) -> _Member:
+    return _Member(uid)
+
+
+def _cog_with_guild(members: dict[int, object]):
+    bot = MagicMock()
+    guild = MagicMock()
+    guild.id = 42
+    guild.get_member = MagicMock(side_effect=lambda uid: members.get(uid))
+    channel = MagicMock(spec=discord.TextChannel)
+    channel.id = 100
+    channel.send = AsyncMock()
+    partial = MagicMock()
+    partial.edit = AsyncMock()
+    partial.to_reference = MagicMock(return_value=None)
+    channel.get_partial_message = MagicMock(return_value=partial)
+    guild.get_channel = MagicMock(return_value=channel)
+    bot.get_guild = MagicMock(return_value=guild)
+    cog = ProofChannelCog(bot)
+    return cog, guild, channel, partial
+
+
+@pytest.mark.asyncio
+async def test_end_draws_announces_and_grants_the_proof_channel():
+    members = {5: _member(5), 6: _member(6)}
+    cog, guild, channel, partial = _cog_with_guild(members)
+    proof = MagicMock(spec=discord.TextChannel)
+    proof.mention = "#proof"
+    cog.get_proof_channel = AsyncMock(return_value=proof)  # type: ignore[method-assign]
+    cog._grant = AsyncMock()  # type: ignore[method-assign]
+    ended = _giveaway(status="ended", winners_count=2)
+    with patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway(winners_count=2))), \
+         patch.object(giveaway_service, "finish", new=AsyncMock(return_value=ended)), \
+         patch.object(giveaway_service, "entry_ids", new=AsyncMock(return_value=[5, 6, 7])), \
+         patch.object(giveaway_service, "record_winners", new=AsyncMock()) as record, \
+         patch(
+             "cogs.proof_channel.giveaways.load_policy",
+             new=AsyncMock(return_value=GiveawayPolicy(enabled=True, proof_minutes=60)),
+         ):
+        result = await cog._end_giveaway(7, actor_id=None)
+    assert result is ended
+    winners = record.await_args.args[1]
+    # 7 left the server, so it can't win: both remaining entrants win.
+    assert sorted(winners) == [5, 6]
+    granted = cog._grant.await_args
+    assert granted.args[0] is proof
+    assert sorted(m.id for m in granted.args[1]) == [5, 6]
+    assert granted.kwargs["minutes"] == 60
+    partial.edit.assert_awaited_once()
+    assert partial.edit.await_args.kwargs["view"] is None
+    sent = channel.send.await_args
+    assert "You won **Discord Nitro**" in sent.args[0]
+    assert "#proof" in sent.args[0]
+    mentions = sent.kwargs["allowed_mentions"]
+    assert mentions.everyone is False and mentions.roles is False
+    assert sorted(o.id for o in mentions.users) == [5, 6]
+
+
+@pytest.mark.asyncio
+async def test_end_that_lost_the_race_draws_nothing():
+    cog, _guild, channel, _p = _cog_with_guild({})
+    with patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway())), \
+         patch.object(giveaway_service, "finish", new=AsyncMock(return_value=None)), \
+         patch.object(giveaway_service, "entry_ids", new=AsyncMock()) as entries:
+        assert await cog._end_giveaway(7, actor_id=1) is None
+    entries.assert_not_awaited()
+    channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_end_with_no_entries_says_nobody_won_and_grants_nothing():
+    cog, _guild, channel, _p = _cog_with_guild({})
+    cog._grant = AsyncMock()  # type: ignore[method-assign]
+    with patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway())), \
+         patch.object(giveaway_service, "finish", new=AsyncMock(return_value=_giveaway(status="ended"))), \
+         patch.object(giveaway_service, "entry_ids", new=AsyncMock(return_value=[])), \
+         patch.object(giveaway_service, "record_winners", new=AsyncMock()):
+        await cog._end_giveaway(7, actor_id=None)
+    cog._grant.assert_not_awaited()
+    assert "nobody won" in channel.send.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_proof_grant_off_announces_without_the_channel():
+    cog, _guild, channel, _p = _cog_with_guild({5: _member(5)})
+    cog._grant = AsyncMock()  # type: ignore[method-assign]
+    with patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway())), \
+         patch.object(giveaway_service, "finish", new=AsyncMock(return_value=_giveaway(status="ended"))), \
+         patch.object(giveaway_service, "entry_ids", new=AsyncMock(return_value=[5])), \
+         patch.object(giveaway_service, "record_winners", new=AsyncMock()), \
+         patch(
+             "cogs.proof_channel.giveaways.load_policy",
+             new=AsyncMock(return_value=GiveawayPolicy(enabled=True, grant_proof=False)),
+         ):
+        await cog._end_giveaway(7, actor_id=None)
+    cog._grant.assert_not_awaited()
+    assert "Head to" not in channel.send.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_end_while_the_server_is_unavailable_retries_instead_of_ending():
+    cog, _guild, _ch, _p = _cog_with_guild({})
+    cog.bot.get_guild = MagicMock(return_value=None)
+    cog._schedule_giveaway_end = MagicMock()  # type: ignore[method-assign]
+    with patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway())), \
+         patch.object(giveaway_service, "finish", new=AsyncMock()) as finish:
+        assert await cog._end_giveaway(7, actor_id=None) is None
+    finish.assert_not_awaited()
+    assert cog._schedule_giveaway_end.call_args.kwargs["retry_in"] > 0
+
+
+@pytest.mark.asyncio
+async def test_end_of_an_already_ended_giveaway_does_nothing():
+    cog, _guild, _ch, _p = _cog_with_guild({})
+    with patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway(status="ended"))), \
+         patch.object(giveaway_service, "finish", new=AsyncMock()) as finish:
+        assert await cog._end_giveaway(7, actor_id=1) is None
+    finish.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_reroll_excludes_everyone_already_drawn():
+    members = {5: _member(5), 6: _member(6), 8: _member(8)}
+    cog, _guild, _ch, _p = _cog_with_guild(members)
+    cog._announce_winners = AsyncMock()  # type: ignore[method-assign]
+    ended = _giveaway(status="ended", winner_ids=(5, 6))
+    with patch.object(giveaway_service, "get", new=AsyncMock(return_value=ended)), \
+         patch.object(giveaway_service, "entry_ids", new=AsyncMock(return_value=[5, 6, 8])), \
+         patch.object(giveaway_service, "record_winners", new=AsyncMock()) as record:
+        assert await cog._reroll_giveaway(7, 3, actor_id=1) == [8]
+    assert record.await_args.kwargs["reroll"] is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", ["running", "cancelled"])
+async def test_reroll_only_after_a_normal_end(status):
+    cog, _guild, _ch, _p = _cog_with_guild({})
+    with patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway(status=status))):
+        with pytest.raises(GiveawayError):
+            await cog._reroll_giveaway(7, 1, actor_id=1)
+
+
+@pytest.mark.asyncio
+async def test_commands_refuse_another_servers_giveaway():
+    cog, _guild, _ch, _p = _cog_with_guild({})
+    cog._end_giveaway = AsyncMock()  # type: ignore[method-assign]
+    guild = SimpleNamespace(id=43)
+    with patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway())):
+        text = await cog._end_text(guild, 7, actor_id=1)
+    assert "no giveaway #7 in this server" in text
+    cog._end_giveaway.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_start_refuses_while_giveaways_are_off():
+    cog, guild, channel, _p = _cog_with_guild({})
+    with patch(
+        "cogs.proof_channel.giveaways.load_policy",
+        new=AsyncMock(return_value=GiveawayPolicy(enabled=False)),
+    ), patch.object(giveaway_service, "create", new=AsyncMock()) as create:
+        with pytest.raises(GiveawayError, match="off in this server"):
+            await cog._start_giveaway(
+                guild,
+                channel,
+                SimpleNamespace(id=1),
+                prize="Nitro",
+                duration_text="1h",
+                winners=1,
+                required_role=None,
+            )
+    create.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_start_rejects_an_unreadable_duration():
+    cog, guild, channel, _p = _cog_with_guild({})
+    with patch(
+        "cogs.proof_channel.giveaways.load_policy",
+        new=AsyncMock(return_value=GiveawayPolicy(enabled=True)),
+    ):
+        with pytest.raises(GiveawayError, match="duration"):
+            await cog._start_giveaway(
+                guild,
+                channel,
+                SimpleNamespace(id=1),
+                prize="Nitro",
+                duration_text="soon",
+                winners=1,
+                required_role=None,
+            )
+
+
+@pytest.mark.asyncio
+async def test_start_posts_with_no_pings_and_schedules_the_end():
+    cog, guild, channel, _p = _cog_with_guild({})
+    perms = SimpleNamespace(view_channel=True, send_messages=True, embed_links=True)
+    channel.permissions_for = MagicMock(return_value=perms)
+    channel.mention = "#giveaways"
+    channel.send = AsyncMock(return_value=SimpleNamespace(id=900, jump_url="https://x"))
+    cog._schedule_giveaway_end = MagicMock()  # type: ignore[method-assign]
+    created = _giveaway(message_id=None)
+    with patch(
+        "cogs.proof_channel.giveaways.load_policy",
+        new=AsyncMock(return_value=GiveawayPolicy(enabled=True)),
+    ), patch.object(giveaway_service, "create", new=AsyncMock(return_value=created)), \
+         patch.object(giveaway_service, "attach_message", new=AsyncMock()) as attach, \
+         patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway())):
+        text = await cog._start_giveaway(
+            guild,
+            channel,
+            SimpleNamespace(id=1),
+            prize="@everyone Nitro",
+            duration_text="2h",
+            winners=1,
+            required_role=None,
+        )
+    assert "Giveaway #7 started" in text
+    sent = channel.send.await_args.kwargs
+    assert isinstance(sent["view"], GiveawayEntryView)
+    am = sent["allowed_mentions"]
+    assert am.everyone is False and am.users is False and am.roles is False
+    attach.assert_awaited_once_with(7, 900)
+    cog._schedule_giveaway_end.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_start_drops_the_row_when_the_post_fails():
+    cog, guild, channel, _p = _cog_with_guild({})
+    channel.permissions_for = MagicMock(
+        return_value=SimpleNamespace(view_channel=True, send_messages=True, embed_links=True),
+    )
+    channel.mention = "#giveaways"
+    channel.send = AsyncMock(side_effect=discord.HTTPException(MagicMock(status=500), "boom"))
+    with patch(
+        "cogs.proof_channel.giveaways.load_policy",
+        new=AsyncMock(return_value=GiveawayPolicy(enabled=True)),
+    ), patch.object(giveaway_service, "create", new=AsyncMock(return_value=_giveaway())), \
+         patch.object(giveaway_service, "discard", new=AsyncMock()) as discard:
+        with pytest.raises(GiveawayError):
+            await cog._start_giveaway(
+                guild,
+                channel,
+                SimpleNamespace(id=1),
+                prize="Nitro",
+                duration_text="2h",
+                winners=1,
+                required_role=None,
+            )
+    discard.assert_awaited_once_with(7)
+
+
+@pytest.mark.asyncio
+async def test_reconcile_reschedules_running_giveaways():
+    cog, _guild, _ch, _p = _cog_with_guild({})
+    cog._schedule_giveaway_end = MagicMock()  # type: ignore[method-assign]
+    running = [_giveaway(id=1), _giveaway(id=2, ends_at=_NOW - timedelta(minutes=5))]
+    with patch.object(giveaway_service, "all_running", new=AsyncMock(return_value=running)):
+        await cog._reconcile_giveaways()
+    assert [c.args[0].id for c in cog._schedule_giveaway_end.call_args_list] == [1, 2]
+
+
+@pytest.mark.asyncio
+async def test_an_overdue_giveaway_ends_at_once_after_a_restart():
+    cog, _guild, _ch, _p = _cog_with_guild({})
+    cog._end_giveaway = AsyncMock()  # type: ignore[method-assign]
+    cog._schedule_giveaway_end(_giveaway(ends_at=_NOW - timedelta(minutes=5)))
+    await asyncio.sleep(0.05)
+    cog._end_giveaway.assert_awaited_once_with(7, actor_id=None)
+    assert 7 not in cog._giveaway_tasks
+
+
+@pytest.mark.asyncio
+async def test_a_count_refresh_never_repaints_an_ended_giveaway():
+    cog, _guild, _ch, partial = _cog_with_guild({})
+    states = iter([_giveaway(status="ended")])
+    with patch("cogs.proof_channel.giveaways._REFRESH_DELAY_SECONDS", 0), \
+         patch.object(giveaway_service, "get", new=AsyncMock(side_effect=lambda _i: next(states))):
+        cog.request_giveaway_refresh(7)
+        cog.request_giveaway_refresh(7)  # a second click inside the window: no second task
+        await asyncio.sleep(0.05)
+    partial.edit.assert_not_awaited()
+    assert 7 not in cog._refresh_pending
+
+
+@pytest.mark.asyncio
+async def test_cancel_marks_the_message_and_frees_the_timer():
+    cog, _guild, _ch, partial = _cog_with_guild({})
+    timer = MagicMock()
+    cog._giveaway_tasks[7] = timer
+    with patch.object(
+        giveaway_service, "finish", new=AsyncMock(return_value=_giveaway(status="cancelled"))
+    ) as finish:
+        await cog._cancel_giveaway(7, actor_id=1)
+    timer.cancel.assert_called_once()
+    assert finish.await_args.kwargs["cancelled"] is True
+    assert "cancelled" in partial.edit.await_args.kwargs["embed"].title
+
+
+# ---------------------------------------------------------------- prize-lock fixes
+
+
+def _proof_channel():
+    ch = MagicMock(spec=discord.TextChannel)
+    ch.id = 555
+    ch.guild = SimpleNamespace(id=42, default_role=MagicMock(), me=MagicMock())
+    ch.edit = AsyncMock()
+    return ch
+
+
+@pytest.mark.asyncio
+async def test_plain_grant_cancels_an_earlier_timed_session():
+    """+prize after timedprize: the old timer must not end the new session."""
+    cog = ProofChannelCog(MagicMock())
+    ch = _proof_channel()
+    old = MagicMock()
+    cog._timed_tasks[42] = old
+    with patch("cogs.proof_channel_cog._emit_prize_audit", new=AsyncMock()), \
+         patch("utils.db.proof_channel_locks.delete_lock", new=AsyncMock()) as delete:
+        await cog._grant(ch, [_member(5)], actor_id=1)
+    old.cancel.assert_called_once()
+    assert 42 not in cog._timed_tasks
+    # …and its persisted deadline goes too, so the boot sweep won't end it.
+    delete.assert_awaited_once_with(42, 555)
+
+
+@pytest.mark.asyncio
+async def test_timed_grant_persists_and_schedules():
+    cog = ProofChannelCog(MagicMock())
+    ch = _proof_channel()
+    with patch("cogs.proof_channel_cog._emit_prize_audit", new=AsyncMock()), \
+         patch("utils.db.proof_channel_locks.upsert_lock", new=AsyncMock()) as upsert:
+        await cog._grant(ch, [_member(5), _member(6)], actor_id=None, minutes=30)
+    upsert.assert_awaited_once()
+    assert 42 in cog._timed_tasks
+    cog._timed_tasks[42].cancel()
+    overwrites = ch.edit.await_args.kwargs["overwrites"]
+    assert {getattr(k, "id", None) for k in overwrites} >= {5, 6}
+
+
+@pytest.mark.asyncio
+async def test_lock_audit_names_every_winner():
+    cog = ProofChannelCog(MagicMock())
+    ch = _proof_channel()
+    with patch("cogs.proof_channel_cog._emit_prize_audit", new=AsyncMock()) as audit:
+        await cog._lock_for_winners(ch, [_member(5), _member(6)], actor_id=None)
+    assert audit.await_args.kwargs["new_value"] == "winners:5,6"
+
+
+@pytest.mark.asyncio
+async def test_a_cancelled_timer_does_not_forget_its_replacement():
+    cog = ProofChannelCog(MagicMock())
+    ch = _proof_channel()
+    cog._unlock = AsyncMock()  # type: ignore[method-assign]
+    first = cog._schedule_unlock(ch, 42, 60)
+    first.cancel()
+    second = cog._schedule_unlock(ch, 42, 60)
+    await asyncio.sleep(0)  # let the cancelled timer run its cleanup
+    await asyncio.sleep(0)
+    assert cog._timed_tasks.get(42) is second
+    second.cancel()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("minutes", [0, -5, 10081])
+async def test_timedprize_rejects_out_of_range_minutes(minutes):
+    cog = ProofChannelCog(MagicMock())
+    cog._grant = AsyncMock()  # type: ignore[method-assign]
+    cog.get_proof_channel = AsyncMock(return_value=_proof_channel())  # type: ignore[method-assign]
+    ctx = MagicMock()
+    ctx.send = AsyncMock()
+    await ProofChannelCog.start_timed_prize_claim.callback(cog, ctx, _member(5), minutes)
+    cog._grant.assert_not_awaited()
+    assert "between 1 and" in ctx.send.await_args.args[0]
+
+
+# ---------------------------------------------------------------- real Postgres
+
+_GUILD = 9_215_000_000_000_000_001
+
+
+@pytest_asyncio.fixture
+async def gw_db():
+    if not os.environ.get("DATABASE_URL"):
+        pytest.skip("DATABASE_URL unset — real-Postgres integration test skipped (CI)")
+    from utils.db import pool
+
+    try:
+        await pool.init()
+    except (OSError, asyncpg.PostgresError) as exc:
+        pytest.skip(f"Postgres unreachable ({type(exc).__name__}) — skipped")
+    await pool.execute("DELETE FROM giveaways WHERE guild_id=$1", (_GUILD,))
+    try:
+        with patch("services.audit_events.emit_audit_action", new=AsyncMock(return_value=True)):
+            yield
+    finally:
+        await pool.execute("DELETE FROM giveaways WHERE guild_id=$1", (_GUILD,))
+        await pool.close()
+
+
+@pytest.mark.asyncio
+async def test_giveaway_rows_round_trip(gw_db):
+    from utils.db import giveaways as db
+
+    g = await giveaway_service.create(
+        guild_id=_GUILD,
+        channel_id=1,
+        host_id=2,
+        prize="Nitro",
+        winners=2,
+        duration_seconds=3600,
+        required_role_id=None,
+    )
+    assert g.running and g.message_id is None
+    await giveaway_service.attach_message(g.id, 9_215_000_000_000_000_777)
+    g = await giveaway_service.get_by_message(9_215_000_000_000_000_777)
+    assert g is not None
+    assert await giveaway_service.enter(g, 10) is True
+    assert await giveaway_service.enter(g, 10) is False
+    assert await giveaway_service.enter(g, 11) is True
+    assert await giveaway_service.entry_count(g.id) == 2
+    assert await giveaway_service.leave(g, 10) is True
+    assert await giveaway_service.leave(g, 10) is False
+    assert await giveaway_service.entry_ids(g.id) == [11]
+    assert [r.id for r in await giveaway_service.running_for_guild(_GUILD)] == [g.id]
+
+    ended = await giveaway_service.finish(g.id, actor_id=None)
+    assert ended is not None and ended.status == "ended"
+    # The timer and a staff end race: the second finish does nothing.
+    assert await giveaway_service.finish(g.id, actor_id=2) is None
+    assert await giveaway_service.finish(g.id, cancelled=True, actor_id=2) is None
+
+    await giveaway_service.record_winners(ended, [11], actor_id=None)
+    await giveaway_service.record_winners(ended, [12], actor_id=2, reroll=True)
+    assert (await giveaway_service.get(g.id)).winner_ids == (11, 12)
+    assert await giveaway_service.running_for_guild(_GUILD) == []
+
+    # Teardown drops the giveaway and, by cascade, its entries.
+    assert await db.delete_for_guild(_GUILD) == 1
+    assert await giveaway_service.entry_count(g.id) == 0

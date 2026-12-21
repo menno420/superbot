@@ -201,6 +201,9 @@ async def teardown(guild_id: int) -> None:
     # 33. Swear jar — per-member swear tallies.
     await _teardown_swear_jar(guild_id)
 
+    # 34. Giveaways — the guild's giveaways and (by cascade) their entries.
+    await _teardown_giveaways(guild_id)
+
     logger.info("guild_lifecycle.teardown: complete for guild=%d", guild_id)
 
 
@@ -895,6 +898,26 @@ async def _teardown_swear_jar(guild_id: int) -> None:
     except Exception as exc:
         logger.warning(
             "guild_lifecycle: swear jar teardown failed for guild=%d: %s",
+            guild_id,
+            exc,
+        )
+
+
+async def _teardown_giveaways(guild_id: int) -> None:
+    """Delete every giveaway (entries cascade) for the departed guild."""
+    try:
+        from utils.db.giveaways import delete_for_guild as _giveaway_delete
+
+        count = await _giveaway_delete(guild_id)
+        if count:
+            logger.debug(
+                "guild_lifecycle: deleted %d giveaway(s) for guild=%d",
+                count,
+                guild_id,
+            )
+    except Exception as exc:
+        logger.warning(
+            "guild_lifecycle: giveaway teardown failed for guild=%d: %s",
             guild_id,
             exc,
         )

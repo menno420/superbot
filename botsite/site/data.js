@@ -1112,6 +1112,19 @@ const COMMANDS = [
     "planned": []
   },
   {
+    "name": "cancel",
+    "area": "other",
+    "status": "finished",
+    "summary": "Cancel a giveaway — nobody wins.",
+    "description": "Cancel a giveaway — nobody wins.",
+    "usage": "!cancel",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
     "name": "casino",
     "area": "games",
     "status": "finished",
@@ -2443,6 +2456,19 @@ const COMMANDS = [
     "planned": []
   },
   {
+    "name": "end",
+    "area": "other",
+    "status": "finished",
+    "summary": "End a giveaway now and draw.",
+    "description": "End a giveaway now and draw.",
+    "usage": "!end",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
     "name": "end_match",
     "area": "games",
     "status": "finished",
@@ -3034,6 +3060,21 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
+    "planned": []
+  },
+  {
+    "name": "giveaway",
+    "area": "other",
+    "status": "finished",
+    "summary": "Run giveaways — winners get the prize channel.",
+    "description": "Running giveaways, and how to start one: !giveaway.",
+    "usage": "!giveaway",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [
+      "!giveaway"
+    ],
     "planned": []
   },
   {
@@ -4838,6 +4879,19 @@ const COMMANDS = [
     ]
   },
   {
+    "name": "reroll",
+    "area": "other",
+    "status": "finished",
+    "summary": "Draw new winners for an ended giveaway.",
+    "description": "Draw new winners for an ended giveaway.",
+    "usage": "!reroll",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
     "name": "reset",
     "area": "utility",
     "status": "finished",
@@ -6343,10 +6397,10 @@ const COMMANDS = [
   },
   {
     "name": "start",
-    "area": "utility",
+    "area": "other",
     "status": "finished",
-    "summary": "Make everyone talk in a style.",
-    "description": "Make everyone talk in a style.",
+    "summary": "Start a giveaway.",
+    "description": "Start a giveaway.",
     "usage": "!start",
     "aliases": [],
     "permissions": "anyone",
@@ -7882,7 +7936,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "51f3b31",
+    "build": "08fc648",
     "title": "New public bot website",
     "changes": [
       {
@@ -7894,7 +7948,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "51f3b31",
+    "build": "08fc648",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7906,7 +7960,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "51f3b31",
+    "build": "08fc648",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9168,11 +9222,12 @@ const FEATURES = [
     "name": "Proof Channel",
     "emoji": "📋",
     "area": "moderation",
-    "description": "Proof submission and exclusive access sessions",
+    "description": "Proof submission, exclusive access sessions and giveaways",
     "tags": [
       "proof",
       "events",
-      "access"
+      "access",
+      "giveaway"
     ],
     "is_game": false
   },
@@ -9317,13 +9372,13 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "51f3b31",
-  "subject": "docs(uwulock): close the server-lock session card; delete the claim",
-  "committed_at": "2026-12-21T16:01:53Z"
+  "commit": "08fc648",
+  "subject": "docs(session): born-red card for giveaways",
+  "committed_at": "2026-12-21T16:58:37Z"
 };
 
 const COUNTS = {
-  "commands": 504,
+  "commands": 516,
   "features": 45,
   "games": 12
 };

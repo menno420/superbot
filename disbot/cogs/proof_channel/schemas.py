@@ -19,6 +19,9 @@ This declares the missing configuration (the Q-0064 / BTD6
 * **Resource requirement** ``proof`` — OPTIONAL priority: prize
   sessions are a niche feature, so a missing channel is info-only in
   readiness, never a warning.
+* **Settings** (version 2) — the giveaway switches: ``giveaways_enabled``
+  (off by default), ``giveaway_grant_proof`` and ``giveaway_proof_minutes``
+  (defaults and bounds in ``services/giveaway_config.py``).
 """
 
 from __future__ import annotations
@@ -32,7 +35,20 @@ from core.runtime.resource_specs import (
 from core.runtime.subsystem_schema import (
     BindingKind,
     BindingSpec,
+    SettingSpec,
     SubsystemSchema,
+)
+from services.giveaway_config import (
+    DEFAULT_ENABLED,
+    DEFAULT_GRANT_PROOF,
+    DEFAULT_PROOF_MINUTES,
+    MAX_PROOF_MINUTES,
+    MIN_PROOF_MINUTES,
+)
+from utils.settings_keys import (
+    GIVEAWAY_GRANT_PROOF,
+    GIVEAWAY_PROOF_MINUTES,
+    GIVEAWAYS_ENABLED,
 )
 
 _CAPABILITY = "proof_channel.settings.configure"
@@ -71,11 +87,69 @@ PROOF_CHANNEL_RESOURCE_REQUIREMENTS: tuple[ResourceRequirement, ...] = (
 )
 
 
+def _validate_bool(value: object) -> None:
+    if not isinstance(value, bool):
+        raise ValueError(f"expected bool, got {value!r}")
+
+
+def _validate_proof_minutes(value: object) -> None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"expected int, got {value!r}")
+    if not (MIN_PROOF_MINUTES <= value <= MAX_PROOF_MINUTES):
+        raise ValueError(f"must be between {MIN_PROOF_MINUTES} and {MAX_PROOF_MINUTES}")
+
+
+# Giveaways (services/giveaway_config.py holds the defaults and bounds).
+PROOF_CHANNEL_SETTINGS: tuple[SettingSpec, ...] = (
+    SettingSpec(
+        name="giveaways_enabled",
+        value_type=bool,
+        default=DEFAULT_ENABLED,
+        settings_key=GIVEAWAYS_ENABLED,
+        capability_required=_CAPABILITY,
+        hint=(
+            "Lets staff (Manage Channels) run giveaways with /giveaway start: "
+            "members click Enter, and the bot draws the winners when the time "
+            "runs out. Off by default."
+        ),
+        validator=_validate_bool,
+    ),
+    SettingSpec(
+        name="giveaway_grant_proof",
+        value_type=bool,
+        default=DEFAULT_GRANT_PROOF,
+        settings_key=GIVEAWAY_GRANT_PROOF,
+        capability_required=_CAPABILITY,
+        hint=(
+            "Give giveaway winners the proof channel when they are drawn (the "
+            "same lock as +prize), so they can post there to claim the prize."
+        ),
+        validator=_validate_bool,
+    ),
+    SettingSpec(
+        name="giveaway_proof_minutes",
+        value_type=int,
+        default=DEFAULT_PROOF_MINUTES,
+        settings_key=GIVEAWAY_PROOF_MINUTES,
+        capability_required=_CAPABILITY,
+        hint=(
+            "How long giveaway winners keep the proof channel, in minutes "
+            f"({MIN_PROOF_MINUTES}–{MAX_PROOF_MINUTES}). 0 = until staff end "
+            "it with -prize."
+        ),
+        validator=_validate_proof_minutes,
+        input_hint="numeric_presets",
+        presets=(0, 60, 1440),
+    ),
+)
+
+
 PROOF_CHANNEL_CONFIG_SCHEMA = SubsystemSchema(
     subsystem="proof_channel",
     bindings=PROOF_CHANNEL_BINDINGS,
+    settings=PROOF_CHANNEL_SETTINGS,
     resource_requirements=PROOF_CHANNEL_RESOURCE_REQUIREMENTS,
-    version=1,
+    version=2,
 )
 
 
@@ -90,5 +164,6 @@ __all__ = [
     "PROOF_CHANNEL_BINDINGS",
     "PROOF_CHANNEL_CONFIG_SCHEMA",
     "PROOF_CHANNEL_RESOURCE_REQUIREMENTS",
+    "PROOF_CHANNEL_SETTINGS",
     "register_schemas",
 ]

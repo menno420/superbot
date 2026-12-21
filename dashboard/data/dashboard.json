@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T16:01:53Z",
+    "generated_at": "2026-12-21T16:58:37Z",
     "build": {
-      "commit": "51f3b31",
-      "subject": "docs(uwulock): close the server-lock session card; delete the claim",
-      "committed_at": "2026-12-21T16:01:53Z"
+      "commit": "08fc648",
+      "subject": "docs(session): born-red card for giveaways",
+      "committed_at": "2026-12-21T16:58:37Z"
     },
     "schema_version": 1,
     "counts": {
@@ -16,10 +16,10 @@
       "updates": 60,
       "env_vars": 40,
       "cogs": 57,
-      "commands": 504,
-      "setting_keys": 133,
-      "setting_domains": 19,
-      "typed_settings": 113,
+      "commands": 516,
+      "setting_keys": 136,
+      "setting_domains": 20,
+      "typed_settings": 116,
       "visible_subsystems": 45,
       "synonyms": 87,
       "bot_changelog": 3
@@ -930,7 +930,7 @@
     {
       "key": "proof_channel",
       "display_name": "Proof Channel",
-      "description": "Proof submission and exclusive access sessions",
+      "description": "Proof submission, exclusive access sessions and giveaways",
       "emoji": "📋",
       "visibility_tier": "staff",
       "visibility_mode": "normal",
@@ -938,12 +938,14 @@
       "tags": [
         "proof",
         "events",
-        "access"
+        "access",
+        "giveaway"
       ],
       "entry_points": [
         "prizemenu",
         "prizestatus",
-        "timedprize"
+        "timedprize",
+        "giveaway"
       ],
       "related_subsystems": [
         "moderation"
@@ -952,6 +954,7 @@
         "proof_channel.access.grant",
         "proof_channel.access.revoke",
         "proof_channel.access.timed",
+        "proof_channel.giveaway.host",
         "proof_channel.settings.configure"
       ]
     },
@@ -3644,6 +3647,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-21-giveaways.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — giveaways for the prize channel",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-20-test-report-b4-setup-consistency.md",
       "date": "2026-12-20",
       "title": "2026-12-20 — fresh-server test report, batch 4: setup consistency + duplicate log entries",
@@ -4010,14 +4021,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": true
-    },
-    {
-      "file": "2026-07-13-eap-night-order.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — EAP final-night ORDER delivery (fleet-manager dispatch)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -10144,6 +10147,146 @@
       ]
     },
     {
+      "cog": "GiveawayCommandsMixin",
+      "file": "disbot/cogs/proof_channel/giveaways.py",
+      "subsystem": "giveaway_commands_mixin",
+      "is_cog": false,
+      "commands": [
+        {
+          "name": "giveaway",
+          "type": "slash",
+          "is_group": true,
+          "parent": null,
+          "aliases": [],
+          "brief": "Run giveaways — winners get the prize channel.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "giveaway",
+          "type": "prefix",
+          "is_group": true,
+          "parent": null,
+          "aliases": [],
+          "brief": "Running giveaways, and how to start one: ``!giveaway``.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "cancel",
+          "type": "slash",
+          "is_group": false,
+          "parent": "giveaway",
+          "aliases": [],
+          "brief": "Cancel a giveaway — nobody wins.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "cancel",
+          "type": "prefix",
+          "is_group": false,
+          "parent": "giveaway",
+          "aliases": [],
+          "brief": "Cancel a giveaway — nobody wins: ``!giveaway cancel <id>``.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "end",
+          "type": "slash",
+          "is_group": false,
+          "parent": "giveaway",
+          "aliases": [],
+          "brief": "End a giveaway now and draw.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "end",
+          "type": "prefix",
+          "is_group": false,
+          "parent": "giveaway",
+          "aliases": [],
+          "brief": "End a giveaway now and draw: ``!giveaway end <id>``.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "list",
+          "type": "slash",
+          "is_group": false,
+          "parent": "giveaway",
+          "aliases": [],
+          "brief": "Show the running giveaways.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "list",
+          "type": "prefix",
+          "is_group": false,
+          "parent": "giveaway",
+          "aliases": [],
+          "brief": "The running giveaways: ``!giveaway list``.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "reroll",
+          "type": "slash",
+          "is_group": false,
+          "parent": "giveaway",
+          "aliases": [],
+          "brief": "Draw new winners for an ended giveaway.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "reroll",
+          "type": "prefix",
+          "is_group": false,
+          "parent": "giveaway",
+          "aliases": [],
+          "brief": "Draw new winners: ``!giveaway reroll <id> [winners]``.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "start",
+          "type": "slash",
+          "is_group": false,
+          "parent": "giveaway",
+          "aliases": [],
+          "brief": "Start a giveaway.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "start",
+          "type": "prefix",
+          "is_group": false,
+          "parent": "giveaway",
+          "aliases": [],
+          "brief": "Start a giveaway here: ``!giveaway start <duration> [winners] <prize>``.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        }
+      ]
+    },
+    {
       "cog": "HelpCog",
       "file": "disbot/cogs/help_cog.py",
       "subsystem": "help",
@@ -13684,6 +13827,36 @@
           "hint": "Which actions are announced in the public moderation log: 'none' (default, off), 'bans', 'removals' (kick + ban), or 'all' (warn + timeout + kick + ban).  The acting moderator is never shown publicly.  Requires public_log_channel to be set.",
           "allowed_values": [],
           "default": "none"
+        }
+      ]
+    },
+    {
+      "domain": "proof_channel",
+      "purpose": "Settings keys owned by the proof-channel subsystem (giveaways).",
+      "keys": [
+        {
+          "constant": "GIVEAWAYS_ENABLED",
+          "key": "giveaways_enabled",
+          "type": "bool",
+          "hint": "Lets staff (Manage Channels) run giveaways with /giveaway start: members click Enter, and the bot draws the winners when the time runs out. Off by default.",
+          "allowed_values": [],
+          "default": false
+        },
+        {
+          "constant": "GIVEAWAY_GRANT_PROOF",
+          "key": "giveaway_grant_proof",
+          "type": "bool",
+          "hint": "Give giveaway winners the proof channel when they are drawn (the same lock as +prize), so they can post there to claim the prize.",
+          "allowed_values": [],
+          "default": true
+        },
+        {
+          "constant": "GIVEAWAY_PROOF_MINUTES",
+          "key": "giveaway_proof_minutes",
+          "type": "int",
+          "hint": "",
+          "allowed_values": [],
+          "default": 60
         }
       ]
     },

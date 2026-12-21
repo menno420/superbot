@@ -1560,15 +1560,17 @@ deliberately absent — no external calls, no PII stored.
 1. **cog_module**: `disbot/cogs/proof_channel_cog.py`
 2. **subsystem**: `proof_channel`
 3. **current_commands**: `!+prize`, `!-prize`, `!prizestatus`, `!prizemenu`,
-   `!timedprize`.
-4. **current_command_groups**: none.
+   `!timedprize`, `!giveaway` (start/end/reroll/cancel/list).
+4. **current_command_groups**: `/giveaway` (2026-12-21, `docs/subsystems/giveaways.md`).
 5. **current_command_panel_or_menu**: `prizemenu`.
 6. **help_menu_discoverable**: Yes.
 7. **dedicated_panel_command**: `none`.
 8. **help_menu_direct_navigation_hook**: `none`.
-9. **existing_SettingSpec_declarations**: none yet (timed-prize default
-   duration pending promotion).
-10. **existing_settings_keys**: none.
+9. **existing_SettingSpec_declarations**: `giveaways_enabled` (off),
+   `giveaway_grant_proof`, `giveaway_proof_minutes` (2026-12-21; the
+   timed-prize default duration is still pending promotion).
+10. **existing_settings_keys**: `GIVEAWAYS_ENABLED`, `GIVEAWAY_GRANT_PROOF`,
+    `GIVEAWAY_PROOF_MINUTES` (`utils/settings_keys/proof_channel.py`).
 11. **existing_BindingSpec_entries**: none yet (`proof_channel` binding
     pending promotion in S10 — currently resolved by hardcoded name
     `"proof"` at `proof_channel_cog.py:30`).
