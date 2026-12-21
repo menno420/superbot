@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T14:34:16Z",
+    "generated_at": "2026-12-21T15:50:26Z",
     "build": {
-      "commit": "86b44aa",
-      "subject": "Merge pull request #2494 from menno420/claude/uwulock",
-      "committed_at": "2026-12-21T14:34:16Z"
+      "commit": "31b2835",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/uwulock-styles",
+      "committed_at": "2026-12-21T15:50:26Z"
     },
     "schema_version": 1,
     "counts": {
@@ -17,9 +17,9 @@
       "env_vars": 40,
       "cogs": 57,
       "commands": 499,
-      "setting_keys": 132,
+      "setting_keys": 133,
       "setting_domains": 19,
-      "typed_settings": 112,
+      "typed_settings": 113,
       "visible_subsystems": 45,
       "synonyms": 87,
       "bot_changelog": 3
@@ -3556,6 +3556,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-21-uwulock-styles.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — uwulock v2: speech styles (uwu, pirate, gangster)",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-21-tickets-imagemod-activation.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — tickets safe and easy; image moderation actually activates",
@@ -3564,9 +3572,25 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-21-swearjar.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — swear jar: count the server's swearing",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-21-settings-reach-all.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — !settings reaches every setting",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-routing-snowflake-fix.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — cog-routing lookups work with real channel IDs",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -3993,30 +4017,6 @@
       "title": "2026-07-13 — EAP email-3 send-ready + owner action/question batch",
       "status": "complete",
       "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-dashboard-conflict-recipe.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Durable mitigation for the generated-artifact merge-conflict class",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-control-plane-live-review.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Control-plane live centralization review (owner ask)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-reconcile-band2040.md",
-      "date": "2026-07-12",
-      "title": "Session — forty-fifth Q-0107 docs reconciliation pass (band-#2040)",
-      "status": "complete",
-      "run_type": "routine",
       "self_initiated": false
     }
   ],
@@ -5895,6 +5895,48 @@
       "model": "opus-5",
       "effort": "high",
       "task_class": "new subsystem",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-swearjar",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-uwulock-styles",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-routing-snowflake-fix",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -12705,7 +12747,7 @@
           "is_group": false,
           "parent": "uwulock",
           "aliases": [],
-          "brief": "Uwulock a member: ``!uwulock add @member [minutes]``.",
+          "brief": "Uwulock a member: ``!uwulock add @member [minutes] [style]``.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -13776,6 +13818,14 @@
           "hint": "",
           "allowed_values": [],
           "default": 10
+        },
+        {
+          "constant": "UWULOCK_DEFAULT_STYLE",
+          "key": "uwulock_default_style",
+          "type": "str",
+          "hint": "",
+          "allowed_values": [],
+          "default": "uwu"
         }
       ]
     },

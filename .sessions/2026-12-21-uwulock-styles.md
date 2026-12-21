@@ -1,6 +1,6 @@
 # 2026-12-21 — uwulock v2: speech styles (uwu, pirate, gangster)
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed feature
 
 - **📊 Model:** opus-5 · high · feature build
@@ -42,3 +42,31 @@ is the second half (styles); the whole-server lock is the next PR.
   pass the style, recap wording, and a real-Postgres round trip (a v1-shaped row reads as uwu; a
   re-lock stores the new style).
 - `tests/unit/cogs/test_uwulock.py` unchanged and passing: v1 single-member locks behave as before.
+- Full gate on the branch: `check_quality.py --full` exit 0 (14421 passed), `check_architecture.py
+  --mode strict` exit 0; generated artifacts refreshed after merging `bb570bd` (sb #2496).
+
+## Review
+
+- One Codex round, asked by hand at the flip head (`do-not-automerge` applied before the flip, so
+  the merge waits for the answer). Result recorded in the PR thread.
+
+## Close
+
+Flipped `complete` after the full gate; the claim file is deleted in the same push. Merged by
+hand on green once the Codex round has answered; the deploy (migration 107, 61 cogs) is read
+before the server-lock merge.
+
+## 💡 Session idea
+
+**Idea:** a "random" style that rolls one of the three per message, the roulette mode the cert
+already lists as deferred.
+**Why:** it is a two-line addition to `speech_styles.STYLES` now that every style shares one
+skeleton. Owner-pick only — recorded, not built.
+
+## ⟲ Previous-session review
+
+The swear jar session (sb #2496) waited for Codex at the flip head and got three real P2s,
+two of them about money (a double fine, a non-atomic debit). What it could have done better: the
+non-atomic debit was a known pattern in this repo (`debit_in_txn` exists for exactly that), so a
+look at how other workflows take coins would have caught it before review. **Improvement:**
+before writing any coin movement, grep for an existing `*_in_txn` workflow and follow it.

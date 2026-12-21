@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T14:34:16Z",
+    "generated_at": "2026-12-21T15:50:26Z",
     "build": {
-      "commit": "86b44aa",
-      "subject": "Merge pull request #2494 from menno420/claude/uwulock",
-      "committed_at": "2026-12-21T14:34:16Z"
+      "commit": "31b2835",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/uwulock-styles",
+      "committed_at": "2026-12-21T15:50:26Z"
     }
   },
   "counts": {
@@ -13298,7 +13298,7 @@
       "category": "utility",
       "cooldown": null,
       "permissions": "user",
-      "usage": "Uwulock a member: ``!uwulock add @member [minutes]``.",
+      "usage": "Uwulock a member: ``!uwulock add @member [minutes] [style]``.",
       "description": null,
       "use_cases": null,
       "examples": [],

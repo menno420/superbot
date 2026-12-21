@@ -1,12 +1,13 @@
 """Swear jar — count the server's swearing (owner request 2026-12-21).
 
-Covers the matcher (``utils.text_obfuscation.count_word_hits``), the config
+Covers the matcher (``utils.text_obfuscation.count_word_hits`` / ``count_occurrences``), the config
 read model, the service seam (count / record / fine / reset), the message
 stage, the jar embed, and a real-Postgres round trip of the tallies.
 """
 
 from __future__ import annotations
 
+import contextlib
 import os
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -29,7 +30,7 @@ from services.swearjar_config import (
     parse_extra_words,
     validate_extra_words,
 )
-from utils.text_obfuscation import count_word_hits
+from utils.text_obfuscation import count_occurrences, count_word_hits
 
 # ruff: noqa: S101
 
@@ -55,6 +56,17 @@ def test_evasion_spellings_count_at_least_once():
     assert count_word_hits("f u c k", words) == {"fuck*": 1}
 
 
+def test_one_occurrence_counts_once_whatever_matches_it():
+    # Codex P2 (sb #2496): a server's extra "shit" beside the built-in
+    # "shit*" must not count (or fine) one word twice.
+    words = (*DEFAULT_WORDS, "shit", "bullshit")
+    assert count_occurrences("shit", words) == 1
+    assert count_occurrences("shit shit", words) == 2
+    assert count_occurrences("bullshit", words) == 1
+    assert count_occurrences("motherfucker", words) == 1
+    assert swearjar_service.count_swears("sh1t, shit", words) == 2
+
+
 def test_ordinary_words_are_not_counted():
     hits = count_word_hits(
         "a classic assessment of the dickens novel, a prickly hello from scunthorpe",
@@ -69,7 +81,9 @@ def test_links_code_and_mentions_are_ignored():
 
 
 def test_one_message_adds_at_most_the_cap():
-    assert swearjar_service.count_swears("fuck " * 50, ("fuck*",)) == MAX_HITS_PER_MESSAGE
+    assert (
+        swearjar_service.count_swears("fuck " * 50, ("fuck*",)) == MAX_HITS_PER_MESSAGE
+    )
 
 
 def test_nothing_to_count():
@@ -124,11 +138,19 @@ def _db_patches(row=None):
     return patch.object(swearjar_service.db, "add", new=AsyncMock(return_value=row))
 
 
+@contextlib.asynccontextmanager
+async def _fake_txn():
+    yield _CONN
+
+
+_CONN = object()
+
+
 @pytest.mark.asyncio
 async def test_record_adds_hits_without_a_fine():
     with (
         _db_patches() as add,
-        patch("services.economy_service.debit", new=AsyncMock()) as debit,
+        patch("services.economy_service.debit_in_txn", new=AsyncMock()) as debit,
     ):
         entry = await swearjar_service.record(1, 2, 3, _ON)
     add.assert_awaited_once_with(1, 2, swears=3, coins=0)
@@ -137,19 +159,27 @@ async def test_record_adds_hits_without_a_fine():
 
 
 @pytest.mark.asyncio
-async def test_record_takes_the_fine_but_never_more_than_the_balance():
+async def test_record_takes_the_fine_in_the_tally_transaction_capped_at_balance():
     policy = SwearJarPolicy(enabled=True, fine=10)
     with (
         _db_patches({"guild_id": 1, "user_id": 2, "swears": 2, "coins": 15}) as add,
+        patch("utils.db.transaction", new=_fake_txn),
         patch("utils.db.get_coins", new=AsyncMock(return_value=15)),
-        patch("services.economy_service.debit", new=AsyncMock()) as debit,
+        patch(
+            "services.economy_service.debit_in_txn", new=AsyncMock(return_value=0)
+        ) as debit,
+        patch.object(swearjar_service.bus, "emit", new=AsyncMock()) as emit,
     ):
         entry = await swearjar_service.record(1, 2, 2, policy)
-    debit.assert_awaited_once()
-    assert debit.await_args.args == (1, 2, 15)
+    # Same connection for the debit and the tally: they commit together.
+    assert debit.await_args.args == (_CONN, 1, 2, 15)
     assert debit.await_args.kwargs["reason"] == "swearjar:fine"
-    add.assert_awaited_once_with(1, 2, swears=2, coins=15)
+    add.assert_awaited_once_with(1, 2, swears=2, coins=15, conn=_CONN)
     assert entry is not None and entry.coins_paid == 15
+    events = [c.args[0] for c in emit.await_args_list]
+    from services import economy_service
+
+    assert events == [economy_service.EVT_BALANCE_CHANGED, "swearjar.counted"]
 
 
 @pytest.mark.asyncio
@@ -157,12 +187,32 @@ async def test_broke_member_is_counted_but_pays_nothing():
     policy = SwearJarPolicy(enabled=True, fine=10)
     with (
         _db_patches() as add,
+        patch("utils.db.transaction", new=_fake_txn),
         patch("utils.db.get_coins", new=AsyncMock(return_value=0)),
-        patch("services.economy_service.debit", new=AsyncMock()) as debit,
+        patch("services.economy_service.debit_in_txn", new=AsyncMock()) as debit,
     ):
         await swearjar_service.record(1, 2, 1, policy)
     debit.assert_not_awaited()
-    add.assert_awaited_once_with(1, 2, swears=1, coins=0)
+    add.assert_awaited_once_with(1, 2, swears=1, coins=0, conn=_CONN)
+
+
+@pytest.mark.asyncio
+async def test_balance_spent_meanwhile_still_counts():
+    from services import economy_service
+
+    policy = SwearJarPolicy(enabled=True, fine=10)
+    with (
+        _db_patches() as add,
+        patch("utils.db.transaction", new=_fake_txn),
+        patch("utils.db.get_coins", new=AsyncMock(return_value=5)),
+        patch(
+            "services.economy_service.debit_in_txn",
+            new=AsyncMock(side_effect=economy_service.InsufficientFundsError("x")),
+        ),
+    ):
+        entry = await swearjar_service.record(1, 2, 1, policy)
+    add.assert_awaited_once_with(1, 2, swears=1, coins=0, conn=_CONN)
+    assert entry is not None and entry.coins_paid == 0
 
 
 @pytest.mark.asyncio
@@ -170,6 +220,7 @@ async def test_failed_fine_never_loses_the_count():
     policy = SwearJarPolicy(enabled=True, fine=10)
     with (
         _db_patches() as add,
+        patch("utils.db.transaction", new=_fake_txn),
         patch("utils.db.get_coins", new=AsyncMock(side_effect=RuntimeError("db"))),
     ):
         await swearjar_service.record(1, 2, 1, policy)
@@ -206,7 +257,9 @@ async def test_reset_whole_jar():
             new=AsyncMock(return_value={"swears": 40, "coins": 5, "members": 3}),
         ),
         patch.object(swearjar_service.db, "clear_guild", new=AsyncMock(return_value=3)),
-        patch("services.audit_events.emit_audit_action", new=AsyncMock(return_value=True)) as audit,
+        patch(
+            "services.audit_events.emit_audit_action", new=AsyncMock(return_value=True)
+        ) as audit,
     ):
         removed = await swearjar_service.reset(1, actor_id=9)
     assert removed == 40
@@ -276,14 +329,18 @@ async def test_stage_skips_game_channels_commands_and_clean_text():
 @pytest.mark.asyncio
 async def test_stage_counts_even_when_the_reaction_fails_or_is_off():
     msg = _message()
-    msg.add_reaction = AsyncMock(side_effect=discord.Forbidden(MagicMock(status=403), "no"))
+    msg.add_reaction = AsyncMock(
+        side_effect=discord.Forbidden(MagicMock(status=403), "no")
+    )
     p_enabled, p_policy, p_record = _stage_patches()
     with p_enabled, p_policy, p_record as record:
         await SwearJarStage().process(_ctx(msg))
     record.assert_awaited_once()
 
     quiet = _message()
-    p_enabled, p_policy, p_record = _stage_patches(policy=SwearJarPolicy(enabled=True, react=False))
+    p_enabled, p_policy, p_record = _stage_patches(
+        policy=SwearJarPolicy(enabled=True, react=False)
+    )
     with p_enabled, p_policy, p_record as record:
         await SwearJarStage().process(_ctx(quiet))
     record.assert_awaited_once()
@@ -348,7 +405,41 @@ async def test_tallies_round_trip(jar_db):
     assert await swearjar_service.totals(_GUILD) == swearjar_service.JarTotals(6, 0, 2)
     board = await swearjar_service.leaderboard(_GUILD)
     assert [(t.user_id, t.swears) for t in board] == [(a, 5), (b, 1)]
-    with patch("services.audit_events.emit_audit_action", new=AsyncMock(return_value=True)):
+    with patch(
+        "services.audit_events.emit_audit_action", new=AsyncMock(return_value=True)
+    ):
         assert await swearjar_service.reset(_GUILD, actor_id=1, user_id=a) == 5
     assert (await swearjar_service.member(_GUILD, a)).swears == 0
     assert (await swearjar_service.totals(_GUILD)).swears == 1
+
+
+@pytest.mark.asyncio
+async def test_a_failed_tally_write_rolls_the_fine_back(jar_db):
+    # Codex P2 (sb #2496): the debit and the tally are one transaction, so a
+    # failure after the debit never leaves a member short of coins.
+    from utils import db as root_db
+
+    member = 1403818013408624644
+    await root_db.add_coins(member, _GUILD, 50)
+    try:
+        policy = SwearJarPolicy(enabled=True, fine=10)
+        real_add = swearjar_service.db.add
+
+        async def failing_add(*args, conn=None, **kwargs):
+            if conn is not None:
+                raise asyncpg.PostgresError("tally write failed")
+            return await real_add(*args, **kwargs)
+
+        with patch.object(swearjar_service.db, "add", new=failing_add):
+            entry = await swearjar_service.record(_GUILD, member, 2, policy)
+        assert await root_db.get_coins(member, _GUILD) == 50
+        assert entry is not None and entry.coins_paid == 0
+        assert (await swearjar_service.member(_GUILD, member)).swears == 2
+        entry = await swearjar_service.record(_GUILD, member, 1, policy)
+        assert entry.coins_paid == 10
+        assert await root_db.get_coins(member, _GUILD) == 40
+        assert (await swearjar_service.member(_GUILD, member)).coins == 10
+    finally:
+        await root_db.add_coins(
+            member, _GUILD, -(await root_db.get_coins(member, _GUILD))
+        )

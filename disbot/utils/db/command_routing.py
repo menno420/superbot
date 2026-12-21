@@ -26,9 +26,12 @@ async def get_one(
 ) -> dict[str, Any] | None:
     """Return the routing row for ``(guild, scope, cog)``, or ``None``.
 
-    Uses ``COALESCE(scope_id, -1) = COALESCE($3, -1)`` so guild-scope
-    lookups (scope_id=NULL) match cleanly against the partial UNIQUE
-    index.
+    Uses ``COALESCE(scope_id, -1) = COALESCE($3::bigint, -1)`` so
+    guild-scope lookups (scope_id=NULL) match cleanly against the partial
+    UNIQUE index. The ``::bigint`` cast is load-bearing: without it
+    PostgreSQL infers ``$3`` from the ``-1`` literal as ``integer`` and
+    every real channel or category snowflake fails with "value out of
+    int32 range" (seen in production logs, 2026-12-21).
     """
     if scope_type not in _KNOWN_SCOPES:
         raise ValueError(
@@ -40,7 +43,7 @@ async def get_one(
           FROM command_routing_policy
          WHERE guild_id = $1
            AND scope_type = $2
-           AND COALESCE(scope_id, -1) = COALESCE($3, -1)
+           AND COALESCE(scope_id, -1) = COALESCE($3::bigint, -1)
            AND cog_name = $4
         """,
         guild_id,

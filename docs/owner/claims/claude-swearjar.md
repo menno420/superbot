@@ -1,1 +1,0 @@
-- claude/swearjar · swear jar subsystem · disbot/cogs/swearjar*, services/swearjar_*, utils/db/swearjar.py, migration 106 · 2026-12-21
