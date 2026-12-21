@@ -143,7 +143,7 @@ async def test_open_panel_button_shows_fallback_when_no_cog():
         await btn.callback(interaction)
 
     embed = edit.await_args.kwargs["embed"]
-    assert "No interactive panel" in (embed.title or "")
+    assert "No separate panel" in (embed.title or "")
     # Stay on the parent view rather than swapping.
     assert edit.await_args.kwargs["view"] is parent
 
@@ -175,7 +175,7 @@ async def test_open_panel_button_shows_fallback_when_cog_has_no_hook():
         await btn.callback(interaction)
 
     embed = edit.await_args.kwargs["embed"]
-    assert "No interactive panel" in (embed.title or "")
+    assert "No separate panel" in (embed.title or "")
 
 
 # ---------------------------------------------------------------------------
@@ -212,7 +212,8 @@ async def test_open_panel_button_handles_hook_exception():
 
     embed = edit.await_args.kwargs["embed"]
     assert "Could not open" in (embed.title or "")
-    assert "RuntimeError" in (embed.description or "")
+    assert "went wrong" in (embed.description or "")
+    assert "RuntimeError" not in (embed.description or "")  # no internals shown
     # Stay on the parent view.
     assert edit.await_args.kwargs["view"] is parent
 
@@ -244,17 +245,17 @@ async def test_open_panel_button_bails_when_defer_fails():
 
 def test_build_no_panel_embed_lists_entry_points_when_available():
     embed = _build_no_panel_embed("moderation")
-    assert "No interactive panel" in (embed.title or "")
-    field = next(f for f in embed.fields if f.name == "Typed commands")
+    assert "No separate panel" in (embed.title or "")
+    field = next(f for f in embed.fields if f.name == "Commands")
     # SUBSYSTEMS["moderation"]["entry_points"] includes modmenu.
     assert "modmenu" in field.value
 
 
 def test_build_no_panel_embed_handles_unknown_subsystem():
     embed = _build_no_panel_embed("not_a_real_subsystem")
-    assert "No interactive panel" in (embed.title or "")
-    field = next(f for f in embed.fields if f.name == "Typed commands")
-    assert "no entry_points declared" in field.value
+    assert "No separate panel" in (embed.title or "")
+    field = next(f for f in embed.fields if f.name == "Commands")
+    assert "(none)" in field.value
 
 
 # ---------------------------------------------------------------------------

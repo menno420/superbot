@@ -374,4 +374,6 @@ def test_s6_invariant_allowlist_only_contains_edit_files():
         # Command-access onboarding PR-6 — per-guild allowed-channel
         # policy mutation surface.
         "edit_command_access.py",
+        # 2026-12-21 — channel / role / category binding editor.
+        "edit_binding.py",
     }

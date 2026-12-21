@@ -26,6 +26,7 @@ from core.runtime import resources
 from core.runtime.permission_checks import perms_or_owner
 from services import security_config
 from utils.ui_constants import GENERAL_COLOR
+from views.settings.open_settings import settings_entry_view, settings_footer
 
 logger = logging.getLogger("bot.cogs.security")
 
@@ -102,7 +103,7 @@ class SecurityCog(commands.Cog):
             ),
             inline=False,
         )
-        embed.set_footer(text="Configure in !settings → Security.")
+        embed.set_footer(text=settings_footer("Security"))
         return embed
 
     @commands.command(
@@ -115,7 +116,10 @@ class SecurityCog(commands.Cog):
     async def security_status(self, ctx: commands.Context) -> None:
         """Render the effective security policy (admin/manage-guild only)."""
         policy = await security_config.load_policy(ctx.guild.id)
-        await ctx.send(embed=self._policy_embed(ctx.guild, policy))
+        await ctx.send(
+            embed=self._policy_embed(ctx.guild, policy),
+            view=settings_entry_view(ctx.author, "security"),
+        )
 
     async def build_help_menu_view(
         self,
@@ -127,15 +131,16 @@ class SecurityCog(commands.Cog):
         group), so the help dropdown lands on the read-only policy summary with
         the pointer to !settings → Security.
         """
-        from views.base import HubView
-
         if interaction.guild is None:
             return (
                 discord.Embed(description="Security is only available in a server."),
                 discord.ui.View(),
             )
         policy = await security_config.load_policy(interaction.guild.id)
-        return self._policy_embed(interaction.guild, policy), HubView(interaction.user)
+        return self._policy_embed(interaction.guild, policy), settings_entry_view(
+            interaction.user,
+            "security",
+        )
 
 
 async def setup(bot: commands.Bot) -> None:

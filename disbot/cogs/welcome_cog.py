@@ -26,6 +26,7 @@ from core.runtime import resources
 from core.runtime.permission_checks import perms_or_owner
 from services import welcome_config
 from utils.ui_constants import GENERAL_COLOR
+from views.settings.open_settings import settings_entry_view, settings_footer
 
 logger = logging.getLogger("bot.cogs.welcome")
 
@@ -149,7 +150,7 @@ class WelcomeCog(commands.Cog):
                 value=dm_preview,
                 inline=False,
             )
-        embed.set_footer(text="Configure in !settings → Welcome.")
+        embed.set_footer(text=settings_footer("Welcome"))
         return embed
 
     @commands.command(
@@ -162,7 +163,10 @@ class WelcomeCog(commands.Cog):
     async def welcome_status(self, ctx: commands.Context) -> None:
         """Render the effective welcome policy (admin/manage-guild only)."""
         policy = await welcome_config.load_policy(ctx.guild.id)
-        await ctx.send(embed=self._policy_embed(ctx.guild, policy))
+        await ctx.send(
+            embed=self._policy_embed(ctx.guild, policy),
+            view=settings_entry_view(ctx.author, "welcome"),
+        )
 
     async def build_help_menu_view(
         self,
@@ -174,15 +178,16 @@ class WelcomeCog(commands.Cog):
         group), so the help dropdown lands on the read-only policy summary
         with the pointer to !settings → Welcome.
         """
-        from views.base import HubView
-
         if interaction.guild is None:
             return (
                 discord.Embed(description="Welcome is only available in a server."),
                 discord.ui.View(),
             )
         policy = await welcome_config.load_policy(interaction.guild.id)
-        return self._policy_embed(interaction.guild, policy), HubView(interaction.user)
+        return self._policy_embed(interaction.guild, policy), settings_entry_view(
+            interaction.user,
+            "welcome",
+        )
 
 
 async def setup(bot: commands.Bot) -> None:

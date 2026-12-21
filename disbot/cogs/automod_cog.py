@@ -24,6 +24,7 @@ from core.runtime.message_pipeline import MessagePipelineContext, StageResult
 from core.runtime.permission_checks import perms_or_owner
 from services import automod_config
 from utils.ui_constants import MOD_COLOR
+from views.settings.open_settings import settings_entry_view, settings_footer
 
 logger = logging.getLogger("bot.cogs.automod")
 
@@ -112,8 +113,10 @@ class Automod(commands.Cog):
             color=MOD_COLOR,
         )
         embed.set_footer(
-            text="Configure in !settings → Automod. Actions route through "
-            "moderation (warn → escalation).",
+            text=settings_footer(
+                "Automod",
+                "Actions route through moderation (warn → escalation).",
+            ),
         )
         return embed
 
@@ -127,7 +130,10 @@ class Automod(commands.Cog):
     async def automod_status(self, ctx: commands.Context) -> None:
         """Render the effective automod policy (admin/manage-guild only)."""
         policy = await automod_config.load_policy(ctx.guild.id)
-        await ctx.send(embed=self._policy_embed(policy))
+        await ctx.send(
+            embed=self._policy_embed(policy),
+            view=settings_entry_view(ctx.author, "automod"),
+        )
 
     async def build_help_menu_view(
         self,
@@ -139,10 +145,11 @@ class Automod(commands.Cog):
         group), so the help dropdown lands on the read-only policy summary
         with the pointer to !settings → Automod.
         """
-        from views.base import HubView
-
         policy = await automod_config.load_policy(interaction.guild_id)
-        return self._policy_embed(policy), HubView(interaction.user)
+        return self._policy_embed(policy), settings_entry_view(
+            interaction.user,
+            "automod",
+        )
 
 
 async def setup(bot: commands.Bot) -> None:

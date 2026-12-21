@@ -65,6 +65,9 @@ class CountingCog(commands.Cog):
         tasks.spawn("counting:load_when_ready", self._load_when_ready())
         scope_locks.register_guild_teardown_hook(self._drop_scope_locks_for_guild)
         message_pipeline.register(CountingStage(self))
+        from cogs.counting.schemas import register_schemas
+
+        register_schemas()  # lists "Counting game" in !settings.
 
     def _drop_scope_locks_for_guild(self, guild_id: int) -> int:
         """guild_lifecycle teardown hook — drop counting scope_locks for the guild.

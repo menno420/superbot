@@ -56,6 +56,9 @@ class TicketCog(commands.Cog):
         self.bot.add_view(TicketControlView())
         bus.on("ticket.opened", self._on_ticket_opened)
         bus.on("ticket.open_requested", self._on_ticket_open_requested)
+        from cogs.ticket.schemas import register_schemas
+
+        register_schemas()  # lists "Help desk setup" in !settings.
 
     async def cog_check(self, ctx: commands.Context) -> bool:
         if ctx.guild is None:

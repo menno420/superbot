@@ -41,6 +41,7 @@ logger = logging.getLogger("bot.views.settings.subsystem_view")
 
 
 _FIELD_VALUE_CAP = 1000
+_MAX_PANEL_BUTTONS = 4
 
 
 def _truncate(text: str, *, limit: int = _FIELD_VALUE_CAP) -> str:
@@ -49,18 +50,33 @@ def _truncate(text: str, *, limit: int = _FIELD_VALUE_CAP) -> str:
     return text[: limit - 1] + "…"
 
 
+def _format_value(spec: Any, value: Any) -> str:
+    """Owner-facing rendering of a setting value."""
+    hint = (getattr(spec, "input_hint", "") or "").strip().lower()
+    if spec.value_type is bool:
+        return "On" if bool(value) else "Off"
+    if hint in ("channel", "role"):
+        if value in (None, "", 0, "0"):
+            return "not set"
+        return f"<#{value}>" if hint == "channel" else f"<@&{value}>"
+    if value is None or value == "":
+        return "not set"
+    return f"`{value}`"
+
+
 async def _resolve_settings_block(
     guild_id: int | None,
     subsystem: str,
 ) -> list[str]:
-    """Return one rendered line per declared SettingSpec.
+    """Return one owner-facing line per declared SettingSpec.
 
-    Uses :func:`services.settings_resolution.resolve_setting` so the
-    rendered value reflects current cache / KV state, the
-    provenance, and the validity flag.  When ``guild_id`` is None
-    (DM invocation) the value column shows the declared default.
+    Uses :func:`services.settings_resolution.resolve_setting` so the line
+    shows the *current* value for this server, marked *(default)* while it
+    is still the declared default and ⚠️ when the stored value is invalid.
+    When ``guild_id`` is None (DM invocation) the declared default is shown.
     """
     from core.runtime.subsystem_schema import get_schema
+    from views.settings.edit_binding import humanize
 
     schema = get_schema(subsystem)
     if schema is None or not schema.settings:
@@ -69,67 +85,70 @@ async def _resolve_settings_block(
     if guild_id is None:
         for spec in schema.settings:
             lines.append(
-                f"`{spec.name}` — type=`{spec.value_type.__name__}` "
-                f"default=`{spec.default!r}` *(no guild context)*",
+                f"**{humanize(spec.name)}** — {_format_value(spec, spec.default)} "
+                "*(default)*",
             )
         return lines
     from services.settings_resolution import resolve_setting
 
     for spec in schema.settings:
+        label = humanize(spec.name)
         try:
             resolution = await resolve_setting(guild_id, subsystem, spec.name)
         except Exception as exc:  # noqa: BLE001 — fail-soft per panel field
-            lines.append(
-                f"`{spec.name}` — ❌ resolver raised: "
-                f"{type(exc).__name__}: {exc!s:.80}",
+            logger.debug(
+                "settings page: resolve %s.%s failed: %s", subsystem, spec.name, exc
             )
+            lines.append(f"**{label}** — ⚠️ could not be read right now")
             continue
         if resolution is None:
-            lines.append(f"`{spec.name}` — *(resolver returned None)*")
+            lines.append(
+                f"**{label}** — {_format_value(spec, spec.default)} *(default)*"
+            )
             continue
-        validity = "valid" if resolution.valid else "**invalid**"
-        prov = resolution.provenance
-        lines.append(
-            f"`{spec.name}` = `{resolution.value!r}` "
-            f"(`{prov}`, default=`{resolution.default!r}`, {validity})",
-        )
+        line = f"**{label}** — {_format_value(spec, resolution.value)}"
+        if resolution.provenance == "default":
+            line += " *(default)*"
+        if not resolution.valid:
+            line += " ⚠️ invalid — pick a new value"
+        lines.append(line)
     return lines
 
 
-def _bindings_block(subsystem: str) -> list[str]:
+async def _bindings_block(guild_id: int | None, subsystem: str) -> list[str]:
+    """One line per declared binding with its *current* target.
+
+    Read from :func:`core.runtime.bindings.get_binding` (the canonical
+    binding read — no cache), so the page shows what is set right now, not
+    just the declared slot shape.
+    """
     from core.runtime.subsystem_schema import get_schema
+    from views.settings.edit_binding import humanize, mention_for
 
     schema = get_schema(subsystem)
     if schema is None or not schema.bindings:
         return []
     out: list[str] = []
     for spec in schema.bindings:
-        required = "required" if spec.required else "optional"
-        cap = f"cap=`{spec.capability_required}`" if spec.capability_required else ""
-        out.append(
-            f"`{spec.name}` — kind=`{spec.kind.value}` ({required}) {cap}".rstrip(),
-        )
-    return out
+        label = humanize(spec.name)
+        suffix = "" if spec.required else " *(optional)*"
+        target: str = "not set"
+        if guild_id is not None:
+            try:
+                from core.runtime.bindings import get_binding
 
-
-def _resources_block(subsystem: str) -> list[str]:
-    from core.runtime.subsystem_schema import get_schema
-
-    schema = get_schema(subsystem)
-    if schema is None or not schema.resource_requirements:
-        return []
-    out: list[str] = []
-    for req in schema.resource_requirements:
-        suggested = (
-            f" → `{req.provisioning.suggested_name}`"
-            if req.provisioning.suggested_name
-            else ""
-        )
-        out.append(
-            f"`{req.intent}` — kind=`{req.kind.value}` "
-            f"priority=`{req.provisioning.priority.value}`"
-            f"{suggested} (binding=`{req.binding_name}`)",
-        )
+                value = await get_binding(guild_id, subsystem, spec.name)
+                if value.target_id is not None:
+                    target = mention_for(spec.kind, int(value.target_id))
+            except Exception as exc:  # noqa: BLE001 — fail-soft per line
+                logger.debug(
+                    "settings page: binding %s.%s read failed: %s",
+                    subsystem,
+                    spec.name,
+                    exc,
+                )
+                target = "⚠️ could not be read right now"
+        out.append(f"**{label}** — {target}{suffix}")
     return out
 
 
@@ -137,9 +156,8 @@ def _domain_panels_block(subsystem: str) -> list[str]:
     """The subsystem's declared domain-config destinations (Settings Phase 2).
 
     A ``DomainPanelSpec`` is *why* a group like cleanup or help is actionable
-    at all, yet the page never said where that configuration lives — the
-    operator landed on "*none declared*" scalars and a guess. Read-only:
-    discovery text straight from the declaration.
+    at all; each one also gets its own button on this page (see
+    :class:`_OpenDomainPanelButton`).
     """
     from core.runtime.subsystem_schema import get_schema
 
@@ -174,7 +192,7 @@ async def build_subsystem_embed(
     interaction: discord.Interaction,
     subsystem: str,
 ) -> discord.Embed:
-    """Build the per-subsystem read-only embed for ``!settings``.
+    """Build the per-subsystem page embed for ``!settings``.
 
     Args:
         interaction: The interaction whose ``guild_id`` drives
@@ -185,53 +203,36 @@ async def build_subsystem_embed(
     meta = SUBSYSTEMS.get(subsystem) or {}
     title_emoji = meta.get("emoji", "⚙️")
     display = meta.get("display_name", subsystem)
-    tier = meta.get("visibility_tier", "—")
     desc = meta.get("description", "")
 
     guild_id = interaction.guild_id
 
     embed = discord.Embed(
         title=f"{title_emoji} {display}",
-        description=(
-            f"_{desc}_\nvisibility tier: `{tier}`  ·  subsystem key: `{subsystem}`"
-        ),
+        description=f"_{desc}_" if desc else None,
         color=discord.Color.blurple(),
     )
 
     setting_lines = await _resolve_settings_block(guild_id, subsystem)
     if setting_lines:
         embed.add_field(
-            name="Scalar settings",
+            name="Settings",
             value=_truncate("\n".join(setting_lines)),
             inline=False,
         )
-    else:
-        embed.add_field(
-            name="Scalar settings",
-            value="*none declared*",
-            inline=False,
-        )
 
-    binding_lines = _bindings_block(subsystem)
+    binding_lines = await _bindings_block(guild_id, subsystem)
     if binding_lines:
         embed.add_field(
-            name="Bindings",
+            name="Channels & roles",
             value=_truncate("\n".join(binding_lines)),
-            inline=False,
-        )
-
-    resource_lines = _resources_block(subsystem)
-    if resource_lines:
-        embed.add_field(
-            name="Provisionable resources",
-            value=_truncate("\n".join(resource_lines)),
             inline=False,
         )
 
     domain_lines = _domain_panels_block(subsystem)
     if domain_lines:
         embed.add_field(
-            name="Domain configuration",
+            name="More options (buttons below)",
             value=_truncate("\n".join(domain_lines)),
             inline=False,
         )
@@ -239,16 +240,13 @@ async def build_subsystem_embed(
     related = _related_commands_block(subsystem)
     if related:
         embed.add_field(
-            name="Existing command panels",
+            name="Commands",
             value=", ".join(related),
             inline=False,
         )
 
     embed.set_footer(
-        text=(
-            f"Scalar edit + reset live · use the selects below.  "
-            f"guild_id={guild_id if guild_id is not None else 'DM'}"
-        ),
+        text="Use the menus below to change something — changes save right away.",
     )
     return embed
 
@@ -348,10 +346,9 @@ class _OpenRelatedPanelButton(discord.ui.Button):
                 exc,
                 exc_info=True,
             )
-            msg = str(exc)[:200]
             embed = discord.Embed(
-                title="Could not open cog panel",
-                description=f"`{self.subsystem}` → `{type(exc).__name__}`: {msg}",
+                title="Could not open that panel",
+                description="Something went wrong opening it — please try again.",
                 color=discord.Color.orange(),
             )
             await safe_edit(interaction, embed=embed, view=self.view)
@@ -383,23 +380,23 @@ def _build_no_panel_embed(subsystem: str) -> discord.Embed:
     display = meta.get("display_name", subsystem)
     entry_points = list(meta.get("entry_points") or ())
     embed = discord.Embed(
-        title=f"No interactive panel for {display}",
+        title=f"No separate panel for {display}",
         description=(
-            "This subsystem does not expose a panel hook.  Use the "
-            "typed commands below to interact with it."
+            "This feature has no panel of its own. Use the commands below "
+            "to work with it."
         ),
         color=discord.Color.orange(),
     )
     if entry_points:
         embed.add_field(
-            name="Typed commands",
+            name="Commands",
             value=", ".join(f"`!{ep}`" for ep in entry_points),
             inline=False,
         )
     else:
         embed.add_field(
-            name="Typed commands",
-            value="*(no entry_points declared)*",
+            name="Commands",
+            value="*(none)*",
             inline=False,
         )
     embed.set_footer(text="Click ↩ Back to Hub to return to Settings.")
@@ -555,11 +552,13 @@ def _attach_edit_select(view: discord.ui.View, subsystem: str, specs: list) -> N
     editable-spec list can exceed Discord's 25-option cap, so the options are
     *windowed* (◀/▶ nav) rather than front-truncated (the #1040 class).
     """
+    from views.settings.edit_binding import humanize
+
     options = [
         discord.SelectOption(
-            label=spec.name[:100],
+            label=humanize(spec.name)[:100],
             value=spec.name,
-            description=f"type={spec.value_type.__name__}"[:100],
+            description=_option_hint(spec),
         )
         for spec in specs
     ]
@@ -571,19 +570,21 @@ def _attach_edit_select(view: discord.ui.View, subsystem: str, specs: list) -> N
         view,
         options,
         _on_pick,
-        placeholder="Edit a setting…",
+        placeholder="Change a setting…",
         select_row=1,
-        nav_row=3,
+        nav_row=4,
     )
 
 
 def _attach_reset_select(view: discord.ui.View, subsystem: str, specs: list) -> None:
     """Attach the windowed "reset a setting" picker to ``view`` (#1040 class)."""
+    from views.settings.edit_binding import humanize
+
     options = [
         discord.SelectOption(
-            label=f"Reset {spec.name}"[:100],
+            label=f"Reset {humanize(spec.name)}"[:100],
             value=spec.name,
-            description=f"default={spec.default!r}"[:100],
+            description=f"Default: {_plain_default(spec)}"[:100],
         )
         for spec in specs
     ]
@@ -604,18 +605,159 @@ def _attach_reset_select(view: discord.ui.View, subsystem: str, specs: list) -> 
     )
 
 
+def _option_hint(spec: Any) -> str | None:
+    """Select-option description: the spec's own hint, else a plain type."""
+    hint = (getattr(spec, "hint", "") or "").strip()
+    if hint:
+        return hint[:100]
+    if spec.value_type is bool:
+        return "On / off switch"
+    if spec.value_type in (int, float):
+        return "A number"
+    return None
+
+
+def _plain_default(spec: Any) -> str:
+    if spec.value_type is bool:
+        return "On" if spec.default else "Off"
+    if spec.default in (None, ""):
+        return "not set"
+    return str(spec.default)
+
+
+def _attach_binding_select(view: discord.ui.View, subsystem: str) -> None:
+    """Attach "Change a channel or role…" (row 3) when the subsystem declares
+    editable bindings. Before this the page only *listed* bindings, so log
+    channels, the level-up channel, the economy log etc. had to be changed
+    through each feature's own command.
+    """
+    from views.settings.edit_binding import (
+        dispatch_edit_binding,
+        editable_bindings,
+        humanize,
+    )
+
+    specs = editable_bindings(subsystem)
+    if not specs:
+        return
+    options = [
+        discord.SelectOption(
+            label=humanize(spec.name)[:100],
+            value=spec.name,
+            description=(spec.hint or None) and spec.hint[:100],
+        )
+        for spec in specs
+    ]
+
+    async def _on_pick(interaction: discord.Interaction, values: list[str]) -> None:
+        await dispatch_edit_binding(interaction, subsystem, values[0] if values else "")
+
+    attach_windowed_select(
+        view,
+        options,
+        _on_pick,
+        placeholder="Change a channel or role…",
+        select_row=3,
+        nav_row=4,
+    )
+
+
+class _OpenDomainPanelButton(discord.ui.Button):
+    """Open one declared domain-config panel (``DomainPanelSpec``).
+
+    Uses the panel's ``opener`` when declared; otherwise the owning cog's
+    ``build_help_menu_view`` hook (the same route the Help menu uses).
+    """
+
+    def __init__(self, subsystem: str, panel: Any) -> None:
+        super().__init__(
+            label=str(panel.name)[:80],
+            emoji="🪟",
+            style=discord.ButtonStyle.blurple,
+            row=0,
+        )
+        self.subsystem = subsystem
+        self.opener = getattr(panel, "opener", "") or ""
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        from core.runtime.interaction_helpers import safe_defer, safe_edit
+
+        if not await safe_defer(interaction):
+            return
+        try:
+            if self.opener:
+                build = _resolve_opener(self.opener)
+                sub_embed, sub_view = await build(interaction)
+            else:
+                cog = _resolve_cog_for_subsystem(interaction.client, self.subsystem)
+                hook = getattr(cog, "build_help_menu_view", None) if cog else None
+                if not callable(hook):
+                    await safe_edit(
+                        interaction,
+                        embed=_build_no_panel_embed(self.subsystem),
+                        view=self.view,
+                    )
+                    return
+                sub_embed, sub_view = await hook(interaction)
+        except Exception as exc:  # noqa: BLE001 — navigation must not crash panel
+            logger.warning(
+                "Settings → domain panel open failed (subsystem=%r, opener=%r): %s",
+                self.subsystem,
+                self.opener,
+                exc,
+                exc_info=True,
+            )
+            embed = discord.Embed(
+                title="Could not open that panel",
+                description="Something went wrong opening it — please try again.",
+                color=discord.Color.orange(),
+            )
+            await safe_edit(interaction, embed=embed, view=self.view)
+            return
+        attach_back_to_settings_button(sub_view, interaction.user, self.subsystem)
+        await safe_edit(interaction, embed=sub_embed, view=sub_view)
+
+
+def _resolve_opener(path: str) -> Any:
+    """``"module.path:function"`` → the function (import at click time)."""
+    import importlib
+
+    module_name, _, attr = path.partition(":")
+    return getattr(importlib.import_module(module_name), attr)
+
+
 class SubsystemSettingsView(HubView):
-    """Per-subsystem panel: read-only embed + S6 edit/reset selects + cog link."""
+    """Per-subsystem panel: settings embed + edit/reset selects + channel/role
+    picker + one button per declared domain panel (or the cog panel link).
+    """
 
     def __init__(self, author: Any, subsystem: str) -> None:
+        from core.runtime.subsystem_schema import get_schema
+        from views.settings.open_settings import SETTINGS_NATIVE_SUBSYSTEMS
+
         super().__init__(author)
         self.subsystem = subsystem
         self.add_item(_BackToHubButton())
-        self.add_item(_OpenRelatedPanelButton(subsystem))
+        schema = get_schema(subsystem)
+        panels = tuple(schema.domain_panels) if schema is not None else ()
+        if panels:
+            # Row 0 holds Back + up to four panel buttons (Discord's five-per-row).
+            for index, panel in enumerate(panels):
+                if index >= _MAX_PANEL_BUTTONS:
+                    logger.warning(
+                        "settings page %r: >%d domain panels", subsystem, index
+                    )
+                    break
+                self.add_item(_OpenDomainPanelButton(subsystem, panel))
+        elif subsystem not in SETTINGS_NATIVE_SUBSYSTEMS:
+            # Settings-native features' panels are a summary pointing back
+            # here — offering "Open Panel" would send the owner in a circle.
+            self.add_item(_OpenRelatedPanelButton(subsystem))
         specs = _editable_specs(subsystem)
         if specs:
             _attach_edit_select(self, subsystem, specs)
             _attach_reset_select(self, subsystem, specs)
+        _attach_binding_select(self, subsystem)
 
 
 __all__ = [

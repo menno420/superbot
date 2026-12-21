@@ -30,6 +30,7 @@ from core.runtime.resource_specs import (
 from core.runtime.subsystem_schema import (
     BindingKind,
     BindingSpec,
+    DomainPanelSpec,
     SettingSpec,
     SubsystemSchema,
 )
@@ -137,6 +138,16 @@ XP_CONFIG_SCHEMA = SubsystemSchema(
     bindings=XP_BINDINGS,
     settings=XP_SETTINGS,
     resource_requirements=XP_RESOURCE_REQUIREMENTS,
+    domain_panels=(
+        DomainPanelSpec(
+            name="XP config panel",
+            description=(
+                "XP per message, cooldown, level-up channel, and importing "
+                "levels from another bot."
+            ),
+            opener="views.settings.domain_openers:open_xp_config",
+        ),
+    ),
     version=1,
 )
 

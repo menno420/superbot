@@ -223,11 +223,19 @@ class DomainPanelSpec:
     capability_required:
         Capability gating edits on the destination (informational here;
         the destination enforces it).
+    opener:
+        Optional ``"module.path:function"`` naming an async
+        ``(interaction) -> (embed, view)`` builder that opens the panel
+        itself. The Settings page renders one button per declared panel;
+        with no opener the button falls back to the owning cog's
+        ``build_help_menu_view`` hook. A string, not a callable, so schema
+        modules stay import-light (the view layer resolves it at click time).
     """
 
     name: str
     description: str = ""
     capability_required: str = ""
+    opener: str = ""
 
 
 @dataclass(frozen=True)

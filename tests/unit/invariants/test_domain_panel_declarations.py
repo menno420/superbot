@@ -39,7 +39,13 @@ _COGS_DIR = _REPO_ROOT / "disbot" / "cogs"
 # the HLP-3 overlay editor behind the audited help_overlay_mutation seam.
 # Adding a subsystem here requires a real DomainPanelSpec declaration in its
 # cogs/<subsystem>/schemas.py — and vice versa.
-_EXPECTED_DOMAIN_PANELS: frozenset[str] = frozenset({"cleanup", "help"})
+# 2026-12-21 (fresh-server test: "settings doesn't cover all the settings"):
+# ticket (help desk setup), counting, chain, community (starboard), role (role
+# hub) and xp (XP config panel) joined, so every config panel is reachable from
+# !settings.
+_EXPECTED_DOMAIN_PANELS: frozenset[str] = frozenset(
+    {"chain", "cleanup", "community", "counting", "help", "role", "ticket", "xp"},
+)
 
 
 @pytest.fixture()

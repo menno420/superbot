@@ -24,6 +24,7 @@ HELP_CONFIG_SCHEMA = SubsystemSchema(
                 "Edited in the Help editor panel; every write is audited."
             ),
             capability_required="help.settings.configure",
+            opener="views.settings.domain_openers:open_help_editor",
         ),
     ),
     version=1,

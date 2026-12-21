@@ -24,6 +24,7 @@ from discord.ext import commands, tasks
 from core.runtime import resources
 from core.runtime.permission_checks import app_perms_or_owner, perms_or_owner
 from services import counter_config, counter_service
+from views.settings.open_settings import settings_entry_view, settings_footer
 
 logger = logging.getLogger("bot.cogs.counters")
 
@@ -133,8 +134,11 @@ class CountersCog(commands.Cog):
             color=discord.Color.blurple(),
         )
         embed.set_footer(
-            text="Configure in !settings → Counters. Channels refresh every "
-            f"~{_COUNTER_LOOP_MINUTES} min (Discord rename rate limit).",
+            text=settings_footer(
+                "Counters",
+                f"Channels refresh every ~{_COUNTER_LOOP_MINUTES} min "
+                "(Discord rename rate limit).",
+            ),
         )
         return embed
 
@@ -169,7 +173,10 @@ class CountersCog(commands.Cog):
     async def counters_status(self, ctx: commands.Context) -> None:
         """Render the effective counter policy (admin/manage-guild only)."""
         policy = await counter_config.load_policy(ctx.guild.id)
-        await ctx.send(embed=self._policy_embed(ctx.guild, policy))
+        await ctx.send(
+            embed=self._policy_embed(ctx.guild, policy),
+            view=settings_entry_view(ctx.author, "counters"),
+        )
 
     @commands.command(
         name="counterpreset",
@@ -245,6 +252,7 @@ class CountersCog(commands.Cog):
         policy = await counter_config.load_policy(interaction.guild.id)
         await interaction.response.send_message(
             embed=self._policy_embed(interaction.guild, policy),
+            view=settings_entry_view(interaction.user, "counters"),
             ephemeral=True,
         )
 
@@ -253,15 +261,16 @@ class CountersCog(commands.Cog):
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
         """Help-menu direct-navigation hook — the counter policy summary."""
-        from views.base import HubView
-
         if interaction.guild is None:
             return (
                 discord.Embed(description="Counters are only available in a server."),
                 discord.ui.View(),
             )
         policy = await counter_config.load_policy(interaction.guild.id)
-        return self._policy_embed(interaction.guild, policy), HubView(interaction.user)
+        return self._policy_embed(interaction.guild, policy), settings_entry_view(
+            interaction.user,
+            "counters",
+        )
 
 
 async def setup(bot: commands.Bot) -> None:

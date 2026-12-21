@@ -63,6 +63,9 @@ class ChainCog(commands.Cog):
         from core.runtime import message_pipeline
 
         message_pipeline.register(ChainStage(self))
+        from cogs.chain.schemas import register_schemas
+
+        register_schemas()  # lists "Word chains" in !settings.
 
     def cog_unload(self) -> None:
         from core.runtime import message_pipeline

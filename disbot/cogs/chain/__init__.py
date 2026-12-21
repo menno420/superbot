@@ -1,0 +1,1 @@
+"""Word-chain subsystem declarations."""
