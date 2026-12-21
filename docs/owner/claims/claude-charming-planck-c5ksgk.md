@@ -1,1 +1,0 @@
-- `claude/charming-planck-c5ksgk` · live test 3 batch 3: time roles vs Diagnostics, Word Chain refresh, setup wizard prefill, message picker names · `disbot/services/role_automation.py`, `disbot/views/roles/`, `disbot/cogs/chain_cog.py`, `disbot/views/setup/essential_setup.py` · 2026-12-21

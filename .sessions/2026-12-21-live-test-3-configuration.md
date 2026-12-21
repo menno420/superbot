@@ -1,6 +1,6 @@
 # 2026-12-21 — live test 3, batch 3: configuration that agrees with itself
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed fix
 
 - **📊 Model:** claude · high · runtime bugfix
@@ -47,6 +47,11 @@ About to: make each screen show what the bot actually uses.
   Postgres), new cases in `test_reaction_panel_message_picker.py`.
 - Full suite: 14,664 passed, 0 failed. `check_architecture.py --mode strict` and mypy exit 0.
 - Not tested in Discord itself: needs the next live test.
+
+## Review
+
+- **Codex round 1, on e7ee1db: no major issues.** Asked to look at role granting and at what
+  running setup again can save. No second round.
 
 ## 💡 Session idea
 

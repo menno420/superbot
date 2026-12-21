@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T23:36:40Z",
+    "generated_at": "2026-12-21T23:42:25Z",
     "build": {
-      "commit": "e84f58f",
-      "subject": "wip batch 3",
-      "committed_at": "2026-12-21T23:36:40Z"
+      "commit": "e7ee1db",
+      "subject": "fix(roles,chain,setup): screens show what is stored",
+      "committed_at": "2026-12-21T23:42:25Z"
     }
   },
   "counts": {

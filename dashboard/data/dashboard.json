@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T23:36:40Z",
+    "generated_at": "2026-12-21T23:42:25Z",
     "build": {
-      "commit": "e84f58f",
-      "subject": "wip batch 3",
-      "committed_at": "2026-12-21T23:36:40Z"
+      "commit": "e7ee1db",
+      "subject": "fix(roles,chain,setup): screens show what is stored",
+      "committed_at": "2026-12-21T23:42:25Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3674,7 +3674,7 @@
       "file": "2026-12-21-live-test-3-configuration.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — live test 3, batch 3: configuration that agrees with itself",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
