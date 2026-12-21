@@ -149,6 +149,11 @@ from utils.settings_keys.security import (
     SECURITY_RAID_SLOWMODE_SECONDS,
     SECURITY_RAID_WINDOW_SECONDS,
 )
+from utils.settings_keys.uwulock import (
+    UWULOCK_DEFAULT_MINUTES,
+    UWULOCK_ENABLED,
+    UWULOCK_MAX_LOCKED,
+)
 from utils.settings_keys.welcome import (
     WELCOME_CARD_ENABLED,
     WELCOME_CHANNEL,
@@ -234,6 +239,9 @@ __all__ = [
     "KARMA_DAILY_CAP",
     "KARMA_ENABLED",
     "KARMA_REACTION_EMOJI",
+    "UWULOCK_DEFAULT_MINUTES",
+    "UWULOCK_ENABLED",
+    "UWULOCK_MAX_LOCKED",
     "LOGGING_AUTO_CREATE_CHANNELS",
     "LOGGING_CHANNELS_ENABLED",
     "LOGGING_CLEANUP_CHANNEL",

@@ -1,0 +1,59 @@
+"""Uwulock policy — the config read model for the uwulock subsystem.
+
+Mirrors :mod:`services.karma_config`: canonical defaults (shared with the
+:class:`SettingSpec` declarations in ``cogs/uwulock/schemas.py``), a frozen
+read model, and :func:`load_policy`. Top-level imports are stdlib only; the
+one cross-package import is function-local.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+SUBSYSTEM = "uwulock"
+
+# Off until a server turns it on: rewriting members' messages is opt-in.
+DEFAULT_ENABLED = False
+
+# Lock length when `/uwulock add` (or the member menu) names no duration.
+DEFAULT_MINUTES = 10
+MIN_MINUTES = 1
+MAX_MINUTES = 1440  # one day
+
+# How many members one server may have locked at once.
+DEFAULT_MAX_LOCKED = 10
+MIN_MAX_LOCKED = 1
+MAX_MAX_LOCKED = 25
+
+
+@dataclass(frozen=True)
+class UwulockPolicy:
+    """Resolved uwulock behaviour for one guild."""
+
+    enabled: bool = DEFAULT_ENABLED
+    default_minutes: int = DEFAULT_MINUTES
+    max_locked: int = DEFAULT_MAX_LOCKED
+
+
+async def load_policy(guild_id: int) -> UwulockPolicy:
+    """Load the effective :class:`UwulockPolicy` for ``guild_id``."""
+    from services.settings_resolution import resolve_value
+
+    enabled = await resolve_value(guild_id, SUBSYSTEM, "enabled", DEFAULT_ENABLED)
+    default_minutes = await resolve_value(
+        guild_id,
+        SUBSYSTEM,
+        "default_minutes",
+        DEFAULT_MINUTES,
+    )
+    max_locked = await resolve_value(
+        guild_id,
+        SUBSYSTEM,
+        "max_locked",
+        DEFAULT_MAX_LOCKED,
+    )
+    return UwulockPolicy(
+        enabled=enabled,
+        default_minutes=default_minutes,
+        max_locked=max_locked,
+    )

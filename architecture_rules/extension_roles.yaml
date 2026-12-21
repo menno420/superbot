@@ -84,6 +84,9 @@ extensions:
   karma:
     role: product_subsystem
     note: Peer reputation (thanks/upvote); audited karma_service seam + leaderboard.
+  uwulock:
+    role: product_subsystem
+    note: Timed uwu speech lock — webhook relay of a locked member's messages; audited uwulock_service seam.
   ticket:
     role: product_subsystem
     note: Support tickets — private channels, claim/close/transcript; opens by command, panel, or AI.

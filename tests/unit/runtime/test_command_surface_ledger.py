@@ -1070,6 +1070,7 @@ EXPECTED_SLASH_SURFACE: dict[str, str | None] = {
     # (strat/ops/events) which ride this namespace's decision, and the old
     # prefix groups stay only as hidden `legacy_duplicate` aliases.
     "btd6": None,
+    "uwulock": None,  # timed uwu speech lock (add/remove/list), 2026-12-21
 }
 
 

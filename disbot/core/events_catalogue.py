@@ -66,6 +66,13 @@ KNOWN_EVENTS: frozenset[str] = frozenset(
         # (panel refresh, future analytics) react without touching the DB;
         # subscriber failure is logged + swallowed — the grant is authoritative.
         "karma.granted",
+        # ── Uwulock (services/uwulock_service.py) ────────────────────────
+        # Advisory. Emitted after a lock / unlock is stored + audited.
+        # locked payload: guild_id, user_id, actor_id, minutes. unlocked
+        # payload: guild_id, user_id, actor_id (None = expiry), reason,
+        # message_count. Subscriber failure is logged + swallowed.
+        "uwulock.locked",
+        "uwulock.unlocked",
         # ── Moderation (services/moderation_service.py) ──────────────────
         "moderation.action_taken",
         # ── Automod (cogs/automod/listener.py, Q-0108) ───────────────────

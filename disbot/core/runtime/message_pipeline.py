@@ -51,6 +51,7 @@ order       tier   stage (constant)                           short-circuits?
 25          auto-mod   image_mod  (``IMAGE_MOD_STAGE_ORDER``)  on delete
 30          rewards    xp         (``XP_STAGE_ORDER``)         no
 40          rewards    rps        (``RPS_STAGE_ORDER``)        no
+45          rewrite    uwulock    (``UWULOCK_STAGE_ORDER``)    on relay
 50          passive    four_twenty(``FOUR_TWENTY_STAGE_ORDER``) no
 55          passive    ai_correction(``AI_CORRECTION_STAGE_ORDER``) no
 70          conv.      ai_nl      (``ai…STAGE_ORDER``)         on bot mention

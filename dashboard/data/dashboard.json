@@ -1,26 +1,26 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T04:46:15Z",
+    "generated_at": "2026-12-21T13:17:46Z",
     "build": {
-      "commit": "9b8186f",
-      "subject": "reaction roles: no message ID needed; transcript shows names, not raw mentions",
-      "committed_at": "2026-12-21T04:46:15Z"
+      "commit": "718e836",
+      "subject": "Uwulock: Codex round 1 fixes — no truncation loss, no mass pings, serialized limit, retried boot sweep",
+      "committed_at": "2026-12-21T13:17:46Z"
     },
     "schema_version": 1,
     "counts": {
-      "functions": 43,
+      "functions": 44,
       "ideas": 256,
       "bugs": 31,
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
       "env_vars": 40,
-      "cogs": 55,
-      "commands": 487,
-      "setting_keys": 124,
-      "setting_domains": 17,
-      "typed_settings": 104,
-      "visible_subsystems": 43,
+      "cogs": 56,
+      "commands": 494,
+      "setting_keys": 127,
+      "setting_domains": 18,
+      "typed_settings": 107,
+      "visible_subsystems": 44,
       "synonyms": 87,
       "bot_changelog": 3
     }
@@ -29,7 +29,7 @@
     {
       "key": "ai",
       "display_name": "AI Platform",
-      "description": "Read-only AI gateway diagnostics: provider state, feature flags, task routing, and request/failure counters. Does not own AI provider logic — that lives in core/runtime/ai/.",
+      "description": "Turn AI replies on or off for this server and see which provider answers and whether it is working.",
       "emoji": "🤖",
       "visibility_tier": "administrator",
       "visibility_mode": "normal",
@@ -60,7 +60,7 @@
     {
       "key": "admin",
       "display_name": "Administration",
-      "description": "Cog management, server stats, diagnostics",
+      "description": "Bot modules, server stats, diagnostics",
       "emoji": "⚙️",
       "visibility_tier": "administrator",
       "visibility_mode": "normal",
@@ -114,7 +114,7 @@
     {
       "key": "logging",
       "display_name": "Server Logging",
-      "description": "Per-guild moderation/cleanup event logging — channel selection, auto-create, and audit (S7)",
+      "description": "Where SuperBot posts moderation, cleanup and server-event logs. Keep these channels staff-only.",
       "emoji": "📝",
       "visibility_tier": "administrator",
       "visibility_mode": "normal",
@@ -165,7 +165,7 @@
     {
       "key": "settings",
       "display_name": "Settings Manager",
-      "description": "Read-only browsing of platform settings, bindings, and audit history (S5)",
+      "description": "Change any setting, channel or role SuperBot uses, and see who changed what",
       "emoji": "⚙️",
       "visibility_tier": "administrator",
       "visibility_mode": "normal",
@@ -210,7 +210,7 @@
     {
       "key": "community",
       "display_name": "Community",
-      "description": "Progression, roles, and community activities",
+      "description": "Starboard, progression, roles and community activities",
       "emoji": "🌱",
       "visibility_tier": "user",
       "visibility_mode": "normal",
@@ -1161,6 +1161,33 @@
         "utility.info.server",
         "utility.info.user",
         "utility.tool.ping"
+      ]
+    },
+    {
+      "key": "uwulock",
+      "display_name": "Uwulock",
+      "description": "Make a member talk in uwu speak for a while",
+      "emoji": "🔒",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "utility",
+      "tags": [
+        "uwulock",
+        "uwu",
+        "fun",
+        "lock",
+        "moderation"
+      ],
+      "entry_points": [
+        "uwulock"
+      ],
+      "related_subsystems": [
+        "moderation"
+      ],
+      "capabilities": [
+        "uwulock.list.view",
+        "uwulock.lock.manage",
+        "uwulock.settings.configure"
       ]
     }
   ],
@@ -3485,6 +3512,30 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-21-xp-levelup-once.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — level-up messages post once, in the economy log by default",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-uwulock.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — uwulock: a timed uwu speech lock",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-tickets-imagemod-activation.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — tickets safe and easy; image moderation actually activates",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-21-settings-reach-all.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — !settings reaches every setting",
@@ -3493,10 +3544,42 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-21-retest-b4-small.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — re-test B4: counting, Word Chain and setup small fixes",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-retest-b3-ai.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — re-test B3: one AI provider answer; paragon degree questions get answered",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-retest-b2-settings.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — re-test B2: settings read plainly; public logs are flagged when saved",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-retest-b1-roles.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — re-test B1: a new server owner can manage roles",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-21-reaction-roles-entry.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — reaction roles without a message ID; transcript shows names",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
@@ -3906,62 +3989,6 @@
       "title": "Session — forty-fifth Q-0107 docs reconciliation pass (band-#2040)",
       "status": "complete",
       "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-projects-overnight-review.md",
-      "date": "2026-07-12",
-      "title": "2026-07-12 — overnight fleet review → Anthropic email finalization (full-day owner-live session)",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-07-12-owner-queue-execution.md",
-      "date": "2026-07-12",
-      "title": "Session — 2026-07-12 — owner-queue execution + fleet workflow management",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-owner-live-part2-mineverse-signin.md",
-      "date": "2026-07-12",
-      "title": "Session — 2026-07-12 (part 2) — sign-in live, toggles verified, court-spam incident, fleet sweep",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-hub-upkeep.md",
-      "date": "2026-07-12",
-      "title": "2026-07-12 — Hub upkeep: stale rebuild pointers in current-state docs",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-fleet-rearm-pack.md",
-      "date": "2026-07-12",
-      "title": "Session — 2026-07-12 — fleet re-arm pack (autonomy doctrine + per-seat dispatch for tonight)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-fleet-drive-and-websites.md",
-      "date": "2026-07-12",
-      "title": "Session — 2026-07-12 — email finalization → fleet-drive → websites backlog",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-email-finalization-staged.md",
-      "date": "2026-07-12",
-      "title": "Session — 2026-07-12 — Anthropic email finalization (staged to Gmail)",
-      "status": "complete",
-      "run_type": "",
       "self_initiated": false
     }
   ],
@@ -5749,6 +5776,90 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-21-tickets-imagemod-activation",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-retest-b1-roles",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-retest-b2-settings",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-retest-b3-ai",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-retest-b4-small",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-xp-levelup-once",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -5817,7 +5928,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 236,
+          "line": 237,
           "layer": "config",
           "has_default": true
         },
@@ -5839,7 +5950,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 235,
+          "line": 236,
           "layer": "config",
           "has_default": true
         }
@@ -5872,7 +5983,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 219,
+          "line": 220,
           "layer": "config",
           "has_default": true
         },
@@ -5910,7 +6021,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 282,
+          "line": 283,
           "layer": "config",
           "has_default": true
         }
@@ -5958,7 +6069,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 274,
+          "line": 275,
           "layer": "config",
           "has_default": true
         }
@@ -6006,7 +6117,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 262,
+          "line": 263,
           "layer": "config",
           "has_default": true
         }
@@ -6022,7 +6133,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 265,
+          "line": 266,
           "layer": "config",
           "has_default": true
         }
@@ -6038,7 +6149,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 268,
+          "line": 269,
           "layer": "config",
           "has_default": true
         }
@@ -6198,7 +6309,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 181,
+          "line": 182,
           "layer": "config",
           "has_default": true
         }
@@ -6294,7 +6405,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 182,
+          "line": 183,
           "layer": "config",
           "has_default": true
         }
@@ -6312,7 +6423,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 218,
+          "line": 219,
           "layer": "config",
           "has_default": true
         },
@@ -6353,7 +6464,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 245,
+          "line": 246,
           "layer": "config",
           "has_default": true
         },
@@ -6376,7 +6487,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 249,
+          "line": 250,
           "layer": "config",
           "has_default": true
         },
@@ -6415,7 +6526,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 217,
+          "line": 218,
           "layer": "config",
           "has_default": true
         },
@@ -6439,7 +6550,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 216,
+          "line": 217,
           "layer": "config",
           "has_default": true
         },
@@ -11550,9 +11661,9 @@
           "parent": null,
           "aliases": [],
           "brief": "Manually run time-based role assignment for all members.",
-          "classification": "panel_action",
+          "classification": "",
           "has_panel": false,
-          "button_backed": true
+          "button_backed": false
         },
         {
           "name": "createrole",
@@ -11663,11 +11774,13 @@
           "type": "prefix",
           "is_group": false,
           "parent": null,
-          "aliases": [],
-          "brief": "Open the role hub (use !roles instead).",
-          "classification": "legacy_duplicate",
-          "has_panel": false,
-          "button_backed": false
+          "aliases": [
+            "selfroles"
+          ],
+          "brief": "Build a self-assign role menu (dropdown or buttons) for members.",
+          "classification": "",
+          "has_panel": true,
+          "button_backed": true
         },
         {
           "name": "roles",
@@ -12443,6 +12556,91 @@
       ]
     },
     {
+      "cog": "UwulockCog",
+      "file": "disbot/cogs/uwulock_cog.py",
+      "subsystem": "uwulock",
+      "is_cog": true,
+      "commands": [
+        {
+          "name": "uwulock",
+          "type": "slash",
+          "is_group": true,
+          "parent": null,
+          "aliases": [],
+          "brief": "Make a member talk in uwu speak for a while.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "uwulock",
+          "type": "prefix",
+          "is_group": true,
+          "parent": null,
+          "aliases": [],
+          "brief": "Who is uwulocked right now: ``!uwulock``.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "add",
+          "type": "slash",
+          "is_group": false,
+          "parent": "uwulock",
+          "aliases": [],
+          "brief": "Uwulock a member for a while.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "add",
+          "type": "prefix",
+          "is_group": false,
+          "parent": "uwulock",
+          "aliases": [],
+          "brief": "Uwulock a member: ``!uwulock add @member [minutes]``.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "list",
+          "type": "slash",
+          "is_group": false,
+          "parent": "uwulock",
+          "aliases": [],
+          "brief": "Who is uwulocked right now.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "remove",
+          "type": "slash",
+          "is_group": false,
+          "parent": "uwulock",
+          "aliases": [],
+          "brief": "End a member's uwulock early.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "remove",
+          "type": "prefix",
+          "is_group": false,
+          "parent": "uwulock",
+          "aliases": [],
+          "brief": "End a member's uwulock early: ``!uwulock remove @member``.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        }
+      ]
+    },
+    {
       "cog": "UxLabCog",
       "file": "disbot/cogs/ux_lab_cog.py",
       "subsystem": "ux_lab",
@@ -12593,7 +12791,7 @@
           "constant": "AI_DEFAULT_PROVIDER",
           "key": "ai_default_provider",
           "type": "str",
-          "hint": "Default provider used by AI tasks that don't specify their own. 'deterministic' keeps responses local; 'openai' / 'anthropic' route through the configured OpenAI / Anthropic account. Leave the model empty so each task auto-picks the right model for the provider. This per-guild setting wins over the AI_DEFAULT_PROVIDER environment default for this server (see docs/ai-config-ownership.md § provider precedence).",
+          "hint": "Which AI answers in this server. Leave it unset to follow the bot's own choice (shown on the Settings page). 'openai' / 'anthropic' pin this server to that account; 'deterministic' is a local fallback that cannot hold a conversation, so mentions get no reply.",
           "allowed_values": [
             "deterministic",
             "openai",
@@ -12989,7 +13187,7 @@
           "type": "bool",
           "hint": "Delete + warn on images flagged sexual / sexual-minors content.",
           "allowed_values": [],
-          "default": false
+          "default": true
         },
         {
           "constant": "IMAGE_MODERATION_VIOLENCE_ENABLED",
@@ -12997,7 +13195,7 @@
           "type": "bool",
           "hint": "Delete + warn on images flagged violent / graphic content.",
           "allowed_values": [],
-          "default": false
+          "default": true
         },
         {
           "constant": "IMAGE_MODERATION_HARASSMENT_ENABLED",
@@ -13013,7 +13211,7 @@
           "type": "bool",
           "hint": "Delete + warn on images flagged hate content.",
           "allowed_values": [],
-          "default": false
+          "default": true
         },
         {
           "constant": "IMAGE_MODERATION_THRESHOLD_PERCENT",
@@ -13401,6 +13599,36 @@
       ]
     },
     {
+      "domain": "uwulock",
+      "purpose": "Settings keys owned by the uwulock subsystem (cogs.uwulock_cog).",
+      "keys": [
+        {
+          "constant": "UWULOCK_ENABLED",
+          "key": "uwulock_enabled",
+          "type": "bool",
+          "hint": "Lets staff uwulock a member with /uwulock add: for a set time the bot deletes that member's messages and reposts them in uwu speak under their name. Off by default. The bot needs Manage Messages and Manage Webhooks in the channel.",
+          "allowed_values": [],
+          "default": false
+        },
+        {
+          "constant": "UWULOCK_DEFAULT_MINUTES",
+          "key": "uwulock_default_minutes",
+          "type": "int",
+          "hint": "",
+          "allowed_values": [],
+          "default": 10
+        },
+        {
+          "constant": "UWULOCK_MAX_LOCKED",
+          "key": "uwulock_max_locked",
+          "type": "int",
+          "hint": "",
+          "allowed_values": [],
+          "default": 10
+        }
+      ]
+    },
+    {
       "domain": "welcome",
       "purpose": "Settings keys owned by the Welcome subsystem (cogs.welcome_cog).",
       "keys": [
@@ -13698,6 +13926,12 @@
             "display_name": "Utility",
             "category": "utility",
             "emoji": "🔧"
+          },
+          {
+            "key": "uwulock",
+            "display_name": "Uwulock",
+            "category": "utility",
+            "emoji": "🔒"
           }
         ]
       },
@@ -13832,7 +14066,7 @@
         "subsystems": []
       }
     ],
-    "total_visible": 43,
+    "total_visible": 44,
     "internal_count": 0
   },
   "synonyms": [
