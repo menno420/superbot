@@ -43,7 +43,7 @@ different kinds of things"*. Styles landed in the previous PR; this is the whole
   replies, the list, command registration, and a real-Postgres round trip.
 - `test_uwulock.py` and `test_uwulock_styles.py` unchanged and passing: v1 single-member locks
   behave as before.
-- Full gate on the branch: `check_quality.py --full` exit 0 (14439 passed), `check_architecture.py
+- Full gate on the branch: `check_quality.py --full` exit 0 (14439 passed; after the Codex fixes, 14441 passed), `check_architecture.py
   --mode strict` exit 0.
 
 ## Review
