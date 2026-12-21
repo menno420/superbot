@@ -382,6 +382,21 @@ def _panel_message_id(panel: ReactionRolesPanel) -> int | None:
     return getattr(getattr(panel, "message", None), "id", None)
 
 
+def _is_command_message(message: object) -> bool:
+    """A member's bot command (``!reactroles`` …) — never a reaction-role target.
+
+    The 2026-12-21 re-test saw the picker offer the very command that opened it.
+    Bot-posted embeds stay: a bot message is a normal reaction-role target.
+    """
+    from config import PREFIX
+
+    author = getattr(message, "author", None)
+    if getattr(author, "bot", False):
+        return False
+    content = str(getattr(message, "content", "") or "")
+    return bool(PREFIX) and content.startswith(PREFIX)
+
+
 async def _recent_messages(
     channel: discord.abc.Messageable,
     *,
@@ -397,6 +412,8 @@ async def _recent_messages(
     try:
         async for message in channel.history(limit=limit):
             if exclude_id is not None and message.id == exclude_id:
+                continue
+            if _is_command_message(message):
                 continue
             out.append(message)
     except (discord.Forbidden, discord.HTTPException):

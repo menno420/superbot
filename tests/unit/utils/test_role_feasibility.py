@@ -149,3 +149,64 @@ def test_summarize_exclusions():
 
 def test_summarize_empty_is_blank():
     assert rf.summarize_exclusions([]) == ""
+
+
+# --- 2026-12-21 re-test B1.1: the server owner manages roles without holding one ---
+
+
+def _owner(*, owner_id=42, top_position=0):
+    """Guild owner whose top role is @everyone (no assigned roles)."""
+    return SimpleNamespace(
+        id=owner_id,
+        guild=SimpleNamespace(owner_id=owner_id),
+        top_role=SimpleNamespace(position=top_position, id=1),
+    )
+
+
+def test_guild_owner_is_exempt_from_actor_hierarchy():
+    v = rf.evaluate_role(
+        _role(7, "Ocean", position=3),
+        bot_member=_member(top_position=10),
+        actor=_owner(),
+    )
+    assert v.ok
+    assert v.code == rf.SELECTABLE
+
+
+def test_guild_owner_still_bound_by_bot_hierarchy():
+    v = rf.evaluate_role(
+        _role(8, "Admin", position=20),
+        bot_member=_member(top_position=10),
+        actor=_owner(),
+    )
+    assert v.code == rf.ABOVE_BOT
+
+
+def test_manageable_roles_offers_owner_every_role_below_bot():
+    roles = [_role(10 + i, f"R{i}", position=i + 1) for i in range(4)]
+    manageable, excluded = rf.manageable_roles(
+        roles, bot_member=_member(top_position=10), actor=_owner()
+    )
+    assert [r.name for r in manageable] == ["R0", "R1", "R2", "R3"]
+    assert excluded == []
+
+
+def test_non_owner_still_filtered_by_their_top_role():
+    actor = SimpleNamespace(
+        id=7,
+        guild=SimpleNamespace(owner_id=42),
+        top_role=SimpleNamespace(position=2, id=1),
+    )
+    v = rf.evaluate_role(
+        _role(9, "Sunset", position=3),
+        bot_member=_member(top_position=10),
+        actor=actor,
+    )
+    assert v.code == rf.ABOVE_ACTOR
+
+
+def test_every_blocking_reason_has_a_next_step():
+    for code in (rf.EVERYONE, rf.MANAGED, rf.ABOVE_BOT, rf.BOT_MISSING_MANAGE_ROLES, rf.ABOVE_ACTOR):
+        assert rf.remedy_for(code), code
+    assert "Server Settings" in rf.remedy_for(rf.ABOVE_BOT)
+    assert rf.remedy_for(rf.SELECTABLE) == ""

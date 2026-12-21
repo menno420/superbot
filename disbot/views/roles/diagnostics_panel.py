@@ -64,8 +64,12 @@ class DiagnosticsPanel(BaseView):
         exemptions = await db.get_role_exemptions(guild.id)
 
         embed = discord.Embed(title="🔧 Role System Diagnostics", color=WARNING_COLOR)
-        embed.add_field(name="Time Thresholds", value=str(len(thresholds)), inline=True)
-        embed.add_field(name="XP Thresholds", value=str(len(xp_rows)), inline=True)
+        # Count the same rows the automation below uses, so "Time roles 1" can
+        # never sit beside "(no time-based roles configured)" (re-test #7). One
+        # role can be both an XP and a time reward, so these may overlap.
+        time_count = len(role_automation.time_thresholds_from_rows(thresholds))
+        embed.add_field(name="Time roles", value=str(time_count), inline=True)
+        embed.add_field(name="XP roles", value=str(len(xp_rows)), inline=True)
         embed.add_field(
             name="Reaction Roles",
             value=str(len(reaction_rows)),
@@ -103,15 +107,7 @@ class DiagnosticsPanel(BaseView):
         # Live role-automation health: can the bot actually apply the configured
         # time-based progression roles?  This is the operator's window into the
         # "role_automation.apply failed for member" degradation.
-        time_objs = tuple(
-            role_automation.RoleThreshold(
-                role_name=r["role_name"],
-                days_required=r["days_required"],
-                role_id=r.get("role_id"),
-            )
-            for r in thresholds
-            if not r.get("xp_auto_assign") and r.get("days_required") is not None
-        )
+        time_objs = role_automation.time_thresholds_from_rows(thresholds)
         if time_objs:
             ra_value = _format_preflight(
                 role_automation.check_preflight(guild, time_objs),

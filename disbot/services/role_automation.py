@@ -65,6 +65,44 @@ class RoleThreshold:
     role_name: str
     days_required: int
     role_id: int | None = None
+    # The same role is also an XP (level) reward.  Time reconciliation may
+    # *grant* it at ``days_required`` but must never *remove* it from a member
+    # who hasn't reached the day count — they may have earned it by level.
+    also_xp_reward: bool = False
+
+
+def time_thresholds_from_rows(
+    rows: list[dict] | tuple[dict, ...],
+) -> tuple[
+    RoleThreshold,
+    ...,
+]:
+    """The time-based tiers in ``role_thresholds`` rows — one source of truth.
+
+    A row is a time tier when it carries a day count.  XP-only rows are stored
+    with ``days_required=0`` and are **not** time tiers.  A row that is an XP
+    reward *and* has a real day count (e.g. "Regular at level 10 or 30 days")
+    is a time tier flagged ``also_xp_reward``: before 2026-12-21 every
+    ``xp_auto_assign`` row was dropped here, so that role's day rule was shown
+    in Time Roles but never applied (re-test finding #7).
+    """
+    out: list[RoleThreshold] = []
+    for row in rows:
+        days = row.get("days_required")
+        if days is None:
+            continue
+        is_xp = bool(row.get("xp_auto_assign"))
+        if is_xp and int(days) <= 0:
+            continue  # XP-only row (time column left at its default 0)
+        out.append(
+            RoleThreshold(
+                role_name=row["role_name"],
+                days_required=int(days),
+                role_id=row.get("role_id"),
+                also_xp_reward=is_xp,
+            ),
+        )
+    return tuple(out)
 
 
 @dataclass(frozen=True)
@@ -246,6 +284,12 @@ def compute_assignments(
     if not resolved:
         return ()
     role_map = {role.name: days for role, days in resolved}
+    # Roles that are also XP rewards: never stripped on time grounds.
+    xp_protected = {
+        _normalize(role.name)
+        for t in thresholds
+        if t.also_xp_reward and (role := _resolve_threshold_role(guild, t)) is not None
+    }
     role_by_name = {role.name: role for role, _ in resolved}
     progression = sorted(role_map, key=lambda r: role_map[r])
 
@@ -302,6 +346,7 @@ def compute_assignments(
                 for r in member_roles
                 if any(_normalize(r.name) == _normalize(n) for n in role_map)
                 and r != target_role
+                and _normalize(r.name) not in xp_protected
             ]
         )
 

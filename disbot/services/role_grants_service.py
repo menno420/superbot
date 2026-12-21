@@ -63,6 +63,31 @@ async def grant_temp_role(
     return expires_at
 
 
+async def supersede_grants(
+    guild_id: int,
+    member_id: int,
+    role_ids: tuple[int, ...] | list[int],
+) -> None:
+    """Drop any temp grant for ``role_ids`` after a member's deliberate change.
+
+    A self-pick (role menu or reaction role) that adds or removes a role the
+    member held temporarily replaces the temporary grant: without this, the
+    sweep — which runs every few minutes — later removes a role the member
+    picked again after the nominal expiry (2026-12-21 re-test finding #6).
+    Best-effort: a DB blip leaves the old behaviour, never blocks the pick.
+    """
+    for role_id in role_ids:
+        try:
+            await grants_db.remove(guild_id, member_id, int(role_id))
+        except Exception:  # noqa: BLE001 — never fail the member's pick on this
+            logger.exception(
+                "role_grants: could not supersede grant guild=%s member=%s role=%s",
+                guild_id,
+                member_id,
+                role_id,
+            )
+
+
 async def list_active_grants(
     guild: discord.Guild,
     member_id: int,

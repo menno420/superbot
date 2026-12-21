@@ -22,6 +22,10 @@ edit_in_place:
     # --- Opens an interactive sub-flow (a fresh picker / builder / sub-panel
     #     the operator drives next); the parent panel re-renders in place on
     #     completion. A new ephemeral message is the correct carrier here. ---
+    - pattern: views/roles/hub_panel.py::RoleHubPanelView.create_btn
+      reason: "Persistent Role Hub: opens the private role-creation panel for the clicker; the shared hub message must not be replaced (pre-existing behaviour, moved out of cogs/role_cog.py 2026-12-21)."
+    - pattern: views/roles/hub_panel.py::RoleHubPanelView.temp_roles_btn
+      reason: "Persistent Role Hub: opens the private temp-role grant picker (member, role, duration) for the clicker; the shared hub message must not be replaced (2026-12-21 re-test)."
     - pattern: views/roles/management_panel.py::ManagementPanel.delete_btn
       reason: "Opens the role-delete picker; the parent panel re-renders in place after the delete (PaginatedSelectView callback)."
     - pattern: views/roles/time_roles_panel.py::TimeRolesPanel.add_btn
