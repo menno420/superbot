@@ -35,7 +35,7 @@ different kinds of things"*. Styles landed in the previous PR; this is the whole
 
 ## Verification
 
-- `tests/unit/cogs/test_uwulock_server.py` (19): the sentinel row, limit and list exclusion, the
+- `tests/unit/cogs/test_uwulock_server.py` (18): the sentinel row, limit and list exclusion, the
   shared rules, the audit target, rewriting, the staff/bot/unreadable exemption, own lock wins,
   game channels, the burst budget (degrades and recovers; never limits a personal lock; per
   channel; forgets idle channels), the recap wording and quoting, no pings at expiry, start/stop
