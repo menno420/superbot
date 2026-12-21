@@ -22,6 +22,8 @@ edit_in_place:
     # --- Opens an interactive sub-flow (a fresh picker / builder / sub-panel
     #     the operator drives next); the parent panel re-renders in place on
     #     completion. A new ephemeral message is the correct carrier here. ---
+    - pattern: views/giveaways.py::GiveawayEntryView.enter
+      reason: "Public giveaway message shared by every member; the Enter result (entered / already entered + Leave / not eligible) is private to the clicker, so it is an ephemeral reply. The shared message's entry count is refreshed separately (throttled, cogs/proof_channel/giveaways.py)."
     - pattern: views/roles/hub_panel.py::RoleHubPanelView.create_btn
       reason: "Persistent Role Hub: opens the private role-creation panel for the clicker; the shared hub message must not be replaced (pre-existing behaviour, moved out of cogs/role_cog.py 2026-12-21)."
     - pattern: views/roles/hub_panel.py::RoleHubPanelView.temp_roles_btn

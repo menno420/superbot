@@ -238,7 +238,7 @@ A condensed version of `docs/help-command-surface-map.md` and
 | fishing | `cogs/fishing_cog.py` | — | `services/fishing_workflow.py` | `utils/db/games/fishing.py` |
 | project_moon | `cogs/project_moon_cog.py` | `views/projmoon/` | `services/projmoon_data_service.py` | n/a (committed `data/projmoon/`; read-only) |
 | moderation | `cogs/moderation_cog.py` (+ `cogs/moderation/`) | `views/moderation/` | `services/moderation_service.py` | `utils/db/moderation.py` |
-| proof_channel | `cogs/proof_channel_cog.py` | — | `services/economy_service.py` (coins) | n/a |
+| proof_channel | `cogs/proof_channel_cog.py` (+ `cogs/proof_channel/`: schemas; `views/giveaways.py`) | — | `services/giveaway_service.py` (giveaways; `giveaway_config.py` policy) · `services/economy_service.py` (coins) | `utils/db/proof_channel_locks.py` · `utils/db/giveaways.py` |
 | role | `cogs/role_cog.py` | `views/roles/` | role create/edit/delete via `services/role_lifecycle_service.py`; thresholds/reaction-roles direct CRUD | `utils/db/roles.py` |
 | rps_tournament | `cogs/rps_tournament_cog.py` (+ `cogs/rps_tournament/`) | `views/rps/` | direct CRUD + `economy_service` | `utils/db/games/rps.py` |
 | server_management | `cogs/server_management_cog.py` | `views/server_management/` | n/a (hub — composes setup/diagnostics/lifecycle services) | n/a |

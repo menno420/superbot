@@ -130,6 +130,11 @@ from utils.settings_keys.moderation import (
     WARN_THRESHOLD,
     WARN_TIMEOUT_MINS,
 )
+from utils.settings_keys.proof_channel import (
+    GIVEAWAY_GRANT_PROOF,
+    GIVEAWAY_PROOF_MINUTES,
+    GIVEAWAYS_ENABLED,
+)
 from utils.settings_keys.role import (
     REACTION_ROLES_ENABLED,
     SKIP_ROLES,
@@ -234,6 +239,9 @@ __all__ = [
     "DEFAULT_MOD_CHANNEL_NAME",
     "DEFAULT_ROLE_LOG_CHANNEL_NAME",
     "ECONOMY_LOG_CHANNEL",
+    "GIVEAWAYS_ENABLED",
+    "GIVEAWAY_GRANT_PROOF",
+    "GIVEAWAY_PROOF_MINUTES",
     "GOVERNANCE_VERSION",
     "IMAGE_MODERATION_ENABLED",
     "IMAGE_MODERATION_EXEMPT_CHANNELS",

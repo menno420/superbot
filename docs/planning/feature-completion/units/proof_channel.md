@@ -121,3 +121,15 @@ binding tests. The two real maturation gaps it carried are **now closed (2026-06
 lock/unlock emit an audit event (#2) and every mutation callback re-checks actor authority (#1), both
 test-pinned. It is **not yet `✔ certified`** only on the deferred items: a missing binding-write UI (#3,
 deepening) and the owner-paced live walkthrough + sign-off (#4/#5). No dead-ends; no money/DB risk.
+
+## Giveaways (2026-12-21)
+
+Owner-directed: *"there is already a sort of givaway feature in the bot with the prize
+channel thing, but it would be nice if it would be improved."* The prize session now has a
+front door: `/giveaway start` posts a giveaway with an Enter button, the bot draws the
+winners when the time runs out and grants them the proof channel through `_grant` (the one
+grant path, shared with `+prize` / `timedprize` / the panel). Off by default
+(`giveaways_enabled`). Folio: [`docs/subsystems/giveaways.md`](../../../subsystems/giveaways.md).
+Tests: `tests/unit/cogs/test_giveaways.py` (also covers the three prize-lock fixes listed in
+the folio).
+
