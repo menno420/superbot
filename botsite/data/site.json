@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T16:01:53Z",
+    "generated_at": "2026-12-21T16:58:37Z",
     "build": {
-      "commit": "51f3b31",
-      "subject": "docs(uwulock): close the server-lock session card; delete the claim",
-      "committed_at": "2026-12-21T16:01:53Z"
+      "commit": "08fc648",
+      "subject": "docs(session): born-red card for giveaways",
+      "committed_at": "2026-12-21T16:58:37Z"
     }
   },
   "counts": {
-    "commands": 504,
+    "commands": 516,
     "features": 45,
     "games": 12
   },
@@ -587,13 +587,14 @@
     {
       "key": "proof_channel",
       "display_name": "Proof Channel",
-      "description": "Proof submission and exclusive access sessions",
+      "description": "Proof submission, exclusive access sessions and giveaways",
       "emoji": "📋",
       "category": "moderation",
       "tags": [
         "proof",
         "events",
-        "access"
+        "access",
+        "giveaway"
       ],
       "badges": [
         "moderation"
@@ -11979,6 +11980,34 @@
       "notes": null
     },
     {
+      "name": "cancel",
+      "aliases": [],
+      "category": "other",
+      "cooldown": null,
+      "permissions": "",
+      "usage": "Cancel a giveaway — nobody wins.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "cancel",
+      "aliases": [],
+      "category": "other",
+      "cooldown": null,
+      "permissions": "",
+      "usage": "Cancel a giveaway — nobody wins: ``!giveaway cancel <id>``.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
       "name": "cbattle",
       "aliases": [
         "creaturebattle"
@@ -12173,6 +12202,34 @@
       "notes": null
     },
     {
+      "name": "end",
+      "aliases": [],
+      "category": "other",
+      "cooldown": null,
+      "permissions": "",
+      "usage": "End a giveaway now and draw.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "end",
+      "aliases": [],
+      "category": "other",
+      "cooldown": null,
+      "permissions": "",
+      "usage": "End a giveaway now and draw: ``!giveaway end <id>``.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
       "name": "export",
       "aliases": [],
       "category": "other",
@@ -12281,6 +12338,38 @@
       "notes": null
     },
     {
+      "name": "giveaway",
+      "aliases": [],
+      "category": "other",
+      "cooldown": null,
+      "permissions": "",
+      "usage": "Run giveaways — winners get the prize channel.",
+      "description": "Running giveaways, and how to start one: !giveaway.",
+      "use_cases": null,
+      "examples": [
+        "!giveaway"
+      ],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "giveaway",
+      "aliases": [],
+      "category": "other",
+      "cooldown": null,
+      "permissions": "",
+      "usage": "Running giveaways, and how to start one: ``!giveaway``.",
+      "description": "Running giveaways, and how to start one: !giveaway.",
+      "use_cases": null,
+      "examples": [
+        "!giveaway"
+      ],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
       "name": "health",
       "aliases": [],
       "category": "other",
@@ -12364,6 +12453,34 @@
       "examples": [
         "!aireview list [unknown|correction] [n]"
       ],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "list",
+      "aliases": [],
+      "category": "other",
+      "cooldown": null,
+      "permissions": "",
+      "usage": "Show the running giveaways.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "list",
+      "aliases": [],
+      "category": "other",
+      "cooldown": null,
+      "permissions": "",
+      "usage": "The running giveaways: ``!giveaway list``.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
       "status": "finished",
       "linked_ideas": [],
       "notes": null
@@ -12536,6 +12653,34 @@
       "examples": [
         "!aireview preset remove <id>"
       ],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "reroll",
+      "aliases": [],
+      "category": "other",
+      "cooldown": null,
+      "permissions": "",
+      "usage": "Draw new winners for an ended giveaway.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "reroll",
+      "aliases": [],
+      "category": "other",
+      "cooldown": null,
+      "permissions": "",
+      "usage": "Draw new winners: ``!giveaway reroll <id> [winners]``.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
       "status": "finished",
       "linked_ideas": [],
       "notes": null
@@ -12941,6 +13086,34 @@
         "!starboard #channel [n]",
         "!starboard off"
       ],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "start",
+      "aliases": [],
+      "category": "other",
+      "cooldown": null,
+      "permissions": "",
+      "usage": "Start a giveaway.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "start",
+      "aliases": [],
+      "category": "other",
+      "cooldown": null,
+      "permissions": "",
+      "usage": "Start a giveaway here: ``!giveaway start <duration> [winners] <prize>``.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
       "status": "finished",
       "linked_ideas": [],
       "notes": null
