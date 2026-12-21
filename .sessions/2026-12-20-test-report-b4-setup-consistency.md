@@ -1,6 +1,6 @@
 # 2026-12-20 — fresh-server test report, batch 4: setup consistency + duplicate log entries
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** runtime bugfix · owner-directed (unattended overnight)
 
 - **📊 Model:** opus-5 · high · runtime bugfix
@@ -67,3 +67,30 @@ entries (one moderation action → two cards with different actors; one reaction
 Regression tests: `tests/unit/services/test_setup_essentials.py` (5), `test_server_management_hub.py`
 (updated + 1), `test_server_logging_audit.py` (+2), `test_server_logging_events.py` (+2),
 `tests/unit/views/setup/test_essential_setup.py` (+3), `tests/unit/views/test_counter_channel_picker.py` (4).
+Full suite green before the test-churn cleanup commit (705cecc); after it, the six batch-4 test
+files re-ran: 163 passed, exit 0. `check_quality.py --check-only` passed, mypy clean.
+
+## Review
+
+- **Codex round 1** (requested 00:23:03Z on 705cecc): refused — "You have reached your Codex usage
+  limits for code reviews" (status `failed`). 1 of 3 rounds spent; no further round tonight.
+- **Gemini (free key, `gemini-3.6-flash`)** reviewed the full `disbot/` diff for correctness,
+  regressions and privacy: **no findings**.
+- Self-check: `member_role_update` is mapped in `_AUDIT_ACTION_META`, so skipping the passive role
+  log never leaves a role change unlogged while View Audit Log is held.
+- **Residue disclosed:** no Codex verdict on this PR. The Staff-role button and the essentials probe
+  were exercised in unit tests only, not in a live server.
+
+## Re-check in "SuperBot Test 2026-12-20"
+
+1. `/setup` → **Check my setup** and Server Management's Setup badge show the same "N of 6
+   essentials" count; with the help desk on, it counts as done.
+2. `!setupstatus` shows an **Essentials** line matching Check my setup.
+3. Ban or timeout a test member: one moderation card, not two (unless audit is routed elsewhere).
+4. Grant a reaction role: one roles entry (with the actor).
+5. Settings → counters channel picker lists voice channels; `!counters` with none bound explains why.
+6. Setup → Moderators step → **Create a Staff role for me**: creates (or reuses) a role named Staff.
+
+## Close
+
+Merged on green CI; Railway deploy confirmation recorded in the fleet-manager thread entry.
