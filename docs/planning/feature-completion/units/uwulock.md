@@ -22,8 +22,9 @@
 - [x] **Core promise delivered** — `/uwulock add|remove|list`, `!uwulock`, member menu **Uwulock**.
 - [x] **Speech styles (v2, 2026-12-21)** — uwu / pirate / gangster per lock, a server default style;
       v1 rows read as uwu.
-- [ ] **Every best-in-class sub-option exists** — deferred: a whole-server lock (next PR), random
-      "roulette" mode, intensity levels,
+- [x] **Whole-server lock (v2, 2026-12-21)** — `/uwulock server start|stop`, `!uwulock server [stop]`
+      (Manage Server); staff and bots exempt; a member's own lock wins; per-channel burst budget.
+- [ ] **Every best-in-class sub-option exists** — deferred: random "roulette" mode, intensity levels,
       re-uploading attachments on locked messages, relaying edits.
 - [x] **Failure modes honest** — disabled server, limit reached, bad length, bot target, self-unlock and
       missing channel permissions each give a plain message; a failed webhook send keeps the original.
@@ -49,7 +50,10 @@
       permissions, stage skips, recap, timers, boot sweep, message-log skip) and
       `tests/unit/cogs/test_uwulock_styles.py` (style registry, each rewriter, protected spans, the
       2000-character rule, style stored / defaulted / refused, relay and stage pass the style, recap
-      wording, a real-Postgres round trip of migration 107).
+      wording, a real-Postgres round trip of migration 107) and
+      `tests/unit/cogs/test_uwulock_server.py` (the sentinel row, limit and list, rules, audit target,
+      staff/bot exemption, own lock wins, the burst budget, recap without pings, list, commands, a
+      real-Postgres round trip).
 - [ ] **Live walkthrough recorded** — pending.
 - [ ] **Owner ✔** — pending.
 

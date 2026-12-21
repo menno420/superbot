@@ -1,0 +1,44 @@
+# 2026-12-21 — uwulock v2: lock the whole server
+
+> **Status:** `in-progress`
+> **Run type:** owner-directed feature
+
+- **📊 Model:** opus-5 · high · feature build
+- **📍 Venue:** cloud-container
+- **🔗 Session:** [session_01QRypXUsnP57SPGnBFRq29v](https://claude.ai/code/session_01QRypXUsnP57SPGnBFRq29v) · "SuperBot review, swear jar, uwulock v2"
+
+## Order
+
+Owner, live: *"update the uwu lock so that it can lock a whole server and also lock people to
+different kinds of things"*. Styles landed in the previous PR; this is the whole-server lock.
+
+## Done
+
+- **One row, no migration**: the server lock is a `uwulock_locks` row under
+  `uwulock_service.SERVER_USER_ID` (0 — no Discord account has id 0). It reuses the persisted
+  deadline, the expiry timer, the boot reconcile sweep, the recap counters and guild teardown.
+  `lock_server` / `unlock_server` / `get_server_lock` in the service. `lock()` refuses the
+  sentinel. Audited against `guild:<id>`; `uwulock.locked/unlocked` carry `scope`.
+- **Not a member lock**: `active_for_guild` leaves it out, so it never counts toward
+  `max_locked` and never shows as a member in the list.
+- **Who is rewritten** (stage): every member, except staff (Manage Messages in that channel), bots,
+  and anyone whose permissions can't be read. A member's **own lock wins**: its style, and its
+  recap counts. Game channels and bot commands are skipped as before.
+- **Burst budget** (`RelayBudget`, server lock only): 5 relays per channel per 5 seconds; past it
+  a message stays as written. A personal lock is never limited. Idle channels are forgotten.
+- **Recap**: "The whole server was pirate-locked for 10 minutes: 42 messages rewritten", sent with
+  `AllowedMentions.none()`. The quoted line is only ever one written in the lock's own channel,
+  where the recap posts (the same rule as v1).
+- **Commands**: `/uwulock server start [minutes] [style]`, `/uwulock server stop`,
+  `!uwulock server [minutes] [style]`, `!uwulock server stop` (Manage Server, or the bot owner).
+  The list shows a "🌐 Whole server" line first.
+
+## Verification
+
+- `tests/unit/cogs/test_uwulock_server.py` (19): the sentinel row, limit and list exclusion, the
+  shared rules, the audit target, rewriting, the staff/bot/unreadable exemption, own lock wins,
+  game channels, the burst budget (degrades and recovers; never limits a personal lock; per
+  channel; forgets idle channels), the recap wording and quoting, no pings at expiry, start/stop
+  replies, the list, command registration, and a real-Postgres round trip.
+- `test_uwulock.py` and `test_uwulock_styles.py` unchanged and passing: v1 single-member locks
+  behave as before.

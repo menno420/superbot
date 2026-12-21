@@ -1,1 +1,0 @@
-- claude/uwulock-styles · uwulock v2 speech styles · disbot/cogs/uwulock*, services/uwulock_*, utils/{uwuify,piratify,gangsterify,speech_styles}.py, migration 107 · 2026-12-21

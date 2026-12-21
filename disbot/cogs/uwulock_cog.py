@@ -15,6 +15,13 @@ Commands (Manage Messages, or the bot owner):
   - ``/uwulock list``                   · ``!uwulock``
   - member right-click menu → **Uwulock** (the server's default length)
 
+Whole-server lock (Manage Server, or the bot owner):
+
+  - ``/uwulock server start [minutes] [style]`` ·
+    ``!uwulock server [minutes] [style]`` — every member talks in the style;
+    staff (Manage Messages) and bots are exempt; a member's own lock wins
+  - ``/uwulock server stop``            · ``!uwulock server stop``
+
 Off by default — a server turns it on in ``!settings`` → Uwulock. All rules
 and every write live in :mod:`services.uwulock_service`; this cog resolves
 Discord objects, runs the expiry timers and the boot reconcile sweep, and
@@ -33,7 +40,12 @@ from discord import app_commands
 from discord.ext import commands
 
 from cogs.uwulock.relay import WebhookCache
-from cogs.uwulock.stage import UWULOCK_STAGE_NAME, UwulockStage
+from cogs.uwulock.stage import (
+    SERVER_BURST_LIMIT,
+    SERVER_BURST_SECONDS,
+    UWULOCK_STAGE_NAME,
+    UwulockStage,
+)
 from core.runtime import tasks
 from core.runtime.message_pipeline import register as register_stage
 from core.runtime.message_pipeline import unregister as unregister_stage
@@ -108,8 +120,17 @@ def recap_text(
     another channel could expose a private channel's text.
     """
     lasted = format_duration((now - lock.locked_at).total_seconds())
-    member = f"<@{lock.user_id}>"
     style = get_style(lock.style)
+    if lock.is_server:
+        return _server_recap_text(
+            lock,
+            style_locked=style.locked,
+            style_label=style.label,
+            ended_by=ended_by,
+            lasted=lasted,
+            quote_line=quote_line,
+        )
+    member = f"<@{lock.user_id}>"
     if ended_by is None:
         head = f"⏰ Time's up. {member} was {style.locked} for **{lasted}**"
     else:
@@ -122,6 +143,33 @@ def recap_text(
     if lock.top_line and quote_line:
         quoted = "\n".join(f"> {line}" for line in lock.top_line.splitlines()[:6])
         text += f"\n-# Most unhinged line:\n{quoted}"
+    return text
+
+
+def _server_recap_text(
+    lock: UwuLock,
+    *,
+    style_locked: str,
+    style_label: str,
+    ended_by: discord.abc.User | None,
+    lasted: str,
+    quote_line: bool,
+) -> str:
+    """The recap for a whole-server lock (posted with no pings at all)."""
+    if ended_by is None:
+        head = f"⏰ Time's up. The whole server was {style_locked} for **{lasted}**"
+    else:
+        head = (
+            f"🔓 {ended_by.mention} lifted the server-wide "
+            f"{style_label.lower()} lock after **{lasted}**"
+        )
+    if lock.message_count == 0:
+        return f"{head}, and nobody said a word."
+    plural = "" if lock.message_count == 1 else "s"
+    text = f"{head}: **{lock.message_count}** message{plural} rewritten."
+    if lock.top_line and quote_line:
+        quoted = "\n".join(f"> {line}" for line in lock.top_line.splitlines()[:6])
+        text += f"\n-# Most unhinged line in this channel:\n{quoted}"
     return text
 
 
@@ -228,7 +276,11 @@ class UwulockCog(commands.Cog):
                     recap_text(
                         record, ended_by=None, now=datetime.now(tz=timezone.utc)
                     ),
-                    allowed_mentions=_ping_only(record.user_id),
+                    allowed_mentions=(
+                        discord.AllowedMentions.none()
+                        if record.is_server
+                        else _ping_only(record.user_id)
+                    ),
                 )
             except discord.HTTPException:
                 logger.info(
@@ -357,18 +409,94 @@ class UwulockCog(commands.Cog):
             quote_line=getattr(channel, "id", None) == record.channel_id,
         ), None
 
+    async def _do_server_lock(
+        self,
+        guild: discord.Guild,
+        channel: object,
+        actor: discord.abc.User,
+        minutes: int | None,
+        style: str | None,
+    ) -> tuple[str | None, discord.Embed | None]:
+        """Lock the whole server; return (public text, error embed)."""
+        try:
+            lock = await uwulock_service.lock_server(
+                guild.id,
+                actor_id=actor.id,
+                channel_id=getattr(channel, "id", 0),
+                minutes=minutes,
+                style=style,
+            )
+        except UwulockDisabledError:
+            return None, em.error(_DISABLED_TEXT)
+        except UwulockDurationError:
+            return None, em.error(
+                f"Pick a length between {MIN_MINUTES} and {MAX_MINUTES} minutes.",
+            )
+        except UwulockStyleError:
+            return None, em.error(
+                f"Pick a style: {', '.join(f'`{key}`' for key in STYLE_KEYS)}.",
+            )
+        self._schedule_expiry(lock)
+        chosen = get_style(lock.style)
+        text = (
+            f"{chosen.emoji} {actor.mention} · The whole server is now "
+            f"{chosen.locked} until <t:{int(lock.unlock_at.timestamp())}:R>.\n"
+            "-# Staff (Manage Messages) and bots talk normally; a member's own "
+            "uwulock wins. Busy channels: past "
+            f"{SERVER_BURST_LIMIT} messages in {int(SERVER_BURST_SECONDS)} seconds, "
+            "messages stay as written. `/uwulock server stop` ends it."
+        )
+        if _missing_channel_perms(channel, guild.me):
+            text += (
+                "\n⚠️ I need **Manage Messages** and **Manage Webhooks** in a "
+                "channel to rewrite messages there."
+            )
+        return text, None
+
+    async def _do_server_unlock(
+        self,
+        guild: discord.Guild,
+        channel: object,
+        actor: discord.abc.User,
+    ) -> tuple[str | None, discord.Embed | None]:
+        """Lift the whole-server lock; return (recap for ``channel``, error)."""
+        try:
+            record = await self._end_lock(
+                guild.id, uwulock_service.SERVER_USER_ID, ended_by=actor
+            )
+        except Exception:  # noqa: BLE001 — the lock stays; say so plainly
+            logger.exception("uwulock: server stop failed for guild=%s", guild.id)
+            return None, em.error(
+                "I couldn't stop the server lock just now — it is still active. "
+                "Try again.",
+            )
+        if record is None:
+            return None, em.error("The server isn't locked.")
+        return recap_text(
+            record,
+            ended_by=actor,
+            now=datetime.now(tz=timezone.utc),
+            quote_line=getattr(channel, "id", None) == record.channel_id,
+        ), None
+
     def _list_embed(self, guild: discord.Guild) -> discord.Embed:
         locks = uwulock_service.active_for_guild(guild.id)
+        server = uwulock_service.get_server_lock(guild.id)
         embed = discord.Embed(title="🔒 Uwulock", color=_COLOR)
-        if locks:
-            embed.description = "\n".join(
-                f"{get_style(lock.style).emoji} <@{lock.user_id}> — ends "
-                f"<t:{int(lock.unlock_at.timestamp())}:R> · "
-                f"{lock.message_count} rewritten"
-                for lock in locks
+        lines = []
+        if server is not None:
+            lines.append(
+                f"🌐 **Whole server** — {get_style(server.style).emoji} "
+                f"{server.style}, ends <t:{int(server.unlock_at.timestamp())}:R> · "
+                f"{server.message_count} rewritten",
             )
-        else:
-            embed.description = "Nobody is uwulocked right now."
+        lines.extend(
+            f"{get_style(lock.style).emoji} <@{lock.user_id}> — ends "
+            f"<t:{int(lock.unlock_at.timestamp())}:R> · "
+            f"{lock.message_count} rewritten"
+            for lock in locks
+        )
+        embed.description = "\n".join(lines) or "Nobody is uwulocked right now."
         embed.add_field(
             name="How it works",
             value=(
@@ -377,7 +505,8 @@ class UwulockCog(commands.Cog):
                 "a speech style until the lock ends: "
                 + ", ".join(f"{s.emoji} {s.key}" for s in STYLES.values())
                 + ". They can't remove it themselves. "
-                "`/uwulock remove @member` ends it early."
+                "`/uwulock remove @member` ends it early. "
+                "`/uwulock server start` locks everyone but staff (Manage Server)."
             ),
             inline=False,
         )
@@ -474,6 +603,57 @@ class UwulockCog(commands.Cog):
             ephemeral=True,
         )
 
+    server_app = app_commands.Group(
+        name="server",
+        description="Lock the whole server into a speech style.",
+        parent=uwulock_app,
+    )
+
+    @server_app.command(name="start", description="Make everyone talk in a style.")
+    @app_commands.describe(
+        minutes="How long (minutes). Leave empty for the server's default.",
+        style="How everyone talks. Leave empty for the server's default.",
+    )
+    @app_commands.choices(
+        style=[
+            app_commands.Choice(name=f"{s.label} — {s.speak}", value=s.key)
+            for s in STYLES.values()
+        ],
+    )
+    @app_perms_or_owner(manage_guild=True)
+    async def server_start_slash(
+        self,
+        interaction: discord.Interaction,
+        minutes: app_commands.Range[int, MIN_MINUTES, MAX_MINUTES] | None = None,
+        style: str | None = None,
+    ) -> None:
+        if interaction.guild is None:
+            return
+        text, error = await self._do_server_lock(
+            interaction.guild, interaction.channel, interaction.user, minutes, style
+        )
+        if error is not None:
+            await interaction.response.send_message(embed=error, ephemeral=True)
+            return
+        await interaction.response.send_message(
+            text, allowed_mentions=discord.AllowedMentions.none()
+        )
+
+    @server_app.command(name="stop", description="End the whole-server lock.")
+    @app_perms_or_owner(manage_guild=True)
+    async def server_stop_slash(self, interaction: discord.Interaction) -> None:
+        if interaction.guild is None:
+            return
+        text, error = await self._do_server_unlock(
+            interaction.guild, interaction.channel, interaction.user
+        )
+        if error is not None:
+            await interaction.response.send_message(embed=error, ephemeral=True)
+            return
+        await interaction.response.send_message(
+            text, allowed_mentions=discord.AllowedMentions.none()
+        )
+
     async def _menu_lock(
         self,
         interaction: discord.Interaction,
@@ -536,6 +716,33 @@ class UwulockCog(commands.Cog):
     ) -> None:
         """End a member's uwulock early: ``!uwulock remove @member``."""
         text, error = await self._do_unlock(ctx.guild, ctx.channel, ctx.author, member)
+        if error is not None:
+            await ctx.send(embed=error, delete_after=10)
+            return
+        await ctx.send(text, allowed_mentions=discord.AllowedMentions.none())
+
+    @uwulock.group(name="server", invoke_without_command=True)  # type: ignore[arg-type]
+    @perms_or_owner(manage_guild=True)
+    async def uwulock_server(
+        self,
+        ctx: commands.Context,
+        minutes: int | None = None,
+        style: str | None = None,
+    ) -> None:
+        """Lock the whole server: ``!uwulock server [minutes] [style]``."""
+        text, error = await self._do_server_lock(
+            ctx.guild, ctx.channel, ctx.author, minutes, style
+        )
+        if error is not None:
+            await ctx.send(embed=error, delete_after=10)
+            return
+        await ctx.send(text, allowed_mentions=discord.AllowedMentions.none())
+
+    @uwulock_server.command(name="stop")  # type: ignore[arg-type]
+    @perms_or_owner(manage_guild=True)
+    async def uwulock_server_stop(self, ctx: commands.Context) -> None:
+        """End the whole-server lock: ``!uwulock server stop``."""
+        text, error = await self._do_server_unlock(ctx.guild, ctx.channel, ctx.author)
         if error is not None:
             await ctx.send(embed=error, delete_after=10)
             return

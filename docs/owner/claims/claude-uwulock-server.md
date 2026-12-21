@@ -1,0 +1,1 @@
+- claude/uwulock-server · uwulock v2 whole-server lock · disbot/cogs/uwulock*, services/uwulock_service.py · 2026-12-21

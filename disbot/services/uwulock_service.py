@@ -101,6 +101,11 @@ class UwuLock:
     top_score: int = 0
     style: str = DEFAULT_STYLE
 
+    @property
+    def is_server(self) -> bool:
+        """True for a whole-server lock (stored under :data:`SERVER_USER_ID`)."""
+        return self.user_id == SERVER_USER_ID
+
     @classmethod
     def from_row(cls, row: dict[str, Any]) -> UwuLock:
         return cls(
@@ -116,6 +121,11 @@ class UwuLock:
             style=get_style(row.get("style")).key,
         )
 
+
+# A whole-server lock is one ``uwulock_locks`` row stored under this user id
+# (no Discord account has id 0), so it reuses the persisted deadline, the
+# expiry timer, the boot sweep, the recap counters and guild teardown.
+SERVER_USER_ID = 0
 
 _active: dict[tuple[int, int], UwuLock] = {}
 # Serialises lock admission per guild so two concurrent adds can't both pass
@@ -139,9 +149,22 @@ def get_active(guild_id: int, user_id: int) -> UwuLock | None:
 
 
 def active_for_guild(guild_id: int) -> list[UwuLock]:
-    """Every active lock in ``guild_id``, soonest-ending first."""
-    locks = [lock for (gid, _), lock in _active.items() if gid == guild_id]
+    """Every active member lock in ``guild_id``, soonest-ending first.
+
+    The whole-server lock is not a member lock: it is left out here (so it
+    never counts toward ``max_locked``) and read with :func:`get_server_lock`.
+    """
+    locks = [
+        lock
+        for (gid, uid), lock in _active.items()
+        if gid == guild_id and uid != SERVER_USER_ID
+    ]
     return sorted(locks, key=lambda lock: lock.unlock_at)
+
+
+def get_server_lock(guild_id: int) -> UwuLock | None:
+    """The guild's whole-server lock, from memory — the per-message hot path."""
+    return _active.get((guild_id, SERVER_USER_ID))
 
 
 async def load_all() -> list[UwuLock]:
@@ -174,6 +197,58 @@ async def lock(
     and keeps the running recap counters. Raises a :class:`UwulockError`
     subclass when a rule blocks the lock — nothing is written in that case.
     """
+    if user_id == SERVER_USER_ID:
+        raise UwulockError("use lock_server for a whole-server lock")
+    return await _lock(
+        guild_id,
+        user_id,
+        actor_id=actor_id,
+        channel_id=channel_id,
+        minutes=minutes,
+        style=style,
+        policy=policy,
+    )
+
+
+async def lock_server(
+    guild_id: int,
+    *,
+    actor_id: int,
+    channel_id: int,
+    minutes: int | None = None,
+    style: str | None = None,
+    policy: UwulockPolicy | None = None,
+) -> UwuLock:
+    """Lock the whole server for ``minutes`` in ``style``.
+
+    Every member's messages are rewritten except staff and bots (the stage
+    decides who is exempt); a member's own lock wins over this one. It does
+    not count toward ``max_locked``. Starting it again replaces the deadline
+    and the style and keeps the recap counters. Same rule errors as
+    :func:`lock`.
+    """
+    return await _lock(
+        guild_id,
+        SERVER_USER_ID,
+        actor_id=actor_id,
+        channel_id=channel_id,
+        minutes=minutes,
+        style=style,
+        policy=policy,
+    )
+
+
+async def _lock(
+    guild_id: int,
+    user_id: int,
+    *,
+    actor_id: int,
+    channel_id: int,
+    minutes: int | None,
+    style: str | None,
+    policy: UwulockPolicy | None,
+) -> UwuLock:
+    server = user_id == SERVER_USER_ID
     effective = policy if policy is not None else await load_policy(guild_id)
     if not effective.enabled:
         raise UwulockDisabledError("uwulock is disabled for this guild")
@@ -187,7 +262,11 @@ async def lock(
         raise UwulockStyleError(f"unknown style {chosen!r}")
     async with _guild_locks.setdefault(guild_id, asyncio.Lock()):
         already = (guild_id, user_id) in _active
-        if not already and len(active_for_guild(guild_id)) >= effective.max_locked:
+        if (
+            not server
+            and not already
+            and len(active_for_guild(guild_id)) >= effective.max_locked
+        ):
             raise UwulockLimitError(effective.max_locked)
         row = await db.upsert_lock(
             guild_id=guild_id,
@@ -216,8 +295,22 @@ async def lock(
         actor_id=actor_id,
         minutes=duration,
         style=chosen,
+        scope="server" if server else "member",
     )
     return record
+
+
+async def unlock_server(
+    guild_id: int,
+    *,
+    actor_id: int | None,
+    reason: str,
+) -> UwuLock | None:
+    """End the whole-server lock; return the final record (for the recap).
+
+    Returns ``None`` when the server was not locked.
+    """
+    return await unlock(guild_id, SERVER_USER_ID, actor_id=actor_id, reason=reason)
 
 
 async def unlock(
@@ -257,6 +350,7 @@ async def unlock(
         actor_id=actor_id,
         reason=reason,
         message_count=record.message_count,
+        scope="server" if record.is_server else "member",
     )
     return record
 
@@ -345,7 +439,11 @@ async def _audit(
             mutation_id=str(uuid4()),
             subsystem=SUBSYSTEM,
             mutation_type=mutation_type,
-            target=f"member:{user_id}",
+            target=(
+                f"guild:{guild_id}"
+                if user_id == SERVER_USER_ID
+                else f"member:{user_id}"
+            ),
             scope="guild",
             guild_id=guild_id,
             prev_value=None,
@@ -362,6 +460,7 @@ __all__ = [
     "EVT_UWULOCK_LOCKED",
     "EVT_UWULOCK_UNLOCKED",
     "MAX_TOP_LINE_LEN",
+    "SERVER_USER_ID",
     "SelfUnlockError",
     "UwuLock",
     "UwulockDisabledError",
@@ -372,10 +471,13 @@ __all__ = [
     "active_for_guild",
     "forget_guild",
     "get_active",
+    "get_server_lock",
     "load_all",
     "lock",
+    "lock_server",
     "mark_relayed",
     "record_relay",
     "unlock",
+    "unlock_server",
     "was_relayed",
 ]
