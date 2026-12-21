@@ -54,6 +54,29 @@ class CountingDecision:
     reply_delete_after: int | None = 5
 
 
+def is_bot_command(bot: Any, content: str | None) -> bool:
+    """True when ``content`` invokes a real SuperBot command (``!counting``).
+
+    Re-test 2026-12-21: typing ``!counting`` in the counting channel opened
+    the manager *and* was deleted and logged as ``counting.invalid`` — a
+    working command recorded as a wrong count. A registered command is never
+    a move; unknown ``!words`` still are. Fail-safe: ``False``.
+    """
+    text = (content or "").strip()
+    if not text:
+        return False
+    try:
+        import config
+
+        prefix = config.PREFIX
+        if not prefix or not text.startswith(prefix):
+            return False
+        name = text[len(prefix) :].split(maxsplit=1)
+        return bool(name) and bot.get_command(name[0].lower()) is not None
+    except Exception:  # noqa: BLE001 — a cue only; never break the game
+        return False
+
+
 def compute_decision(
     *,
     message: discord.Message,
