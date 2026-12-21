@@ -15,9 +15,13 @@ would only lead back to the summary (see ``SETTINGS_NATIVE_SUBSYSTEMS``).
 
 from __future__ import annotations
 
+import logging
+
 import discord
 
 from views.base import HubView, interaction_is_admin
+
+logger = logging.getLogger("bot")
 
 # Subsystems whose configuration lives entirely in their !settings page.
 SETTINGS_NATIVE_SUBSYSTEMS: frozenset[str] = frozenset(
@@ -25,6 +29,23 @@ SETTINGS_NATIVE_SUBSYSTEMS: frozenset[str] = frozenset(
 )
 
 CHANGE_SETTINGS_LABEL = "⚙️ Change settings"
+
+# Same kill switch as ``cogs.settings_cog`` (``!settings`` and its Help entry);
+# a test pins the two names together.
+SETTINGS_MANAGER_FLAG = "settings.manager_cog.enabled"
+
+
+async def settings_manager_enabled(guild_id: int) -> bool:
+    """The Settings Manager kill switch — closed if the flag can't be read."""
+    try:
+        from core.runtime import feature_flags
+
+        return await feature_flags.is_enabled(SETTINGS_MANAGER_FLAG, guild_id)
+    except Exception:  # noqa: BLE001 — fail closed, like SettingsCog
+        logger.warning(
+            "open_settings: flag check failed; treating as off", exc_info=True
+        )
+        return False
 
 
 async def build_settings_page(
@@ -65,6 +86,12 @@ class OpenSettingsPageButton(discord.ui.Button):
                 ephemeral=True,
             )
             return
+        if not await settings_manager_enabled(interaction.guild.id):
+            await interaction.response.send_message(
+                "⚙️ The Settings Manager is turned off for this server.",
+                ephemeral=True,
+            )
+            return
         embed, view = await build_settings_page(interaction, self.subsystem)
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
@@ -88,8 +115,10 @@ def settings_footer(display: str, extra: str = "") -> str:
 __all__ = [
     "CHANGE_SETTINGS_LABEL",
     "SETTINGS_NATIVE_SUBSYSTEMS",
+    "SETTINGS_MANAGER_FLAG",
     "OpenSettingsPageButton",
     "build_settings_page",
     "settings_entry_view",
     "settings_footer",
+    "settings_manager_enabled",
 ]

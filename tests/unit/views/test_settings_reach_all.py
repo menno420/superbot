@@ -365,6 +365,10 @@ async def test_change_settings_button_opens_the_page_for_admins():
         "views.settings.open_settings.interaction_is_admin",
         return_value=True,
     ), patch(
+        "views.settings.open_settings.settings_manager_enabled",
+        new_callable=AsyncMock,
+        return_value=True,
+    ), patch(
         "views.settings.open_settings.build_settings_page",
         new_callable=AsyncMock,
         return_value=page,
@@ -374,6 +378,98 @@ async def test_change_settings_button_opens_the_page_for_admins():
     kwargs = interaction.response.send_message.await_args.kwargs
     assert kwargs["embed"] is page[0]
     assert kwargs["ephemeral"] is True
+
+
+@pytest.mark.asyncio
+async def test_change_settings_button_honours_the_kill_switch():
+    """Codex #2486: the button must not bypass ``settings.manager_cog.enabled``."""
+    from views.settings.open_settings import OpenSettingsPageButton
+
+    interaction = _guild_interaction()
+    with patch(
+        "views.settings.open_settings.interaction_is_admin",
+        return_value=True,
+    ), patch(
+        "views.settings.open_settings.settings_manager_enabled",
+        new_callable=AsyncMock,
+        return_value=False,
+    ), patch(
+        "views.settings.open_settings.build_settings_page",
+        new_callable=AsyncMock,
+    ) as build:
+        await OpenSettingsPageButton("security").callback(interaction)
+    build.assert_not_awaited()
+    assert "turned off" in interaction.response.send_message.await_args.args[0]
+
+
+def test_kill_switch_flag_matches_settings_cog():
+    from cogs import settings_cog
+    from views.settings.open_settings import SETTINGS_MANAGER_FLAG
+
+    assert settings_cog._FLAG_NAME == SETTINGS_MANAGER_FLAG
+
+
+@pytest.mark.asyncio
+async def test_kill_switch_fails_closed():
+    from views.settings import open_settings
+
+    with patch(
+        "core.runtime.feature_flags.is_enabled",
+        new_callable=AsyncMock,
+        side_effect=RuntimeError("boom"),
+    ):
+        assert await open_settings.settings_manager_enabled(1) is False
+
+
+@pytest.mark.asyncio
+async def test_xp_binding_write_drops_the_xp_config_cache():
+    """Codex #2486: a Settings edit of xp.announce_channel must not wait out the cache."""
+    from services import binding_mutation
+
+    with patch(
+        "utils.guild_config_accessors.invalidate_xp_config",
+    ) as inv:
+        binding_mutation._invalidate_derived_caches(7, "xp")
+        binding_mutation._invalidate_derived_caches(7, "logging")
+    inv.assert_called_once_with(7)
+
+
+@pytest.mark.asyncio
+async def test_committed_xp_binding_write_invalidates_cache():
+    """The commit path itself calls the invalidation (not just the helper)."""
+    from core.resources.status import ResourceStatus
+    from core.runtime.subsystem_schema import BindingKind
+    from services import binding_mutation
+
+    pipeline = binding_mutation.BindingMutationPipeline()
+    pipeline._emit_event = AsyncMock(return_value=True)
+    old = MagicMock()
+    old.target_id = None
+    old.status.value = "missing"
+    guild = MagicMock()
+    guild.id = 7
+    with patch.object(
+        binding_mutation.bindings_db, "upsert_with_audit", new_callable=AsyncMock
+    ), patch.object(
+        binding_mutation, "emit_audit_action", new_callable=AsyncMock
+    ), patch.object(
+        pipeline, "_resolve_actor_id", return_value=1
+    ), patch(
+        "utils.guild_config_accessors.invalidate_xp_config",
+    ) as inv:
+        await pipeline._commit(
+            guild=guild,
+            subsystem="xp",
+            binding_name="announce_channel",
+            kind=BindingKind.CHANNEL,
+            new_target_id=555,
+            new_status=next(iter(ResourceStatus)),
+            old=old,
+            actor=MagicMock(),
+            actor_type="user",
+            action_label="set",
+        )
+    inv.assert_called_once_with(7)
 
 
 @pytest.mark.parametrize(

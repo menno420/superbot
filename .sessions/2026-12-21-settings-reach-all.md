@@ -67,4 +67,15 @@ actually exposed:
 - Updated invariants: domain-panel declarations, settings read-only allowlist, reachability
   exceptions.
 - `check_quality.py --check-only` exit 0, `mypy disbot/` clean (896 files),
-  `check_architecture.py --mode strict` exit 0. Full suite: 14161 passed, 49 skipped, exit 0.
+  `check_architecture.py --mode strict` exit 0. Full suite: 14161 passed, 49 skipped, exit 0 (first push); 14166 passed, exit 0 after the Codex fixes.
+
+## Review
+
+- **Codex round 1** (on 9f4bbb8) found two real issues. Both are fixed and covered by tests:
+  1. Changing `xp.announce_channel` from the new picker didn't clear the cached XP config, so
+     level-ups kept going to the old channel until the cache expired.
+     `BindingMutationPipeline` now drops derived caches after every committed write
+     (`_invalidate_derived_caches`). This covers every binding write path, the setup wizard
+     included. The test fails with the call removed and passes with it.
+  2. The ⚙️ Change settings button bypassed the `settings.manager_cog.enabled` kill switch. It now
+     checks the same flag, failing closed. A test pins the flag name to `SettingsCog`'s.
