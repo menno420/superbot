@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T10:08:59Z",
+    "generated_at": "2026-12-21T10:50:12Z",
     "build": {
-      "commit": "9b7a295",
-      "subject": "session: card session title",
-      "committed_at": "2026-12-21T10:08:59Z"
+      "commit": "de9bf97",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/retest-b2-settings",
+      "committed_at": "2026-12-21T10:50:12Z"
     }
   },
   "counts": {
@@ -16,7 +16,7 @@
     {
       "key": "ai",
       "display_name": "AI Platform",
-      "description": "Read-only AI gateway diagnostics: provider state, feature flags, task routing, and request/failure counters. Does not own AI provider logic — that lives in core/runtime/ai/.",
+      "description": "Turn AI replies on or off for this server and see which provider answers and whether it is working.",
       "emoji": "🤖",
       "category": "admin",
       "tags": [
@@ -33,7 +33,7 @@
     {
       "key": "admin",
       "display_name": "Administration",
-      "description": "Cog management, server stats, diagnostics",
+      "description": "Bot modules, server stats, diagnostics",
       "emoji": "⚙️",
       "category": "admin",
       "tags": [
@@ -67,7 +67,7 @@
     {
       "key": "logging",
       "display_name": "Server Logging",
-      "description": "Per-guild moderation/cleanup event logging — channel selection, auto-create, and audit (S7)",
+      "description": "Where SuperBot posts moderation, cleanup and server-event logs. Keep these channels staff-only.",
       "emoji": "📝",
       "category": "admin",
       "tags": [
@@ -101,7 +101,7 @@
     {
       "key": "settings",
       "display_name": "Settings Manager",
-      "description": "Read-only browsing of platform settings, bindings, and audit history (S5)",
+      "description": "Change any setting, channel or role SuperBot uses, and see who changed what",
       "emoji": "⚙️",
       "category": "admin",
       "tags": [
@@ -135,7 +135,7 @@
     {
       "key": "community",
       "display_name": "Community",
-      "description": "Progression, roles, and community activities",
+      "description": "Starboard, progression, roles and community activities",
       "emoji": "🌱",
       "category": "community",
       "tags": [

@@ -1,0 +1,1 @@
+- claude/retest-b2-settings · 2026-12-21 re-test B2: settings findability and logging privacy (public log warning at save time, plain wording, prohibited words/starboard reach) · disbot/views/settings/, disbot/utils/channel_privacy.py, disbot/cogs/logging*, disbot/cogs/cleanup*, tests · 2026-12-21
