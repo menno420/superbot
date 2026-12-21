@@ -420,11 +420,18 @@ class _CreateChainModal(discord.ui.Modal, title="Create Chain"):  # type: ignore
         max_length=40,
         required=False,
     )
-    word_input = discord.ui.TextInput(label="Allowed word", max_length=100)  # type: ignore[var-annotated]
+    # Re-test 2026-12-21: "Allowed word" didn't say the channel then accepts
+    # ONLY that word — the rule surfaced only after submitting.
+    word_input = discord.ui.TextInput(  # type: ignore[var-annotated]
+        label="The only word members may send there",
+        placeholder="e.g. apple — every other message is deleted",
+        max_length=100,
+    )
 
-    def __init__(self, cog: ChainCog):
+    def __init__(self, cog: ChainCog, panel: _ChainMenuView | None = None):
         super().__init__()
         self.cog = cog
+        self.panel = panel
 
     async def on_submit(self, interaction: discord.Interaction):
         channel = _resolve_channel(interaction, self.channel_input.value)
@@ -452,10 +459,23 @@ class _CreateChainModal(discord.ui.Modal, title="Create Chain"):  # type: ignore
                 ephemeral=True,
             )
             return
-        await interaction.response.send_message(
-            f"✅ Chain created in {channel.mention}. Only `{result.new_value}` is allowed.",
-            ephemeral=True,
-        )
+        done = f"✅ Chain created in {channel.mention}. Only `{result.new_value}` is allowed."
+        if self.panel is not None:
+            # The manager still said "No active chains" until Refresh (re-test).
+            # Edit through the interaction so an ephemeral panel (slash Help)
+            # refreshes too; the channel-message endpoint can't edit those.
+            try:
+                await interaction.response.edit_message(
+                    embed=await self.panel.build_embed(), view=self.panel
+                )
+                await interaction.followup.send(done, ephemeral=True)
+                return
+            except discord.HTTPException:
+                logger.debug("chain panel refresh after create failed", exc_info=True)
+            if interaction.response.is_done():
+                await interaction.followup.send(done, ephemeral=True)
+                return
+        await interaction.response.send_message(done, ephemeral=True)
 
 
 class _DeleteChainModal(discord.ui.Modal, title="Delete Chain"):  # type: ignore[call-arg]
@@ -611,8 +631,14 @@ class _ChainMenuView(HubView):
     async def build_embed(self) -> discord.Embed:
         channels = await db.get_all_chain_channels(self.ctx.guild.id)
         embed = discord.Embed(title="⛓️ Chain Manager", color=discord.Color.blue())
+        rule = (
+            "A word chain makes a channel accept one word only: every message "
+            "must be exactly that word, and anything else is deleted."
+        )
         if not channels:
-            embed.description = "No active chains in this server."
+            embed.description = (
+                f"{rule}\n\nNo active chains yet — press ➕ Create Chain."
+            )
         else:
             lines = []
             for entry in channels:
@@ -624,13 +650,13 @@ class _ChainMenuView(HubView):
                 if entry.get("word_limit"):
                     parts.append(f"limit: `{entry['word_limit']}`")
                 lines.append(f"{name} — {', '.join(parts) or 'no restrictions'}")
-            embed.description = "\n".join(lines)
+            embed.description = rule + "\n\n" + "\n".join(lines)
         embed.set_footer(text="Use buttons below to manage chains.")
         return embed
 
     @discord.ui.button(label="➕ Create Chain", style=discord.ButtonStyle.green, row=0)
     async def btn_create(self, interaction: discord.Interaction, _: discord.ui.Button):
-        await interaction.response.send_modal(_CreateChainModal(self.cog))
+        await interaction.response.send_modal(_CreateChainModal(self.cog, self))
 
     @discord.ui.button(label="🗑️ Delete Chain", style=discord.ButtonStyle.danger, row=0)
     async def btn_delete(self, interaction: discord.Interaction, _: discord.ui.Button):

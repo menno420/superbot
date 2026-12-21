@@ -115,6 +115,23 @@ _STATUS_COLOR_BY_STATUS = {
 }
 
 
+#: Owner words for the setup session state (re-test 2026-12-21: opening
+#: Advanced alone printed ``in_progress`` / step ``depth``). The states are
+#: shared by Essential Setup and the advanced editor, so they stay neutral;
+#: only the ``depth`` step is the advanced editor's own.
+_STATUS_WORDS = {
+    "pending": "Not started",
+    "in_progress": "Started, not finished",
+    "complete": "Finished",
+    "dismissed": "Dismissed",
+}
+_STEP_WORDS = {"depth": "advanced editor open — choosing how much to set up"}
+
+
+def _step_words(step: str) -> str:
+    return _STEP_WORDS.get(step, step.replace("_", " "))
+
+
 def build_status_embed(
     session: SetupSession | None,
     *,
@@ -132,7 +149,7 @@ def build_status_embed(
     color = _STATUS_COLOR_BY_STATUS.get(status, discord.Color.blurple())
     embed = discord.Embed(
         title="🛰 Setup status",
-        description=f"**Status:** `{status}`",
+        description=f"**Status:** {_STATUS_WORDS.get(status, status)}",
         color=color,
     )
     if essentials_line:
@@ -151,11 +168,11 @@ def build_status_embed(
         return embed
 
     if session.depth:
-        embed.add_field(name="Depth", value=f"`{session.depth}`", inline=True)
+        embed.add_field(name="Depth", value=session.depth.capitalize(), inline=True)
     if session.current_step:
         embed.add_field(
             name="Current step",
-            value=f"`{session.current_step}`",
+            value=_step_words(session.current_step),
             inline=True,
         )
     if session.last_readiness_score is not None:

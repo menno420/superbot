@@ -731,6 +731,8 @@ class CountingCog(commands.Cog):
         )
         if channel_data is None:
             return False
+        if handler.is_bot_command(self.bot, message.content):
+            return False
 
         # ---- VALIDATE + MUTATE under per-channel scope_lock ----
         scope_id = _scope_id_for_channel(channel_id)

@@ -67,6 +67,10 @@ class EssentialFlow:
         self.index = 0
         self.applied: list[str] = []
         self.skipped: list[str] = []
+        # The moderator role saved in step 3, offered again in the help-desk
+        # step (re-test 2026-12-21: the Staff role made in step 3 had to be
+        # picked a second time in step 7).
+        self.staff_role_id: int | None = None
         # Step factories, in order. Add new steps here as they are built.
         self._steps: list[Callable[[EssentialFlow], _StepView]] = [
             ServerTypeStep,
@@ -702,7 +706,7 @@ class ModeratorsStep(_StepView):
     skip_label = "Skip moderators"
 
     def __init__(self, flow: EssentialFlow) -> None:
-        self.mod_role_id: int | None = None
+        self.mod_role_id: int | None = flow.staff_role_id
         self.dm_on: bool = True
         super().__init__(flow)
 
@@ -769,6 +773,7 @@ class ModeratorsStep(_StepView):
                 ephemeral=True,
             )
             return
+        self.flow.staff_role_id = self.mod_role_id
         await self.complete(
             interaction,
             f"Moderator role set to <@&{self.mod_role_id}>"
@@ -1817,7 +1822,8 @@ class HelpDeskStep(_StepView):
     skip_label = "Skip help desk"
 
     def __init__(self, flow: EssentialFlow) -> None:
-        self.staff_role_id: int | None = None
+        self.staff_role_id: int | None = flow.staff_role_id
+        self.prefilled = flow.staff_role_id is not None
         self.log_channel_id: int | None = None
         super().__init__(flow)
 
@@ -1836,8 +1842,14 @@ class HelpDeskStep(_StepView):
             description=(
                 "Let members open a private request that only your staff can "
                 "see. Pick who should answer them; we set up the rest.\n\n"
-                "No staff role yet? Press **Create a Staff role for me**. "
-                "Then press **Save & continue**."
+                + (
+                    "Your moderator role from earlier is already picked — "
+                    "choose another only if a different team answers requests. "
+                    "Then press **Save & continue**."
+                    if self.prefilled and self.staff_role_id == self.flow.staff_role_id
+                    else "No staff role yet? Press **Create a Staff role for me**. "
+                    "Then press **Save & continue**."
+                )
             ),
             color=discord.Color.blurple(),
         )
