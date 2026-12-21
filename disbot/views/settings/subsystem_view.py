@@ -65,6 +65,18 @@ def _format_value(spec: Any, value: Any) -> str:
     return f"`{value}`"
 
 
+def _unset_text(spec: Any) -> str:
+    """``spec.unset_label()`` when declared, else ``""``; never raises."""
+    fn = getattr(spec, "unset_label", None)
+    if fn is None:
+        return ""
+    try:
+        return str(fn())
+    except Exception:  # noqa: BLE001 — a label must never break the page
+        logger.debug("settings page: unset_label for %s failed", spec.name)
+        return ""
+
+
 async def _resolve_settings_block(
     guild_id: int | None,
     subsystem: str,
@@ -102,6 +114,11 @@ async def _resolve_settings_block(
             )
             lines.append(f"**{label}** — ⚠️ could not be read right now")
             continue
+        if resolution is None or resolution.provenance == "default":
+            inherited = _unset_text(spec)
+            if inherited:
+                lines.append(f"**{label}** — {inherited}")
+                continue
         if resolution is None:
             lines.append(
                 f"**{label}** — {_format_value(spec, spec.default)} *(default)*"

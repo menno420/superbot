@@ -1480,6 +1480,10 @@ async def _serve_btd6_floor(
         floor_reply = btd6_context_service.deterministic_roster_reply(raw_text)
         if not floor_reply:
             floor_reply = btd6_context_service.deterministic_meta_reply(raw_text)
+        if not floor_reply:
+            floor_reply = btd6_context_service.deterministic_paragon_mechanics_reply(
+                raw_text
+            )
     except Exception:
         logger.warning("btd6 deterministic floor build failed", exc_info=True)
 

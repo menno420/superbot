@@ -698,6 +698,63 @@ def _paragon_mechanics_facts(message_text: str) -> list[str]:
     ]
 
 
+_PARAGON_HOWTO_RE = re.compile(
+    r"\bhow\b.{0,40}\b(?:get|reach|earn|raise|increase|max|level)\b"
+    r"|\bpower\b|\bsacrific",
+)
+
+
+def deterministic_paragon_mechanics_reply(message_text: str) -> str | None:
+    """A code-built "how do you get a degree-100 paragon?" answer, or ``None``.
+
+    Same floor pattern as :func:`deterministic_roster_reply`. Re-test
+    2026-12-21: the model's answer to that question added example towers and
+    figures the data doesn't hold, the faithfulness guard blocked it twice, and
+    the member got "I held it back". This answer is built from
+    ``paragon_math`` — the same constants the mechanics facts ground — so it
+    is the source. Fires only for the degree *system*: a question that names a
+    specific paragon keeps the normal path.
+    """
+    text = (message_text or "").lower()
+    if "paragon" not in text or not _PARAGON_HOWTO_RE.search(text):
+        return None
+    try:
+        from services import btd6_stats_service
+
+        if btd6_stats_service.resolve_paragon(text) is not None:
+            return None
+    except Exception:  # noqa: BLE001 — a cue only; never break the floor
+        return None
+    from utils.btd6 import paragon_math as pm
+
+    max_pops = pm.POPS_POWER_CAP * pm.POPS_PER_POWER
+    cash_multiple = pm.CASH_POWER_CAP // pm.CASH_POWER_NUMERATOR
+    return "\n".join(
+        (
+            f"**How paragon degree works** ({_dataset_label()})",
+            "A paragon's degree (1-100) comes from the total **power** of the "
+            "towers you sacrifice when you build it. Degree 100 needs "
+            f"**{pm.TOTAL_POWER_FOR_MAX_DEGREE:,} power**.",
+            f"• **Pops:** 1 power per {pm.POPS_PER_POWER} pops by the sacrificed "
+            f"towers ($1 of income counts as {pm.INCOME_TO_POPS} pops), up to "
+            f"{pm.POPS_POWER_CAP:,} power ({max_pops:,} pops).",
+            "• **Cash:** money spent on the sacrificed towers, or paid with the "
+            f"slider (5% less efficient), up to {pm.CASH_POWER_CAP:,} power — "
+            f"{cash_multiple}x the paragon's base price.",
+            f"• **Extra tier 5s:** +{pm.POWER_PER_EXTRA_T5:,} each beyond the 3 "
+            f"required, up to {pm.T5_POWER_CAP:,} (solo: "
+            f"{pm.SOLO_DART_MAX_EXTRA_T5} extra for the Dart paragon, none for the "
+            f"others; co-op: up to {pm.COOP_MAX_EXTRA_T5}).",
+            f"• **Paragon Power Totems** (Geraldo): +{pm.POWER_PER_TOTEM:,} each, "
+            "no cap.",
+            "Upgrade tiers on sacrificed towers no longer give power (removed in "
+            f"v58). Maxed pops plus maxed cash "
+            f"({pm.POPS_POWER_CAP + pm.CASH_POWER_CAP:,}) reach Degree 100 on "
+            "their own.",
+        )
+    )
+
+
 def _paragon_degree_facts(message_text: str) -> list[str]:
     """Ground a paragon's stats at a SPECIFIC degree named in the text (BUG-0015).
 

@@ -582,7 +582,7 @@ def test_server_inherits_working_bot_default():
     )
     assert finding.status == ai_readiness_service.STATUS_OK
     assert "openai" in finding.detail
-    assert "bot default" in finding.detail
+    assert "bot's default provider" in finding.detail
 
 
 def test_bot_default_deterministic_is_an_error():
@@ -600,7 +600,7 @@ def test_server_choice_wins():
         _policy("anthropic"),
     )
     assert finding.status == ai_readiness_service.STATUS_OK
-    assert "server setting" in finding.detail
+    assert "this server's AI setting" in finding.detail
 
 
 def test_effective_chat_provider_honours_a_task_route(monkeypatch):
@@ -616,7 +616,7 @@ def test_effective_chat_provider_honours_a_task_route(monkeypatch):
     monkeypatch.setenv("AI_ROUTING_GENERAL_NL_ANSWER", "openai:gpt-4o-mini")
     provider = SimpleNamespace(default_provider="deterministic")
     policy = SimpleNamespace(default_provider="")
-    assert svc.effective_chat_provider(provider, policy) == ("openai", "bot")
+    assert svc.effective_chat_provider(provider, policy) == ("openai", "route")
     # A server's own provider still wins over the task route.
     policy = SimpleNamespace(default_provider="anthropic")
     assert svc.effective_chat_provider(provider, policy) == ("anthropic", "server")
