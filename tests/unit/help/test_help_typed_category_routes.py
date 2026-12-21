@@ -250,6 +250,7 @@ async def test_help_command_name_returns_single_command_embed():
     opener = _opener()
     fake_cmd = MagicMock()
     fake_cmd.name = "daily"
+    fake_cmd.qualified_name = "daily"
     fake_cmd.aliases = []
     fake_cmd.signature = ""
     fake_cmd.help = "Claim your daily reward."
