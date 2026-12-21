@@ -61,8 +61,9 @@ XP_BINDINGS: tuple[BindingSpec, ...] = (
         kind=BindingKind.CHANNEL,
         required=False,
         hint=(
-            "Channel where XP level-up announcements post.  Leave unbound to "
-            "announce in the channel where the level-up happened."
+            "Channel where level-up messages post.  Leave it unset to post "
+            "them in the economy log channel (or, if that isn't set either, "
+            "in the channel where the member was talking)."
         ),
         capability_required="xp.settings.configure",
     ),
@@ -128,7 +129,7 @@ XP_RESOURCE_REQUIREMENTS: tuple[ResourceRequirement, ...] = (
         binding_name="announce_channel",
         description=(
             "Dedicated channel for level-up announcements.  Optional — "
-            "XP announces in-place when this is unset."
+            "level-ups go to the economy log channel when this is unset."
         ),
     ),
 )

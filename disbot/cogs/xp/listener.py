@@ -12,8 +12,8 @@ Two entry points:
                                          flow.  Called from
                                          XpCog.on_message.
   announce_level_up(bot, message,     — extracted level-up bookkeeping
-                    new_xp, new_level)  (announcement + log embed +
-                                         role assignment).
+                    new_xp, new_level)  (one announcement + role
+                                         assignment).
 """
 
 from __future__ import annotations
@@ -30,7 +30,6 @@ from services import xp_service
 from utils import db
 from utils.cooldowns import check_cooldown
 from utils.guild_config_accessors import get_xp_config, get_xp_threshold_roles
-from utils.helpers import post_log_embed
 from utils.ui_constants import ECONOMY_COLOR
 
 logger = logging.getLogger("bot.cogs.xp.listener")
@@ -141,6 +140,35 @@ async def handle_message(bot: commands.Bot, message: discord.Message) -> None:
         )
 
 
+async def _level_up_channel(
+    message: discord.Message,
+    announce_channel: str,
+) -> discord.abc.Messageable:
+    """Where the ONE level-up message goes.
+
+    Owner, 2026-12-21: level-ups posted twice — the announcement went to the
+    level-up channel (or the chat channel when unset) *and* a second copy went
+    to the economy log. Now: the level-up channel when one is set, else the
+    economy log channel, else (no log channel either) the chat channel.
+    """
+    if announce_channel:
+        chosen = resources.resolve_channel(message.guild, channel_id=announce_channel)
+        if chosen is not None:
+            return chosen  # type: ignore[return-value]
+    try:
+        from core.runtime.config_arbitration import get_economy_log_channel
+
+        log_id = (await get_economy_log_channel(message.guild.id)).value
+    except Exception:  # noqa: BLE001 — fall back to the chat channel
+        logger.debug("xp: economy log channel read failed", exc_info=True)
+        log_id = None
+    if log_id is not None:
+        log_ch = resources.resolve_channel(message.guild, channel_id=str(log_id))
+        if log_ch is not None:
+            return log_ch  # type: ignore[return-value]
+    return message.channel
+
+
 async def announce_level_up(
     bot: commands.Bot,
     message: discord.Message,
@@ -149,34 +177,20 @@ async def announce_level_up(
     new_level: int,
     announce_channel: str,
 ) -> None:
-    """Post the level-up embed + log embed + apply XP threshold roles."""
-    announce_ch: discord.TextChannel | None = None
-    if announce_channel:
-        announce_ch = resources.resolve_channel(  # type: ignore[assignment]
-            message.guild,
-            channel_id=announce_channel,
-        )
-    announce_ch = announce_ch or message.channel  # type: ignore[assignment]
-
+    """Post ONE level-up embed and apply XP threshold roles."""
+    target = await _level_up_channel(message, announce_channel)
     embed = discord.Embed(
         title="🎉 Level Up!",
-        description=f"{message.author.mention} reached **Level {new_level}**!",
-        color=ECONOMY_COLOR,
-    )
-    try:
-        await announce_ch.send(embed=embed)
-    except discord.Forbidden:
-        pass
-
-    log_embed = discord.Embed(
-        title="🏆 Level Up",
         description=(
             f"{message.author.mention} reached **Level {new_level}**! "
             f"(Total XP: {new_xp})"
         ),
         color=ECONOMY_COLOR,
     )
-    await post_log_embed(bot, message.guild.id, log_embed)
+    try:
+        await target.send(embed=embed)
+    except discord.HTTPException:
+        logger.debug("xp: level-up announcement send failed", exc_info=True)
 
     await _apply_xp_threshold_roles(message, new_level)
 
