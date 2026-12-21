@@ -14,7 +14,7 @@ from utils.db import pool
 
 _COLUMNS = (
     "guild_id, user_id, locked_by, channel_id, unlock_at, locked_at, "
-    "message_count, top_line, top_score"
+    "message_count, top_line, top_score, style"
 )
 
 
@@ -25,6 +25,7 @@ async def upsert_lock(
     locked_by: int,
     channel_id: int,
     unlock_at: Any,
+    style: str = "uwu",
 ) -> dict[str, Any] | None:
     """Create a lock, or replace an existing lock's deadline.
 
@@ -32,13 +33,16 @@ async def upsert_lock(
     the whole time the member spent locked. The quoted top line is kept only
     when the re-lock is in the same channel (the recap is posted there); a
     re-lock elsewhere clears it so no line is quoted outside its channel.
+    A re-lock also takes the new ``style`` (migration 107).
     """
     return await pool.fetchone(
         f"""
-        INSERT INTO uwulock_locks (guild_id, user_id, locked_by, channel_id, unlock_at)
-        VALUES ($1, $2, $3, $4, $5)
+        INSERT INTO uwulock_locks
+            (guild_id, user_id, locked_by, channel_id, unlock_at, style)
+        VALUES ($1, $2, $3, $4, $5, $6)
         ON CONFLICT (guild_id, user_id) DO UPDATE
             SET locked_by = EXCLUDED.locked_by,
+                style = EXCLUDED.style,
                 channel_id = EXCLUDED.channel_id,
                 unlock_at = EXCLUDED.unlock_at,
                 top_line = CASE WHEN uwulock_locks.channel_id = EXCLUDED.channel_id
@@ -47,7 +51,7 @@ async def upsert_lock(
                                  THEN uwulock_locks.top_score ELSE 0 END
         RETURNING {_COLUMNS}
         """,
-        (guild_id, user_id, locked_by, channel_id, unlock_at),
+        (guild_id, user_id, locked_by, channel_id, unlock_at, style),
     )
 
 

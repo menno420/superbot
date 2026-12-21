@@ -158,6 +158,7 @@ from utils.settings_keys.swearjar import (
 )
 from utils.settings_keys.uwulock import (
     UWULOCK_DEFAULT_MINUTES,
+    UWULOCK_DEFAULT_STYLE,
     UWULOCK_ENABLED,
     UWULOCK_MAX_LOCKED,
 )
@@ -252,6 +253,7 @@ __all__ = [
     "SWEARJAR_REACT",
     "SWEARJAR_USE_DEFAULT_WORDS",
     "UWULOCK_DEFAULT_MINUTES",
+    "UWULOCK_DEFAULT_STYLE",
     "UWULOCK_ENABLED",
     "UWULOCK_MAX_LOCKED",
     "LOGGING_AUTO_CREATE_CHANNELS",

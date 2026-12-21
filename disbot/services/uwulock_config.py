@@ -20,6 +20,10 @@ DEFAULT_MINUTES = 10
 MIN_MINUTES = 1
 MAX_MINUTES = 1440  # one day
 
+# The speech style a lock uses when none is picked (the member menu, or
+# `/uwulock add` without `style`). Keys come from utils/speech_styles.py.
+DEFAULT_STYLE = "uwu"
+
 # How many members one server may have locked at once.
 DEFAULT_MAX_LOCKED = 10
 MIN_MAX_LOCKED = 1
@@ -33,6 +37,7 @@ class UwulockPolicy:
     enabled: bool = DEFAULT_ENABLED
     default_minutes: int = DEFAULT_MINUTES
     max_locked: int = DEFAULT_MAX_LOCKED
+    default_style: str = DEFAULT_STYLE
 
 
 async def load_policy(guild_id: int) -> UwulockPolicy:
@@ -52,8 +57,15 @@ async def load_policy(guild_id: int) -> UwulockPolicy:
         "max_locked",
         DEFAULT_MAX_LOCKED,
     )
+    default_style = await resolve_value(
+        guild_id,
+        SUBSYSTEM,
+        "default_style",
+        DEFAULT_STYLE,
+    )
     return UwulockPolicy(
         enabled=enabled,
         default_minutes=default_minutes,
         max_locked=max_locked,
+        default_style=str(default_style or DEFAULT_STYLE),
     )

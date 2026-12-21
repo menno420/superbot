@@ -42,6 +42,7 @@ from services.uwulock_config import (
     load_policy,
 )
 from utils.db import uwulock as db
+from utils.speech_styles import DEFAULT_STYLE, STYLE_KEYS, get_style
 
 logger = logging.getLogger("bot.uwulock_service")
 
@@ -77,6 +78,10 @@ class UwulockDurationError(UwulockError):
     """The requested duration is out of range."""
 
 
+class UwulockStyleError(UwulockError):
+    """The requested speech style does not exist."""
+
+
 class SelfUnlockError(UwulockError):
     """A locked member tried to remove their own lock."""
 
@@ -94,6 +99,7 @@ class UwuLock:
     message_count: int = 0
     top_line: str = ""
     top_score: int = 0
+    style: str = DEFAULT_STYLE
 
     @classmethod
     def from_row(cls, row: dict[str, Any]) -> UwuLock:
@@ -107,6 +113,7 @@ class UwuLock:
             message_count=int(row.get("message_count") or 0),
             top_line=str(row.get("top_line") or ""),
             top_score=int(row.get("top_score") or 0),
+            style=get_style(row.get("style")).key,
         )
 
 
@@ -158,13 +165,14 @@ async def lock(
     actor_id: int,
     channel_id: int,
     minutes: int | None = None,
+    style: str | None = None,
     policy: UwulockPolicy | None = None,
 ) -> UwuLock:
-    """Lock ``user_id`` for ``minutes`` (the guild default when omitted).
+    """Lock ``user_id`` for ``minutes`` in ``style`` (guild defaults when omitted).
 
-    Re-locking an already locked member replaces the deadline and keeps the
-    running recap counters. Raises a :class:`UwulockError` subclass when a
-    rule blocks the lock — nothing is written in that case.
+    Re-locking an already locked member replaces the deadline and the style
+    and keeps the running recap counters. Raises a :class:`UwulockError`
+    subclass when a rule blocks the lock — nothing is written in that case.
     """
     effective = policy if policy is not None else await load_policy(guild_id)
     if not effective.enabled:
@@ -174,6 +182,9 @@ async def lock(
         raise UwulockDurationError(
             f"duration must be between {MIN_MINUTES} and {MAX_MINUTES} minutes",
         )
+    chosen = (style or effective.default_style or DEFAULT_STYLE).strip().lower()
+    if chosen not in STYLE_KEYS:
+        raise UwulockStyleError(f"unknown style {chosen!r}")
     async with _guild_locks.setdefault(guild_id, asyncio.Lock()):
         already = (guild_id, user_id) in _active
         if not already and len(active_for_guild(guild_id)) >= effective.max_locked:
@@ -184,6 +195,7 @@ async def lock(
             locked_by=actor_id,
             channel_id=channel_id,
             unlock_at=_now() + timedelta(minutes=duration),
+            style=chosen,
         )
         if row is None:  # pragma: no cover — RETURNING always yields a row
             raise UwulockError("lock was not stored")
@@ -193,7 +205,7 @@ async def lock(
         guild_id,
         user_id,
         mutation_type="uwulock.lock",
-        new_value=f"{duration}m",
+        new_value=f"{duration}m {chosen}",
         actor_id=actor_id,
         actor_type="admin",
     )
@@ -203,6 +215,7 @@ async def lock(
         user_id=user_id,
         actor_id=actor_id,
         minutes=duration,
+        style=chosen,
     )
     return record
 
@@ -355,6 +368,7 @@ __all__ = [
     "UwulockDurationError",
     "UwulockError",
     "UwulockLimitError",
+    "UwulockStyleError",
     "active_for_guild",
     "forget_guild",
     "get_active",

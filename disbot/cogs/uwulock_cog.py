@@ -8,7 +8,9 @@ it lasted, how many messages were rewritten, and the most unhinged line.
 
 Commands (Manage Messages, or the bot owner):
 
-  - ``/uwulock add <member> [minutes]`` · ``!uwulock add @member [minutes]``
+  - ``/uwulock add <member> [minutes] [style]`` ·
+    ``!uwulock add @member [minutes] [style]`` — style is uwu, pirate or
+    gangster (``utils/speech_styles.py``); the server's default otherwise
   - ``/uwulock remove <member>``        · ``!uwulock remove @member``
   - ``/uwulock list``                   · ``!uwulock``
   - member right-click menu → **Uwulock** (the server's default length)
@@ -49,8 +51,10 @@ from services.uwulock_service import (
     UwulockDurationError,
     UwulockError,
     UwulockLimitError,
+    UwulockStyleError,
 )
 from utils import embeds as em
+from utils.speech_styles import STYLE_KEYS, STYLES, get_style
 
 logger = logging.getLogger("bot.cogs.uwulock")
 
@@ -105,10 +109,12 @@ def recap_text(
     """
     lasted = format_duration((now - lock.locked_at).total_seconds())
     member = f"<@{lock.user_id}>"
+    style = get_style(lock.style)
     if ended_by is None:
-        head = f"⏰ Time's up. {member} was uwulocked for **{lasted}**"
+        head = f"⏰ Time's up. {member} was {style.locked} for **{lasted}**"
     else:
-        head = f"🔓 {ended_by.mention} lifted {member}'s uwulock after **{lasted}**"
+        lock_name = "uwulock" if style.key == "uwu" else f"{style.label.lower()} lock"
+        head = f"🔓 {ended_by.mention} lifted {member}'s {lock_name} after **{lasted}**"
     if lock.message_count == 0:
         return f"{head} and didn't send a single message."
     plural = "" if lock.message_count == 1 else "s"
@@ -272,6 +278,7 @@ class UwulockCog(commands.Cog):
         actor: discord.abc.User,
         member: discord.Member,
         minutes: int | None,
+        style: str | None = None,
     ) -> tuple[str | None, discord.Embed | None]:
         """Lock ``member``; return (public text, error embed)."""
         if member.bot:
@@ -283,6 +290,7 @@ class UwulockCog(commands.Cog):
                 actor_id=actor.id,
                 channel_id=getattr(channel, "id", 0),
                 minutes=minutes,
+                style=style,
             )
         except UwulockDisabledError:
             return None, em.error(_DISABLED_TEXT)
@@ -295,10 +303,20 @@ class UwulockCog(commands.Cog):
             return None, em.error(
                 f"Pick a length between {MIN_MINUTES} and {MAX_MINUTES} minutes.",
             )
+        except UwulockStyleError:
+            return None, em.error(
+                f"Pick a style: {', '.join(f'`{key}`' for key in STYLE_KEYS)}.",
+            )
         self._schedule_expiry(lock)
         ends = int(lock.unlock_at.timestamp())
+        chosen = get_style(lock.style)
+        what = (
+            "uwulock"
+            if chosen.key == "uwu"
+            else f"a {chosen.label.lower()} lock {chosen.emoji}"
+        )
         text = (
-            f"✅ {actor.mention} · Added {member.mention} to uwulock. "
+            f"✅ {actor.mention} · Added {member.mention} to {what}. "
             f"It ends <t:{ends}:R>.\n"
             "-# No escape: they can't remove this lock themselves."
         )
@@ -344,7 +362,8 @@ class UwulockCog(commands.Cog):
         embed = discord.Embed(title="🔒 Uwulock", color=_COLOR)
         if locks:
             embed.description = "\n".join(
-                f"<@{lock.user_id}> — ends <t:{int(lock.unlock_at.timestamp())}:R> · "
+                f"{get_style(lock.style).emoji} <@{lock.user_id}> — ends "
+                f"<t:{int(lock.unlock_at.timestamp())}:R> · "
                 f"{lock.message_count} rewritten"
                 for lock in locks
             )
@@ -353,9 +372,11 @@ class UwulockCog(commands.Cog):
         embed.add_field(
             name="How it works",
             value=(
-                "`/uwulock add @member [minutes]` (or right-click a member → "
-                "**Uwulock**) makes the bot repost their messages in uwu speak "
-                "until the lock ends. They can't remove it themselves. "
+                "`/uwulock add @member [minutes] [style]` (or right-click a "
+                "member → **Uwulock**) makes the bot repost their messages in "
+                "a speech style until the lock ends: "
+                + ", ".join(f"{s.emoji} {s.key}" for s in STYLES.values())
+                + ". They can't remove it themselves. "
                 "`/uwulock remove @member` ends it early."
             ),
             inline=False,
@@ -389,6 +410,13 @@ class UwulockCog(commands.Cog):
     @app_commands.describe(
         member="Who to uwulock.",
         minutes="How long (minutes). Leave empty for the server's default.",
+        style="How they talk. Leave empty for the server's default.",
+    )
+    @app_commands.choices(
+        style=[
+            app_commands.Choice(name=f"{s.label} — {s.speak}", value=s.key)
+            for s in STYLES.values()
+        ],
     )
     @app_perms_or_owner(manage_messages=True)
     async def add_slash(
@@ -396,6 +424,7 @@ class UwulockCog(commands.Cog):
         interaction: discord.Interaction,
         member: discord.Member,
         minutes: app_commands.Range[int, MIN_MINUTES, MAX_MINUTES] | None = None,
+        style: str | None = None,
     ) -> None:
         if interaction.guild is None:
             return
@@ -405,6 +434,7 @@ class UwulockCog(commands.Cog):
             interaction.user,
             member,
             minutes,
+            style,
         )
         if error is not None:
             await interaction.response.send_message(embed=error, ephemeral=True)
@@ -488,10 +518,11 @@ class UwulockCog(commands.Cog):
         ctx: commands.Context,
         member: discord.Member,
         minutes: int | None = None,
+        style: str | None = None,
     ) -> None:
-        """Uwulock a member: ``!uwulock add @member [minutes]``."""
+        """Uwulock a member: ``!uwulock add @member [minutes] [style]``."""
         text, error = await self._do_lock(
-            ctx.guild, ctx.channel, ctx.author, member, minutes
+            ctx.guild, ctx.channel, ctx.author, member, minutes, style
         )
         if error is not None:
             await ctx.send(embed=error, delete_after=10)

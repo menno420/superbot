@@ -1,4 +1,4 @@
-"""Uwulock relay — repost one message in uwu speak under the member's name.
+"""Uwulock relay — repost one message in the lock's speech style under the member's name.
 
 Bots cannot edit another member's message, so the relay **reposts** the
 rewrite through a channel webhook that borrows the member's display name
@@ -26,7 +26,7 @@ import re
 import discord
 
 from services import uwulock_service
-from utils.uwuify import uwuify_scored
+from utils.speech_styles import rewrite_scored
 
 logger = logging.getLogger("bot.cogs.uwulock")
 
@@ -43,14 +43,17 @@ def safe_webhook_name(display_name: str) -> str:
     return name or "uwulocked member"
 
 
-def relay_text(message: discord.Message) -> tuple[str, int] | None:
-    """The rewrite for ``message`` and its change score, or ``None`` to leave it."""
+def relay_text(
+    message: discord.Message,
+    style: str = "uwu",
+) -> tuple[str, int] | None:
+    """The rewrite of ``message`` in ``style`` and its change score, or ``None``."""
     content = message.content or ""
     if not content.strip():
         return None
     if message.attachments or message.stickers or getattr(message, "poll", None):
         return None
-    text, score = uwuify_scored(content)
+    text, score = rewrite_scored(style, content)
     if score == 0 or text == content:
         return None
     return text, score
@@ -121,13 +124,14 @@ async def relay_message(
     message: discord.Message,
     cache: WebhookCache,
     bot_user_id: int,
+    style: str = "uwu",
 ) -> tuple[str, int] | None:
-    """Repost ``message`` in uwu speak and delete the original.
+    """Repost ``message`` in ``style`` and delete the original.
 
     Returns ``(rewritten_text, change_score)`` when the message was relayed,
     ``None`` when it was left untouched.
     """
-    rewrite = relay_text(message)
+    rewrite = relay_text(message, style)
     if rewrite is None:
         return None
     parent, thread = _webhook_home(message.channel)
