@@ -1,0 +1,1 @@
+- `claude/charming-planck-c5ksgk` · live test 3 batch 2: uwulock off switch, 420 egg, giveaway switch readback · `disbot/cogs/uwulock*`, `disbot/services/uwulock_service.py`, `disbot/cogs/four_twenty_cog.py`, `disbot/views/settings/` · 2026-12-21

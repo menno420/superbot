@@ -8,6 +8,8 @@ egg, the AI reply) never act on a message that is gone.
 
 Skipped — the message stays as written:
 
+* a server that has uwulock switched off, even while a lock is still being
+  ended there (the setting is only read for a message from a locked member);
 * members who are not locked and a server with no whole-server lock (two
   dict lookups — the hot path);
 * under a whole-server lock only: staff (Manage Messages in the channel) and
@@ -36,6 +38,7 @@ from core.runtime.message_pipeline import (
     is_bot_command,
 )
 from services import uwulock_service
+from services.uwulock_config import is_enabled
 
 from .relay import relay_message
 
@@ -136,6 +139,8 @@ class UwulockStage:
                 return StageResult()
         if lock.unlock_at <= datetime.now(tz=timezone.utc):
             return StageResult()  # the expiry timer is about to end it
+        if not await is_enabled(guild.id):
+            return StageResult()
         if ctx.metadata.get("game_channel"):
             return StageResult()
         if is_bot_command(ctx.bot, message.content):

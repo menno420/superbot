@@ -9,6 +9,7 @@ never drift.
 from __future__ import annotations
 
 from core.runtime.subsystem_schema import SettingSpec, SubsystemSchema
+from services import uwulock_service
 from services.uwulock_config import (
     DEFAULT_ENABLED,
     DEFAULT_MAX_LOCKED,
@@ -55,6 +56,24 @@ def _validate_style(value: object) -> None:
         raise ValueError(f"must be one of {', '.join(STYLE_KEYS)}")
 
 
+async def _enabled_change_note(guild_id: int, new_value: object) -> str | None:
+    """Which running locks switching uwulock off ends."""
+    if new_value:
+        return None
+    ending = []
+    if uwulock_service.get_server_lock(guild_id) is not None:
+        ending.append("the whole-server lock")
+    members = len(uwulock_service.active_for_guild(guild_id))
+    if members:
+        ending.append(f"{members} member lock{'' if members == 1 else 's'}")
+    if not ending:
+        return None
+    return (
+        f"Ending now: {' and '.join(ending)}. Each recap is posted in the channel "
+        "where the lock was started."
+    )
+
+
 UWULOCK_SETTINGS: tuple[SettingSpec, ...] = (
     SettingSpec(
         name="enabled",
@@ -65,10 +84,12 @@ UWULOCK_SETTINGS: tuple[SettingSpec, ...] = (
         hint=(
             "Lets staff uwulock a member with /uwulock add: for a set time the "
             "bot deletes that member's messages and reposts them in uwu speak "
-            "under their name. Off by default. The bot needs Manage Messages "
-            "and Manage Webhooks in the channel."
+            "under their name. Off by default; turning it off ends every running "
+            "lock. The bot needs Manage Messages and Manage Webhooks in the "
+            "channel."
         ),
         validator=_validate_bool,
+        change_note=_enabled_change_note,
     ),
     SettingSpec(
         name="default_minutes",

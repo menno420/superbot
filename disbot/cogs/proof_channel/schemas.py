@@ -38,6 +38,7 @@ from core.runtime.subsystem_schema import (
     SettingSpec,
     SubsystemSchema,
 )
+from services import giveaway_service
 from services.giveaway_config import (
     DEFAULT_ENABLED,
     DEFAULT_GRANT_PROOF,
@@ -99,6 +100,20 @@ def _validate_proof_minutes(value: object) -> None:
         raise ValueError(f"must be between {MIN_PROOF_MINUTES} and {MAX_PROOF_MINUTES}")
 
 
+async def _giveaways_change_note(guild_id: int, new_value: object) -> str | None:
+    """Turning giveaways off stops new ones only — say what still runs."""
+    if new_value:
+        return None
+    running = len(await giveaway_service.running_for_guild(guild_id))
+    if not running:
+        return None
+    one = running == 1
+    return (
+        f"{running} giveaway{' is' if one else 's are'} still running and will be "
+        f"drawn as planned. Use `/giveaway cancel` to stop {'it' if one else 'them'}."
+    )
+
+
 # Giveaways (services/giveaway_config.py holds the defaults and bounds).
 PROOF_CHANNEL_SETTINGS: tuple[SettingSpec, ...] = (
     SettingSpec(
@@ -110,9 +125,11 @@ PROOF_CHANNEL_SETTINGS: tuple[SettingSpec, ...] = (
         hint=(
             "Lets staff (Manage Channels) run giveaways with /giveaway start: "
             "members click Enter, and the bot draws the winners when the time "
-            "runs out. Off by default."
+            "runs out. Off by default; turning it off stops new giveaways, not "
+            "ones already running."
         ),
         validator=_validate_bool,
+        change_note=_giveaways_change_note,
     ),
     SettingSpec(
         name="giveaway_grant_proof",

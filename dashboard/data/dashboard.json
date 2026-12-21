@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T23:07:32Z",
+    "generated_at": "2026-12-21T23:24:28Z",
     "build": {
-      "commit": "20ee70f",
-      "subject": "fix(tickets,proof): warn before public transcripts, restore #proof exactly",
-      "committed_at": "2026-12-21T23:07:32Z"
+      "commit": "2b37c36",
+      "subject": "wip batch 2",
+      "committed_at": "2026-12-21T23:24:28Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3658,7 +3658,7 @@
       "file": "2026-12-21-live-test-3-privacy.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — live test 3, batch 1: ticket transcripts and `#proof` permissions",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
@@ -13880,7 +13880,7 @@
           "constant": "GIVEAWAYS_ENABLED",
           "key": "giveaways_enabled",
           "type": "bool",
-          "hint": "Lets staff (Manage Channels) run giveaways with /giveaway start: members click Enter, and the bot draws the winners when the time runs out. Off by default.",
+          "hint": "Lets staff (Manage Channels) run giveaways with /giveaway start: members click Enter, and the bot draws the winners when the time runs out. Off by default; turning it off stops new giveaways, not ones already running.",
           "allowed_values": [],
           "default": false
         },
@@ -14083,7 +14083,7 @@
           "constant": "UWULOCK_ENABLED",
           "key": "uwulock_enabled",
           "type": "bool",
-          "hint": "Lets staff uwulock a member with /uwulock add: for a set time the bot deletes that member's messages and reposts them in uwu speak under their name. Off by default. The bot needs Manage Messages and Manage Webhooks in the channel.",
+          "hint": "Lets staff uwulock a member with /uwulock add: for a set time the bot deletes that member's messages and reposts them in uwu speak under their name. Off by default; turning it off ends every running lock. The bot needs Manage Messages and Manage Webhooks in the channel.",
           "allowed_values": [],
           "default": false
         },

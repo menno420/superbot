@@ -7936,7 +7936,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "20ee70f",
+    "build": "2b37c36",
     "title": "New public bot website",
     "changes": [
       {
@@ -7948,7 +7948,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "20ee70f",
+    "build": "2b37c36",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7960,7 +7960,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "20ee70f",
+    "build": "2b37c36",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9372,9 +9372,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "20ee70f",
-  "subject": "fix(tickets,proof): warn before public transcripts, restore #proof exactly",
-  "committed_at": "2026-12-21T23:07:32Z"
+  "commit": "2b37c36",
+  "subject": "wip batch 2",
+  "committed_at": "2026-12-21T23:24:28Z"
 };
 
 const COUNTS = {

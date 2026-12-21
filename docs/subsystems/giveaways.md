@@ -46,7 +46,7 @@ All need **Manage Channels** (or the bot owner) — the prize feature's existing
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `giveaways_enabled` | **off** | Lets staff start giveaways. Running giveaways keep working if it is turned off. |
+| `giveaways_enabled` | **off** | Lets staff start giveaways. Running giveaways keep working if it is turned off; saving "off" says how many still run (`_giveaways_change_note`). |
 | `giveaway_grant_proof` | on | Winners get the proof channel when drawn. |
 | `giveaway_proof_minutes` | 60 | How long they keep it (0–10080; 0 = until `-prize`). |
 

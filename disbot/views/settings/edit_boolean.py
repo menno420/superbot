@@ -17,6 +17,7 @@ import logging
 
 import discord
 
+from views.settings.change_note import change_note
 from views.settings.labels import plain_value, setting_label
 
 logger = logging.getLogger("bot.views.settings.edit_boolean")
@@ -57,6 +58,7 @@ async def toggle_setting(
         return
 
     new_value = not bool(resolution.value)
+    note = await change_note(guild.id, subsystem, setting_name, new_value)
     try:
         result = await SettingsMutationPipeline().set_value(
             guild,
@@ -84,7 +86,8 @@ async def toggle_setting(
         return
 
     await interaction.response.send_message(
-        f"✅ **{setting_label(setting_name)}** is now **{plain_value(result.new_value)}**.",
+        f"✅ **{setting_label(setting_name)}** is now "
+        f"**{plain_value(result.new_value)}**.{note}",
         ephemeral=True,
     )
     await _refresh_parent(interaction, subsystem, parent_message)

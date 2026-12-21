@@ -40,6 +40,11 @@ from core.runtime.message_pipeline import MessagePipelineContext
         "four twenty",
         "four-twenty",
         "lol 420 dude",
+        "420!",
+        "(420)",
+        "see you at 4:20pm",
+        "420blazeit",
+        "<@99> what about 420?",
     ],
 )
 def test_trigger_matches(text):
@@ -58,6 +63,17 @@ def test_trigger_matches(text):
         "hello world",
         "score is 42",
         "",
+        # Live test 3 (2026-12-21): the owner's own username set it off.
+        "menno420",
+        "user_420",
+        "420er",
+        "thanks menno420!",
+        "1,420 coins",
+        "420.50",
+        "420,000 xp",
+        "trailblaze it",
+        "blaze item",
+        "twentyfour twentyone",
     ],
 )
 def test_trigger_rejects_lookalikes(text):
@@ -79,7 +95,26 @@ def _ctx(content: str, channel_id: int = 1):
     channel.id = channel_id
     channel.send = AsyncMock()
     message.channel = channel
-    return MessagePipelineContext(bot=MagicMock(), message=message), message
+    bot = MagicMock()
+    # Only these names are commands ("420 friends" is not one).
+    bot.get_command = lambda name: MagicMock() if name in {"ban", "420"} else None
+    return MessagePipelineContext(bot=bot, message=message), message
+
+
+@pytest.mark.asyncio
+async def test_stage_skips_bot_commands_but_not_mentions():
+    import config
+
+    stage = FourTwentyStage()
+    for command in (f"{config.PREFIX}ban @someone 420 spam", f"{config.PREFIX}420"):
+        ctx, message = _ctx(command)
+        await stage.process(ctx)
+        message.add_reaction.assert_not_awaited()
+    # The skipped commands must not have used up the channel's cooldown.
+    ctx, message = _ctx("<@99> 420?")
+    with patch("cogs.four_twenty_cog.random.random", return_value=0.99):
+        await stage.process(ctx)
+    message.add_reaction.assert_awaited_once()
 
 
 def test_stage_identity():

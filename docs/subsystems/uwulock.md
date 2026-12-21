@@ -16,7 +16,7 @@ lasted, how many messages were rewritten, and the most unhinged line.
   (`uwulock_locks`: deadline + recap counters, PK `guild_id, user_id`) and
   `107_uwulock_styles.sql` (`style TEXT NOT NULL DEFAULT 'uwu'`).
 - **Service (the only write seam):** `disbot/services/uwulock_service.py` —
-  `lock` / `unlock` / `record_relay` / `load_all`, plus the in-memory index the
+  `lock` / `unlock` / `end_all` / `record_relay` / `load_all`, plus the in-memory index the
   message hot path reads (`get_active`). Audits every lock/unlock and emits
   `uwulock.locked` / `uwulock.unlocked`.
 - **Config read model:** `disbot/services/uwulock_config.py` over the `uwulock_*`
@@ -29,8 +29,9 @@ lasted, how many messages were rewritten, and the most unhinged line.
   timestamps untouched, and a rewrite past 2000 characters keeps the original.
 - **Relay:** `disbot/cogs/uwulock/relay.py` — webhook repost first, delete second.
 - **Message stage:** `disbot/cogs/uwulock/stage.py` (`order=45`).
-- **Cog:** `disbot/cogs/uwulock_cog.py` — commands, the member menu, expiry timers
-  and the boot reconcile sweep.
+- **Cog:** `disbot/cogs/uwulock_cog.py` — commands, the member menu, expiry timers,
+  the switch-off listener and the boot reconcile sweep; recap wording in
+  `disbot/cogs/uwulock/recap.py`.
 
 ## Commands
 
@@ -65,6 +66,13 @@ lasted, how many messages were rewritten, and the most unhinged line.
   recap posts. Audited against `guild:<id>`; events carry `scope="server"`.
 - **Off by default** (`uwulock_enabled`); lengths 1–1440 minutes (default 10);
   at most `uwulock_max_locked` members at once (default 10, max 25).
+- **Off means off** — the stage reads `uwulock_enabled` for every message from a
+  locked member, so nothing is rewritten once it is off. The cog hears
+  `settings.changed` (so any writer: `!settings`, reset, the dashboard) and ends
+  every running lock in the server through `uwulock_service.end_all`, audited as
+  `switched_off`, each with a recap that pings nobody. `end_all` takes the same
+  per-guild lock as adding one, so no lock slips in while it is being switched
+  off. The boot sweep does the same for a server that is already off.
 - **No escape** — `unlock` raises `SelfUnlockError` when the actor is the locked
   member; nothing changes in that case.
 - **Bots cannot be locked** (cog check).

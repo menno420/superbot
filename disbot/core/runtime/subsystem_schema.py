@@ -44,7 +44,7 @@ duplicates are visible.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any
@@ -173,6 +173,10 @@ class SettingSpec:
         server, the Settings page shows its text instead of ``default`` —
         for settings whose unset state *inherits* something else (the AI
         provider follows the bot's reply routing, not ``"deterministic"``).
+    change_note:
+        Optional async ``(guild_id, new_value) -> str | None``. Settings asks
+        it just before a toggle or reset is saved and adds its text to the
+        confirmation: what the change does to things that are already running.
     """
 
     name: str
@@ -186,6 +190,7 @@ class SettingSpec:
     input_hint: str = ""
     presets: tuple[Any, ...] = ()
     unset_label: Callable[[], str] | None = None
+    change_note: Callable[[int, Any], Awaitable[str | None]] | None = None
 
 
 @dataclass(frozen=True)
