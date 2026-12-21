@@ -177,6 +177,13 @@ PUBLIC_LOG_WARNING = (
 )
 
 
+PUBLIC_TRANSCRIPT_WARNING = (
+    "⚠️ {mention} can be read by **everyone** in the server. A transcript is the "
+    "whole private ticket: every message in it, and who opened it. Pick a "
+    "staff-only channel, or make this one staff-only (" + MAKE_STAFF_ONLY_STEPS + ")."
+)
+
+
 def is_log_destination(subsystem: str, binding_name: str) -> bool:
     """True for a channel slot that receives logs or transcripts.
 
@@ -190,20 +197,35 @@ def is_log_destination(subsystem: str, binding_name: str) -> bool:
     return subsystem == "logging" or "log" in name or "transcript" in name
 
 
-def public_log_warning(channel: Any) -> str | None:
-    """The warning line for a log channel ``@everyone`` can read, else ``None``."""
+def _public_warning(channel: Any, template: str) -> str | None:
     if channel is None or not is_visible_to_everyone(channel):
         return None
     mention = getattr(channel, "mention", None) or f"#{getattr(channel, 'name', '?')}"
-    return PUBLIC_LOG_WARNING.format(mention=mention)
+    return template.format(mention=mention)
+
+
+def public_log_warning(channel: Any) -> str | None:
+    """The warning line for a log channel ``@everyone`` can read, else ``None``."""
+    return _public_warning(channel, PUBLIC_LOG_WARNING)
+
+
+def public_transcript_warning(channel: Any) -> str | None:
+    """:func:`public_log_warning` for a ticket transcript channel.
+
+    Its own wording because the stakes differ: a transcript copies a whole
+    private conversation, not an event line.
+    """
+    return _public_warning(channel, PUBLIC_TRANSCRIPT_WARNING)
 
 
 __all__ = [
     "MAKE_STAFF_ONLY_STEPS",
     "PUBLIC_LOG_WARNING",
+    "PUBLIC_TRANSCRIPT_WARNING",
     "is_log_destination",
     "content_may_flow",
     "is_visible_to_everyone",
     "public_log_warning",
+    "public_transcript_warning",
     "staff_only_overwrites",
 ]

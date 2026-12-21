@@ -1,7 +1,8 @@
 # Giveaways — folio
 
 > **Status:** `living-ledger` (area index). Source + `docs/current-state.md` win.
-> **Last updated:** 2026-12-21 (built — owner-directed: *"there is already a sort of
+> **Last updated:** 2026-12-21 (a prize session now ends with `#proof`'s exact earlier
+> permissions; built the same day — owner-directed: *"there is already a sort of
 > givaway feature in the bot with the prize channel thing, but it would be nice if it
 > would be improved"*).
 
@@ -64,7 +65,33 @@ eligible entrant wins.
   server it is run in.
 - Server leave: `guild_lifecycle._teardown_giveaways` drops the rows (entries cascade).
 
-## Prize-lock fixes (same PR)
+## Prize sessions restore `#proof` exactly (binding)
+
+A grant (`+prize`, `timedprize`, the panel, a giveaway draw) makes `#proof` visible to the
+winners and the bot only, by replacing the channel's permission overwrites. Ending the session
+puts back **exactly** what was there before — it is not "read-only again":
+
+- **Saved before the first grant:** `disbot/services/proof_session.py` reads the channel from
+  Discord (not the cache) and stores its overwrites, plus whether it was synced to its category,
+  in `proof_channel_snapshots` (migration 109). If that fails, nothing is granted.
+- **A second grant keeps the first copy**, so a reroll mid-session never saves the winner-only set.
+- **Every ending restores it:** `-prize`, the panel's End Session, the timer, and the boot sweep.
+  A channel that was synced is synced again. The copy is deleted only after Discord accepted the
+  change, so a refused restore can be retried with `-prize`; a timer that fails tries again after
+  1, 5 and 15 minutes. The saved copy and the timed deadline are deleted in one statement, so a
+  deadline without a copy always means a session from before migration 109.
+- **Nobody is dropped on a guess:** if Discord rejects the restore (400), only members it confirms
+  have left are taken out; any other error keeps the full copy for the next try.
+- **No session, no change:** `-prize` with nothing open leaves the channel alone (it used to wipe
+  its overwrites).
+- During the session only winners, the bot and server administrators see the channel; staff roles
+  get their access back when it ends.
+- A session started before migration 109 saved nothing, so it still ends in the old fixed
+  read-only state (readable by everyone), and `-prize` says so. An **untimed** one is recognised
+  only by its exact overwrites, so a new grant over it is refused until staff end it with `-prize`
+  — a private channel can look the same, and must not be opened up on a guess.
+
+## Prize-lock fixes (sb #2499)
 
 - A plain `+prize` (or the panel's Grant) after a `timedprize` used to leave the old timer
   running, so it ended the **new** winner's session early. `_grant` now cancels it and

@@ -13,7 +13,8 @@
 > Assessed during the completion-first arc (Q-0209). Proof Channel runs **time-limited exclusive-access
 > prize sessions** in a bound `#proof` channel: `+prize @winner` locks the channel read-only to everyone
 > but the winner (Discord permission overwrites), `timedprize` auto-unlocks after N minutes (cancellable
-> task, GC'd on unload), `-prize` ends it, `prizestatus` renders the current overwrites. The channel
+> task, GC'd on unload), `-prize` ends it and puts the channel's own saved permissions back (2026-12-21:
+> `services/proof_session.py`, migration 109; before that it always ended read-only), `prizestatus` renders the current overwrites. The channel
 > pointer is declared as a `BindingSpec` (capability `proof_channel.settings.configure`) and read
 > binding-first with a name-lookup fallback that degrades safely on a bad/deleted row (well tested). The
 > honest gaps: the lock/unlock mutates `channel.edit(overwrites=...)` **directly** (no
@@ -30,8 +31,8 @@
       the niche (exclusive proof sessions) is fully covered. No standalone "revoke" beyond `-prize`.
 - [x] **Failure modes honest** — binding-read failure degrades to name lookup (one bad row never kills a
       prize command); modal member-not-found → `❌`.
-- [x] **Idempotent / re-runnable** — re-locking re-applies the same overwrites; unlock returns to
-      read-only deterministically.
+- [x] **Idempotent / re-runnable** — re-locking re-applies the same overwrites and keeps the first
+      saved copy; unlock restores the permissions saved before the session.
 
 ### B. Reachability & UI
 - [x] **A command panel exists** — `!prizemenu` → `PrizeManagerView` (Grant Access / Timed Access / End
@@ -47,7 +48,7 @@
 - [x] **Low-step** — one command per action; the panel exposes all three.
 - [x] **Defaults** — no per-guild knobs; the permission model is fixed (deny-all-but-winner; bot keeps
       view). Acceptable for the niche.
-- [x] **Clear feedback** — every command confirms the winner/duration/read-only state; `prizestatus`
+- [x] **Clear feedback** — every command confirms the winner/duration/end state; `prizestatus`
       tabulates the overwrites.
 
 ### D. Authority & safety

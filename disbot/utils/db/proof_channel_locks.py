@@ -43,6 +43,16 @@ async def delete_lock(guild_id: int, channel_id: int) -> None:
     )
 
 
+async def has_lock(guild_id: int, channel_id: int) -> bool:
+    """True when the channel has a persisted timed-lock deadline."""
+    row = await pool.fetchone(
+        "SELECT 1 AS found FROM proof_channel_locks "
+        "WHERE guild_id=$1 AND channel_id=$2",
+        (guild_id, channel_id),
+    )
+    return row is not None
+
+
 async def all_locks() -> list[dict[str, Any]]:
     """Every persisted timed lock (the boot reconcile sweep reads all guilds)."""
     return await pool.fetchall(

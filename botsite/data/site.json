@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T16:58:37Z",
+    "generated_at": "2026-12-21T23:07:32Z",
     "build": {
-      "commit": "08fc648",
-      "subject": "docs(session): born-red card for giveaways",
-      "committed_at": "2026-12-21T16:58:37Z"
+      "commit": "20ee70f",
+      "subject": "fix(tickets,proof): warn before public transcripts, restore #proof exactly",
+      "committed_at": "2026-12-21T23:07:32Z"
     }
   },
   "counts": {
@@ -11347,8 +11347,8 @@
       "category": "moderation",
       "cooldown": null,
       "permissions": "staff",
-      "usage": "End the prize session and make #proof read-only again. Usage: -prize",
-      "description": "End the prize session and make #proof read-only again.  Usage: -prize",
+      "usage": "End the prize session and put #proof's permissions back. Usage: -prize",
+      "description": "End the prize session and put #proof's permissions back.  Usage: -prize",
       "use_cases": null,
       "examples": [],
       "status": "finished",

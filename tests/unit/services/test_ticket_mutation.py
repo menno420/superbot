@@ -250,6 +250,36 @@ async def test_create_log_channel_creates_via_seam_locks_down_sets_config(monkey
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("problem", ["edit refused", "channel not cached"])
+async def test_a_log_channel_that_could_not_be_made_private_is_not_used(
+    monkeypatch, problem
+):
+    """It used to be bound anyway, so transcripts went to a public channel."""
+    import discord
+
+    channel = MagicMock(spec=discord.TextChannel)
+    channel.edit = AsyncMock(side_effect=RuntimeError("Missing Permissions"))
+    guild = _autocreate_guild(channel if problem == "edit refused" else None)
+    monkeypatch.setattr(
+        tm,
+        "ChannelLifecycleService",
+        MagicMock(
+            return_value=MagicMock(
+                create_channels=AsyncMock(return_value=_lifecycle(lc.SUCCESS))
+            )
+        ),
+    )
+    update_mock = AsyncMock()
+    monkeypatch.setattr(tm, "update_config", update_mock)
+
+    result = await tm.create_log_channel(guild, 7, staff_role_id=None)
+
+    assert result.success is False
+    assert "couldn't make it private" in result.message
+    update_mock.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_create_log_channel_handles_creation_blocked(monkeypatch):
     guild = _autocreate_guild(None)
     create = AsyncMock(return_value=_lifecycle(lc.BLOCKED))

@@ -293,7 +293,7 @@ FIND-B09 [3 cleanup] AI tool registry/catalogue/instruction-stack internals chan
 3. **owning_services** — `disbot/cogs/proof_channel_cog.py`; see service records below.
 4. **hub_placement** — child of moderation.
 5. **help_routes** — Direct typed resolution uses `cogs/help/route.py`; Home/Advanced placement follows hub/subsystem metadata. Loaded-cog-only surfaces have no subsystem route.
-6. **panel_entry** — _PrizeManagerView — `cogs/proof_channel_cog.py`; catalogue detection is help-hook and/or curated `KNOWN_PANEL_COMMANDS` where applicable.
+6. **panel_entry** — PrizeManagerView — `views/proof_channel.py`; catalogue detection is help-hook and/or curated `KNOWN_PANEL_COMMANDS` where applicable.
 7. **settings_setup_routes** — Current settings/setup state is described by the settings audit; domain panels stay canonical and are linked rather than absorbed.
 8. **governance_access** — intended tier `staff`; execution remains protected by command checks, governance/callback checks, and central admission where applicable.
 9. **placement_tier** — `child`; current placement is intentional except where a finding above says otherwise.
@@ -313,7 +313,7 @@ FIND-B09 [3 cleanup] AI tool registry/catalogue/instruction-stack internals chan
 
 #### Panel/view record
 
-1. **view** — _PrizeManagerView — `cogs/proof_channel_cog.py`.
+1. **view** — PrizeManagerView — `views/proof_channel.py`.
 2. **entry** — command table entrypoint/help hook or parent-panel button.
 3. **preset** — closest preset is `Operator Hub`; current shape generally conforms, subject to listed findings.
 4. **components** — source-owned buttons/selects/modals; guild resources are selected dynamically in role/channel/settings/setup flows.

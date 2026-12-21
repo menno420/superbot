@@ -58,10 +58,10 @@ async def test_unlock_clears_persisted_row():
     ch = _channel()
     with (
         patch("cogs.proof_channel_cog._emit_prize_audit", new=AsyncMock()),
+        patch("services.proof_session.end", new=AsyncMock(return_value="restored")),
         patch("utils.db.proof_channel_locks.delete_lock", new=AsyncMock()) as delete,
     ):
-        await cog._unlock(ch, actor_id=7)
-    ch.edit.assert_awaited_once()
+        assert await cog._unlock(ch, actor_id=7)
     delete.assert_awaited_once_with(ch.guild.id, ch.id)
 
 
@@ -70,6 +70,7 @@ async def test_reconcile_expired_unlocks_now():
     cog = _cog()
     ch = _channel()
     cog.bot.get_guild = MagicMock(return_value=SimpleNamespace(
+        unavailable=False,
         get_channel=MagicMock(return_value=ch),
     ))
     past = datetime.now(tz=timezone.utc) - timedelta(minutes=1)
@@ -78,9 +79,12 @@ async def test_reconcile_expired_unlocks_now():
         patch("utils.db.proof_channel_locks.all_locks", new=AsyncMock(return_value=rows)),
         patch("utils.db.proof_channel_locks.delete_lock", new=AsyncMock()),
         patch("cogs.proof_channel_cog._emit_prize_audit", new=AsyncMock()),
+        patch(
+            "services.proof_session.end", new=AsyncMock(return_value="restored")
+        ) as end,
     ):
         await cog._reconcile_locks()
-    ch.edit.assert_awaited_once()  # the expired lock was unlocked
+    end.assert_awaited_once_with(ch)  # the expired lock was unlocked
 
 
 @pytest.mark.asyncio
@@ -88,6 +92,7 @@ async def test_reconcile_active_reschedules_without_unlocking():
     cog = _cog()
     ch = _channel()
     cog.bot.get_guild = MagicMock(return_value=SimpleNamespace(
+        unavailable=False,
         get_channel=MagicMock(return_value=ch),
     ))
     future = datetime.now(tz=timezone.utc) + timedelta(minutes=5)

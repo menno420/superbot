@@ -63,3 +63,15 @@ exceptions:
     function: _handle_remove_role
     reason: "automation-rule execution (scheduler-driven role apply), not an operator action; the rule config is audited via automation_mutation"
 
+  # `#proof` prize sessions: the two halves of ending one. The auditable decision — who ended the
+  # session, when, on which channel — is emitted by the caller right after (ProofChannelCog
+  # ._unlock_held -> _emit_prize_audit, mutation_type "prize_access_revoke"), which also knows the actor.
+  - file: disbot/services/proof_session.py
+    function: _restore
+    reason: "writes the channel's own saved permissions back; the session end is audited by its only caller path (ProofChannelCog._unlock_held -> _emit_prize_audit)"
+  - file: disbot/services/proof_session.py
+    function: forget
+    reason: "drops the bot's own saved copy of a channel's permissions once they are back (bookkeeping row, not an operator action)"
+  - file: disbot/services/proof_session.py
+    function: discard
+    reason: "drops a saved copy whose grant Discord refused (bookkeeping row; nothing changed on the channel, so there is no action to audit)"
