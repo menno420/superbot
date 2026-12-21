@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T15:30:02Z",
+    "generated_at": "2026-12-21T15:50:26Z",
     "build": {
-      "commit": "b3a09c6",
-      "subject": "docs(swearjar): close the session card; delete the claim",
-      "committed_at": "2026-12-21T15:30:02Z"
+      "commit": "31b2835",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/uwulock-styles",
+      "committed_at": "2026-12-21T15:50:26Z"
     },
     "schema_version": 1,
     "counts": {
@@ -17,9 +17,9 @@
       "env_vars": 40,
       "cogs": 57,
       "commands": 499,
-      "setting_keys": 132,
+      "setting_keys": 133,
       "setting_domains": 19,
-      "typed_settings": 112,
+      "typed_settings": 113,
       "visible_subsystems": 45,
       "synonyms": 87,
       "bot_changelog": 3
@@ -3556,6 +3556,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-21-uwulock-styles.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — uwulock v2: speech styles (uwu, pirate, gangster)",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-21-tickets-imagemod-activation.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — tickets safe and easy; image moderation actually activates",
@@ -4009,14 +4017,6 @@
       "title": "2026-07-13 — EAP email-3 send-ready + owner action/question batch",
       "status": "complete",
       "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-dashboard-conflict-recipe.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Durable mitigation for the generated-artifact merge-conflict class",
-      "status": "complete",
-      "run_type": "routine",
       "self_initiated": false
     }
   ],
@@ -5905,6 +5905,20 @@
     },
     {
       "session": "2026-12-21-swearjar",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-uwulock-styles",
       "date": "2026-12-21",
       "model": "opus-5",
       "effort": "high",
@@ -12733,7 +12747,7 @@
           "is_group": false,
           "parent": "uwulock",
           "aliases": [],
-          "brief": "Uwulock a member: ``!uwulock add @member [minutes]``.",
+          "brief": "Uwulock a member: ``!uwulock add @member [minutes] [style]``.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -13804,6 +13818,14 @@
           "hint": "",
           "allowed_values": [],
           "default": 10
+        },
+        {
+          "constant": "UWULOCK_DEFAULT_STYLE",
+          "key": "uwulock_default_style",
+          "type": "str",
+          "hint": "",
+          "allowed_values": [],
+          "default": "uwu"
         }
       ]
     },

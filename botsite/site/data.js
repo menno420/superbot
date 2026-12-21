@@ -7841,7 +7841,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "b3a09c6",
+    "build": "31b2835",
     "title": "New public bot website",
     "changes": [
       {
@@ -7853,7 +7853,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "b3a09c6",
+    "build": "31b2835",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7865,7 +7865,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "b3a09c6",
+    "build": "31b2835",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9276,9 +9276,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "b3a09c6",
-  "subject": "docs(swearjar): close the session card; delete the claim",
-  "committed_at": "2026-12-21T15:30:02Z"
+  "commit": "31b2835",
+  "subject": "Merge remote-tracking branch 'origin/main' into claude/uwulock-styles",
+  "committed_at": "2026-12-21T15:50:26Z"
 };
 
 const COUNTS = {

@@ -1,6 +1,6 @@
 """Uwulock subsystem schema — operator config for the uwu speech lock.
 
-Three scalar guild settings (keys in :mod:`utils.settings_keys.uwulock`),
+Four scalar guild settings (keys in :mod:`utils.settings_keys.uwulock`),
 editable from ``!settings``. Defaults and bounds come from
 :mod:`services.uwulock_config` so a spec default and a policy default can
 never drift.
@@ -13,6 +13,7 @@ from services.uwulock_config import (
     DEFAULT_ENABLED,
     DEFAULT_MAX_LOCKED,
     DEFAULT_MINUTES,
+    DEFAULT_STYLE,
     MAX_MAX_LOCKED,
     MAX_MINUTES,
     MIN_MAX_LOCKED,
@@ -20,9 +21,11 @@ from services.uwulock_config import (
 )
 from utils.settings_keys import (
     UWULOCK_DEFAULT_MINUTES,
+    UWULOCK_DEFAULT_STYLE,
     UWULOCK_ENABLED,
     UWULOCK_MAX_LOCKED,
 )
+from utils.speech_styles import STYLE_KEYS, STYLES
 
 _UWULOCK_CAPABILITY = "uwulock.settings.configure"
 
@@ -45,6 +48,11 @@ def _validate_minutes(value: object) -> None:
 
 def _validate_max_locked(value: object) -> None:
     _bounded_int(value, MIN_MAX_LOCKED, MAX_MAX_LOCKED)
+
+
+def _validate_style(value: object) -> None:
+    if value not in STYLE_KEYS:
+        raise ValueError(f"must be one of {', '.join(STYLE_KEYS)}")
 
 
 UWULOCK_SETTINGS: tuple[SettingSpec, ...] = (
@@ -89,6 +97,21 @@ UWULOCK_SETTINGS: tuple[SettingSpec, ...] = (
         validator=_validate_max_locked,
         input_hint="numeric_presets",
         presets=(3, 10, 25),
+    ),
+    SettingSpec(
+        name="default_style",
+        value_type=str,
+        default=DEFAULT_STYLE,
+        settings_key=UWULOCK_DEFAULT_STYLE,
+        capability_required=_UWULOCK_CAPABILITY,
+        hint=(
+            "How a locked member talks when no style is picked (the member "
+            "menu, or /uwulock add without a style): "
+            + ", ".join(f"{s.key} ({s.speak})" for s in STYLES.values())
+            + "."
+        ),
+        validator=_validate_style,
+        allowed_values=STYLE_KEYS,
     ),
 )
 

@@ -8,7 +8,8 @@
 > Source: `disbot/cogs/uwulock_cog.py` (commands, member menu, expiry timers, boot sweep, Help hook) ·
 > `disbot/cogs/uwulock/` (`schemas.py`, `relay.py`, `stage.py`) · `disbot/services/uwulock_service.py`
 > (audited lock seam) · `disbot/services/uwulock_config.py` · `disbot/utils/db/uwulock.py` (migration
-> 105) · `disbot/utils/uwuify.py` · folio `docs/subsystems/uwulock.md`
+> 105, `style` 107) · `disbot/utils/speech_styles.py` (+ `uwuify.py`, `piratify.py`, `gangsterify.py`) ·
+> folio `docs/subsystems/uwulock.md`
 
 > Built 2026-12-21 at the owner's request after reviewing another bot's uwulock. Staff lock a member
 > for a set time; each of their messages is reposted in uwu speak under their name (webhook relay,
@@ -19,7 +20,10 @@
 
 ### A. Functional completeness
 - [x] **Core promise delivered** — `/uwulock add|remove|list`, `!uwulock`, member menu **Uwulock**.
-- [ ] **Every best-in-class sub-option exists** — deferred: random "roulette" mode, intensity levels,
+- [x] **Speech styles (v2, 2026-12-21)** — uwu / pirate / gangster per lock, a server default style;
+      v1 rows read as uwu.
+- [ ] **Every best-in-class sub-option exists** — deferred: a whole-server lock (next PR), random
+      "roulette" mode, intensity levels,
       re-uploading attachments on locked messages, relaying edits.
 - [x] **Failure modes honest** — disabled server, limit reached, bad length, bot target, self-unlock and
       missing channel permissions each give a plain message; a failed webhook send keeps the original.
@@ -37,11 +41,15 @@
 - [x] **No pings** — reposts use `AllowedMentions.none()`.
 
 ### E. Configuration
-- [x] `UWULOCK_CONFIG_SCHEMA` — `enabled` (off), `default_minutes` (1–1440, 10), `max_locked` (1–25, 10).
+- [x] `UWULOCK_CONFIG_SCHEMA` — `enabled` (off), `default_minutes` (1–1440, 10), `max_locked` (1–25, 10),
+      `default_style` (uwu / pirate / gangster, uwu).
 
 ### G. Tests & evidence
 - [x] **Behavior tests** — `tests/unit/cogs/test_uwulock.py` (rewrite, service rules, relay order and
-      permissions, stage skips, recap, timers, boot sweep, message-log skip).
+      permissions, stage skips, recap, timers, boot sweep, message-log skip) and
+      `tests/unit/cogs/test_uwulock_styles.py` (style registry, each rewriter, protected spans, the
+      2000-character rule, style stored / defaulted / refused, relay and stage pass the style, recap
+      wording, a real-Postgres round trip of migration 107).
 - [ ] **Live walkthrough recorded** — pending.
 - [ ] **Owner ✔** — pending.
 

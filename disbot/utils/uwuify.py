@@ -23,9 +23,11 @@ line" for the end-of-lock recap.
 
 from __future__ import annotations
 
+import functools
 import random
 import re
 import zlib
+from collections.abc import Callable
 
 # Discord's hard limit for a message body.
 MAX_MESSAGE_LEN = 2000
@@ -113,13 +115,30 @@ def _decorate(segment: str, rng: random.Random) -> tuple[str, int]:
     return segment, score
 
 
-def uwuify_scored(text: str, *, rng: random.Random | None = None) -> tuple[str, int]:
-    """Rewrite ``text`` in uwu style; return ``(rewritten, change_score)``.
+Transform = Callable[[str, random.Random], tuple[str, int]]
+Finish = Callable[[str, int, random.Random], tuple[str, int]]
 
-    ``change_score`` is 0 exactly when nothing changed. A rewrite that would
-    exceed :data:`MAX_MESSAGE_LEN` (rewriting can grow a message) is not
-    truncated — the original is returned unchanged with score 0, so the relay
-    leaves it alone instead of losing its tail.
+
+def rewrite_protected(
+    text: str,
+    transform: Transform,
+    *,
+    finish: Finish | None = None,
+    rng: random.Random | None = None,
+) -> tuple[str, int]:
+    """Apply a speech style to the prose of ``text``; return ``(text, score)``.
+
+    The shared skeleton of every uwulock style (uwu, pirate, gangster):
+    ``transform`` rewrites each run of plain prose between the protected
+    spans (links, code, mentions, emoji, timestamps — :data:`_PROTECTED`),
+    which are kept byte-for-byte; ``finish`` may then decorate the whole
+    message (a closing face or catchphrase). Randomness comes from a
+    :class:`random.Random` seeded from the text (crc32) unless one is passed,
+    so the same message always rewrites the same way.
+
+    The score is 0 exactly when nothing changed. A rewrite longer than
+    :data:`MAX_MESSAGE_LEN` is not truncated: the original comes back with
+    score 0, so the relay leaves it alone instead of losing its tail.
     """
     if not text or not text.strip():
         return text, 0
@@ -130,26 +149,83 @@ def uwuify_scored(text: str, *, rng: random.Random | None = None) -> tuple[str, 
     pos = 0
     for match in _PROTECTED.finditer(text):
         if match.start() > pos:
-            prose, n = _letters(text[pos : match.start()])
-            prose, d = _decorate(prose, rng)
+            prose, n = transform(text[pos : match.start()], rng)
             parts.append(prose)
-            score += n + d
+            score += n
         parts.append(match.group(0))
         pos = match.end()
     if pos < len(text):
-        prose, n = _letters(text[pos:])
-        prose, d = _decorate(prose, rng)
+        prose, n = transform(text[pos:], rng)
         parts.append(prose)
-        score += n + d
+        score += n
 
     out = "".join(parts)
-    # A closing face only on messages that already read as uwu prose.
-    if score and rng.random() < FACE_AT_END_CHANCE:
-        out = f"{out.rstrip()} {rng.choice(FACES)}"
-        score += 3
+    if finish is not None:
+        out, score = finish(out, score, rng)
     if len(out) > MAX_MESSAGE_LEN:
         return text, 0
     return out, score
+
+
+def _match_case(src: str, repl: str) -> str:
+    if src.isupper() and len(src) > 1:
+        return repl.upper()
+    if src[:1].isupper():
+        return repl[:1].upper() + repl[1:]
+    return repl
+
+
+def swap_words(segment: str, table: dict[str, str]) -> tuple[str, int]:
+    """Replace whole words from ``table`` (keys lower-case), keeping case.
+
+    ``"Hello"`` → ``"Ahoy"``, ``"YOU"`` → ``"YE"``. Apostrophes count as part of
+    a word, so ``"you're"`` is one key. Returns ``(text, swaps)``.
+    """
+    if not table:
+        return segment, 0
+    pattern = _swap_pattern(tuple(sorted(table, key=len, reverse=True)))
+    count = 0
+
+    def repl(match: re.Match[str]) -> str:
+        nonlocal count
+        word = match.group(0)
+        new = table.get(word.lower())
+        if new is None:
+            return word
+        count += 1
+        return _match_case(word, new)
+
+    return pattern.sub(repl, segment), count
+
+
+@functools.lru_cache(maxsize=16)
+def _swap_pattern(keys: tuple[str, ...]) -> re.Pattern[str]:
+    alternation = "|".join(re.escape(k) for k in keys)
+    return re.compile(rf"(?<![\w'])(?:{alternation})(?![\w'])", re.IGNORECASE)
+
+
+def _uwu_prose(segment: str, rng: random.Random) -> tuple[str, int]:
+    prose, n = _letters(segment)
+    prose, d = _decorate(prose, rng)
+    return prose, n + d
+
+
+def _uwu_finish(text: str, score: int, rng: random.Random) -> tuple[str, int]:
+    # A closing face only on messages that already read as uwu prose.
+    if score and rng.random() < FACE_AT_END_CHANCE:
+        return f"{text.rstrip()} {rng.choice(FACES)}", score + 3
+    return text, score
+
+
+def uwuify_scored(text: str, *, rng: random.Random | None = None) -> tuple[str, int]:
+    """Rewrite ``text`` in uwu style; return ``(rewritten, change_score)``.
+
+    ``change_score`` is 0 exactly when nothing changed. A rewrite that would
+    exceed :data:`MAX_MESSAGE_LEN` (rewriting can grow a message) is not
+    truncated — the original is returned unchanged with score 0, so the relay
+    leaves it alone instead of losing its tail.
+    """
+    return rewrite_protected(text, _uwu_prose, finish=_uwu_finish, rng=rng)
 
 
 def uwuify(text: str, *, rng: random.Random | None = None) -> str:
@@ -157,4 +233,11 @@ def uwuify(text: str, *, rng: random.Random | None = None) -> str:
     return uwuify_scored(text, rng=rng)[0]
 
 
-__all__ = ["FACES", "MAX_MESSAGE_LEN", "uwuify", "uwuify_scored"]
+__all__ = [
+    "FACES",
+    "MAX_MESSAGE_LEN",
+    "rewrite_protected",
+    "swap_words",
+    "uwuify",
+    "uwuify_scored",
+]

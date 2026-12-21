@@ -2,18 +2,19 @@
 
 > **Status:** `living-ledger` (area index). Source + `docs/current-state.md` win.
 > **Last updated:** 2026-12-21 (built — owner-directed after reviewing another
-> bot's uwulock feature).
+> bot's uwulock feature; v2 speech styles the same day).
 
 ## What & where
 
 Uwulock is a **timed uwu speech lock**: staff lock a member, and until the lock
-ends every message that member sends is deleted and reposted in uwu speak under
-their own name and avatar. The member cannot lift their own lock. When the lock
+ends every message that member sends is deleted and reposted in the lock's
+**speech style** (uwu, pirate or gangster) under their own name and avatar. The member cannot lift their own lock. When the lock
 ends the bot posts a recap in the channel where it was added — how long it
 lasted, how many messages were rewritten, and the most unhinged line.
 
-- **DB:** `disbot/utils/db/uwulock.py` + migration `disbot/migrations/105_uwulock_locks.sql`
-  (`uwulock_locks`: deadline + recap counters, PK `guild_id, user_id`).
+- **DB:** `disbot/utils/db/uwulock.py` + migrations `disbot/migrations/105_uwulock_locks.sql`
+  (`uwulock_locks`: deadline + recap counters, PK `guild_id, user_id`) and
+  `107_uwulock_styles.sql` (`style TEXT NOT NULL DEFAULT 'uwu'`).
 - **Service (the only write seam):** `disbot/services/uwulock_service.py` —
   `lock` / `unlock` / `record_relay` / `load_all`, plus the in-memory index the
   message hot path reads (`get_active`). Audits every lock/unlock and emits
@@ -21,8 +22,11 @@ lasted, how many messages were rewritten, and the most unhinged line.
 - **Config read model:** `disbot/services/uwulock_config.py` over the `uwulock_*`
   KV settings (`disbot/utils/settings_keys/uwulock.py`); schema in
   `disbot/cogs/uwulock/schemas.py`.
-- **Rewrite:** `disbot/utils/uwuify.py` (pure; leaves links, code, mentions,
-  emoji and timestamps untouched).
+- **Rewrite:** `disbot/utils/speech_styles.py` is the style registry (`STYLES`,
+  `get_style`, `rewrite_scored`) over `disbot/utils/uwuify.py`,
+  `disbot/utils/piratify.py` and `disbot/utils/gangsterify.py`. All three share
+  `uwuify.rewrite_protected`: pure, they leave links, code, mentions, emoji and
+  timestamps untouched, and a rewrite past 2000 characters keeps the original.
 - **Relay:** `disbot/cogs/uwulock/relay.py` — webhook repost first, delete second.
 - **Message stage:** `disbot/cogs/uwulock/stage.py` (`order=45`).
 - **Cog:** `disbot/cogs/uwulock_cog.py` — commands, the member menu, expiry timers
@@ -30,13 +34,20 @@ lasted, how many messages were rewritten, and the most unhinged line.
 
 ## Commands
 
-- `/uwulock add <member> [minutes]` · `!uwulock add @member [minutes]` — lock.
+- `/uwulock add <member> [minutes] [style]` · `!uwulock add @member [minutes] [style]`
+  — lock; with no style, the server's `default_style` (uwu unless changed).
 - `/uwulock remove <member>` · `!uwulock remove @member` — end early (recap).
 - `/uwulock list` · `!uwulock` — who is locked and when it ends.
 - Member right-click → **Uwulock** — lock for the server's default length.
 
 ## Rules & invariants (binding)
 
+- **Styles** — `uwu` (default), `pirate`, `gangster`. Gangster is the
+  1930s-movie-mobster register in plain spelling (slang swaps such as
+  money→dough, police→the coppers); it never respells a real accent or dialect.
+  A row with an unknown or missing style reads as uwu, so every v1 lock keeps
+  working unchanged. A re-lock takes the new style. The recap names the style
+  ("was pirate-locked"); uwu keeps the v1 wording.
 - **Off by default** (`uwulock_enabled`); lengths 1–1440 minutes (default 10);
   at most `uwulock_max_locked` members at once (default 10, max 25).
 - **No escape** — `unlock` raises `SelfUnlockError` when the actor is the locked

@@ -66,7 +66,9 @@ class UwulockStage:
         if bot_user is None:
             return StageResult()
 
-        relayed = await relay_message(message, self.cog.webhooks, bot_user.id)
+        relayed = await relay_message(
+            message, self.cog.webhooks, bot_user.id, style=lock.style
+        )
         if relayed is None:
             return StageResult()
         text, score = relayed

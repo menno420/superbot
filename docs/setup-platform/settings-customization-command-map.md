@@ -367,15 +367,16 @@ reputation; per-user totals + a leaderboard category on an audited mutation seam
 
 Uwulock (2026-12-21, owner-directed after a look at another bot's feature) —
 staff lock a member for a set time; the bot deletes each of their messages and
-reposts it in uwu speak under their name through a channel webhook, then posts
+reposts it in the lock's speech style (uwu, pirate or gangster; v2, same day)
+under their name through a channel webhook, then posts
 a recap when the lock ends. Audited seam `services/uwulock_service.py`.
 
 1. **cog_module**: `disbot/cogs/uwulock_cog.py` (+ `disbot/cogs/uwulock/` with
    `schemas.py`, `relay.py`, `stage.py`).
 2. **subsystem**: `uwulock` (homed under the Community hub).
-3. **current_commands**: `/uwulock add <member> [minutes]`, `/uwulock remove
+3. **current_commands**: `/uwulock add <member> [minutes] [style]`, `/uwulock remove
    <member>`, `/uwulock list`, member menu **Uwulock**, `!uwulock`
-   (`!uwulock add @member [minutes]`, `!uwulock remove @member`).
+   (`!uwulock add @member [minutes] [style]`, `!uwulock remove @member`).
 4. **current_command_groups**: `!uwulock` (`add` / `remove`) and `/uwulock`.
 5. **current_command_panel_or_menu**: the locked-members embed (via the
    Community hub button / `build_help_menu_view`).
@@ -383,20 +384,22 @@ a recap when the lock ends. Audited seam `services/uwulock_service.py`.
 7. **dedicated_panel_command**: `none` (list embed, no interactive hub).
 8. **help_menu_direct_navigation_hook**: `build_help_menu_view` (who is locked).
 9. **existing_SettingSpec_declarations**: `enabled` (default off),
-   `default_minutes`, `max_locked` (`disbot/cogs/uwulock/schemas.py`). Defaults +
+   `default_minutes`, `max_locked`, `default_style` (uwu / pirate / gangster,
+   default uwu) (`disbot/cogs/uwulock/schemas.py`). Defaults +
    bounds live in `disbot/services/uwulock_config.py`.
 10. **existing_settings_keys**: `UWULOCK_ENABLED`, `UWULOCK_DEFAULT_MINUTES`,
-    `UWULOCK_MAX_LOCKED` (`disbot/utils/settings_keys/uwulock.py`); the lock rows
-    live in `uwulock_locks` (migration 105).
+    `UWULOCK_MAX_LOCKED`, `UWULOCK_DEFAULT_STYLE` (`disbot/utils/settings_keys/uwulock.py`);
+    the lock rows live in `uwulock_locks` (migration 105; `style` column, migration 107).
 11. **existing_BindingSpec_entries**: none (the recap posts where the lock was added).
 12. **existing_ResourceRequirement_entries**: none.
 13. **current_access_policy_behavior**: `/uwulock add`/`remove` and the member
     menu need Manage Messages (or the bot owner); `list` is open; a member can
     never remove their own lock; config edits gated on `uwulock.settings.configure`.
-14. **hardcoded_or_env_only_behavior**: the uwu rewrite rules (`utils/uwuify.py`).
+14. **hardcoded_or_env_only_behavior**: the rewrite rules per style (`utils/uwuify.py`,
+    `utils/piratify.py`, `utils/gangsterify.py`; registry `utils/speech_styles.py`).
 15. **current_resource_dependencies**: the bot needs Manage Messages + Manage
     Webhooks in a channel to relay there; without them messages stay as written.
-16. **target_settings_fields**: the master switch + default length + lock limit.
+16. **target_settings_fields**: the master switch + default length + lock limit + default style.
 17. **target_bindings**: none.
 18. **target_access_controls**: Manage Messages for locking; administrator floor
     for config.
