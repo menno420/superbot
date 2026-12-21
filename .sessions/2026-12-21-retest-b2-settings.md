@@ -1,6 +1,6 @@
 # 2026-12-21 — re-test B2: settings read plainly; public logs are flagged when saved
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed fix (continuation)
 
 - **📊 Model:** opus-5 · high · runtime bugfix
@@ -61,4 +61,27 @@ owner-facing settings screens, and shorten the routes to prohibited words and th
   Settings-page mark, the diagnostics field, the `public_*` exclusion, plain labels and the
   prohibited-words panel. Existing tests were updated where they asserted the old wording.
 - `python3.10 scripts/check_architecture.py --mode strict`: exit 0.
-- `python3.10 scripts/check_quality.py --full`: see Re-check.
+- `python3.10 scripts/check_quality.py --full`: 14231 passed, 49 skipped, 2 xfailed, mypy clean.
+  The first run failed only on ruff format (one string join) and import order; both were fixed
+  before the push.
+
+## Review
+
+- **Codex round 1** (on 52ebbad): clean, `has_any_findings: false`. One round this PR.
+- `do-not-automerge` was applied before this flip; the PR is merged by hand on green.
+
+## Re-check in "SuperBot Test 2026-12-21"
+
+1. `!settings` → Server Logging → set the Mod channel to #general: the save reply warns that
+   everyone can read it and gives the click path to make it staff-only.
+2. The Server Logging page marks that slot "⚠️ everyone can read this".
+3. Settings → Missing channels & roles lists it under "⚠️ Log channels everyone can read".
+4. Open any setting's edit form: no `subsystem.name` paths, no `current=`, no "unbound".
+5. Settings → Cleanup → **Prohibited words** opens the word list.
+6. The Community entry names the Starboard; the Logging page's cleanup line says
+   "(not set — uses the mod channel)".
+
+## Close
+
+Flipped `complete` after the Codex verdict on 52ebbad; merge and Railway deploy recorded in the
+fleet-manager thread.
