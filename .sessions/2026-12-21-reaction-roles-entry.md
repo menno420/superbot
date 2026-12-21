@@ -1,6 +1,6 @@
 # 2026-12-21 — reaction roles without a message ID; transcript shows names
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed fix (live)
 
 - **📊 Model:** opus-5 · high · runtime bugfix
@@ -59,3 +59,24 @@ role mention".
 - Full suite: 14179 passed, 49 skipped, exit 0. `check_quality.py --check-only` exit 0;
   `mypy disbot/` clean; `check_architecture.py --mode strict` exit 0. Dashboard and botsite data
   re-exported (alias and description).
+
+## Review
+
+- **Codex round 1** (on 9588701): clean, `has_any_findings: false`. 1 of 3 rounds used.
+- **Gemini (free key, `gemini-3.6-flash`)** on the full `disbot/` diff: no findings.
+- **Residue:** the context menu is tested only through its builder and callback. Discord-side
+  registration is confirmed only by the startup auto-sync log line after deploy.
+
+## Re-check in "SuperBot Test 2026-12-20"
+
+1. `!reactionroles` opens the Reaction Roles panel (so does `!reactroles` alone).
+2. `!reactroles 123` (an ID only) opens the panel with a note explaining the full form.
+3. Right-click "React with ⭐ for Events" → **Apps → Add reaction role** → type ⭐ → pick Events.
+   The bot seeds ⭐; reacting grants Events.
+4. As a member without Manage Roles, the action isn't offered, and invoking it is refused.
+5. Close a ticket: the transcript's first line reads `@Staff`, not `<@&…>`.
+
+## Close
+
+Flipped `complete` after the Codex verdict. The merge and Railway deploy check are recorded in the
+fleet-manager thread entry.
