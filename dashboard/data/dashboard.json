@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T15:50:26Z",
+    "generated_at": "2026-12-21T16:01:53Z",
     "build": {
-      "commit": "31b2835",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/uwulock-styles",
-      "committed_at": "2026-12-21T15:50:26Z"
+      "commit": "51f3b31",
+      "subject": "docs(uwulock): close the server-lock session card; delete the claim",
+      "committed_at": "2026-12-21T16:01:53Z"
     },
     "schema_version": 1,
     "counts": {
@@ -16,7 +16,7 @@
       "updates": 60,
       "env_vars": 40,
       "cogs": 57,
-      "commands": 499,
+      "commands": 504,
       "setting_keys": 133,
       "setting_domains": 19,
       "typed_settings": 113,
@@ -3559,7 +3559,15 @@
       "file": "2026-12-21-uwulock-styles.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — uwulock v2: speech styles (uwu, pirate, gangster)",
-      "status": "in-progress",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-uwulock-server.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — uwulock v2: lock the whole server",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
@@ -4009,14 +4017,6 @@
       "title": "2026-07-13 — EAP final-night ORDER delivery (fleet-manager dispatch)",
       "status": "complete",
       "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-eap-email3-and-owner-batch.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — EAP email-3 send-ready + owner action/question batch",
-      "status": "complete",
-      "run_type": "",
       "self_initiated": false
     }
   ],
@@ -5919,6 +5919,20 @@
     },
     {
       "session": "2026-12-21-uwulock-styles",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-uwulock-server",
       "date": "2026-12-21",
       "model": "opus-5",
       "effort": "high",
@@ -12731,6 +12745,39 @@
           "button_backed": false
         },
         {
+          "name": "start",
+          "type": "slash",
+          "is_group": false,
+          "parent": "server",
+          "aliases": [],
+          "brief": "Make everyone talk in a style.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "stop",
+          "type": "slash",
+          "is_group": false,
+          "parent": "server",
+          "aliases": [],
+          "brief": "End the whole-server lock.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "stop",
+          "type": "prefix",
+          "is_group": false,
+          "parent": "server",
+          "aliases": [],
+          "brief": "End the whole-server lock: ``!uwulock server stop``.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
           "name": "add",
           "type": "slash",
           "is_group": false,
@@ -12781,6 +12828,28 @@
           "parent": "uwulock",
           "aliases": [],
           "brief": "End a member's uwulock early: ``!uwulock remove @member``.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "server",
+          "type": "slash",
+          "is_group": true,
+          "parent": "uwulock",
+          "aliases": [],
+          "brief": "Lock the whole server into a speech style.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "server",
+          "type": "prefix",
+          "is_group": true,
+          "parent": "uwulock",
+          "aliases": [],
+          "brief": "Lock the whole server: ``!uwulock server [minutes] [style]``.",
           "classification": "",
           "has_panel": false,
           "button_backed": false

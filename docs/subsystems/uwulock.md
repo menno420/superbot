@@ -2,7 +2,7 @@
 
 > **Status:** `living-ledger` (area index). Source + `docs/current-state.md` win.
 > **Last updated:** 2026-12-21 (built — owner-directed after reviewing another
-> bot's uwulock feature; v2 speech styles the same day).
+> bot's uwulock feature; v2 speech styles and the whole-server lock the same day).
 
 ## What & where
 
@@ -39,6 +39,10 @@ lasted, how many messages were rewritten, and the most unhinged line.
 - `/uwulock remove <member>` · `!uwulock remove @member` — end early (recap).
 - `/uwulock list` · `!uwulock` — who is locked and when it ends.
 - Member right-click → **Uwulock** — lock for the server's default length.
+- `/uwulock server start [minutes] [style]` · `!uwulock server [minutes] [style]` —
+  lock the **whole server** (Manage Server and Manage Messages — Discord shows
+  `/uwulock` only to Manage Messages holders).
+- `/uwulock server stop` · `!uwulock server stop` — end it early (recap).
 
 ## Rules & invariants (binding)
 
@@ -48,6 +52,17 @@ lasted, how many messages were rewritten, and the most unhinged line.
   A row with an unknown or missing style reads as uwu, so every v1 lock keeps
   working unchanged. A re-lock takes the new style. The recap names the style
   ("was pirate-locked"); uwu keeps the v1 wording.
+- **Whole-server lock** — one row under `SERVER_USER_ID` (0; no Discord account
+  has id 0), so it reuses the deadline, expiry timer, boot sweep, recap counters
+  and teardown. Every member's messages are rewritten except **staff** (Manage
+  Messages in that channel), bots, and anyone whose permissions can't be read. A
+  member's **own lock wins** (its style; its recap). It is not a member lock:
+  `active_for_guild` leaves it out, so it never counts toward `max_locked`. Each
+  channel has a **burst budget** (`RelayBudget`: 5 relays per 5 seconds, server
+  lock only; a message the relay declines gives its slot back): past it, messages stay as written instead of hitting webhook rate
+  limits. Its recap names no member and pings nobody (`AllowedMentions.none()`);
+  the quoted line is only ever one written in the lock's own channel, where the
+  recap posts. Audited against `guild:<id>`; events carry `scope="server"`.
 - **Off by default** (`uwulock_enabled`); lengths 1–1440 minutes (default 10);
   at most `uwulock_max_locked` members at once (default 10, max 25).
 - **No escape** — `unlock` raises `SelfUnlockError` when the actor is the locked

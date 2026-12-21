@@ -375,9 +375,12 @@ a recap when the lock ends. Audited seam `services/uwulock_service.py`.
    `schemas.py`, `relay.py`, `stage.py`).
 2. **subsystem**: `uwulock` (homed under the Community hub).
 3. **current_commands**: `/uwulock add <member> [minutes] [style]`, `/uwulock remove
-   <member>`, `/uwulock list`, member menu **Uwulock**, `!uwulock`
-   (`!uwulock add @member [minutes] [style]`, `!uwulock remove @member`).
-4. **current_command_groups**: `!uwulock` (`add` / `remove`) and `/uwulock`.
+   <member>`, `/uwulock list`, `/uwulock server start [minutes] [style]`, `/uwulock server stop`,
+   member menu **Uwulock**, `!uwulock`
+   (`!uwulock add @member [minutes] [style]`, `!uwulock remove @member`,
+   `!uwulock server [minutes] [style]`, `!uwulock server stop`).
+4. **current_command_groups**: `!uwulock` (`add` / `remove` / `server` → `stop`) and
+   `/uwulock` (with the `server` subgroup: `start` / `stop`).
 5. **current_command_panel_or_menu**: the locked-members embed (via the
    Community hub button / `build_help_menu_view`).
 6. **help_menu_discoverable**: Yes — `SUBSYSTEMS["uwulock"]` + `build_help_menu_view`.
@@ -393,7 +396,8 @@ a recap when the lock ends. Audited seam `services/uwulock_service.py`.
 11. **existing_BindingSpec_entries**: none (the recap posts where the lock was added).
 12. **existing_ResourceRequirement_entries**: none.
 13. **current_access_policy_behavior**: `/uwulock add`/`remove` and the member
-    menu need Manage Messages (or the bot owner); `list` is open; a member can
+    menu need Manage Messages (or the bot owner); `server start`/`stop` need Manage
+    Server and Manage Messages (or the bot owner); `list` is open; a member can
     never remove their own lock; config edits gated on `uwulock.settings.configure`.
 14. **hardcoded_or_env_only_behavior**: the rewrite rules per style (`utils/uwuify.py`,
     `utils/piratify.py`, `utils/gangsterify.py`; registry `utils/speech_styles.py`).
