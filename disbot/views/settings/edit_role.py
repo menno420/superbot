@@ -25,6 +25,8 @@ import logging
 
 import discord
 
+from views.settings.labels import plain_value, setting_label
+
 logger = logging.getLogger("bot.views.settings.edit_role")
 
 
@@ -76,13 +78,14 @@ async def _write_role_value(
 
     if new_value:
         await interaction.response.send_message(
-            f"✅ Updated `{subsystem}.{setting_name}` = <@&{new_value}> "
+            f"✅ **{setting_label(setting_name)}** → <@&{new_value}> "
             f"(was `{result.old_value!r}`).",
             ephemeral=True,
         )
     else:
         await interaction.response.send_message(
-            f"✅ Cleared `{subsystem}.{setting_name}` (was `{result.old_value!r}`).",
+            f"✅ **{setting_label(setting_name)}** is no longer set "
+            f"(was {plain_value(result.old_value, 'role')}).",
             ephemeral=True,
         )
     await _refresh_parent(interaction, subsystem, parent_message)

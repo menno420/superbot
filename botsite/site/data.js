@@ -7784,7 +7784,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "9b7a295",
+    "build": "de9bf97",
     "title": "New public bot website",
     "changes": [
       {
@@ -7796,7 +7796,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "9b7a295",
+    "build": "de9bf97",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7808,7 +7808,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "9b7a295",
+    "build": "de9bf97",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -8601,7 +8601,7 @@ const FEATURES = [
     "name": "AI Platform",
     "emoji": "🤖",
     "area": "admin",
-    "description": "Read-only AI gateway diagnostics: provider state, feature flags, task routing, and request/failure counters. Does not own AI provider logic — that lives in core/runtime/ai/.",
+    "description": "Turn AI replies on or off for this server and see which provider answers and whether it is working.",
     "tags": [
       "ai",
       "platform",
@@ -8615,7 +8615,7 @@ const FEATURES = [
     "name": "Administration",
     "emoji": "⚙️",
     "area": "admin",
-    "description": "Cog management, server stats, diagnostics",
+    "description": "Bot modules, server stats, diagnostics",
     "tags": [
       "admin",
       "cogs",
@@ -8643,7 +8643,7 @@ const FEATURES = [
     "name": "Server Logging",
     "emoji": "📝",
     "area": "admin",
-    "description": "Per-guild moderation/cleanup event logging — channel selection, auto-create, and audit (S7)",
+    "description": "Where SuperBot posts moderation, cleanup and server-event logs. Keep these channels staff-only.",
     "tags": [
       "logging",
       "audit",
@@ -8671,7 +8671,7 @@ const FEATURES = [
     "name": "Settings Manager",
     "emoji": "⚙️",
     "area": "admin",
-    "description": "Read-only browsing of platform settings, bindings, and audit history (S5)",
+    "description": "Change any setting, channel or role SuperBot uses, and see who changed what",
     "tags": [
       "settings",
       "configuration",
@@ -8699,7 +8699,7 @@ const FEATURES = [
     "name": "Community",
     "emoji": "🌱",
     "area": "community",
-    "description": "Progression, roles, and community activities",
+    "description": "Starboard, progression, roles and community activities",
     "tags": [
       "community",
       "hub",
@@ -9189,9 +9189,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "9b7a295",
-  "subject": "session: card session title",
-  "committed_at": "2026-12-21T10:08:59Z"
+  "commit": "de9bf97",
+  "subject": "Merge remote-tracking branch 'origin/main' into claude/retest-b2-settings",
+  "committed_at": "2026-12-21T10:50:12Z"
 };
 
 const COUNTS = {

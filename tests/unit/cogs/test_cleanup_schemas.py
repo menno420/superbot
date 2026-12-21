@@ -48,7 +48,9 @@ def test_schema_keeps_its_domain_panel():
     from cogs.cleanup.schemas import CLEANUP_CONFIG_SCHEMA
 
     assert CLEANUP_CONFIG_SCHEMA.domain_panels
-    assert CLEANUP_CONFIG_SCHEMA.domain_panels[0].name == "Cleanup policies"
+    names = [p.name for p in CLEANUP_CONFIG_SCHEMA.domain_panels]
+    # 2026-12-21 re-test: prohibited words get their own shortcut first.
+    assert names == ["Prohibited words", "Cleanup policies"]
 
 
 def test_spam_window_spec_shape():

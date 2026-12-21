@@ -14,7 +14,7 @@ What this schema declares
   :class:`SettingsMutationPipeline` without any service changes.
 
 * **Bindings** (declared, not yet wired into the runtime read path):
-  ``mod_channel`` and ``cleanup_channel`` — both ``BindingKind.CHANNEL``,
+  `the Mod channel` and ``cleanup_channel`` — both ``BindingKind.CHANNEL``,
   not required.  S7b introduces the
   :class:`BindingMutationPipeline` write path; today
   :func:`services.server_logging.resolve_log_channel` still reads the
@@ -242,10 +242,10 @@ LOGGING_SETTINGS: tuple[SettingSpec, ...] = (
         settings_key=_log_keys.LOGGING_EVENT_ROUTING,
         capability_required="logging.settings.configure",
         hint=(
-            "How event logs are routed: `combined` sends every category to "
-            "one channel (the events route); `per_category` sends each to "
-            "its own (messages / members / roles), falling back to the "
-            "combined channel when a category channel is unset."
+            "Where event logs go: `combined` = one channel (the Events "
+            "channel) for everything; `per_category` = messages, members and "
+            "roles each in their own channel, using the Events channel for any "
+            "that are not set."
         ),
         validator=_validate_routing,
         allowed_values=(ROUTING_COMBINED, ROUTING_PER_CATEGORY),
@@ -294,7 +294,7 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
         required=False,
         hint=(
             "Channel where non-cleanup moderation events (warn, timeout, "
-            "kick, ban) are posted.  Falls back to silent when unbound."
+            "kick, ban) are posted.  Nothing is posted when this is not set."
         ),
         capability_required="logging.settings.configure",
     ),
@@ -304,12 +304,12 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
         required=False,
         hint=(
             "Channel where cleanup auto-delete events are posted.  "
-            "Falls back to `mod_channel` when unbound."
+            "Falls back to the Mod channel when this is not set."
         ),
         capability_required="logging.settings.configure",
     ),
     # Phase 9a — severity/source channel slots. All optional. Unset
-    # slots fall through to ``mod_channel`` per
+    # slots fall through to `the Mod channel` per
     # ``services.server_logging.resolve_log_channel``. No subscriber
     # currently emits events into these — publisher callsites
     # (``runtime.error_raised``, ``runtime.warning_emitted``,
@@ -320,7 +320,7 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
         required=False,
         hint=(
             "Channel for debug-level diagnostic events.  Falls back to "
-            "`mod_channel` when unbound."
+            "the Mod channel when this is not set."
         ),
         capability_required="logging.settings.configure",
     ),
@@ -329,7 +329,7 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
         kind=BindingKind.CHANNEL,
         required=False,
         hint=(
-            "Channel for info-level events.  Falls back to `mod_channel` when unbound."
+            "Channel for info-level events.  Falls back to the Mod channel when this is not set."
         ),
         capability_required="logging.settings.configure",
     ),
@@ -339,7 +339,7 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
         required=False,
         hint=(
             "Channel for warning-level events.  Falls back to "
-            "`mod_channel` when unbound."
+            "the Mod channel when this is not set."
         ),
         capability_required="logging.settings.configure",
     ),
@@ -348,7 +348,7 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
         kind=BindingKind.CHANNEL,
         required=False,
         hint=(
-            "Channel for error-level events.  Falls back to `mod_channel` when unbound."
+            "Channel for error-level events.  Falls back to the Mod channel when this is not set."
         ),
         capability_required="logging.settings.configure",
     ),
@@ -358,13 +358,13 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
         required=False,
         hint=(
             "Channel for audit-trail records (governance/settings/binding "
-            "mutations).  Falls back to `mod_channel` when unbound."
+            "mutations).  Falls back to the Mod channel when this is not set."
         ),
         capability_required="logging.settings.configure",
     ),
     # Server event logging v1 (Q-0109) — passive-event channel slots.
-    # ``events_channel`` is the combined "everything" destination; the
-    # three per-category slots fall back to it (NOT to ``mod_channel``) so
+    # `the Events channel` is the combined "everything" destination; the
+    # three per-category slots fall back to it (NOT to `the Mod channel`) so
     # event noise never lands in the moderation-action channel.
     BindingSpec(
         name="events_channel",
@@ -372,8 +372,8 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
         required=False,
         hint=(
             "Combined channel for all server events (edits/deletes, "
-            "joins/leaves, role changes) in `combined` routing mode, and "
-            "the per-category fallback in `per_category` mode."
+            "joins/leaves, role changes) when every event goes to one channel, and "
+            "the per-category fallback when events go to separate channels."
         ),
         capability_required="logging.settings.configure",
     ),
@@ -382,8 +382,8 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
         kind=BindingKind.CHANNEL,
         required=False,
         hint=(
-            "Channel for message edits/deletions in `per_category` mode.  "
-            "Falls back to `events_channel` when unbound."
+            "Channel for message edits/deletions when events go to separate channels.  "
+            "Falls back to the Events channel when this is not set."
         ),
         capability_required="logging.settings.configure",
     ),
@@ -392,8 +392,8 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
         kind=BindingKind.CHANNEL,
         required=False,
         hint=(
-            "Channel for member joins/leaves in `per_category` mode.  "
-            "Falls back to `events_channel` when unbound."
+            "Channel for member joins/leaves when events go to separate channels.  "
+            "Falls back to the Events channel when this is not set."
         ),
         capability_required="logging.settings.configure",
     ),
@@ -402,8 +402,8 @@ LOGGING_BINDINGS: tuple[BindingSpec, ...] = (
         kind=BindingKind.CHANNEL,
         required=False,
         hint=(
-            "Channel for role grants/revocations in `per_category` mode.  "
-            "Falls back to `events_channel` when unbound."
+            "Channel for role grants/revocations when events go to separate channels.  "
+            "Falls back to the Events channel when this is not set."
         ),
         capability_required="logging.settings.configure",
     ),
@@ -440,7 +440,7 @@ LOGGING_RESOURCE_REQUIREMENTS: tuple[ResourceRequirement, ...] = (
         binding_name="cleanup_channel",
         description=(
             "Operator-facing channel for cleanup auto-delete events.  "
-            "Falls back to the mod-log channel when unbound."
+            "Falls back to the mod-log channel when this is not set."
         ),
     ),
     # Phase 9a — RECOMMENDED severity/source resource requirements.
@@ -567,7 +567,7 @@ LOGGING_CONFIG_SCHEMA = SubsystemSchema(
     # ignored_users exclusion-list scalar settings.
     # v5 (server event logging v2 — audit-log integration): added the
     # moderation / channels / server / voice category flags. The audit-log
-    # categories reuse the combined `events_channel` route (no new bindings);
+    # categories reuse the combined the Events channel route (no new bindings);
     # `roles` is repurposed to the audit-log path for actor attribution.
     version=5,
 )

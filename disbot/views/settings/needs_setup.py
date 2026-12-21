@@ -16,6 +16,7 @@ import discord
 
 from utils.subsystem_registry import SUBSYSTEMS
 from views.base import HubView
+from views.settings.labels import setting_label
 
 
 def _gather_required_bindings() -> dict[str, list[str]]:
@@ -47,6 +48,11 @@ def _gather_required_resources() -> dict[str, list[str]]:
     return out
 
 
+def _feature(subsystem: str) -> str:
+    meta = SUBSYSTEMS.get(subsystem) or {}
+    return str(meta.get("display_name") or subsystem.replace("_", " ").title())
+
+
 async def build_needs_setup_embed(
     interaction: discord.Interaction,
 ) -> discord.Embed:
@@ -54,10 +60,9 @@ async def build_needs_setup_embed(
     embed = discord.Embed(
         title="📋 Needs setup",
         description=(
-            "Subsystems whose schema declares **required** bindings or "
-            "resource requirements.  This shows what _should_ be "
-            "configured; the *bound vs unresolved* status of each slot "
-            "lives in the **Missing bindings** view."
+            "Features that need a channel, role or other resource before "
+            "they work. To see which of them are actually missing in this "
+            "server, open **Missing channels/roles**."
         ),
         color=discord.Color.gold(),
     )
@@ -67,25 +72,25 @@ async def build_needs_setup_embed(
     if not bindings and not resources:
         embed.add_field(
             name="Result",
-            value="*No subsystem declares any required bindings or resources.*",
+            value="*No feature needs anything set up before it works.*",
             inline=False,
         )
         return embed
 
     if bindings:
         lines = [
-            f"`{sub}` — required: {', '.join(f'`{b}`' for b in names)}"
+            f"**{_feature(sub)}** — needs: {', '.join(setting_label(b) for b in names)}"
             for sub, names in sorted(bindings.items())
         ]
         embed.add_field(
-            name=f"Required bindings ({sum(len(v) for v in bindings.values())})",
+            name=f"Required channels/roles ({sum(len(v) for v in bindings.values())})",
             value="\n".join(lines)[:1024],
             inline=False,
         )
 
     if resources:
         lines = [
-            f"`{sub}` — required: {', '.join(f'`{r}`' for r in names)}"
+            f"**{_feature(sub)}** — needs: {', '.join(setting_label(r) for r in names)}"
             for sub, names in sorted(resources.items())
         ]
         embed.add_field(
@@ -98,9 +103,9 @@ async def build_needs_setup_embed(
     declared_subs = {s for s in SUBSYSTEMS}
     embed.set_footer(
         text=(
-            f"{len(bindings)} subsystem(s) with required bindings · "
-            f"{len(resources)} with required resources · "
-            f"{len(declared_subs)} subsystems total."
+            f"{len(bindings)} feature(s) need a channel or role · "
+            f"{len(resources)} need another resource · "
+            f"{len(declared_subs)} features in total."
         ),
     )
     return embed

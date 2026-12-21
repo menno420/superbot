@@ -29,6 +29,7 @@ import logging
 import discord
 
 from views.paginated_select import PaginatedSelectView
+from views.settings.labels import plain_value, setting_label
 
 logger = logging.getLogger("bot.views.settings.edit_enum")
 
@@ -104,7 +105,7 @@ def build_enum_select_view(
             return
 
         await interaction.response.send_message(
-            f"✅ Updated `{subsystem}.{setting_name}` = `{result.new_value!r}`.",
+            f"✅ **{setting_label(setting_name)}** → **{plain_value(result.new_value)}**.",
             ephemeral=True,
         )
         await _refresh_parent(interaction, subsystem, parent_message)

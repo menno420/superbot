@@ -88,7 +88,7 @@ async def test_needs_setup_empty_state():
     embed = await build_needs_setup_embed(_FakeInteraction())
     assert "Needs setup" in (embed.title or "")
     result = next(f.value for f in embed.fields if f.name == "Result")
-    assert "no subsystem" in result.lower()
+    assert "no feature" in result.lower()
 
 
 @pytest.mark.asyncio
@@ -120,12 +120,12 @@ async def test_needs_setup_lists_required_bindings_and_resources():
     )
     embed = await build_needs_setup_embed(_FakeInteraction())
     field_names = [f.name for f in embed.fields]
-    binding_field = next(n for n in field_names if "Required bindings" in n)
+    binding_field = next(n for n in field_names if "Required channels/roles" in n)
     resource_field = next(n for n in field_names if "Required resources" in n)
-    assert "moderation" in next(
+    assert "Moderation" in next(
         f.value for f in embed.fields if f.name == binding_field
     )
-    assert "moderation" in next(
+    assert "Moderation" in next(
         f.value for f in embed.fields if f.name == resource_field
     )
 
@@ -146,7 +146,7 @@ def test_needs_setup_view_has_back_button():
 async def test_invalid_settings_dm_invocation_shows_helpful_message():
     embed = await build_invalid_embed(_FakeInteraction(guild_id=None))
     result = next(f.value for f in embed.fields if f.name == "Result")
-    assert "guild" in result.lower()
+    assert "server" in result.lower()
 
 
 @pytest.mark.asyncio
@@ -166,7 +166,7 @@ async def test_invalid_settings_no_violations():
     )
     embed = await build_invalid_embed(_FakeInteraction(guild_id=1))
     result = next(f.value for f in embed.fields if f.name == "Result")
-    assert "no invalid" in result.lower()
+    assert "usable" in result.lower()
 
 
 @pytest.mark.asyncio
@@ -189,7 +189,7 @@ async def test_invalid_settings_flags_uncoerced_kv_row(_isolated_state):
     field_names = [f.name for f in embed.fields]
     invalid_field = next(n for n in field_names if "Invalid settings" in n)
     block = next(f.value for f in embed.fields if f.name == invalid_field)
-    assert "xp.xp_min" in block
+    assert "Xp min" in block
     assert "garbage" in block
 
 
@@ -208,7 +208,7 @@ def test_invalid_view_has_back_button():
 async def test_missing_bindings_dm_invocation_shows_helpful_message():
     embed = await build_missing_bindings_embed(_FakeInteraction(guild_id=None))
     result = next(f.value for f in embed.fields if f.name == "Result")
-    assert "guild" in result.lower()
+    assert "server" in result.lower()
 
 
 def test_missing_bindings_view_has_back_button():

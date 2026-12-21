@@ -177,7 +177,7 @@ async def test_boolean_toggle_inverts_value(_isolated_state):
     await toggle_setting(interaction, "moderation", "dm_on_action")
     assert _isolated_state["audit_log"][-1]["new_value_raw"] == "true"
     # Confirmation sent.
-    assert any("Toggled" in (s.get("content") or "") for s in interaction.response.sent)
+    assert any("is now" in (s.get("content") or "") for s in interaction.response.sent)
 
 
 @pytest.mark.asyncio
@@ -381,7 +381,7 @@ async def test_reset_button_writes_default_value(_isolated_state):
     last_audit = _isolated_state["audit_log"][-1]
     assert last_audit["new_value_raw"] == "3"
     assert last_audit["prev_value_raw"] == "9"
-    assert any("Reset" in (s.get("content") or "") for s in interaction.response.sent)
+    assert any("back to its default" in (s.get("content") or "") for s in interaction.response.sent)
 
 
 @pytest.mark.asyncio

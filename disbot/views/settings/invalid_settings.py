@@ -20,6 +20,7 @@ from __future__ import annotations
 import discord
 
 from views.base import HubView
+from views.settings.labels import plain_value, setting_label
 
 
 async def build_invalid_embed(
@@ -28,10 +29,9 @@ async def build_invalid_embed(
     embed = discord.Embed(
         title="⚠️ Invalid settings",
         description=(
-            "Settings whose current KV value failed coercion or "
-            "validation.  Resolver fell back to the declared default "
-            "for runtime safety; fix the underlying KV row via the "
-            "subsystem page's edit/reset control."
+            "Settings whose saved value SuperBot can't use (wrong type or "
+            "out of range). Until you fix them, SuperBot uses the default. "
+            "Open the feature in `!settings` and change or reset the value."
         ),
         color=discord.Color.orange(),
     )
@@ -40,7 +40,7 @@ async def build_invalid_embed(
     if guild_id is None:
         embed.add_field(
             name="Result",
-            value="*Run this from within a guild — DM has no scalar values to resolve.*",
+            value="*Run this inside a server.*",
             inline=False,
         )
         return embed
@@ -55,23 +55,25 @@ async def build_invalid_embed(
             scanned += 1
             try:
                 resolution = await resolve_setting(guild_id, sub_name, spec.name)
-            except Exception as exc:  # noqa: BLE001 — soft-fail per row
+            except Exception:  # noqa: BLE001 — soft-fail per row
                 invalid.append(
-                    f"`{sub_name}.{spec.name}` — resolver raised {type(exc).__name__}",
+                    f"**{sub_name}** · {setting_label(spec.name)} — "
+                    "could not be read right now",
                 )
                 continue
             if resolution is None or resolution.valid:
                 continue
             diag = f" ({resolution.diagnostics[0]})" if resolution.diagnostics else ""
             invalid.append(
-                f"`{sub_name}.{spec.name}` = `{resolution.raw!r}` "
-                f"→ fallback to `{resolution.default!r}`{diag}",
+                f"**{sub_name}** · {setting_label(spec.name)} = "
+                f"{plain_value(resolution.raw)} → using "
+                f"{plain_value(resolution.default)}{diag}",
             )
 
     if not invalid:
         embed.add_field(
             name="Result",
-            value=f"*✅ No invalid settings.  ({scanned} setting(s) scanned.)*",
+            value=f"*✅ Every saved setting is usable. ({scanned} checked.)*",
             inline=False,
         )
         return embed
@@ -81,7 +83,6 @@ async def build_invalid_embed(
         value="\n".join(invalid)[:1024],
         inline=False,
     )
-    embed.set_footer(text="S6 introduces the edit flow that fixes these in place.")
     return embed
 
 

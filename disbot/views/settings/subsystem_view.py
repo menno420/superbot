@@ -36,6 +36,7 @@ from utils.subsystem_registry import SUBSYSTEMS
 from views.base import HubView
 from views.navigation import attach_back_button
 from views.paginated_select import attach_windowed_select
+from views.settings.labels import plain_value, setting_label
 
 logger = logging.getLogger("bot.views.settings.subsystem_view")
 
@@ -115,7 +116,30 @@ async def _resolve_settings_block(
     return lines
 
 
-async def _bindings_block(guild_id: int | None, subsystem: str) -> list[str]:
+def _is_public_log(
+    guild: discord.Guild,
+    subsystem: str,
+    spec: object,
+    target_id: int,
+) -> bool:
+    """A log/transcript channel slot that @everyone can read (re-test 2026-12-21)."""
+    from core.runtime import resources
+    from core.runtime.subsystem_schema import BindingKind
+    from utils.channel_privacy import is_log_destination, is_visible_to_everyone
+
+    if getattr(spec, "kind", None) is not BindingKind.CHANNEL:
+        return False
+    if not is_log_destination(subsystem, str(getattr(spec, "name", ""))):
+        return False
+    channel = resources.resolve_channel(guild, channel_id=target_id)
+    return channel is not None and is_visible_to_everyone(channel)
+
+
+async def _bindings_block(
+    guild_id: int | None,
+    subsystem: str,
+    guild: discord.Guild | None = None,
+) -> list[str]:
     """One line per declared binding with its *current* target.
 
     Read from :func:`core.runtime.bindings.get_binding` (the canonical
@@ -140,6 +164,10 @@ async def _bindings_block(guild_id: int | None, subsystem: str) -> list[str]:
                 value = await get_binding(guild_id, subsystem, spec.name)
                 if value.target_id is not None:
                     target = mention_for(spec.kind, int(value.target_id))
+                    if guild is not None and _is_public_log(
+                        guild, subsystem, spec, int(value.target_id)
+                    ):
+                        target += " ⚠️ **everyone can read this**"
             except Exception as exc:  # noqa: BLE001 — fail-soft per line
                 logger.debug(
                     "settings page: binding %s.%s read failed: %s",
@@ -221,7 +249,9 @@ async def build_subsystem_embed(
             inline=False,
         )
 
-    binding_lines = await _bindings_block(guild_id, subsystem)
+    binding_lines = await _bindings_block(
+        guild_id, subsystem, getattr(interaction, "guild", None)
+    )
     if binding_lines:
         embed.add_field(
             name="Channels & roles",
@@ -444,7 +474,7 @@ async def dispatch_edit_setting(
                 break
     if spec is None:
         await interaction.response.send_message(
-            f"❌ Unknown setting `{subsystem}.{name}`.",
+            f"❌ Unknown setting **{setting_label(name)}**.",
             ephemeral=True,
         )
         return
@@ -467,7 +497,8 @@ async def dispatch_edit_setting(
 
         widget = ChannelSettingSelectView(subsystem, name, parent_msg)
         await interaction.response.send_message(
-            f"Pick a channel for `{subsystem}.{name}` (current=`{current!r}`):",
+            f"Pick a channel for **{setting_label(name)}** "
+            f"(now: {plain_value(current, 'channel')}):",
             view=widget,
             ephemeral=True,
         )
@@ -477,7 +508,8 @@ async def dispatch_edit_setting(
 
         widget = RoleSettingSelectView(subsystem, name, parent_msg)
         await interaction.response.send_message(
-            f"Pick a role for `{subsystem}.{name}` (current=`{current!r}`):",
+            f"Pick a role for **{setting_label(name)}** "
+            f"(now: {plain_value(current, 'role')}):",
             view=widget,
             ephemeral=True,
         )
@@ -495,8 +527,8 @@ async def dispatch_edit_setting(
             parent_message=parent_msg,
         )
         await interaction.response.send_message(
-            f"Pick a value for `{subsystem}.{name}` "
-            f"(current=`{current!r}`, default=`{spec.default!r}`):",
+            f"Pick a value for **{setting_label(name)}** "
+            f"(now: {plain_value(current)}, default: {plain_value(spec.default)}):",
             view=widget,
             ephemeral=True,
         )
@@ -520,7 +552,7 @@ async def dispatch_edit_setting(
             parent_msg,
         )
         await interaction.response.send_message(
-            f"Pick a new value for `{subsystem}.{name}`:",
+            f"Pick a new value for **{setting_label(name)}**:",
             view=widget,
             ephemeral=True,
         )
