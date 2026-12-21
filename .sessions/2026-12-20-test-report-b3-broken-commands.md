@@ -1,6 +1,6 @@
 # 2026-12-20 — fresh-server test report, batch 3: broken commands
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** runtime bugfix · owner-directed (unattended overnight)
 
 - **📊 Model:** opus-5 · high · runtime bugfix
@@ -67,4 +67,28 @@ Each item traced in code; three also confirmed in the production log of deployme
 
 Regression tests: `tests/unit/cogs/test_fresh_server_commands_2026_12_20.py`,
 `tests/unit/services/test_farm_workflow.py` (+4), `tests/unit/views/test_creature_menu.py` (+2),
-`tests/unit/invariants/test_select_option_nonempty.py`. Results: see the PR.
+`tests/unit/invariants/test_select_option_nonempty.py` (it found the third empty-value select, in
+the role-pack colour walk). Full suite: the first run found two Help tests whose mock commands had
+no `qualified_name` (fixed in `aa674ca`); re-run green. Batch-2 deploy (`cf7d8911`, merge
+`5f0a07f`) confirmed SUCCESS with 59 cogs loaded and no tracebacks before this flip.
+
+## Review
+
+- Codex round 1 requested at `aa674ca` → **refused by the Codex usage limit** (`status: failed`,
+  00:01Z); no Codex review was available for the rest of the night.
+- Exit per the round-cap rule: the full `disbot/` diff went to the free-key Gemini route
+  (`gemini-3.6-flash`). One finding, **[survived]**: "P1 — `pool.execute` gets a tuple and a
+  `conn=` kwarg asyncpg does not accept". `utils/db/pool.py:153` is the project's wrapper
+  (`execute(query, params: tuple, *, conn=None)` → `target.execute(query, *params)`), the same call
+  shape `set_chicken_farm` uses. No change.
+- **Residue:** no Codex verdict on this PR; the clock-start upsert SQL was not run against a live
+  Postgres here (the DB-backed tests skip without one).
+
+## Re-check in the test server
+
+1. `!creatures` → Dex opens; pick an element, then "All elements".
+2. `!deathmatch` → the Deathmatch panel.
+3. `!farm`, wait 5+ minutes, `!farm` → 1/20 eggs; Collect pays 2 coins. (The tester's farm heals
+   on the first view after deploy — its clock starts then.)
+4. `!help ticket add` → usage `!ticket add <member>`.
+5. `!economy`, `!counting`, `!wordchain`, `!setup-status` each answer.
