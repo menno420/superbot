@@ -5557,6 +5557,21 @@ const COMMANDS = [
     ]
   },
   {
+    "name": "server",
+    "area": "utility",
+    "status": "finished",
+    "summary": "Lock the whole server into a speech style.",
+    "description": "Lock the whole server: !uwulock server [minutes] [style].",
+    "usage": "!server",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [
+      "!uwulock server [minutes] [style]"
+    ],
+    "planned": []
+  },
+  {
     "name": "server-management",
     "area": "admin",
     "status": "finished",
@@ -6327,6 +6342,19 @@ const COMMANDS = [
     "planned": []
   },
   {
+    "name": "start",
+    "area": "utility",
+    "status": "finished",
+    "summary": "Make everyone talk in a style.",
+    "description": "Make everyone talk in a style.",
+    "usage": "!start",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
     "name": "start_match",
     "area": "games",
     "status": "finished",
@@ -6413,6 +6441,19 @@ const COMMANDS = [
         "title": "AI self-curated memory notebook — a write-back learning seam for the…"
       }
     ]
+  },
+  {
+    "name": "stop",
+    "area": "utility",
+    "status": "finished",
+    "summary": "End the whole-server lock.",
+    "description": "End the whole-server lock.",
+    "usage": "!stop",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
   },
   {
     "name": "strat",
@@ -7841,7 +7882,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "31b2835",
+    "build": "3d21522",
     "title": "New public bot website",
     "changes": [
       {
@@ -7853,7 +7894,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "31b2835",
+    "build": "3d21522",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7865,7 +7906,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "31b2835",
+    "build": "3d21522",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9276,13 +9317,13 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "31b2835",
-  "subject": "Merge remote-tracking branch 'origin/main' into claude/uwulock-styles",
-  "committed_at": "2026-12-21T15:50:26Z"
+  "commit": "3d21522",
+  "subject": "Merge branch 'claude/uwulock-styles' into claude/uwulock-server",
+  "committed_at": "2026-12-21T15:52:13Z"
 };
 
 const COUNTS = {
-  "commands": 499,
+  "commands": 504,
   "features": 45,
   "games": 12
 };
