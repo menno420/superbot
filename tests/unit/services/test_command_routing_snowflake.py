@@ -39,14 +39,33 @@ def test_get_one_casts_scope_id_to_bigint() -> None:
     assert "COALESCE($3, -1)" not in src.replace("``COALESCE($3, -1)``", "")
 
 
-@pytest.mark.asyncio
-async def test_preflight_cog_routing_calls_resolver_with_its_real_signature():
-    op = SetupOperation(
-        kind="set_cog_routing",
-        subsystem="economy",
-        target_id=_SNOWFLAKE,
-        value=False,
+def _routing_draft(scope_kind: str, scope_id: int | None, *, enabled: bool):
+    from services.cog_routing_profiles import _routing_op
+
+    return _routing_op(
+        scope_kind=scope_kind,
+        scope_id=scope_id,
+        scope_name="games",
+        cog_name="games",
+        enabled=enabled,
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("scope_kind", "scope_id", "channel_id", "category_id"),
+    [
+        ("channel", _SNOWFLAKE, _SNOWFLAKE, None),
+        ("category", _SNOWFLAKE, None, _SNOWFLAKE),
+        ("guild", None, None, None),
+    ],
+)
+async def test_preflight_reads_the_drafts_cog_and_scope(
+    scope_kind, scope_id, channel_id, category_id
+):
+    """Decoded like the apply arm: cog in ``value``, flag in metadata, scope
+    in ``target_kind`` — called with the resolver's real signature."""
+    op = _routing_draft(scope_kind, scope_id, enabled=False)
     with patch(
         "services.command_routing.is_cog_enabled",
         autospec=True,
@@ -55,12 +74,36 @@ async def test_preflight_cog_routing_calls_resolver_with_its_real_signature():
         entries = await preflight_operations([op], guild=SimpleNamespace(id=100))
     resolver.assert_awaited_once_with(
         guild_id=100,
-        cog_name="economy",
-        channel_id=_SNOWFLAKE,
-        category_id=None,
+        cog_name="games",
+        channel_id=channel_id,
+        category_id=category_id,
     )
+    # Disabling an enabled cog is a change — it must not read "no change".
     assert entries[0].would_change is True
-    assert entries[0].preflight_skipped_reason in (None, "")
+
+
+@pytest.mark.asyncio
+async def test_preflight_enable_an_enabled_cog_is_no_change():
+    op = _routing_draft("channel", _SNOWFLAKE, enabled=True)
+    with patch(
+        "services.command_routing.is_cog_enabled",
+        autospec=True,
+        return_value=True,
+    ):
+        entries = await preflight_operations([op], guild=SimpleNamespace(id=100))
+    assert entries[0].would_change is False
+
+
+@pytest.mark.asyncio
+async def test_preflight_malformed_draft_is_unknown_not_no_change():
+    op = SetupOperation(kind="set_cog_routing", subsystem="cog_routing", value=None)
+    with patch(
+        "services.command_routing.is_cog_enabled",
+        autospec=True,
+    ) as resolver:
+        entries = await preflight_operations([op], guild=SimpleNamespace(id=100))
+    resolver.assert_not_awaited()
+    assert entries[0].would_change is True
 
 
 @pytest_asyncio.fixture
