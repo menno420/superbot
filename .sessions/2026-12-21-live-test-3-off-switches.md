@@ -1,6 +1,6 @@
 # 2026-12-21 — live test 3, batch 2: switches that do what they say
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed fix
 
 - **📊 Model:** claude · high · runtime bugfix
@@ -40,12 +40,23 @@ About to:
 
 ## Verification
 
-- `test_uwulock_off_switch.py`: 12 cases, one a race between adding a lock and switching off on
+- `test_uwulock_off_switch.py`: 15 cases, one a race between adding a lock and switching off on
   real Postgres. That one fails when the switch is read outside the per-server lock.
 - `test_settings_change_note.py`, new cases in `test_four_twenty_cog.py`.
+- Full suite before the review fixes: 14,630 passed, 0 failed; after them, in CI on the final
+  commit. `check_architecture.py --mode strict` and mypy exit 0.
 - `parity/goldens/four_twenty/sweep_420.json` still records a 🍃 on `!420` itself, which no
   longer happens. The goldens are manual only and were not recaptured here.
 - Not tested in Discord itself: needs the next live test.
+
+## Review
+
+- **Codex round 1, on dfa3e4e: three P2s, all real, all fixed**, each with a test that fails
+  without its fix. All three needed the switch to flip twice, or an add, within milliseconds of
+  the sweep: it could end locks added after uwulock was back on, drop a newer lock's timer, or
+  miss a server's first lock when the bot-wide default was switched off.
+- No second round: narrow races, each with its own test, and the owner asks for another round
+  only when it is super important.
 
 ## 💡 Session idea
 

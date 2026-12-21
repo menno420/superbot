@@ -16,7 +16,7 @@ lasted, how many messages were rewritten, and the most unhinged line.
   (`uwulock_locks`: deadline + recap counters, PK `guild_id, user_id`) and
   `107_uwulock_styles.sql` (`style TEXT NOT NULL DEFAULT 'uwu'`).
 - **Service (the only write seam):** `disbot/services/uwulock_service.py` —
-  `lock` / `unlock` / `end_all` / `record_relay` / `load_all`, plus the in-memory index the
+  `lock` / `unlock` / `end_all_if_off` / `record_relay` / `load_all`, plus the in-memory index the
   message hot path reads (`get_active`). Audits every lock/unlock and emits
   `uwulock.locked` / `uwulock.unlocked`.
 - **Config read model:** `disbot/services/uwulock_config.py` over the `uwulock_*`
@@ -69,10 +69,11 @@ lasted, how many messages were rewritten, and the most unhinged line.
 - **Off means off** — the stage reads `uwulock_enabled` for every message from a
   locked member, so nothing is rewritten once it is off. The cog hears
   `settings.changed` (so any writer: `!settings`, reset, the dashboard) and ends
-  every running lock in the server through `uwulock_service.end_all`, audited as
-  `switched_off`, each with a recap that pings nobody. `end_all` takes the same
-  per-guild lock as adding one, so no lock slips in while it is being switched
-  off. The boot sweep does the same for a server that is already off.
+  every running lock in the server through `uwulock_service.end_all_if_off`,
+  audited as `switched_off`, each with a recap that pings nobody. It reads the
+  switch and deletes under the per-guild lock that adding one takes, so no lock
+  slips in while it is being switched off, and none added after it is back on is
+  touched. The boot sweep does the same for a server that is already off.
 - **No escape** — `unlock` raises `SelfUnlockError` when the actor is the locked
   member; nothing changes in that case.
 - **Bots cannot be locked** (cog check).

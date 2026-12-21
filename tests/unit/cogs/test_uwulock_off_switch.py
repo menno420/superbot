@@ -142,7 +142,7 @@ async def test_stage_reads_the_setting_only_for_a_locked_member():
 
 @pytest.mark.asyncio
 async def test_switching_off_ends_member_and_server_locks_with_recaps(rig):
-    with patch("cogs.uwulock_cog.is_enabled", new=_policy(1)):
+    with patch.object(uwulock_service, "is_enabled", new=_policy(1)):
         await rig.cog._on_settings_changed(
             guild_id=1, subsystem="uwulock", name="enabled", **CHANGED
         )
@@ -170,7 +170,7 @@ async def test_switching_off_cancels_the_expiry_timers(rig):
     for lock in list(uwulock_service._active.values()):
         rig.cog._schedule_expiry(lock)
     timers = dict(rig.cog._timers)
-    with patch("cogs.uwulock_cog.is_enabled", new=_policy(1)):
+    with patch.object(uwulock_service, "is_enabled", new=_policy(1)):
         await rig.cog._end_locks_where_off([1])
     await asyncio.sleep(0)
     assert timers[(1, 2)].cancelled() and timers[(1, SERVER)].cancelled()
@@ -180,7 +180,7 @@ async def test_switching_off_cancels_the_expiry_timers(rig):
 
 @pytest.mark.asyncio
 async def test_other_changes_end_nothing(rig):
-    with patch("cogs.uwulock_cog.is_enabled", new=_policy()):
+    with patch.object(uwulock_service, "is_enabled", new=_policy()):
         for subsystem, name in (
             ("uwulock", "enabled"),  # switched ON
             ("uwulock", "default_minutes"),
@@ -196,7 +196,7 @@ async def test_other_changes_end_nothing(rig):
 @pytest.mark.asyncio
 async def test_a_new_default_only_ends_locks_where_it_applies(rig):
     # Guild 0 = the bot-wide default; guild 2 has its own "on".
-    with patch("cogs.uwulock_cog.is_enabled", new=_policy(1)):
+    with patch.object(uwulock_service, "is_enabled", new=_policy(1)):
         await rig.cog._on_settings_changed(
             guild_id=0, subsystem="uwulock", name="enabled", **CHANGED
         )
@@ -205,10 +205,53 @@ async def test_a_new_default_only_ends_locks_where_it_applies(rig):
 
 
 @pytest.mark.asyncio
+async def test_a_late_sweep_leaves_locks_alone_once_uwulock_is_back_on(rig):
+    """Codex P2: the sweep can wait behind an add while the switch flips back."""
+    on = False
+    with patch.object(
+        uwulock_service, "is_enabled", new=AsyncMock(side_effect=lambda _g: on)
+    ):
+        busy = uwulock_service._guild_locks.setdefault(1, asyncio.Lock())
+        async with busy:
+            sweep = asyncio.create_task(rig.cog._end_locks_where_off([1]))
+            await asyncio.sleep(0)
+            on = True
+        assert await sweep == set()
+    assert uwulock_service.get_active(1, 2) is not None
+
+
+@pytest.mark.asyncio
+async def test_a_lock_added_during_the_sweep_keeps_its_timer(rig):
+    """Codex P2: only the ended lock's timer goes, not its replacement's."""
+    rig.cog._schedule_expiry(uwulock_service.get_active(1, 2))
+    old = rig.cog._timers[(1, 2)]
+
+    async def relock(**_kw):  # the audit is written after the guild lock is free
+        if (1, 2) not in rig.cog._timers:
+            rig.cog._schedule_expiry(_index(user_id=2))
+
+    rig.audit.side_effect = relock
+    with patch.object(uwulock_service, "is_enabled", new=_policy(1)):
+        await rig.cog._end_locks_where_off([1])
+    await asyncio.sleep(0)
+    assert old.cancelled()
+    assert not rig.cog._timers[(1, 2)].done()
+    tasks.cancel_by_prefix("uwulock:")
+
+
+@pytest.mark.asyncio
+async def test_a_new_default_also_reaches_a_server_adding_its_first_lock(rig):
+    """Codex P2: that lock isn't in the index yet, but it must end too."""
+    async with uwulock_service._guild_locks.setdefault(3, asyncio.Lock()):
+        assert uwulock_service.locked_guilds() == [1, 2, 3]
+    assert uwulock_service.locked_guilds() == [1, 2]
+
+
+@pytest.mark.asyncio
 async def test_boot_ends_locks_left_over_in_a_server_that_is_off(rig):
     load = AsyncMock(return_value=list(uwulock_service._active.values()))
     with (
-        patch("cogs.uwulock_cog.is_enabled", new=_policy(1)),
+        patch.object(uwulock_service, "is_enabled", new=_policy(1)),
         patch.object(uwulock_service, "load_all", new=load),
     ):
         assert await rig.cog._reconcile_locks() is True
@@ -227,7 +270,7 @@ async def test_a_failed_end_keeps_the_locks_and_the_other_servers_go_on(rig):
         return await real(guild_id)
 
     uwulock_service.db.delete_all = flaky
-    with patch("cogs.uwulock_cog.is_enabled", new=_policy(1, 2)):
+    with patch.object(uwulock_service, "is_enabled", new=_policy(1, 2)):
         done = await rig.cog._end_locks_where_off([1, 2])
     assert done == {(2, 7)}
     # Still known, so the expiry timer or the next boot ends them.
@@ -310,10 +353,11 @@ async def test_no_lock_survives_a_switch_off_that_races_new_locks(lock_db):
         nonlocal enabled
         await asyncio.sleep(0.002)
         enabled = False
-        return await uwulock_service.end_all(_GUILD, reason="switched_off")
+        return await uwulock_service.end_all_if_off(_GUILD, on_ended=lambda _: None)
 
     with (
         patch.object(uwulock_service, "load_policy", new=policy),
+        patch.object(uwulock_service, "is_enabled", new=AsyncMock(return_value=False)),
         patch("services.audit_events.emit_audit_action", new=AsyncMock()),
     ):
         *added, ended = await asyncio.gather(

@@ -61,7 +61,7 @@ from core.runtime.permission_checks import (
 )
 from services import uwulock_service
 from services.settings_mutation import EVT_SETTINGS_CHANGED
-from services.uwulock_config import MAX_MINUTES, MIN_MINUTES, SUBSYSTEM, is_enabled
+from services.uwulock_config import MAX_MINUTES, MIN_MINUTES, SUBSYSTEM
 from services.uwulock_service import (
     SelfUnlockError,
     UwuLock,
@@ -272,23 +272,26 @@ class UwulockCog(commands.Cog):
         done: set[tuple[int, int]] = set()
         for guild_id in guild_ids:
             try:
-                if await is_enabled(guild_id):
-                    continue
-                ended = await uwulock_service.end_all(guild_id, reason="switched_off")
+                ended = await uwulock_service.end_all_if_off(
+                    guild_id,
+                    on_ended=self._drop_timers,
+                )
             except Exception:  # noqa: BLE001 — one guild must not stop the rest
                 logger.exception(
                     "uwulock: could not end locks after switch-off in guild=%s",
                     guild_id,
                 )
                 continue
-            for record in ended:
-                done.add((guild_id, record.user_id))
-                timer = self._timers.pop((guild_id, record.user_id), None)
-                if timer is not None:
-                    timer.cancel()
+            done.update((guild_id, record.user_id) for record in ended)
             for record in ended:
                 await self._post_recap(record, switched_off=True)
         return done
+
+    def _drop_timers(self, ended: list[UwuLock]) -> None:
+        for record in ended:
+            timer = self._timers.pop((record.guild_id, record.user_id), None)
+            if timer is not None:
+                timer.cancel()
 
     async def _reconcile_locks(self) -> bool:
         """Boot recovery: end overdue locks, reschedule the rest.

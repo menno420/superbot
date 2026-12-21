@@ -45,7 +45,7 @@ def _clean_state():
     # These cover uwulock while it is on; test_uwulock_off_switch.py covers off.
     with (
         patch("cogs.uwulock.stage.is_enabled", new=AsyncMock(return_value=True)),
-        patch("cogs.uwulock_cog.is_enabled", new=AsyncMock(return_value=True)),
+        patch("services.uwulock_service.is_enabled", new=AsyncMock(return_value=True)),
     ):
         yield
     uwulock_service._reset_for_tests()

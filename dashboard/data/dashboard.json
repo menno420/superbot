@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T23:24:28Z",
+    "generated_at": "2026-12-21T23:30:09Z",
     "build": {
-      "commit": "2b37c36",
-      "subject": "wip batch 2",
-      "committed_at": "2026-12-21T23:24:28Z"
+      "commit": "dfa3e4e",
+      "subject": "fix(uwulock,420,settings): switches that stop what they say they stop",
+      "committed_at": "2026-12-21T23:30:09Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3663,6 +3663,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-21-live-test-3-off-switches.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — live test 3, batch 2: switches that do what they say",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-21-giveaways.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — giveaways for the prize channel",
@@ -4012,14 +4020,6 @@
       "title": "2026-07-13 — I1b frozen-trigger disposition relay (fleet-manager dispatch)",
       "status": "complete",
       "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-hub-upkeep-codex-p2.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Hub upkeep follow-up: Codex P2 fixes from #2054",
-      "status": "complete",
-      "run_type": "",
       "self_initiated": false
     }
   ],
@@ -5992,6 +5992,20 @@
     },
     {
       "session": "2026-12-21-live-test-3-privacy",
+      "date": "2026-12-21",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-live-test-3-off-switches",
       "date": "2026-12-21",
       "model": "claude",
       "effort": "high",
