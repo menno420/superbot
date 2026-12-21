@@ -5051,10 +5051,12 @@ const COMMANDS = [
     "name": "rolemenu",
     "area": "management",
     "status": "in-progress",
-    "summary": "Open the role hub (use !roles instead).",
-    "description": "Open the role hub (use !roles instead).",
+    "summary": "Build a self-assign role menu (dropdown or buttons) for members.",
+    "description": "Build a self-assign role menu (dropdown or buttons) for members.",
     "usage": "!rolemenu",
-    "aliases": [],
+    "aliases": [
+      "selfroles"
+    ],
     "permissions": "Administrator",
     "cooldown": null,
     "examples": [],
@@ -7782,7 +7784,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "9b8186f",
+    "build": "9b7a295",
     "title": "New public bot website",
     "changes": [
       {
@@ -7794,7 +7796,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "9b8186f",
+    "build": "9b7a295",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7806,7 +7808,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "9b8186f",
+    "build": "9b7a295",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9187,9 +9189,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "9b8186f",
-  "subject": "reaction roles: no message ID needed; transcript shows names, not raw mentions",
-  "committed_at": "2026-12-21T04:46:15Z"
+  "commit": "9b7a295",
+  "subject": "session: card session title",
+  "committed_at": "2026-12-21T10:08:59Z"
 };
 
 const COUNTS = {

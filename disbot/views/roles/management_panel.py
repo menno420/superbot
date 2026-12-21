@@ -7,7 +7,12 @@ from core.runtime import resources
 from core.runtime.interaction_helpers import safe_defer
 from services.lifecycle import SUCCESS
 from services.role_lifecycle_service import RoleLifecycleRequest, RoleLifecycleService
-from utils.role_feasibility import manageable_roles
+from utils.role_feasibility import (
+    EVERYONE,
+    RoleFeasibility,
+    manageable_roles,
+    remedy_for,
+)
 from utils.ui_constants import ROLE_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button
@@ -22,6 +27,7 @@ class ManagementPanel(BaseView):
         super().__init__(ctx.author, timeout=300)
         self.ctx = ctx
         self.parent = parent
+        self._last_excluded: list[RoleFeasibility] = []
 
         if parent is not None:
 
@@ -68,16 +74,19 @@ class ManagementPanel(BaseView):
         """Roles the bot AND the acting member can manage (edit/delete targets).
 
         Filters out @everyone, integration-managed roles, and anything at/above
-        the bot's or the actor's top role — the same partition the lifecycle
-        service enforces, so the picker only offers roles the action can succeed
-        on.
+        the bot's top role or (unless the actor owns the server) the actor's top
+        role — so the picker only offers roles the action can succeed on.
         """
-        manageable, _excluded = manageable_roles(
+        manageable, self._last_excluded = manageable_roles(
             interaction.guild.roles,
             bot_member=interaction.guild.me,
             actor=interaction.user,
         )
         return manageable
+
+    def _nothing_to_pick(self, verb: str) -> str:
+        """Why the picker is empty, and what to do about it."""
+        return explain_no_roles(verb, self._last_excluded)
 
     @discord.ui.button(label="📝 Create", style=discord.ButtonStyle.green, row=0)
     async def create_btn(
@@ -103,7 +112,7 @@ class ManagementPanel(BaseView):
         roles = self._editable_roles(interaction)
         if not roles:
             await interaction.response.send_message(
-                "No roles you can edit (all are above me/you, managed, or @everyone).",
+                self._nothing_to_pick("edit"),
                 ephemeral=True,
             )
             return
@@ -122,7 +131,7 @@ class ManagementPanel(BaseView):
         roles = self._editable_roles(interaction)
         if not roles:
             await interaction.response.send_message(
-                "No deletable roles available.",
+                self._nothing_to_pick("delete"),
                 ephemeral=True,
             )
             return
@@ -131,6 +140,22 @@ class ManagementPanel(BaseView):
             view=_DeleteRolesView(self, roles),
             ephemeral=True,
         )
+
+
+def explain_no_roles(verb: str, excluded: list[RoleFeasibility]) -> str:
+    """Empty-picker message: what was hidden, why, and the next step."""
+    excluded = [i for i in excluded if i.code != EVERYONE]
+    if not excluded:
+        return f"There are no roles to {verb} yet — press **📝 Create** to make one."
+    counts: dict[str, int] = {}
+    for item in excluded:
+        counts[item.code] = counts.get(item.code, 0) + 1
+    lines = [f"No roles you can {verb} right now."]
+    for code, n in counts.items():
+        reason = next(i.reason for i in excluded if i.code == code)
+        step = remedy_for(code)
+        lines.append(f"• {n} role(s): {reason}." + (f" {step}" if step else ""))
+    return "\n".join(lines)
 
 
 class _EditRolePickView(BaseView):
@@ -335,10 +360,18 @@ class _ConfirmDeleteView(BaseView):
             parts.append(f"🗑️ Deleted {len(deleted)}: {', '.join(deleted)}.")
         if failed:
             parts.append(f"❌ Failed {len(failed)}: {'; '.join(failed)}.")
-        await interaction.followup.send(
-            " ".join(parts) or "Nothing deleted.",
-            ephemeral=True,
-        )
+        # Replace the confirmation (and its buttons) with the outcome, so the
+        # spent Confirm/Cancel pair can't be pressed again after success.
+        try:
+            await interaction.edit_original_response(
+                content=" ".join(parts) or "Nothing deleted.",
+                view=None,
+            )
+        except discord.HTTPException:
+            await interaction.followup.send(
+                " ".join(parts) or "Nothing deleted.",
+                ephemeral=True,
+            )
         await self.parent._rerender()
         self.stop()
 

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T04:46:15Z",
+    "generated_at": "2026-12-21T10:08:59Z",
     "build": {
-      "commit": "9b8186f",
-      "subject": "reaction roles: no message ID needed; transcript shows names, not raw mentions",
-      "committed_at": "2026-12-21T04:46:15Z"
+      "commit": "9b7a295",
+      "subject": "session: card session title",
+      "committed_at": "2026-12-21T10:08:59Z"
     }
   },
   "counts": {
@@ -11075,12 +11075,14 @@
     },
     {
       "name": "rolemenu",
-      "aliases": [],
+      "aliases": [
+        "selfroles"
+      ],
       "category": "management",
       "cooldown": null,
       "permissions": "administrator",
-      "usage": "Open the role hub (use !roles instead).",
-      "description": "Open the role hub (use !roles instead).",
+      "usage": "Build a self-assign role menu (dropdown or buttons) for members.",
+      "description": "Build a self-assign role menu (dropdown or buttons) for members.",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",

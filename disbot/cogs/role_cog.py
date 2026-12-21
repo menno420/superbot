@@ -6,13 +6,10 @@ import discord
 from discord.ext import commands, tasks
 
 from core.runtime import panel_manager, resources
-from core.runtime.component_registry import stats_block
 from core.runtime.permission_checks import (
     admin_or_owner,
-    member_has_perms_or_owner,
     perms_or_owner,
 )
-from core.runtime.persistent_views import PersistentView, register
 from services import reaction_role_service, role_automation
 from services.lifecycle import SUCCESS
 from services.role_lifecycle_service import RoleLifecycleRequest, RoleLifecycleService
@@ -21,6 +18,11 @@ from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.helpers import normalize_name
 from utils.ui_constants import ROLE_COLOR
 from views.roles._helpers import _find_role_normalized, _parse_color
+from views.roles.hub_panel import (  # noqa: F401 — re-exported for callers/tests
+    RoleHubPanelView,
+    _build_role_hub_embed,
+    _CtxAdapter,
+)
 from views.roles.reaction_panel import (
     build_reaction_role_menu,
     open_reaction_roles_panel,
@@ -43,231 +45,6 @@ def _format_role_check_result(result: role_automation.ApplyResult) -> str:
         f"{result.failed} failed ({role_automation.summarize_failures(result)}).\n"
         "Open **!roles → 🔧 Diagnostics** to see what's blocking role automation."
     )
-
-
-def _build_role_hub_embed() -> discord.Embed:
-    return stats_block(
-        "🎭 Role Hub",
-        [
-            ("📝 Create", "Create a new server role", True),
-            ("🗂️ Manage", "View, edit, or delete roles", True),
-            ("⏱️ Time Roles", "Days-in-server auto-assignment", True),
-            ("⚡ XP Roles", "Level-based auto-assignment", True),
-            ("💬 Reaction Roles", "Emoji reaction role bindings", True),
-            ("🔧 Diagnostics", "System status & debug tools", True),
-            ("🚫 Exemptions", "Exempt roles from XP/time automation", True),
-        ],
-        ROLE_COLOR,
-    )
-
-
-class _CtxAdapter:
-    """Duck-type adapter exposing the ctx fields that role sub-panels need.
-
-    Role sub-panels were written against commands.Context and access
-    ctx.guild, ctx.author, and ctx.bot.  This adapter lets them work
-    from an interaction without requiring a full sub-panel rewrite.
-    """
-
-    def __init__(self, interaction: discord.Interaction) -> None:
-        self.guild = interaction.guild
-        self.author = interaction.user
-        self.bot = interaction.client
-
-
-@register
-class RoleHubPanelView(PersistentView):
-    """Persistent role management hub — one panel per user per channel."""
-
-    SUBSYSTEM = "role"
-    # RC-3 / ADR-004: owner-scoped mutating panel (role management) — fail closed
-    # when the anchor (ownership) cannot be verified, rather than allow any user.
-    FAIL_CLOSED_ON_MISSING_ANCHOR = True
-
-    def build_embed(self) -> discord.Embed:
-        return _build_role_hub_embed()
-
-    @discord.ui.button(
-        label="📝 Create",
-        style=discord.ButtonStyle.green,
-        row=0,
-        custom_id="role:create",
-    )
-    async def create_btn(
-        self,
-        interaction: discord.Interaction,
-        _: discord.ui.Button,
-    ) -> None:
-        if not member_has_perms_or_owner(interaction.user, manage_roles=True):
-            await interaction.response.send_message(
-                "❌ You need **Manage Roles** permission.",
-                ephemeral=True,
-            )
-            return
-        from views.roles.creation_panel import RoleCreatePanel
-
-        panel = RoleCreatePanel(_CtxAdapter(interaction))
-        await interaction.response.send_message(
-            embed=panel.build_embed(),
-            view=panel,
-            ephemeral=True,
-        )
-
-    @discord.ui.button(
-        label="🗂️ Manage",
-        style=discord.ButtonStyle.blurple,
-        row=0,
-        custom_id="role:manage",
-    )
-    async def manage_btn(
-        self,
-        interaction: discord.Interaction,
-        _: discord.ui.Button,
-    ) -> None:
-        if not member_has_perms_or_owner(interaction.user, manage_roles=True):
-            await interaction.response.send_message(
-                "❌ You need **Manage Roles** permission.",
-                ephemeral=True,
-            )
-            return
-        from views.roles.management_panel import ManagementPanel
-
-        self.message = interaction.message
-        panel = ManagementPanel(_CtxAdapter(interaction), parent=self)
-        panel.message = interaction.message
-        await interaction.response.edit_message(
-            embed=await panel.build_embed(),
-            view=panel,
-        )
-
-    @discord.ui.button(
-        label="⏱️ Time Roles",
-        style=discord.ButtonStyle.blurple,
-        row=0,
-        custom_id="role:time",
-    )
-    async def time_roles_btn(
-        self,
-        interaction: discord.Interaction,
-        _: discord.ui.Button,
-    ) -> None:
-        if not member_has_perms_or_owner(interaction.user, administrator=True):
-            await interaction.response.send_message(
-                "❌ You need **Administrator** permission.",
-                ephemeral=True,
-            )
-            return
-        from views.roles.time_roles_panel import TimeRolesPanel
-
-        self.message = interaction.message
-        panel = TimeRolesPanel(_CtxAdapter(interaction), parent=self)
-        panel.message = interaction.message
-        await interaction.response.edit_message(
-            embed=await panel.build_embed(),
-            view=panel,
-        )
-
-    @discord.ui.button(
-        label="⚡ XP Roles",
-        style=discord.ButtonStyle.blurple,
-        row=1,
-        custom_id="role:xp",
-    )
-    async def xp_roles_btn(
-        self,
-        interaction: discord.Interaction,
-        _: discord.ui.Button,
-    ) -> None:
-        if not member_has_perms_or_owner(interaction.user, administrator=True):
-            await interaction.response.send_message(
-                "❌ You need **Administrator** permission.",
-                ephemeral=True,
-            )
-            return
-        from views.roles.xp_roles_panel import XpRolesPanel
-
-        self.message = interaction.message
-        panel = XpRolesPanel(_CtxAdapter(interaction), parent=self)
-        panel.message = interaction.message
-        await interaction.response.edit_message(
-            embed=await panel.build_embed(),
-            view=panel,
-        )
-
-    @discord.ui.button(
-        label="💬 Reaction Roles",
-        style=discord.ButtonStyle.blurple,
-        row=1,
-        custom_id="role:reaction",
-    )
-    async def reaction_btn(
-        self,
-        interaction: discord.Interaction,
-        _: discord.ui.Button,
-    ) -> None:
-        from views.roles.reaction_panel import ReactionRolesPanel
-
-        self.message = interaction.message
-        panel = ReactionRolesPanel(_CtxAdapter(interaction), parent=self)
-        panel.message = interaction.message
-        await interaction.response.edit_message(
-            embed=await panel.build_embed(),
-            view=panel,
-        )
-
-    @discord.ui.button(
-        label="🔧 Diagnostics",
-        style=discord.ButtonStyle.grey,
-        row=1,
-        custom_id="role:diagnostics",
-    )
-    async def diagnostics_btn(
-        self,
-        interaction: discord.Interaction,
-        _: discord.ui.Button,
-    ) -> None:
-        if not member_has_perms_or_owner(interaction.user, administrator=True):
-            await interaction.response.send_message(
-                "❌ You need **Administrator** permission.",
-                ephemeral=True,
-            )
-            return
-        from views.roles.diagnostics_panel import DiagnosticsPanel
-
-        self.message = interaction.message
-        panel = DiagnosticsPanel(_CtxAdapter(interaction), parent=self)
-        panel.message = interaction.message
-        await interaction.response.edit_message(
-            embed=await panel.build_embed(),
-            view=panel,
-        )
-
-    @discord.ui.button(
-        label="🚫 Exemptions",
-        style=discord.ButtonStyle.grey,
-        row=2,
-        custom_id="role:exemptions",
-    )
-    async def exemptions_btn(
-        self,
-        interaction: discord.Interaction,
-        _: discord.ui.Button,
-    ) -> None:
-        if not member_has_perms_or_owner(interaction.user, administrator=True):
-            await interaction.response.send_message(
-                "❌ You need **Administrator** permission.",
-                ephemeral=True,
-            )
-            return
-        from views.roles.exemptions_panel import RoleExemptionsPanel
-
-        self.message = interaction.message
-        panel = RoleExemptionsPanel(_CtxAdapter(interaction), parent=self)
-        panel.message = interaction.message
-        await interaction.response.edit_message(
-            embed=await panel.build_embed(),
-            view=panel,
-        )
 
 
 class RoleCog(commands.Cog):
@@ -326,20 +103,9 @@ class RoleCog(commands.Cog):
         exempt = await role_exemption_service.get_exempt_role_ids(guild.id)
         keep_previous = await role_exemption_service.time_roles_stack(guild.id)
 
-        threshold_objs = tuple(
-            role_automation.RoleThreshold(
-                role_name=row["role_name"],
-                days_required=row["days_required"],
-                role_id=row.get("role_id"),
-            )
-            for row in thresholds
-            # XP reward roles (xp_auto_assign) are granted by the XP listener
-            # at a level threshold — they are NOT time-based. Excluding them
-            # stops the time-based reconciliation from stripping a level-earned
-            # role from members who haven't met a days_required threshold (the
-            # "lost testrole on restart" regression).
-            if not row.get("xp_auto_assign") and row.get("days_required") is not None
-        )
+        # XP-only rows are skipped; XP+time rows are granted by days but never
+        # stripped on time grounds (see role_automation.time_thresholds_from_rows).
+        threshold_objs = role_automation.time_thresholds_from_rows(thresholds)
 
         assignments = role_automation.compute_assignments(
             guild,
@@ -420,14 +186,14 @@ class RoleCog(commands.Cog):
 
     # ------------------------------------------------------------------ compatibility aliases (hidden)
 
-    @commands.command(
-        name="rolemenu",
-        hidden=True,
-        extras={"classification": "legacy_duplicate"},
-    )
+    @commands.command(name="rolemenu", aliases=["selfroles"])
+    @perms_or_owner(manage_roles=True)
     async def rolemenu(self, ctx: commands.Context) -> None:
-        """Open the role hub (use !roles instead)."""
-        await ctx.invoke(self.roles_hub)
+        """Build a self-assign role menu (dropdown or buttons) for members."""
+        from views.roles.role_menu_builder import RoleMenuListView
+
+        view = RoleMenuListView(ctx.author, ctx.guild, ctx.channel)
+        view.message = await ctx.send(embed=await view.build_embed(), view=view)
 
     @commands.command(
         name="rolecreator",
@@ -439,11 +205,7 @@ class RoleCog(commands.Cog):
         """Open the role hub (use !roles instead)."""
         await ctx.invoke(self.roles_hub)
 
-    @commands.command(
-        name="assignroles",
-        hidden=True,
-        extras={"classification": "panel_action"},
-    )
+    @commands.command(name="assignroles")
     @admin_or_owner()
     async def assign_roles_cmd(self, ctx: commands.Context) -> None:
         """Manually run time-based role assignment for all members."""
@@ -748,20 +510,9 @@ class RoleCog(commands.Cog):
         if not thresholds:
             return
 
-        threshold_objs = tuple(
-            role_automation.RoleThreshold(
-                role_name=row["role_name"],
-                days_required=row["days_required"],
-                role_id=row.get("role_id"),
-            )
-            for row in thresholds
-            # XP reward roles (xp_auto_assign) are granted by the XP listener
-            # at a level threshold — they are NOT time-based. Excluding them
-            # stops the time-based reconciliation from stripping a level-earned
-            # role from members who haven't met a days_required threshold (the
-            # "lost testrole on restart" regression).
-            if not row.get("xp_auto_assign") and row.get("days_required") is not None
-        )
+        # XP-only rows are skipped; XP+time rows are granted by days but never
+        # stripped on time grounds (see role_automation.time_thresholds_from_rows).
+        threshold_objs = role_automation.time_thresholds_from_rows(thresholds)
         from services import role_exemption_service
 
         exempt = await role_exemption_service.get_exempt_role_ids(member.guild.id)
