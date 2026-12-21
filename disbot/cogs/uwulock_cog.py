@@ -23,7 +23,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 
 import discord
 from discord import app_commands
@@ -57,6 +58,8 @@ _COLOR = discord.Color.from_rgb(255, 143, 199)
 _TIMER_PREFIX = "uwulock:"
 # One constant task name: it is also a metrics label, so no per-member ids.
 _TIMER_NAME = "uwulock:expiry"
+# After a failed expiry (DB blip) the lock is retried this many seconds later.
+_EXPIRY_RETRY_SECONDS = 60.0
 
 
 def _ping_only(user_id: int) -> discord.AllowedMentions:
@@ -88,9 +91,18 @@ def format_duration(seconds: float) -> str:
 
 
 def recap_text(
-    lock: UwuLock, *, ended_by: discord.abc.User | None, now: datetime
+    lock: UwuLock,
+    *,
+    ended_by: discord.abc.User | None,
+    now: datetime,
+    quote_line: bool = True,
 ) -> str:
-    """The end-of-lock recap posted in the lock's channel."""
+    """The end-of-lock recap.
+
+    ``quote_line`` must be ``False`` when the recap is posted anywhere but the
+    lock's own channel: the top line was written there, and quoting it in
+    another channel could expose a private channel's text.
+    """
     lasted = format_duration((now - lock.locked_at).total_seconds())
     member = f"<@{lock.user_id}>"
     if ended_by is None:
@@ -101,7 +113,7 @@ def recap_text(
         return f"{head} and didn't send a single message."
     plural = "" if lock.message_count == 1 else "s"
     text = f"{head} and sent **{lock.message_count}** message{plural}."
-    if lock.top_line:
+    if lock.top_line and quote_line:
         quoted = "\n".join(f"> {line}" for line in lock.top_line.splitlines()[:6])
         text += f"\n-# Most unhinged line:\n{quoted}"
     return text
@@ -164,10 +176,16 @@ class UwulockCog(commands.Cog):
                 raise
             except Exception:  # noqa: BLE001 — never let a timer crash the loop
                 logger.exception(
-                    "uwulock: expiry failed for guild=%s user=%s",
+                    "uwulock: expiry failed for guild=%s user=%s; retrying",
                     lock.guild_id,
                     lock.user_id,
                 )
+                # The row is still stored: try again shortly rather than
+                # leaving it (and its recap) until the next restart.
+                retry_at = datetime.now(tz=timezone.utc) + timedelta(
+                    seconds=_EXPIRY_RETRY_SECONDS,
+                )
+                self._schedule_expiry(replace(lock, unlock_at=retry_at))
             finally:
                 if self._timers.get(key) is asyncio.current_task():
                     self._timers.pop(key, None)
@@ -294,20 +312,31 @@ class UwulockCog(commands.Cog):
     async def _do_unlock(
         self,
         guild: discord.Guild,
+        channel: object,
         actor: discord.abc.User,
         member: discord.Member,
     ) -> tuple[str | None, discord.Embed | None]:
-        """Lift ``member``'s lock; return (public recap, error embed)."""
+        """Lift ``member``'s lock; return (recap for ``channel``, error embed)."""
         try:
             record = await self._end_lock(guild.id, member.id, ended_by=actor)
         except SelfUnlockError:
             return None, em.error("Nice try — you can't remove your own uwulock.")
         except UwulockError as exc:
             return None, em.error(str(exc))
+        except Exception:  # noqa: BLE001 — the lock stays; say so plainly
+            logger.exception(
+                "uwulock: remove failed for guild=%s user=%s", guild.id, member.id
+            )
+            return None, em.error(
+                "I couldn't remove that uwulock just now — it is still active. Try again.",
+            )
         if record is None:
             return None, em.error(f"{member.display_name} isn't uwulocked.")
         return recap_text(
-            record, ended_by=actor, now=datetime.now(tz=timezone.utc)
+            record,
+            ended_by=actor,
+            now=datetime.now(tz=timezone.utc),
+            quote_line=getattr(channel, "id", None) == record.channel_id,
         ), None
 
     def _list_embed(self, guild: discord.Guild) -> discord.Embed:
@@ -395,7 +424,9 @@ class UwulockCog(commands.Cog):
     ) -> None:
         if interaction.guild is None:
             return
-        text, error = await self._do_unlock(interaction.guild, interaction.user, member)
+        text, error = await self._do_unlock(
+            interaction.guild, interaction.channel, interaction.user, member
+        )
         if error is not None:
             await interaction.response.send_message(embed=error, ephemeral=True)
             return
@@ -473,7 +504,7 @@ class UwulockCog(commands.Cog):
         self, ctx: commands.Context, member: discord.Member
     ) -> None:
         """End a member's uwulock early: ``!uwulock remove @member``."""
-        text, error = await self._do_unlock(ctx.guild, ctx.author, member)
+        text, error = await self._do_unlock(ctx.guild, ctx.channel, ctx.author, member)
         if error is not None:
             await ctx.send(embed=error, delete_after=10)
             return

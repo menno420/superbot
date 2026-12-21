@@ -28,8 +28,10 @@ async def upsert_lock(
 ) -> dict[str, Any] | None:
     """Create a lock, or replace an existing lock's deadline.
 
-    A re-lock keeps ``locked_at`` and the recap counters, so the recap
-    covers the whole time the member spent locked.
+    A re-lock keeps ``locked_at`` and the message count, so the recap covers
+    the whole time the member spent locked. The quoted top line is kept only
+    when the re-lock is in the same channel (the recap is posted there); a
+    re-lock elsewhere clears it so no line is quoted outside its channel.
     """
     return await pool.fetchone(
         f"""
@@ -38,7 +40,11 @@ async def upsert_lock(
         ON CONFLICT (guild_id, user_id) DO UPDATE
             SET locked_by = EXCLUDED.locked_by,
                 channel_id = EXCLUDED.channel_id,
-                unlock_at = EXCLUDED.unlock_at
+                unlock_at = EXCLUDED.unlock_at,
+                top_line = CASE WHEN uwulock_locks.channel_id = EXCLUDED.channel_id
+                                THEN uwulock_locks.top_line ELSE '' END,
+                top_score = CASE WHEN uwulock_locks.channel_id = EXCLUDED.channel_id
+                                 THEN uwulock_locks.top_score ELSE 0 END
         RETURNING {_COLUMNS}
         """,
         (guild_id, user_id, locked_by, channel_id, unlock_at),

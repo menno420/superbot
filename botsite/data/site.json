@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T13:09:34Z",
+    "generated_at": "2026-12-21T13:17:46Z",
     "build": {
-      "commit": "45ae0dd",
-      "subject": "Uwulock: timed uwu speech lock (webhook relay, recap, off by default)",
-      "committed_at": "2026-12-21T13:09:34Z"
+      "commit": "718e836",
+      "subject": "Uwulock: Codex round 1 fixes — no truncation loss, no mass pings, serialized limit, retried boot sweep",
+      "committed_at": "2026-12-21T13:17:46Z"
     }
   },
   "counts": {

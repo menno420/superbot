@@ -85,6 +85,7 @@ class UwulockStage:
             guild.id,
             message.author.id,
             message_id=message.id,
+            channel_id=message.channel.id,
             line=text,
             score=score,
         )

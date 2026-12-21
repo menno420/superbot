@@ -222,8 +222,10 @@ async def unlock(
     """
     if actor_id is not None and actor_id == user_id:
         raise SelfUnlockError("a member cannot remove their own uwulock")
-    _active.pop((guild_id, user_id), None)
+    # Delete first: if the DB write fails the lock stays enforced (and the
+    # caller sees the error) instead of silently ending in memory only.
     row = await db.delete_lock(guild_id, user_id)
+    _active.pop((guild_id, user_id), None)
     if row is None:
         return None
     record = UwuLock.from_row(row)
@@ -251,10 +253,16 @@ async def record_relay(
     user_id: int,
     *,
     message_id: int,
+    channel_id: int,
     line: str,
     score: int,
 ) -> None:
     """Count one rewritten message toward the lock's recap.
+
+    Only a message written in the lock's own channel can become the recap's
+    quoted "most unhinged line" — the recap is posted in that channel, so a
+    line from anywhere else (a private channel) must never be quoted there.
+    Messages elsewhere still count.
 
     Also remembers ``message_id`` (the deleted original) so the message log
     does not report the relay's own delete as a deletion.
@@ -263,6 +271,8 @@ async def record_relay(
     current = _active.get((guild_id, user_id))
     if current is None:
         return
+    if channel_id != current.channel_id:
+        line, score = "", 0
     line = line[:MAX_TOP_LINE_LEN]
     better = score > current.top_score
     _active[(guild_id, user_id)] = replace(

@@ -215,13 +215,44 @@ async def test_record_relay_keeps_highest_scoring_line_and_marks_message():
     (p1, p2, p3), db = _service_patches()
     with p1, p2, p3:
         await uwulock_service.lock(1, 2, actor_id=3, channel_id=4, policy=ON)
-        await uwulock_service.record_relay(1, 2, message_id=900, line="big", score=9)
-        await uwulock_service.record_relay(1, 2, message_id=901, line="small", score=2)
+        await uwulock_service.record_relay(
+            1, 2, message_id=900, channel_id=4, line="big", score=9
+        )
+        await uwulock_service.record_relay(
+            1, 2, message_id=901, channel_id=4, line="small", score=2
+        )
     lock = uwulock_service.get_active(1, 2)
     assert lock.message_count == 2
     assert lock.top_line == "big"
     assert uwulock_service.was_relayed(900) and uwulock_service.was_relayed(901)
     assert db.record_message.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_lines_from_other_channels_count_but_are_never_quoted():
+    # Codex P1 (round 2): a line written in a private channel must never
+    # become the top line quoted in the (public) lock channel's recap.
+    (p1, p2, p3), db = _service_patches()
+    with p1, p2, p3:
+        await uwulock_service.lock(1, 2, actor_id=3, channel_id=4, policy=ON)
+        await uwulock_service.record_relay(
+            1, 2, message_id=902, channel_id=77, line="private secret", score=50
+        )
+    lock = uwulock_service.get_active(1, 2)
+    assert lock.message_count == 1
+    assert lock.top_line == ""
+    assert db.record_message.await_args.kwargs == {"line": "", "score": 0}
+
+
+@pytest.mark.asyncio
+async def test_failed_delete_keeps_the_lock_enforced():
+    # Codex P2 (round 2): the cache entry used to go before the DB delete.
+    (p1, p2, p3), _ = _service_patches(delete_lock=AsyncMock(side_effect=RuntimeError("db")))
+    with p1, p2, p3:
+        await uwulock_service.lock(1, 2, actor_id=3, channel_id=4, policy=ON)
+        with pytest.raises(RuntimeError):
+            await uwulock_service.unlock(1, 2, actor_id=3, reason="removed")
+    assert uwulock_service.get_active(1, 2) is not None
 
 
 # ---------------------------------------------------------------- relay
@@ -386,6 +417,52 @@ def test_recap_text_reports_time_count_and_top_line():
     assert "Most unhinged line" in text and "> A stowy, h-huh" in text
 
 
+def test_recap_outside_lock_channel_omits_the_quote():
+    lock = uwulock_service.UwuLock.from_row(
+        _row(locked_at=NOW - timedelta(minutes=1), message_count=2, top_line="hewwo"),
+    )
+    text = recap_text(lock, ended_by=None, now=NOW, quote_line=False)
+    assert "hewwo" not in text
+    assert "**2** messages" in text
+
+
+@pytest.mark.asyncio
+async def test_remove_elsewhere_does_not_quote_and_db_error_is_reported():
+    cog = UwulockCog(MagicMock())
+    actor = SimpleNamespace(id=3, mention="<@3>")
+    member = SimpleNamespace(id=2, display_name="Menno")
+    record = uwulock_service.UwuLock.from_row(_row(message_count=1, top_line="hewwo"))
+    with patch.object(uwulock_service, "unlock", new=AsyncMock(return_value=record)):
+        here, _ = await cog._do_unlock(SimpleNamespace(id=1), SimpleNamespace(id=4), actor, member)
+        there, _ = await cog._do_unlock(SimpleNamespace(id=1), SimpleNamespace(id=8), actor, member)
+    assert "hewwo" in here
+    assert "hewwo" not in there
+    with patch.object(uwulock_service, "unlock", new=AsyncMock(side_effect=RuntimeError("db"))):
+        text, error = await cog._do_unlock(SimpleNamespace(id=1), SimpleNamespace(id=4), actor, member)
+    assert text is None and "still active" in error.description
+
+
+@pytest.mark.asyncio
+async def test_failed_expiry_is_retried():
+    # Codex P2 (round 2): a failed expiry used to drop its timer for good.
+    cog = UwulockCog(MagicMock())
+    lock = uwulock_service.UwuLock.from_row(
+        _row(unlock_at=datetime.now(tz=timezone.utc) - timedelta(seconds=1)),
+    )
+    calls = []
+    with (
+        patch.object(cog, "_end_lock", new=AsyncMock(side_effect=RuntimeError("db"))),
+        patch("cogs.uwulock_cog._EXPIRY_RETRY_SECONDS", 0.0),
+    ):
+        original = cog._schedule_expiry
+        cog._schedule_expiry = calls.append  # type: ignore[method-assign]
+        original(lock)
+        await asyncio.sleep(0.05)
+    assert len(calls) == 1
+    assert calls[0].user_id == 2
+    assert calls[0].unlock_at > lock.unlock_at
+
+
 def test_recap_text_with_no_messages():
     lock = uwulock_service.UwuLock.from_row(_row(locked_at=NOW - timedelta(minutes=10)))
     assert "didn't send a single message" in recap_text(lock, ended_by=None, now=NOW)
@@ -403,7 +480,7 @@ async def test_self_unlock_attempt_keeps_the_expiry_timer():
         "unlock",
         new=AsyncMock(side_effect=uwulock_service.SelfUnlockError("no")),
     ):
-        text, error = await cog._do_unlock(SimpleNamespace(id=1), actor, member)
+        text, error = await cog._do_unlock(SimpleNamespace(id=1), SimpleNamespace(id=4), actor, member)
     assert text is None and error is not None
     assert cog._timers[(1, 2)] is timer
     timer.cancel.assert_not_called()
