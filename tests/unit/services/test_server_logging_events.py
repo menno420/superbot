@@ -360,17 +360,14 @@ async def test_handler_skips_when_disabled():
 async def test_handler_sends_when_enabled():
     channel = _channel()
     member = _member()
-    with (
-        patch(
-            "services.server_logging_config.load_policy",
-            new_callable=AsyncMock,
-            return_value=EventLoggingPolicy(enabled=True, members_enabled=True),
-        ),
-        patch(
-            "services.server_logging.resolve_log_channel",
-            new_callable=AsyncMock,
-            return_value=channel,
-        ),
+    with patch(
+        "services.server_logging_config.load_policy",
+        new_callable=AsyncMock,
+        return_value=EventLoggingPolicy(enabled=True, members_enabled=True),
+    ), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=channel,
     ):
         sent = await server_logging.log_member_join(member)
     assert sent is True
@@ -380,22 +377,18 @@ async def test_handler_sends_when_enabled():
 
 @pytest.mark.asyncio
 async def test_handler_counts_missing_channel():
-    with (
-        patch(
-            "services.server_logging_config.load_policy",
-            new_callable=AsyncMock,
-            return_value=EventLoggingPolicy(enabled=True, members_enabled=True),
-        ),
-        patch(
-            "services.server_logging.resolve_log_channel",
-            new_callable=AsyncMock,
-            return_value=None,
-        ),
-        patch(
-            "services.server_logging.auto_create_enabled",
-            new_callable=AsyncMock,
-            return_value=False,
-        ),
+    with patch(
+        "services.server_logging_config.load_policy",
+        new_callable=AsyncMock,
+        return_value=EventLoggingPolicy(enabled=True, members_enabled=True),
+    ), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=None,
+    ), patch(
+        "services.server_logging.auto_create_enabled",
+        new_callable=AsyncMock,
+        return_value=False,
     ):
         sent = await server_logging.log_member_join(_member())
     assert sent is False
@@ -451,22 +444,19 @@ async def test_handler_skips_when_channel_ignored():
     # messages category is on.
     msg = _message(content="hi")
     msg.channel.id = 42
-    with (
-        patch(
-            "services.server_logging_config.load_policy",
-            new_callable=AsyncMock,
-            return_value=EventLoggingPolicy(
-                enabled=True,
-                messages_enabled=True,
-                ignored_channel_ids=frozenset({42}),
-            ),
+    with patch(
+        "services.server_logging_config.load_policy",
+        new_callable=AsyncMock,
+        return_value=EventLoggingPolicy(
+            enabled=True,
+            messages_enabled=True,
+            ignored_channel_ids=frozenset({42}),
         ),
-        patch(
-            "services.server_logging.resolve_log_channel",
-            new_callable=AsyncMock,
-            return_value=_channel(),
-        ) as resolve,
-    ):
+    ), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=_channel(),
+    ) as resolve:
         sent = await server_logging.log_message_delete(msg)
     assert sent is False
     resolve.assert_not_awaited()  # gated out before any channel work
@@ -478,22 +468,19 @@ async def test_handler_skips_when_user_ignored():
     # A join from an ignored user is not logged even though the members
     # category is on and there is no channel context.
     member = _member()  # id == 11
-    with (
-        patch(
-            "services.server_logging_config.load_policy",
-            new_callable=AsyncMock,
-            return_value=EventLoggingPolicy(
-                enabled=True,
-                members_enabled=True,
-                ignored_user_ids=frozenset({11}),
-            ),
+    with patch(
+        "services.server_logging_config.load_policy",
+        new_callable=AsyncMock,
+        return_value=EventLoggingPolicy(
+            enabled=True,
+            members_enabled=True,
+            ignored_user_ids=frozenset({11}),
         ),
-        patch(
-            "services.server_logging.resolve_log_channel",
-            new_callable=AsyncMock,
-            return_value=_channel(),
-        ) as resolve,
-    ):
+    ), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=_channel(),
+    ) as resolve:
         sent = await server_logging.log_member_join(member)
     assert sent is False
     resolve.assert_not_awaited()
@@ -505,21 +492,18 @@ async def test_handler_sends_when_ids_not_ignored():
     # Ignore lists present but the event's ids are not on them → logs normally.
     channel = _channel()
     member = _member()  # id == 11
-    with (
-        patch(
-            "services.server_logging_config.load_policy",
-            new_callable=AsyncMock,
-            return_value=EventLoggingPolicy(
-                enabled=True,
-                members_enabled=True,
-                ignored_user_ids=frozenset({999}),
-            ),
+    with patch(
+        "services.server_logging_config.load_policy",
+        new_callable=AsyncMock,
+        return_value=EventLoggingPolicy(
+            enabled=True,
+            members_enabled=True,
+            ignored_user_ids=frozenset({999}),
         ),
-        patch(
-            "services.server_logging.resolve_log_channel",
-            new_callable=AsyncMock,
-            return_value=channel,
-        ),
+    ), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=channel,
     ):
         sent = await server_logging.log_member_join(member)
     assert sent is True
@@ -537,17 +521,14 @@ async def test_role_change_handler_no_diff_short_circuits():
 async def test_handler_is_fail_safe_on_send_error():
     channel = _channel()
     channel.send = AsyncMock(side_effect=discord.HTTPException(MagicMock(), "boom"))
-    with (
-        patch(
-            "services.server_logging_config.load_policy",
-            new_callable=AsyncMock,
-            return_value=EventLoggingPolicy(enabled=True, members_enabled=True),
-        ),
-        patch(
-            "services.server_logging.resolve_log_channel",
-            new_callable=AsyncMock,
-            return_value=channel,
-        ),
+    with patch(
+        "services.server_logging_config.load_policy",
+        new_callable=AsyncMock,
+        return_value=EventLoggingPolicy(enabled=True, members_enabled=True),
+    ), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=channel,
     ):
         sent = await server_logging.log_member_join(_member())
     assert sent is False
@@ -659,15 +640,11 @@ async def test_edit_in_private_channel_is_redacted_in_wider_log():
     log = _channel()
     before = _message(content="Private log check 42")
     after = _message(content="Private log check 43")
-    with (
-        _policy_messages_on(),
-        patch(
-            "services.server_logging.resolve_log_channel",
-            new_callable=AsyncMock,
-            return_value=log,
-        ),
-        patch("utils.channel_privacy.content_may_flow", return_value=False),
-    ):
+    with _policy_messages_on(), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=log,
+    ), patch("utils.channel_privacy.content_may_flow", return_value=False):
         sent = await server_logging.log_message_edit(before, after)
     assert sent is True
     text = _embed_text(log)
@@ -682,15 +659,11 @@ async def test_delete_in_private_channel_is_redacted_in_wider_log():
     log = _channel()
     msg = _message(content="!ticket add secret")
     msg.attachments = [MagicMock(filename="evidence.png")]
-    with (
-        _policy_messages_on(),
-        patch(
-            "services.server_logging.resolve_log_channel",
-            new_callable=AsyncMock,
-            return_value=log,
-        ),
-        patch("utils.channel_privacy.content_may_flow", return_value=False),
-    ):
+    with _policy_messages_on(), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=log,
+    ), patch("utils.channel_privacy.content_may_flow", return_value=False):
         await server_logging.log_message_delete(msg)
     text = _embed_text(log)
     assert "secret" not in text
@@ -702,18 +675,14 @@ async def test_public_channel_content_still_logged():
     log = _channel()
     before = _message(content="old words")
     after = _message(content="new words")
-    with (
-        _policy_messages_on(),
-        patch(
-            "services.server_logging.resolve_log_channel",
-            new_callable=AsyncMock,
-            return_value=log,
-        ),
-        patch(
-            "utils.channel_privacy.content_may_flow",
-            return_value=True,
-        ) as flow,
-    ):
+    with _policy_messages_on(), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=log,
+    ), patch(
+        "utils.channel_privacy.content_may_flow",
+        return_value=True,
+    ) as flow:
         await server_logging.log_message_edit(before, after)
     text = _embed_text(log)
     assert "old words" in text
@@ -728,13 +697,10 @@ async def test_bot_command_cleanup_deletion_is_not_logged():
     msg = _message(content="!ticket add Menno420")
     msg.id = 123456
     server_logging.note_bot_cleanup(123456)
-    with (
-        _policy_messages_on(),
-        patch(
-            "services.server_logging.resolve_log_channel",
-            new_callable=AsyncMock,
-            return_value=log,
-        ),
+    with _policy_messages_on(), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=log,
     ):
         sent = await server_logging.log_message_delete(msg)
         # Consumed once: a later, genuine delete of the same id still logs.
@@ -749,13 +715,10 @@ async def test_bot_command_cleanup_deletion_is_not_logged():
 async def test_bot_command_cleanup_uncached_deletion_is_not_logged():
     log = _channel()
     server_logging.note_bot_cleanup(777)
-    with (
-        _policy_messages_on(),
-        patch(
-            "services.server_logging.resolve_log_channel",
-            new_callable=AsyncMock,
-            return_value=log,
-        ),
+    with _policy_messages_on(), patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=log,
     ):
         sent = await server_logging.log_uncached_message_delete(_guild(), 5, 777)
     assert sent is False
@@ -776,24 +739,21 @@ async def test_auto_created_log_channel_is_staff_only():
     guild.me = MagicMock(name="me")
     guild.get_role = MagicMock(return_value=None)
     created = MagicMock(spec=discord.TextChannel)
-    with (
-        patch(
-            "services.server_logging.resolve_log_channel",
-            new_callable=AsyncMock,
-            return_value=None,
-        ),
-        patch(
-            "core.runtime.guild_resources.ensure_channel",
-            new_callable=AsyncMock,
-            return_value=created,
-        ) as ensure,
-        patch("utils.db.get_setting", new=AsyncMock(return_value="")),
-    ):
+    with patch(
+        "services.server_logging.resolve_log_channel",
+        new_callable=AsyncMock,
+        return_value=None,
+    ), patch(
+        "core.runtime.guild_resources.ensure_channel",
+        new_callable=AsyncMock,
+        return_value=created,
+    ) as ensure, patch("utils.db.get_setting", new=AsyncMock(return_value="")):
         result = await server_logging.ensure_log_channel(guild, "events")
     assert result is created
     overwrites = ensure.await_args.kwargs["overwrites"]
     assert overwrites[guild.default_role].view_channel is False
     assert overwrites[guild.me].view_channel is True
+
 
 
 # ---------------------------------------------------------------------------
