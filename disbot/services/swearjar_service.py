@@ -39,7 +39,7 @@ from services.swearjar_config import (
     SwearJarPolicy,
 )
 from utils.db import swearjar as db
-from utils.text_obfuscation import count_occurrences
+from utils.text_obfuscation import count_masked, count_occurrences
 
 logger = logging.getLogger("bot.swearjar_service")
 
@@ -83,7 +83,8 @@ def count_swears(content: str | None, words: tuple[str, ...]) -> int:
     if not content or not words:
         return 0
     text = _IGNORED_SPANS.sub(" ", content)
-    return min(count_occurrences(text, words), MAX_HITS_PER_MESSAGE)
+    hits = count_occurrences(text, words) + count_masked(text, words)
+    return min(hits, MAX_HITS_PER_MESSAGE)
 
 
 async def _add_with_fine(
