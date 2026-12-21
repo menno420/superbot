@@ -47,7 +47,6 @@ import logging
 
 import discord
 
-from utils.subsystem_registry import SUBSYSTEMS
 from views.base import HubView
 
 logger = logging.getLogger("bot.views.settings.hub")
@@ -63,56 +62,39 @@ def _build_header_embed() -> discord.Embed:
     """Build the hub header embed with global counters."""
     from core.runtime.settings_registry import get_cached_registry
     from core.runtime.subsystem_schema import all_schemas
-    from services.customization_catalogue import (
-        actionable_settings_groups,
-        get_cached_catalogue,
-    )
+    from services.customization_catalogue import actionable_settings_groups
 
     schemas = all_schemas()
     registry = get_cached_registry()
-    catalogue = get_cached_catalogue()
     groups = actionable_settings_groups()
 
     bindings_total = sum(len(s.bindings) for s in schemas.values())
-    resources_total = sum(len(s.resource_requirements) for s in schemas.values())
     settings_total = len(registry.entries) if registry is not None else 0
-    findings_total = catalogue.findings.total if catalogue is not None else 0
 
     embed = discord.Embed(
         title="⚙️ Settings Manager",
         description=(
-            "Browse platform settings, bindings, resource requirements, "
-            "and recent audit history.  The dropdown lists every group "
-            "with something configurable (scalar edit + reset live on the "
-            "group's page); use the buttons for cross-cutting diagnostics."
+            "Every feature with something to configure is in the dropdown "
+            "below. Its page shows the current values and lets you change "
+            "settings, pick channels and roles, and open the feature's own "
+            "setup panel (help desk, starboard, role hub, …) — all from here.\n"
+            "-# First time? `/setup` walks through the essentials step by step."
         ),
         color=discord.Color.blurple(),
     )
     embed.add_field(
-        name="Inventory",
+        name="What's here",
         value=(
-            f"`groups`: {len(groups)}  ·  "
-            f"`subsystems`: {len(SUBSYSTEMS)}  ·  "
-            f"`schemas`: {len(schemas)}\n"
-            f"`settings`: {settings_total}  ·  "
-            f"`bindings`: {bindings_total}  ·  "
-            f"`resources`: {resources_total}"
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name="Customization findings",
-        value=(
-            f"`total`: {findings_total}"
-            if catalogue is not None
-            else "*catalogue not built yet*"
+            f"**{len(groups)}** features you can configure  ·  "
+            f"**{settings_total}** settings  ·  "
+            f"**{bindings_total}** channel & role slots"
         ),
         inline=False,
     )
     embed.set_footer(
         text=(
-            "Tip: `!platform customization` and `!platform settings-registry` "
-            "expose the underlying catalogues."
+            "Buttons: Needs setup · Invalid settings · Missing channels/roles · "
+            "Recent changes · Command access"
         ),
     )
     return embed
@@ -258,7 +240,7 @@ class _OpenInvalid(discord.ui.Button):
 class _OpenMissingBindings(discord.ui.Button):
     def __init__(self):
         super().__init__(
-            label="Missing bindings",
+            label="Missing channels/roles",
             style=discord.ButtonStyle.secondary,
             emoji="🔗",
             custom_id="settings_hub.missing_bindings",

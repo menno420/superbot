@@ -103,13 +103,25 @@ def test_known_schema_subsystems_are_reachable():
 
 
 def test_allowlisted_domain_panel_subsystems_are_exempt_not_gaps():
-    """counting/chain/channel are intentional domain-panel cases — exempt, never gaps."""
+    """channel is an admin *action*, not stored config — exempt, never a gap."""
     by_sub = {f.subsystem: f for f in _CHECK.collect_findings()}
-    for sub in ("counting", "chain", "channel"):
+    for sub in ("channel",):
         assert sub in by_sub, f"{sub!r} should appear in the findings"
         assert (
             by_sub[sub].status == "exempt"
         ), f"{sub!r} should be exempt: {by_sub[sub].reason}"
+
+
+def test_counting_and_chain_are_reachable_through_their_domain_panels():
+    """counting/chain used to be exempt; since 2026-12-21 they declare a
+    DomainPanelSpec, so !settings lists them and opens their own panels.
+    """
+    by_sub = {f.subsystem: f for f in _CHECK.collect_findings()}
+    for sub in ("counting", "chain"):
+        assert sub in by_sub, f"{sub!r} should appear in the findings"
+        assert (
+            by_sub[sub].status == "reachable"
+        ), f"{sub!r} should be reachable: {by_sub[sub].reason}"
 
 
 def test_strict_mode_is_clean():

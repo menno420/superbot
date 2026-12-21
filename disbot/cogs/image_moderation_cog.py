@@ -26,6 +26,7 @@ from core.runtime.message_pipeline import MessagePipelineContext, StageResult
 from core.runtime.permission_checks import perms_or_owner
 from services import image_moderation_config
 from utils.ui_constants import MOD_COLOR
+from views.settings.open_settings import settings_entry_view, settings_footer
 
 logger = logging.getLogger("bot.cogs.image_moderation")
 
@@ -108,8 +109,11 @@ class ImageModeration(commands.Cog):
             color=MOD_COLOR,
         )
         embed.set_footer(
-            text="Configure in !settings → Image moderation. When on, flagged "
-            "images are scanned via OpenAI; actions route through moderation.",
+            text=settings_footer(
+                "Image moderation",
+                "When on, flagged images are scanned via OpenAI; actions route "
+                "through moderation.",
+            ),
         )
         return embed
 
@@ -123,7 +127,10 @@ class ImageModeration(commands.Cog):
     async def imagemod_status(self, ctx: commands.Context) -> None:
         """Render the effective image-moderation policy (manage-guild only)."""
         policy = await image_moderation_config.load_policy(ctx.guild.id)
-        await ctx.send(embed=self._policy_embed(policy))
+        await ctx.send(
+            embed=self._policy_embed(policy),
+            view=settings_entry_view(ctx.author, "image_moderation"),
+        )
 
     async def build_help_menu_view(
         self,
@@ -135,10 +142,11 @@ class ImageModeration(commands.Cog):
         widget group), so the help dropdown lands on the read-only policy
         summary with the pointer to !settings → Image moderation.
         """
-        from views.base import HubView
-
         policy = await image_moderation_config.load_policy(interaction.guild_id)
-        return self._policy_embed(policy), HubView(interaction.user)
+        return self._policy_embed(policy), settings_entry_view(
+            interaction.user,
+            "image_moderation",
+        )
 
 
 async def setup(bot: commands.Bot) -> None:

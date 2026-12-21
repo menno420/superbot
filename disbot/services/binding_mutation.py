@@ -16,14 +16,12 @@ step contract of :class:`~governance.writes.GovernanceMutationPipeline`:
   6. Event emission         — companion ``audit.action_recorded`` +
                               EVT_BINDING_CHANGED, both best-effort
 
-There is deliberately **no cache-invalidation step**: binding reads
-(:func:`core.runtime.bindings.get_binding` →
-:func:`utils.db.bindings.get_one`) hit the DB on every call — no
-binding read cache exists anywhere in the process, so a committed
-write is immediately visible to the next read.  If a binding read
-cache is ever introduced, its invalidation belongs in this pipeline,
-after commit — copy the shape of
-:meth:`services.settings_mutation.SettingsMutationPipeline._invalidate_cache`.
+Binding reads (:func:`core.runtime.bindings.get_binding` →
+:func:`utils.db.bindings.get_one`) hit the DB on every call, but some
+*derived* config caches fold a binding in — the XP config accessor caches
+``xp.announce_channel``.  :func:`_invalidate_derived_caches` drops
+those after every commit; add a branch there when another cache starts
+reading a binding.
 
 If event emission raises **after** a successful DB commit, the error
 is logged but not re-raised; the DB state is correct and the next
@@ -282,6 +280,7 @@ class BindingMutationPipeline:
             )
             raise
 
+        _invalidate_derived_caches(guild.id, subsystem)
         committed_at = _now_utc()
         # Phase 9c.2: companion ``audit.action_recorded`` event via the
         # shared publisher. Best-effort; failure is logged inside the
@@ -463,6 +462,7 @@ class BindingMutationPipeline:
             )
             raise
 
+        _invalidate_derived_caches(guild.id, subsystem)
         committed_at = _now_utc()
         # Phase 9c.2: companion ``audit.action_recorded`` event via the
         # shared publisher. Best-effort; failure is logged inside the
@@ -548,6 +548,14 @@ class BindingMutationPipeline:
             )
             return False
         return True
+
+
+def _invalidate_derived_caches(guild_id: int, subsystem: str) -> None:
+    """Drop config caches that fold a binding in, after a committed write."""
+    if subsystem == "xp":
+        from utils.guild_config_accessors import invalidate_xp_config
+
+        invalidate_xp_config(guild_id)
 
 
 def _now_utc() -> datetime:

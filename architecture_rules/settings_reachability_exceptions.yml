@@ -13,11 +13,12 @@
 # fixed by adding a SubsystemSchema.
 #
 # Full write-up + disposition: docs/audits/settings-reachability-2026-06-23.md
+#
+# 2026-12-21: counting and chain left this list — they now declare a
+# DomainPanelSpec (cogs/counting/schemas.py, cogs/chain/schemas.py), so the
+# !settings hub lists them and opens their own panels. Their config stays
+# domain-panel-owned; only discovery moved into !settings.
 
 exceptions:
-  - subsystem: counting
-    reason: "Configured via its own !countingmenu panel — per-channel game enablement (which channels count, their mode, reset) is a bespoke per-channel data model, not a guild-scalar setting that fits the SubsystemSchema → !settings model. Intentionally domain-panel-owned (counting.game.configure)."
-  - subsystem: chain
-    reason: "Configured via its own !chainmenu panel — like counting, per-channel word-chain enablement is per-channel game setup, not a guild-scalar setting. Intentionally domain-panel-owned (chain.game.configure)."
   - subsystem: channel
     reason: "`channel.visibility.configure` is an administrator *action* (restrict/unrestrict a channel via the Channels panel), not stored guild configuration — there is no persistent 'channel settings' to surface in the !settings hub. The Channels admin panel is reached via the Server & Admin hub."

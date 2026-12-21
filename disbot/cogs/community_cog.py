@@ -38,6 +38,13 @@ class CommunityCog(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
+    async def cog_load(self) -> None:
+        # The Community group declares the Starboard panel (the starboard has
+        # no subsystem of its own) so ``!settings`` reaches it.
+        from cogs.community.schemas import register_schemas
+
+        register_schemas()
+
     @commands.command(name="community")
     async def community_menu(self, ctx: commands.Context) -> None:
         """Open the Community hub — XP, Roles, and community activities."""

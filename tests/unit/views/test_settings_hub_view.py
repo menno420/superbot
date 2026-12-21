@@ -246,7 +246,7 @@ def test_button_labels_match_directive():
     assert labels == {
         "Needs setup",
         "Invalid settings",
-        "Missing bindings",
+        "Missing channels/roles",
         "Recent changes",
         "Command access",
     }
@@ -425,8 +425,11 @@ def test_hub_embed_has_title_and_inventory_field():
     embed = SettingsHubView.build_embed()
     assert "Settings Manager" in (embed.title or "")
     field_names = [f.name for f in embed.fields]
-    assert "Inventory" in field_names
-    assert "Customization findings" in field_names
+    assert "What's here" in field_names
+    # 2026-12-20 fresh-server test: no internal catalogue jargon for owners.
+    rendered = (embed.description or "") + " ".join(f.value for f in embed.fields)
+    for term in ("schemas", "customization findings", "`bindings`", "resources"):
+        assert term not in rendered.lower(), term
 
 
 def test_hub_inventory_reflects_registered_settings_and_groups():
@@ -442,11 +445,11 @@ def test_hub_inventory_reflects_registered_settings_and_groups():
     schema_mod.register(CLEANUP_CONFIG_SCHEMA)
     settings_registry.build_registry()
     embed = SettingsHubView.build_embed()
-    inventory = next(f.value for f in embed.fields if f.name == "Inventory")
+    inventory = next(f.value for f in embed.fields if f.name == "What's here")
     # xp's 2 scalars + cleanup's 1 scalar (spam-window, punch #4) = 3.
-    assert "`settings`: 3" in inventory
+    assert "**3** settings" in inventory
     # xp (scalar) + cleanup (scalar + declared domain group) are the actionable groups.
-    assert "`groups`: 2" in inventory
+    assert "**2** features you can configure" in inventory
 
 
 def test_hub_inventory_reflects_registered_bindings():
@@ -465,12 +468,12 @@ def test_hub_inventory_reflects_registered_bindings():
         ),
     )
     embed = SettingsHubView.build_embed()
-    inventory = next(f.value for f in embed.fields if f.name == "Inventory")
-    assert "`bindings`: 1" in inventory
+    inventory = next(f.value for f in embed.fields if f.name == "What's here")
+    assert "**1** channel & role slots" in inventory
 
 
 def test_hub_handles_no_settings_registry_built():
     """When SettingsRegistry has not been built, settings count is 0."""
     embed = SettingsHubView.build_embed()
-    inventory = next(f.value for f in embed.fields if f.name == "Inventory")
-    assert "`settings`: 0" in inventory
+    inventory = next(f.value for f in embed.fields if f.name == "What's here")
+    assert "**0** settings" in inventory

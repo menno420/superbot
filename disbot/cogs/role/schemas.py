@@ -14,6 +14,7 @@ through these specs.
 from __future__ import annotations
 
 from core.runtime.subsystem_schema import (
+    DomainPanelSpec,
     SettingSpec,
     SubsystemSchema,
 )
@@ -78,6 +79,15 @@ ROLE_SETTINGS: tuple[SettingSpec, ...] = (
 ROLE_CONFIG_SCHEMA = SubsystemSchema(
     subsystem="role",
     settings=ROLE_SETTINGS,
+    domain_panels=(
+        DomainPanelSpec(
+            name="Role hub",
+            description=(
+                "Reaction roles, time- and XP-based roles, exemptions, and "
+                "creating or editing server roles."
+            ),
+        ),
+    ),
     version=1,
 )
 

@@ -133,6 +133,11 @@ _ALLOWED_EDIT_FILES: frozenset[Path] = frozenset(
         # are explicitly routed through it on the
         # mode-button / channel-select callbacks.
         _DISBOT / "views" / "settings" / "edit_command_access.py",
+        # 2026-12-21 — binding (channel / role / category) editor on the
+        # subsystem page.  Writes only through BindingMutationPipeline
+        # (set_binding / clear_binding), which re-checks the actor's
+        # BindingSpec capability and writes the binding audit row.
+        _DISBOT / "views" / "settings" / "edit_binding.py",
     },
 )
 

@@ -122,7 +122,7 @@ def test_view_adds_edit_and_reset_selects_when_settings_exist():
     # One edit select + one reset select = two.
     assert len(selects) == 2
     placeholders = {s.placeholder for s in selects}
-    assert any("Edit" in p for p in placeholders)
+    assert any("Change a setting" in p for p in placeholders)
     assert any("Reset" in p for p in placeholders)
 
 
