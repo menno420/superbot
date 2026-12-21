@@ -1,6 +1,6 @@
 # 2026-12-21 — uwulock v2: lock the whole server
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed feature
 
 - **📊 Model:** opus-5 · high · feature build
