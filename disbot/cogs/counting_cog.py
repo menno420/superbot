@@ -694,6 +694,15 @@ class CountingCog(commands.Cog):
     # Event Listeners
     # --------------------------------------------
 
+    def is_counting_channel(self, message) -> bool:
+        """True when *message* was posted in an active counting channel."""
+        guild = getattr(message, "guild", None)
+        channel = getattr(message, "channel", None)
+        if guild is None or channel is None:
+            return False
+        channels = self.count_data.get(str(guild.id), {}).get("channels", {})
+        return str(getattr(channel, "id", "")) in channels
+
     async def _process_counting_message(self, message) -> bool:
         """Validate counts in active channels — V/M/A coordinator (§3.2).
 

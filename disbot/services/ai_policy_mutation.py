@@ -144,10 +144,11 @@ async def set_guild_policy(
     actor: Any,
 ) -> AIPolicyMutationResult:
     actor_id = _check_admin(actor)
-    if default_provider not in ("deterministic", "openai", "anthropic"):
+    # "" = not chosen for this server: inherit the bot-wide default.
+    if default_provider not in ("", "deterministic", "openai", "anthropic"):
         raise InvalidAIPolicyValueError(
-            "default_provider must be 'deterministic', 'openai', or "
-            f"'anthropic', got {default_provider!r}",
+            "default_provider must be '' (inherit), 'deterministic', 'openai', "
+            f"or 'anthropic', got {default_provider!r}",
         )
     if minimum_level_default < 0:
         raise InvalidAIPolicyValueError("minimum_level_default must be >= 0")
@@ -407,6 +408,15 @@ _LEGACY_TO_POLICY_FIELD: dict[str, str] = {
 }
 
 
+# Policy columns where "never set for this server" must stay empty so the
+# gateway inherits the bot-wide default (``_overlay_guild_policy`` treats a
+# non-empty value as an override).  Projecting the schema default
+# ``"deterministic"`` here silently pinned every server that merely toggled
+# ``ai_enabled`` to the local-only provider — the 2026-12-20 fresh-server
+# test's "AI is on but silent" (diagnostics: provider=deterministic).
+_INHERIT_WHEN_UNSET: frozenset[str] = frozenset({"default_provider", "default_model"})
+
+
 def projectable_keys() -> frozenset[str]:
     """Return the set of legacy settings_keys this module projects.
 
@@ -455,6 +465,15 @@ async def project_from_legacy_settings(
             # AI subsystem schema covers all seven.
             if res is None:
                 continue
+            if (
+                policy_field in _INHERIT_WHEN_UNSET
+                and getattr(res, "provenance", None) == "default"
+            ):
+                # Never chosen for this server → store "" so the gateway
+                # inherits the bot-wide AI_DEFAULT_PROVIDER/model instead of
+                # pinning the schema default ("deterministic").
+                resolved[policy_field] = ""
+                continue
             resolved[policy_field] = res.value
     except Exception as exc:  # noqa: BLE001 — see structured log below
         await _log_projection_failure(
@@ -488,10 +507,7 @@ async def project_from_legacy_settings(
                 natural_language_enabled=bool(
                     resolved.get("natural_language_enabled", False),
                 ),
-                default_provider=str(
-                    resolved.get("default_provider", "deterministic")
-                    or "deterministic",
-                ),
+                default_provider=str(resolved.get("default_provider", "") or ""),
                 default_model=str(resolved.get("default_model", "") or ""),
                 minimum_level_default=int(resolved.get("minimum_level_default", 2)),
                 cooldown_seconds=int(resolved.get("cooldown_seconds", 30)),
