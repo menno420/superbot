@@ -34,11 +34,13 @@ submitted. Carry the step-3 Staff role into setup step 7. Say "Advanced editor o
   - the field reads "The only word members may send there", with the placeholder "e.g. apple —
     every other message is deleted";
   - the manager states the rule at the top;
-  - a create from the panel refreshes it in place (fail-soft).
+  - a create from the panel refreshes it through the interaction, so an ephemeral panel (slash
+    Help) refreshes too, with the confirmation sent as a follow-up.
 - `views/setup/essential_setup.py`: `EssentialFlow.staff_role_id` holds the moderator role saved in
   step 3. The help-desk step starts with it and says it is already picked.
-- `cogs/setup/_helpers.build_status_embed`: "Advanced editor open / not opened yet / finished /
-  dismissed"; step `depth` reads "choosing how much to set up". The field names are unchanged.
+- `cogs/setup/_helpers.build_status_embed`: "Not started / Started, not finished / Finished /
+  Dismissed"; step `depth` reads "advanced editor open — choosing how much to set up". The field
+  names are unchanged.
 
 ## Decisions
 
@@ -59,5 +61,18 @@ submitted. Carry the step-3 Staff role into setup step 7. Say "Advanced editor o
   - the staff role carried from step 3 to step 7, and the old prompt when step 3 was skipped;
   - the status wording.
 - Neighbouring suites (26 files: setup, counting, chain): 539 passed.
-- `python3.10 scripts/check_quality.py --full`: exit 0 (14246 passed, 49 skipped, 2 xfailed, mypy
-  clean). `python3.10 scripts/check_architecture.py --mode strict`: exit 0.
+- `python3.10 scripts/check_quality.py --full`: exit 0 (14259 passed, 49 skipped, 2 xfailed, mypy
+  clean) after the review fixes. `python3.10 scripts/check_architecture.py --mode strict`: exit 0.
+
+## Review
+
+- **Codex round 1** (on 9fd42de) found two P2s, both real and both fixed:
+  1. The panel refresh used `interaction.message.edit()`, the channel-message endpoint. That
+     can't edit the ephemeral panel slash Help opens, and the swallowed error left the stale
+     panel. It now uses `interaction.response.edit_message`, with the confirmation as a
+     follow-up.
+  2. The status labels said "Advanced editor …", but Essential Setup shares those session states
+     (`mark_in_progress` / `mark_complete`). The states now use neutral words; only the `depth`
+     step names the advanced editor.
+
+  Tests were updated for both, and the no-panel path got a test of its own.

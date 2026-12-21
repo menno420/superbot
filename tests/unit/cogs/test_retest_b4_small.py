@@ -98,8 +98,22 @@ async def test_chain_manager_explains_the_rule_when_empty(monkeypatch):
     assert "Create Chain" in embed.description
 
 
-@pytest.mark.asyncio
-async def test_chain_create_refreshes_the_manager(monkeypatch):
+def _create_interaction():
+    response = SimpleNamespace(
+        send_message=AsyncMock(),
+        edit_message=AsyncMock(),
+        is_done=MagicMock(return_value=False),
+    )
+    return SimpleNamespace(
+        guild_id=5,
+        user=SimpleNamespace(id=1),
+        response=response,
+        followup=SimpleNamespace(send=AsyncMock()),
+        message=SimpleNamespace(edit=AsyncMock()),
+    )
+
+
+def _patch_create(monkeypatch):
     from cogs import chain_cog
 
     channel = SimpleNamespace(id=9, mention="#meeting-plans")
@@ -109,18 +123,37 @@ async def test_chain_create_refreshes_the_manager(monkeypatch):
         "create_chain",
         AsyncMock(return_value=SimpleNamespace(status="created", new_value="apple")),
     )
+    return chain_cog
+
+
+@pytest.mark.asyncio
+async def test_chain_create_refreshes_the_manager_through_the_interaction(monkeypatch):
+    chain_cog = _patch_create(monkeypatch)
     panel = SimpleNamespace(build_embed=AsyncMock(return_value="EMBED"))
     modal = chain_cog._CreateChainModal(cog=MagicMock(), panel=panel)
     modal.channel_input._value = ""
     modal.word_input._value = "apple"
-    interaction = SimpleNamespace(
-        guild_id=5,
-        user=SimpleNamespace(id=1),
-        response=SimpleNamespace(send_message=AsyncMock()),
-        message=SimpleNamespace(edit=AsyncMock()),
-    )
+    interaction = _create_interaction()
     await modal.on_submit(interaction)
-    interaction.message.edit.assert_awaited_once_with(embed="EMBED")
+    # Interaction edit, not the channel-message endpoint: works on an
+    # ephemeral panel opened from slash Help too (Codex P2 on #2492).
+    interaction.response.edit_message.assert_awaited_once_with(
+        embed="EMBED", view=panel
+    )
+    interaction.message.edit.assert_not_called()
+    assert "apple" in interaction.followup.send.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_chain_create_without_panel_still_confirms(monkeypatch):
+    chain_cog = _patch_create(monkeypatch)
+    modal = chain_cog._CreateChainModal(cog=MagicMock())
+    modal.channel_input._value = ""
+    modal.word_input._value = "apple"
+    interaction = _create_interaction()
+    await modal.on_submit(interaction)
+    interaction.response.edit_message.assert_not_called()
+    assert "apple" in interaction.response.send_message.await_args.args[0]
 
 
 # --- setup -----------------------------------------------------------------------
@@ -160,7 +193,7 @@ async def test_help_desk_step_without_moderators_asks_as_before():
     assert "Create a Staff role for me" in step7.render().description
 
 
-def test_setup_status_says_editor_open_not_in_progress():
+def test_setup_status_uses_plain_words():
     from cogs.setup._helpers import build_status_embed
     from services.setup_session import SetupSession
 
@@ -176,7 +209,10 @@ def test_setup_status_says_editor_open_not_in_progress():
         delegated_admins=(),
     )
     embed = build_status_embed(session, pending_ops=0)
-    assert "Advanced editor open" in embed.description
+    # Neutral: Essential Setup shares these states (Codex P2 on #2492).
+    assert "Started, not finished" in embed.description
     assert "in_progress" not in embed.description
+    assert "Advanced" not in embed.description
     step = next(f for f in embed.fields if f.name == "Current step")
-    assert step.value == "choosing how much to set up"
+    assert step.value.startswith("advanced editor open")
+    assert "depth" not in step.value

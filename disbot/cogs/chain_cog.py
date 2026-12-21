@@ -459,16 +459,23 @@ class _CreateChainModal(discord.ui.Modal, title="Create Chain"):  # type: ignore
                 ephemeral=True,
             )
             return
-        await interaction.response.send_message(
-            f"✅ Chain created in {channel.mention}. Only `{result.new_value}` is allowed.",
-            ephemeral=True,
-        )
-        if self.panel is not None and interaction.message is not None:
+        done = f"✅ Chain created in {channel.mention}. Only `{result.new_value}` is allowed."
+        if self.panel is not None:
             # The manager still said "No active chains" until Refresh (re-test).
+            # Edit through the interaction so an ephemeral panel (slash Help)
+            # refreshes too; the channel-message endpoint can't edit those.
             try:
-                await interaction.message.edit(embed=await self.panel.build_embed())
+                await interaction.response.edit_message(
+                    embed=await self.panel.build_embed(), view=self.panel
+                )
+                await interaction.followup.send(done, ephemeral=True)
+                return
             except discord.HTTPException:
                 logger.debug("chain panel refresh after create failed", exc_info=True)
+            if interaction.response.is_done():
+                await interaction.followup.send(done, ephemeral=True)
+                return
+        await interaction.response.send_message(done, ephemeral=True)
 
 
 class _DeleteChainModal(discord.ui.Modal, title="Delete Chain"):  # type: ignore[call-arg]

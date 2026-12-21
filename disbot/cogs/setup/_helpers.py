@@ -115,15 +115,17 @@ _STATUS_COLOR_BY_STATUS = {
 }
 
 
-#: Owner words for the advanced editor's session state (re-test 2026-12-21:
-#: opening Advanced alone printed ``in_progress`` / step ``depth``).
+#: Owner words for the setup session state (re-test 2026-12-21: opening
+#: Advanced alone printed ``in_progress`` / step ``depth``). The states are
+#: shared by Essential Setup and the advanced editor, so they stay neutral;
+#: only the ``depth`` step is the advanced editor's own.
 _STATUS_WORDS = {
-    "pending": "Advanced editor not opened yet",
-    "in_progress": "Advanced editor open",
-    "complete": "Advanced editor finished",
-    "dismissed": "Advanced editor dismissed",
+    "pending": "Not started",
+    "in_progress": "Started, not finished",
+    "complete": "Finished",
+    "dismissed": "Dismissed",
 }
-_STEP_WORDS = {"depth": "choosing how much to set up"}
+_STEP_WORDS = {"depth": "advanced editor open — choosing how much to set up"}
 
 
 def _step_words(step: str) -> str:
