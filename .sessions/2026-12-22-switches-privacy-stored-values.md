@@ -1,6 +1,6 @@
 # 2026-12-22 — switches that switch off, private text that stays private, forms that show what is stored
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed fixes and tests
 
 - **📊 Model:** claude · high · runtime bugfix
@@ -19,13 +19,14 @@ Three tests, each asking one question of the whole bot, and what they found.
 - **Does the "enabled" switch stop the feature?** (`tests/unit/invariants/test_enabled_switches.py`)
   - **The AI switch only stopped chat replies.** Setup suggestions and the BTD6 explanations never
     looked at it, though its help text promises "no AI feature runs". The gateway every AI request goes
-    through now checks it. Setup then uses the built-in rules.
+    through now checks it, and a switch it cannot read counts as off. Setup then uses the built-in rules.
   - Seven help texts now say what keeps running when their switch is off.
 - **Can everyone read the channel this private text goes to?**
   (`tests/unit/invariants/test_private_text_destinations.py`)
   - **The starboard copied messages out of private channels.** Three stars on a ticket or staff message
     posted its text and picture on the public board. It now posts only what every board reader could
-    already see, and says so where it is set up.
+    already see, and says so where it is set up. An old channel permission for someone who left the
+    server no longer makes that check refuse a public channel.
   - The security alert channel gives the same "everyone can read this" warning as the log channels.
 - **Does the form open on what is stored?**
   (`tests/unit/invariants/test_forms_open_on_stored_values.py`)
@@ -40,6 +41,10 @@ Three tests, each asking one question of the whole bot, and what they found.
 - `check_quality.py --full` and `check_architecture.py --mode strict` exit 0.
 - Each new test was checked against the old behaviour: undoing the uwulock, AI and welcome gates fails it.
 - All eight setup steps were opened against a real Postgres holding a configured server.
+- Codex reviewed `993e323c` and found one thing: the opt-in AI quality runs (`tests/evals/`) named a
+  made-up server, so the new switch check answered them with nothing. They now ask for no server, and
+  the live replay stands in for a server with AI on. Two tests hold that. No second round: the fix is in
+  tests only.
 - **Not clicked through in Discord.**
 
 ## 💡 Session idea
