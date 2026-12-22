@@ -1,0 +1,122 @@
+{
+  "error": null,
+  "success": true,
+  "body": [
+    {
+      "id": "Pirates_VS_Ninjas_mxirwroh",
+      "name": "Pirates VS Ninjas",
+      "start": 1800583200000,
+      "end": 1800932400000,
+      "totalScores": 0,
+      "leaderboard": "https://data.ninjakiwi.com/btd6/races/Pirates_VS_Ninjas_mxirwroh/leaderboard",
+      "metadata": "https://data.ninjakiwi.com/btd6/races/Pirates_VS_Ninjas_mxirwroh/metadata"
+    },
+    {
+      "id": "Straight_Aim_mxirtlqa",
+      "name": "Straight Aim",
+      "start": 1799992800000,
+      "end": 1800342000000,
+      "totalScores": 0,
+      "leaderboard": "https://data.ninjakiwi.com/btd6/races/Straight_Aim_mxirtlqa/leaderboard",
+      "metadata": "https://data.ninjakiwi.com/btd6/races/Straight_Aim_mxirtlqa/metadata"
+    },
+    {
+      "id": "Wildest_West_mxirtgdz",
+      "name": "Wildest West",
+      "start": 1799373600000,
+      "end": 1799722800000,
+      "totalScores": 0,
+      "leaderboard": "https://data.ninjakiwi.com/btd6/races/Wildest_West_mxirtgdz/leaderboard",
+      "metadata": "https://data.ninjakiwi.com/btd6/races/Wildest_West_mxirtgdz/metadata"
+    },
+    {
+      "id": "Natures_Call_mxirt1al",
+      "name": "Natures Call",
+      "start": 1798768800000,
+      "end": 1799118000000,
+      "totalScores": 0,
+      "leaderboard": "https://data.ninjakiwi.com/btd6/races/Natures_Call_mxirt1al/leaderboard",
+      "metadata": "https://data.ninjakiwi.com/btd6/races/Natures_Call_mxirt1al/metadata"
+    },
+    {
+      "id": "Christmas_Rush_mxirsqox",
+      "name": "Christmas Rush",
+      "start": 1798164000000,
+      "end": 1798513200000,
+      "totalScores": 0,
+      "leaderboard": "https://data.ninjakiwi.com/btd6/races/Christmas_Rush_mxirsqox/leaderboard",
+      "metadata": "https://data.ninjakiwi.com/btd6/races/Christmas_Rush_mxirsqox/metadata"
+    },
+    {
+      "id": "Air_Racing_mxirrvbx",
+      "name": "Air Racing",
+      "start": 1797559200000,
+      "end": 1797908400000,
+      "totalScores": 24982,
+      "leaderboard": "https://data.ninjakiwi.com/btd6/races/Air_Racing_mxirrvbx/leaderboard",
+      "metadata": "https://data.ninjakiwi.com/btd6/races/Air_Racing_mxirrvbx/metadata"
+    },
+    {
+      "id": "Tinker_Targets_mxgy7reu",
+      "name": "Tinker Targets",
+      "start": 1796954400000,
+      "end": 1797303600000,
+      "totalScores": 24809,
+      "leaderboard": "https://data.ninjakiwi.com/btd6/races/Tinker_Targets_mxgy7reu/leaderboard",
+      "metadata": "https://data.ninjakiwi.com/btd6/races/Tinker_Targets_mxgy7reu/metadata"
+    },
+    {
+      "id": "Support-a-thon_mx3i3d6q",
+      "name": "Support-a-thon",
+      "start": 1796349600000,
+      "end": 1796698800000,
+      "totalScores": 17067,
+      "leaderboard": "https://data.ninjakiwi.com/btd6/races/Support-a-thon_mx3i3d6q/leaderboard",
+      "metadata": "https://data.ninjakiwi.com/btd6/races/Support-a-thon_mx3i3d6q/metadata"
+    },
+    {
+      "id": "Moonvasion_mwtewcgl",
+      "name": "Moonvasion",
+      "start": 1795744800000,
+      "end": 1796094000000,
+      "totalScores": 12147,
+      "leaderboard": "https://data.ninjakiwi.com/btd6/races/Moonvasion_mwtewcgl/leaderboard",
+      "metadata": "https://data.ninjakiwi.com/btd6/races/Moonvasion_mwtewcgl/metadata"
+    }
+  ],
+  "model": {
+    "name": "_btd6race",
+    "parameters": {
+      "id": {
+        "description": "Race Event ID",
+        "type": "string"
+      },
+      "name": {
+        "description": "Race Name",
+        "type": "string"
+      },
+      "start": {
+        "description": "Race start time in unix epoch milliseconds",
+        "type": "number"
+      },
+      "end": {
+        "description": "Race end time in unix epoch milliseconds",
+        "type": "number"
+      },
+      "totalScores": {
+        "description": "The total number of scores submitted",
+        "type": "number"
+      },
+      "leaderboard": {
+        "description": "URL to leaderboard data",
+        "type": "string"
+      },
+      "metadata": {
+        "description": "URL to full Race metadata",
+        "type": "string"
+      }
+    }
+  },
+  "next": null,
+  "prev": null
+}

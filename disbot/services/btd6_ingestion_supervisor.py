@@ -181,9 +181,14 @@ async def _run_loop() -> None:
                         )
                     else:
                         logger.warning(
-                            "source %s failed (%s); backing off %ds",
+                            "source %s failed: %d of %d pages, first %s (%s: %s); "
+                            "backing off %ds",
                             source_key,
+                            len(failed),
+                            len(results),
+                            failed[0].source_key,
                             failed[0].error_code,
+                            failed[0].error_message,
                             new_backoff,
                         )
                 else:
