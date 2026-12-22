@@ -10,7 +10,6 @@ import pytest
 
 from services import ai_natural_language_policy as nlp
 from services.settings_mutation import SettingsMutationPipeline
-from views.ai.policy import server
 from views.ai.policy.server import CHOSEN, EVERYWHERE, OFF, ServerAI
 from views.scope_panel import ScopeError, open_scope
 
@@ -40,13 +39,10 @@ def switches(monkeypatch):
         assert subsystem == "ai"
         stored[name] = value
         order.append((name, value))
-
-    async def resolve(_guild_id, _subsystem, name, _default):
-        return stored[name]
+        return SimpleNamespace(projection_committed=True)
 
     monkeypatch.setattr(nlp, "_load_bundle", bundle)
     monkeypatch.setattr(SettingsMutationPipeline, "set_value", set_value)
-    monkeypatch.setattr(server, "resolve_value", resolve)
     return SimpleNamespace(stored=stored, order=order)
 
 
@@ -96,3 +92,18 @@ async def test_off_is_the_way_back_and_only_admins_get_in(switches):
     assert "Now: **Off**" in embed.description
     with pytest.raises(ScopeError):
         await open_scope(_press(admin=False), ServerAI())
+
+
+@pytest.mark.asyncio
+async def test_a_half_finished_save_never_claims_to_be_off(switches, monkeypatch):
+    """The setting was stored, but the rules the bot answers by were not updated."""
+    await ServerAI().write(_press(), EVERYWHERE)
+    monkeypatch.setattr(
+        SettingsMutationPipeline,
+        "set_value",
+        AsyncMock(return_value=SimpleNamespace(projection_committed=False)),
+    )
+    with pytest.raises(ScopeError, match="not taken this over"):
+        await ServerAI().write(_press(), OFF)
+    assert (await ServerAI().read(_press())).picked == EVERYWHERE
+    assert await _answers()

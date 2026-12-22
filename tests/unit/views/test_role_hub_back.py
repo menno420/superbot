@@ -20,7 +20,7 @@ def _press():
     i = MagicMock()
     i.user.id = 7
     i.user.guild_permissions = MagicMock(manage_roles=True, administrator=True)
-    i.guild.id, i.guild.roles = 99, []
+    i.guild.id, i.guild.roles = 220499, []
     i.response.is_done = MagicMock(return_value=False)
     i.response.defer = AsyncMock(
         side_effect=lambda *_a, **_k: setattr(i.response.is_done, "return_value", True)
@@ -46,6 +46,7 @@ async def test_back_returns_to_the_hub(custom_id, monkeypatch):
     from utils.db import pool
 
     monkeypatch.setattr(pool, "fetchall", AsyncMock(return_value=[]))
+    monkeypatch.setattr(pool, "fetchone", AsyncMock(return_value=None))
     hub = RoleHubPanelView()
     button = next(c for c in hub.children if c.custom_id == custom_id)
     opened = _press()

@@ -10,27 +10,27 @@ from __future__ import annotations
 
 import discord
 
+from core.runtime.ai.contracts import PolicyDenialReason
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services.settings_mutation import (
     SettingsMutationError,
     SettingsMutationPipeline,
     UnauthorizedSettingsMutationError,
 )
-from services.settings_resolution import resolve_value
 from views.ai.policy.where import server_decision
 from views.base import interaction_is_admin
 from views.scope_panel import Choice, InEffect, ScopedSetting, ScopeError
 
 OFF, CHOSEN, EVERYWHERE = "off", "chosen", "everywhere"
+_AI_OFF = (
+    PolicyDenialReason.AI_GLOBALLY_DISABLED,
+    PolicyDenialReason.GUILD_NOT_CONFIGURED,
+)
 _LABELS = {
     OFF: "Off",
     CHOSEN: "Only in channels I choose",
     EVERYWHERE: "Everywhere, to every message",
 }
-
-
-async def _stored(guild_id: int, name: str) -> bool:
-    return bool(await resolve_value(guild_id, "ai", name, False))
 
 
 class ServerAI(ScopedSetting):
@@ -52,7 +52,9 @@ class ServerAI(ScopedSetting):
     async def read(self, interaction: discord.Interaction) -> InEffect:
         guild_id: int = interaction.guild_id  # type: ignore[assignment]
         decision = await server_decision(guild_id)
-        if not await _stored(guild_id, "ai_enabled"):
+        # Read what the bot will do, not what was asked for: the two differ when
+        # a save reached the settings but not the AI rules.
+        if decision.reason_code in _AI_OFF:
             now = OFF
         elif decision.effective_mode == "disabled":
             now = CHOSEN
@@ -88,13 +90,18 @@ class ServerAI(ScopedSetting):
         pipeline = SettingsMutationPipeline()
         try:
             for name, value in switches:
-                await pipeline.set_value(
+                result = await pipeline.set_value(
                     interaction.guild,
                     "ai",
                     name,
                     value,
                     interaction.user,
                 )
+                if not result.projection_committed:
+                    raise ScopeError(
+                        "The bot has not taken this over yet, so nothing changed "
+                        "in how it answers. Please choose it again.",
+                    )
         except UnauthorizedSettingsMutationError as exc:
             raise ScopeError("Only server admins can change this.") from exc
         except SettingsMutationError as exc:
