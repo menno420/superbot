@@ -301,7 +301,8 @@ def test_summary_and_usage_are_two_facts(mod, brief, summary, usage):
 
 def test_the_control_panel_address_reaches_the_page(mod, proto):
     assert 'const MANAGE_URL = "";' in mod.render_data_js(proto)
-    assert "https://panel.example" in mod.render_data_js(proto, "https://panel.example")
+    page = mod.render_data_js(proto, "https://panel.example")
+    assert 'const MANAGE_URL = "https://panel.example";' in page
 
 
 def test_render_data_js_keeps_export_line_and_is_loadable(mod, proto):

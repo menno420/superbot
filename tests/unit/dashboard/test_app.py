@@ -345,6 +345,8 @@ def test_old_overview_address_leads_to_the_server_page(client):
     resp = client.get("/admin/111/overview", follow_redirects=False)
     assert resp.status_code in (302, 307)
     assert resp.headers["location"] == "/admin/111"
+    # Only a server's number: nothing else can steer the redirect.
+    assert client.get("/admin/evil.example/overview").status_code == 422
 
 
 def test_server_page_says_so_when_bot_down(client, monkeypatch):

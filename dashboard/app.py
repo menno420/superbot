@@ -22,7 +22,7 @@ import secrets
 import sys
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, quote
+from urllib.parse import parse_qs
 
 from fastapi import FastAPI, Request
 from fastapi.responses import (
@@ -968,9 +968,9 @@ async def post_moderation_reject(request: Request, submission_id: int):
 
 
 @app.get("/admin/{guild_id}/overview")
-def admin_guild_overview(guild_id: str) -> RedirectResponse:
+def admin_guild_overview(guild_id: int) -> RedirectResponse:
     """The overview is part of the server page now; old links still arrive."""
-    return RedirectResponse(f"/admin/{quote(guild_id, safe='')}", status_code=307)
+    return RedirectResponse(f"/admin/{guild_id}", status_code=307)
 
 
 def _guild_page(
