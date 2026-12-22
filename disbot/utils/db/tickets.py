@@ -48,6 +48,7 @@ async def ticket_upsert_config(
     staff_role_id: int | None = None,
     category_id: int | None = None,
     log_channel_id: int | None = None,
+    clear_log_channel: bool = False,
     panel_channel_id: int | None = None,
     panel_message_id: int | None = None,
     max_open_per_user: int | None = None,
@@ -60,6 +61,10 @@ async def ticket_upsert_config(
     Only the fields passed (non-``None``) are changed; on an existing row the
     rest are preserved via ``COALESCE(EXCLUDED.col, ticket_config.col)``.  A
     brand-new row falls back to the column defaults for unset fields.
+
+    ``None`` therefore means "leave it alone", never "none".
+    ``clear_log_channel`` is how a caller says there is no transcript channel;
+    it wins over ``log_channel_id``.
     """
     await pool.execute(
         "INSERT INTO ticket_config ("
@@ -73,7 +78,8 @@ async def ticket_upsert_config(
         "    enabled = COALESCE($2, ticket_config.enabled), "
         "    staff_role_id = COALESCE($3, ticket_config.staff_role_id), "
         "    category_id = COALESCE($4, ticket_config.category_id), "
-        "    log_channel_id = COALESCE($5, ticket_config.log_channel_id), "
+        "    log_channel_id = CASE WHEN $11::boolean THEN NULL "
+        "        ELSE COALESCE($5, ticket_config.log_channel_id) END, "
         "    panel_channel_id = COALESCE($6, ticket_config.panel_channel_id), "
         "    panel_message_id = COALESCE($7, ticket_config.panel_message_id), "
         "    max_open_per_user = COALESCE($8, ticket_config.max_open_per_user), "
@@ -84,12 +90,13 @@ async def ticket_upsert_config(
             enabled,
             staff_role_id,
             category_id,
-            log_channel_id,
+            None if clear_log_channel else log_channel_id,
             panel_channel_id,
             panel_message_id,
             max_open_per_user,
             ping_staff_on_open,
             updated_at,
+            clear_log_channel,
         ),
         conn=conn,
     )

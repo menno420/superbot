@@ -1892,6 +1892,26 @@ class _TranscriptChannelSelect(discord.ui.ChannelSelect):  # type: ignore[type-a
     async def callback(self, interaction: discord.Interaction) -> None:
         view: HelpDeskStep = self.view  # type: ignore[assignment]
         view.log_channel_id = self.values[0].id
+        view.log_cleared = False
+        view.refresh_items()
+        await interaction.response.edit_message(embed=view.render(), view=view)
+
+
+class _NoTranscriptButton(discord.ui.Button):  # type: ignore[type-arg]
+    """Choose "none"; a picked channel can't be un-picked in the dropdown."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            label="Don't save chat logs",
+            emoji="🚫",
+            style=discord.ButtonStyle.secondary,
+            row=2,
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        view: HelpDeskStep = self.view  # type: ignore[assignment]
+        view.log_channel_id = None
+        view.log_cleared = True
         view.refresh_items()
         await interaction.response.edit_message(embed=view.render(), view=view)
 
@@ -1918,6 +1938,9 @@ class HelpDeskStep(_StepView):
         self.staff_role_id: int | None = flow.staff_role_id
         self.prefilled = flow.staff_role_id is not None
         self.log_channel_id: int | None = None
+        # Set only by "Don't save chat logs": an empty choice alone never
+        # clears the stored channel (the saved config may not have loaded).
+        self.log_cleared = False
         self.saved_hint = ""
         super().__init__(flow)
 
@@ -1933,6 +1956,7 @@ class HelpDeskStep(_StepView):
                     _StaffRoleSelect,
                     _TranscriptChannelSelect,
                     _CreateStaffRoleButton,
+                    _NoTranscriptButton,
                     _HelpDeskSaveButton,
                 ),
             ):
@@ -1944,6 +1968,8 @@ class HelpDeskStep(_StepView):
             )
         )
         self.add_item(_CreateStaffRoleButton())
+        if self.log_channel_id:
+            self.add_item(_NoTranscriptButton())
         self.add_item(_HelpDeskSaveButton())
 
     async def load_saved(self) -> None:
@@ -2060,6 +2086,7 @@ class HelpDeskStep(_StepView):
                 enabled=True,
                 staff_role_id=self.staff_role_id,
                 log_channel_id=self.log_channel_id,
+                clear_log_channel=self.log_cleared,
             )
         except Exception:
             logger.exception("essential setup: help-desk step apply failed")

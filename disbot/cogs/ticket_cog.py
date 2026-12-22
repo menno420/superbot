@@ -46,6 +46,28 @@ from views.tickets import (
 
 logger = logging.getLogger("bot.cogs.ticket")
 
+_NO_LOG = "none"
+
+
+class TranscriptLog(commands.Converter):  # type: ignore[type-arg]
+    """A text channel, or the word ``none`` for "don't save transcripts".
+
+    A plain ``TextChannel | None`` argument swallowed anything that was not a
+    channel, so ``none`` and a mistyped name both looked like they had worked.
+    """
+
+    async def convert(
+        self,
+        ctx: commands.Context,
+        argument: str,
+    ) -> discord.TextChannel | str:
+        if argument.strip().lower() == _NO_LOG:
+            return _NO_LOG
+        return await commands.TextChannelConverter().convert(ctx, argument)
+
+
+_LOG_ARGUMENT = commands.parameter(converter=TranscriptLog, default=None)
+
 
 class TicketCog(commands.Cog):
     """Command surface + lifecycle for the support-ticket subsystem."""
@@ -262,19 +284,23 @@ class TicketCog(commands.Cog):
         self,
         ctx: commands.Context,
         staff_role: discord.Role | None = None,
-        log_channel: discord.TextChannel | None = None,
+        log_channel: discord.TextChannel | str | None = _LOG_ARGUMENT,
     ) -> None:
         """Configure tickets — opens a button/dropdown panel (managers).
 
         With no arguments, opens the interactive setup panel (pick the staff
         role + log channel from dropdowns, auto-create a log channel, enable,
         and post the panel — no typing). The positional
-        ``!ticketsetup @StaffRole [#log-channel]`` form stays for power users.
+        ``!ticketsetup @StaffRole [#log-channel | none]`` form stays for power
+        users; leaving the channel out keeps the one already set.
         """
         if staff_role is None:
             embed, view = await open_ticket_config_panel(ctx.author, guild=ctx.guild)
             await ctx.send(embed=embed, view=view)
             return
+
+        cleared = isinstance(log_channel, str)
+        channel = log_channel if isinstance(log_channel, discord.TextChannel) else None
 
         async def _enable() -> str:
             await ticket_mutation.update_config(
@@ -282,15 +308,20 @@ class TicketCog(commands.Cog):
                 ctx.author.id,
                 enabled=True,
                 staff_role_id=staff_role.id,
-                log_channel_id=log_channel.id if log_channel else None,
+                log_channel_id=channel.id if channel else None,
+                clear_log_channel=cleared,
             )
-            extra = f" · log {log_channel.mention}" if log_channel else ""
+            extra = ""
+            if channel:
+                extra = f" · log {channel.mention}"
+            elif cleared:
+                extra = " · transcripts are not saved to a channel"
             return (
                 f"✅ Tickets enabled — staff role {staff_role.mention}{extra}.\n"
                 "Post a panel with `!ticketpanel`, or members can use `!ticket new`."
             )
 
-        warning = public_transcript_warning(log_channel)
+        warning = public_transcript_warning(channel)
         if warning is None:
             await ctx.send(await _enable())
             return

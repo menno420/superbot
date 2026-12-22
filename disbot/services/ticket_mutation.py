@@ -610,7 +610,11 @@ async def update_config(
     actor_id: int,
     **fields: Any,
 ) -> TicketActionResult:
-    """Upsert ticket config (``staff_role_id`` / ``category_id`` / … )."""
+    """Upsert ticket config (``staff_role_id`` / ``category_id`` / … ).
+
+    A field left at ``None`` keeps its stored value; pass
+    ``clear_log_channel=True`` to stop saving transcripts to a channel.
+    """
     async with db.transaction() as conn:
         await db.ticket_upsert_config(
             guild_id,
@@ -618,11 +622,14 @@ async def update_config(
             conn=conn,
             **fields,
         )
+    changed = dict(fields)
+    if changed.pop("clear_log_channel", False):
+        changed["log_channel_id"] = "none"
     await _emit_audit(
         guild_id=guild_id,
         mutation_type="config",
         target=f"guild:{guild_id}",
-        new_value=", ".join(f"{k}={v}" for k, v in fields.items()) or "(no change)",
+        new_value=", ".join(f"{k}={v}" for k, v in changed.items()) or "(no change)",
         actor_id=actor_id,
     )
     return TicketActionResult(True, "✅ Ticket settings updated.")
