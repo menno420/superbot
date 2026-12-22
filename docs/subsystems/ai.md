@@ -75,7 +75,7 @@ builders into one shared `KnowledgeDomain` helper — until then this recipe is 
   maintainer's production check" constraint is lifted. Boot recipes (floor-test
   vs prod-mirror) + the guild-`default_provider`-outranks-env-routing trap:
   journal Runbook + router **Q-0095**. Model allocation canon: `btd6.answer` +
-  `general.nl_answer` → Haiku 4.5; rest OpenAI. Memory default (off + last-3
+  `general.nl_answer` → Haiku 4.5; rest OpenAI. Memory default (off + last-10
   floor) is owner-confirmed canon (**Q-0094**). Live-found bug classes:
   `docs/health/bug-book.md` (BUG-0005…0010, first Q-0086 session).
 - **Shipped:** owner-gated `diagnostics_health_snapshot` tool (#541). Setup-advisor

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T15:52:41Z",
+    "generated_at": "2026-12-22T16:11:02Z",
     "build": {
-      "commit": "387e3b8b",
-      "subject": "Merge pull request #2515 from menno420/claude/dashboard-finish",
-      "committed_at": "2026-12-22T15:52:41Z"
+      "commit": "84a30d96",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/ai-remembers-more",
+      "committed_at": "2026-12-22T16:11:02Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3641,6 +3641,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-22-ai-remembers-more.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — the AI mix-up came from seeing only three messages",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-21-xp-levelup-once.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — level-up messages post once, in the economy log by default",
@@ -4015,14 +4023,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-07-15-decline-owner-review-scrub.md",
-      "date": "2026-07-15",
-      "title": "2026-07-15 — Declined fleet-wide \"owner review\" language scrub",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": true
     }
   ],
   "bot_changelog": [
@@ -4030,7 +4030,7 @@
       "date": "2026-12-22",
       "title": "The AI knows who said what",
       "kind": "fix",
-      "summary": "In a longer conversation the AI could think that you had said what it had said itself. It now keeps its own answers and yours apart, also when you talk about several pictures."
+      "summary": "In a longer conversation the AI could think that you had said what it had said itself. It now keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago."
     },
     {
       "date": "2026-12-22",
@@ -6302,6 +6302,20 @@
       "model": "claude",
       "effort": "high",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-ai-remembers-more",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -13553,7 +13567,7 @@
           "constant": "AI_MEMORY_WINDOW_MINUTES",
           "key": "ai_memory_window_minutes",
           "type": "int",
-          "hint": "How many minutes of recent channel messages the bot should keep in its in-process memory and include as context on each AI reply. ``0`` keeps only the last 3 messages per channel (the always-on minimum so basic conversational handles still work). Hard cap 120 minutes; the cache is in-process only and dropped on restart.",
+          "hint": "How many minutes of recent channel messages the bot should keep in its in-process memory and include as context on each AI reply. ``0`` keeps only the last 10 messages per channel (the always-on minimum so basic conversational handles still work). Hard cap 120 minutes; the cache is in-process only and dropped on restart.",
           "allowed_values": [],
           "default": 0
         },

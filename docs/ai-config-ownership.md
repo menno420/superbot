@@ -221,10 +221,11 @@ These are operator-visible decisions documented here so future agents
 do not relitigate them.
 
 - **Memory off semantics.** `ai_memory_window_minutes = 0` keeps the
-  3-turn floor in `services.ai_conversation_service.MIN_FLOOR_TURNS`.
-  The setting hint reads "Minimal — last 3 messages only" (PR-3). The
-  floor is a deliberate basic-conversational-handle guarantee, not a
-  bug.
+  last 10 messages (`services.ai_memory_service.PROMPT_FLOOR_TURNS`). It
+  was 3 until 2026-12-22: after one follow-up question the bot's earlier
+  answer was gone, and asked about it the model was right 0 of 15 times,
+  against 15 of 15 with 10. BTD6 topic carry-over still looks at 3
+  (`ai_conversation_service.MIN_FLOOR_TURNS`).
 - **Instruction-profile scalar.** `ai_guild_instruction_profile` is
   hidden from the auto-rendered subsystem settings panel (PR-6). The
   Behavior chooser hosts the only authoritative editor; writes go

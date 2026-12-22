@@ -47,6 +47,11 @@ _SCAN_LIMIT: int = 30
 # context that matters; older turns add noise.
 _MAX_PROMPT_TURNS: int = 40
 
+# The model always sees this many recent messages, its own answers included, also
+# with the memory window off. With only three, one follow-up question pushed its
+# earlier answer out of sight, and it could not say who had said it.
+PROMPT_FLOOR_TURNS: int = 10
+
 # Validated window choices — mirrors the SettingSpec in
 # ``cogs/ai/schemas.py``. Anything else from the DB is treated as
 # disabled.
@@ -86,7 +91,7 @@ async def gather_recent_turns(
 
     1. Reads the per-guild settings.
     2. Asks the conversation service for turns within the window
-       (always retains :data:`MIN_FLOOR_TURNS` regardless).
+       (always at least :data:`PROMPT_FLOOR_TURNS`, when there are that many).
     3. If the buffer is short and ``channel_scan_enabled=True`` and a
        ``channel`` is provided, scans Discord history and re-asks.
 
@@ -99,6 +104,7 @@ async def gather_recent_turns(
         guild_id,
         channel_id,
         window_minutes=window,
+        min_floor=PROMPT_FLOOR_TURNS,
         limit=_MAX_PROMPT_TURNS,
     )
     # Decide whether the buffer is short enough to warrant a scan.
@@ -131,6 +137,8 @@ async def gather_recent_turns(
             guild_id,
             channel_id,
             window_minutes=window,
+            min_floor=PROMPT_FLOOR_TURNS,
+            limit=_MAX_PROMPT_TURNS,
         )
     return turns
 
@@ -197,6 +205,7 @@ async def _seed_from_history(
 
 
 __all__ = [
+    "PROMPT_FLOOR_TURNS",
     "gather_recent_turns",
     "read_memory_settings",
 ]

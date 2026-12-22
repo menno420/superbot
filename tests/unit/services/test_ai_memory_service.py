@@ -312,3 +312,26 @@ async def test_gather_handles_channel_without_history_attr(monkeypatch):
         channel=None,
     )
     assert out == []
+
+
+@pytest.mark.asyncio
+async def test_an_earlier_answer_stays_in_sight_after_follow_up_questions(monkeypatch):
+    """With the window off, "who said that?" still has the answer to look at."""
+
+    async def _settings(_gid):
+        return (0, False)
+
+    monkeypatch.setattr(ai_memory_service, "read_memory_settings", _settings)
+    talk = ["what is this?", "A red square.", "and this?", "A ball.", "sure?", "Yes."]
+    for i, text in enumerate(talk):
+        ai_conversation_service.append(
+            1, 2, user_id=42, role="assistant" if i % 2 else "user", text=text
+        )
+
+    out = await ai_memory_service.gather_recent_turns(guild_id=1, channel_id=2)
+    assert [t.text for t in out] == talk
+
+    for i in range(20):
+        ai_conversation_service.append(1, 2, user_id=42, role="user", text=str(i))
+    out = await ai_memory_service.gather_recent_turns(guild_id=1, channel_id=2)
+    assert len(out) == ai_memory_service.PROMPT_FLOOR_TURNS

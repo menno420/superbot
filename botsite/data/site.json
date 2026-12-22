@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T15:52:41Z",
+    "generated_at": "2026-12-22T16:11:02Z",
     "build": {
-      "commit": "387e3b8b",
-      "subject": "Merge pull request #2515 from menno420/claude/dashboard-finish",
-      "committed_at": "2026-12-22T15:52:41Z"
+      "commit": "84a30d96",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/ai-remembers-more",
+      "committed_at": "2026-12-22T16:11:02Z"
     }
   },
   "counts": {
@@ -14076,7 +14076,7 @@
       "date": "2026-12-22",
       "title": "The AI knows who said what",
       "kind": "fix",
-      "summary": "In a longer conversation the AI could think that you had said what it had said itself. It now keeps its own answers and yours apart, also when you talk about several pictures."
+      "summary": "In a longer conversation the AI could think that you had said what it had said itself. It now keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago."
     },
     {
       "date": "2026-12-22",

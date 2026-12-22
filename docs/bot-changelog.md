@@ -34,7 +34,7 @@ kind, and the first description line; everything else is for humans.
 
 ## 2026-12-22 — The AI knows who said what (fix)
 
-In a longer conversation the AI could think that you had said what it had said itself. It now keeps its own answers and yours apart, also when you talk about several pictures.
+In a longer conversation the AI could think that you had said what it had said itself. It now keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago.
 
 ## 2026-12-22 — The AI can look at pictures and GIFs (feature)
 

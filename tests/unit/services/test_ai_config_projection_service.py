@@ -117,7 +117,7 @@ async def test_defaults_guild_returns_populated_snapshot(monkeypatch):
     assert snap.policy.enabled is None
     assert snap.policy.channel_override_count == 0
     assert snap.memory.window_minutes == 0
-    assert snap.memory.min_floor_turns == ai_conversation_service.MIN_FLOOR_TURNS
+    assert snap.memory.min_floor_turns == ai_memory_service.PROMPT_FLOOR_TURNS
     assert snap.memory.cached_channel_count == 0
     assert snap.provider.default_provider == "deterministic"
     assert snap.provider.requests_observed == 0
