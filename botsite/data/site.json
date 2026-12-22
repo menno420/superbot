@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T16:22:32Z",
+    "generated_at": "2026-12-22T17:38:58Z",
     "build": {
-      "commit": "4d39e6b7",
-      "subject": "Merge pull request #2517 from menno420/claude/ai-remembers-more",
-      "committed_at": "2026-12-22T16:22:32Z"
+      "commit": "d67dc4b",
+      "subject": "Merge pull request #2518 from menno420/claude/changelog-honest-ai",
+      "committed_at": "2026-12-22T17:38:58Z"
     }
   },
   "counts": {

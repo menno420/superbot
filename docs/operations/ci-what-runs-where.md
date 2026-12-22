@@ -59,7 +59,7 @@ non-blocking / `continue-on-error`) · **R** = routine (schedule/dispatch, not p
 | 12 | `reconciliation-trigger.yml` | `push:main`, issues | **R** | — | — | Opens the `reconcile` issue at every 30th-PR boundary (Q-0107). |
 | 13 | `dashboard-data-refresh.yml` | dispatch only (the `17 */2` cron RETIRED 2026-08-14 — owner go, fm #863/sb #2446) | **R** | — | — | Regenerates `dashboard/data/dashboard.json`, opens a PR. Its merges re-conflict open branches that also regenerated — resolve with [the generated-data merge recipe](generated-data-merge-recipe.md) (`scripts/resolve_generated_conflicts.py`). |
 | 14 | `btd6-data-refresh.yml` | dispatch-only | **R** | — | — | BTD6 data re-seed → reviewable PR (Q-0049). |
-| 15 | `backup-db.yml` | daily+monthly cron, dispatch | **R** | — | — | Postgres backup. |
+| 15 | ~~`backup-db.yml`~~ | removed 2026-12-22 | — | — | — | Postgres backup now runs in the private repo `estate-backups`. |
 | 16 | `parity-replay.yml` | dispatch-only | **A/R** | — | none ⚠ | Replays the `parity/` golden harness. Add a concurrency group. |
 | 17 | `ai-evals.yml` | dispatch-only | **R** | — | none ⚠ | AI eval battery. Add a concurrency group. |
 

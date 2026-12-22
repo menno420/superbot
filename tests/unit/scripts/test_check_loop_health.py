@@ -77,39 +77,15 @@ def test_routine_pat_reads_newest_trigger_first(lh):
     assert _status(lh.classify(issues), "ROUTINE_PAT") == "PASS"
 
 
-def test_backup_fail_when_open_backup_issue_present(lh):
-    issues = [
-        _issue(
-            823,
-            "Postgres backup failed (2026-06-14)",
-            "github-actions",
-            state="OPEN",
-        ),
-    ]
-    assert _status(lh.classify(issues), "DATABASE_PUBLIC_URL") == "FAIL"
-
-
-def test_backup_pass_when_backup_issue_closed(lh):
-    issues = [
-        _issue(
-            773,
-            "Postgres backup failed (2026-06-13)",
-            "github-actions",
-            state="CLOSED",
-        ),
-    ]
-    assert _status(lh.classify(issues), "DATABASE_PUBLIC_URL") == "PASS"
-
-
 def test_loop_self_fired_pass_on_scheduled_issue(lh):
     issues = [_issue(819, "Scheduled executor run (2026-06-14 06:04 UTC)", "menno420")]
     assert _status(lh.classify(issues), "loop-self-fired") == "PASS"
 
 
-def test_all_three_checks_always_present(lh):
+def test_both_checks_always_present(lh):
     verdicts = lh.classify([])
     checks = {c for c, _, _ in verdicts}
-    assert checks == {"ROUTINE_PAT", "DATABASE_PUBLIC_URL", "loop-self-fired"}
+    assert checks == {"ROUTINE_PAT", "loop-self-fired"}
 
 
 # --- fetch_issues source-selection seam (gh → REST → SKIP) --------------------------------
