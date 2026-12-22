@@ -73,7 +73,7 @@ class EssentialFlow:
         self.staff_role_id: int | None = None
         # Set when the staff role was made (or found) by the wizard's button, and
         # when the help desk was switched on: the summary then says what is left.
-        self.staff_role_made = False
+        self.staff_role_made: int | None = None
         self.help_desk_on = False
         # Steps an earlier choice already took care of. The starter set turns the
         # spam filter on, so asking for it again three steps later only repeated
@@ -744,7 +744,7 @@ class _CreateStaffRoleButton(discord.ui.Button):  # type: ignore[type-arg]
         role_id = await _ensure_staff_role(view.flow, interaction)  # type: ignore[union-attr]
         if role_id is None:
             return
-        view.flow.staff_role_made = True  # type: ignore[union-attr]
+        view.flow.staff_role_made = role_id  # type: ignore[union-attr]
         view.use_staff_role(role_id)  # type: ignore[union-attr]
         await safe_edit(interaction, embed=view.render(), view=view)  # type: ignore[union-attr]
 
@@ -2869,8 +2869,8 @@ class EssentialSummaryView(BaseView):
         todo = []
         if self.flow.staff_role_made:
             todo.append(
-                f"👥 Give your helpers the <@&{self.flow.staff_role_id}> role. "
-                "Nobody has it until you do: right-click a member, then **Roles**."
+                f"👥 Give your helpers the <@&{self.flow.staff_role_made}> role: "
+                "right-click a member, then **Roles**."
             )
         if self.flow.help_desk_on:
             todo.append(

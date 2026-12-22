@@ -172,6 +172,37 @@ def test_no_joke_under_sad_news(style):
         assert out[-5:].strip(" .").lower() in ("today", "oday")
 
 
+EVERYDAY = (
+    "You're right, the bathroom is on the left. ok?",
+    "I need to go to the store later",
+    "What time does the movie start?",
+    "Can you help me with my homework?",
+    "I just finished my work",
+    "Who wants to play a round?",
+    "See you tomorrow",
+    "This is so funny",
+    "Are you going to school tomorrow?",
+    "I forgot my keys at home 😂",
+    "Mark is here now",
+)
+
+
+@EVERY
+@pytest.mark.parametrize("text", EVERYDAY)
+def test_a_locked_member_always_sounds_locked(style, text):
+    """Live on 2026-12-22: under a gangster lock most messages came out as typed."""
+    out, score = rewrite_scored(style, text)
+    assert out != text and score
+    assert out.count("?") - out.endswith(", see?") == text.count("?")
+
+
+@EVERY
+def test_a_sentence_without_a_word_to_swap_keeps_its_name_and_its_sadness(style):
+    assert "Mark" in rewrite_scored(style, "Mark is here now")[0]
+    sad = "Her funeral is at noon"
+    assert rewrite_scored("gangster", sad) == (sad, 0)
+
+
 def test_no_catchphrase_is_used_all_the_time():
     """Openings and closings come and go, and not always the same one."""
     for style in ("pirate", "gangster"):
@@ -232,7 +263,8 @@ def test_styles_are_found_by_key_or_name():
         ("gangster", "standard", "why?", "why's that, pal?"),
         ("pirate", "standard", "no", "nay"),
         ("gangster", "standard", "no", "no dice"),
-        ("pirate", "standard", "What time is it?", "What time is it?"),
+        ("pirate", "standard", "What time is it?",
+         "Speak up, sailor: what time is it?"),
         ("uwu", "standard", "please help me with this problem",
          "pwease help me with dis pwobwem"),
         ("uwu", "strong", "gg", "gg"),

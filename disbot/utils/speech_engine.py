@@ -14,6 +14,8 @@ What it promises, for every style and strength:
   "no idea" and "bus stop" keep their meaning. Tables never touch "not",
   "never" or "n't";
 * no closing line after a question, or under a message about something sad;
+* from Standard up, a sentence the tables have no word for still gets an opening
+  or a closing line, so a locked member never seems to have escaped;
 * the same message always comes out the same, with no network and no AI;
 * a result over Discord's limit gives the original back, never a cut one.
 """
@@ -80,6 +82,36 @@ _LOWERABLE = frozenset(
         "there",
         "these",
         "those",
+        "you're",
+        "that's",
+        "there's",
+        "he's",
+        "she's",
+        "they're",
+        "we're",
+        "what",
+        "what's",
+        "when",
+        "where",
+        "where's",
+        "who",
+        "who's",
+        "which",
+        "why",
+        "how",
+        "is",
+        "are",
+        "was",
+        "were",
+        "do",
+        "does",
+        "did",
+        "can",
+        "could",
+        "should",
+        "would",
+        "have",
+        "has",
     ],
 )
 
@@ -101,12 +133,14 @@ class Voice:
     openers: tuple[str, ...] = ()
     closers: tuple[str, ...] = ()  # ", see?" joins; "Arrr!" is its own sentence
     closers_after_question: bool = False
+    askers: tuple[str, ...] = ()  # openings that fit a question
     # Every other word, from Standard up ("sailing" → "sailin'").
     word: Callable[[str], str] | None = None
 
 
 _OPENER_CHANCE = {LIGHT: 0.0, STANDARD: 0.15, STRONG: 0.35}
 _CLOSER_CHANCE = {LIGHT: 0.0, STANDARD: 0.35, STRONG: 0.7}
+_PLAIN_OPENER_CHANCE = 0.3  # of the sentences that had no word to swap
 
 
 def is_serious(text: str) -> bool:
@@ -275,20 +309,31 @@ def _dress(
     """Now and then an opening or a closing line, where one fits."""
     open_roll, close_roll = rng.random(), rng.random()
     body = text.rstrip()
-    if not score or len(body.split()) < 4 or body.isupper() or is_serious(body):
+    # Nothing to swap: say it in the style anyway, or a lock looks broken.
+    plain_text = not score and strength != LIGHT
+    words = len(PROTECTED.sub(" ", body).split()) if plain_text else len(body.split())
+    if not score and not plain_text:
+        return text, score
+    if words < (3 if plain_text else 4) or body.isupper() or is_serious(body):
         return text, score
     asks = body.endswith("?")
+    if plain_text:
+        close_roll = 0.0
+        open_roll = 0.0 if open_roll < _PLAIN_OPENER_CHANCE else 1.0
     first = body.split(maxsplit=1)[0]
-    if voice.openers and open_roll < _OPENER_CHANCE[strength] and not asks:
-        plain = first.lower().replace("’", "'") in _LOWERABLE
-        if plain or first == "I" or first.startswith(("I'", "I’")):
-            head = body[:1].lower() if plain else body[:1]
-            return f"{rng.choice(voice.openers)} {head}{body[1:]}", score + 2
     fits = (
         body[-1].isalpha()
         or body[-1] in ".!"
-        or (asks and voice.closers_after_question)
+        or ((asks or plain_text) and voice.closers_after_question)
     )
+    if plain_text and not fits:
+        open_roll = 0.0  # an emoji or a question ends it: only an opening is left
+    openers = voice.askers if asks and plain_text else () if asks else voice.openers
+    if openers and open_roll < _OPENER_CHANCE[strength]:
+        plain = first.islower() or first.lower().replace("’", "'") in _LOWERABLE
+        if plain or first == "I" or first.startswith(("I'", "I’")):
+            head = body[:1].lower() if plain else body[:1]
+            return f"{rng.choice(openers)} {head}{body[1:]}", score + 2
     if voice.closers and close_roll < _CLOSER_CHANCE[strength] and fits:
         closer = rng.choice(voice.closers)
         if closer.startswith(","):

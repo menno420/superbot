@@ -92,6 +92,7 @@ PIRATE = Voice(
         "captain": "cap'n",
     },
     standard={
+        "really good game": "right fine battle",
         "you": "ye",
         "your": "yer",
         "yours": "yers",
@@ -197,6 +198,7 @@ PIRATE = Voice(
         "yesterday": "yestereve",
     },
     openers=("Arrr,", "By the seven seas,", "Mark me words:"),
+    askers=("Arrr,", "Tell me, matey:", "Speak up, sailor:"),
     closers=(
         "Arrr!",
         "Yo ho ho!",
@@ -204,6 +206,8 @@ PIRATE = Voice(
         ", by Neptune's beard!",
         ", or I'll walk the plank!",
         ", says I!",
+        ", me hearty!",
+        ", on me honour!",
     ),
     word=_drop_g,
 )

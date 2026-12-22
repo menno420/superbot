@@ -7936,7 +7936,31 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "28d31799",
+    "build": "029d9bc8",
+    "title": "Setup names your new Staff role",
+    "changes": [
+      {
+        "type": "fixed",
+        "text": "The last page of /setup could say \"Give your helpers the <@&None> role\". It now shows the Staff role that was made for you."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "029d9bc8",
+    "title": "A speech lock always shows",
+    "changes": [
+      {
+        "type": "fixed",
+        "text": "Under a Pirate, Gangster or UwU lock many ordinary messages came out exactly as typed. At normal strength they now get a fitting opening or closing line when there is no word to change."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "029d9bc8",
     "title": "Back works on the self-roles page",
     "changes": [
       {
@@ -7948,7 +7972,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "28d31799",
+    "build": "029d9bc8",
     "title": "Start a giveaway from !giveaway",
     "changes": [
       {
@@ -7960,7 +7984,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "28d31799",
+    "build": "029d9bc8",
     "title": "One switch for the AI, and an answer for the owner",
     "changes": [
       {
@@ -7972,7 +7996,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "28d31799",
+    "build": "029d9bc8",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -7984,7 +8008,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "28d31799",
+    "build": "029d9bc8",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -7996,7 +8020,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "28d31799",
+    "build": "029d9bc8",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -8008,7 +8032,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "28d31799",
+    "build": "029d9bc8",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -8020,7 +8044,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "28d31799",
+    "build": "029d9bc8",
     "title": "New public bot website",
     "changes": [
       {
@@ -8032,7 +8056,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "28d31799",
+    "build": "029d9bc8",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -8044,7 +8068,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "28d31799",
+    "build": "029d9bc8",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9458,9 +9482,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "28d31799",
-  "subject": "fix(roles,settings): Back works on the self-roles page, and settings say what they switch",
-  "committed_at": "2026-12-22T11:28:30Z"
+  "commit": "029d9bc8",
+  "subject": "Merge pull request #2508 from menno420/claude/live-ux-setup-speech",
+  "committed_at": "2026-12-22T11:59:20Z"
 };
 
 const COUNTS = {

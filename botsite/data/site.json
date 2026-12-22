@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T11:28:30Z",
+    "generated_at": "2026-12-22T11:59:20Z",
     "build": {
-      "commit": "28d31799",
-      "subject": "fix(roles,settings): Back works on the self-roles page, and settings say what they switch",
-      "committed_at": "2026-12-22T11:28:30Z"
+      "commit": "029d9bc8",
+      "subject": "Merge pull request #2508 from menno420/claude/live-ux-setup-speech",
+      "committed_at": "2026-12-22T11:59:20Z"
     }
   },
   "counts": {
@@ -14072,6 +14072,18 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-22",
+      "title": "Setup names your new Staff role",
+      "kind": "fix",
+      "summary": "The last page of /setup could say \"Give your helpers the <@&None> role\". It now shows the Staff role that was made for you."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "A speech lock always shows",
+      "kind": "fix",
+      "summary": "Under a Pirate, Gangster or UwU lock many ordinary messages came out exactly as typed. At normal strength they now get a fitting opening or closing line when there is no word to change."
+    },
     {
       "date": "2026-12-22",
       "title": "Back works on the self-roles page",
