@@ -2,10 +2,18 @@
 
 > **Status:** `living-ledger` — living status ledger; **not binding — source code + merged PRs win.**
 >
-> ### 🧭 2026-07-17 — fresh-start cleanup: the autonomous apparatus is winding down
-> **superbot is FROZEN as the behavioral oracle for the `superbot-next` rebuild.** No new
-> feature work is expected here; the live production bot is stable and the forward queue is
-> docs / oracle maintenance, not new features. Ranked next steps: [`NEXT-TASKS.md`](NEXT-TASKS.md).
+> ### 🧭 2026-12-22 — the bot is live and actively improved
+> Work on the live bot resumed on 2026-12-16 at the owner's request: 34 merges into `disbot/` up to
+> 2026-12-22 (uwulock, swear jar, giveaways, and the fixes from three live tests), after none since
+> 2026-07-14. **What is next:** [`NEXT-TASKS.md`](NEXT-TASKS.md). A successor bot is planned and has
+> not started; its size is the owner's to set (`OQ-SUPERBOT-SUCCESSOR-SCOPE` in
+> [the owner queue](https://github.com/menno420/fleet-manager/blob/main/docs/owner-queue.md)).
+>
+> ### History: 2026-07-17 — fresh-start cleanup, the autonomous apparatus winding down
+> *(Kept as written then. The freeze ended with the entry above, and `superbot-next` is parked.)*
+> superbot was frozen as the behavioral oracle for the `superbot-next` rebuild: no new feature work
+> was expected, the live production bot was stable and the forward queue was docs / oracle
+> maintenance.
 >
 > **EAP status (Claude Code Projects Early-Access Program):** the review window was **extended
 > to Tue 2026-07-21**, when the Projects go **read-only** — *not* 2026-07-14, as older entries
@@ -66,7 +74,7 @@
 > | **S1 Bot product** | [`current-state/S1-bot.md`](current-state/S1-bot.md) | reaction-roles arc Carl-bot-mature; creature game + mining grid live; Essential Setup wizard cut over to primary + follow-ons (PR 2 / 3a, #1449/#1451); Project Moon (Limbus) knowledge domain + combat-mechanics rules layer (#1453…#1549); **NEW band-#1620 completion deepening — fishing coral structures (#1596…#1605), reaction-roles slim builder (#1608…#1615), XP import from other bots (#1607/#1610), server-logging depth (#1594/#1618/#1619), bot-owner permission-gate bypass (#1602) + a boot smoke-test CI guard (#1601)**; ▶ next: Project Moon Q-0086 live walk / StaticData exact-number ingest / botsite React migration |
 > | **S2 BTD6** | [`current-state/S2-btd6.md`](current-state/S2-btd6.md) | buff-uptime + data auto-seed/drift shipped; eval anchor-complete; QA-accuracy arc — interaction grounding + honest semantic-grading eval harness (#1487…#1498); **menu-layout simulator + round-range NL answer fix (#1617); owner picked Layout B — panel category-hub SHIPPED (#1621)**; ▶ live re-test (owner) / curated counter lists / decode items 3–4 |
 > | **S3 AI-Memory** | [`current-state/S3-ai-memory.md`](current-state/S3-ai-memory.md) | settle-once money-safety guard (#1454) + cross-domain routing-disjointness guard (#1470); **self-improving-workflow guards #1476/#1477/#1479/#1482/#1495**; **owner re-elevated the portable substrate-kit to top focus (fresh-rebuild vision #1589/#1590)**; **rebuild design spec shipped (#1637/#1638) + BOTH linchpins now built & measured (#1639 — Phase-0.5 golden harness `parity/` + grammar spike, verdict GO-with-amendments)**; **substrate-kit finalized (#1649 — nervous system + context-economy engine + one-step-adopt; 407 kit tests)**; **Gate V COMPLETE (#1767); owner gates RETIRED (Q-0241/#1776); Phase-2.5 CLOSED (#1775 FAIL-as-tested → adopt-render fix + re-run pair, #1778); the FINAL review ran (#1778 — verdict: plan ready, §11 amendments folded, readiness scored); the idea-consolidation pass folded today's four owner captures + hardened the §3.C risks into machinery (#1791 — §11b A-12…A-20, registry mints R-16/R-17/P-5)**; ▶ **next: the rebuild runs LIVE in `superbot-next`** (50/51 parity rows ported; live items = merge-wall drain — see [`owner/next-session-brief-2026-07-13.md`](owner/next-session-brief-2026-07-13.md) §3 — + the D-0043 deep-game go/no-go (D-0043 is a **superbot-next** decision — owning artifact: [menno420/superbot-next decisions ledger, entry D-0043](https://github.com/menno420/superbot-next/blob/main/docs/decisions.md), which names the deep-game successor-port scope)); plan of record = [`planning/rebuild-canonical-plan-2026-07-06.md`](planning/rebuild-canonical-plan-2026-07-06.md) |
-> | **S4 Docs system** | [`current-state/S4-docs.md`](current-state/S4-docs.md) | 56th Q-0107 pass done (band-#2370); next recon at #2400; **⚠️ PLAN BACKLOG THIN** (superbot frozen as oracle — forward queue is `superbot-next` + docs upkeep, not in-repo features) |
+> | **S4 Docs system** | [`current-state/S4-docs.md`](current-state/S4-docs.md) | 56th Q-0107 pass done (band-#2370); next recon at #2400; **⚠️ PLAN BACKLOG THIN** (written while the repo was frozen; since 2026-12-16 the bot is actively improved, and what is next is in [`NEXT-TASKS.md`](NEXT-TASKS.md)) |
 > | **S5 Operations** | [`current-state/S5-ops.md`](current-state/S5-ops.md) | merge=deploy clarity (Q-0193); loop self-fires; ▶ website rollout (owner/Hermes); **review-site refresh + AI-assistant + homepage order → [`owner/websites-review-site-order-2026-07-12.md`](owner/websites-review-site-order-2026-07-12.md)**; **trigger-health check order (fleet-manager) → [`owner/trigger-health-order-2026-07-12.md`](owner/trigger-health-order-2026-07-12.md)** |
 >
 > **📋 2026-07-11 fleet review + centralization + dispatch kit (owner-directed hub session):**

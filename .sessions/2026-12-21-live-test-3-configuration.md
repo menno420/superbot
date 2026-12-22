@@ -51,7 +51,9 @@ About to: make each screen show what the bot actually uses.
 ## Review
 
 - **Codex round 1, on e7ee1db: no major issues.** Asked to look at role granting and at what
-  running setup again can save. No second round.
+  running setup again can save.
+- **Codex also ran on `01651ec`** (the finished card), unasked: no major issues. *(Corrected
+  2026-12-22: this line first said there was no second round.)*
 
 ## 💡 Session idea
 

@@ -5714,6 +5714,8 @@ updated to "durable fix applied (Q-0150)".
 >   [`../planning/extension-taxonomy-crosswalk-plan-2026-06-16.md`](../planning/extension-taxonomy-crosswalk-plan-2026-06-16.md).
 > - **b (root README):** *not required but not off limits* — optional 5-line pointer-only README if a
 >   public landing page is later wanted; the deliberate no-README posture otherwise stands. Not built now.
+>   **Built 2026-12-22:** [`README.md`](../../README.md), pointers only, after the owner asked for the
+>   repos to be easier to find your way in (fleet-manager `[D-0043]`).
 > - **c (taxonomy):** classify **all 43**, **CI-enforced** — but via a **curated overlay
 >   (`architecture_rules/extension_roles.yaml`) + a `--check` guard**, *not* a registry schema bump
 >   (lower risk; roles are editorial, not runtime; and the 10 most-interesting extensions have no
