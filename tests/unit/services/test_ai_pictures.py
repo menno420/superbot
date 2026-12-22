@@ -252,3 +252,9 @@ async def test_a_download_stops_at_the_limit(monkeypatch, status, size):
     monkeypatch.setattr(ai_pictures.aiohttp, "ClientSession", lambda **_: Session())
     with pytest.raises(ValueError, match="picture"):
         await ai_pictures._download(PROXY)
+
+
+def test_remembered_words_say_their_picture_is_gone():
+    marked = ai_pictures.words_with_mark(_message(_attachment()), "what is this?")
+    assert marked.startswith("what is this? [posted with a picture")
+    assert ai_pictures.words_with_mark(_message(), "hello") == "hello"

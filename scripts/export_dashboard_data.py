@@ -336,6 +336,7 @@ _STATUS_RE = re.compile(
 # Bug headings use em/en-dash separators: ``## BUG-0014 — title — STATUS``.
 _BUG_HEAD_RE = re.compile(r"^##\s+(BUG-\d+)\s*[—–]\s*(.+?)\s*$")
 _BUG_STATUS_RE = re.compile(r"[—–]\s*([A-Za-z][A-Za-z ]*)\s*$")
+_BUG_OUTCOME_RE = re.compile(r"(PARTIALLY FIXED|FIXED|EXPECTED|OPEN)\b")
 # Review-inbox headings: ``## REV-0001 — <area> — STATUS`` (area in the middle,
 # status last). The bracketed body is split on the *last* dash for the status,
 # leaving everything before it as the area (so a hyphenated area survives).
@@ -571,6 +572,8 @@ def parse_bugs(text: str) -> list[dict]:
         if status_match and len(status_match.group(1).strip()) <= 24:
             status = status_match.group(1).strip()
             rest = rest[: status_match.start()].rstrip()
+        if status == "unknown":
+            status = _bug_outcome(rest, lines, index)
         bugs.append(
             {
                 "id": bug_id,
@@ -580,6 +583,26 @@ def parse_bugs(text: str) -> list[dict]:
             },
         )
     return bugs
+
+
+def _bug_outcome(heading: str, lines: list[str], start: int) -> str:
+    """The outcome in a heading with a remark, else in the entry's Status line.
+
+    Without this, fixed bugs showed as "unknown" and counted as open.
+    """
+    texts = [heading.rpartition(" — ")[2]] if " — " in heading else []
+    for line in lines[start + 1 :]:
+        if line.startswith("## "):
+            break
+        if line.startswith("- **Status:**"):
+            texts.append(line.removeprefix("- **Status:**"))
+    for text in texts:
+        found = _BUG_OUTCOME_RE.match(text.replace("*", "").strip())
+        if found:
+            return found.group(1)
+    # The outcome may sit before the last dash: "… — FIXED (wired — by choice)".
+    found = re.search(r"—\s*(PARTIALLY FIXED|FIXED|EXPECTED|OPEN)\b", heading)
+    return found.group(1) if found else "unknown"
 
 
 def _bug_summary(lines: list[str], start: int) -> str:

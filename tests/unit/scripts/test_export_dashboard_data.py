@@ -86,6 +86,24 @@ def test_parse_bugs_extracts_id_title_status_summary(mod):
     assert "spammed the channel endlessly" in bugs[0]["summary"]
 
 
+@pytest.mark.parametrize(
+    ("heading", "status_line", "expected"),
+    [
+        ("a crash — FIXED (root)", "", "FIXED"),
+        ("a gap — FIXED (wired — by choice)", "", "FIXED"),
+        ("two causes — PARTIALLY FIXED (one waits)", "", "PARTIALLY FIXED"),
+        ("a wrong total", "- **Status:** FIXED — merged", "FIXED"),
+        ("counts differ", "- **Status:** **EXPECTED / documented**", "EXPECTED"),
+        ("a quick fixed-up thing", "", "unknown"),
+    ],
+)
+def test_a_bug_gets_its_outcome_from_remark_or_status_line(
+    mod, heading, status_line, expected
+):
+    text = f"## BUG-0001 — {heading}\n\n{status_line}\n\n## BUG-0000 — old — OPEN\n"
+    assert mod.parse_bugs(text)[0]["status"] == expected
+
+
 def test_parse_ideas_reads_title_status_date(mod, tmp_path):
     ideas_dir = tmp_path / "ideas"
     ideas_dir.mkdir()

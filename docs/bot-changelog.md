@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-22 — The AI knows who said what (fix)
+
+In a longer conversation the AI could think that you had said what it had said itself. It now keeps its own answers and yours apart, also when you talk about several pictures.
+
 ## 2026-12-22 — The AI can look at pictures and GIFs (feature)
 
 `!ai` → **Turn on or off** → **Pictures**. When an admin turns it on, the bot can answer about a picture in your message or in the message you reply to. Of a GIF it sees a few moments; of one from Discord's GIF picker, one. Pictures are sent to the AI company the bot uses, the bot keeps no copy, and there is a daily limit per member and per server.
