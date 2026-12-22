@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T07:24:54Z",
+    "generated_at": "2026-12-22T11:28:30Z",
     "build": {
-      "commit": "d269b13f",
-      "subject": "fix(tickets): a transcript channel can be set back to none",
-      "committed_at": "2026-12-22T07:24:54Z"
+      "commit": "28d31799",
+      "subject": "fix(roles,settings): Back works on the self-roles page, and settings say what they switch",
+      "committed_at": "2026-12-22T11:28:30Z"
     },
     "schema_version": 1
   },
@@ -13,6 +13,38 @@
       "file": "2026-12-22-timed-access-transcript-none.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — Timed Access works, and a transcript channel can be cleared",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-22-switches-privacy-stored-values.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — switches that switch off, private text that stays private, forms that show what is stored",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-22-live-ux-setup-speech.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — a first-time owner's setup, Help that finds things, better speech styles",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-22-front-doors.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — a front page, and the end of \"frozen\"",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-22-finished-plans-to-the-archive.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — finished plans to the archive, and folders that say what they are for",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -456,38 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-reconcile-band2070.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Forty-sixth Q-0107 reconciliation pass (band-#2070)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-owner-live-review-and-cross-repo-merge.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Owner-live hub session: reviews, doctrine, cross-repo merge sweep",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-multi-repo-orientation-review.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Multi-repo orientation fleet review (owner-live)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-mining-command-breakage.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Fix `!mine` breakage: str user_id passed to a BIGINT-keyed read",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -562,6 +562,48 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-22",
+      "title": "Back works on the self-roles page",
+      "kind": "fix",
+      "summary": ""
+    },
+    {
+      "date": "2026-12-22",
+      "title": "Start a giveaway from !giveaway",
+      "kind": "improvement",
+      "summary": "The list of running giveaways now has a Start a giveaway button. If giveaways are still off in your server, admins can turn them on right there."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "One switch for the AI, and an answer for the owner",
+      "kind": "fix",
+      "summary": "!ai now has Turn on or off: off, only in channels you choose, or everywhere. Server admins get an answer right away, without reaching a level first."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "Speech styles that sound like someone",
+      "kind": "improvement",
+      "summary": "Pirate, Gangster and UwU now change whole phrases and keep your meaning, names and numbers. Type !speech and press Try a style to see how you would sound; only you see it."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "Find anything in your own words",
+      "kind": "feature",
+      "summary": "Type !help followed by what you want, like !help block a word, or press 🔎 in Help or Settings, and go straight to the right page."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "See which setting counts where you are",
+      "kind": "feature",
+      "summary": "Settings that differ per channel or per person now say what applies here, why, and offer an undo."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "Setup without dead ends",
+      "kind": "fix",
+      "summary": "Start Setup answers right away, asks each thing once and no longer makes a channel you did not ask for."
+    },
     {
       "date": "2026-06-19",
       "title": "New public bot website",
@@ -2579,6 +2621,62 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-front-doors",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-finished-plans-to-the-archive",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "mechanical refactor",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-switches-privacy-stored-values",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-live-ux-setup-speech",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

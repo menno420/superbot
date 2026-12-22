@@ -35,6 +35,7 @@ import discord
 from core.runtime.ai.contracts import AIScope, AITask, PolicyDenialReason
 from core.runtime.ai.feature_facts import FeatureFactRequest, FeatureFactsResult
 from core.runtime.message_pipeline import MessagePipelineContext, StageResult
+from core.runtime.permission_checks import member_has_admin_or_owner
 from services import (
     ai_context_service,
     ai_conversation_service,
@@ -340,7 +341,12 @@ class AINaturalLanguageStage:
 
         msg_ctx = MessageContext(
             guild_id=guild_id,
-            channel_id=channel_id,
+            # A thread follows its channel: "stay quiet here" must hold there too.
+            channel_id=(
+                message.channel.parent_id
+                if isinstance(message.channel, discord.Thread)
+                else channel_id
+            ),
             category_id=category_id,
             user_id=user_id,
             user_level=snap.level,
@@ -349,6 +355,7 @@ class AINaturalLanguageStage:
             ),
             is_mention=is_mention,
             is_fresh_user=snap.is_fresh_user,
+            is_server_admin=member_has_admin_or_owner(message.author),
         )
         decision = await ai_natural_language_policy.resolve(msg_ctx)
 

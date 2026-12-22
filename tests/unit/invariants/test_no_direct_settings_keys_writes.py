@@ -162,7 +162,7 @@ def test_no_bare_set_setting_outside_allowlist():
         tree = ast.parse(path.read_text(), filename=str(path))
         offenders = _attribute_calls(tree) + _direct_imports(tree)
         if offenders:
-            violations.append((str(path.relative_to(_REPO_ROOT)), offenders))
+            violations.append((path.relative_to(_REPO_ROOT).as_posix(), offenders))
     assert not violations, (
         "S4 invariant violation: bare db.set_setting access outside "
         "the SettingsMutationPipeline allowlist.\n"
@@ -179,7 +179,7 @@ def test_allowlist_entries_exist():
     A renamed file would silently relax the invariant.
     """
     missing = [
-        str(p.relative_to(_REPO_ROOT)) for p in _ALLOWED_PATHS if not p.exists()
+        p.relative_to(_REPO_ROOT).as_posix() for p in _ALLOWED_PATHS if not p.exists()
     ]
     assert not missing, (
         "S4 allowlist references files that no longer exist:\n"

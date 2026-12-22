@@ -189,7 +189,7 @@ def scan_file(path: Path) -> list[Finding]:
         tree = ast.parse(path.read_text(encoding="utf-8"))
     except (OSError, SyntaxError):
         return []
-    visitor = _UICopyVisitor(str(path.relative_to(_REPO_ROOT)))
+    visitor = _UICopyVisitor(path.relative_to(_REPO_ROOT).as_posix())
     visitor.visit(tree)
     return visitor.findings
 

@@ -15,6 +15,7 @@ import logging
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer, safe_followup
 from services import setup_access, setup_session
 from services.setup_session import SetupSession
 
@@ -22,15 +23,10 @@ logger = logging.getLogger("bot.views.setup.launcher")
 
 _LAUNCHER_TITLE = "🛰 SuperBot setup"
 _LAUNCHER_DESC = (
-    "Welcome! I'll help you set SuperBot up for this server.\n\n"
-    "Click **Start Setup** for the quick guided setup — a few simple steps, "
-    "each saved as you go. The other buttons are optional extras, or "
-    "**Dismiss** to defer.\n\n"
-    "**Quick commands:** `!setup` / `/setup` for the quick guided setup, "
-    "`/setup-advanced` for the full editor, "
-    "`/setup-status` for a read-only peek, `/setup-reset` to start over.\n\n"
-    "🎫 Setup includes a **Support Tickets** step — enable private "
-    "member↔staff tickets there, or run `!ticketsetup @StaffRole [#log]`."
+    "Hi! Let's get this server ready. It takes a couple of minutes.\n\n"
+    "Press **Start Setup** and answer a few simple questions. Each answer is "
+    "saved as you go, and you can skip or change anything later.\n\n"
+    "-# Come back any time with `/setup`. Looking for something? Try `/help`."
 )
 
 
@@ -42,12 +38,9 @@ def _build_launcher_embed(session: SetupSession | None) -> discord.Embed:
         color = discord.Color.dark_grey()
 
     description = _LAUNCHER_DESC
-    if session is not None:
-        description = f"{_LAUNCHER_DESC}\n\n**Status:** `{session.setup_status}`"
-        if session.last_readiness_score is not None:
-            description += f" · readiness `{session.last_readiness_score}%`"
-        if session.current_step:
-            description += f" · step `{session.current_step}`"
+    status = _STATUS_LINES.get(session.setup_status) if session is not None else None
+    if status:
+        description = f"{_LAUNCHER_DESC}\n\n{status}"
 
     embed = discord.Embed(
         title=_LAUNCHER_TITLE,
@@ -55,10 +48,15 @@ def _build_launcher_embed(session: SetupSession | None) -> discord.Embed:
         color=color,
     )
     embed.set_footer(
-        text="Owner-gated for write actions. Admins can run the readiness scan.",
+        text="Only this server's owner and admins can use these buttons.",
     )
     return embed
 
+
+_STATUS_LINES = {
+    "in_progress": "▶ You started setup before. Pick up where you left off.",
+    "complete": "✅ Setup is done. You can run it again to change something.",
+}
 
 _START_LABELS_BY_STATUS = {
     "pending": "Start Setup",
@@ -66,6 +64,20 @@ _START_LABELS_BY_STATUS = {
     "complete": "Re-run Setup",
     "dismissed": "Start Setup",
 }
+
+
+#: What a posted card shows, and what "More options" opens.
+CARD_BUTTONS = frozenset({"setup:start", "setup:more"})
+MORE_BUTTONS = frozenset(
+    {
+        "setup:readiness",
+        "setup:smart_suggestions",
+        "setup:preset",
+        "setup:summary",
+        "setup:repost_launcher",
+        "setup:dismiss",
+    },
+)
 
 
 # Extends discord.ui.View directly (not BaseView): specialized lifecycle —
@@ -90,11 +102,25 @@ class SetupLauncherView(discord.ui.View):
     Custom IDs never change; discord.py routes interactions by id,
     not by label, so the rebound message keeps working against the
     cog-load-registered view.
+
+    ``shown`` picks which buttons a message carries. The join card shows one
+    clear choice plus **More options** (:data:`CARD_BUTTONS`); the rest open
+    privately from there. The view registered at start-up holds every button,
+    so cards posted before this change keep working.
     """
 
-    def __init__(self, *, status: str | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        status: str | None = None,
+        shown: frozenset[str] | None = None,
+    ) -> None:
         super().__init__(timeout=None)
         self.status = status
+        if shown is not None:
+            for child in list(self.children):
+                if getattr(child, "custom_id", None) not in shown:
+                    self.remove_item(child)
         if status is not None:
             self._apply_status_labels(status)
 
@@ -120,7 +146,7 @@ class SetupLauncherView(discord.ui.View):
         interaction: discord.Interaction,
         message: str,
     ) -> None:
-        await interaction.response.send_message(message, ephemeral=True)
+        await safe_followup(interaction, message, ephemeral=True)
 
     async def _gate_owner(
         self,
@@ -222,28 +248,56 @@ class SetupLauncherView(discord.ui.View):
         # primary `!setup` flow), not the advanced section-list wizard.
         from views.setup.essential_setup import open_essential_setup_in_setup_channel
 
+        # Making the private channel and posting there takes longer than Discord
+        # waits, so say "working on it" first. Without this the first press on a
+        # new server ended in "didn't respond in time" (live test 2026-12-22).
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
         channel, message, reason = await open_essential_setup_in_setup_channel(
             guild,
             member,
         )
         if reason == "no_channel" or channel is None:
-            await interaction.response.send_message(
-                "I couldn't ensure the private `#superbot-setup` channel — "
-                "I need the **Manage Channels** permission.  Grant it and "
-                "try again.",
+            await safe_followup(
+                interaction,
+                "I need the **Manage Channels** permission to make a private "
+                "setup channel. Give me that, then press **Start Setup** again. "
+                "Or type `!setup` to do it right here.",
                 ephemeral=True,
             )
             return
         if reason == "post_failed" or message is None:
-            await interaction.response.send_message(
-                f"The `#superbot-setup` channel exists ({channel.mention}) "
-                "but I couldn't post setup there — check my permissions "
-                "in that channel.",
+            await safe_followup(
+                interaction,
+                f"I can't post in {channel.mention}. Let me send messages there, "
+                "then press **Start Setup** again.",
                 ephemeral=True,
             )
             return
-        await interaction.response.send_message(
+        await safe_followup(
+            interaction,
             f"✅ Setup is ready in {channel.mention} — [open it]({message.jump_url}).",
+            ephemeral=True,
+        )
+
+    @discord.ui.button(
+        label="More options",
+        style=discord.ButtonStyle.secondary,
+        custom_id="setup:more",
+    )
+    async def _more(
+        self,
+        interaction: discord.Interaction,
+        button: discord.ui.Button,
+    ) -> None:
+        """The optional tools, privately, so the card keeps one clear choice."""
+        del button
+        if not await self._gate_admin(interaction):
+            return
+        await interaction.response.send_message(
+            "**Optional tools.** You don't need these to get started.\n"
+            "-# `/setup-status` shows what is set up. `/setup-reset` starts over.",
+            view=SetupLauncherView(shown=MORE_BUTTONS),
             ephemeral=True,
         )
 
@@ -269,8 +323,10 @@ class SetupLauncherView(discord.ui.View):
             return
         from cogs.diagnostic._platform_embeds import build_setup_readiness_embed
 
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
         embed = await build_setup_readiness_embed(guild.id, guild=guild)
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        await safe_followup(interaction, embed=embed, ephemeral=True)
 
     @discord.ui.button(
         label="Smart Suggestions",
@@ -300,6 +356,8 @@ class SetupLauncherView(discord.ui.View):
             build_ai_review_embed,
         )
 
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
         try:
             snapshot = await collect_snapshot(guild)
             advisor = build_advisor()
@@ -314,7 +372,8 @@ class SetupLauncherView(discord.ui.View):
             return
 
         panel = AIReviewPanelView(interaction.user, draft=draft, snapshot=snapshot)
-        await interaction.response.send_message(
+        await safe_followup(
+            interaction,
             embed=build_ai_review_embed(draft),
             view=panel,
             ephemeral=True,
@@ -386,6 +445,8 @@ class SetupLauncherView(discord.ui.View):
             build_summary_snapshot,
         )
 
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
         try:
             snapshot = await build_summary_snapshot(
                 session=session,
@@ -405,7 +466,8 @@ class SetupLauncherView(discord.ui.View):
             snapshot=snapshot,
             session=session,
         )
-        await interaction.response.send_message(
+        await safe_followup(
+            interaction,
             embed=build_summary_embed(snapshot),
             view=view,
             ephemeral=True,
@@ -433,6 +495,8 @@ class SetupLauncherView(discord.ui.View):
             )
             return
 
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
         channel, message = await post_launcher(guild)
         if message is None:
             await self._deny(
@@ -456,7 +520,8 @@ class SetupLauncherView(discord.ui.View):
             )
 
         where = f"<#{channel.id}>" if channel is not None else "your DMs"
-        await interaction.response.send_message(
+        await safe_followup(
+            interaction,
             f"Launcher reposted in {where}.",
             ephemeral=True,
         )
@@ -548,7 +613,7 @@ async def post_launcher(
     resulting ids.
     """
     embed = _build_launcher_embed(None)
-    view = SetupLauncherView()
+    view = SetupLauncherView(shown=CARD_BUTTONS)
 
     channel = pick_launcher_channel(guild)
     if channel is not None:
@@ -597,6 +662,8 @@ async def post_launcher(
 
 
 __all__ = [
+    "CARD_BUTTONS",
+    "MORE_BUTTONS",
     "SetupLauncherView",
     "pick_launcher_channel",
     "post_launcher",

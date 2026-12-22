@@ -79,8 +79,10 @@ class OpenEligibility:
             ),
             REASON_BLACKLISTED: "You can't open tickets on this server.",
             REASON_LIMIT_REACHED: (
-                f"You already have {self.open_count} open ticket(s) "
-                f"(limit {self.max_open}). Close one before opening another."
+                "You already have an open ticket. Close it before opening another."
+                if self.open_count == 1
+                else f"You already have {self.open_count} open tickets. "
+                "Close one before opening another."
             ),
         }.get(self.reason, "You can't open a ticket right now.")
 

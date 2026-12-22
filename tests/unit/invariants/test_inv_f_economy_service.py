@@ -91,7 +91,7 @@ def test_no_direct_balance_mutation_outside_service():
         tree = ast.parse(path.read_text(), filename=str(path))
         calls = _direct_calls_to(tree, _FORBIDDEN_NAMES)
         if calls:
-            violations.append((str(path.relative_to(_REPO_ROOT)), calls))
+            violations.append((path.relative_to(_REPO_ROOT).as_posix(), calls))
     assert not violations, (
         "INV-F violation: balance mutations outside services.economy_service.\n"
         + "\n".join(f"  {p}: {calls}" for p, calls in violations)
@@ -110,7 +110,7 @@ def test_no_raw_sql_writes_to_coins_outside_db_or_service_layer():
     for path in _iter_production_py_files():
         rel = path.relative_to(_REPO_ROOT)
         # The DB layer is allowed to write directly; that's its purpose.
-        if str(rel).startswith("disbot/utils/db/"):
+        if rel.as_posix().startswith("disbot/utils/db/"):
             continue
         if path in allowed_sql_writers:
             continue

@@ -48,13 +48,17 @@ from utils.user_config_accessors import (
     get_preference,
     get_visibility,
     is_subscribed,
+    preference_key,
 )
 from views.base import BaseView
+from views.navigation import attach_back_button
+from views.profile.preference_scope import MyPreference
 from views.profile.profile_view import (
     _subsystem_display,
     _subsystem_section,
-    preference_key,
+    has_participation,
 )
+from views.scope_panel import open_scope
 
 logger = logging.getLogger("bot.views.profile.editor")
 
@@ -263,7 +267,8 @@ class ProfileSubsystemEditorView(BaseView):
             row=0,
         )
         part_btn.callback = self._toggle_participation  # type: ignore[method-assign]
-        self.add_item(part_btn)
+        if has_participation(self._schema):
+            self.add_item(part_btn)
 
         # Row 0: visibility (only if the subsystem declares visibility surfaces).
         if self._schema.visibility_intents:
@@ -295,7 +300,7 @@ class ProfileSubsystemEditorView(BaseView):
 
     async def build_embed(self) -> discord.Embed:
         """One subsystem's current state — reuses the read-only card section."""
-        section = await _subsystem_section(
+        section, _state = await _subsystem_section(
             self._author.id,
             self._guild_id,
             self._subsystem,
@@ -416,6 +421,36 @@ class _SubscriptionSelect(discord.ui.Select):
 # ---------------------------------------------------------------------------
 
 
+async def _open_choice(
+    interaction: discord.Interaction,
+    editor: ProfileSubsystemEditorView,
+    spec: PreferenceSpec,
+) -> None:
+    """The shared scope panel for one choice, with a way back to the editor."""
+
+    async def _back(
+        _interaction: discord.Interaction,
+    ) -> tuple[discord.Embed, discord.ui.View]:
+        refreshed = await ProfileSubsystemEditorView.create(
+            editor._author,
+            editor._guild_id,
+            editor._subsystem,
+        )
+        return await refreshed.build_embed(), refreshed
+
+    embed, panel = await open_scope(
+        interaction,
+        MyPreference(editor._subsystem, spec),
+    )
+    attach_back_button(
+        panel,
+        label="◀ Back",
+        custom_id="profile:choice_back",
+        parent_builder=_back,
+    )
+    await interaction.response.edit_message(embed=embed, view=panel)
+
+
 class _PreferenceSelect(discord.ui.Select):
     """Pick a preference; routes to the right editor for its value type."""
 
@@ -425,7 +460,6 @@ class _PreferenceSelect(discord.ui.Select):
             discord.SelectOption(
                 label=spec.description[:100],
                 value=spec.name,
-                description=f"{spec.value_type.value} preference · {spec.name}"[:100],
             )
             for spec in schema.preference_specs
         ]
@@ -472,91 +506,11 @@ class _PreferenceSelect(discord.ui.Select):
             return
 
         if spec.value_type is PreferenceValueType.ENUM:
-            chooser = _PreferenceEnumView(view, spec)
-            await interaction.response.edit_message(
-                embed=chooser.build_embed(),
-                view=chooser,
-            )
+            await _open_choice(interaction, view, spec)
             return
 
         # STRING / INT / FLOAT → free-text modal.
         await interaction.response.send_modal(_PreferenceModal(view, spec))
-
-
-# ---------------------------------------------------------------------------
-# Enum preference chooser — a select of the spec's allowed values
-# ---------------------------------------------------------------------------
-
-
-class _EnumValueSelect(discord.ui.Select):
-    def __init__(self, spec: PreferenceSpec) -> None:
-        self._spec = spec
-        options = [
-            discord.SelectOption(label=str(value)[:100], value=str(value))
-            for value in spec.allowed_values
-        ] or [discord.SelectOption(label="(no choices)", value="-")]
-        super().__init__(placeholder=f"Pick a {spec.description}…", options=options)
-
-    async def callback(self, interaction: discord.Interaction) -> None:
-        chooser: _PreferenceEnumView = self.view  # type: ignore[assignment]
-        editor = chooser._editor
-        chosen = self.values[0]
-        if chosen == "-":
-            from core.runtime.interaction_helpers import safe_defer
-
-            await safe_defer(interaction)
-            return
-        await _guarded(
-            interaction,
-            editor,
-            _PIPELINE.set_preference(
-                user_id=editor._author.id,
-                guild_id=editor._guild_id,
-                key=preference_key(editor._subsystem, self._spec.name),
-                value=chosen,
-                actor_id=editor._author.id,
-            ),
-        )
-
-
-class _PreferenceEnumView(BaseView):
-    """Transient owner-locked chooser for an enum preference."""
-
-    def __init__(
-        self,
-        editor: ProfileSubsystemEditorView,
-        spec: PreferenceSpec,
-    ) -> None:
-        super().__init__(editor._author)
-        self._editor = editor
-        self._spec = spec
-        self.add_item(_EnumValueSelect(spec))
-
-    def build_embed(self) -> discord.Embed:
-        return discord.Embed(
-            title=f"⚙️ {self._spec.description}",
-            description=(
-                f"Pick a value for **{self._spec.description}** "
-                f"(default: `{self._spec.default}`)."
-            ),
-            color=INFO_COLOR,
-        )
-
-    @discord.ui.button(label="◀ Back", style=discord.ButtonStyle.secondary, row=1)
-    async def back(
-        self,
-        interaction: discord.Interaction,
-        _button: discord.ui.Button,
-    ) -> None:
-        refreshed = await ProfileSubsystemEditorView.create(
-            self._editor._author,
-            self._editor._guild_id,
-            self._editor._subsystem,
-        )
-        await interaction.response.edit_message(
-            embed=await refreshed.build_embed(),
-            view=refreshed,
-        )
 
 
 # ---------------------------------------------------------------------------

@@ -38,7 +38,7 @@ from core.runtime.message_pipeline import (
     is_bot_command,
 )
 from services import uwulock_service
-from services.uwulock_config import is_enabled
+from services.uwulock_config import is_enabled, load_strength
 
 from .relay import relay_message
 
@@ -154,7 +154,11 @@ class UwulockStage:
             return StageResult()
 
         relayed = await relay_message(
-            message, self.cog.webhooks, bot_user.id, style=lock.style
+            message,
+            self.cog.webhooks,
+            bot_user.id,
+            style=lock.style,
+            strength=await load_strength(guild.id),
         )
         if relayed is None:
             if lock.is_server:

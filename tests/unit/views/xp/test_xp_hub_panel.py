@@ -46,7 +46,7 @@ def _patch_response(card: discord.File | None):
     overwrite) each other's footer.
     """
 
-    async def _resp(_member, _guild, _stat):
+    async def _resp(_member, _guild, _stat, *, viewer):
         return discord.Embed(description="rank"), card
 
     return patch(

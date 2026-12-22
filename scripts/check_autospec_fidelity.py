@@ -318,7 +318,7 @@ def scan_tree(
         except OSError:
             continue
         try:
-            rel_file = str(path.relative_to(repo_root))
+            rel_file = path.relative_to(repo_root).as_posix()
         except ValueError:
             rel_file = str(path)
         findings.extend(scan_source(source, rel_file))
@@ -378,7 +378,7 @@ def main(argv: list[str] | None = None) -> int:
             if not path.exists():
                 continue
             try:
-                rel = str(path.relative_to(REPO_ROOT))
+                rel = path.relative_to(REPO_ROOT).as_posix()
             except ValueError:
                 rel = str(path)
             findings.extend(scan_source(path.read_text(encoding="utf-8"), rel))

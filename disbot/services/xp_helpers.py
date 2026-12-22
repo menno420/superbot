@@ -206,12 +206,27 @@ async def _build_rank_embed(
     return _rank_embed_from_data(data, stat)
 
 
+async def _wants_short_rank(viewer: discord.abc.User, guild: discord.Guild) -> bool:
+    from core.runtime import participation_schema
+    from utils.user_config_accessors import get_choice
+
+    schema = participation_schema.get_schema("xp")
+    for spec in schema.preference_specs if schema is not None else ():
+        if spec.name == "rank_embed_style":
+            return await get_choice(viewer.id, guild.id, "xp", spec) == "compact"
+    return False
+
+
 async def build_rank_response(
     member: discord.Member,
     guild: discord.Guild,
     stat: str,
+    *,
+    viewer: discord.abc.User | None = None,
 ) -> tuple[discord.Embed, discord.File | None]:
     """Fetch once and return the rank embed plus an optional image card.
+
+    ``viewer`` is who asked; someone who chose short text gets no image.
 
     The image is the showpiece (visual card engine, H3); the embed stays the
     source of truth and the fallback, so a Pillow-less host renders exactly as
@@ -220,6 +235,8 @@ async def build_rank_response(
     """
     data = await build_rank_card_data(member, guild)
     embed = _rank_embed_from_data(data, stat)
+    if viewer is not None and await _wants_short_rank(viewer, guild):
+        return embed, None
     avatar_png = await fetch_avatar_png(member)
     png = _render_rank_image(data, guild, stat, avatar_png)
     if png is None:

@@ -125,7 +125,7 @@ def test_no_direct_create_calls_outside_allowlist():
         tree = ast.parse(path.read_text(), filename=str(path))
         offenders = _create_call_targets(tree)
         if offenders:
-            violations.append((str(path.relative_to(_REPO_ROOT)), offenders))
+            violations.append((path.relative_to(_REPO_ROOT).as_posix(), offenders))
     assert not violations, (
         "S4.5 invariant violation: direct guild.create_* (or *.create_thread) "
         "outside the ResourceProvisioningPipeline allowlist.\n"
@@ -138,7 +138,7 @@ def test_no_direct_create_calls_outside_allowlist():
 
 def test_allowlist_entries_exist():
     """Every allowlisted file must still exist on disk."""
-    missing = [str(p.relative_to(_REPO_ROOT)) for p in _ALLOWED_PATHS if not p.exists()]
+    missing = [p.relative_to(_REPO_ROOT).as_posix() for p in _ALLOWED_PATHS if not p.exists()]
     assert (
         not missing
     ), "S4.5 allowlist references files that no longer exist:\n" + "\n".join(

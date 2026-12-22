@@ -63,7 +63,7 @@ async def test_eligibility_limit_reached(monkeypatch):
     out = await ts.check_open_eligibility(1, 2)
     assert not out.allowed
     assert out.reason == ts.REASON_LIMIT_REACHED
-    assert "limit 1" in out.message
+    assert "already have an open ticket" in out.message
 
 
 @pytest.mark.asyncio

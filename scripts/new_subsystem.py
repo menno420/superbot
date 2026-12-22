@@ -251,7 +251,9 @@ def build_checks(
         cog_src = ""
     else:
         cog_src = cog_file.read_text(encoding="utf-8")
-        checks.append(Check("cog-file", True, str(cog_file.relative_to(REPO_ROOT))))
+        checks.append(
+            Check("cog-file", True, cog_file.relative_to(REPO_ROOT).as_posix())
+        )
         checks.append(
             Check(
                 "cog-setup",

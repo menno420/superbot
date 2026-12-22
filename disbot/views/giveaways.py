@@ -162,7 +162,7 @@ class GiveawayEntryView(PersistentView):
             return
         count = await giveaway_service.entry_count(giveaway.id)
         await interaction.response.send_message(
-            f"{GIVEAWAY_EMOJI} You're in! ({count:,} entries so far.)",
+            f"{GIVEAWAY_EMOJI} You're in! (Entries so far: {count:,})",
             ephemeral=True,
         )
         cog = _cog(interaction)

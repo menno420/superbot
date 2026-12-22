@@ -204,10 +204,11 @@ XP_NOTIFICATION_INTENTS: tuple[NotificationIntent, ...] = (
 XP_PREFERENCE_SPECS: tuple[PreferenceSpec, ...] = (
     PreferenceSpec(
         name="rank_embed_style",
-        description="Visual style for the !rank embed.",
+        description="How my rank looks",
         value_type=PreferenceValueType.ENUM,
         default="standard",
-        allowed_values=("standard", "compact", "rich"),
+        allowed_values=("standard", "compact"),
+        value_labels=("Picture card", "Short text"),
     ),
 )
 

@@ -101,7 +101,7 @@ def test_no_bare_guild_config_access_outside_accessors():
         tree = ast.parse(path.read_text(), filename=str(path))
         offenders = _attribute_calls(tree) + _direct_imports(tree)
         if offenders:
-            violations.append((str(path.relative_to(_REPO_ROOT)), offenders))
+            violations.append((path.relative_to(_REPO_ROOT).as_posix(), offenders))
     assert not violations, (
         "F-1 invariant violation: bare guild_config.{get,get_many} access "
         "outside utils.guild_config_accessors.\n"

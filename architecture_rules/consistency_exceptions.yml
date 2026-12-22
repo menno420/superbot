@@ -19,6 +19,8 @@ edit_in_place:
   # stays warn-only until that redesign ships. Each entry below documents a
   # callback whose new ephemeral message is genuinely correct.
   exceptions:
+    - pattern: views/uwulock/panel.py::SpeechPanelView.try_style
+      reason: "The panel may be public (!speech); trying a style is private to the person who pressed, and the panel's list of running locks stays put."
     # --- Opens an interactive sub-flow (a fresh picker / builder / sub-panel
     #     the operator drives next); the parent panel re-renders in place on
     #     completion. A new ephemeral message is the correct carrier here. ---

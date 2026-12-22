@@ -68,6 +68,9 @@ class MessageContext:
     user_role_ids: tuple[int, ...]
     is_mention: bool
     is_fresh_user: bool
+    # Someone with Administrator. The level rule is there to slow down strangers;
+    # an owner who just switched the AI on is level 0 too, and must get an answer.
+    is_server_admin: bool = False
 
 
 @dataclass(frozen=True)
@@ -393,7 +396,10 @@ async def resolve(
 
     # ---- Level gate (XP / fresh-user allowance) ----
     used_fresh_allowance = False
-    if ctx.user_level < gated_min_level:
+    if ctx.is_server_admin:
+        if trace is not None:
+            trace.append("level_gate: server admin → allowed")
+    elif ctx.user_level < gated_min_level:
         allowance = int(policy.get("fresh_user_mention_allowance", 0) or 0)
         # The allowance is a finite per-user budget, not a permanent
         # bypass: check what remains (a pure in-process read) so a fresh

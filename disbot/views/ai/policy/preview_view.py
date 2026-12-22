@@ -26,6 +26,7 @@ from typing import Any
 import discord
 
 from core.runtime.ai.contracts import PolicyDenialReason
+from core.runtime.permission_checks import member_has_admin_or_owner
 
 logger = logging.getLogger("bot.views.ai.policy.preview_view")
 
@@ -117,6 +118,7 @@ async def build_effective_policy_embed(
             user_role_ids=role_ids,
             is_mention=is_mention,
             is_fresh_user=is_fresh_user,
+            is_server_admin=member_has_admin_or_owner(member),
         )
         decision = await nlp.resolve(ctx, dry_run=True)
         verdict = _render_verdict(decision)

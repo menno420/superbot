@@ -127,6 +127,15 @@ async def test_below_minimum_level_denies(_stub_ai_db):
     assert decision.reason_code is PolicyDenialReason.BELOW_MIN_LEVEL
 
 
+@pytest.mark.parametrize("on", [True, False])
+async def test_an_admin_needs_no_level_but_follows_the_switch(_stub_ai_db, on):
+    """Live, 2026-12-22: a new server's owner (level 0) turned the AI on, asked
+    something and got silence."""
+    _stub_ai_db["policy"] = _enabled_policy(minimum_level_default=2, enabled=on)
+    decision = await policy.resolve(_msg(user_level=0, is_server_admin=True))
+    assert decision.allowed is on
+
+
 async def test_channel_disabled_overrides_role_allow(_stub_ai_db):
     """Channel mode='disabled' wins even when an allowed role lowers the level."""
     _stub_ai_db["policy"] = _enabled_policy()

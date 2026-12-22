@@ -72,7 +72,7 @@ def test_no_direct_bindings_primary_outside_allowlist():
         if path in _ALLOWLIST:
             continue
         if _file_references_literal(path):
-            violations.append(str(path.relative_to(_REPO_ROOT)))
+            violations.append(path.relative_to(_REPO_ROOT).as_posix())
     assert not violations, (
         "These files reference the literal 'bindings.primary' but are "
         "not in the allowlist — route reads through "
@@ -88,7 +88,7 @@ def test_allowlist_entries_exist():
 
     Otherwise a renamed file would silently relax the invariant.
     """
-    missing = [str(p.relative_to(_REPO_ROOT)) for p in _ALLOWLIST if not p.exists()]
+    missing = [p.relative_to(_REPO_ROOT).as_posix() for p in _ALLOWLIST if not p.exists()]
     assert (
         not missing
     ), "Allowlist references files that no longer exist:\n" + "\n".join(

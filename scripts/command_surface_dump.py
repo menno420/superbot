@@ -136,7 +136,7 @@ def _extract_from_file(path: Path) -> list[CommandEntry]:
     except SyntaxError:
         return []
 
-    rel = str(path.relative_to(REPO_ROOT / "disbot"))
+    rel = path.relative_to(REPO_ROOT / "disbot").as_posix()
     entries: list[CommandEntry] = []
 
     for node in ast.walk(tree):

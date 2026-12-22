@@ -159,7 +159,7 @@ def build_report(planning_dir: Path | None = None) -> HomingReport:
     homed: list[str] = []
     unhomed: list[str] = []
     for plan in plans:
-        rel = str(plan.relative_to(REPO_ROOT))
+        rel = plan.relative_to(REPO_ROOT).as_posix()
         (homed if plan.name in linked else unhomed).append(rel)
     return HomingReport(
         plan_count=len(plans),

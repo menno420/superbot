@@ -134,7 +134,7 @@ def test_no_direct_reaction_role_writes_outside_services():
             continue
         calls = _write_calls(path)
         if calls:
-            violations.append((str(path.relative_to(_REPO_ROOT)), calls))
+            violations.append((path.relative_to(_REPO_ROOT).as_posix(), calls))
     assert not violations, (
         "Audit-F6 violation: direct reaction-role-table writes outside "
         "services/reaction_role_service.py / services/role_grants_service.py "

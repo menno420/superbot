@@ -48,13 +48,17 @@ def build_ai_panel_embed() -> discord.Embed:
     embed = discord.Embed(
         title=f"{status_emoji} AI Platform",
         description=(
-            "Read-only diagnostics for the AI gateway. The buttons "
-            "below open the matching subcommands without making a "
-            "provider call."
+            "Is the bot quiet, or talking too much? Press **Turn on or off** "
+            "to see and change what it does in this server.\n\n"
+            "Below is the technical status of the whole bot, not of this server."
         ),
         color=_PANEL_COLOR,
     )
-    embed.add_field(name="Enabled", value="yes" if enabled else "no", inline=True)
+    embed.add_field(
+        name="AI service running",
+        value="yes" if enabled else "no",
+        inline=True,
+    )
     embed.add_field(
         name="Default provider",
         value=str(snap["default_provider"]),
@@ -168,6 +172,19 @@ class AIPanelView(PersistentView):
     ) -> None:
         embed = _embed_for_ai_panel_action("routing")
         await interaction.response.edit_message(embed=embed, view=self)
+
+    @discord.ui.button(
+        label="Turn on or off",
+        style=discord.ButtonStyle.success,
+        row=1,
+        custom_id="ai:server",
+    )
+    async def server_btn(
+        self,
+        interaction: discord.Interaction,
+        _: discord.ui.Button,
+    ) -> None:
+        await _open_server_switch(interaction)
 
     @discord.ui.button(
         label="Settings",
@@ -295,6 +312,18 @@ async def _best_effort_ai_snapshot(guild_id: int | None) -> Any:
         return None
 
 
+async def _open_server_switch(interaction: discord.Interaction) -> None:
+    """The one page that turns AI replies on or off for this server."""
+    from views.settings.destinations import DestinationError, open_destination
+
+    try:
+        embed, view = await open_destination(interaction, "hub:ai_server")
+    except DestinationError as exc:
+        await interaction.response.send_message(str(exc), ephemeral=True)
+        return
+    await interaction.response.edit_message(embed=embed, view=view)
+
+
 def _embed_for_ai_panel_action(action: str) -> discord.Embed | None:
     """Single source of truth for sync AI panel action → embed mapping.
 
@@ -369,6 +398,10 @@ async def handle_ai_interaction(
             if interaction.response.is_done():
                 return
             await interaction.response.edit_message(embed=embed, view=view)
+            return
+
+        if action == "server":
+            await _open_server_switch(interaction)
             return
 
         if action == "policy":

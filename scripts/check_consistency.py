@@ -310,7 +310,7 @@ def _iter_parsed(
     out: list[tuple[Path, str, ast.Module]] = []
     for filepath in files:
         try:
-            rel = str(filepath.relative_to(DISBOT_ROOT))
+            rel = filepath.relative_to(DISBOT_ROOT).as_posix()
         except ValueError:
             continue
         if "test" in rel.lower():

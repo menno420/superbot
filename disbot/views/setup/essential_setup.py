@@ -71,6 +71,14 @@ class EssentialFlow:
         # step (re-test 2026-12-21: the Staff role made in step 3 had to be
         # picked a second time in step 7).
         self.staff_role_id: int | None = None
+        # Set when the staff role was made (or found) by the wizard's button, and
+        # when the help desk was switched on: the summary then says what is left.
+        self.staff_role_made = False
+        self.help_desk_on = False
+        # Steps an earlier choice already took care of. The starter set turns the
+        # spam filter on, so asking for it again three steps later only repeated
+        # the question (first-time-owner test 2026-12-22).
+        self.covered: set[Callable[[EssentialFlow], _StepView]] = set()
         # Step factories, in order. Add new steps here as they are built.
         self._steps: list[Callable[[EssentialFlow], _StepView]] = [
             ServerTypeStep,
@@ -117,14 +125,20 @@ class EssentialFlow:
         return view
 
     def step_counter(self) -> str:
-        return f"Step {self.index + 1} of {self.total}"
+        shown = [i for i, step in enumerate(self._steps) if step not in self.covered]
+        position = sum(1 for i in shown if i < self.index) + 1
+        return f"Step {position} of {len(shown)}"
 
     def advance(self) -> None:
         self.index += 1
+        while not self.done and self._steps[self.index] in self.covered:
+            self.index += 1
 
     def back(self) -> None:
-        if self.index > 0:
-            self.index -= 1
+        target = self.index - 1
+        while target > 0 and self._steps[target] in self.covered:
+            target -= 1
+        self.index = max(0, target)
 
     def record_applied(self, line: str) -> None:
         self.applied.append(line)
@@ -218,13 +232,11 @@ class _StepView(BaseView):
 
     # --- navigation (shared) ---
     async def _show_current(self, interaction: discord.Interaction) -> None:
+        # Filling in the next step reads the database, so answer Discord first.
+        if not await safe_defer(interaction):
+            return
         view = await self.flow.prepared_view()
         embed = view.render() if hasattr(view, "render") else None
-        # ``safe_edit`` edits the wizard message in place whether or not the
-        # step deferred first.  Resource-creating steps (log channel, reward
-        # role) defer to beat Discord's 3-second interaction deadline, so the
-        # navigation that runs after their slow work must not assume the
-        # response is still un-acknowledged.
         await safe_edit(interaction, embed=embed, view=view)
         # Persist the new position so a bot restart can revive this message in
         # place at the right step (migration 099). Best-effort; never blocks nav.
@@ -302,15 +314,15 @@ class _ServerTypePreset:
     xp_rate: str | None = None
 
 
-# The five starter sets.  Each uses only the channel-independent settings the
+# The four starter sets (the creator set was the community one under another name).  Each uses only the channel-independent settings the
 # other spine steps already write (automod toggles, moderation dm-on-action, the
 # XP rate), so nothing here needs a channel/role pick or creates a resource.
 _SERVER_TYPES: tuple[_ServerTypePreset, ...] = (
     _ServerTypePreset(
         key="community",
-        label="Community",
+        label="Community or content creator",
         emoji="💬",
-        blurb="balanced spam protection, members told why they're actioned, steady XP",
+        blurb="balanced spam protection, members told why when a moderator acts, steady XP",
         settings=(
             ("automod", "enabled", True),
             ("automod", "spam_enabled", True),
@@ -350,21 +362,6 @@ _SERVER_TYPES: tuple[_ServerTypePreset, ...] = (
             ("moderation", "dm_on_action", True),
         ),
         xp_rate="relaxed",
-    ),
-    _ServerTypePreset(
-        key="creator",
-        label="Creator / Content",
-        emoji="🎨",
-        blurb="balanced spam protection, members told why, steady XP",
-        settings=(
-            ("automod", "enabled", True),
-            ("automod", "spam_enabled", True),
-            ("automod", "invites_enabled", True),
-            ("automod", "caps_enabled", False),
-            ("automod", "mentions_enabled", True),
-            ("moderation", "dm_on_action", True),
-        ),
-        xp_rate="standard",
     ),
     _ServerTypePreset(
         key="exploring",
@@ -408,6 +405,7 @@ class _ServerTypeSelect(discord.ui.Select):  # type: ignore[type-arg]
     async def callback(self, interaction: discord.Interaction) -> None:
         view: ServerTypeStep = self.view  # type: ignore[assignment]
         view.server_type = self.values[0]
+        view.refresh_items()
         await interaction.response.edit_message(embed=view.render(), view=view)
 
 
@@ -435,6 +433,13 @@ class ServerTypeStep(_StepView):
         super().__init__(flow)
 
     def build_items(self) -> None:
+        self.refresh_items()
+
+    def refresh_items(self) -> None:
+        """(Re)build the controls so the picker shows what is chosen."""
+        for child in list(self.children):
+            if isinstance(child, (_ServerTypeSelect, _ServerTypeSaveButton)):
+                self.remove_item(child)
         self.add_item(_ServerTypeSelect(self.server_type))
         self.add_item(_ServerTypeSaveButton())
 
@@ -467,7 +472,7 @@ class ServerTypeStep(_StepView):
         else:
             embed.add_field(
                 name="Starter set",
-                value="_pick one above_",
+                value="_pick one below_",
                 inline=False,
             )
         if self.already_on:
@@ -496,6 +501,8 @@ class ServerTypeStep(_StepView):
                 ephemeral=True,
             )
             return
+        if not await safe_defer(interaction):
+            return
         try:
             for subsystem, name, value in preset.settings:
                 await self._set(subsystem, name, value)
@@ -506,11 +513,13 @@ class ServerTypeStep(_StepView):
                 await self._set("xp", "xp_cooldown", cooldown)
         except Exception:
             logger.exception("essential setup: server-type step apply failed")
-            await interaction.response.send_message(
+            await safe_followup(
+                interaction,
                 "Something went wrong applying the starter set — please try again.",
                 ephemeral=True,
             )
             return
+        self.flow.covered.add(BlockSpamStep)
         await self.complete(
             interaction,
             f"{preset.emoji} {preset.label} starter set on · {preset.blurb}",
@@ -642,6 +651,8 @@ class GreetMembersStep(_StepView):
                 ephemeral=True,
             )
             return
+        if not await safe_defer(interaction):
+            return
         try:
             await self._set("welcome", "enabled", True)
             await self._set("welcome", "join_enabled", True)
@@ -652,7 +663,8 @@ class GreetMembersStep(_StepView):
                 await self._set("welcome", "entry_role", "")
         except Exception:
             logger.exception("essential setup: greet step apply failed")
-            await interaction.response.send_message(
+            await safe_followup(
+                interaction,
                 "Something went wrong turning on greetings — please try again.",
                 ephemeral=True,
             )
@@ -732,6 +744,7 @@ class _CreateStaffRoleButton(discord.ui.Button):  # type: ignore[type-arg]
         role_id = await _ensure_staff_role(view.flow, interaction)  # type: ignore[union-attr]
         if role_id is None:
             return
+        view.flow.staff_role_made = True  # type: ignore[union-attr]
         view.use_staff_role(role_id)  # type: ignore[union-attr]
         await safe_edit(interaction, embed=view.render(), view=view)  # type: ignore[union-attr]
 
@@ -861,12 +874,15 @@ class ModeratorsStep(_StepView):
                 ephemeral=True,
             )
             return
+        if not await safe_defer(interaction):
+            return
         try:
             await self._set("moderation", "moderator_role", str(self.mod_role_id))
             await self._set("moderation", "dm_on_action", self.dm_on)
         except Exception:
             logger.exception("essential setup: moderators step apply failed")
-            await interaction.response.send_message(
+            await safe_followup(
+                interaction,
                 "Something went wrong saving your moderators — please try again.",
                 ephemeral=True,
             )
@@ -980,13 +996,16 @@ class BlockSpamStep(_StepView):
         return embed
 
     async def apply(self, interaction: discord.Interaction) -> None:
+        if not await safe_defer(interaction):
+            return
         try:
             await self._set("automod", "enabled", True)
             for key, _ in _SPAM_FILTERS:
                 await self._set("automod", key, key in self.filters)
         except Exception:
             logger.exception("essential setup: block-spam step apply failed")
-            await interaction.response.send_message(
+            await safe_followup(
+                interaction,
                 "Something went wrong turning on protection — please try again.",
                 ephemeral=True,
             )
@@ -1249,8 +1268,9 @@ class LogChannelStep(_StepView):
                 chosen=_picked_channel(self.flow.guild, self.activity_channel_id),
             ),
         )
-        self.add_item(_NameChannelsButton())
+        # Save first, so it sits where it does on every other step.
         self.add_item(_LogSaveButton())
+        self.add_item(_NameChannelsButton())
 
     def render(self) -> discord.Embed:
         embed = discord.Embed(
@@ -1296,7 +1316,7 @@ class LogChannelStep(_StepView):
         else:
             embed.add_field(
                 name="Activity log",
-                value="_off — tick any activity above to turn it on_",
+                value="_off — tick any activity below to turn it on_",
                 inline=False,
             )
         embed.set_footer(text=self.flow.step_counter())
@@ -1757,7 +1777,8 @@ class RewardActivityStep(_StepView):
                 "Members earn XP as they chat and level up. Choose how fast XP "
                 "comes in, and — if you like — give members a role when they "
                 "reach a level or stay a while.\n\n"
-                "Pick what you want, then press **Next**."
+                "Pick what you want, then press "
+                + ("**Next**." if self.rewards else "**Save & continue**.")
             ),
             color=discord.Color.blurple(),
         )
@@ -2202,6 +2223,8 @@ class HelpDeskStep(_StepView):
         await interaction.response.edit_message(embed=self.render(), view=self)
 
     async def _save(self, interaction: discord.Interaction) -> None:
+        if not await safe_defer(interaction):
+            return
         try:
             from services import ticket_mutation
 
@@ -2215,11 +2238,13 @@ class HelpDeskStep(_StepView):
             )
         except Exception:
             logger.exception("essential setup: help-desk step apply failed")
-            await interaction.response.send_message(
+            await safe_followup(
+                interaction,
                 "Something went wrong setting up the help desk — please try again.",
                 ephemeral=True,
             )
             return
+        self.flow.help_desk_on = True
         summary = f"Help desk on, answered by <@&{self.staff_role_id}>"
         if self._transcript_warning():
             summary += " · ⚠️ chat logs readable by everyone"
@@ -2393,7 +2418,7 @@ class CommandChannelsStep(_StepView):
             if self.channel_ids:
                 where = ", ".join(f"<#{cid}>" for cid in self.channel_ids)
             else:
-                where = "_pick at least one channel above_"
+                where = "_pick at least one channel below_"
             embed.add_field(name="Allowed channels", value=where[:1024], inline=False)
         embed.set_footer(text=self.flow.step_counter())
         return embed
@@ -2405,6 +2430,8 @@ class CommandChannelsStep(_StepView):
                 "choose **Anywhere on the server**.",
                 ephemeral=True,
             )
+            return
+        if not await safe_defer(interaction):
             return
         try:
             from services.command_access_service import set_policy
@@ -2419,7 +2446,8 @@ class CommandChannelsStep(_StepView):
             )
         except Exception:
             logger.exception("essential setup: command-channels step apply failed")
-            await interaction.response.send_message(
+            await safe_followup(
+                interaction,
                 "Something went wrong saving where commands work — please try again.",
                 ephemeral=True,
             )
@@ -2447,8 +2475,9 @@ class CommandChannelsStep(_StepView):
 # does and the exact command to open its full setup — the discoverability win
 # the consolidation audit asked for — rather than re-implementing every
 # feature's config inside the spine (a much larger per-feature effort that would
-# duplicate the existing panels).  Native giveaways are intentionally absent:
-# that feature isn't built yet, so listing a command would mislead.
+# duplicate the existing panels).  Picking one opens that panel in this message,
+# with a button back to the list: the first version only named commands to type,
+# which ended the guided part right where a new owner still needed it.
 
 
 @dataclass(frozen=True)
@@ -2458,7 +2487,8 @@ class _Extra:
     emoji: str
     label: str
     blurb: str  # one plain line of what it does
-    command: str  # the command that opens its full setup
+    command: str  # the command that opens it later
+    destination: str  # where picking it goes (views.settings.destinations)
 
 
 _EXTRAS: tuple[_Extra, ...] = (
@@ -2467,42 +2497,63 @@ _EXTRAS: tuple[_Extra, ...] = (
         "Hall of Fame",
         "pin the messages your members love the most",
         "!starboard",
+        "config:starboard",
     ),
     _Extra(
         "🔢",
         "Live member counts",
         "show member and online counts right in your channel list",
         "!counters",
+        "settings:counters",
     ),
     _Extra(
         "🛡️",
         "Raid & new-account protection",
         "slow down raids and hold brand-new accounts for a look",
         "!security",
+        "settings:security",
     ),
     _Extra(
         "🖼️",
         "Image filtering",
         "catch unwanted images automatically",
         "!imagemod",
+        "settings:image_moderation",
     ),
     _Extra(
         "🙏",
         "Thanks & Karma",
         "let members thank each other and build up reputation",
         "!karma",
+        "settings:karma",
     ),
     _Extra(
         "🤖",
         "AI helper",
         "let members ask the bot questions in plain language",
         "!aimenu",
+        "panel:ai",
     ),
     _Extra(
         "🎭",
-        "Reaction roles",
-        "let members pick their own roles by reacting",
-        "!reactroles",
+        "Pick-your-own roles",
+        "let members choose their own roles from a menu",
+        "!roles",
+        "panel:role",
+    ),
+    _Extra(
+        "🎉",
+        "Giveaways",
+        "run a prize draw members enter with one click",
+        "/giveaway start",
+        "settings:proof_channel",
+    ),
+    _Extra(
+        "🏴‍☠️",
+        "Speech styles",
+        "make a member talk like a pirate for a while, just for fun",
+        "/uwulock",
+        "settings:uwulock",
     ),
 )
 
@@ -2513,14 +2564,14 @@ def build_extras_embed() -> discord.Embed:
         title="✨ More you can set up",
         description=(
             "These are all optional — turn on any that fit your server. "
-            "Run the command shown under each one to set it up."
+            "Pick one below to open it here."
         ),
         color=discord.Color.blurple(),
     )
     for extra in _EXTRAS:
         embed.add_field(
             name=f"{extra.emoji} {extra.label}",
-            value=f"{extra.blurb}\nOpen with `{extra.command}`",
+            value=f"{extra.blurb}\n-# Later: `{extra.command}`",
             inline=False,
         )
     return embed
@@ -2607,8 +2658,10 @@ class _CheckSetupButton(discord.ui.Button):  # type: ignore[type-arg]
         if guild is None:
             await interaction.response.send_message(_NOT_IN_SERVER, ephemeral=True)
             return
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
         embed = await build_check_setup_embed(guild)
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        await safe_followup(interaction, embed=embed, ephemeral=True)
 
 
 class _BackToSummaryButton(discord.ui.Button):  # type: ignore[type-arg]
@@ -2626,12 +2679,68 @@ class _BackToSummaryButton(discord.ui.Button):  # type: ignore[type-arg]
         await interaction.response.edit_message(embed=summary.render(), view=summary)
 
 
+class _ExtraSelect(discord.ui.Select):  # type: ignore[type-arg]
+    """Pick an extra and land on its own panel, in the same message."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            placeholder="Pick one to set up…",
+            options=[
+                discord.SelectOption(
+                    label=extra.label,
+                    value=extra.destination,
+                    emoji=extra.emoji,
+                    description=extra.blurb[:100],
+                )
+                for extra in _EXTRAS
+            ],
+            row=0,
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        from views.navigation import attach_back_button, help_nav_attachments
+        from views.settings.destinations import (
+            DestinationError,
+            open_destination,
+        )
+
+        view: ExtrasMenuView = self.view  # type: ignore[assignment]
+        flow = view.flow
+        if not await safe_defer(interaction):
+            return
+        try:
+            embed, panel = await open_destination(interaction, self.values[0])
+        except DestinationError as exc:
+            await safe_followup(interaction, str(exc), ephemeral=True)
+            return
+
+        async def _back(
+            _interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            extras = ExtrasMenuView(flow)
+            return extras.render(), extras
+
+        attach_back_button(
+            panel,
+            label="◀ More to set up",
+            custom_id="essential_setup:extras_back",
+            parent_builder=_back,
+        )
+        await safe_edit(
+            interaction,
+            embed=embed,
+            view=panel,
+            attachments=help_nav_attachments(panel),
+        )
+
+
 class ExtrasMenuView(BaseView):
     """The optional-extras menu, opened from the "All done" summary."""
 
     def __init__(self, flow: EssentialFlow) -> None:
         super().__init__(flow.author, public=False, timeout=600)
         self.flow = flow
+        self.add_item(_ExtraSelect())
         self.add_item(_BackToSummaryButton())
 
     def render(self) -> discord.Embed:
@@ -2659,6 +2768,69 @@ class _FinishButton(discord.ui.Button):  # type: ignore[type-arg]
         await interaction.response.edit_message(embed=view.render(), view=view)
 
 
+class _HelpButtonChannelSelect(discord.ui.ChannelSelect):  # type: ignore[type-arg]
+    """Where members find the "Open a ticket" button."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            placeholder="Pick a channel your members can see…",
+            channel_types=[discord.ChannelType.text],
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        from views.tickets import post_launcher
+
+        guild = interaction.guild
+        channel = guild.get_channel(self.values[0].id) if guild else None
+        if not await safe_defer(interaction):
+            return
+        if not isinstance(channel, discord.TextChannel):
+            await safe_edit(interaction, content="I can't see that channel.")
+            return
+        try:
+            await post_launcher(channel)
+        except discord.HTTPException:
+            await safe_edit(
+                interaction,
+                content=f"I can't post in {channel.mention}. Let me send messages "
+                "there, then pick it again.",
+            )
+            return
+        await safe_edit(
+            interaction,
+            content=f"✅ Done. Members can now press **Open a ticket** in "
+            f"{channel.mention}.",
+            view=discord.ui.View(),  # answered: take the picker away
+        )
+
+
+class _HelpButtonChannelView(BaseView):
+    """Private channel question behind "Add the ticket button"."""
+
+    def __init__(self, author: discord.Member | discord.User) -> None:
+        super().__init__(author, timeout=300)
+        self.add_item(_HelpButtonChannelSelect())
+
+
+class _PostHelpButton(discord.ui.Button):  # type: ignore[type-arg]
+    """Shown when the help desk was switched on: members need a way in."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            label="Add the ticket button",
+            emoji="🎫",
+            style=discord.ButtonStyle.primary,
+            row=0,
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        await interaction.response.send_message(
+            "Where should members find the **Open a ticket** button?",
+            view=_HelpButtonChannelView(interaction.user),
+            ephemeral=True,
+        )
+
+
 class EssentialSummaryView(BaseView):
     """Closing screen — a plain-language recap of what was switched on."""
 
@@ -2666,6 +2838,8 @@ class EssentialSummaryView(BaseView):
         super().__init__(flow.author, public=False, timeout=600)
         self.flow = flow
         self.add_item(_FinishButton())
+        if flow.help_desk_on:
+            self.add_item(_PostHelpButton())
         self.add_item(_ExtrasMenuButton())
         self.add_item(_CheckSetupButton())
 
@@ -2690,6 +2864,22 @@ class EssentialSummaryView(BaseView):
             embed.add_field(
                 name="Skipped (you can do these later)",
                 value="\n".join(f"• {line}" for line in self.flow.skipped),
+                inline=False,
+            )
+        todo = []
+        if self.flow.staff_role_made:
+            todo.append(
+                f"👥 Give your helpers the <@&{self.flow.staff_role_id}> role. "
+                "Nobody has it until you do: right-click a member, then **Roles**."
+            )
+        if self.flow.help_desk_on:
+            todo.append(
+                "🎫 Press **Add the ticket button** so members can ask for help."
+            )
+        if todo:
+            embed.add_field(
+                name="Left for you to do",
+                value="\n".join(todo),
                 inline=False,
             )
         embed.add_field(
@@ -2775,7 +2965,7 @@ class EssentialSetupResumeView(PersistentView):
             flow.index = max(0, min(step, flow.total))
         view = await flow.prepared_view()
         embed = view.render() if hasattr(view, "render") else None
-        await interaction.response.edit_message(embed=embed, view=view)
+        await safe_edit(interaction, embed=embed, view=view)
 
 
 def build_resume_message(
@@ -2986,12 +3176,16 @@ async def open_essential_setup(interaction: discord.Interaction) -> None:
         await interaction.response.send_message(_NOT_ADMIN, ephemeral=True)
         return
 
+    # Making the channel and posting there takes longer than Discord waits.
+    if not await safe_defer(interaction, ephemeral=True, thinking=True):
+        return
     channel, message, reason = await open_essential_setup_in_setup_channel(
         guild,
         member,
     )
     if reason == "ok" and channel is not None and message is not None:
-        await interaction.response.send_message(
+        await safe_followup(
+            interaction,
             f"✅ Setup is ready in {channel.mention} — [open it]({message.jump_url}).",
             ephemeral=True,
         )
@@ -3000,10 +3194,12 @@ async def open_essential_setup(interaction: discord.Interaction) -> None:
     # Fall back to the invoking channel so setup still works without the
     # Manage Channels permission.
     flow = EssentialFlow(member, guild)
-    await interaction.response.send_message(
-        content=(_NO_CHANNEL_HINT if reason == "no_channel" else None),
+    await safe_followup(
+        interaction,
+        _NO_CHANNEL_HINT if reason == "no_channel" else None,
         embed=_first_embed(flow),
         view=flow.current_view(),
+        ephemeral=True,
     )
 
 

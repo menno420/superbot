@@ -376,7 +376,7 @@ a recap when the lock ends. Audited seam `services/uwulock_service.py`.
 2. **subsystem**: `uwulock` (homed under the Community hub).
 3. **current_commands**: `/uwulock add <member> [minutes] [style]`, `/uwulock remove
    <member>`, `/uwulock list`, `/uwulock server start [minutes] [style]`, `/uwulock server stop`,
-   member menu **Uwulock**, `!uwulock`
+   member menu **Uwulock**, `!uwulock` (aliases `!speech`, `!speechstyles`)
    (`!uwulock add @member [minutes] [style]`, `!uwulock remove @member`,
    `!uwulock server [minutes] [style]`, `!uwulock server stop`).
 4. **current_command_groups**: `!uwulock` (`add` / `remove` / `server` → `stop`) and
@@ -388,10 +388,10 @@ a recap when the lock ends. Audited seam `services/uwulock_service.py`.
 8. **help_menu_direct_navigation_hook**: `build_help_menu_view` (who is locked).
 9. **existing_SettingSpec_declarations**: `enabled` (default off),
    `default_minutes`, `max_locked`, `default_style` (uwu / pirate / gangster,
-   default uwu) (`disbot/cogs/uwulock/schemas.py`). Defaults +
+   default uwu), `strength` (light / standard / strong) (`disbot/cogs/uwulock/schemas.py`). Defaults +
    bounds live in `disbot/services/uwulock_config.py`.
 10. **existing_settings_keys**: `UWULOCK_ENABLED`, `UWULOCK_DEFAULT_MINUTES`,
-    `UWULOCK_MAX_LOCKED`, `UWULOCK_DEFAULT_STYLE` (`disbot/utils/settings_keys/uwulock.py`);
+    `UWULOCK_MAX_LOCKED`, `UWULOCK_DEFAULT_STYLE`, `UWULOCK_STRENGTH` (`disbot/utils/settings_keys/uwulock.py`);
     the lock rows live in `uwulock_locks` (migration 105; `style` column, migration 107).
 11. **existing_BindingSpec_entries**: none (the recap posts where the lock was added).
 12. **existing_ResourceRequirement_entries**: none.

@@ -166,7 +166,7 @@ def test_repo_instruction_core_pointers_resolve(cd):
         "docs/operations/hermes-dispatch-bridge.md",
     }
     broken = [
-        v for v in cd.check_pinned() if any(str(v[0]).startswith(p) for p in guarded)
+        v for v in cd.check_pinned() if any(v[0].as_posix().startswith(p) for p in guarded)
     ]
     assert broken == [], "stale instruction/routine pointers: " + ", ".join(
         f"{v[0]}: {v[2]}" for v in broken
@@ -208,7 +208,7 @@ def test_reachable_orphan_flagged_linked_ok(cd, tmp_path, monkeypatch):
     monkeypatch.setattr(cd, "DOCS_ROOT", docs)
     monkeypatch.setattr(cd, "REPO_ROOT", tmp_path)
     viol = cd.check_reachable()
-    assert [str(v[0]) for v in viol] == ["docs/orphan.md"]
+    assert [v[0].as_posix() for v in viol] == ["docs/orphan.md"]
     assert viol[0][1] == "reachable"
 
 
@@ -229,7 +229,7 @@ def test_reachable_exempt_badges_and_allowlist(cd, tmp_path, monkeypatch):
 def test_repo_has_no_doc_orphans(cd):
     """Pin the real tree to zero orphans (mirrors the --strict CI gate)."""
     orphans = cd.check_reachable()
-    assert orphans == [], "orphaned docs: " + ", ".join(str(v[0]) for v in orphans)
+    assert orphans == [], "orphaned docs: " + ", ".join(v[0].as_posix() for v in orphans)
 
 
 # ---------------------------------------------------------------------------

@@ -81,6 +81,7 @@ class _RankSelect(discord.ui.Select):
             self._rank_view.member,
             self._rank_view.guild,
             stat,
+            viewer=interaction.user,
         )
         # Re-render on toggle (the "image is the screen, controls re-render it"
         # grammar): pass attachments explicitly so the new card replaces the

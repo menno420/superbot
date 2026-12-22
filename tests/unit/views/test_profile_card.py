@@ -28,10 +28,10 @@ from utils.user_config_accessors import (
     PreferenceResult,
     VisibilityState,
 )
+from utils.user_config_accessors import preference_key
 from views.profile import (
     ProfileHomeView,
     build_profile_embed,
-    preference_key,
 )
 
 _PV = "views.profile.profile_view"

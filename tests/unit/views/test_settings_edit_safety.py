@@ -342,7 +342,7 @@ def test_s5_base_files_exist_on_this_branch():
         repo_root / "disbot" / "views" / "settings" / "subsystem_view.py",
         repo_root / "disbot" / "views" / "settings" / "audit_view.py",
     ]
-    missing = [str(p.relative_to(repo_root)) for p in expected if not p.exists()]
+    missing = [p.relative_to(repo_root).as_posix() for p in expected if not p.exists()]
     assert not missing, (
         "S6 stacks on S5 (PR #100).  The S5 files are missing from this "
         "branch — was it created from main without rebasing on the S5 "

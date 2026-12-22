@@ -39,10 +39,11 @@ Cross-references — duplicated patterns in the codebase today:
 
 from __future__ import annotations
 
+import inspect
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import TypeAlias
+from typing import Any, TypeAlias
 
 import discord
 
@@ -149,6 +150,22 @@ class BackTarget:
 MAX_COMPONENTS = 25
 
 
+def back_to(parent: Any) -> ParentBuilder:
+    """The ``parent_builder`` for a parent panel that is still in memory.
+
+    Some panels build their embed at once, others read the database first;
+    both work here, so a child page need not know which kind opened it.
+    """
+
+    async def _build(
+        _interaction: discord.Interaction,
+    ) -> tuple[discord.Embed, discord.ui.View]:
+        built = parent.build_embed()
+        return (await built if inspect.isawaitable(built) else built), parent
+
+    return _build
+
+
 def attach_back_button(
     view: discord.ui.View,
     *,
@@ -157,7 +174,7 @@ def attach_back_button(
     parent_builder: ParentBuilder,
     row: int = 4,
     style: discord.ButtonStyle = discord.ButtonStyle.secondary,
-    error_message: str = "Couldn't load the parent panel — see bot logs.",
+    error_message: str = "That page could not be opened. Run the command again to start over.",
 ) -> bool:
     """Append a Back button to ``view``.
 
@@ -314,17 +331,11 @@ async def _open_help_home(
     resolving the Help home is the established seam. Rebuilds the governance
     projection so Home reflects live visibility, never the open-time snapshot.
     """
-    from cogs.help.panels import HelpCategoryView  # noqa: PLC0415
     from cogs.help_cog import (  # noqa: PLC0415 — views→cogs click-time seam
-        _resolve_projection,
-        build_categories_overview_embed,
+        resolve_help_panel_state,
     )
-    from services.governance_service import GovernanceContext  # noqa: PLC0415
 
-    gctx = GovernanceContext.from_interaction(interaction)
-    projection = await _resolve_projection(gctx)
-    embed = build_categories_overview_embed(projection=projection)
-    return embed, HelpCategoryView(projection=projection)
+    return await resolve_help_panel_state(interaction)
 
 
 def _make_hub_opener(hub_key: str) -> ParentBuilder:
@@ -466,7 +477,7 @@ async def transition_to(
     interaction: discord.Interaction,
     *,
     builder: ParentBuilder,
-    error_message: str = "Couldn't open that panel — see bot logs.",
+    error_message: str = "Couldn't open that panel. Please try again.",
 ) -> None:
     """Defer the interaction, build a new ``(embed, view)``, and edit
     the message in place.
@@ -586,6 +597,7 @@ __all__ = [
     "attach_back_button",
     "attach_back_target",
     "attach_standard_nav",
+    "back_to",
     "carry_back",
     "chain_back",
     "has_standard_nav",

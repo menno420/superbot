@@ -454,8 +454,25 @@ def _mock_interaction(user, guild_id: int = 1):
     interaction.guild_id = guild_id
     interaction.guild = MagicMock(id=guild_id)
     interaction.response = MagicMock()
-    interaction.response.send_message = AsyncMock()
+    state = {"done": False}
+
+    def _ack(*_a, **_k):
+        state["done"] = True
+
+    interaction.response.is_done = MagicMock(side_effect=lambda: state["done"])
+    interaction.response.defer = AsyncMock(side_effect=_ack)
+    interaction.response.send_message = AsyncMock(side_effect=_ack)
+    interaction.original_response = AsyncMock()
+    # One reply either way: before the acknowledgement it is the response, after
+    # it the followup. Tests look at the one mock for both.
+    interaction.followup.send = interaction.response.send_message
     return interaction
+
+
+def _said(interaction) -> str:
+    """The text of the last reply, however it was passed."""
+    call = interaction.response.send_message.await_args
+    return call.args[0] if call.args else call.kwargs.get("content", "")
 
 
 @pytest.mark.asyncio
@@ -471,7 +488,7 @@ async def test_start_button_refuses_non_admin():
         await view._start.callback(interaction)
 
     interaction.response.send_message.assert_awaited_once()
-    msg = interaction.response.send_message.await_args.args[0].lower()
+    msg = _said(interaction).lower()
     assert "owner" in msg or "admin" in msg
 
 
@@ -504,7 +521,7 @@ async def test_start_button_opens_essential_setup_for_owner():
     interaction.response.send_message.assert_awaited_once()
     kwargs = interaction.response.send_message.await_args.kwargs
     assert kwargs.get("ephemeral") is True
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "#superbot-setup" in msg
     assert "setup" in msg.lower() or "open" in msg.lower()
 
@@ -549,7 +566,7 @@ async def test_start_button_requires_guild_context():
     await view._start.callback(interaction)
 
     interaction.response.send_message.assert_awaited_once()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "server" in msg.lower()
 
 
@@ -568,7 +585,7 @@ async def test_smart_suggestions_button_denies_plain_admin():
         await view._suggestions.callback(interaction)
 
     interaction.response.send_message.assert_awaited_once()
-    msg = interaction.response.send_message.await_args.args[0].lower()
+    msg = _said(interaction).lower()
     assert "owner" in msg or "delegate" in msg
 
 
@@ -703,7 +720,7 @@ async def test_smart_suggestions_falls_back_when_advisor_raises():
         await view._suggestions.callback(interaction)
 
     interaction.response.send_message.assert_awaited_once()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "smart suggestions" in msg.lower()
 
 
@@ -768,7 +785,7 @@ async def test_view_summary_denies_when_status_not_complete():
         await view._view_summary.callback(interaction)
 
     interaction.response.send_message.assert_awaited_once()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "not complete" in msg.lower()
 
 
@@ -846,7 +863,7 @@ async def test_view_summary_button_random_denied():
     ):
         await view._view_summary.callback(interaction)
     interaction.response.send_message.assert_awaited_once()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "setup admin" in msg.lower()
 
 
@@ -900,7 +917,7 @@ async def test_readiness_button_random_denied():
         await view._readiness.callback(interaction)
 
     interaction.response.send_message.assert_awaited_once()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "admin" in msg.lower() or "owner" in msg.lower()
 
 
@@ -1507,7 +1524,7 @@ async def test_setup_slash_opens_wizard_for_owner():
     interaction.response.send_message.assert_awaited_once()
     kwargs = interaction.response.send_message.await_args.kwargs
     assert kwargs.get("ephemeral") is True
-    sent = interaction.response.send_message.await_args.args[0]
+    sent = _said(interaction)
     assert channel.mention in sent
     assert message.jump_url in sent
 
@@ -1584,7 +1601,7 @@ async def test_repost_launcher_admin_can_repost():
     assert kwargs["setup_channel_id"] == 7777
     assert kwargs["setup_message_id"] == 9999
     interaction.response.send_message.assert_awaited_once()
-    assert "7777" in interaction.response.send_message.await_args.args[0]
+    assert "7777" in _said(interaction)
 
 
 @pytest.mark.asyncio
@@ -1636,7 +1653,7 @@ async def test_repost_launcher_handles_no_target():
 
     start_mock.assert_not_awaited()
     interaction.response.send_message.assert_awaited_once()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "could not" in msg.lower() or "sendable" in msg.lower()
 
 
@@ -1753,7 +1770,7 @@ async def test_setup_status_slash_denies_random_member():
         await cog.setup_status_slash.callback(cog, interaction)
 
     interaction.response.send_message.assert_awaited_once()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "owner" in msg.lower() or "admin" in msg.lower()
 
 
@@ -1788,7 +1805,7 @@ async def test_setup_reset_slash_clears_draft_for_owner():
         await cog.setup_reset_slash.callback(cog, interaction)
 
     clear_mock.assert_awaited_once()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "5" in msg
     assert "cleared" in msg.lower()
 
@@ -1820,7 +1837,7 @@ async def test_setup_reset_slash_short_circuits_when_draft_empty():
         await cog.setup_reset_slash.callback(cog, interaction)
 
     clear_mock.assert_not_awaited()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "already empty" in msg.lower() or "no staged" in msg.lower()
 
 
@@ -1846,7 +1863,7 @@ async def test_setup_reset_slash_denies_random_member():
         await cog.setup_reset_slash.callback(cog, interaction)
 
     clear_mock.assert_not_awaited()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "owner" in msg.lower()
 
 
@@ -1876,7 +1893,7 @@ async def test_setup_reset_slash_handles_clear_failure():
     ):
         await cog.setup_reset_slash.callback(cog, interaction)
 
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "could not" in msg.lower() or "logs" in msg.lower()
 
 
@@ -1885,17 +1902,19 @@ async def test_setup_reset_slash_handles_clear_failure():
 # ---------------------------------------------------------------------------
 
 
-def test_launcher_embed_mentions_slash_commands():
-    """Regression: the persistent launcher embed should surface the
-    direct-entry / status / reset slash commands so operators can
-    discover them without exploring the slash UI."""
+@pytest.mark.asyncio
+async def test_launcher_mentions_slash_commands():
+    """The card names the one command to come back with; "More options" names
+    status and reset (they crowded the card a new owner reads first)."""
     from views.setup.launcher import _build_launcher_embed
 
     embed = _build_launcher_embed(None)
-    description = (embed.description or "").lower()
-    assert "!setup" in description or "/setup" in description
-    assert "/setup-status" in description
-    assert "/setup-reset" in description
+    assert "/setup" in (embed.description or "")
+    interaction = _mock_interaction(_owner_member())
+    with patch("services.setup_session.resume_session", AsyncMock(return_value=None)):
+        await SetupLauncherView()._more.callback(interaction)
+    assert "/setup-status" in _said(interaction)
+    assert "/setup-reset" in _said(interaction)
 
 
 # ---------------------------------------------------------------------------
@@ -1924,7 +1943,7 @@ async def test_setup_skip_slash_marks_section_skipped():
         await cog.setup_skip_slash.callback(cog, interaction, section="cleanup")
 
     skip_mock.assert_awaited_once_with(1, "cleanup")
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "cleanup" in msg.lower()
     assert "skipped" in msg.lower()
 
@@ -1954,7 +1973,7 @@ async def test_setup_unskip_slash_unmarks_section():
         )
 
     unskip_mock.assert_awaited_once_with(1, "cleanup")
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "un-skipped" in msg.lower() or "unskipped" in msg.lower()
 
 
@@ -1984,7 +2003,7 @@ async def test_setup_skip_slash_rejects_unknown_section():
         )
 
     skip_mock.assert_not_awaited()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "unknown" in msg.lower()
 
 
@@ -2013,7 +2032,7 @@ async def test_setup_skip_slash_denies_random_member():
         )
 
     skip_mock.assert_not_awaited()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "owner" in msg.lower()
 
 
@@ -2059,7 +2078,7 @@ async def test_setup_depth_slash_persists_owner_choice():
         )
 
     set_depth_mock.assert_awaited_once_with(1, "standard")
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "standard" in msg.lower()
 
 
@@ -2122,7 +2141,7 @@ async def test_setup_depth_slash_denies_random_member():
         )
 
     set_depth_mock.assert_not_awaited()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "owner" in msg.lower()
 
 
@@ -2193,7 +2212,7 @@ async def test_setup_delegate_slash_grants_owner_can_promote():
     # Channel overwrites recomputed so the new delegate gets explicit
     # channel access without needing to wait for the next ensure call.
     recompute_mock.assert_awaited_once()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "delegated" in msg.lower()
 
 
@@ -2226,7 +2245,7 @@ async def test_setup_undelegate_slash_owner_can_revoke():
 
     remove_mock.assert_awaited_once_with(1, 77, actor_id=99)
     recompute_mock.assert_awaited_once()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "un-delegated" in msg.lower() or "undelegated" in msg.lower()
 
 
@@ -2256,7 +2275,7 @@ async def test_setup_delegate_slash_denies_non_owner():
 
     add_mock.assert_not_awaited()
     recompute_mock.assert_not_awaited()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "owner" in msg.lower()
 
 
@@ -2278,7 +2297,7 @@ async def test_setup_undelegate_slash_denies_non_owner():
         await cog.setup_undelegate_slash.callback(cog, interaction, member=target)
 
     remove_mock.assert_not_awaited()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "owner" in msg.lower()
 
 
@@ -2298,7 +2317,7 @@ async def test_setup_delegate_slash_rejects_bot_target():
         await cog.setup_delegate_slash.callback(cog, interaction, member=target)
 
     add_mock.assert_not_awaited()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "bot" in msg.lower()
 
 
@@ -2321,7 +2340,7 @@ async def test_setup_delegate_slash_rejects_owner_target():
         await cog.setup_delegate_slash.callback(cog, interaction, member=target)
 
     add_mock.assert_not_awaited()
-    msg = interaction.response.send_message.await_args.args[0]
+    msg = _said(interaction)
     assert "owner" in msg.lower()
 
 
@@ -2392,7 +2411,7 @@ async def test_setup_delegate_slash_surfaces_db_failure():
     ):
         await cog.setup_delegate_slash.callback(cog, interaction, member=target)
 
-    msg = interaction.response.send_message.await_args.args[0].lower()
+    msg = _said(interaction).lower()
     assert "could not" in msg
 
 

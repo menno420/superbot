@@ -142,7 +142,7 @@ async def test_embed_marks_default_values_and_renders_booleans(_isolated_state):
     )
     embed = await build_subsystem_embed(_FakeInteraction(guild_id=1), "moderation")
     block = next(f.value for f in embed.fields if f.name == "Settings")
-    assert "**Dm on warn** — On *(default)*" in block
+    assert "**DM on warn** — On *(default)*" in block
 
 
 @pytest.mark.asyncio

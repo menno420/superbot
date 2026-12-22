@@ -335,7 +335,7 @@ class LoggingRoutesView(HubView):
         await transition_to(
             interaction,
             builder=_build_logging_parent,
-            error_message="Couldn't open the logging panel — see bot logs.",
+            error_message="Couldn't open the logging panel. Please try again.",
         )
 
 

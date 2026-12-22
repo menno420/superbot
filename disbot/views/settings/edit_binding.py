@@ -21,6 +21,7 @@ import discord
 
 from core.runtime.subsystem_schema import BindingKind, BindingSpec
 from views.base import BaseView
+from views.settings.labels import setting_label
 
 logger = logging.getLogger("bot.views.settings.edit_binding")
 
@@ -38,8 +39,7 @@ _CHANNEL_TYPES: dict[BindingKind, list[discord.ChannelType]] = {
 
 def humanize(name: str) -> str:
     """``announce_channel`` → ``Announce channel`` (owner-facing label)."""
-    text = name.replace("_", " ").replace(".", " ").strip()
-    return text[:1].upper() + text[1:] if text else name
+    return setting_label(name) if name else name
 
 
 def mention_for(kind: BindingKind, target_id: int) -> str:

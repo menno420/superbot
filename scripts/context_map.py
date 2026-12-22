@@ -328,7 +328,7 @@ def _bullet_list(items: list[str], empty: str = "_(none)_") -> str:
 
 
 def render(path: Path, reverse: _Reverse, overrides: dict, max_importers: int) -> str:
-    rel = str(path.resolve().relative_to(REPO_ROOT))
+    rel = path.resolve().relative_to(REPO_ROOT).as_posix()
     mod = module_name(path)
     layer = _arch._file_layer(path)
     mod_level, lazy = forward_imports(path)
@@ -336,7 +336,7 @@ def render(path: Path, reverse: _Reverse, overrides: dict, max_importers: int) -
     downstream = reverse.downstream(mod) if mod else set()
     owner_facts = ownership_facts(mod) if mod else []
     folio, docs = related_docs(
-        str(path.resolve().relative_to(DISBOT_ROOT)),
+        path.resolve().relative_to(DISBOT_ROOT).as_posix(),
         layer,
         overrides,
     )
@@ -369,7 +369,7 @@ def render(path: Path, reverse: _Reverse, overrides: dict, max_importers: int) -
     if tests:
         checks.append(
             "python3.10 -m pytest "
-            + " ".join(str(t.relative_to(REPO_ROOT)) for t in tests[:3]),
+            + " ".join(t.relative_to(REPO_ROOT).as_posix() for t in tests[:3]),
         )
     if owner_facts:
         checks.append(
@@ -427,7 +427,7 @@ def render(path: Path, reverse: _Reverse, overrides: dict, max_importers: int) -
             "",
             "## Relevant tests",
             "",
-            _bullet_list([str(t.relative_to(REPO_ROOT)) for t in tests]),
+            _bullet_list([t.relative_to(REPO_ROOT).as_posix() for t in tests]),
             "",
             "## Risk flags",
             "",

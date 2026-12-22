@@ -171,11 +171,7 @@ def _attach_back_to_help_button(view: discord.ui.View) -> None:
     async def _build_help_parent(
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
-        gctx = GovernanceContext.from_interaction(interaction)
-        projection = await _resolve_projection(gctx)
-        new_view = HelpCategoryView(projection=projection)
-        embed = build_categories_overview_embed(projection=projection)
-        return embed, new_view
+        return await build_help_home(GovernanceContext.from_interaction(interaction))
 
     attach_back_button(
         view,
@@ -202,8 +198,12 @@ def build_categories_overview_embed(
     member_tier: str | None = None,
     *,
     projection: HelpProjection | None = None,
+    compact: bool = False,
 ) -> discord.Embed:
     """Build the top-level Help embed showing mother-hub categories.
+
+    ``compact`` is the member's own choice (``help.home_look``): the same hubs,
+    one line each.
 
     HLP-2: hub rows come from ``projection.visible_hubs()`` — the one
     effective-access seam (hub tier floor **and** host-subsystem governance
@@ -234,6 +234,13 @@ def build_categories_overview_embed(
         color=discord.Color(color),
     )
 
+    if compact and projection.visible_hubs():
+        embed.description = "\n".join(
+            f"{hub.emoji} **{hub.display_name}** · `{hub.entry_command}`"
+            for hub in projection.visible_hubs()
+        )
+        return embed
+
     for hub in projection.visible_hubs():
         embed.add_field(
             name=f"{hub.emoji} {hub.display_name}",
@@ -244,6 +251,26 @@ def build_categories_overview_embed(
     if not embed.fields:
         embed.description = "No commands are available in this channel."
     return embed
+
+
+async def build_help_home(
+    gctx: GovernanceContext,
+    projection: HelpProjection | None = None,
+) -> tuple[discord.Embed, HelpCategoryView]:
+    """The Help home for one person: what they may see, the way they like it."""
+    from cogs.help.schemas import HELP_LOOK
+    from utils.user_config_accessors import get_choice
+
+    if projection is None:
+        projection = await _resolve_projection(gctx)
+    look = str(HELP_LOOK.default)
+    if gctx.member is not None and gctx.guild_id:
+        look = await get_choice(gctx.member.id, gctx.guild_id, "help", HELP_LOOK)
+    embed = build_categories_overview_embed(
+        projection=projection,
+        compact=look == "compact",
+    )
+    return embed, HelpCategoryView(projection=projection)
 
 
 async def resolve_help_panel_state(
@@ -263,11 +290,7 @@ async def resolve_help_panel_state(
     callers are responsible for catching to fall back to an in-place
     error embed.
     """
-    gctx = GovernanceContext.from_interaction(interaction)
-    projection = await _resolve_projection(gctx)
-    view = HelpCategoryView(projection=projection)
-    embed = build_categories_overview_embed(projection=projection)
-    return embed, view
+    return await build_help_home(GovernanceContext.from_interaction(interaction))
 
 
 class HelpCog(commands.Cog):
@@ -282,7 +305,7 @@ class HelpCog(commands.Cog):
     @commands.cooldown(rate=3, per=10, type=commands.BucketType.user)
     @commands.command(name="help", aliases=["hilfe"])
     async def help_command(self, ctx: commands.Context, *, category: str = None):
-        """Shows available commands. Pass a category name for details."""
+        """Shows what the bot can do. Add what you want, like: block a word."""
         gctx = GovernanceContext.from_ctx(ctx)
         projection = await _resolve_projection(gctx)
         prefix = ctx.prefix or "!"
@@ -292,9 +315,14 @@ class HelpCog(commands.Cog):
             route = _resolve_route(category, bot=self.bot)
 
             if route.kind == "unknown":
-                await ctx.send(
-                    f"No command or category named `{category}` found.",
-                    delete_after=10,
+                # Not a name we know: treat it as a question in plain words.
+                from views.finder import FindResultsView, build_results_embed, find_for
+
+                results = await find_for(ctx, category, projection)
+                find_view = FindResultsView(ctx.author, category, results)
+                find_view.message = await ctx.send(
+                    embed=build_results_embed(category, results),
+                    view=find_view,
                 )
                 return
 
@@ -324,8 +352,7 @@ class HelpCog(commands.Cog):
             return
 
         # The top of Help is the mother-hub category index.
-        view = HelpCategoryView(projection=projection)
-        embed = build_categories_overview_embed(projection=projection)
+        embed, view = await build_help_home(gctx, projection)
 
         # The help panel is invoke-and-see, not a stable hub: each !help should
         # appear at the bottom of the channel where the user just typed.
@@ -366,7 +393,7 @@ class HelpCog(commands.Cog):
         name="help",
         description="Show available commands (optionally narrow to one category).",
     )
-    @app_commands.describe(name="Optional category, hub, or command name")
+    @app_commands.describe(name="What you want to do, like: block a word")
     async def help_slash(
         self,
         interaction: discord.Interaction,
@@ -397,8 +424,12 @@ class HelpCog(commands.Cog):
             route = _resolve_route(name, bot=self.bot)
 
             if route.kind == "unknown":
+                from views.finder import FindResultsView, build_results_embed, find_for
+
+                results = await find_for(interaction, name, projection)
                 await interaction.response.send_message(
-                    f"No command or category named `{name}` found.",
+                    embed=build_results_embed(name, results),
+                    view=FindResultsView(interaction.user, name, results),
                     ephemeral=True,
                 )
                 return

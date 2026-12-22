@@ -11,6 +11,11 @@ declaration model), routing operators to the same editor the staff hub's
 
 from __future__ import annotations
 
+from core.runtime.participation_schema import (
+    ParticipationSchema,
+    PreferenceSpec,
+    PreferenceValueType,
+)
 from core.runtime.subsystem_schema import DomainPanelSpec, SubsystemSchema
 
 HELP_CONFIG_SCHEMA = SubsystemSchema(
@@ -31,11 +36,24 @@ HELP_CONFIG_SCHEMA = SubsystemSchema(
 )
 
 
+HELP_LOOK = PreferenceSpec(
+    name="home_look",
+    description="How Help looks for me",
+    value_type=PreferenceValueType.ENUM,
+    default="guided",
+    allowed_values=("guided", "compact"),
+    value_labels=("Guided: what each part is for", "Short list"),
+)
+
+
 def register_schemas() -> None:
-    """Register the Help subsystem schema. Idempotent."""
-    from core.runtime import subsystem_schema
+    """Register the Help subsystem schemas. Idempotent."""
+    from core.runtime import participation_schema, subsystem_schema
 
     subsystem_schema.register(HELP_CONFIG_SCHEMA)
+    participation_schema.register(
+        ParticipationSchema(subsystem="help", preference_specs=(HELP_LOOK,)),
+    )
 
 
-__all__ = ["HELP_CONFIG_SCHEMA", "register_schemas"]
+__all__ = ["HELP_CONFIG_SCHEMA", "HELP_LOOK", "register_schemas"]

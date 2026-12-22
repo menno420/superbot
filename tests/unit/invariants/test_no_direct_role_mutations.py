@@ -75,7 +75,7 @@ def test_role_surfaces_route_through_service():
         tree = ast.parse(path.read_text(), filename=str(path))
         calls = _violations_in(tree)
         if calls:
-            violations.append((str(path.relative_to(_REPO_ROOT)), calls))
+            violations.append((path.relative_to(_REPO_ROOT).as_posix(), calls))
     assert not violations, (
         "Role-lifecycle violation: direct role create/edit/delete outside "
         "services.role_lifecycle_service.RoleLifecycleService.\n"

@@ -14,19 +14,15 @@ from views.profile.editor import (
     ProfileSubsystemEditorView,
 )
 from views.profile.profile_view import (
-    PREFERENCE_KEY_SEP,
     ProfileHomeView,
     build_profile_card,
     build_profile_embed,
-    preference_key,
 )
 
 __all__ = [
-    "PREFERENCE_KEY_SEP",
     "ProfileEditorHomeView",
     "ProfileHomeView",
     "ProfileSubsystemEditorView",
     "build_profile_card",
     "build_profile_embed",
-    "preference_key",
 ]

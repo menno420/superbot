@@ -72,7 +72,7 @@ def test_ux_lab_never_writes():
             continue
         found = _violations(path)
         if found:
-            violations.append((str(path.relative_to(_REPO_ROOT)), found))
+            violations.append((path.relative_to(_REPO_ROOT).as_posix(), found))
     assert not violations, (
         "UX Lab zero-write fence violated — the lab must stay a fake-only "
         "gallery (UX Lab plan §0). Remove the import/call or build the "

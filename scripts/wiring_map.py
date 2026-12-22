@@ -328,7 +328,7 @@ def _python_files(paths: list[Path] | None) -> list[Path]:
 
 def _rel(p: Path) -> str:
     try:
-        return str(p.resolve().relative_to(_REPO_ROOT))
+        return p.resolve().relative_to(_REPO_ROOT).as_posix()
     except ValueError:
         return str(p)
 

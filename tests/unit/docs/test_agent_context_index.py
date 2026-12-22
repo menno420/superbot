@@ -105,7 +105,7 @@ def test_generated_packs_exist(subsystems: dict[str, Any]) -> None:
     for name in subsystems:
         pack = _GENERATED_DIR / f"{name}.context.md"
         if not pack.exists():
-            missing.append(str(pack.relative_to(_REPO_ROOT)))
+            missing.append(pack.relative_to(_REPO_ROOT).as_posix())
     assert not missing, (
         "Generated context packs are missing. "
         "Run `python3.10 tools/agent_context/build_pack.py` and commit the output.\n"
@@ -118,7 +118,7 @@ def test_generated_packs_carry_not_source_marker(subsystems: dict[str, Any]) -> 
     for name in subsystems:
         pack = _GENERATED_DIR / f"{name}.context.md"
         if pack.exists() and _NOT_SOURCE_MARKER not in pack.read_text(encoding="utf-8"):
-            bad.append(str(pack.relative_to(_REPO_ROOT)))
+            bad.append(pack.relative_to(_REPO_ROOT).as_posix())
     assert not bad, (
         f"These generated packs are missing the '{_NOT_SOURCE_MARKER}' marker:\n"
         + "\n".join(bad)

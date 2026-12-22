@@ -177,8 +177,7 @@ async def test_slash_help_unknown_name_returns_ephemeral_not_found():
     sent = interaction.response.send_message.await_args
     assert sent.kwargs.get("ephemeral") is True
     # The user-visible text mentions the offending input.
-    content = sent.args[0] if sent.args else sent.kwargs.get("content", "")
-    assert "bogus" in content
+    assert "bogus" in sent.kwargs["embed"].description
 
 
 # ---------------------------------------------------------------------------

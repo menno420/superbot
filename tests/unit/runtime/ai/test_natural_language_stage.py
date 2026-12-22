@@ -2110,3 +2110,25 @@ def test_missing_bot_id_or_uniterable_mentions_is_false():
     assert _is_direct_bot_mention(_mention_msg(mentions=[]), SimpleNamespace()) is False
     weird = SimpleNamespace(mentions=object(), mention_everyone=False)
     assert _is_direct_bot_mention(weird, SimpleNamespace(id=_BOT_ID)) is False
+
+
+@pytest.mark.asyncio
+async def test_a_thread_follows_the_choice_of_its_channel(monkeypatch, stub_services):
+    """"Stays quiet" in a channel did not reach the channel's threads."""
+    from core.runtime.ai import natural_language_stage as mod
+
+    resolve = AsyncMock(
+        return_value=PolicyDecision(
+            allowed=False,
+            reason_code=PolicyDenialReason.CHANNEL_DISABLED,
+            effective_min_level=0,
+            effective_cooldown=0,
+        ),
+    )
+    monkeypatch.setattr(mod.ai_natural_language_policy, "resolve", resolve)
+    msg = _make_message(channel_id=777)
+    msg.channel = MagicMock(spec=discord.Thread, id=777, parent_id=10, category_id=50)
+    msg.channel.send = AsyncMock()
+    await mod.AINaturalLanguageStage().process(_make_ctx(msg))
+    assert resolve.await_args.args[0].channel_id == 10
+    assert resolve.await_args.args[0].category_id == 50

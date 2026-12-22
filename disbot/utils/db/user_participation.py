@@ -462,6 +462,47 @@ async def upsert_preference_with_audit(
         )
 
 
+async def delete_preference_with_audit(
+    *,
+    user_id: int,
+    guild_id: int,
+    key: str,
+    actor_id: int | None,
+    actor_type: str,
+    mutation_id: str,
+    prev_value: Any,
+) -> None:
+    """Atomic: remove the ``user_preferences`` row + write an audit row.
+
+    Audited as ``set_preference`` to JSON ``null``: the row keeps its shape, and
+    no stored preference can hold ``null`` itself.
+    """
+    async with pool.get().acquire() as conn, conn.transaction():
+        await conn.execute(
+            "DELETE FROM user_preferences "
+            "WHERE user_id = $1 AND guild_id = $2 AND key = $3",
+            user_id,
+            guild_id,
+            key,
+        )
+        await conn.execute(
+            """
+            INSERT INTO user_participation_audit
+                (mutation_id, user_id, guild_id, mutation_type,
+                 key, prev_value, new_value,
+                 actor_id, actor_type)
+            VALUES ($1, $2, $3, 'set_preference', $4, $5, 'null'::jsonb, $6, $7)
+            """,
+            mutation_id,
+            user_id,
+            guild_id,
+            key,
+            json.dumps(prev_value, default=str),
+            actor_id,
+            actor_type,
+        )
+
+
 async def upsert_visibility_with_audit(
     *,
     user_id: int,

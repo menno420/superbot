@@ -12,7 +12,7 @@ from __future__ import annotations
 import discord
 
 from core.runtime.persistent_views import PersistentView, register
-from views.tickets._shared import TicketOpenModal, build_launcher_embed
+from views.tickets._shared import build_launcher_embed, show_open_form
 
 
 @register
@@ -36,7 +36,7 @@ class TicketLauncherView(PersistentView):
         interaction: discord.Interaction,
         button: discord.ui.Button,  # type: ignore[type-arg]
     ) -> None:
-        await interaction.response.send_modal(TicketOpenModal(source="panel"))
+        await show_open_form(interaction, source="panel")
 
 
 async def post_launcher(channel: discord.TextChannel) -> discord.Message:

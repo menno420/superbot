@@ -1,0 +1,122 @@
+"""Plain words lead to the one panel that does the job (owner brief 2026-12-22)."""
+
+from __future__ import annotations
+
+import importlib
+import pathlib
+
+import pytest
+
+from core.runtime import subsystem_schema
+from services import task_finder as tf
+from utils.subsystem_registry import SUBSYSTEMS
+from views.settings import destinations
+
+_COGS = pathlib.Path(subsystem_schema.__file__).parents[2] / "cogs"
+
+
+@pytest.fixture(autouse=True)
+def _real_settings(monkeypatch):
+    """The settings the bot really declares, without starting the bot."""
+    monkeypatch.setattr(subsystem_schema, "_REGISTRY", {})
+    for path in sorted(_COGS.glob("*/schemas.py")):
+        module = importlib.import_module(f"cogs.{path.parent.name}.schemas")
+        register = getattr(module, "register_schemas", None)
+        if register is not None:
+            register()
+    tf._index_of.cache_clear()
+    yield
+    tf._index_of.cache_clear()
+
+
+def _first(query: str) -> str:
+    return tf.find(query)[0].destination
+
+
+@pytest.mark.parametrize(
+    ("query", "destination"),
+    [
+        # What an owner asks
+        ("block a word", "config:blocked_words"),
+        ("give a role when someone joins", "settings:welcome"),
+        ("where do deleted messages go?", "settings:logging"),
+        ("let staff answer tickets", "config:help_desk"),
+        ("run a giveaway", "panel:proof_channel"),
+        # What a member asks
+        ("choose my roles", "member:roles"),
+        ("see my XP", "panel:xp"),
+        ("play a game", "panel:games"),
+        ("ask for support", "panel:ticket"),
+        ("change my preferences", "member:preferences"),
+        # Other words for the same things
+        ("ban swear words", "config:blocked_words"),
+        ("autorole", "settings:welcome"),
+        ("who deleted a message", "settings:logging"),
+        ("report a member", "panel:ticket"),
+        ("talk like a pirate", "panel:uwulock"),
+        ("only allow commands in one channel", "hub:command_access"),
+        ("mute someone", "panel:moderation"),
+        ("settings", "hub:settings"),
+        ("my rank", "panel:xp"),
+        ("stop the bot talking here", "hub:ai_here"),
+        ("compact help", "member:help.home_look"),
+        # A slip of the finger
+        ("giveway", "panel:proof_channel"),
+        ("leaderbord", "panel:leaderboard"),
+    ],
+)
+def test_the_words_people_use_find_the_panel(query, destination):
+    assert _first(query) == destination
+
+
+@pytest.mark.parametrize("name", ["Pirate", "Gangster", "UwU", "Speech styles"])
+def test_speech_styles_are_findable_by_name(name):
+    assert "panel:uwulock" in [e.destination for e in tf.find(name)]
+
+
+@pytest.mark.parametrize("query", ["", "   ", "🎉", "xyzzy", "qwrtp plugh"])
+def test_nothing_fits_is_said_instead_of_guessed(query):
+    assert tf.find(query) == []
+
+
+def test_every_feature_is_findable_by_its_own_name():
+    """New features need no entry here: the registry is the source."""
+    missing = [
+        key
+        for key, meta in SUBSYSTEMS.items()
+        if key not in {e.subsystem for e in tf.find(meta["display_name"], limit=8)}
+    ]
+    assert missing == []
+
+
+def test_results_never_repeat_a_panel_and_stay_short():
+    for query in ("role", "message", "log", "channel", "xp", "ticket"):
+        found = tf.find(query)
+        assert len(found) <= tf.MAX_RESULTS
+        assert len({e.destination for e in found}) == len(found)
+
+
+def test_what_a_person_may_not_open_is_not_named():
+    found = tf.find("block a word", allowed=lambda e: e.destination[:6] == "panel:")
+    assert all(e.destination.startswith("panel:") for e in found)
+
+
+def test_every_task_goes_somewhere_real():
+    kinds = {"settings", "config", "panel", "hub", "member"}
+    for task in tf.TASKS:
+        kind, _, name = task.destination.partition(":")
+        assert kind in kinds and task.subsystem in SUBSYSTEMS, task
+        if kind in ("settings", "panel"):
+            assert name in SUBSYSTEMS, task
+        if kind == "config":
+            assert name in destinations._CONFIG_OPENERS, task
+        if kind == "settings":
+            schema = subsystem_schema.get_schema(name)
+            assert schema and (schema.settings or schema.bindings), task
+
+
+def test_task_titles_are_plain():
+    for task in tf.TASKS:
+        shown = f"{task.title} {task.detail}"
+        assert "_" not in shown and "subsystem" not in shown.lower(), task
+        assert len(task.title) <= 80  # a button label

@@ -100,6 +100,7 @@ def _schema() -> ParticipationSchema:
 def _interaction(user_id: int = 7) -> SimpleNamespace:
     return SimpleNamespace(
         user=SimpleNamespace(id=user_id),
+        guild_id=1,
         response=SimpleNamespace(
             edit_message=AsyncMock(),
             send_message=AsyncMock(),
@@ -412,3 +413,13 @@ def test_editor_writes_only_through_pipeline():
         mod.startswith("utils.db") for mod in imported
     ), f"editor must write only through the pipeline; found db import in {imported}"
     assert "services.participation_mutation" in imported
+
+
+@pytest.mark.asyncio
+async def test_editor_shows_text_not_a_raw_pair():
+    """The section helper returns (text, state); the page once printed both."""
+    view = await _make_editor()
+    embed = await view.build_embed()
+    assert "**Participation:**" in embed.description
+    assert "ParticipationState" not in embed.description
+    assert not embed.description.startswith("(")

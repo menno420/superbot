@@ -426,7 +426,7 @@ def scan_commands(repo_root: Path = REPO_ROOT) -> list[dict]:
             tree = ast.parse(source)
         except (OSError, SyntaxError):
             continue
-        rel = str(path.relative_to(repo_root))
+        rel = path.relative_to(repo_root).as_posix()
         for node in tree.body:
             if isinstance(node, ast.ClassDef):
                 cog = _scan_class(node, source, rel)

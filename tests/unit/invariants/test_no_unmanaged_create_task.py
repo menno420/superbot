@@ -79,7 +79,7 @@ def test_no_unmanaged_create_task_outside_allowlist():
     """Every bare ``asyncio.create_task`` callsite is allowlisted."""
     violations: list[str] = []
     for path in _iter_disbot_py_files():
-        rel = str(path.relative_to(_DISBOT))
+        rel = path.relative_to(_DISBOT).as_posix()
         count = _count_create_task_calls(path)
         if count == 0:
             continue

@@ -148,7 +148,7 @@ def test_migrated_callers_no_longer_reference_active_tournament_key():
                 if not any(ch in line for ch in "=(."):
                     continue
                 violations.append(
-                    (str(path.relative_to(_REPO_ROOT)), lineno, line.rstrip()),
+                    (path.relative_to(_REPO_ROOT).as_posix(), lineno, line.rstrip()),
                 )
     assert not violations, (
         "PR B' invariant violation: a migrated tournament file still "

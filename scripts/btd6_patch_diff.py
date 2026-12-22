@@ -316,7 +316,7 @@ def assess(change: Change, stats_dir: Path) -> Assessment:
         base.detail = f"no stats file for {change.subject!r}"
         return base
     try:
-        base.file = str(path.relative_to(_REPO_ROOT))
+        base.file = path.relative_to(_REPO_ROOT).as_posix()
     except ValueError:
         base.file = str(path)
 

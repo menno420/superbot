@@ -90,7 +90,7 @@ def test_moderation_surfaces_route_through_service():
         tree = ast.parse(path.read_text(), filename=str(path))
         calls = _violations_in(tree)
         if calls:
-            violations.append((str(path.relative_to(_REPO_ROOT)), calls))
+            violations.append((path.relative_to(_REPO_ROOT).as_posix(), calls))
     assert not violations, (
         "Moderation-convergence violation: direct moderation mutations outside "
         "services.moderation_service.\n"

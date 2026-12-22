@@ -1,6 +1,6 @@
 """Uwulock subsystem schema — operator config for the uwu speech lock.
 
-Four scalar guild settings (keys in :mod:`utils.settings_keys.uwulock`),
+Five scalar guild settings (keys in :mod:`utils.settings_keys.uwulock`),
 editable from ``!settings``. Defaults and bounds come from
 :mod:`services.uwulock_config` so a spec default and a policy default can
 never drift.
@@ -14,6 +14,7 @@ from services.uwulock_config import (
     DEFAULT_ENABLED,
     DEFAULT_MAX_LOCKED,
     DEFAULT_MINUTES,
+    DEFAULT_STRENGTH,
     DEFAULT_STYLE,
     MAX_MAX_LOCKED,
     MAX_MINUTES,
@@ -25,7 +26,9 @@ from utils.settings_keys import (
     UWULOCK_DEFAULT_STYLE,
     UWULOCK_ENABLED,
     UWULOCK_MAX_LOCKED,
+    UWULOCK_STRENGTH,
 )
+from utils.speech_engine import STRENGTHS
 from utils.speech_styles import STYLE_KEYS, STYLES
 
 _UWULOCK_CAPABILITY = "uwulock.settings.configure"
@@ -56,6 +59,11 @@ def _validate_style(value: object) -> None:
         raise ValueError(f"must be one of {', '.join(STYLE_KEYS)}")
 
 
+def _validate_strength(value: object) -> None:
+    if value not in STRENGTHS:
+        raise ValueError(f"must be one of {', '.join(STRENGTHS)}")
+
+
 async def _enabled_change_note(guild_id: int, new_value: object) -> str | None:
     """Which running locks switching uwulock off ends."""
     if new_value:
@@ -82,9 +90,9 @@ UWULOCK_SETTINGS: tuple[SettingSpec, ...] = (
         settings_key=UWULOCK_ENABLED,
         capability_required=_UWULOCK_CAPABILITY,
         hint=(
-            "Lets staff uwulock a member with /uwulock add: for a set time the "
-            "bot deletes that member's messages and reposts them in uwu speak "
-            "under their name. Off by default; turning it off ends every running "
+            "Lets staff lock a member into a speech style (uwu, pirate or gangster) "
+            "with /uwulock add: for a set time the bot deletes that member's "
+            "messages and reposts them in the style, under their name. Off by default; turning it off ends every running "
             "lock. The bot needs Manage Messages and Manage Webhooks in the "
             "channel."
         ),
@@ -133,6 +141,19 @@ UWULOCK_SETTINGS: tuple[SettingSpec, ...] = (
         ),
         validator=_validate_style,
         allowed_values=STYLE_KEYS,
+    ),
+    SettingSpec(
+        name="strength",
+        value_type=str,
+        default=DEFAULT_STRENGTH,
+        settings_key=UWULOCK_STRENGTH,
+        capability_required=_UWULOCK_CAPABILITY,
+        hint=(
+            "How far the styles go: light changes a few words, standard reads "
+            "easily, strong is the full act. Works at once, also for running locks."
+        ),
+        validator=_validate_strength,
+        allowed_values=STRENGTHS,
     ),
 )
 

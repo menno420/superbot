@@ -48,6 +48,7 @@ import logging
 import discord
 
 from views.base import HubView
+from views.finder import FindButton
 
 logger = logging.getLogger("bot.views.settings.hub")
 
@@ -74,10 +75,10 @@ def _build_header_embed() -> discord.Embed:
     embed = discord.Embed(
         title="⚙️ Settings Manager",
         description=(
-            "Every feature with something to configure is in the dropdown "
-            "below. Its page shows the current values and lets you change "
-            "settings, pick channels and roles, and open the feature's own "
-            "setup panel (help desk, starboard, role hub, …) — all from here.\n"
+            "**Know what you want?** Press **🔎 Find something** and say it in "
+            "your own words, like “block a word”.\n"
+            "**Just looking?** Pick a feature from the list to see and change "
+            "how it works here.\n"
             "-# First time? `/setup` walks through the essentials step by step."
         ),
         color=discord.Color.blurple(),
@@ -90,12 +91,6 @@ def _build_header_embed() -> discord.Embed:
             f"**{bindings_total}** channel & role slots"
         ),
         inline=False,
-    )
-    embed.set_footer(
-        text=(
-            "Buttons: Needs setup · Invalid settings · Missing channels/roles · "
-            "Recent changes · Command access"
-        ),
     )
     return embed
 
@@ -337,6 +332,7 @@ class SettingsHubView(HubView):
         self.add_item(_OpenMissingBindings())
         self.add_item(_OpenAudit())
         self.add_item(_OpenCommandAccess())
+        self.add_item(FindButton(custom_id="settings_hub.find", row=2))
         if pages > 1:
             self.add_item(_GroupPageButton(delta=-1, page=self._page, pages=pages))
             self.add_item(_GroupPageButton(delta=1, page=self._page, pages=pages))

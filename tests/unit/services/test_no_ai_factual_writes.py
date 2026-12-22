@@ -57,7 +57,7 @@ def test_no_ai_module_imports_btd6_fact_store():
         except (OSError, SyntaxError):
             continue
         if _imports_fact_store(tree):
-            offenders.append(str(path.relative_to(_REPO)))
+            offenders.append(path.relative_to(_REPO).as_posix())
     assert not offenders, (
         "AI code path imports a BTD6 fact writer — route through "
         "btd6_strategy_mutation (audit + reversible) instead. "

@@ -2290,6 +2290,7 @@ def _make_ai_policy_explanation(
     channel: Any = None,
 ) -> ToolHandler:
     async def handler(_arguments: dict[str, Any]) -> dict[str, Any]:
+        from core.runtime.permission_checks import member_has_admin_or_owner
         from services import ai_introspection_service
         from services.ai_natural_language_policy import MessageContext
 
@@ -2312,6 +2313,7 @@ def _make_ai_policy_explanation(
             ),
             is_mention=True,
             is_fresh_user=snap.is_fresh_user,
+            is_server_admin=member_has_admin_or_owner(member),
         )
         explanation = await ai_introspection_service.build_policy_explanation(
             ctx,

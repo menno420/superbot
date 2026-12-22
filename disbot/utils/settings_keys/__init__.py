@@ -166,6 +166,7 @@ from utils.settings_keys.uwulock import (
     UWULOCK_DEFAULT_STYLE,
     UWULOCK_ENABLED,
     UWULOCK_MAX_LOCKED,
+    UWULOCK_STRENGTH,
 )
 from utils.settings_keys.welcome import (
     WELCOME_CARD_ENABLED,
@@ -264,6 +265,7 @@ __all__ = [
     "UWULOCK_DEFAULT_STYLE",
     "UWULOCK_ENABLED",
     "UWULOCK_MAX_LOCKED",
+    "UWULOCK_STRENGTH",
     "LOGGING_AUTO_CREATE_CHANNELS",
     "LOGGING_CHANNELS_ENABLED",
     "LOGGING_CLEANUP_CHANNEL",

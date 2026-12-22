@@ -90,6 +90,9 @@ class HelpCategoryView(PersistentView):
         )
         select.callback = self._on_select  # type: ignore[method-assign]
         self.add_item(select)
+        from views.finder import FindButton
+
+        self.add_item(FindButton(custom_id="help_categories:find", row=1))
 
     async def _on_select(self, interaction: discord.Interaction) -> None:
         # Late-bound to cogs.help_cog (the canonical patch seam for tests).

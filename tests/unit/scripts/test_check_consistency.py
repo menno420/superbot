@@ -816,7 +816,7 @@ def test_all_files_includes_the_cog_layer(mod):
     """``_all_files`` collects the union of all rules' roots, so cog files are in
     the scan set (rules 3+4 re-filter to their own roots via ``_iter_parsed``)."""
     files = mod._all_files()
-    rels = {str(f.relative_to(mod.DISBOT_ROOT)) for f in files}
+    rels = {f.relative_to(mod.DISBOT_ROOT).as_posix() for f in files}
     assert any(r.startswith("cogs/") for r in rels)
     assert any(r.startswith("views/") for r in rels)
 

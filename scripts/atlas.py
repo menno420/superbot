@@ -111,7 +111,7 @@ def build_index() -> list[FileRecord]:
         mod = cmap.module_name(py)
         if mod is None:
             continue
-        rel = str(py.resolve().relative_to(REPO_ROOT))
+        rel = py.resolve().relative_to(REPO_ROOT).as_posix()
         layer = cmap._arch._file_layer(py)
         review_unit = _review_units.classify_path(rel).label()
         short = _cog_extension_short(rel)

@@ -404,7 +404,7 @@ def run_check(exceptions: dict | None = None) -> Report:
     for path in sorted(COGS_DIR.rglob("*.py")):
         if path.name == "__init__.py":
             continue
-        cog_file = str(path.relative_to(REPO_ROOT))
+        cog_file = path.relative_to(REPO_ROOT).as_posix()
         for cog_class, cmds in _extract_cog_commands(path):
             owning = _owning_subsystems(cog_class, cmds)
             for command in cmds:

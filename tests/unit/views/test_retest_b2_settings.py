@@ -127,6 +127,8 @@ async def test_the_settings_page_marks_a_public_alert_channel():
 
 def test_plain_values_and_labels():
     assert setting_label("total_channel") == "Total channel"
+    assert setting_label("ai_enabled") == "AI enabled"
+    assert setting_label("enabled") == "This feature"
     assert plain_value("") == "not set"
     assert plain_value(None) == "not set"
     assert plain_value(True) == "on" and plain_value(False) == "off"

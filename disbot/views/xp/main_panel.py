@@ -51,7 +51,12 @@ class _XpHubView(HubView):
         the ``!rank`` view renders, visual card engine H3); the card is ``None``
         on a Pillow-less host, where the embed stays the source of truth.
         """
-        embed, card = await build_rank_response(self.ctx.author, self.ctx.guild, stat)  # type: ignore[arg-type]
+        embed, card = await build_rank_response(
+            self.ctx.author,  # type: ignore[arg-type]
+            self.ctx.guild,  # type: ignore[arg-type]
+            stat,
+            viewer=self.ctx.author,
+        )
         self._decorate(embed)
         return embed, card
 

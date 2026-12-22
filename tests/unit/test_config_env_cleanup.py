@@ -65,7 +65,7 @@ def test_bot_allowed_channels_env_var_is_not_read_in_production_code():
         # Detect the env-var read shape (not the bare token, which
         # appears in legitimate explanatory comments).
         if 'os.getenv("BOT_ALLOWED_CHANNELS"' in src:
-            bad.append(str(path.relative_to(_REPO_ROOT)))
+            bad.append(path.relative_to(_REPO_ROOT).as_posix())
     assert not bad, (
         "BOT_ALLOWED_CHANNELS is no longer consumed by production "
         "code — references in:\n  " + "\n  ".join(bad)
@@ -95,7 +95,7 @@ def test_hardcoded_main_server_channel_ids_only_appear_in_the_backfill_migration
     for path in _DISBOT.rglob("*"):
         if path.is_dir() or "__pycache__" in path.parts:
             continue
-        rel = str(path.relative_to(_REPO_ROOT))
+        rel = path.relative_to(_REPO_ROOT).as_posix()
         if rel in _ALLOWED:
             continue
         try:
