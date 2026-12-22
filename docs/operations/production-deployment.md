@@ -212,54 +212,19 @@ environment's network policy.
 
 ## Backups
 
-**Posture (2026-06-13, band slot 3; monthly tier added 2026-07-02, Q-0213 session):** daily
-automated `pg_dump` to GitHub Actions artifacts (90-day rolling window) **+ a monthly
-long-retention artifact (1st of the month, 400-day retention)** + a local-run script for
-ad-hoc dumps.
+Since 2026-12-22 the only backup runs in the **private** repo `menno420/estate-backups`, workflow
+`superbot-backup.yml`, every Sunday 03:17 UTC and on demand. How it works and how to restore:
+`superbot/README.md` in that repo.
 
-> **Why the pg_dump workflow is the ONLY backup layer (verified 2026-07-02):** Railway-native
-> volume backups are **plan-gated on Hobby** — both `volumeInstanceBackupScheduleUpdate` and a
-> manual `volumeInstanceBackupCreate` return `Not Authorized` via the account token (correct
-> ids; reads work). Upgrading the plan, or accepting the single-layer posture, is an owner
-> call recorded in `../planning/railway-setup-plan-2026-07-02.md` §6 R2.
->
-> **Owner one-time step for the monthly tier:** GitHub → Settings → Actions → General →
-> *Artifact and log retention* → raise to **400 days**. GitHub silently clamps
-> `retention-days` to this repo setting (default 90), so until it is raised the monthly
-> artifact quietly keeps only 90-day retention.
+- It leaves out everything that is free to find online (all Bloons game data, cached video data): about
+  1 MB instead of 375 MB. A run over 50 MB is refused.
+- Every run restores the copy and compares every table before storing it.
+- A new table with bulk data that can be fetched again belongs in the `SKIP` list of `superbot/backup.sh`.
+- After a database password change, the secret `SUPERBOT_DB_URL` in that repo has to be set again.
+- The old job here (`backup-db.yml`) put the whole database, member data included, in artifacts any
+  signed-in GitHub user could download. Do not bring it back: **this repo is public**.
 
-### What runs automatically
-
-`.github/workflows/backup-db.yml` fires at **02:00 UTC every day** (also available
-as a manual `workflow_dispatch`). It runs `pg_dump --no-owner --no-acl` against the
-Railway public proxy URL, compresses with gzip, and uploads as an artifact named
-`postgres-backup-<run-id>` with 90-day retention. **On the 1st of every month (03:00 UTC)
-a second scheduled run uploads `postgres-backup-monthly-<run-id>` with 400-day retention**
-(subject to the repo-setting clamp above). On failure it opens a GitHub issue.
-
-### One-time owner setup (required before the first scheduled run works)
-
-1. Railway dashboard → **Postgres service → Connect tab**.  Under
-   "Public networking" copy the URL labelled **"Database URL"** (the public proxy
-   URL — *not* the internal `DATABASE_PRIVATE_URL`).
-2. GitHub repo → **Settings → Secrets and variables → Actions →
-   New repository secret**.  Name: `DATABASE_PUBLIC_URL`.  Paste the URL.
-3. Manually trigger the workflow once (`Actions → Postgres backup → Run workflow`)
-   to verify an artifact appears and is non-zero.
-
-> **Note on rotation:** Railway may rotate the public URL when the Postgres service
-> is recreated or manually rotated.  If the backup fails, the first thing to check
-> is whether the secret is stale.
-
-### Restore procedure
-
-1. Download the desired artifact from **Actions → Postgres backup (daily) → the
-   run → Artifacts → postgres-backup-\<run-id\>** and unzip it.
-2. Obtain `DATABASE_URL` for the target Postgres (Railway dashboard or local).
-3. ```
-   gunzip -c superbot-backup-<timestamp>.sql.gz | psql <DATABASE_URL>
-   ```
-4. Restart the Railway worker service so it reconnects cleanly.
+Railway's own volume backups are not available on the Hobby plan (checked 2026-07-02).
 
 ### Ad-hoc / local backup
 

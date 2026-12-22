@@ -15,8 +15,6 @@ What it can verify from GitHub alone:
   issues; if `ROUTINE_PAT` is set they are authored by the PAT owner (a real user login), and
   if it is unset they fall back to `github-actions[bot]`, which does NOT start a Claude routine.
   So the *author* of the newest auto-opened trigger issue is a live read of the secret's state.
-- **DATABASE_PUBLIC_URL set?** — `backup-db.yml` opens a "Postgres backup failed" issue when the
-  secret is missing; an OPEN one means backups are inert right now.
 - **Loop self-fired?** — a closed "Scheduled executor run" issue is evidence the unattended cron
   path ran end-to-end.
 
@@ -59,7 +57,6 @@ REPO = "menno420/superbot"
 # ROUTINE_PAT canary.
 _EXECUTOR_PREFIX = "Scheduled executor run"
 _RECONCILE_TITLE = "Docs reconciliation due"
-_BACKUP_PREFIX = "Postgres backup failed"
 
 # A bot login here means ROUTINE_PAT was NOT used (GITHUB_TOKEN fallback) → routine won't fire.
 _BOT_LOGINS = {"github-actions", "github-actions[bot]"}
@@ -108,33 +105,6 @@ def classify(issues: list[dict]) -> list[tuple[str, str, str]]:
                 "PASS",
                 f"trigger issue #{trigger['number']} authored by `{trigger['author_login']}` "
                 f"(not a bot) — ROUTINE_PAT is set and the loop can self-fire.",
-            ),
-        )
-
-    # --- DATABASE_PUBLIC_URL (backups) --------------------------------------------------
-    open_backup = next(
-        (
-            i
-            for i in issues
-            if i["title"].startswith(_BACKUP_PREFIX) and i["state"].upper() == "OPEN"
-        ),
-        None,
-    )
-    if open_backup is not None:
-        verdicts.append(
-            (
-                "DATABASE_PUBLIC_URL",
-                "FAIL",
-                f"open backup-failure issue #{open_backup['number']} — the daily pg_dump is "
-                f"inert; DATABASE_PUBLIC_URL is likely unset/stale. No working DB backups.",
-            ),
-        )
-    else:
-        verdicts.append(
-            (
-                "DATABASE_PUBLIC_URL",
-                "PASS",
-                "no open backup-failure issue — backups are not currently erroring.",
             ),
         )
 
