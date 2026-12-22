@@ -29,8 +29,9 @@ from typing import Any
 class EnvelopeError(Exception):
     """Raised when the NK API envelope is not the expected success shape."""
 
-    def __init__(self, source_key: str, reason: str) -> None:
-        super().__init__(f"NK envelope rejected for {source_key!r}: {reason}")
+    def __init__(self, source_key: str, reason: str, upstream: Any = None) -> None:
+        said = f" ({str(upstream)[:200]})" if upstream else ""
+        super().__init__(f"NK envelope rejected for {source_key!r}: {reason}{said}")
         self.source_key = source_key
         self.reason = reason
 
@@ -57,9 +58,9 @@ def unwrap(payload: Any, source_key: str) -> Envelope:
     if not isinstance(payload, dict):
         raise EnvelopeError(source_key, "payload_not_a_dict")
     if payload.get("success") is not True:
-        raise EnvelopeError(source_key, "success_not_true")
+        raise EnvelopeError(source_key, "success_not_true", payload.get("error"))
     if payload.get("error") is not None:
-        raise EnvelopeError(source_key, "error_present")
+        raise EnvelopeError(source_key, "error_present", payload["error"])
     return Envelope(
         success=True,
         error=None,
@@ -69,6 +70,15 @@ def unwrap(payload: Any, source_key: str) -> Envelope:
         prev=payload.get("prev"),
         max_pages=payload.get("maxPages"),
     )
+
+
+def has_no_scores(payload: Any) -> bool:
+    """Whether a leaderboard says it is still empty.
+
+    The API reports that as an error, but an event nobody has played yet is not
+    a failure: it is a leaderboard with zero rows.
+    """
+    return isinstance(payload, dict) and payload.get("error") == "No Scores Available"
 
 
 ParseFn = Callable[..., list[dict[str, Any]]]
@@ -107,4 +117,11 @@ class ParserAdapter:
         )
 
 
-__all__ = ["Envelope", "EnvelopeError", "ParseFn", "ParserAdapter", "unwrap"]
+__all__ = [
+    "Envelope",
+    "EnvelopeError",
+    "ParseFn",
+    "ParserAdapter",
+    "has_no_scores",
+    "unwrap",
+]

@@ -24,7 +24,7 @@ from __future__ import annotations
 from typing import Any
 
 from services import btd6_source_parser
-from services.parsers._envelope import ParserAdapter, unwrap
+from services.parsers._envelope import ParserAdapter, has_no_scores, unwrap
 
 _SOURCE_INDEX = "nk_btd6_bosses"
 _SOURCE_METADATA = "nk_btd6_bosses_metadata"
@@ -134,6 +134,8 @@ def parse_boss_leaderboard(
     row index. ``scoreParts`` is preserved verbatim so consumers can
     surface mixed number / time components.
     """
+    if has_no_scores(payload):
+        return []
     env = unwrap(payload, _SOURCE_LEADERBOARD)
     body = env.body
     if not isinstance(body, list):
