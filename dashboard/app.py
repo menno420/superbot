@@ -1093,13 +1093,14 @@ async def _edit(
     session = websession.read(request)
     if session.get("user") is None or _find_admin_guild(session, guild_id) is None:
         return RedirectResponse("/admin", status_code=303)
+    back = f"/admin/{int(guild_id)}#{part}"
     if not _csrf_ok(session, csrf_token):
         session["flash"] = {
             "ok": False,
             "status": 400,
             "message": "Your session expired or the form was stale — reload the page and try again.",
         }
-        resp = RedirectResponse(f"/admin/{guild_id}#{part}", status_code=303)
+        resp = RedirectResponse(back, status_code=303)
         websession.write(resp, session)
         return resp
     actor_key = str((session.get("user") or {}).get("id") or _client_ip(request))
@@ -1109,11 +1110,11 @@ async def _edit(
             "status": 429,
             "message": "Too many changes too quickly — slow down a moment.",
         }
-        resp = RedirectResponse(f"/admin/{guild_id}#{part}", status_code=303)
+        resp = RedirectResponse(back, status_code=303)
         websession.write(resp, session)
         return resp
     session["flash"] = await _control_flash(path, payload)
-    resp = RedirectResponse(f"/admin/{guild_id}#{part}", status_code=303)
+    resp = RedirectResponse(back, status_code=303)
     websession.write(resp, session)
     return resp
 
