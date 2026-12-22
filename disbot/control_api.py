@@ -804,11 +804,13 @@ async def _routing_get_handler(request: web.Request) -> web.Response:
         GROUPS,
         list_for_guild,
         off_for_server,
+        parts_off_for_server,
     )
 
     try:
         raw = await list_for_guild(guild.id)
         off = await off_for_server(guild.id)
+        parts_off = await parts_off_for_server(guild.id)
     except Exception as exc:  # noqa: BLE001
         return _seam_error_or_500(exc, "routing_read")
 
@@ -831,6 +833,7 @@ async def _routing_get_handler(request: web.Request) -> web.Response:
             "guild_id": guild.id,
             "rows": rows,
             "off": off,
+            "parts_off": parts_off,
             "always_on": sorted(ALWAYS_ON),
             "groups": sorted(GROUPS),
         },
