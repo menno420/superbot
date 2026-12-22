@@ -32,6 +32,14 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-22 — Setup names your new Staff role (fix)
+
+The last page of `/setup` could say "Give your helpers the <@&None> role". It now shows the Staff role that was made for you.
+
+## 2026-12-22 — A speech lock always shows (fix)
+
+Under a Pirate, Gangster or UwU lock many ordinary messages came out exactly as typed. At normal strength they now get a fitting opening or closing line when there is no word to change.
+
 ## 2026-12-22 — Back works on the self-roles page (fix)
 
 **Back** on the self-roles page of the Role Hub always failed. It now returns to the Role Hub, like the other role pages. Settings also say "AI", "XP" and "DM" properly, and "This feature is now on" instead of "Enabled is now on".

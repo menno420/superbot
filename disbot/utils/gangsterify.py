@@ -173,12 +173,16 @@ GANGSTER = Voice(
         "party": "shindig",
     },
     openers=("Listen here:", "Get this:", "Say,"),
+    askers=("Say,", "Tell me, pal:", "Level with me:"),
     closers=(
         ", see?",
         ", see?",
         ", and that's the straight dope.",
         ", if you catch my drift.",
-        "You didn't hear it from me.",
+        ", pal.",
+        ", and that's on the level.",
+        ", take it from me.",
+        "Mum's the word.",
     ),
 )
 

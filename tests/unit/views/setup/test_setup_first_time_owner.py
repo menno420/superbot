@@ -206,7 +206,9 @@ def test_summary_says_what_only_the_owner_can_finish():
     assert _button(plain, "Add the ticket button") is None
     assert "Left for you to do" not in [f.name for f in plain.render().fields]
 
-    flow.help_desk_on, flow.staff_role_made, flow.staff_role_id = True, True, 6
+    # Made at the help desk, with the moderators step skipped: live on 2026-12-22
+    # this read "Give your helpers the <@&None> role".
+    flow.help_desk_on, flow.staff_role_made, flow.staff_role_id = True, 6, None
     view = es.EssentialSummaryView(flow)
     left = next(f.value for f in view.render().fields if f.name.startswith("Left"))
     assert "<@&6>" in left and "Add the ticket button" in left

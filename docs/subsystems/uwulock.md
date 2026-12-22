@@ -63,6 +63,9 @@ lasted, how many messages were rewritten, and the most unhinged line.
 - **Strength** — `uwulock_strength`: `light` (a few words), `standard` (default),
   `strong` (the full act; for uwu this is the v1 letter-for-letter rewrite). Read
   for each message, so a change also reaches running locks.
+  From `standard` up, a sentence without a word to swap gets an opening or a
+  closing line instead, so a lock always shows; short, sad and all-caps messages
+  may stay as typed.
 - **Meaning first** — the engine never touches links, code, mentions, e-mail
   addresses, commands, quotes or anything with a digit; numbers keep their unit;
   negations stay; a capital mid-sentence is read as a name; words with a second
