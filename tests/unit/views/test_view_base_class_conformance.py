@@ -103,7 +103,7 @@ def _current_direct_subclasses(checker) -> set[tuple[str, str]]:
         respect_justifying_comments=False,
     )
     return {
-        (str(v.file.relative_to(checker.DISBOT_ROOT)), v.message.split("`")[1])
+        (v.file.relative_to(checker.DISBOT_ROOT).as_posix(), v.message.split("`")[1])
         for v in violations
     }
 

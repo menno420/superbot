@@ -183,7 +183,7 @@ def scan_env_usage(
             continue
         layer = _name_layer(path, scan_root)
         try:
-            rel_file = str(path.relative_to(repo_root))
+            rel_file = path.relative_to(repo_root).as_posix()
         except ValueError:
             rel_file = str(path)
         for name, line, has_default in reads:

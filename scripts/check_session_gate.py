@@ -226,10 +226,10 @@ def without_path_moves(
     kept: list[Path] = []
     for card in cards:
         rel = card.relative_to(REPO_ROOT) if card.is_relative_to(REPO_ROOT) else card
-        old = _git_text("show", f"{base}:{rel}") if base else None
+        old = _git_text("show", f"{base}:{rel.as_posix()}") if base else None
         if old is not None:
             if head:
-                new = _git_text("show", f"{head}:{rel}")
+                new = _git_text("show", f"{head}:{rel.as_posix()}")
             else:
                 new = card.read_text(encoding="utf-8") if card.exists() else None
             if new is not None and is_path_move(old, new):

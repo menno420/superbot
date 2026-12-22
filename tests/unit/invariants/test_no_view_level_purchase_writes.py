@@ -68,7 +68,7 @@ def test_no_purchase_write_primitives_called_from_views():
             continue
         calls = _violations_in(path)
         if calls:
-            violations.append((str(path.relative_to(_REPO_ROOT)), calls))
+            violations.append((path.relative_to(_REPO_ROOT).as_posix(), calls))
     assert not violations, (
         "RS01 violation: purchase-leg writes from view code — route through "
         "services/shop_purchase_workflow.py (Q-0071):\n"

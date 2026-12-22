@@ -84,7 +84,7 @@ def _disbot_symbols() -> set[str]:
 
 
 def _disbot_files() -> set[str]:
-    return {str(p.relative_to(ROOT)) for p in DISBOT.rglob("*.py")}
+    return {p.relative_to(ROOT).as_posix() for p in DISBOT.rglob("*.py")}
 
 
 def _plan_docs() -> list[Path]:

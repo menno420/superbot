@@ -164,7 +164,7 @@ def select(ideas: list[Idea], day: _dt.date) -> tuple[int, Idea | None]:
 
 def _rel_path(path: Path) -> str:
     try:
-        return str(path.relative_to(REPO_ROOT))
+        return path.relative_to(REPO_ROOT).as_posix()
     except ValueError:
         return str(path)
 

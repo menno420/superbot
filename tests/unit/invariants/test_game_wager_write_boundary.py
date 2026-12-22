@@ -128,7 +128,7 @@ def test_no_direct_economy_credit_debit_in_wager_files():
         assert path.exists(), f"wager-fence file list is stale: {path} is gone"
         calls = _economy_credit_debit_calls(path)
         if calls:
-            violations.append((str(path.relative_to(_REPO_ROOT)), calls))
+            violations.append((path.relative_to(_REPO_ROOT).as_posix(), calls))
     assert not violations, (
         "P0-1 violation: direct economy_service.credit/.debit in a wagered "
         "game path — route the two-party/paid-entry money through "
@@ -176,7 +176,7 @@ def test_two_sided_economy_calls_are_accounted_for():
             if "__pycache__" in path.parts or path in _TWO_SIDED_ALLOWED:
                 continue
             if _economy_attrs(path) == _FORBIDDEN_ATTRS:
-                violations.append(str(path.relative_to(_REPO_ROOT)))
+                violations.append(path.relative_to(_REPO_ROOT).as_posix())
     assert not violations, (
         "P1-3 completeness violation: a file calls both "
         "economy_service.credit and .debit outside the workflow — the "

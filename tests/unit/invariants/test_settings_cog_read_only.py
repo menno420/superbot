@@ -184,7 +184,7 @@ def test_settings_ui_has_no_mutation_imports_outside_allowlist():
         tree = ast.parse(path.read_text(), filename=str(path))
         offenders = _module_imports_offenders(tree)
         if offenders:
-            violations.append((str(path.relative_to(_REPO_ROOT)), offenders))
+            violations.append((path.relative_to(_REPO_ROOT).as_posix(), offenders))
     assert not violations, (
         "S5/S6 invariant violation: Settings Manager UI file imports a "
         "mutation pipeline but is not on the edit-flow allowlist.  Either "
@@ -206,7 +206,7 @@ def test_settings_ui_does_not_call_known_mutation_methods_outside_allowlist():
         tree = ast.parse(path.read_text(), filename=str(path))
         offenders = _attribute_call_offenders(tree)
         if offenders:
-            violations.append((str(path.relative_to(_REPO_ROOT)), offenders))
+            violations.append((path.relative_to(_REPO_ROOT).as_posix(), offenders))
     assert not violations, (
         "S5/S6 invariant violation: Settings Manager UI file calls a "
         "mutation or resource-creation method but is not on the edit-flow "
@@ -217,7 +217,7 @@ def test_settings_ui_does_not_call_known_mutation_methods_outside_allowlist():
 def test_allowlist_entries_exist():
     """Every allowlist entry must still exist on disk."""
     missing = [
-        str(p.relative_to(_REPO_ROOT)) for p in _ALLOWED_EDIT_FILES if not p.exists()
+        p.relative_to(_REPO_ROOT).as_posix() for p in _ALLOWED_EDIT_FILES if not p.exists()
     ]
     assert not missing, "S6 allowlist references missing files:\n" + "\n".join(
         f"  {p}" for p in missing

@@ -274,7 +274,9 @@ def build_report(
 def _report_dict(report: BacklogReport) -> dict[str, object]:
     return {
         "plan": (
-            str(report.plan_path.relative_to(REPO_ROOT)) if report.plan_path else None
+            report.plan_path.relative_to(REPO_ROOT).as_posix()
+            if report.plan_path
+            else None
         ),
         "band": report.band,
         "buildable_rows": report.buildable_rows,

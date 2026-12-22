@@ -252,7 +252,7 @@ def collect_all(cogs_root: Path | None = None) -> list[CommandDecl]:
     decls: list[CommandDecl] = []
     for path in sorted(root.rglob("*.py")):
         try:
-            rel = str(path.relative_to(REPO_ROOT))
+            rel = path.relative_to(REPO_ROOT).as_posix()
         except ValueError:  # a test fixture tree outside the repo
             rel = str(path)
         try:

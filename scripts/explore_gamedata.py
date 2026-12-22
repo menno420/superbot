@@ -110,7 +110,7 @@ def _find_json_files(dump: Path, *, in_filter: str | None) -> list[Path]:
     return [
         f
         for f in all_files
-        if needle in str(f.relative_to(dump)).lower().replace("\\", "/")
+        if needle in f.relative_to(dump).as_posix().lower().replace("\\", "/")
     ]
 
 

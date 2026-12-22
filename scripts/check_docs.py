@@ -390,7 +390,7 @@ def check_reachable() -> list[tuple[Path, str, str]]:
         if f.resolve() in seen or _is_adr(f):
             continue
         rel = f.relative_to(REPO_ROOT)
-        if str(rel) in _REACHABILITY_ALLOWLIST:
+        if rel.as_posix() in _REACHABILITY_ALLOWLIST:
             continue
         if _doc_badge(f) in _REACHABILITY_EXEMPT_BADGES:
             continue

@@ -86,7 +86,7 @@ def test_no_inline_sql_in_cogs_or_views():
                 continue
             calls = _inline_sql_calls(path)
             if calls:
-                violations.append((str(path.relative_to(_REPO_ROOT)), calls))
+                violations.append((path.relative_to(_REPO_ROOT).as_posix(), calls))
     assert not violations, (
         "Inline SQL in a cog/view (RS08): move the query into the owning "
         "utils/db module (or an existing service read model) and call that:\n"

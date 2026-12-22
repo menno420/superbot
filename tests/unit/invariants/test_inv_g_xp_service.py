@@ -92,7 +92,7 @@ def test_no_direct_xp_mutation_outside_service():
         tree = ast.parse(path.read_text(), filename=str(path))
         calls = _direct_calls_to(tree, _FORBIDDEN_NAMES)
         if calls:
-            violations.append((str(path.relative_to(_REPO_ROOT)), calls))
+            violations.append((path.relative_to(_REPO_ROOT).as_posix(), calls))
     assert (
         not violations
     ), "INV-G violation: XP mutations outside services.xp_service.\n" + "\n".join(
@@ -110,7 +110,7 @@ def test_no_raw_sql_writes_to_xp_outside_db_or_service_layer():
     }
     for path in _iter_production_py_files():
         rel = path.relative_to(_REPO_ROOT)
-        if str(rel).startswith("disbot/utils/db/"):
+        if rel.as_posix().startswith("disbot/utils/db/"):
             continue
         if path in allowed_sql_writers:
             continue

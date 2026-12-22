@@ -202,7 +202,7 @@ def check_layer_boundaries(
         visitor = _ImportVisitor()
         visitor.visit(tree)
 
-        rel_file = str(filepath.relative_to(DISBOT_ROOT))
+        rel_file = filepath.relative_to(DISBOT_ROOT).as_posix()
 
         # Module-level imports — the binding contract (error unless allowlisted).
         for lineno, module, is_tc in visitor.imports:
@@ -280,7 +280,7 @@ def check_raw_sql(files: list[Path], rules: dict) -> list[Violation]:
     violations: list[Violation] = []
 
     for filepath in files:
-        rel = str(filepath.relative_to(DISBOT_ROOT))
+        rel = filepath.relative_to(DISBOT_ROOT).as_posix()
         if rel.startswith("utils/db") or "test" in rel.lower():
             continue
 
@@ -321,7 +321,7 @@ _SETTINGS_LITERAL_RE = re.compile(
 def check_settings_key_literals(files: list[Path], _rules: dict) -> list[Violation]:
     violations: list[Violation] = []
     for filepath in files:
-        rel = str(filepath.relative_to(DISBOT_ROOT))
+        rel = filepath.relative_to(DISBOT_ROOT).as_posix()
         if "settings_keys" in rel or "test" in rel.lower():
             continue
         try:
@@ -418,7 +418,7 @@ def check_baseview_inheritance(
     violations: list[Violation] = []
 
     for filepath in files:
-        rel = str(filepath.relative_to(DISBOT_ROOT))
+        rel = filepath.relative_to(DISBOT_ROOT).as_posix()
         if not (rel.startswith("views/") or rel.startswith("cogs/")):
             continue
         if "test" in rel.lower():
@@ -533,7 +533,7 @@ def check_no_dead_end_terminal_views(files: list[Path], rules: dict) -> list[Vio
     violations: list[Violation] = []
 
     for filepath in files:
-        rel = str(filepath.relative_to(DISBOT_ROOT))
+        rel = filepath.relative_to(DISBOT_ROOT).as_posix()
         if not rel.startswith(game_dirs):
             continue
         if "test" in rel.lower():

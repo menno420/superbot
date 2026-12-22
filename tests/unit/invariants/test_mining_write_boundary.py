@@ -102,7 +102,7 @@ def test_no_direct_mining_writes_from_cogs_or_views():
                 continue
             calls = _write_calls(path)
             if calls:
-                violations.append((str(path.relative_to(_REPO_ROOT)), calls))
+                violations.append((path.relative_to(_REPO_ROOT).as_posix(), calls))
     assert not violations, (
         "RS02 violation: direct mining writes outside services/mining_workflow.py "
         "(route through the workflow service — Q-0071/Q-0072):\n"

@@ -634,7 +634,7 @@ def analyze(sources: dict[str, str], exceptions: dict | None = None) -> list[Fin
 def _read_disbot_sources() -> dict[str, str]:
     out: dict[str, str] = {}
     for path in sorted(DISBOT_ROOT.rglob("*.py")):
-        rel = str(path.relative_to(REPO_ROOT))
+        rel = path.relative_to(REPO_ROOT).as_posix()
         try:
             out[rel] = path.read_text(encoding="utf-8", errors="replace")
         except OSError:

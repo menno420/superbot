@@ -57,7 +57,7 @@ def test_settings_ui_does_not_claim_strictly_read_only():
         text = path.read_text().lower()
         for phrase in _FORBIDDEN_PHRASES:
             if phrase in text:
-                violations.append((str(path.relative_to(_REPO_ROOT)), phrase))
+                violations.append((path.relative_to(_REPO_ROOT).as_posix(), phrase))
     assert not violations, (
         "Stale 'strictly read-only' phrasing found in Settings Manager UI "
         "surface — S6 / PR #7 already shipped scalar edit + reset.  Update "

@@ -71,7 +71,7 @@ def test_no_direct_finding_writes_outside_service() -> None:
         tree = ast.parse(path.read_text(), filename=str(path))
         calls = _direct_calls_to(tree, _FORBIDDEN_NAMES)
         if calls:
-            violations.append((str(path.relative_to(_REPO_ROOT)), calls))
+            violations.append((path.relative_to(_REPO_ROOT).as_posix(), calls))
     assert not violations, (
         "Persistent health-finding writes outside health_findings_service:\n"
         + "\n".join(f"  {p}: {calls}" for p, calls in violations)
@@ -82,7 +82,7 @@ def test_no_raw_sql_finding_writes_outside_db_layer() -> None:
     violations: list[str] = []
     for path in _iter_production_py_files():
         rel = path.relative_to(_REPO_ROOT)
-        if str(rel).startswith("disbot/utils/db/"):
+        if rel.as_posix().startswith("disbot/utils/db/"):
             continue
         for match in _SQL_WRITE_RE.finditer(path.read_text()):
             violations.append(f"{rel}: matched raw SQL fragment {match.group(0)!r}")

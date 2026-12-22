@@ -66,7 +66,7 @@ def test_no_production_module_reads_btd6_ai_enabled_env():
             continue
         cleaned = _strip_comments_and_strings(source)
         if _FORBIDDEN.search(cleaned):
-            offenders.append(str(path.relative_to(_REPO)))
+            offenders.append(path.relative_to(_REPO).as_posix())
     assert not offenders, (
         "Production code references BTD6_AI_ENABLED — the env var "
         "was retired in M5. Gate on AI Platform task policy + "

@@ -126,7 +126,7 @@ def test_production_code_does_not_resurrect_legacy_close_symbols() -> None:
     offenders: dict[str, list[str]] = {}
     for path in _DISBOT.rglob("*.py"):
         text = path.read_text(encoding="utf-8")
-        rel = str(path.relative_to(_REPO_ROOT))
+        rel = path.relative_to(_REPO_ROOT).as_posix()
         for symbol in _FORBIDDEN_LEGACY_SYMBOLS:
             if symbol in text:
                 offenders.setdefault(rel, []).append(symbol)

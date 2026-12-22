@@ -62,7 +62,7 @@ def test_no_direct_chain_writes_outside_service():
             continue
         calls = _write_calls(path)
         if calls:
-            violations.append((str(path.relative_to(_REPO_ROOT)), calls))
+            violations.append((path.relative_to(_REPO_ROOT).as_posix(), calls))
     assert not violations, (
         "RS07 violation: direct chain_channels writes outside "
         "services/chain_service.py (route through the audited service):\n"
