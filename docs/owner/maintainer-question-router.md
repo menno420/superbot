@@ -3789,7 +3789,7 @@ benefit (a real PR # for docs from the first push); it costs nothing once
 the merge is in-turn. If the owner still prefers regular-from-the-start
 PRs, that is a one-line Q-0052 amendment — flag it in any session.
 
-### Q-0094 — AI conversation memory default: off, except an always-on last-3-messages floor
+### Q-0094 — AI conversation memory default: off, except an always-on floor (3 messages, 10 since 2026-12-22)
 
 **Area:** AI natural-language / conversation memory / product default
 **Type:** Owner directive (stated mid live-testing, first Q-0086 session)
@@ -3809,6 +3809,12 @@ the same session were NOT memory — the routing/guard layer discarded the
 context the model could already see (BUG-0006/BUG-0007, fixed same session).
 Any future proposal to change the floor (size or existence) is an owner
 decision against THIS entry.
+
+**Changed by the owner (verbatim, 2026-12-22):** "Yes, use 10 messages". Asked after a measurement:
+with 3 messages the AI's own answer fell out of view and it said wrongly who had said what (0 of 15
+right, 15 of 15 with 10). The memory window stays off by default. The model now sees the last 10
+messages (`ai_memory_service.PROMPT_FLOOR_TURNS`); `MIN_FLOOR_TURNS = 3` still bounds BTD6 topic
+carry-over.
 
 ### Q-0095 — Canonical AI model allocation: Haiku 4.5 for the two NL tasks; the guild-default-provider trap
 

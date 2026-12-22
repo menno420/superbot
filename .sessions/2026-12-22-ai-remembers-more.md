@@ -1,6 +1,6 @@
 # 2026-12-22 — the AI mix-up came from seeing only three messages
 
-> **Status:** `waits for the owner` (Q-0094: the size of the floor is his decision)
+> **Status:** `complete`
 > **Run type:** owner-directed fix
 
 - **📊 Model:** claude · opus-5.6 · high · code
@@ -20,3 +20,5 @@ The live mistake itself was not captured, so three messages being the cause of i
 
 `PROMPT_FLOOR_TURNS = 10` for what the model sees with the window off. BTD6 topic carry-over keeps 3.
 About 0.03 cent more per answer. Seven more channel messages go to the AI company with a question.
+
+Owner, 2026-12-22: "Yes, use 10 messages" (recorded in Q-0094).
