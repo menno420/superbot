@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T22:32:58Z",
+    "generated_at": "2026-12-22T22:40:59Z",
     "build": {
-      "commit": "116109a9",
-      "subject": "Merge main into the Bloons stats",
-      "committed_at": "2026-12-22T22:32:58Z"
+      "commit": "85f7517c",
+      "subject": "Merge pull request #2523 from menno420/claude/bloons-player-stats",
+      "committed_at": "2026-12-22T22:40:59Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3657,6 +3657,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-22-bloons-remember-key.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — members can have their Bloons key remembered",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-22-bloons-player-stats.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — members can see their own Bloons stats",
@@ -4015,14 +4023,6 @@
       "status": "complete",
       "run_type": "routine",
       "self_initiated": true
-    },
-    {
-      "file": "2026-07-25-reconcile.md",
-      "date": "2026-07-25",
-      "title": "2026-07-25 — Fifty-first Q-0107 reconciliation pass (band-#2220)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -6396,6 +6396,20 @@
     },
     {
       "session": "2026-12-22-bloons-player-stats",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-bloons-remember-key",
       "date": "2026-12-22",
       "model": "claude",
       "effort": "high",

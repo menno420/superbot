@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T22:32:58Z",
+    "generated_at": "2026-12-22T22:40:59Z",
     "build": {
-      "commit": "116109a9",
-      "subject": "Merge main into the Bloons stats",
-      "committed_at": "2026-12-22T22:32:58Z"
+      "commit": "85f7517c",
+      "subject": "Merge pull request #2523 from menno420/claude/bloons-player-stats",
+      "committed_at": "2026-12-22T22:40:59Z"
     }
   },
   "counts": {

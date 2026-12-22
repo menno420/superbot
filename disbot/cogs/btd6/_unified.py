@@ -59,6 +59,7 @@ from views.base import send_panel
 from views.btd6 import strategy_browse
 from views.btd6.hub_panels import build_category
 from views.btd6.panel import BTD6PanelView, build_btd6_panel_embed
+from views.btd6.profile_view import show_remembered_stats
 
 logger = logging.getLogger("bot.cogs.btd6")
 
@@ -289,6 +290,10 @@ async def ask_prefix(ctx: commands.Context, *, question: str) -> None:
 )
 async def profile_slash(interaction: discord.Interaction) -> None:
     # No key parameter on purpose: the key belongs in the private form.
+    if not await safe_defer(interaction, ephemeral=True):
+        return
+    if await show_remembered_stats(interaction):
+        return
     embed, view = build_category(interaction.user, "profile")
     await safe_followup(interaction, embed=embed, view=view, ephemeral=True)
 
