@@ -26,6 +26,9 @@ Denial feedback is surface-appropriate:
   ephemeral=True)`` — only the invoker sees the message and there is
   no channel clutter.
 
+After command access, both gates ask :mod:`services.command_routing` whether
+the command's feature is turned off in this channel.
+
 Lifecycle / DM denials carry ``feedback=None`` and stay silent on
 both surfaces; surfacing a message under shutdown would race the
 connection close.
@@ -35,16 +38,29 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
+import discord
 from discord.ext import commands
 
 from core.runtime import command_access
 
-if TYPE_CHECKING:
-    import discord
-
 logger = logging.getLogger("bot.cogs.bootstrap_access")
+
+
+async def _feature_refusal(command: Any, channel: Any, member: Any) -> str | None:
+    """The feature's own on/off choice for this channel, after command access."""
+    from services import command_routing
+
+    refusal = await command_routing.command_refusal(command, channel, member)
+    if refusal is not None:
+        logger.info(
+            "feature_off deny | channel=%s user=%s command=%s",
+            getattr(channel, "id", None),
+            getattr(member, "id", None),
+            getattr(command, "qualified_name", None),
+        )
+    return refusal
 
 
 def _find_channel_guard_checks(bot: commands.Bot) -> list[Any]:
@@ -145,7 +161,14 @@ class BootstrapAccessCog(commands.Cog):
         access_ctx = await command_access.from_prefix_ctx(ctx)
         decision = await command_access.resolve_command_access(access_ctx)
         if decision.allowed:
-            return True
+            refusal = await _feature_refusal(command, ctx.channel, ctx.author)
+            if refusal is None:
+                return True
+            try:
+                await ctx.send(refusal, delete_after=10)
+            except Exception:
+                logger.debug("BootstrapAccessCog: feature-off notice failed")
+            return False
 
         # Surface the resolver's user-facing feedback before returning
         # False — otherwise the CheckFailure raised by discord.py
@@ -199,7 +222,23 @@ class BootstrapAccessCog(commands.Cog):
         access_ctx = await command_access.from_interaction(interaction)
         decision = await command_access.resolve_command_access(access_ctx)
         if decision.allowed:
-            return True
+            refusal = await _feature_refusal(
+                interaction.command,
+                interaction.channel,
+                interaction.user,
+            )
+            if refusal is None:
+                return True
+            # Suggestions while typing cannot carry a message; running it does.
+            if (
+                interaction.type is not discord.InteractionType.autocomplete
+                and not interaction.response.is_done()
+            ):
+                try:
+                    await interaction.response.send_message(refusal, ephemeral=True)
+                except Exception:
+                    logger.debug("BootstrapAccessCog: feature-off notice failed")
+            return False
 
         if decision.feedback is not None:
             try:

@@ -182,12 +182,12 @@ def _render_rank_image(
     if stat in ("both", "xp"):
         fraction = (data.current / data.needed) if data.needed else 1.0
         progress = (
-            f"Level {data.level} → {data.level + 1} · {data.current}/{data.needed} XP",
+            f"To level {data.level + 1}: {data.current} of {data.needed} XP",
             fraction,
         )
     return render_rank_card(
         display_name=data.display_name,
-        subtitle=f"{guild.name} · rank",
+        subtitle=guild.name,
         stats=_rank_card_stats(data, stat),
         progress=progress,
         avatar_png=avatar_png,
@@ -228,10 +228,9 @@ async def build_rank_response(
 
     ``viewer`` is who asked; someone who chose short text gets no image.
 
-    The image is the showpiece (visual card engine, H3); the embed stays the
-    source of truth and the fallback, so a Pillow-less host renders exactly as
-    before.  When the image renders, the embed's image is pointed at the
-    attachment so Discord shows the card.
+    The numbers are shown once: in the image, with the same numbers as its
+    description for screen readers, or in the embed's fields when there is no
+    image (short text chosen, or a host without Pillow).
     """
     data = await build_rank_card_data(member, guild)
     embed = _rank_embed_from_data(data, stat)
@@ -241,5 +240,14 @@ async def build_rank_response(
     png = _render_rank_image(data, guild, stat, avatar_png)
     if png is None:
         return embed, None
+    spoken = ", ".join(
+        f"{name} {value}" for name, value in _rank_card_stats(data, stat)
+    )
+    embed.clear_fields()
+    embed.set_thumbnail(url=None)  # the image carries the avatar
     embed.set_image(url=f"attachment://{RANK_CARD_FILENAME}")
-    return embed, discord.File(io.BytesIO(png), filename=RANK_CARD_FILENAME)
+    return embed, discord.File(
+        io.BytesIO(png),
+        filename=RANK_CARD_FILENAME,
+        description=f"{data.display_name}: {spoken}"[:1024],
+    )

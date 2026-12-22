@@ -272,6 +272,10 @@ async def _resolve_visibility_overrides(
     """
     chain = _build_scope_chain(ctx)
     scope_data = await _fetch_all_visibility(ctx.guild_id, chain)
+    # Function-local: services import governance at module load.
+    from services import command_routing
+
+    routing = await command_routing.rules_or_empty(ctx.guild_id)
 
     states: dict[str, SubsystemState] = {}
     traces: dict[str, ResolutionTrace] = {}
@@ -333,6 +337,17 @@ async def _resolve_visibility_overrides(
             # No override — default to enabled
             final = SubsystemState.ENABLED
             source = PolicySource.REGISTRY_DEFAULT
+
+        # The feature's own per-channel on/off choice; it only ever restricts.
+        off = command_routing.switched_off(
+            routing,
+            name,
+            channel_id=ctx.channel_id,
+            category_id=ctx.category_id,
+        )
+        if off is not None and final is SubsystemState.ENABLED:
+            override_val, final = False, SubsystemState.DISABLED
+            source = PolicySource(off.scope)
 
         states[name] = final
         traces[name] = ResolutionTrace(

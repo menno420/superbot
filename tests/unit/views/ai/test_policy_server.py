@@ -10,7 +10,8 @@ import pytest
 
 from services import ai_natural_language_policy as nlp
 from services.settings_mutation import SettingsMutationPipeline
-from views.ai.policy.server import CHOSEN, EVERYWHERE, OFF, ServerAI
+from utils.db import ai as ai_db
+from views.ai.policy.server import CHOSEN, EVERYWHERE, MENTIONED, OFF, ServerAI
 from views.scope_panel import ScopeError, open_scope
 
 # ruff: noqa: S101
@@ -19,7 +20,11 @@ from views.scope_panel import ScopeError, open_scope
 @pytest.fixture
 def switches(monkeypatch):
     """Both stored switches, read by the page and by the live resolver."""
-    stored = {"ai_enabled": False, "ai_natural_language_enabled": False}
+    stored = {
+        "ai_enabled": False,
+        "ai_natural_language_enabled": False,
+        "mention_only": False,
+    }
     order: list[tuple[str, bool]] = []
 
     async def bundle(_guild_id):
@@ -27,6 +32,7 @@ def switches(monkeypatch):
             "policy": {
                 "enabled": stored["ai_enabled"],
                 "natural_language_enabled": stored["ai_natural_language_enabled"],
+                "mention_only": stored["mention_only"],
                 "minimum_level_default": 2,
                 "cooldown_seconds": 30,
             },
@@ -41,6 +47,13 @@ def switches(monkeypatch):
         order.append((name, value))
         return SimpleNamespace(projection_committed=True)
 
+    async def set_mention_only(_guild_id, *, mention_only, updated_by):
+        assert updated_by == 5
+        stored["mention_only"] = mention_only
+        order.append(("mention_only", mention_only))
+        return 1
+
+    monkeypatch.setattr(ai_db, "set_guild_mention_only", set_mention_only)
     monkeypatch.setattr(nlp, "_load_bundle", bundle)
     monkeypatch.setattr(SettingsMutationPipeline, "set_value", set_value)
     return SimpleNamespace(stored=stored, order=order)
@@ -56,22 +69,31 @@ def _press(*, admin=True):
     return i
 
 
-async def _answers(channel_id=10):
+async def _answers(channel_id=10, *, mentioned=False):
     decision = await nlp.resolve(
-        nlp.MessageContext(1, channel_id, None, 9, 50, (), False, False)
+        nlp.MessageContext(1, channel_id, None, 9, 50, (), mentioned, False)
     )
     return decision.allowed
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("choice", "answers"), [(OFF, False), (CHOSEN, False), (EVERYWHERE, True)]
+    ("choice", "answers", "mentioned"),
+    [
+        (OFF, False, False),
+        (CHOSEN, False, False),
+        (MENTIONED, False, True),
+        (EVERYWHERE, True, True),
+    ],
 )
-async def test_the_page_and_the_bot_agree(switches, choice, answers):
+@pytest.mark.parametrize("before", [OFF, CHOSEN, MENTIONED, EVERYWHERE])
+async def test_the_page_and_the_bot_agree(switches, before, choice, answers, mentioned):
     page = ServerAI()
+    await page.write(_press(), before)
     await page.write(_press(), choice)
     assert (await page.read(_press())).picked == choice
     assert await _answers() is answers
+    assert await _answers(mentioned=True) is mentioned
 
 
 @pytest.mark.asyncio
@@ -82,6 +104,25 @@ async def test_turning_on_never_answers_more_than_asked_in_between(switches):
         ("ai_natural_language_enabled", False),
         ("ai_enabled", True),
     ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stale", [True, False])
+async def test_only_when_mentioned_never_answers_everything_in_between(
+    switches, monkeypatch, stale
+):
+    """Every step of the way, a message without a mention stays unanswered."""
+    switches.stored["mention_only"] = stale
+    inner, seen = SettingsMutationPipeline.set_value, []
+
+    async def spy(*args):
+        result = await inner(*args)
+        seen.append(await _answers())
+        return result
+
+    monkeypatch.setattr(SettingsMutationPipeline, "set_value", spy)
+    await ServerAI().write(_press(), MENTIONED)
+    assert seen == [False, False]
 
 
 @pytest.mark.asyncio

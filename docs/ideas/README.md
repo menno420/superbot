@@ -691,6 +691,7 @@ Current broad captures:
   (rod × bait × weather × gear) — turning the loadout presets (#1499) from convenience into a real
   optimisation, reusing the cross-game `EffectiveStats` seam. Subsystem: games (mining/fishing).
 - [`cog-routing-enforcement-gap-2026-06-27.md`](./cog-routing-enforcement-gap-2026-06-27.md) —
+  **✅ BUILT 2026-12-22.** As it was then:
   **surfaced 2026-06-27 (PR #1496):** the per-feature, per-channel command toggle system (`cog_routing`)
   is configurable but **not wired to runtime enforcement** — `is_cog_enabled` is read only by the
   read-only access-projection + the setup preview, never by either live command gate (the planned

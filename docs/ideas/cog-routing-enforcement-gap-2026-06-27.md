@@ -1,7 +1,9 @@
 # Wire `cog_routing` to runtime enforcement (per-feature, per-channel commands)
 
-> **Status:** `ideas` — capture only, **not a plan, not approval**. Source + the binding
-> contracts win. Surfaced 2026-06-27 while adding the Command Access spine step (PR #1496).
+> **Status:** `historical` — **built 2026-12-22**: `services/command_routing.py::switched_off` is the one
+> decision, asked by both command gates, governance visibility and the message pipeline
+> (`tests/unit/services/test_feature_switch_everywhere.py`). What follows is the gap as it was.
+> Source + the binding contracts win. Surfaced 2026-06-27 while adding the Command Access spine step (PR #1496).
 > **Subsystem:** none (cross-cutting: command gate + setup wizard)
 
 ## The gap (verified)

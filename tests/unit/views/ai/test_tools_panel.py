@@ -12,6 +12,7 @@ _DISBOT = Path(__file__).parents[4] / "disbot"
 if str(_DISBOT) not in sys.path:
     sys.path.insert(0, str(_DISBOT))
 
+from tests.support.acks import one_answer
 from services import ai_orchestration_presets as presets  # noqa: E402
 from views.ai import panel  # noqa: E402
 from views.ai.tools import ToolsChooserView, build_tools_embed  # noqa: E402
@@ -31,7 +32,7 @@ def _admin_interaction() -> MagicMock:
     interaction.response.is_done.return_value = False
     interaction.response.send_message = AsyncMock()
     interaction.response.edit_message = AsyncMock()
-    return interaction
+    return one_answer(interaction)
 
 
 # --- panel button ----------------------------------------------------------

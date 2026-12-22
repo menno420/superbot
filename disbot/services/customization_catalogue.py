@@ -663,7 +663,7 @@ async def group_availability(
     One deterministic axis today: per-guild **cog routing** (the canonical
     "is this feature active here" owner, ``services.command_routing``). A
     subsystem with a guild-scope ``enabled=false`` routing row maps to a
-    ``"routed off"`` label; everything else is absent from the dict. The hub
+    ``"off in this server"`` label; everything else is absent from the dict. The hub
     renders the label on the group's option — the group stays *reachable*
     (an admin may configure a routed-off feature before enabling it), and
     every edit/reset callback still re-checks authority at execution time.
@@ -694,7 +694,7 @@ async def group_availability(
         # values); normalise class-name rows defensively.
         key = raw if raw in wanted else cog_name_to_subsystem(raw)
         if key in wanted:
-            labels[str(key)] = "routed off"
+            labels[str(key)] = "off in this server"
     return labels
 
 

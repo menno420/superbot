@@ -204,7 +204,7 @@ _SAFE_TEXT: dict[str, tuple[str, str, str | None, str | None]] = {
         "This feature is turned off here.",
         "routing",
         None,
-        "Re-enable the feature in the Cog Routing setup section.",
+        "Turn it on with !setupadvanced → Features per channel.",
     ),
     # axis 4 — governance
     "subsystem_hidden": (

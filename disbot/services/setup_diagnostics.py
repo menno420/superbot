@@ -994,7 +994,7 @@ async def _diagnose_help_advertises_locked(
                 resource_id=None,
                 summary=(
                     f"Help advertises `{feature.command_name}`, but "
-                    f"`{feature.subsystem}` is routed off for regular members"
+                    f"`{feature.subsystem}` is turned off for regular members"
                 ),
                 detail=(
                     f"Help shows `{feature.command_name}` to ordinary members "

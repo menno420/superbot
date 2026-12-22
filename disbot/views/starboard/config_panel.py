@@ -20,6 +20,7 @@ import discord
 from discord.ext import commands
 
 from core.runtime import resources
+from core.runtime.interaction_helpers import safe_defer, safe_edit
 from views.base import BaseView
 
 STAR_COLOR = discord.Color.gold()
@@ -48,6 +49,7 @@ class StarboardConfigPanel(BaseView):
         super().__init__(ctx.author, timeout=300)
         self.ctx = ctx
         self.parent = parent
+        self.shown: dict | None = None
         self.add_item(_BoardChannelSelect(self))
         self.add_item(_IgnoreChannelSelect(self))
 
@@ -57,6 +59,7 @@ class StarboardConfigPanel(BaseView):
         from services import starboard_service
 
         settings = await starboard_service.get_settings(self.ctx.guild.id)
+        self.shown = settings
         ignored = await starboard_service.list_ignore_channels(self.ctx.guild.id)
 
         embed = discord.Embed(title="⭐ Starboard config", color=STAR_COLOR)
@@ -92,14 +95,7 @@ class StarboardConfigPanel(BaseView):
 
     async def _rerender(self, interaction: discord.Interaction) -> None:
         """Edit the panel message in place with a fresh embed."""
-        try:
-            await interaction.response.edit_message(
-                embed=await self.build_embed(),
-                view=self,
-            )
-        except discord.InteractionResponded:
-            if self.message:
-                await self.message.edit(embed=await self.build_embed(), view=self)
+        await safe_edit(interaction, embed=await self.build_embed(), view=self)
 
     async def _current_settings(self) -> dict | None:
         from services import starboard_service
@@ -117,7 +113,8 @@ class StarboardConfigPanel(BaseView):
         if not _can_manage(interaction):
             await _deny(interaction)
             return
-        settings = await self._current_settings()
+        # A form must be the first answer, so use what the panel shows now.
+        settings = self.shown
         if settings is None:
             await interaction.response.send_message(
                 "Set a hall-of-fame channel first (pick one below).",
@@ -136,6 +133,8 @@ class StarboardConfigPanel(BaseView):
     ) -> None:
         if not _can_manage(interaction):
             await _deny(interaction)
+            return
+        if not await safe_defer(interaction):
             return
         from services import starboard_service
 
@@ -158,6 +157,8 @@ class StarboardConfigPanel(BaseView):
     ) -> None:
         if not _can_manage(interaction):
             await _deny(interaction)
+            return
+        if not await safe_defer(interaction):
             return
         from services import starboard_service
 
@@ -184,6 +185,8 @@ class _BoardChannelSelect(discord.ui.ChannelSelect):
     async def callback(self, interaction: discord.Interaction) -> None:
         if not _can_manage(interaction):
             await _deny(interaction)
+            return
+        if not await safe_defer(interaction):
             return
         from services import starboard_service
 
@@ -216,6 +219,8 @@ class _IgnoreChannelSelect(discord.ui.ChannelSelect):
     async def callback(self, interaction: discord.Interaction) -> None:
         if not _can_manage(interaction):
             await _deny(interaction)
+            return
+        if not await safe_defer(interaction):
             return
         from services import starboard_service
 
@@ -265,6 +270,8 @@ class _ThresholdModal(discord.ui.Modal):
                 "❌ Threshold must be a whole number.",
                 ephemeral=True,
             )
+            return
+        if not await safe_defer(interaction):
             return
         await starboard_service.configure(
             guild_id=self.panel.ctx.guild.id,

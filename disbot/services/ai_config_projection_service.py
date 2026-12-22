@@ -72,6 +72,7 @@ class PolicySnapshot:
     guild_id: int
     enabled: bool | None = None
     natural_language_enabled: bool | None = None
+    mention_only: bool | None = None
     default_provider: str | None = None
     default_model: str | None = None
     minimum_level_default: int | None = None
@@ -305,6 +306,7 @@ async def _build_policy_snapshot(guild_id: int) -> PolicySnapshot:
         guild_id=guild_id,
         enabled=bool(policy.get("enabled")),
         natural_language_enabled=bool(policy.get("natural_language_enabled")),
+        mention_only=bool(policy.get("mention_only")),
         default_provider=policy.get("default_provider"),
         default_model=policy.get("default_model") or None,
         minimum_level_default=policy.get("minimum_level_default"),

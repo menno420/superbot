@@ -31,6 +31,7 @@ from collections.abc import Callable, Mapping
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import governance_service
 from services.governance_service import GovernanceContext
 from utils.subsystem_registry import SUBSYSTEMS
@@ -150,21 +151,26 @@ class HubChildButton(discord.ui.Button):
         """
         if self._fallback_builder is not None:
             meta = dict(SUBSYSTEMS.get(self._subsystem) or {})
-            await interaction.response.edit_message(
+            await safe_edit(
+                interaction,
                 embed=self._fallback_builder(self._subsystem, meta),
                 view=self.view,
             )
         else:
-            await interaction.response.send_message(message, ephemeral=True)
+            await safe_followup(interaction, message, ephemeral=True)
 
     async def callback(self, interaction: discord.Interaction) -> None:
+        # Building the child can take longer than Discord waits for an answer.
+        if not await safe_defer(interaction):
+            return
         # Click-time governance recheck: a child that became invisible since
         # render fails closed with an ephemeral (resolve is cached → ~free).
         gctx = GovernanceContext.from_interaction(interaction)
         vis_result = await governance_service.resolve_visibility(gctx)
         if self._subsystem not in vis_result.visible_subsystems:
-            await interaction.response.send_message(
-                "That feature is no longer available in this channel.",
+            await safe_followup(
+                interaction,
+                "That feature is turned off in this channel, or not for you.",
                 ephemeral=True,
             )
             return
@@ -218,7 +224,8 @@ class HubChildButton(discord.ui.Button):
                 attach_back_target(sub_view, back_target)
             sub_view._back_target = back_target  # type: ignore[attr-defined]
 
-        await interaction.response.edit_message(
+        await safe_edit(
+            interaction,
             embed=embed,
             view=sub_view,
             attachments=help_nav_attachments(sub_view),

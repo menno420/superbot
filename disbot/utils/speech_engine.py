@@ -14,8 +14,8 @@ What it promises, for every style and strength:
   "no idea" and "bus stop" keep their meaning. Tables never touch "not",
   "never" or "n't";
 * no closing line after a question, or under a message about something sad;
-* from Standard up, a sentence the tables have no word for still gets an opening
-  or a closing line, so a locked member never seems to have escaped;
+* a sentence the tables have no word for still gets an opening or a closing line,
+  so a locked member never seems to have escaped;
 * the same message always comes out the same, with no network and no AI;
 * a result over Discord's limit gives the original back, never a cut one.
 """
@@ -113,6 +113,14 @@ _LOWERABLE = frozenset(
         "have",
         "has",
     ],
+)
+
+# Chat shorthand for a whole sentence, unless the next word belongs to it.
+_CLAUSES = frozenset({"idk", "brb", "gtg"})
+_CONTINUES = re.compile(
+    r"(?:why|what|how|if|whether|where|when|who|which|about|in|after|to|now|soon"
+    r"|and|but|or|because|cause|cuz|so|then|either|yet|though|tho|until|till)\b",
+    re.IGNORECASE,
 )
 
 Phrases = Mapping[str, "str | tuple[str, ...]"]
@@ -274,6 +282,9 @@ def _swap(
             fixed = "an" if re.match(r"[aeiou]", new, re.IGNORECASE) else "a"
             new = f"{fixed if article.islower() else _capital(fixed)} {new}"
         changes += new != said
+        if key in _CLAUSES and re.match(r"[^\W\d_]", rest):
+            if not _CONTINUES.match(rest):
+                new += ","  # "idk maybe later" is two sentences typed as one
         # A phrase that now ends a sentence starts a new one.
         return f"{new}\0" if phrase.endswith(",") and new[-1] in ".!?" else new
 
@@ -310,16 +321,14 @@ def _dress(
     open_roll, close_roll = rng.random(), rng.random()
     body = text.rstrip()
     # Nothing to swap: say it in the style anyway, or a lock looks broken.
-    plain_text = not score and strength != LIGHT
+    plain_text = not score
     words = len(PROTECTED.sub(" ", body).split()) if plain_text else len(body.split())
-    if not score and not plain_text:
-        return text, score
     if words < (3 if plain_text else 4) or body.isupper() or is_serious(body):
         return text, score
     asks = body.endswith("?")
     if plain_text:
-        close_roll = 0.0
-        open_roll = 0.0 if open_roll < _PLAIN_OPENER_CHANCE else 1.0
+        close_roll = -1.0  # always, at any strength
+        open_roll = -1.0 if open_roll < _PLAIN_OPENER_CHANCE else 1.0
     first = body.split(maxsplit=1)[0]
     fits = (
         body[-1].isalpha()
@@ -327,7 +336,7 @@ def _dress(
         or ((asks or plain_text) and voice.closers_after_question)
     )
     if plain_text and not fits:
-        open_roll = 0.0  # an emoji or a question ends it: only an opening is left
+        open_roll = -1.0  # an emoji or a question ends it: only an opening is left
     openers = voice.askers if asks and plain_text else () if asks else voice.openers
     if openers and open_roll < _OPENER_CHANCE[strength]:
         plain = first.islower() or first.lower().replace("’", "'") in _LOWERABLE

@@ -1008,7 +1008,7 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "proof_channel": {
-        "display_name": "Proof Channel",
+        "display_name": "Giveaways & Prizes",
         "description": "Proof submission, exclusive access sessions and giveaways",
         "emoji": "📋",
         "color": MOD_COLOR.value,

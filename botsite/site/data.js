@@ -55,9 +55,9 @@ const AREAS = [
     "points": [
       "Automod",
       "Cleanup",
+      "Giveaways & Prizes",
       "Image moderation",
-      "Moderation",
-      "Proof Channel"
+      "Moderation"
     ]
   },
   {
@@ -7936,7 +7936,67 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "029d9bc8",
+    "build": "6083a85b",
+    "title": "Turning a feature off in a channel now works",
+    "changes": [
+      {
+        "type": "fixed",
+        "text": "!setupadvanced → Features per channel saved your choice, but commands kept working. Now a feature that is off somewhere says so, names the channels where it does work, and disappears from Help there. Help, Settings and automatic protection always keep working."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "6083a85b",
+    "title": "The AI everywhere, but only when mentioned",
+    "changes": [
+      {
+        "type": "added",
+        "text": "!ai → Turn on or off has a new choice: the bot answers in every channel, but only when someone mentions it."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "6083a85b",
+    "title": "Old buttons tell you they expired",
+    "changes": [
+      {
+        "type": "fixed",
+        "text": "Private pages stop working after a few minutes but kept their buttons, and pressing one only gave \"interaction failed\". The bot now says the page has expired and removes the dead buttons. Game hubs, the starboard page and duels also answer a press sooner."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "6083a85b",
+    "title": "A rank picture you can read",
+    "changes": [
+      {
+        "type": "improved",
+        "text": "!rank now shows large numbers in the picture, and no longer repeats all of them above it."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "6083a85b",
+    "title": "Light speech styles show too",
+    "changes": [
+      {
+        "type": "improved",
+        "text": "At Light, Pirate, Gangster and UwU left most sentences as typed. They now add a fitting opening or closing line and leave your own words easy to read."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "6083a85b",
     "title": "Setup names your new Staff role",
     "changes": [
       {
@@ -7948,7 +8008,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "029d9bc8",
+    "build": "6083a85b",
     "title": "A speech lock always shows",
     "changes": [
       {
@@ -7960,7 +8020,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "029d9bc8",
+    "build": "6083a85b",
     "title": "Back works on the self-roles page",
     "changes": [
       {
@@ -7972,7 +8032,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "029d9bc8",
+    "build": "6083a85b",
     "title": "Start a giveaway from !giveaway",
     "changes": [
       {
@@ -7984,7 +8044,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "029d9bc8",
+    "build": "6083a85b",
     "title": "One switch for the AI, and an answer for the owner",
     "changes": [
       {
@@ -7996,7 +8056,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "029d9bc8",
+    "build": "6083a85b",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -8008,7 +8068,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "029d9bc8",
+    "build": "6083a85b",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -8020,7 +8080,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "029d9bc8",
+    "build": "6083a85b",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -8032,7 +8092,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "029d9bc8",
+    "build": "6083a85b",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -8044,7 +8104,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "029d9bc8",
+    "build": "6083a85b",
     "title": "New public bot website",
     "changes": [
       {
@@ -8056,7 +8116,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "029d9bc8",
+    "build": "6083a85b",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -8068,7 +8128,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "029d9bc8",
+    "build": "6083a85b",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9296,6 +9356,20 @@ const FEATURES = [
     "is_game": false
   },
   {
+    "key": "proof_channel",
+    "name": "Giveaways & Prizes",
+    "emoji": "📋",
+    "area": "moderation",
+    "description": "Proof submission, exclusive access sessions and giveaways",
+    "tags": [
+      "proof",
+      "events",
+      "access",
+      "giveaway"
+    ],
+    "is_game": false
+  },
+  {
     "key": "image_moderation",
     "name": "Image moderation",
     "emoji": "🖼️",
@@ -9322,20 +9396,6 @@ const FEATURES = [
       "logs",
       "warn",
       "ban"
-    ],
-    "is_game": false
-  },
-  {
-    "key": "proof_channel",
-    "name": "Proof Channel",
-    "emoji": "📋",
-    "area": "moderation",
-    "description": "Proof submission, exclusive access sessions and giveaways",
-    "tags": [
-      "proof",
-      "events",
-      "access",
-      "giveaway"
     ],
     "is_game": false
   },
@@ -9482,9 +9542,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "029d9bc8",
-  "subject": "Merge pull request #2508 from menno420/claude/live-ux-setup-speech",
-  "committed_at": "2026-12-22T11:59:20Z"
+  "commit": "6083a85b",
+  "subject": "Merge pull request #2509 from menno420/claude/speech-styles-stronger",
+  "committed_at": "2026-12-22T12:42:17Z"
 };
 
 const COUNTS = {
