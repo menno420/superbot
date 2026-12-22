@@ -48,7 +48,7 @@ resource-pointer **bindings**, and confirmed **resource provisioning**. Start in
   pinned gone by `test_domain_panel_declarations.py`); the hub select paginates past Discord's 25-option cap and
   `SettingsHubView.create(author, guild_id)` marks routed-off groups via per-guild
   cog routing while keeping them reachable. Audit + phase queue:
-  [settings audit §11](../planning/settings-cog-centralization-audit-2026-06-09.md).
+  [settings audit §11](../archive/planning/settings-cog-centralization-audit-2026-06-09.md).
 - Platform consistency remains a useful contract/reference inventory, but its
   Phase-2 implementation-status cells are stale as of the 2026-06-06 readiness review.
   Verify a cell against source before treating it as pending work. The settings
@@ -63,9 +63,9 @@ migration/backfill needs, cache invalidation, audit behavior, tests, and rollbac
 safe-disable behavior before implementation.
 
 - **`docs/planning/ai-btd6-answerability-roadmap-2026-06-09.md`** (`plan`) — conditionally plans one AI-settings vertical slice after a centralized effective-settings introspection read model exists; it does not approve a broad Settings Manager rewrite.
-- **[`docs/planning/settings-cog-centralization-audit-2026-06-09.md`](../planning/settings-cog-centralization-audit-2026-06-09.md)** (`plan`) — source-verified audit of scalar settings, settings-adjacent domains, UI discovery/editability gaps, and the phased convergence roadmap.
+- **[`docs/archive/planning/settings-cog-centralization-audit-2026-06-09.md`](../archive/planning/settings-cog-centralization-audit-2026-06-09.md)** (`plan`) — source-verified audit of scalar settings, settings-adjacent domains, UI discovery/editability gaps, and the phased convergence roadmap.
 
-- **[Help cog customization audit and roadmap](../planning/help-cog-customization-audit-2026-06-09.md)** (`plan`) — maps Help/hub/access/customization ownership; its catalogue + projection + audited presentation-overlay sequence **shipped 2026-06-10** (Q-0055–Q-0059 answered; seam #657, overlay store #659) — the overlay **editor UI** (audit Phase 5) is the open tail.
+- **[Help cog customization audit and roadmap](../archive/planning/help-cog-customization-audit-2026-06-09.md)** (`plan`) — maps Help/hub/access/customization ownership; its catalogue + projection + audited presentation-overlay sequence **shipped 2026-06-10** (Q-0055–Q-0059 answered; seam #657, overlay store #659) — the overlay **editor UI** (audit Phase 5) is the open tail.
 
 ## Ideas (not approved)
 

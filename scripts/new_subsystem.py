@@ -4,7 +4,7 @@
 Provenance: custom repo tooling (CLAUDE.md tooling rule), built 2026-06-09 for
 owner decision **Q-0025** (first consumer: registering Community Spotlight,
 Q-0044). It encodes the verified touch-point list from
-``docs/planning/multi-lane-execution-plan-2026-06-09.md`` Lane 1; if the
+``docs/archive/planning/multi-lane-execution-plan-2026-06-09.md`` Lane 1; if the
 integration standard grows a touch-point, extend ``build_checks`` here and
 ``docs/building-roadmap/command-integration-standard.md`` together.
 

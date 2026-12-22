@@ -4,7 +4,7 @@
 > *find everything we didn't properly finish, catch forgotten steps, make the workflow more
 > structured.* Delivered as an interim by-judgment reconciliation + a workflow-hardening build.
 > PRs **#780** (docs reconciliation), **#783** (tooling), **#784** (enforcement hook). Plan record:
-> [`docs/planning/reconciliation-pass-2026-06-13-workflow.md`](../docs/planning/reconciliation-pass-2026-06-13-workflow.md).
+> [`docs/archive/planning/reconciliation-pass-2026-06-13-workflow.md`](../docs/archive/planning/reconciliation-pass-2026-06-13-workflow.md).
 
 ## What was done
 

@@ -7,7 +7,7 @@
 > **Date:** 2026-07-12.
 
 Docs-only Q-0107 reconciliation. Pass record:
-[`docs/planning/reconciliation-pass-2026-07-12-band2040.md`](../docs/planning/reconciliation-pass-2026-07-12-band2040.md).
+[`docs/archive/planning/reconciliation-pass-2026-07-12-band2040.md`](../docs/archive/planning/reconciliation-pass-2026-07-12-band2040.md).
 
 ## What changed
 

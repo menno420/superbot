@@ -9,7 +9,7 @@ catches — the existing settings-roadmap banner and the BTD6 cron residue — a
 
 ## Shipped (PR #629, draft→ready per Q-0052)
 
-- **`docs/planning/consolidated-productive-session-plan-2026-06-09.md`** — verification
+- **`docs/archive/planning/consolidated-productive-session-plan-2026-06-09.md`** — verification
   snapshot (live API + file:line source checks) · executive recommendation (**next
   implementation session = scoreboard Lane 2, Adaptive P1B**) · 9-area plan with
   greppable item IDs · priority rollup (zero critical blockers) · session sequence

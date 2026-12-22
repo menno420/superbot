@@ -6,7 +6,7 @@
 
 Third slice of the same scheduled dispatch fire (after #1008 slot 2 + #1009 slot 3),
 continuing the ▶ NIGHT QUEUE
-([`planning/night-queue-2026-06-16.md`](../docs/planning/night-queue-2026-06-16.md)).
+([`archive/planning/night-queue-2026-06-16.md`](../docs/archive/planning/night-queue-2026-06-16.md)).
 
 **Slot 4 (bloon property roster) is NOT cleanly data-complete — pivoted to slot 5.**
 See the finding below; the third slice is **slot 5 — hero ability roster** (§7.6),

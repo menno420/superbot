@@ -22,7 +22,7 @@ The twenty-third Q-0107 reconciliation pass (the band that crossed **#1380**; la
 - **Control-plane (Q-0135)** — `check_loop_health.py` SKIP (no `gh`/token in this container). Manual
   fallback: trigger issue **#1406 author = `menno420`** (OWNER) ⇒ `ROUTINE_PAT` set & loop self-fires;
   matches the canonical table, no drift.
-- **Next band (depth to #1410)** — planned into the [pass record §4](../docs/planning/reconciliation-pass-2026-06-24-band1380.md);
+- **Next band (depth to #1410)** — planned into the [pass record §4](../docs/archive/planning/reconciliation-pass-2026-06-24-band1380.md);
   **no `PLAN-BACKLOG-THIN` flag** (buildable depth well over the 30-slice cadence). Two planned band-#1350
   slices actually shipped this band (C1 card-engine rollout, D2 fishing) — better than the usual ~1/11.
 - **Dashboard export** — regenerated `dashboard/data/dashboard.json` (+ `botsite/data/site.json`,

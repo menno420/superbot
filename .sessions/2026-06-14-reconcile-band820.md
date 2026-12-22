@@ -9,7 +9,7 @@ Auto-opened `reconcile` issue #822 (`reconciliation-trigger.yml`) — merged PRs
 
 ## What changed (the Q-0107 pass)
 
-**Pass record:** [`planning/reconciliation-pass-2026-06-14-band820.md`](../docs/planning/reconciliation-pass-2026-06-14-band820.md).
+**Pass record:** [`archive/planning/reconciliation-pass-2026-06-14-band820.md`](../docs/archive/planning/reconciliation-pass-2026-06-14-band820.md).
 
 - **Ledger reconciled** — `check_current_state_ledger --strict` flagged 12 missing band PRs
   (#803/#805/#806/#808/#810/#811/#812/#813/#814/#815/#816/#818). Added **four consolidated

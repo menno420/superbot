@@ -136,7 +136,7 @@ catalogued domain event):
   current paths.
 
 See `docs/ownership.md` § "Service ownership" and
-`docs/planning/server-management-status-2026-06-05.md` for current scope.
+`docs/archive/planning/server-management-status-2026-06-05.md` for current scope.
 
 ## Reserved future model: `logging_routes`
 

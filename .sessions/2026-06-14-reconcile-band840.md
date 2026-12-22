@@ -9,7 +9,7 @@ Auto-opened `reconcile` issue #841 (`reconciliation-trigger.yml`) — merged PRs
 
 ## What changed (the Q-0107 pass)
 
-**Pass record:** [`planning/reconciliation-pass-2026-06-14-band840.md`](../docs/planning/reconciliation-pass-2026-06-14-band840.md).
+**Pass record:** [`archive/planning/reconciliation-pass-2026-06-14-band840.md`](../docs/archive/planning/reconciliation-pass-2026-06-14-band840.md).
 
 - **Ledger reconciled** — `check_current_state_ledger --strict` flagged **#838 + #839** missing
   (then **#842** appeared mid-session — a concurrent close-loop). Added two new Recently-shipped

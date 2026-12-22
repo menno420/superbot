@@ -28,12 +28,12 @@ Q-0107 docs-only review + planning pass. Synced to `origin/main` (HEAD #1170), b
   ruff/pytest/pytest-xdist) — **left**: needs the 3-place version sync + pytest 9.1.0 breaking changes
   warrant a deliberate runtime session, both out of docs-only scope. No red-CI orphan, no superseded
   `claude/*` PR.
-- **Pass record:** `docs/planning/reconciliation-pass-2026-06-20-band1170.md`.
+- **Pass record:** `docs/archive/planning/reconciliation-pass-2026-06-20-band1170.md`.
 
 ## Planning (Q-0144/Q-0164)
 Next band depth to #1200: **No PLAN-BACKLOG-THIN flag** — plans + the 106-idea backlog give >30 PRs.
 Honest caveat (unchanged): the *cleanly-ungated self-merge* subset is thin. **Refilled it by promoting one
-idea → plan:** `loop-health-gh-unavailable-fallback` → [`planning/loop-health-gh-fallback-plan-2026-06-20.md`]
+idea → plan:** `loop-health-gh-unavailable-fallback` → [`archive/planning/loop-health-gh-fallback-plan-2026-06-20.md`]
 — the single highest-leverage ungated improvement (it closes the gap **this very pass hit**: a `urllib`
 REST fallback so `check_loop_health.py` verifies the ROUTINE_PAT row in-container instead of SKIPping).
 Indexed in the ideas README, the plan index, and the roadmap. The next-band queue (pass record §3) ranks:

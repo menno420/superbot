@@ -2,7 +2,7 @@
 
 > **Status:** `living-ledger` — ready-to-use Hermes skill prompt. Update when the "real bug" bar,
 > the PRs-to-scan window, or the issue-filing convention change. Built for Q-0174
-> ([codex-review-integration plan](../../planning/codex-review-integration-plan-2026-06-17.md)).
+> ([codex-review-integration plan](../../archive/planning/codex-review-integration-plan-2026-06-17.md)).
 
 **Window:** every 6 hours (self-scheduled, `0 */6 * * *`)
 **Purpose:** Scan recent PRs for Codex/bot review flags, apply the "real bug" bar, and **open a

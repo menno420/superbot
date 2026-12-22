@@ -49,7 +49,7 @@ doc's manual chain, which invoked the decode report without its **required**
 - `scripts/btd6_decode_inventory_report.py` + its test file — badge root-cause fix.
 - `docs/btd6/btd6-data-refresh-pipeline-plan.md` — header → committed (#633); sketch
   marked historical (the file wins); decisions 2+3 resolved; manual-chain `--dump` fix.
-- `docs/planning/multi-lane-execution-plan-2026-06-09.md` — Lane 5 ticked, #633.
+- `docs/archive/planning/multi-lane-execution-plan-2026-06-09.md` — Lane 5 ticked, #633.
 - `docs/roadmap.md` — BTD6 section bullet only (left the shared at-a-glance "Next"
   row alone: 4 agents would collide there; next consolidation prunes it).
 - `docs/current-state.md` — **deliberately untouched**: it names merged PRs only and

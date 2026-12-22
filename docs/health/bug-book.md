@@ -306,7 +306,7 @@
 - **Fix:**
   - **Count-*difference* (#1 + #2): documentation** — reconciled in
     [`website-explained.md`](../owner/website-explained.md) ("why the counts differ") and the
-    [React-migration plan §9](../planning/botsite-react-spa-migration-plan-2026-06-20.md). The *display*
+    [React-migration plan §9](../archive/planning/botsite-react-spa-migration-plan-2026-06-20.md). The *display*
     reconciliation (show the bot's `prefix · slash` breakdown on the site) is still an `app.js`/React
     edit folded into the migration **PR 1**.
   - **Slash under-coverage (#3): root fix (2026-06-22)** — `scripts/scan_commands.py` now detects

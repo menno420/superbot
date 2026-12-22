@@ -32,7 +32,7 @@ Synced to `origin/main` (HEAD #1201), worked on `claude/jolly-johnson-czteze`.
 - **Open-PR disposition (Q-0125).** Only open PR is **#1200** (the **owner's** botsite verbatim design sync,
   CI green) — **left** (owner's to land; not a `claude/*` session PR). The prior band's #1074 dependabot PR is
   no longer open.
-- **Pass record:** `docs/planning/reconciliation-pass-2026-06-20-band1200.md`.
+- **Pass record:** `docs/archive/planning/reconciliation-pass-2026-06-20-band1200.md`.
 
 ## Planning (Q-0144/Q-0164)
 Next band depth to #1230: **No PLAN-BACKLOG-THIN flag** — `check_plan_backlog` reads **effective buildable

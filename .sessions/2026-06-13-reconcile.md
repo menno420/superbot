@@ -9,7 +9,7 @@
 ## What changed
 
 - **Band #761–#780 scored** → new decade-queue doc
-  [`reconciliation-pass-2026-06-13-q0107.md`](../docs/planning/reconciliation-pass-2026-06-13-q0107.md):
+  [`reconciliation-pass-2026-06-13-q0107.md`](../docs/archive/planning/reconciliation-pass-2026-06-13-q0107.md):
   **7/10 slots ran to plan** (the strongest plan-fidelity band yet) — safety/community band
   4–6 COMPLETE (#772/#774/#775), P0-3 foundation #777, backup #769; the three misses are the
   harder P0-4/P0-2 + the P0-3 arc tail (which got its de-risking foundation); the buffer slot

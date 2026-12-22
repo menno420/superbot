@@ -5,7 +5,7 @@
 ## Origin
 
 Scheduled dispatch, empty work order → the live ▶ NIGHT QUEUE
-([`planning/night-queue-2026-06-16.md`](../docs/planning/night-queue-2026-06-16.md)).
+([`archive/planning/night-queue-2026-06-16.md`](../docs/archive/planning/night-queue-2026-06-16.md)).
 Slot 1 (hero cost comparison) shipped #1000; the topmost `TODO` is **slot 2 —
 power (activated-ability) cost comparison** (§7.5). One PR.
 

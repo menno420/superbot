@@ -6,7 +6,7 @@ Mapped the source-level runtime, service, helper, workflow, mutation, audit, cac
 
 ## Shipped
 
-- `docs/planning/untapped-runtime-services-workflows-map-2026-06-10.md`
+- `docs/archive/planning/untapped-runtime-services-workflows-map-2026-06-10.md`
 - This session record.
 
 ## Highest-value findings

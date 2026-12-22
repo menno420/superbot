@@ -322,7 +322,7 @@ general-cog repro.
 - **Session 2 — AI panel family** (`views/ai/`, 18 `edit_in_place` findings) + finalize the AI setup
   advisor (the generative "describe-your-server → staged `SetupOperation` drafts" step on the existing
   `setup_advisor_review` seam, §3.5). Largest consistency-debt cluster; has a plan
-  ([`ai-panel-inplace-navigation-plan-2026-06-19`](ai-panel-inplace-navigation-plan-2026-06-19.md)); the
+  ([`ai-panel-inplace-navigation-plan-2026-06-19`](../archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md)); the
   advisor's generative write is gated by Q-0048 (its own per-exposure decision first).
 - **Session 3 — Roles family** (`views/roles/`, 15 `edit_in_place` findings) + extract the
   channel-deployed-component primitive (§5).
@@ -331,6 +331,6 @@ general-cog repro.
 
 - [`ideas/competitive-positioning-north-star-2026-06-23.md`](../ideas/competitive-positioning-north-star-2026-06-23.md)
 - [`ideas/visual-card-engine-vision-2026-06-23.md`](../ideas/visual-card-engine-vision-2026-06-23.md)
-- [`planning/ai-panel-inplace-navigation-plan-2026-06-19.md`](ai-panel-inplace-navigation-plan-2026-06-19.md)
+- [`archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md`](../archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md)
 - [`planning/repo-consistency-linter-plan-2026-06-17.md`](repo-consistency-linter-plan-2026-06-17.md)
 - [`subsystems/settings-bindings-provisioning.md`](../subsystems/settings-bindings-provisioning.md)

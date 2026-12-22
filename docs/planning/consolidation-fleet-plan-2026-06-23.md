@@ -96,7 +96,7 @@ the per-unit *work* is items **3 (edit-in-place → 0)**, **6 (settings reachabl
 
 | Unit | Cogs | Primary work |
 |---|---|---|
-| **U1 AI platform** | `ai_cog` (+ `views/ai/`) | **18 `edit_in_place`** → 0; finalize the AI setup advisor (generative step on `setup_advisor_review` — Q-0048 gated). Has a plan: [`ai-panel-inplace-navigation-plan`](ai-panel-inplace-navigation-plan-2026-06-19.md). |
+| **U1 AI platform** | `ai_cog` (+ `views/ai/`) | **18 `edit_in_place`** → 0; finalize the AI setup advisor (generative step on `setup_advisor_review` — Q-0048 gated). Has a plan: [`ai-panel-inplace-navigation-plan`](../archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md). |
 | **U2 Roles & access** | `role_cog`, `role_grants_cog` (+ `views/roles/`) | **15 `edit_in_place`** → 0; **fix the `!temproles` gap** (home `role_grants` or surface+allowlist); extract the channel-deployed-component primitive (`channel-deployed-component-menu-primitive` idea). |
 | **U3 Games hub** | the 12 minigames (`blackjack`/`rps`/`deathmatch`/`mining`/`counting`/`chain`/`casino`/`creature`/`farm`/`fishing`/`games`) | casino 2 `edit_in_place` → 0; per-game buttonization polish; **migrate the games child-buttons onto a shared `HubChildButton`** (see "first consolidation" below). Subdivide per-game for more parallelism. |
 | **U4 BTD6** | `btd6_*`, `paragon_cog` (+ `views/btd6/`) | **fix the `!btd6strat` gap** — add a Strategy child to `BTD6PanelView` (bespoke hand-built panel; mirror its Live-Events/Towers buttons) + allowlist once surfaced. |
@@ -156,5 +156,5 @@ the per-unit *work* is items **3 (edit-in-place → 0)**, **6 (settings reachabl
 
 - [`consolidation-discoverability-audit-brief-2026-06-23.md`](consolidation-discoverability-audit-brief-2026-06-23.md) (the rubric + findings)
 - [`ultracode-fleet-plan-2026-06-19.md`](ultracode-fleet-plan-2026-06-19.md) (the proven fleet format)
-- [`ai-panel-inplace-navigation-plan-2026-06-19.md`](ai-panel-inplace-navigation-plan-2026-06-19.md) (U1)
+- [`ai-panel-inplace-navigation-plan-2026-06-19.md`](../archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md) (U1)
 - `scripts/check_command_reachability.py` · `disbot/views/hub_children.py` (the Phase-0 rails)

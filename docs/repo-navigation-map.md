@@ -36,7 +36,7 @@ superbot/
 │   ├── services/            # audited mutation paths + cross-subsystem logic
 │   ├── utils/               # leaf helpers + DB access + settings keys
 │   └── views/               # Discord UI: panels, modals, selectors, hubs
-├── docs/                    # reference docs — see AGENT_ORIENTATION.md
+├── docs/                    # reference docs — see docs/README.md
 │   └── agent/               # context compiler: index.yml + generated packs
 ├── tests/                   # pytest tree, mirrors disbot/ layout
 ├── tools/                   # repo-native dev tooling (not deployed)

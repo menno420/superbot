@@ -87,5 +87,5 @@ Revisit if:
 ## Implements
 
 This ADR is the contract the RC-3 interaction/panel safety implementation PR
-fulfils. See `docs/planning/superbot-audit-consolidation-2026-06-05.md` (RC-3)
+fulfils. See `docs/archive/planning/superbot-audit-consolidation-2026-06-05.md` (RC-3)
 and `docs/runtime_contracts.md` §3 (PersistentView) / §6 (interaction lifecycle).

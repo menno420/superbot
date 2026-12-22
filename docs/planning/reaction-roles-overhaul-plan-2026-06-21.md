@@ -174,7 +174,7 @@ Three things converged:
 3. **"Self-role menu / reaction-role setup" is already on the backlog**
    ([`building-roadmap/command-expansion-backlog.md`](../building-roadmap/command-expansion-backlog.md)
    §"Self-role menu; Reaction-role setup") and the
-   [`server-management-status`](server-management-status-2026-06-05.md) remaining queue
+   [`server-management-status`](../archive/planning/server-management-status-2026-06-05.md) remaining queue
    ("reaction roles / automation add_roles/remove_roles; role reorder; templates"). This plan
    **consolidates** that scattered backlog into one coherent, buildable arc — it is not
    net-new invention.

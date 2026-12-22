@@ -26,5 +26,5 @@ A clean public bot site is a real user-onboarding upgrade, and the dev dashboard
 ## Route
 
 **Owner-directed → structured** into
-[`planning/website-two-site-split-planning-brief-2026-06-19.md`](../planning/website-two-site-split-planning-brief-2026-06-19.md)
+[`archive/planning/website-two-site-split-planning-brief-2026-06-19.md`](../archive/planning/website-two-site-split-planning-brief-2026-06-19.md)
 (the required output for the next planning session). Decisions: router Q-0178.

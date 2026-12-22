@@ -5,8 +5,8 @@
 > threshold. **To be confirmed by the projects' wrap-up replies** (the
 > [archive-prep prompt](../owner/dispatch-prompts-2026-07-11.md) — each project reports
 > whether it's idle/waiting/blocked, which confirms the merges below). Companion to the
-> [review](fleet-review-2026-07-11.md), [strategy synthesis](fleet-strategy-synthesis-2026-07-11.md),
-> and [centralization plan](fleet-centralization-plan-2026-07-11.md).
+> [review](../archive/planning/fleet-review-2026-07-11.md), [strategy synthesis](fleet-strategy-synthesis-2026-07-11.md),
+> and [centralization plan](../archive/planning/fleet-centralization-plan-2026-07-11.md).
 >
 > **Repos vs Projects:** we consolidate **Projects** (the claude.ai dispatch seats), NOT
 > repos. Code stays in its repo; a consolidated Project owns *prioritization + dispatch +

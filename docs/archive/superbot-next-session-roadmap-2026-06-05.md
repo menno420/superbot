@@ -231,7 +231,7 @@ Then per-feature service moves grouped by risk; then help/slash parity (RC-14).
 
 **Reconcile first:** check `docs/decisions/003-…md` §3 (tournament
 platformization, command-annotation sweep, config-arbitration audit are already
-deferred there) and `docs/planning/loose-ends-audit-roadmap.md` Findings 2/3/5 — do not
+deferred there) and `docs/archive/planning/loose-ends-audit-roadmap.md` Findings 2/3/5 — do not
 re-plan items those own.
 
 **Required tests:** import/back-compat after each view move; service-move tests
@@ -303,7 +303,7 @@ the consolidation doc (for the RC-n evidence) → the priority map (for ordering
 | S2 | `docs/runtime_contracts.md` §3/§6; `persistent_views.py`, `interaction_router.py`, `panel_manager.py`; Agent B UI-1/2/3 |
 | S3 | `scripts/check_architecture.py`; `architecture_rules/layers.yaml`; `utils/db/migrations.py` |
 | S4 | `docs/ownership.md`; ADR-002; `session_gc.py`; `settings_mutation.py`/`binding_mutation.py`; `platform-consistency-ledger.md` §1 |
-| S5 | `docs/helper-policy.md`; `docs/decisions/003-…md` §3; `docs/planning/loose-ends-audit-roadmap.md`; `docs/audits/ui-view-adoption-audit.md` |
+| S5 | `docs/helper-policy.md`; `docs/decisions/003-…md` §3; `docs/archive/planning/loose-ends-audit-roadmap.md`; `docs/audits/ui-view-adoption-audit.md` |
 | S6 | `docs/ai-config-ownership.md`; `docs/btd6/btd6-data-backends.md`/`btd6-data-pipeline.md`; `docs/btd6/btd6-derived-value-groundedness-finding.md`; Agent D audit §6/§12/§13 |
 
 ---

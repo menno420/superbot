@@ -40,7 +40,7 @@ and rendering video references. Start in `disbot/services/youtube_context_servic
 
 ## Plans / pending approval
 
-- **Active (buildable):** [p0-2-content-free-media-diagnostics-plan](../planning/p0-2-content-free-media-diagnostics-plan-2026-06-14.md)
+- **Active (buildable):** [p0-2-content-free-media-diagnostics-plan](../archive/planning/p0-2-content-free-media-diagnostics-plan-2026-06-14.md)
   — the one remaining buildable media slice (content-free provider/cache diagnostics; one gap open).
 - Future YouTube/channel-summary or content-status direction must be promoted through
 an approved plan. It should reuse the shared fetch/cache/context/render seams,

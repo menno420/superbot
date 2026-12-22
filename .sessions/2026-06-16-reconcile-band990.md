@@ -34,7 +34,7 @@ allow-list**. Done:
 - **Control-plane (Q-0135):** `check_loop_health` SKIP (no `gh`); fallback read — #961 authored by
   `menno420` = PAT set, loop self-fires; canonical table already correct (Gates bullet is a pure
   pointer since #943). No drift.
-- **Planning** — wrote [`reconciliation-pass-2026-06-16-band990.md`](../docs/planning/reconciliation-pass-2026-06-16-band990.md)
+- **Planning** — wrote [`reconciliation-pass-2026-06-16-band990.md`](../docs/archive/planning/reconciliation-pass-2026-06-16-band990.md)
   (scorecard: 6/10 slots, slot 6 over-delivered — the deterministic BTD6 floor family is complete;
   the **developer-dashboard / control-API initiative** was the buffer-that-became-the-band, a 5th
   time). Planned the next ~9 (dashboard live editor · AI §7 next family · moderation-DM config ·

@@ -6,7 +6,7 @@
 
 Triggered by the auto-opened `reconcile` issue **#1111** (authored by `menno420` → ROUTINE_PAT set, the
 loop self-fires). The fourteenth Q-0107 docs-only reconciliation + planning pass — the band that crossed
-**#1110** (`30 × 37`). Full record: [`planning/reconciliation-pass-2026-06-19-band1110.md`](../docs/planning/reconciliation-pass-2026-06-19-band1110.md).
+**#1110** (`30 × 37`). Full record: [`archive/planning/reconciliation-pass-2026-06-19-band1110.md`](../docs/archive/planning/reconciliation-pass-2026-06-19-band1110.md).
 
 ## What changed
 
@@ -48,7 +48,7 @@ checker can see.
 
 ## ⟲ Previous-session review (Q-0102)
 
-The band-#1080 pass (#1098, [record](../docs/planning/reconciliation-pass-2026-06-19-band1080.md)) did
+The band-#1080 pass (#1098, [record](../docs/archive/planning/reconciliation-pass-2026-06-19-band1080.md)) did
 its disposition sweep well — it caught and **closed superseded PR #1063** (the exact "noting ≠ disposing"
 failure the routine prompt warns about) and recorded the Lane-B fleet as in-flight. What it *missed*:
 it captured BUG-0016 (the stale trigger-issue wording) but, being docs-only, couldn't fix it — and a band

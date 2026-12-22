@@ -8,8 +8,8 @@
 > (results pinned in §1). Companions:
 > [`round3-dispatch-runbook-2026-07-10.md`](round3-dispatch-runbook-2026-07-10.md)
 > (live checklist; this doc is the *method*, the runbook is the *state*) · founding
-> packages: [`idea-engine`](round3-founding-package-idea-engine-2026-07-10.md) ·
-> [`product-forge`](round3-founding-package-product-forge-2026-07-10.md).
+> packages: [`idea-engine`](../archive/planning/round3-founding-package-idea-engine-2026-07-10.md) ·
+> [`product-forge`](../archive/planning/round3-founding-package-product-forge-2026-07-10.md).
 
 ## 0. Owner ruling on scope (Q-0261, 2026-07-10 — supersedes §1's recommendation for the core)
 

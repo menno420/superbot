@@ -20,7 +20,7 @@ a `telemetry/model-usage.jsonl` append, a script test, and `.sessions/` cards).
 - **Docs:** `check_docs --strict` green (5 carried-forward supersede-banner soft warnings — honest
   cross-repo supersessions the in-repo checker can't model). Updated the S4-docs sector's Recently-shipped
   + next-recon pointer (#2070 → #2100), the hub top-of-file "Last updated" block, and the S4 one-line
-  status. New pass record: [`../docs/planning/reconciliation-pass-2026-07-13-band2070.md`](../docs/planning/reconciliation-pass-2026-07-13-band2070.md).
+  status. New pass record: [`../docs/archive/planning/reconciliation-pass-2026-07-13-band2070.md`](../docs/archive/planning/reconciliation-pass-2026-07-13-band2070.md).
 - **Open-PR disposition (Q-0125):** 3 open, all left in flight — #2072 (docs/tooling, auto-merging);
   #2061 + #2058 (deliberately-held owner-controlled mineverse drafts, deploy-safety Q-0193). None stale.
 - **Control-plane (Q-0135):** `check_loop_health` SKIP (no `gh`/token here); MCP fallback — issue #2073

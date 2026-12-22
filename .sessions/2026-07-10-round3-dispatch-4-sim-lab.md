@@ -34,7 +34,7 @@ owner the final paste set.
   to the coordinator's ORDER 000 as its calibration-by-doing; and idea-engine
   **PROPOSAL 001 was NOT pre-pulled** (re-verified waiting, sim-ready, 18:05Z — the
   first wake's pull is the Q-0264 pipeline's end-to-end proof).
-- **Package de-staled** ([simulator package](../docs/planning/round3-founding-package-simulator-2026-07-10.md)):
+- **Package de-staled** ([simulator package](../docs/archive/planning/round3-founding-package-simulator-2026-07-10.md)):
   §0.1 done, §0.5 now clickable-now with the verified check name, §2 boot step 1
   rewritten to verify-the-seed + ORDER 000 (the third package needing exactly this —
   evidence for the kit-seed-command idea).

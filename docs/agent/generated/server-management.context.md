@@ -20,7 +20,7 @@
 
 ## Reference docs (consult on demand)
 
-- docs/planning/server-management-status-2026-06-05.md
+- docs/archive/planning/server-management-status-2026-06-05.md
 - docs/setup-platform/resource-provisioning-overview.md
 
 ## Likely source areas

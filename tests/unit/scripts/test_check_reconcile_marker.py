@@ -37,7 +37,7 @@ def _write_doc(tmp_path: Path, rel: str) -> Path:
 
 
 def test_consistent_marker_has_no_problems(tmp_path: Path) -> None:
-    rel = "planning/reconciliation-pass-2026-06-26-band1470.md"
+    rel = "archive/planning/reconciliation-pass-2026-06-26-band1470.md"
     docs_root = _write_doc(tmp_path, rel)
     text = _marker(1470, band=1470, reset=1470, doc=rel)
     assert crm.check_marker(text, docs_root=docs_root) == []
@@ -45,7 +45,7 @@ def test_consistent_marker_has_no_problems(tmp_path: Path) -> None:
 
 def test_marker_not_on_cadence_boundary_still_consistent(tmp_path: Path) -> None:
     # A marker whose number is not itself a multiple of STEP: band = floor(N/STEP)*STEP.
-    rel = "planning/reconciliation-pass-2026-06-26-band1470.md"
+    rel = "archive/planning/reconciliation-pass-2026-06-26-band1470.md"
     docs_root = _write_doc(tmp_path, rel)
     text = _marker(1493, band=1470, reset=1493, doc=rel)  # 1493 // 30 * 30 == 1470
     assert crm.check_marker(text, docs_root=docs_root) == []
@@ -56,7 +56,7 @@ def test_marker_not_on_cadence_boundary_still_consistent(tmp_path: Path) -> None
 
 def test_conflation_leading_pr_differs_from_reset_target(tmp_path: Path) -> None:
     # The real band-#1470 drift: leading #1472 (the pass's own PR) vs reset target #1470.
-    rel = "planning/reconciliation-pass-2026-06-26-band1470.md"
+    rel = "archive/planning/reconciliation-pass-2026-06-26-band1470.md"
     docs_root = _write_doc(tmp_path, rel)
     text = _marker(1472, band=1470, reset=1470, doc=rel)
     problems = crm.check_marker(text, docs_root=docs_root)
@@ -67,7 +67,7 @@ def test_conflation_leading_pr_differs_from_reset_target(tmp_path: Path) -> None
 def test_conflation_skipped_when_no_reset_clause(tmp_path: Path) -> None:
     # An older/abbreviated marker without the "reset to ..." clause must not false-red,
     # even when the leading PR is the pass's own number (#1472) — there's nothing to compare against.
-    rel = "planning/reconciliation-pass-2026-06-26-band1470.md"
+    rel = "archive/planning/reconciliation-pass-2026-06-26-band1470.md"
     docs_root = _write_doc(tmp_path, rel)
     text = f"> **Last reconciliation pass:** PR #1472 (band-#1470 — [rec]({rel})). next at #1500.\n"
     assert crm.check_marker(text, docs_root=docs_root) == []
@@ -77,7 +77,7 @@ def test_conflation_skipped_when_no_reset_clause(tmp_path: Path) -> None:
 
 
 def test_band_label_mismatch_flagged(tmp_path: Path) -> None:
-    rel = "planning/reconciliation-pass-2026-06-26-band1470.md"
+    rel = "archive/planning/reconciliation-pass-2026-06-26-band1470.md"
     docs_root = _write_doc(tmp_path, rel)
     text = _marker(
         1470, band=1440, reset=1470, doc=rel
@@ -88,7 +88,7 @@ def test_band_label_mismatch_flagged(tmp_path: Path) -> None:
 
 
 def test_band_skipped_when_no_band_label(tmp_path: Path) -> None:
-    rel = "planning/reconciliation-pass-2026-06-26-band1470.md"
+    rel = "archive/planning/reconciliation-pass-2026-06-26-band1470.md"
     docs_root = _write_doc(tmp_path, rel)
     text = (
         f"> **Last reconciliation pass:** PR #1470 ([rec]({rel}) — marker reset to the latest "
@@ -101,7 +101,7 @@ def test_band_skipped_when_no_band_label(tmp_path: Path) -> None:
 
 
 def test_missing_pass_record_doc_flagged(tmp_path: Path) -> None:
-    rel = "planning/reconciliation-pass-2026-06-26-band1470.md"
+    rel = "archive/planning/reconciliation-pass-2026-06-26-band1470.md"
     docs_root = tmp_path / "docs"  # do NOT create the file
     docs_root.mkdir(parents=True, exist_ok=True)
     text = _marker(1470, band=1470, reset=1470, doc=rel)
@@ -124,7 +124,7 @@ def test_doc_link_skipped_when_absent(tmp_path: Path) -> None:
 
 
 def test_multiple_problems_reported_together(tmp_path: Path) -> None:
-    rel = "planning/reconciliation-pass-2026-06-26-band1470.md"
+    rel = "archive/planning/reconciliation-pass-2026-06-26-band1470.md"
     docs_root = tmp_path / "docs"  # missing doc
     docs_root.mkdir(parents=True, exist_ok=True)
     text = _marker(
@@ -147,7 +147,7 @@ def test_multiline_blockquote_conflation_is_caught(tmp_path: Path) -> None:
     Regression for the bug where a single-physical-line extractor silently skipped the conflation
     check because the "reset to ..." clause sat on a different line than the leading ``PR #N``.
     """
-    rel = "planning/reconciliation-pass-2026-06-26-band1470.md"
+    rel = "archive/planning/reconciliation-pass-2026-06-26-band1470.md"
     docs_root = _write_doc(tmp_path, rel)
     text = (
         "> some preamble\n"
@@ -166,7 +166,7 @@ def test_multiline_blockquote_conflation_is_caught(tmp_path: Path) -> None:
 
 
 def test_multiline_blockquote_consistent_is_clean(tmp_path: Path) -> None:
-    rel = "planning/reconciliation-pass-2026-06-26-band1470.md"
+    rel = "archive/planning/reconciliation-pass-2026-06-26-band1470.md"
     docs_root = _write_doc(tmp_path, rel)
     text = (
         "> **Last reconciliation pass:** PR #1470 (2026-06-26, twenty-sixth Q-0107 cadence pass, band-#1470 —\n"

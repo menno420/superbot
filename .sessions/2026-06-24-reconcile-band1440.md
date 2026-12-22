@@ -26,7 +26,7 @@ micro-band.
 - **Re-badged** the band-#1410 pass record `historical` (the "claim in prose, forget the file edit"
   drift class it flagged) → exactly one `plan`-badged pass record exists (this one).
 - **Dashboard export** regenerated (Q-0167 cadence half): `dashboard/data/dashboard.json` (+ botsite mirrors).
-- **Next band planned** ([pass record §4](../docs/planning/reconciliation-pass-2026-06-24-band1440.md)):
+- **Next band planned** ([pass record §4](../docs/archive/planning/reconciliation-pass-2026-06-24-band1440.md)):
   depth well over the 30-slice cadence — **no `PLAN-BACKLOG-THIN` flag**. Carried the band-#1410 queue
   (only C1 advanced this band), added **B0 bot-migration assistant PR 1** (plan #1416) and **E4 one-plan-badged-pass
   guard** (the band-#1410 §5 idea).

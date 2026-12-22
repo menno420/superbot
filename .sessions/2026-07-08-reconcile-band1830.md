@@ -7,7 +7,7 @@
 ## What this pass did
 
 Docs-only Q-0107 reconciliation + planning pass over **band #1801–#1830**. Full record:
-[`docs/planning/reconciliation-pass-2026-07-08-band1830.md`](../docs/planning/reconciliation-pass-2026-07-08-band1830.md).
+[`docs/archive/planning/reconciliation-pass-2026-07-08-band1830.md`](../docs/archive/planning/reconciliation-pass-2026-07-08-band1830.md).
 
 - **Ledger:** added band #1801–#1830 as **5 grouped Recently-shipped entries** (the entirely docs-only
   SuperBot Project coordinator kickoff → calibration → EAP-evaluation arc #1807…#1830 incl. the evaluation

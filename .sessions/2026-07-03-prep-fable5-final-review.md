@@ -8,7 +8,7 @@
 
 ## What happened
 
-Wrote `docs/planning/rebuild-phase-a-final-review-fable5-brief-2026-07-03.md` — a launchable brief
+Wrote `docs/archive/planning/rebuild-phase-a-final-review-fable5-brief-2026-07-03.md` — a launchable brief
 (mirrors the #1688 two-prompt pattern) holding one paste-ready **Fable 5 ultracode** capstone-review
 prompt. The prompt is a JUDGE, not a fourth audit: reconciles the whole 2026-07-03 body of work
 (the Phase-A freeze Q-0219…Q-0236; both foundations audits #1690 engine-room + #1691 surface/proving;

@@ -3,7 +3,7 @@
 > **Status:** `complete`
 
 Docs-only reconciliation + planning pass, triggered by `reconcile` issue **#1531** (band-#1530).
-Pass record: [`docs/planning/reconciliation-pass-2026-06-28-band1530.md`](../docs/planning/reconciliation-pass-2026-06-28-band1530.md).
+Pass record: [`docs/archive/planning/reconciliation-pass-2026-06-28-band1530.md`](../docs/archive/planning/reconciliation-pass-2026-06-28-band1530.md).
 
 ## What changed
 

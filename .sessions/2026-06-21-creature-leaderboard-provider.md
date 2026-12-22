@@ -88,7 +88,7 @@ again. Captured as a soft tooling improvement (not a binding-rule proposal).
   additive, test-covered.
 - **↪ Next:** the session idea above (fold `!dextop` into the hub as a legacy alias); else a fresh
   ▶ ungated startable — the **botsite React-SPA migration**
-  ([plan](../docs/planning/botsite-react-spa-migration-plan-2026-06-20.md)) or a substantial
+  ([plan](../docs/archive/planning/botsite-react-spa-migration-plan-2026-06-20.md)) or a substantial
   `needs-hermes-review` lane (consistency-linter AI-nav PR 1 · procedures→skills Batch 2).
 
 ## 📊 Telemetry

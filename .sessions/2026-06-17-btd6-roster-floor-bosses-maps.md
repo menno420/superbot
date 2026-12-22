@@ -5,7 +5,7 @@
 ## Arc
 
 Scheduled dispatch fire, **empty work order**. The night queue
-(`planning/night-queue-2026-06-16.md`) is **fully consumed** and both open PRs
+(`archive/planning/night-queue-2026-06-16.md`) is **fully consumed** and both open PRs
 (#941 image-mod, #929 security tiers) are `needs-hermes-review`-gated. So I took a
 fresh slice of the proven, ungated, factory-pattern **BTD6 deterministic floor**
 lane (Q-0048, closes the BUG-0009 wrong-assembly class). Found and closed three

@@ -7,7 +7,7 @@
 ## What I did
 
 - **Scored the band #871–#900** against the band-#870 §4 queue
-  ([the pass record](../docs/planning/reconciliation-pass-2026-06-15-band900.md) §2): **slot 2
+  ([the pass record](../docs/archive/planning/reconciliation-pass-2026-06-15-band900.md) §2): **slot 2
   over-delivered** — P1-1's whole offline eval half shipped (#878→#896, AI tool-surface coverage
   **8 → 34/34 FULL** + the self-cleaning drift guard #879). The other eight planned slots carried;
   the buffer (slot 10) *became the band* via three owner-steered threads — mining structures
@@ -19,7 +19,7 @@
 - **De-staled docs** — `check_docs --strict` ✓ (270 docs). Re-pointed `current-state.md` ▶ Next
   action + the marker (#870→#900) + a new stamp-line; re-pointed `roadmap.md` decade-queue pointer +
   the **Now** horizon (P1-1 marked ✅ offline-complete); re-badged the band-#870 pass `historical`.
-- **Planned the next ~9 PRs** — [band-#900 decade queue](../docs/planning/reconciliation-pass-2026-06-15-band900.md) §4.
+- **Planned the next ~9 PRs** — [band-#900 decade queue](../docs/archive/planning/reconciliation-pass-2026-06-15-band900.md) §4.
   Next ▶ startable: **mining Forge (Slice B) · P1-3 invariants · Railway log-triage skill**.
 - **Acted on the band-#870 §6 escalation rule** — the portable substrate-kit carried its **fourth**
   band, so it is **demoted from the plannable decade queue to the owner-action list** (the

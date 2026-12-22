@@ -44,7 +44,7 @@ sub-sections → unified `/btd6 …` + hidden-alias notes). Regenerated
 ## Scope notes (deliberately deferred, flagged not orphaned)
 - `docs/agent/index.yml` source_roots stay valid as-is (the `cogs/btd6/` package
   entry already covers `_unified.py`); not re-pack'd to avoid churn for no gain.
-- `docs/planning/platform-mapping-a-user-surface.md` left untouched — under
+- `docs/archive/planning/platform-mapping-a-user-surface.md` left untouched — under
   another active claim (`claude-jolly-johnson`, docs reconciliation band).
 - `docs/operations/production-deployment.md` still frames `!syncslash` as the
   post-deploy step; once this PR is live, auto-sync handles propagation — a small

@@ -6,7 +6,7 @@ Create a mapping-only audit of documentation drift, test/characterization gaps, 
 
 ## Scope and boundary
 
-- Created `docs/planning/untapped-docs-tests-verification-map-2026-06-10.md`.
+- Created `docs/archive/planning/untapped-docs-tests-verification-map-2026-06-10.md`.
 - Did not edit runtime source, tests, shared ledgers, current-state, roadmap, folios, or owner router.
 - Did not duplicate parallel Codex Agent 1's runtime/services/workflows lane or Agent A/B command/panel inventories.
 

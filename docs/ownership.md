@@ -105,7 +105,7 @@ writes must come from the owning cog or a shared service.
   primitives — coins and inventory commit or roll back together. Neither leg
   is committed separately from a cog/view (the FIND-RS01 two-commit purchase
   shape is the anti-pattern this rule closes). Implementation route:
-  `docs/planning/consolidated-implementation-plan-2026-06-10.md` Batch 7.
+  `docs/archive/planning/consolidated-implementation-plan-2026-06-10.md` Batch 7.
 - **Shipped (RS01, 2026-06-10):** `services/shop_purchase_workflow.py` owns the
   shop purchase (`shop:<item>` audit reasons) — one `db.transaction()` wraps the
   conditional `try_grant_unique_item` upsert + `economy_service.debit_in_txn`;

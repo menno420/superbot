@@ -6,7 +6,7 @@
 Docs-only Q-0107 reconciliation + planning pass. Triggered by `reconcile` issue **#1711**
 (auto-opened by `reconciliation-trigger.yml` when merged PRs crossed the #1710 boundary).
 Reconciled band **#1681–#1710**; marker reset #1680 → #1710.
-Full record: [`docs/planning/reconciliation-pass-2026-07-04-band1710.md`](../docs/planning/reconciliation-pass-2026-07-04-band1710.md).
+Full record: [`docs/archive/planning/reconciliation-pass-2026-07-04-band1710.md`](../docs/archive/planning/reconciliation-pass-2026-07-04-band1710.md).
 
 ## What changed
 

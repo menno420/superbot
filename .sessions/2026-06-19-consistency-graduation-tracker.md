@@ -34,7 +34,7 @@ Next ungated startable on this lane (per current-state ▶ Next action):
    for `back_button` / `panel_base_class` / `select_option_truncation` in `RULES`, then wire
    `python3.10 scripts/check_consistency.py --mode strict` into `code-quality.yml`. The `--graduation`
    report is the readiness gate — confirm each still reads ELIGIBLE on the live tree first.
-2. **AI-nav plan PR 1** ([plan](../planning/ai-panel-inplace-navigation-plan-2026-06-19.md)) to start
+2. **AI-nav plan PR 1** ([plan](../docs/archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md)) to start
    clearing rule 1's 17 — needs a runtime/Q-0086 live-walk session, `needs-hermes-review`.
 3. Fresh lanes: procedures→skills Batch 1, owner-review-inbox Phase 1, the small stdlib guards.
 

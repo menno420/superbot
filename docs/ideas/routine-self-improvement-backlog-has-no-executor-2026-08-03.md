@@ -10,7 +10,7 @@ Dedup-checking for this pass's Q-0089 idea, I hit **two already-promoted-but-nev
 reconcile-routine improvement plans back to back:
 
 - [`ideas/loop-health-gh-unavailable-fallback-2026-06-19.md`](loop-health-gh-unavailable-fallback-2026-06-19.md)
-  → **promoted to a plan 2026-06-20** ([`planning/loop-health-gh-fallback-plan-2026-06-20.md`](../planning/loop-health-gh-fallback-plan-2026-06-20.md)),
+  → **promoted to a plan 2026-06-20** ([`archive/planning/loop-health-gh-fallback-plan-2026-06-20.md`](../archive/planning/loop-health-gh-fallback-plan-2026-06-20.md)),
   "ungated, one PR". The `check_loop_health.py` SKIP it targets **still fires on this pass** — 1.5 months
   and ~14 passes later — so I did the manual MCP author-read fallback *again* to confirm ROUTINE_PAT.
 - [`ideas/reconciliation-cadence-exclude-generated-prs-2026-07-19.md`](reconciliation-cadence-exclude-generated-prs-2026-07-19.md)

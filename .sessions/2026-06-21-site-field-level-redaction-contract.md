@@ -56,7 +56,7 @@ Q-0105 reliability header: stdlib, no new dep, disposable. Runs in CI through th
 ## Handoff / next
 The **ungated stdlib-guard cluster is now fully consumed** (current-state ▶ option (c) struck).
 Next ungated startables: (b) the **botsite React-SPA migration**
-([plan](../docs/planning/botsite-react-spa-migration-plan-2026-06-20.md)); or (d) a substantial
+([plan](../docs/archive/planning/botsite-react-spa-migration-plan-2026-06-20.md)); or (d) a substantial
 **`needs-hermes-review`** lane — consistency-linter **AI-nav PR 1** (runtime/Q-0086 live-walk) or
 **procedures→skills Batch 2** (edits CLAUDE.md). The headline product lane — the **creature-game v1
 PvP battle** — is `needs-hermes-review` + runtime-verified, not an autonomous self-merge. The

@@ -15,7 +15,7 @@ Hermes session** is running — noted in the pass record; UNION-resolve at merge
 
 ## What was done
 
-- **[`planning/reconciliation-pass-2026-06-12.md`](../docs/planning/reconciliation-pass-2026-06-12.md)**
+- **[`archive/planning/reconciliation-pass-2026-06-12.md`](../docs/archive/planning/reconciliation-pass-2026-06-12.md)**
   — the pass record: §2 plan-inventory table (every doc added in #715–#740 → routed home);
   §3 priorities restated; §4 the next ~9 PRs (hardening P0s · backup posture · the
   Q-0108–Q-0112 safety/community first slices) + the deliberately-deferred list; §5 pruned.
@@ -98,7 +98,7 @@ session (Hermes implementation continuing in a parallel chat). One structured ro
 (Q-0061 pattern), four decisions — all recorded in the router + routed:
 
 1. **Next implementation session = P0-1 games wager money-safety** → design pinned
-   same session: [`planning/games-wager-money-safety-plan-2026-06-12.md`](../docs/planning/games-wager-money-safety-plan-2026-06-12.md)
+   same session: [`archive/planning/games-wager-money-safety-plan-2026-06-12.md`](../docs/archive/planning/games-wager-money-safety-plan-2026-06-12.md)
    (source-verified: both PvP settles are sequential credit→overdraft-debit;
    `economy_service` already has the atomic primitives — the plan composes them into one
    audited `game_wager_workflow` with escrow-at-accept as D1).

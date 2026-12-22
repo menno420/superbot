@@ -11,7 +11,7 @@ design #755 → build #758/#760/#762 → this pass)
 The owner's "continue" picked up the standing queue: the Q-0107 pass had become
 due mid-UX-Lab-build (merged PRs crossed the #760 boundary under the
 #753-raised 20-cadence). Record:
-[`reconciliation-pass-2026-06-12-night.md`](../docs/planning/reconciliation-pass-2026-06-12-night.md).
+[`reconciliation-pass-2026-06-12-night.md`](../docs/archive/planning/reconciliation-pass-2026-06-12-night.md).
 
 ## What shipped (PR #763)
 

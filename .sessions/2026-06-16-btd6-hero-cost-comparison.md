@@ -4,7 +4,7 @@
 
 ## What this session did
 Scheduled dispatch, empty work order → the live ▶ Next action pointed at the
-**night queue** (`planning/night-queue-2026-06-16.md`). Built the topmost `TODO`
+**night queue** (`archive/planning/night-queue-2026-06-16.md`). Built the topmost `TODO`
 slice: **Slot 1 — Hero cost comparison (§7.5)**. PR **#1000**.
 
 A deterministic floor builder that ranks the base placement cost of two-or-more
@@ -38,7 +38,7 @@ the 20-ratchet.
 
 ## ▶ Next action (handoff)
 The next scheduled dispatch fire (empty work order) builds **slot 2 — Power
-(activated-ability) cost comparison** (`planning/night-queue-2026-06-16.md`):
+(activated-ability) cost comparison** (`archive/planning/night-queue-2026-06-16.md`):
 `btd6_data_service.compare_power_costs(names)` over `powers.json` →
 `monkey_money_cost`, + `deterministic_power_cost_comparison_reply`, same shape
 as this slice (axis = monkey-money cost, not dollars). Mirror this PR (#1000) /

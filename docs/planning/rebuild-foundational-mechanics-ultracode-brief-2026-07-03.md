@@ -139,4 +139,4 @@ Each session lands one report under `docs/analysis/rebuild-discovery/foundations
 After both reports + the owner's 5 independent Codex reviews, a **Fable 5 ultracode** capstone
 review gives the final judgment over the whole day's work (verdict · reconciled master ledger ·
 re-prioritization · what's still missing). Paste-ready prompt:
-[`rebuild-phase-a-final-review-fable5-brief-2026-07-03.md`](rebuild-phase-a-final-review-fable5-brief-2026-07-03.md).
+[`rebuild-phase-a-final-review-fable5-brief-2026-07-03.md`](../archive/planning/rebuild-phase-a-final-review-fable5-brief-2026-07-03.md).

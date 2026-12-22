@@ -21,7 +21,7 @@
   #1651 authored by `menno420` ⇒ **ROUTINE_PAT set / loop self-fires**, matches the canonical table.
 - **Dashboard export (Q-0167):** `--drift` clean (0 warnings / 58 cogs); ran `export_dashboard_data.py`
   for on-cadence freshness.
-- **Pass record:** [`planning/reconciliation-pass-2026-07-02-band1650.md`](../docs/planning/reconciliation-pass-2026-07-02-band1650.md).
+- **Pass record:** [`archive/planning/reconciliation-pass-2026-07-02-band1650.md`](../docs/archive/planning/reconciliation-pass-2026-07-02-band1650.md).
 
 ## Next band (#1650 → #1680)
 

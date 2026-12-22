@@ -6,7 +6,7 @@
 
 Same scheduled dispatch fire that shipped slot 2 (#1008, power cost comparison),
 continuing down the ▶ NIGHT QUEUE
-([`planning/night-queue-2026-06-16.md`](../docs/planning/night-queue-2026-06-16.md))
+([`archive/planning/night-queue-2026-06-16.md`](../docs/archive/planning/night-queue-2026-06-16.md))
 now that #1008 has merged to `main`. Topmost `TODO` = **slot 3 — relic
 category/effect roster** (§7.6). One PR.
 

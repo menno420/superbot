@@ -117,7 +117,7 @@ New files only; no existing file modified; nothing wired into a command yet:
 
 1. **Wire exploration** — swap `!explore` to build a `Loadout` from inventory and call `exploration.resolve(...)`, applying results through the existing inventory mutation path. Add a depth notion (start at Surface; torch/lantern/depth items push deeper). *Touches `mining_cog.py` — behaviour change, so it's its own PR.*
    > **→ Routed 2026-06-08 (idea lifecycle / Q-0015 grooming):** promoted to a structured plan,
-   > [`../planning/mining-wire-exploration-plan.md`](../planning/mining-wire-exploration-plan.md),
+   > [`../archive/planning/mining-wire-exploration-plan.md`](../archive/planning/mining-wire-exploration-plan.md),
    > and onto `docs/roadmap.md` (Games, ready/ungated). Awaiting maintainer go to build. Steps 2–3
    > below stay captured here.
 2. **Workshop / crafting** — `services/crafting_mutation.py` + `WorkshopView` + tool durability, built on `items.TOOL_LADDERS`.
@@ -458,4 +458,4 @@ abstraction before its first concrete use.
 
 ## Routing update — 2026-06-08
 
-The shipped-engine wiring remains owned by [`../planning/mining-wire-exploration-plan.md`](../planning/mining-wire-exploration-plan.md); deeper floors, bosses, events, co-op, idle extension, and crafting handoff are routed to [`../planning/games-mining-idle-roadmap-2026-06-08.md`](../planning/games-mining-idle-roadmap-2026-06-08.md). This brainstorm remains preserved and unapproved.
+The shipped-engine wiring remains owned by [`../archive/planning/mining-wire-exploration-plan.md`](../archive/planning/mining-wire-exploration-plan.md); deeper floors, bosses, events, co-op, idle extension, and crafting handoff are routed to [`../planning/games-mining-idle-roadmap-2026-06-08.md`](../planning/games-mining-idle-roadmap-2026-06-08.md). This brainstorm remains preserved and unapproved.

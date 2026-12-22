@@ -23,7 +23,7 @@ plans, and leave **one** up-to-date executable plan.
    + untapped-map mapping-time annotations, standard §2.4 update + §7.1 extension
    (campaign complete, merge-gate record, Q-A/Q-B routing), help/settings audits +
    settings-customization-roadmap "queued as Lane 7/8" → shipped #640/#642.
-4. **One live queue:** new `docs/planning/consolidated-implementation-plan-2026-06-10.md`
+4. **One live queue:** new `docs/archive/planning/consolidated-implementation-plan-2026-06-10.md`
    (Batches 1–10 with files/tests/risks/rollback/stop conditions; §6 carries the
    06-09 §5 gated tail item-by-item). Re-badged `historical`: the completed
    multi-lane scoreboard (all 8 lanes shipped) + the 06-09 consolidated plan.

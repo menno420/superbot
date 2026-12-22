@@ -156,7 +156,7 @@
 - **Lane-overlap claim-scan** (#1223) and the **repo-consistency-linter** (back-button /
   edit-in-place rules, #1189) mechanisms; the linter's **`edit_in_place` rule graduated
   warn→error** (#1375) once the `views/ai/` in-place-nav migration cleared its last findings
-  ([plan, now historical](../planning/ai-panel-inplace-navigation-plan-2026-06-19.md)).
+  ([plan, now historical](../archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md)).
 
 **▶ Next startable:**
 *(offline-fit tags — `[offline]` self-mergeable now · `[needs-live-bot]` needs a running bot / runtime

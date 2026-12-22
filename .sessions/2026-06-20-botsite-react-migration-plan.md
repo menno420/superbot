@@ -13,7 +13,7 @@ later.
 
 ## Shipped (docs-only, plan)
 
-- **`docs/planning/botsite-react-spa-migration-plan-2026-06-20.md`** (`plan`, S5) — a 2–3-PR plan to
+- **`docs/archive/planning/botsite-react-spa-migration-plan-2026-06-20.md`** (`plan`, S5) — a 2–3-PR plan to
   make `botsite/`'s live front-end **be** the built `design-system/` React app, fed by the existing
   `site.json` pipeline, so a Claude Design edit lands with **no porting**. Covers: problem framing
   (two codebases), current vs. target architecture, the **CI-build-replaces-porting** insight

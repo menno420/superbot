@@ -33,7 +33,7 @@ Q-0137 Thread 1, owner-undecided — structured *for* it, **not built**.)
    (sector-index intro) **and** `repo-review-map.md` (a new "Planning/roadmap scoping" bullet + a
    keep-in-sync note in "Updating this file").
 5. Close-out: `current-state.md` ▶ flipped (sector mapping DONE → the new dispatch queues) + a stamp
-   line; the handoff [brief](../docs/planning/next-session-sector-roadmap-mapping-2026-06-14.md)
+   line; the handoff [brief](../docs/archive/planning/next-session-sector-roadmap-mapping-2026-06-14.md)
    re-badged `historical` (EXECUTED).
 
 ## Parallel-session coordination (a bot session ran concurrently)

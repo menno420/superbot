@@ -15,7 +15,7 @@
 > next phase is (A) one more **content review pass** over the whole surface — commands / functions
 > / methods — in dedicated owner-led sessions, then (B) **one 100%-complete design plan per step**
 > before any code. The process + the immediate next-session goal live in
-> [`../../../../planning/rebuild-planning-phase-2026-07-03.md`](../../../../planning/rebuild-planning-phase-2026-07-03.md).
+> [`../../../../archive/planning/rebuild-planning-phase-2026-07-03.md`](../../../../archive/planning/rebuild-planning-phase-2026-07-03.md).
 
 ---
 

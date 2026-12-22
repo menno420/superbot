@@ -4,6 +4,9 @@
 > these.** Start at `docs/current-state.md` for what is true now, and the subsystem folios
 > for area state.
 
+**Belongs here:** a page whose moment has passed, kept because other pages cite it. **Not here:** anything
+a session still acts on.
+
 This folder holds superseded docs moved out of the live tree so the top level and
 `docs/planning/` stay navigable. Everything here is a dated snapshot whose conclusions
 were either shipped, replaced, or rolled into the living docs.
@@ -25,10 +28,11 @@ were either shipped, replaced, or rolled into the living docs.
 > active trackers before these were archived. If you need a fact from here, verify it
 > against source first.
 
-## Related: in-place `historical` docs under `docs/planning/` and `docs/audits/`
+## Finished plans
 
-Most retired plans/audits are **not** moved into this folder — they are rebadged `historical`
-**in place** (so their inbound links stay intact) and indexed in the plan index
-[`docs/planning/README.md`](../planning/README.md) (active vs. historical, by sector). That index is
-the place to tell a live plan from a shipped/superseded one; the `> **Status:**` badge on each file is
-the per-file signal. This `docs/archive/` folder holds only the physically-relocated early snapshots above.
+[`planning/`](planning/README.md) holds the plans that were carried out or replaced. Until 2026-12-22 they
+stayed in `docs/planning/`, marked `historical`, so that links to them kept working. They now move here
+when they are finished: fleet-manager's `tools/archive_move.py` rewrites the links first (owner,
+2026-12-22: files may move to a more logical place).
+
+Finished **audits** still stay in [`docs/audits/`](../audits/README.md), marked `historical`.

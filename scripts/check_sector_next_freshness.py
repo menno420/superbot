@@ -26,6 +26,7 @@ What it checks (read-only; exits 1 on any finding, 0 when clean):
 - Read the linked plan's ``Status:`` marker; flag any whose status is ``historical``
   (the convention's "initiative complete / shipped" state) — a ▶ Next must point at
   *buildable* work, never a finished plan.
+- Flag every ``../archive/planning/`` link in that section: finished plans move there.
 
 The scoping to the ▶ Next section is deliberate: a sector's *Recently shipped* list and a
 docs sector's pass-record links are legitimately ``historical`` and must not false-positive.
@@ -56,6 +57,8 @@ _SECTION_HEADING = re.compile(r"^\*\*(.+?)\*\*")
 _NEXT_HEADING = re.compile(r"^\*\*▶\s*Next")
 # A relative link to a planning doc, from a current-state/ file (``../planning/<file>``).
 _PLAN_LINK = re.compile(r"\]\(\.\./planning/([A-Za-z0-9._-]+\.md)")
+# The same for a finished plan, which moves to ``docs/archive/planning/``.
+_ARCHIVED_LINK = re.compile(r"\]\(\.\./archive/planning/([A-Za-z0-9._-]+\.md)")
 # The plan's status marker, e.g. ``> **Status:** `historical` — ...``.
 _STATUS = re.compile(r"Status:\*\*\s*`([a-z-]+)`")
 
@@ -126,6 +129,14 @@ def check_sector_file(path: Path) -> list[str]:
                     f"`{status}` (shipped/complete) — re-point ▶ Next at buildable work "
                     f"(Q-0166 fix-on-sight).",
                 )
+        for plan_file in _ARCHIVED_LINK.findall(section):
+            if plan_file in seen:
+                continue
+            seen.add(plan_file)
+            findings.append(
+                f"{path.name}: ▶ Next links '{plan_file}' in the archive of finished "
+                f"plans — re-point ▶ Next at buildable work (Q-0166 fix-on-sight).",
+            )
     return findings
 
 

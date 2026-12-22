@@ -13,7 +13,7 @@ Scheduled dispatch fire, no work order → advanced the next ungated plan slices
 ## What I did
 
 **Slice 1 — `check_loop_health.py` gh-absent REST fallback** (executes
-[`planning/loop-health-gh-fallback-plan-2026-06-20.md`](../docs/planning/loop-health-gh-fallback-plan-2026-06-20.md),
+[`archive/planning/loop-health-gh-fallback-plan-2026-06-20.md`](../docs/archive/planning/loop-health-gh-fallback-plan-2026-06-20.md),
 candidate (a) in ▶ Next action):
 - Refactored the issue fetch behind a `fetch_issues()` provider seam: `_fetch_via_gh()` (renamed,
   unchanged) → `_fetch_via_rest()` (new, stdlib `urllib`, authed `GITHUB_TOKEN`/`GH_TOKEN`) →

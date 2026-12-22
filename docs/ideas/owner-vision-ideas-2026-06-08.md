@@ -321,4 +321,4 @@ the long-term roadmap even though it is the most complex.**
 
 ## Routing update — 2026-06-08
 
-See the single-state routing ledger in [`../planning/idea-roadmap-inventory-2026-06-08.md`](../planning/idea-roadmap-inventory-2026-06-08.md) and its eight linked roadmap drafts. Product-sensitive items are routed to Q-0038–Q-0042; this capture remains preserved and none of its ideas is approved by that routing.
+See the single-state routing ledger in [`../archive/planning/idea-roadmap-inventory-2026-06-08.md`](../archive/planning/idea-roadmap-inventory-2026-06-08.md) and its eight linked roadmap drafts. Product-sensitive items are routed to Q-0038–Q-0042; this capture remains preserved and none of its ideas is approved by that routing.

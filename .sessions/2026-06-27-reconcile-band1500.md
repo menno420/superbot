@@ -6,7 +6,7 @@
 The docs-only review + planning pass for the band that crossed **#1500** (cadence every 30th merged
 PR, Q-0134; `#1500 = 30 × 50`). Triggered by the auto-opened `reconcile` issue **#1501** (`menno420`
 author → ROUTINE_PAT set, the loop self-fires). Full record:
-[`planning/reconciliation-pass-2026-06-27-band1500.md`](../planning/reconciliation-pass-2026-06-27-band1500.md).
+[`archive/planning/reconciliation-pass-2026-06-27-band1500.md`](../docs/archive/planning/reconciliation-pass-2026-06-27-band1500.md).
 
 ## What changed
 - **Ledger:** added band **#1472–#1500** (29 PRs) as **5 grouped entries** — BTD6 QA-accuracy arc

@@ -1,7 +1,7 @@
 # CI-setup redesign — target-state design + phased migration (2026-07-05)
 
 > **Status:** `plan` — the deliverable of the owner-directed "best-possible CI" session (PR #1737),
-> executing the brief [`ci-setup-redesign-brief-2026-07-05.md`](ci-setup-redesign-brief-2026-07-05.md).
+> executing the brief [`ci-setup-redesign-brief-2026-07-05.md`](../archive/planning/ci-setup-redesign-brief-2026-07-05.md).
 > Produced by an 18-agent ultracode workflow (inventory + external best-practice research + a 3-angle
 > design panel + 4 adversarial verifiers), every load-bearing claim re-verified against source (Q-0120).
 > **Executable config is owner-gated:** this doc *proposes* the workflow/branch-protection/hook changes;

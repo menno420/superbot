@@ -9,8 +9,8 @@
 > are prevented from the start (your "bake the right permissions in" ask). **Part B** is the
 > 6 copy-paste session prompts you asked for: 2× ChatGPT 5.6 Sol, 2× Codex, 1× Sonnet 5
 > ultracode, 1× fleet-manager. Grounded in the verified [fleet
-> review](../planning/fleet-review-2026-07-11.md) + [centralization
-> plan](../planning/fleet-centralization-plan-2026-07-11.md).
+> review](../archive/planning/fleet-review-2026-07-11.md) + [centralization
+> plan](../archive/planning/fleet-centralization-plan-2026-07-11.md).
 >
 > **Repo links (for the Sol sessions):** superbot ·
 > [next](https://github.com/menno420/superbot-next) ·
@@ -316,7 +316,7 @@ doc records across all repos on TIMELY TRIGGERS. It is already ~70% there (docs/
 machine-generated from lane heartbeats + the trigger registry via scripts/gen_roster.py; the
 owner-queue + inbox bus exist). Your job is to close the six verified gaps so the custodian
 GENERATES and GUARDS records instead of depending on a human/agent remembering to update a
-doc. Full design: superbot docs/planning/fleet-centralization-plan-2026-07-11.md (read it).
+doc. Full design: superbot docs/archive/planning/fleet-centralization-plan-2026-07-11.md (read it).
 
 OWNER INTENT FORK (confirm before P1 if unclear): default is Option A — records-custody
 becomes the CI-enforced PRIMARY mission, the ORDER-relay coordination retained as secondary.

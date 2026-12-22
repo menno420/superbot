@@ -85,7 +85,7 @@ auto-retarget a stacked base when the parent merges without branch deletion.
   removed from Later; Batches 1–8 stamped done); Settings Phase 2 / Adaptive
   P1C / Help overlay / Building rows: hedges → merged PR numbers; BTD6 row now
   records item 7 slice 1 (#668) + probe (#666).
-- **`docs/planning/consolidated-implementation-plan-2026-06-10.md`** — Batch
+- **`docs/archive/planning/consolidated-implementation-plan-2026-06-10.md`** — Batch
   1/5/6 headers: hedges resolved; **Batch 7 header stamped COMPLETE** with real
   PR numbers (#663/#664 were "the follow-up PR" / "the next PR"); **Batch 8
   header stamped EXECUTED (#649)**; §5 gained a queue-state banner (what

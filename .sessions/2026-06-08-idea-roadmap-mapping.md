@@ -10,7 +10,7 @@ Attempted before trusting in-repo snapshots. `gh` is unavailable and this checko
 
 ## Docs created
 
-- `docs/planning/idea-roadmap-inventory-2026-06-08.md`
+- `docs/archive/planning/idea-roadmap-inventory-2026-06-08.md`
 - `docs/planning/social-community-progression-roadmap-2026-06-08.md`
 - `docs/planning/economy-marketplace-rewards-roadmap-2026-06-08.md`
 - `docs/planning/games-mining-idle-roadmap-2026-06-08.md`

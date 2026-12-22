@@ -4,7 +4,7 @@
 
 **PR:** #774 (`claude/hopeful-dijkstra-u2fyv2`) — opened ready at first push, merged
 in-turn on CI green.
-**Band:** the second Q-0107 [band queue](../docs/planning/reconciliation-pass-2026-06-12-night.md) slot 5.
+**Band:** the second Q-0107 [band queue](../docs/archive/planning/reconciliation-pass-2026-06-12-night.md) slot 5.
 
 ## Context
 

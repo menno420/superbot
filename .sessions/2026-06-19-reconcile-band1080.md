@@ -7,7 +7,7 @@
 ## What this pass did
 
 Docs-only reconciliation for the band that crossed **#1080** (cadence = every 30th merged PR, Q-0134).
-Full record + next-band queue: [`planning/reconciliation-pass-2026-06-19-band1080.md`](../docs/planning/reconciliation-pass-2026-06-19-band1080.md).
+Full record + next-band queue: [`archive/planning/reconciliation-pass-2026-06-19-band1080.md`](../docs/archive/planning/reconciliation-pass-2026-06-19-band1080.md).
 
 - **Ledger:** the window-15 strict run flagged 13 missing, but a full-band grep found **~21** merges
   absent (#1060–#1094). Recorded them as four grouped Recently-shipped entries (#1094 graduation · the

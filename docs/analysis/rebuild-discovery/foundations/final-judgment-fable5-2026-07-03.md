@@ -2,7 +2,7 @@
 
 > **Status:** `audit` — **complete**. Produced by the Fable-5 max-reasoning capstone session the
 > owner directed via
-> [`../../../planning/rebuild-phase-a-final-review-fable5-brief-2026-07-03.md`](../../../planning/rebuild-phase-a-final-review-fable5-brief-2026-07-03.md).
+> [`../../../archive/planning/rebuild-phase-a-final-review-fable5-brief-2026-07-03.md`](../../../archive/planning/rebuild-phase-a-final-review-fable5-brief-2026-07-03.md).
 > This is the **judgment layer over everything 2026-07-03 produced** — not a fourth audit. Source
 > wins over this doc (Q-0120). Frozen dispositions are never reversed here; at most **flagged with
 > evidence** for the owner.

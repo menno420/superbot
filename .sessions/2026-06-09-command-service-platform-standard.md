@@ -1,7 +1,7 @@
 # 2026-06-09 — Platform-surface mapping standard (Codex two-agent campaign prep)
 
 **PR:** #641 (docs-only). **Authoritative doc:**
-`docs/planning/platform-surface-mapping-standard-2026-06-09.md`.
+`docs/archive/planning/platform-surface-mapping-standard-2026-06-09.md`.
 
 ## Arc
 
@@ -72,7 +72,7 @@ merge-session contract.
 ## Context delta
 
 - **Needed but not pointed to:** the multi-lane scoreboard
-  (`planning/multi-lane-execution-plan-2026-06-09.md`) turned out to be the
+  (`archive/planning/multi-lane-execution-plan-2026-06-09.md`) turned out to be the
   *decisive* doc for what this session was allowed to touch (Lanes 7–8 own
   the obvious drift fixes) — the orientation route reaches it only via
   current-state's ▶ line; for any audit/standards session it should be a

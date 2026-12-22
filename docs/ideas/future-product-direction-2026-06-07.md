@@ -330,4 +330,4 @@ reviewed concept summary, not directly to implementation or an active tracker.
 
 ## Routing update — 2026-06-08
 
-Its catalog is consolidated by cluster in [`../planning/idea-roadmap-inventory-2026-06-08.md`](../planning/idea-roadmap-inventory-2026-06-08.md). Existing-plan, blocked, rejected, and new-roadmap outcomes are explicit there; this source-aware capture remains canonical historical input, not an implementation queue.
+Its catalog is consolidated by cluster in [`../archive/planning/idea-roadmap-inventory-2026-06-08.md`](../archive/planning/idea-roadmap-inventory-2026-06-08.md). Existing-plan, blocked, rejected, and new-roadmap outcomes are explicit there; this source-aware capture remains canonical historical input, not an implementation queue.

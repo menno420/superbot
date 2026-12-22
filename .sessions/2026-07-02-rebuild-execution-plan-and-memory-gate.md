@@ -6,7 +6,7 @@
 > branch reset to `origin/main` first, this is a fresh PR.
 
 ## What shipped
-- **`docs/planning/rebuild-parallel-execution-plan-2026-07-02.md`** (new) — the schedule the design spec
+- **`docs/archive/planning/rebuild-parallel-execution-plan-2026-07-02.md`** (new) — the schedule the design spec
   never had, grounded in **measured** agent-fleet velocity (41 PRs/day peak · 37/60 merges substantive ·
   ~16 concurrent `claude/*` lanes): **~2-week active-build center, ~1.5-week hard floor** (the sequential
   kernel + careful cutover — the only things parallelism can't remove), stretch ~3–4 wk if the throttles

@@ -17,7 +17,7 @@ This guard is the **routing** complement to ``check_docs``'s **reachability** ch
 
 It asserts: every **live `plan`-badged** doc under ``docs/planning/`` has **≥1 inbound link from a
 *routing* doc** — ``roadmap.md``, a ``docs/subsystems/*.md`` folio, ``docs/current-state.md``, or the
-``docs/planning/README.md`` plan index. A plan that ships is rebadged ``historical`` in place (per the
+``docs/planning/README.md`` plan index. A plan that ships is rebadged ``historical`` (per the
 plan-index ship convention) and drops out of scope automatically; only `plan` badges are homed.
 
 Run::
@@ -65,7 +65,7 @@ _STATUS_RE = re.compile(r">\s*\*\*Status:\*\*\s*`([a-z-]+)`")
 
 # Only this badge is a live, buildable plan that must be homed. Everything else
 # (`historical`/`reference`/`audit`/`living-ledger`/`ideas`) is out of scope by design — a shipped
-# plan is rebadged `historical` in place, so it leaves scope the moment its work lands.
+# plan is rebadged `historical`, so it leaves scope the moment its work lands.
 LIVE_PLAN_BADGE = "plan"
 
 # The plan index itself is a `living-ledger`, not a `plan`, so it is never in scope; named here only

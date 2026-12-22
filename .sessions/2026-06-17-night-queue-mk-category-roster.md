@@ -5,7 +5,7 @@
 ## Origin
 
 Scheduled dispatch fire, no work order → advance the ▶ NIGHT QUEUE
-([`planning/night-queue-2026-06-16.md`](../docs/planning/night-queue-2026-06-16.md)).
+([`archive/planning/night-queue-2026-06-16.md`](../docs/archive/planning/night-queue-2026-06-16.md)).
 The §7.5/§7.6 ready slots were all consumed (#1000/#1008/#1009/#1010); slot 4 was
 `NEEDS-REFRAME`; the prior handoff named the remaining work as the **buffer slices**
 + the slot-4 reframe. No new actionable bug (BUG-0011 is the OPEN Hermes-gateway

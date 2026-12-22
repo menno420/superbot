@@ -178,7 +178,7 @@ of editing in place, views that should be `BaseView`/`HubView` but aren't.
    --mode strict` is wired into **`code-quality.yml`** (deps block — needs PyYAML) + the
    `check_quality.py` local CI mirror. A finding from any of the three now **fails CI**; the
    `--graduation` report reads **GRADUATED** for each. `edit_in_place` stays **BLOCKED** on the
-   AI-nav redesign ([plan](ai-panel-inplace-navigation-plan-2026-06-19.md) PR 2 clears the 17
+   AI-nav redesign ([plan](../archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md) PR 2 clears the 17
    `views/ai/` findings) — it remains warn-only so its findings don't fail CI while the real bug
    is still open. **Next on this lane:** execute the AI-nav plan PR 1 (runtime/Q-0086 session) to
    start clearing rule 1's 17, then graduate `edit_in_place` once it reaches 0; add rule 5+ only as a

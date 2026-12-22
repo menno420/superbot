@@ -8,7 +8,7 @@
 Consumed ORDER 006 (docs half): landed superbot's EAP project audit
 (`docs/audits/eap-project-audit-2026-07-14.md` — 11-section fleet format, measured
 2026-07-14 @ `a785f97`) + the EAP closeout walkthrough
-(`docs/eap-closeout-walkthrough-2026-07-14.md`, sections A–E per the ORDER text),
+(`docs/eap/eap-closeout-walkthrough-2026-07-14.md`, sections A–E per the ORDER text),
 indexed both (`docs/audits/README.md`, `docs/eap/README.md`), and appended the honest
 per-item ORDER 006 ack to `control/inbox.md` (walkthrough+audit+ORDER-004-ack DONE;
 ORDER 003 annotations, ORDER 005 stubs, heartbeat re-stamp, night items 4–8 PARKED
@@ -113,7 +113,7 @@ made → no router append. Nothing chat-only left undocumented: the accounting l
 ## 📤 Run report
 
 - **Did:** landed the seat EAP audit + closeout walkthrough and acked ORDER 006 with a full finish-or-park accounting · **Outcome:** shipped
-- **Shipped:** #2105 — `docs/audits/eap-project-audit-2026-07-14.md` + `docs/eap-closeout-walkthrough-2026-07-14.md` + index rows + ORDER 006 ack append
+- **Shipped:** #2105 — `docs/audits/eap-project-audit-2026-07-14.md` + `docs/eap/eap-closeout-walkthrough-2026-07-14.md` + index rows + ORDER 006 ack append
 - **Run type:** `routine · dispatch` (Q-0165)
 - **⚑ Owner decisions needed:** walkthrough §C.1 (#2061 flip timing) · §C.5 (Q-0176 / Q-0183 / Q-0238 / Q-0255 / Q-0257, recommendations inline)
 - **⚑ Owner manual steps:** send Anthropic email 3 (window closes 2026-07-14, §C.3) · ORDER 003 trigger-console click (§C.2) · fm owner-queue ratifications (§C.4) · delete `test/permprobe-0708` (§C.6)

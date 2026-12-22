@@ -238,7 +238,7 @@ Reply here with the substrate-kit section inline + per-class totals when the PR 
    not exist as full-auto on GitHub — ask corrected) · drain its remaining ⚑ list · owner
    deletes NOTHING yet: the old hourly trigger (`trig_01FnqnAQjLU2T8d16iHwWQ2h`,
    session-bound) is deleted by the NEW boot itself, then the old chat can be archived.
-   Package: [`round3-founding-package-substrate-kit-2026-07-10.md`](round3-founding-package-substrate-kit-2026-07-10.md)
+   Package: [`round3-founding-package-substrate-kit-2026-07-10.md`](../archive/planning/round3-founding-package-substrate-kit-2026-07-10.md)
    (write-all distribution seat per Q-0261.3). Env: attach ALL fleet repos.
 3. ☑ **superbot-next (core seat 3) — LIVE** (booted ~16:30Z; heartbeat verified 18:25Z —
    band-5 live-drive complete via its #109, ENDER-MISSING cleared; `superbot-plugin-hello`
@@ -247,7 +247,7 @@ Reply here with the substrate-kit section inline + per-class totals when the PR 
    009, PR #102 merged) · remaining owner click: up-to-date merge rule uncheck (same as
    kit's). Package
    (owner-confirmed upgrade from the §2 continuation prompt):
-   [`round3-founding-package-builder-2026-07-10.md`](round3-founding-package-builder-2026-07-10.md)
+   [`round3-founding-package-builder-2026-07-10.md`](../archive/planning/round3-founding-package-builder-2026-07-10.md)
    — routine rides its own inbox ORDER 008; ender catch-up for #99/#101 baked into boot.
 4. ☑ **Idea Engine (core seat 4) — LIVE, fully verified** (repo owner-created + copilot-
    seeded `df64aab`; booted ~17:55Z; §5 row: calibration GOOD, routine registry-verified,
@@ -255,7 +255,7 @@ Reply here with the substrate-kit section inline + per-class totals when the PR 
    waiting in its outbox for sim-lab**, section-sync checker self-built via PR #2).
    **REDESIGNED per owner ruling Q-0264.** Package
    **rewritten v2 (own-repo)**:
-   [`round3-founding-package-idea-engine-2026-07-10.md`](round3-founding-package-idea-engine-2026-07-10.md)
+   [`round3-founding-package-idea-engine-2026-07-10.md`](../archive/planning/round3-founding-package-idea-engine-2026-07-10.md)
    (own `idea-engine` repo, sections per fleet lane derived from the manifest, parallel
    agents; finalizes nothing — sim-ready ideas go to seat 6). Finalize-first: owner
    creates the `idea-engine` repo + env + Project (§0 of the package — batches with
@@ -335,9 +335,9 @@ Reply here with the substrate-kit section inline + per-class totals when the PR 
 
 ## 4. Open drafting queue (for the dispatch-coordination session)
 
-- ~~Idea Engine founding package~~ **done, then REWRITTEN v2 (own-repo) per Q-0264** → [`round3-founding-package-idea-engine-2026-07-10.md`](round3-founding-package-idea-engine-2026-07-10.md).
-- ~~Product Forge founding package~~ **done** → [`round3-founding-package-product-forge-2026-07-10.md`](round3-founding-package-product-forge-2026-07-10.md).
-- ~~Simulator (seat 6) founding package~~ **done (Q-0264)** → [`round3-founding-package-simulator-2026-07-10.md`](round3-founding-package-simulator-2026-07-10.md); the superseded superbot-hub seat needs no package.
+- ~~Idea Engine founding package~~ **done, then REWRITTEN v2 (own-repo) per Q-0264** → [`round3-founding-package-idea-engine-2026-07-10.md`](../archive/planning/round3-founding-package-idea-engine-2026-07-10.md).
+- ~~Product Forge founding package~~ **done** → [`round3-founding-package-product-forge-2026-07-10.md`](../archive/planning/round3-founding-package-product-forge-2026-07-10.md).
+- ~~Simulator (seat 6) founding package~~ **done (Q-0264)** → [`round3-founding-package-simulator-2026-07-10.md`](../archive/planning/round3-founding-package-simulator-2026-07-10.md); the superseded superbot-hub seat needs no package.
 - ~~Game-Project founding packages~~ **done (part-4f, owner go: "help me get the 2
   games projects running")** →
   [`round3-founding-package-games-world-2026-07-10.md`](round3-founding-package-games-world-2026-07-10.md) +

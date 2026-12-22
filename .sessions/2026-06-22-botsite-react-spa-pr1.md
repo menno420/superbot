@@ -9,7 +9,7 @@
 Empty scheduled dispatch fire. Fishing PR4 (#1304) and reaction-roles PR6 (#1279) are in
 flight (not mine). S2 is creds-gated; the procedures→skills batch edits CLAUDE.md (Q-0106,
 owner-review territory). The cleanest non-gated high-value S1 startable item is the
-**botsite React-SPA migration** ([plan](../docs/planning/botsite-react-spa-migration-plan-2026-06-20.md))
+**botsite React-SPA migration** ([plan](../docs/archive/planning/botsite-react-spa-migration-plan-2026-06-20.md))
 — owner-requested, removes the manual "port React → vanilla SPA" step. Building **PR 1**
 (additive, the live vanilla SPA stays serving until PR 2).
 

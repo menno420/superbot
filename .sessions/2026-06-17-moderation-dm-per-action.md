@@ -6,7 +6,7 @@
 
 Scheduled dispatch, empty work order. The live ▶ Next action names **moderation-DM config** as the
 next ungated startable: per-action moderation DMs on the existing `moderation_service` seam, off by
-default ([moderation-dm-config-plan-2026-06-17](../planning/moderation-dm-config-plan-2026-06-17.md),
+default ([moderation-dm-config-plan-2026-06-17](../docs/archive/planning/moderation-dm-config-plan-2026-06-17.md),
 Q-0147). Bug-book OPEN entries are infra-side (BUG-0011 Hermes/Telegram, needs live repro) or already
 fixed (BUG-0010), so this is the right buildable slice.
 

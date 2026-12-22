@@ -28,12 +28,12 @@
 - **idea→plan (Q-0144).** The buildable `ready` queue had thinned to owner-paced dashboard/manifest
   slices, so I promoted the best ungated owner-aligned idea —
   `server-owner-configurable-moderation-dms` — into a complete, turn-key plan
-  (`planning/moderation-dm-config-plan-2026-06-17.md`). Scouted the seam first (via an Explore agent):
+  (`archive/planning/moderation-dm-config-plan-2026-06-17.md`). Scouted the seam first (via an Explore agent):
   the DM machinery **already exists** on `moderation_service._notify_target` + `ModerationPolicy.dm_on_action`
   + `render_dm_message`, so the plan *extends* it (master `dm_on_action` + a `dm_actions` csv mirroring
   `public_log_actions`) rather than building a new subsystem — the leaner, correct read (Q-0120:
   verify the cross-agent "new subsystem" framing against source).
-- **Planned the next band** (`planning/reconciliation-pass-2026-06-17-band1020.md` §4) — moderation-DM
+- **Planned the next band** (`archive/planning/reconciliation-pass-2026-06-17-band1020.md` §4) — moderation-DM
   config is the next ungated ▶ slice; manifest-spine PR4 is owner-paced; AI floors complete.
 - **Re-pointed** `current-state.md` ▶ Next action + `roadmap.md` live-decade-queue at this pass;
   re-badged the band-#990 pass `historical`; reset the marker **#994 → #1020**
@@ -42,7 +42,7 @@
 ## What's next
 
 The executor's next empty-fire ▶ Next action is **moderation-DM config**
-(`planning/moderation-dm-config-plan-2026-06-17.md` — one PR, turn-key, no migration). The dashboard
+(`archive/planning/moderation-dm-config-plan-2026-06-17.md` — one PR, turn-key, no migration). The dashboard
 manifest-spine PR4 (panel-layout editor, control-API write side) is the dominant thread but
 owner-paced. Image-mod #941 + security #929 await a human Hermes-review merge.
 

@@ -8,7 +8,7 @@ The live ▶ Next action (current-state, band-#930 decade queue §4): build the 
 faucet/sink economy diagnostic so the owner can *observe* whether the games economy inflates
 instead of guessing from static balance sims. Gate cleared — respec (#912) + structures sinks
 (#905 Forge / #910 Home) now emit real sink reasons. Turn-key plan:
-`docs/planning/games-economy-faucet-sink-diagnostic-plan-2026-06-15.md`.
+`docs/archive/planning/games-economy-faucet-sink-diagnostic-plan-2026-06-15.md`.
 
 ## What I'm shipping (this PR)
 

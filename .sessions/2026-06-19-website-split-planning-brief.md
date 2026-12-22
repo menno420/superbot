@@ -12,7 +12,7 @@ and to ask remaining questions via the question panel first.
 ## Shipped (PR #1099)
 
 - Asked the 4 shaping questions via `AskUserQuestion`; recorded the answers as **router Q-0178**.
-- `docs/planning/website-two-site-split-planning-brief-2026-06-19.md` — the **required-output spec** for
+- `docs/archive/planning/website-two-site-split-planning-brief-2026-06-19.md` — the **required-output spec** for
   the next (planning) session: owner-decided constraints, hard non-negotiables (no secret values in the
   public read-only view; preserve dashboard decoupling; moderation-before-public), and the 7 deliverables
   the plan must produce (page/audience matrix · architecture · hybrid-data design · security review ·

@@ -16,11 +16,11 @@ two agents even diverged on substrate-kit #228 → flagged, not resolved from me
 
 ## Shipped
 
-- **`docs/planning/fleet-review-2026-07-11.md`** — verified 19-repo triage register (15
+- **`docs/archive/planning/fleet-review-2026-07-11.md`** — verified 19-repo triage register (15
   KEEP-family · 3 ARCHIVE codetool-labs · 1 SEED plugin-hello · **0 DELETE**), the Codex
   verdict (trustworthy this round — no phantom commits; real bugs live), ranked verified
   errors, the drift map (all in fleet-manager), the products conversion queue.
-- **`docs/planning/fleet-centralization-plan-2026-07-11.md`** — `fleet-manager` as the
+- **`docs/archive/planning/fleet-centralization-plan-2026-07-11.md`** — `fleet-manager` as the
   single source of truth: it's already ~70% there (generated roster); the plan is a refocus
   + 6 verified gap-fixes + a timely-trigger regen loop. **Owner decision folded: Option A
   (custodian-primary).**

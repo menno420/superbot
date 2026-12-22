@@ -52,7 +52,7 @@ Found drift: #732/#738/#739 were missing from Recently-shipped (plus my #742/#74
 
 - **Q-0107 decade reconciliation — DONE concurrently by PR #741** (a parallel session ran the
   decade pass at the same time as this one; it mapped #715–#740, produced the
-  [`planning/reconciliation-pass-2026-06-12.md`](../docs/planning/reconciliation-pass-2026-06-12.md)
+  [`archive/planning/reconciliation-pass-2026-06-12.md`](../docs/archive/planning/reconciliation-pass-2026-06-12.md)
   decade queue, reset the marker to #741, and reconciled #742 in-band). My #743 session-close
   PR collided with it on `current-state.md`/-archive — resolved by taking #741's authoritative
   ledger (UNION, reconciler role) and keeping only this session log. **Lesson:** check `list_pull_requests`

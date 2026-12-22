@@ -2,7 +2,7 @@
 
 **Arc:** parallel-lane implementation session (Agent 1 of 2; Agent 2 ran Batch 2
 concurrently). Executed the consolidated plan's **Batch 1**
-(`docs/planning/consolidated-implementation-plan-2026-06-10.md` §5 — RS04 · RS09 ·
+(`docs/archive/planning/consolidated-implementation-plan-2026-06-10.md` §5 — RS04 · RS09 ·
 RS13 · RS14 · RS16 · RS11-rename) end-to-end: source-verify each finding → fix →
 test → full CI mirror → draft PR at first push (Q-0052) → ready at session end.
 

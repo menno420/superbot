@@ -313,7 +313,7 @@ also reachable via `!farm` and the Explore world hub.
   — each dig moves you into the adjacent cell **and** mines it (`mining_workflow.dig(direction)`, one
   transaction: move + loot + fog-mark + wear + the down-dig depth-record bonus); no separate move /
   "Mine here".
-- [games-economy-faucet-sink-diagnostic-plan](../planning/games-economy-faucet-sink-diagnostic-plan-2026-06-15.md) —
+- [games-economy-faucet-sink-diagnostic-plan](../archive/planning/games-economy-faucet-sink-diagnostic-plan-2026-06-15.md) —
   read-only economy faucet/sink read model. **Shipped #1044** (`!platform economy [days]` — the
   whole-window mint/drain/net/ratio + verdict aggregate) **+ the per-day trend view (2026-06-27):
   `!platform economytrend [days]`** (`economy_flow_service.build_flow_timeseries` → a daily
@@ -328,7 +328,7 @@ also reachable via `!farm` and the Explore world hub.
   lands every player at ~1–3 dailies/active-hr. Design record — owner approves + picks the frequency
   mechanic (energy vs cooldown) before any runtime edit.
 - *Shipped → `historical`:* [mining-structures-skill-tree-plan](../planning/mining-structures-skill-tree-plan-2026-06-14.md)
-  (every slice landed) · [games-wager-money-safety-plan](../planning/games-wager-money-safety-plan-2026-06-12.md) (#748).
+  (every slice landed) · [games-wager-money-safety-plan](../archive/planning/games-wager-money-safety-plan-2026-06-12.md) (#748).
 
 The deferred section of `docs/archive/games-actionability-roadmap.md` is contextual, not a
 blanket approval. It includes bounded follow-ups such as inventory architecture,
@@ -362,4 +362,4 @@ ideas promotion path before implementing unapproved game expansions.
 
 ## Product-growth roadmap drafts (not approved)
 
-The [games/mining/idle roadmap draft](../planning/games-mining-idle-roadmap-2026-06-08.md) routes poker, blackjack variants, mining depth/co-op/idle, and crafting handoffs while preserving ADR-002. Cross-cutting game-facing ideas are routed through the [social/community/progression](../planning/social-community-progression-roadmap-2026-06-08.md) and [economy/marketplace/rewards](../planning/economy-marketplace-rewards-roadmap-2026-06-08.md) drafts. The [idea inventory](../planning/idea-roadmap-inventory-2026-06-08.md) owns lifecycle outcomes; none of these drafts is an active implementation lane.
+The [games/mining/idle roadmap draft](../planning/games-mining-idle-roadmap-2026-06-08.md) routes poker, blackjack variants, mining depth/co-op/idle, and crafting handoffs while preserving ADR-002. Cross-cutting game-facing ideas are routed through the [social/community/progression](../planning/social-community-progression-roadmap-2026-06-08.md) and [economy/marketplace/rewards](../planning/economy-marketplace-rewards-roadmap-2026-06-08.md) drafts. The [idea inventory](../archive/planning/idea-roadmap-inventory-2026-06-08.md) owns lifecycle outcomes; none of these drafts is an active implementation lane.

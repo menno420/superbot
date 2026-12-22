@@ -16,7 +16,7 @@ Docs-only pass; no `disbot/` runtime code touched.
   Trimmed Recently-shipped 27 → 20 (`trim_recently_shipped.py --apply`, oldest 7 → archive, floor
   recomputed). Caught a missed PR on the post-trim strict check (#1579 welcome DM-greeting) and folded it
   in. Reset the marker **#1560 → #1590**; bumped the marker block, sector table (S3 + S4).
-- **Pass record:** [`planning/reconciliation-pass-2026-06-30-band1590.md`](../docs/planning/reconciliation-pass-2026-06-30-band1590.md).
+- **Pass record:** [`archive/planning/reconciliation-pass-2026-06-30-band1590.md`](../docs/archive/planning/reconciliation-pass-2026-06-30-band1590.md).
 - **Planning — owner re-elevation reflected:** the captured **fresh-rebuild vision** (#1589/#1590)
   **re-elevates the AI-memory portable substrate-kit to top focus**, reversing the band-#870 §6 demotion.
   Updated `current-state.md` S3 line, `current-state/S3-ai-memory.md` ▶ Next, `current-state/S4-docs.md`,

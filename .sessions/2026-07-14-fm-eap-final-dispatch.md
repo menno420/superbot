@@ -9,7 +9,7 @@ Intent: relay the EAP final-day closeout directive as an inbox ORDER — append 
 ORDER (006, next free number) to `control/inbox.md` directing the next hub-touching
 session to finish-or-park-cited every open item (ORDERs 003/004/005 close-outs +
 night-worklist items 4–8) and land the EAP closeout walkthrough doc
-(`docs/eap-closeout-walkthrough-2026-07-14.md`, verified absent at `6e761c7`).
+(`docs/eap/eap-closeout-walkthrough-2026-07-14.md`, verified absent at `6e761c7`).
 Control-only intake: session card + telemetry row + the inbox append, no code, no
 doc edits beyond the ceremony files.
 
@@ -23,7 +23,7 @@ doc edits beyond the ceremony files.
   night-worklist items 4–8 (recon-consistency guard · casino trio V022/V025/V029 ·
   BTD6 slice · S4 trim ratchet · S2 counter lists) — prioritized by value, honest
   parks with citations. (b) WALKTHROUGH — land
-  `docs/eap-closeout-walkthrough-2026-07-14.md` (sections A–E incl. the OWNER
+  `docs/eap/eap-closeout-walkthrough-2026-07-14.md` (sections A–E incl. the OWNER
   ACTIONS checklist with bolded recommendations + VERIFY steps) and surface a ≤40-line
   close-out summary. Provenance: relayed by the Fleet Manager seat per owner
   directive, coordinator dispatch 2026-07-14; fm PR #193 carries the dispatch log.

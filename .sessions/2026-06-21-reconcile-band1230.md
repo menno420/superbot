@@ -21,7 +21,7 @@ consecutive). Band reconciled: **#1203–#1231** (marker #1201 → **#1231**).
   next pass due once merges cross **#1260**.
 - **Control-plane (Q-0135):** `check_loop_health` SKIPed (no `gh`/token in-container) → live read via the
   trigger-issue author; ticked #1232 onto the ROUTINE_PAT self-fire row in `operations/autonomous-routines.md`.
-- **Pass record:** [`planning/reconciliation-pass-2026-06-21-band1230.md`](planning/reconciliation-pass-2026-06-21-band1230.md)
+- **Pass record:** [`archive/planning/reconciliation-pass-2026-06-21-band1230.md`](../docs/archive/planning/reconciliation-pass-2026-06-21-band1230.md)
   — §1 verified state + open-PR disposition · §2 scorecard · §3 pruned/fixed · §4 next band · §5 idea/review.
 - **Dashboard freshness:** `check_dashboard_data --drift` = OK (0 warnings, 47 cogs); re-ran
   `export_dashboard_data.py` — refreshed `dashboard/data/dashboard.json` + `botsite/data/site.json` +

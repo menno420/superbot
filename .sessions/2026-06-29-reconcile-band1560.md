@@ -14,7 +14,7 @@ Docs-only pass; no `disbot/` runtime code touched.
   **S1 feature-completion certification arc** Q-0209 reaching 100% assessed + root-fix BUG-0029 · the 28th
   pass #1532 + eight dashboard refreshes). Trimmed Recently-shipped 27 → 20 (oldest 7 → archive). Reset the
   marker **#1530 → #1560**; bumped the `Last updated` stamp, sector table (S4), and marker block.
-- **Pass record:** [`planning/reconciliation-pass-2026-06-29-band1560.md`](../docs/planning/reconciliation-pass-2026-06-29-band1560.md)
+- **Pass record:** [`archive/planning/reconciliation-pass-2026-06-29-band1560.md`](../docs/archive/planning/reconciliation-pass-2026-06-29-band1560.md)
   — scorecard, open-PR disposition, the next-band §4 queue.
 - **Dashboard:** regenerated `dashboard/data/dashboard.json` (cadence freshness, Q-0167; drift was already 0).
 - **Checks:** `check_current_state_ledger.py --strict` ✓ · `check_docs.py --strict` ✓ ·

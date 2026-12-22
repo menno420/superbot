@@ -79,9 +79,9 @@
 >
 > **📋 2026-07-11 fleet review + centralization + dispatch kit (owner-directed hub session):**
 > verified full-fleet triage (keep/replace/archive/delete per repo) →
-> [`planning/fleet-review-2026-07-11.md`](planning/fleet-review-2026-07-11.md); the
+> [`archive/planning/fleet-review-2026-07-11.md`](archive/planning/fleet-review-2026-07-11.md); the
 > `fleet-manager`-as-single-source-of-truth design →
-> [`planning/fleet-centralization-plan-2026-07-11.md`](planning/fleet-centralization-plan-2026-07-11.md);
+> [`archive/planning/fleet-centralization-plan-2026-07-11.md`](archive/planning/fleet-centralization-plan-2026-07-11.md);
 > the 6 paste-ready help-session prompts + the fleet permissions/workarounds block →
 > [`owner/dispatch-prompts-2026-07-11.md`](owner/dispatch-prompts-2026-07-11.md); and the
 > synthesis of 4 independent external strategy reviews (next-batch shortlist + the 3 portfolio
@@ -122,11 +122,11 @@
 > *(Trust the per-sector files + the Recently-shipped list below, never a lower "next ▶" in the
 > historical narrative.)*
 >
-> - **Consolidated batches:** **Batches 1–8 ALL executed + verified merged 2026-06-10** ([EOD verification](audits/past-day-verification-2026-06-10.md)) — #650 truth/clarity · #651 surface-classification invariant · #652 service boundaries · #654 Settings Phase 2 core · #656 adaptive P1C subpanels · **#657 Help projection seam** (HLP-2: `services/help_catalogue.py` + `services/help_projection.py`, all five render paths on one reason-coded `HelpProjection`; Q-0074 executed in the same PR) · **#659 HLP-3 guild overlay** (migration 064 `help_overlay`, audited `help_overlay_mutation` seam, cached read model, hide/rename through every render path; Q-0055 display-only pinned by an admission import fence) · **Batch 7 via the mining stack** (#661 + #663/#664/#665 → #667) · **Batch 8 = the #649 cutover**. **The queue-remainder session (PR #671, merged 2026-06-10) executed the RS07 chain-service slice** (audited `services/chain_service.py`, Batch 3 pattern, repo-wide write fence) **+ Batch 9's RS08 slice** (diagnostic read models out of the cog layer; new no-raw-SQL-in-cogs/views invariant) **+ the EOD audit's Tier-2 Help-Preview fix** (now consumes `project_help_with_execution`); **its continuation (PR #672) completed Batch 4** (proof-channel binding/resource declaration + binding-first read; logging rows verified satisfied) **and executed the Batch 10 selections** (wizard PR1–PR3 tranche verified shipped via #435 → setup-lane next = PR4 `/myprofile` planning session; next AI §7 family = **§7.5 multi-entity comparison**, sequenced after the maintainer's prod check — banners in the two plans carry the evidence). **The Help overlay editor UI executed 2026-06-10 ([plan](planning/help-overlay-editor-ui-plan-2026-06-10.md) → PR A #677 + PR B #679, both MERGED same day):** the hide/rename/re-describe editor (staff-hub `✏️ Help editor` button + the Settings-hub "Help appearance" domain group, 13th group) and the Q-0059 Home-message embed builder (migration 067, **mandatory preview**, shared `home_embed_frame` composer, byte-identical default pinned) — both live-verified on real Postgres. **Batch 9 then executed in PR #681** (open at write time): the RS05 publish-accepted delivery contract (runtime_contracts §2) + bus delivery stats / failure metric / the `event_bus` diagnostics provider, and the RS10 economy view family onto BaseView (conformance ratchet 17→13, arch warnings 84→80). **The consolidated plan's queue is FULLY EXECUTED (Batches 1–10; #681 MERGED).** A follow-on slice (PR #682, open at write time) migrated the **mining family** onto BaseView — the last true lifecycle-duplication family; ratchet 13→11 with a disposition note (remaining direct-View entries are ephemeral pipeline-gated follow-ups / bespoke admin checks, not RS10 duplication). **The PR4 `/myprofile` planning session ran (PR #684, open at write time):** [`planning/myprofile-foundation-plan-2026-06-10.md`](planning/myprofile-foundation-plan-2026-06-10.md) — §6 backend re-verified exact (4 audited pipeline entrypoints, typed accessors, schema registry, zero UI callers); PR A = read-only profile card (zero writes, turn-key) · PR B = the pipeline's first UI consumer · PR C onboarding **gated** on an owner decision; Q-0080 stranger-grade envelope applied throughout. Remaining plan-first/gated: Help audit Phase 4 records (Q-0057 rider) · AI §7.5 (post-eval).
+> - **Consolidated batches:** **Batches 1–8 ALL executed + verified merged 2026-06-10** ([EOD verification](audits/past-day-verification-2026-06-10.md)) — #650 truth/clarity · #651 surface-classification invariant · #652 service boundaries · #654 Settings Phase 2 core · #656 adaptive P1C subpanels · **#657 Help projection seam** (HLP-2: `services/help_catalogue.py` + `services/help_projection.py`, all five render paths on one reason-coded `HelpProjection`; Q-0074 executed in the same PR) · **#659 HLP-3 guild overlay** (migration 064 `help_overlay`, audited `help_overlay_mutation` seam, cached read model, hide/rename through every render path; Q-0055 display-only pinned by an admission import fence) · **Batch 7 via the mining stack** (#661 + #663/#664/#665 → #667) · **Batch 8 = the #649 cutover**. **The queue-remainder session (PR #671, merged 2026-06-10) executed the RS07 chain-service slice** (audited `services/chain_service.py`, Batch 3 pattern, repo-wide write fence) **+ Batch 9's RS08 slice** (diagnostic read models out of the cog layer; new no-raw-SQL-in-cogs/views invariant) **+ the EOD audit's Tier-2 Help-Preview fix** (now consumes `project_help_with_execution`); **its continuation (PR #672) completed Batch 4** (proof-channel binding/resource declaration + binding-first read; logging rows verified satisfied) **and executed the Batch 10 selections** (wizard PR1–PR3 tranche verified shipped via #435 → setup-lane next = PR4 `/myprofile` planning session; next AI §7 family = **§7.5 multi-entity comparison**, sequenced after the maintainer's prod check — banners in the two plans carry the evidence). **The Help overlay editor UI executed 2026-06-10 ([plan](archive/planning/help-overlay-editor-ui-plan-2026-06-10.md) → PR A #677 + PR B #679, both MERGED same day):** the hide/rename/re-describe editor (staff-hub `✏️ Help editor` button + the Settings-hub "Help appearance" domain group, 13th group) and the Q-0059 Home-message embed builder (migration 067, **mandatory preview**, shared `home_embed_frame` composer, byte-identical default pinned) — both live-verified on real Postgres. **Batch 9 then executed in PR #681** (open at write time): the RS05 publish-accepted delivery contract (runtime_contracts §2) + bus delivery stats / failure metric / the `event_bus` diagnostics provider, and the RS10 economy view family onto BaseView (conformance ratchet 17→13, arch warnings 84→80). **The consolidated plan's queue is FULLY EXECUTED (Batches 1–10; #681 MERGED).** A follow-on slice (PR #682, open at write time) migrated the **mining family** onto BaseView — the last true lifecycle-duplication family; ratchet 13→11 with a disposition note (remaining direct-View entries are ephemeral pipeline-gated follow-ups / bespoke admin checks, not RS10 duplication). **The PR4 `/myprofile` planning session ran (PR #684, open at write time):** [`planning/myprofile-foundation-plan-2026-06-10.md`](planning/myprofile-foundation-plan-2026-06-10.md) — §6 backend re-verified exact (4 audited pipeline entrypoints, typed accessors, schema registry, zero UI callers); PR A = read-only profile card (zero writes, turn-key) · PR B = the pipeline's first UI consumer · PR C onboarding **gated** on an owner decision; Q-0080 stranger-grade envelope applied throughout. Remaining plan-first/gated: Help audit Phase 4 records (Q-0057 rider) · AI §7.5 (post-eval).
 > - **BTD6 data + answerability:** the `--all` cutover **#649 merged 2026-06-10; post-cutover VERIFIED + every carry-forward DECODED the same day** (#653 wave 1 ∥ PR #655 — dump fidelity byte-identical · 2,022 menu embeds in-limits · AI battery green · `_CUTOVER_CARRYFORWARD` empty, audit 91 CLEAN / 0 DELTA / 0 SUSPECT · banana economy answerable · fixes for mode-rules dark data / `!btd6 diagnostics` 400 / stamp-rot / path leak); **answerability items 5+6d shipped in PR #658**; **the Navarch "no coins" live miss diagnosed (missing ROUTING, not data) + fixed end-to-end with items 6a–c — #662 MERGED 2026-06-10** (paragon grounding gains income + effect lines · article-tolerant/shorthand paragon names · minion-name → owner grounding ("Mini Sun Avatar"/"Crushing Sentry"/UAV) · Pouākai diacritic-fold · honest dataset source labels/summary); follow-up slice **#666** adds `scripts/btd6_probe.py` (grounding triage) + structures item 7 into [`planning/btd6-conversation-grounding-plan-2026-06-10.md`](planning/btd6-conversation-grounding-plan-2026-06-10.md); **item 7 slice 1 (conversation carryover) + the zero-fact sweep fixes (ranking rosters · bare distinctive shorthand) shipped same day in #668**. **The 2026-06-11 morning screenshots (3 live AI-knowledge misses) fixed end-to-end in PR #703** — BUG-0002 (elite boss HP: dataset had no elite figures + boss names never routed BTD6 → standard table served as "Elite"; elite_tiers backfilled from the pinned v55.1 dump for all 7 bosses, boss canonicals route + name-index, variant-labeled grounding) · BUG-0003 ("despos on impop" hallucinated as PMFC; impop/despo keywords, Desperado alias, resolver plural fold, the `<quantity> <crosspath> <tower>` pricing leg — "10 041 despos" = ten 0-4-1s, owner-corrected) · BUG-0001 recurrence (round-cash refusals in #general: the workflow was profile-gated OFF on default channels — compatible_default/balanced_helper now declare analyze_execute_verify (Q-0048), matcher gained the money-question gate + by-round anchors). **Owner action: run `!btd6ops seed-data` after the deploy** (bosses/towers json are blob-lane data; owner-confirmed done 2026-06-11 ~12:38 — despos answers correct in prod). **The live re-test round shipped in PR #706 (merged 2026-06-11):** BUG-0004 (r-shorthand rounds + "end of r53" start shift — the $71,315.20 cumulative mislabel; truth $56,318.70) + the bulleted capabilities list (owner format ask; boss_health/crosspath/projection rows advertised). **The absence-claim guard's Layer A (path/line-aware retrieval) shipped in #855** — `<tower> <top|middle|bottom> path` phrasing now grounds its whole tier line instead of resolving to nothing (the canonical false-"no" trigger removed at the root); Layer B (the negative-existential gate) stays design-for-review. **Next:** decode-status ⭐ item 3 (buff/zone tail, demand-driven) + item 4 (maintainer live spot-check) · P1-1 eval-smoke matrix (creds-gated) + absence-guard Layer B.
 > - **Gated:** the Q-0036 denial-copy wiring stays gated on the maintainer's markup of the #632 table.
 >
-> *(The 8-lane scoreboard completed 2026-06-09/10 — record: [`planning/multi-lane-execution-plan-2026-06-09.md`](planning/multi-lane-execution-plan-2026-06-09.md), now `historical`.)*
+> *(The 8-lane scoreboard completed 2026-06-09/10 — record: [`archive/planning/multi-lane-execution-plan-2026-06-09.md`](archive/planning/multi-lane-execution-plan-2026-06-09.md), now `historical`.)*
 >
 > 1. **Mining character platform** — **the 2026-06-10 finalization session executed Batch 7 + the Wave-2 seed in one 4-PR stack — all four merged 2026-06-10:** **#661** (RS01 — atomic shop-purchase workflow + the Q-0071 transaction plumbing) → **#663** (RS02 stage 1 — pure domain relocated to `utils/mining/`, `services/mining_workflow.py` owns the workshop ops, views→cogs allowlist entries deleted) → **#664** (RS02 stage 2 — *every* mining write behind the workflow service, one transaction per op; AST ratchet; recipes.json reconciled to the catalog under a new alignment lint — **Batch 7 COMPLETE**) → **#665** (shared **game-XP** service + leaderboards + depth records (migrations 065/066) · **deeper ladders** incl. the diamond lantern that makes MAGMA reachable (it never was) · Gear panel + Recipe browser + fuzzy names + `!fastmine` · **duels gear wear — Q-0054 CLOSED** · PIL inventory + stat cards). Session decisions: **Q-0075** (curated economy + deeper ladders) + **Q-0076** (both PIL cards) — router §32. *(Merge mechanics note: the stacked bases didn't auto-retarget, so #663/#664/#665 merged into their parent branches — the content reached `main` via the same-day completion PR **#667**, content-verified EOD; migrations renumbered 065/066 around #659's 064.)* Earlier Wave-1 chain: #606–#610, #624. **The V-16 phase-1 gear slice shipped 2026-06-11 (PR #702, full Q-0092 scope):** 9-slot set-piece model (+ migration 068 legacy fold) · same-tier set bonus with set-aware Equip Best + "breaks set" picker warnings · bronze/silver ores · sim-pinned numbers ([record](planning/gear-set-numbers-2026-06-11.md)) · picker stat previews · the paper-doll compositor (placeholder sprites; owner pack drops into `disbot/assets/gear/`). **§7.5 structures started: the Vault (safe stash) shipped 2026-06-14 (#884)** — `mining_vault` (migration 070) + the audited deposit/withdraw/stash-all ops + a `🏦 Vault` panel; v1 is a pure safe store; **Slice A — Vault v2 (the cap sink) shipped 2026-06-15 (#897)**: a pack soft-cap (distinct item-types, warning-only — never blocks mining) + an upgradeable vault capacity (`!vaultupgrade` coin sink, migration 072 `vault_level`), pure cap math in `utils/mining/capacity.py`. **The §7.4 capped skill tree (the marquee) shipped 2026-06-15 (#891)** — `player_skills` (migration 071) + `services/skill_service.py`; four branches capped so you can't max all (forced specialization), points from the game-XP level, merged into `EffectiveStats` via `utils/mining/character.py` (byte-identical when empty), `🌳 Skills` panel + `!skills`/`!skill`. **Slice B — the Forge (gear-tier crafting gate) shipped 2026-06-15 (#905)**: a built structure (coin + material sink) on the generic `mining_structures` table (migration 073, reused by Slice C) — gates the **top two** gear tiers (gold → Forge I, diamond → Forge II; bronze/iron/silver gear + tools + structures stay forge-free, so most play is unchanged), pure `utils/mining/structures.py`, audited `mining_workflow.build_structure`, `🔥 Forge` panel + `!forge`. **Next slices stay turn-key + ▶ startable** in [`planning/mining-structures-skill-tree-plan-2026-06-14.md`](planning/mining-structures-skill-tree-plan-2026-06-14.md): respec-polish / skill-titles (E/F, now unblocked by #891) · **Home** (C, reuses the structures table) · the Vault-cap *hard*-enforcement follow-up (A, owner-gated). [Slices D ✅ #891 · A (Vault v2 soft-cap) ✅ #897 · B (Forge) ✅ #905.] **⛔ V-16 phase 2** (paper-doll real sprites) stays owner-blocked on the PNG pack. Route in: that plan + `docs/ideas/mining_exploration_brainstorm.md` §7.7 + the games folio.
 > 2. **Adaptive Setup/Access platform** — Phase 0 complete; Phase 1 underway: Q-0026 identity repair + Phase 0 contracts **#588**, P1A Access Map projection **#589**, P0C groundwork **#591**, P0C seam conversion + P1B `routing_access_conflict` **#592**; **P1B remainder shipped in #632 (2026-06-09, execution-plan Lane 2 — verify merged on live GitHub):** the Q-0045 governance tier-input path (`GovernanceContext.member_tier`, declared tier preferred verbatim, simulation-labeled per §16.4) + the `help_advertises_locked` drift provider + the full Q-0036 denial-copy **draft** (in the PR body for maintainer read-through — **not live-wired**; wiring follows his markup). **P1C merged 2026-06-10 (consolidated plan Batch 5, #656):** Access Map + Help Preview shipped as **staff-hub subpanels, no new command names** (Q-0032), on the tier path as-is. **The Batch 6 Help projection seam consumed this lane 2026-06-10 (#657, merged):** Help's five render paths now compose governance + the projection contract end-to-end (`services/help_projection.py`, incl. an execution-enriched mode over `access_projection`). **Next: P2** Feature Profile preview (own planning first). Q-0028–Q-0031 + Q-0033 are also **answered** (catalogue committed · availability owns quiet mode · snapshots compound+high-risk · risk policy approved · account links deferred — router §20). Route in: plan §16.8.
@@ -250,7 +250,7 @@
 > refreshed the dashboard export, marker #2130 → #2160. Supersede-banner soft warnings unchanged at **9**
 > (honest cross-repo phantom successors in fleet-manager the in-repo checker can't resolve).
 > Earlier: 2026-07-17 — **forty-eighth Q-0107 reconciliation pass (band-#2130, issue #2131
-> — [pass record](planning/reconciliation-pass-2026-07-17-band2130.md));** reconciled band #2102–#2130
+> — [pass record](archive/planning/reconciliation-pass-2026-07-17-band2130.md));** reconciled band #2102–#2130
 > (grouped entries — the band is **entirely docs/tooling/control**, zero `disbot/` runtime: the
 > **fleet pre-archive sweep + EAP closeout arc** #2104/#2105/#2110/#2111/#2121/#2126 — the owner-live
 > fleet-wide pre-archive sweep session log #2104, the **EAP project audit + closeout walkthrough (ORDER
@@ -269,7 +269,7 @@
 > trigger-health docs) — all honest cross-repo supersessions the in-repo checker can't resolve (successors
 > live in fleet-manager), carried forward unchanged.
 > Earlier: 2026-07-14 — **forty-seventh Q-0107 reconciliation pass (band-#2100, issue #2101
-> — [pass record](planning/reconciliation-pass-2026-07-14-band2100.md));** reconciled band #2072–#2100
+> — [pass record](archive/planning/reconciliation-pass-2026-07-14-band2100.md));** reconciled band #2072–#2100
 > (grouped entries — the band is **mostly docs/control/tooling** with **one `disbot/` runtime fix**: the
 > **`!mine` breakage fix** #2089 (stringified `suid` → BIGINT-keyed `get_skills` `DataError`, plus a
 > real-Postgres regression guard), the **fleet-manager relay ORDERs** #2087/#2090/#2094 (I1b
@@ -288,7 +288,7 @@
 > supersessions (successors live in fleet-manager `projects/superbot-next/`, registry PR #39 — the
 > in-repo checker can't model them), carried forward unchanged.
 > Earlier: 2026-07-13 — **forty-sixth Q-0107 reconciliation pass (band-#2070, issue #2073
-> — [pass record](planning/reconciliation-pass-2026-07-13-band2070.md));** reconciled band #2041–#2071
+> — [pass record](archive/planning/reconciliation-pass-2026-07-13-band2070.md));** reconciled band #2041–#2071
 > (grouped entries — the band is **entirely docs/tooling/control**, zero `disbot/` runtime: the
 > **multi-repo orientation-review night → doctrine refresh** #2064/#2065/#2066/#2068 (the Q-0272
 > orientation path's first full end-to-end exercise + boot-triad Q-0270 + fleet-reading-path + the living
@@ -306,7 +306,7 @@
 > live in fleet-manager `projects/superbot-next/`, registry PR #39 — the in-repo checker can't model
 > them), carried forward unchanged.
 > Earlier: 2026-07-12 — **forty-fifth Q-0107 reconciliation pass (band-#2040, issue #2041
-> — [pass record](planning/reconciliation-pass-2026-07-12-band2040.md));** reconciled band #2012–#2040
+> — [pass record](archive/planning/reconciliation-pass-2026-07-12-band2040.md));** reconciled band #2012–#2040
 > (four grouped entries — the band is **entirely docs/control/tooling**, zero `disbot/` runtime: the
 > **2026-07-12 owner-live fleet-drive** #2032/#2033/#2034/#2035/#2037/#2038/#2039 (2nd Anthropic email
 > SENT + gallery-link fix + the two owner work-orders + cross-repo fleet PR drive), the **Projects
@@ -320,7 +320,7 @@
 > are honest cross-repo supersessions (successors live in fleet-manager `projects/superbot-next/`,
 > registry PR #39 — the in-repo checker can't model them), carried forward unchanged.
 > Earlier: 2026-07-11 — **forty-fourth Q-0107 reconciliation pass (band-#2010, issue #2012
-> — [pass record](planning/reconciliation-pass-2026-07-11-band2010.md));** reconciled band #1981–#2011
+> — [pass record](archive/planning/reconciliation-pass-2026-07-11-band2010.md));** reconciled band #1981–#2011
 > (four grouped entries — the band is **entirely docs/tooling/control**, zero `disbot/` runtime: the
 > **EAP Anthropic-feedback email + fleet-review arc** #1982/#1985/#1986/#1990/#1992/#1993/#1994/#1996/#1997/#2007
 > that dominated the band — the fleet night review, the ORDER-002 self-review, the two-part reviewer
@@ -336,7 +336,7 @@
 > are honest cross-repo supersessions (successors live in fleet-manager `projects/superbot-next/`,
 > registry PR #39 — the in-repo checker can't model them), carried forward unchanged.
 > Earlier: 2026-07-11 — **forty-third Q-0107 reconciliation pass (band-#1980, issue #1981
-> — [pass record](planning/reconciliation-pass-2026-07-11-band1980.md));** reconciled band #1951–#1980
+> — [pass record](archive/planning/reconciliation-pass-2026-07-11-band1980.md));** reconciled band #1951–#1980
 > (four grouped entries — the band is **entirely docs/tooling**, zero `disbot/` runtime: the **round-3
 > dispatch program run to CAPSTONE + the games program founded** arc #1953…#1978 that dominated the band
 > — all six core seats BOOTED→LIVE, owner rulings Q-0264…Q-0267 folded to live doctrine, world/idle +
@@ -350,7 +350,7 @@
 > THIN flag — the rebuild Phase-B canonical plan + the live SuperBot Project round-3/games program
 > dominate), refreshed the dashboard export, marker #1950 → #1980.
 > Earlier: 2026-07-10 — **forty-second Q-0107 reconciliation pass (band-#1950, issue #1951
-> — [pass record](planning/reconciliation-pass-2026-07-10-band1950.md));** reconciled band #1921–#1950
+> — [pass record](archive/planning/reconciliation-pass-2026-07-10-band1950.md));** reconciled band #1921–#1950
 > (five grouped entries — the band is **entirely docs/tooling/dashboard**, zero `disbot/` runtime logic:
 > the **gen-1 EAP fleet close-out → gen-2/round-3 program launch** arc #1926/#1931/#1932/#1934/#1935/#1936/#1944/#1945/#1946/#1947/#1949
 > that dominated the band — the cross-fleet overnight review, the round-3 launch pack + dispatch runbook +
@@ -365,7 +365,7 @@
 > by `menno420`), forward queue still deep (no THIN flag — the rebuild Phase-B canonical plan + the live
 > SuperBot Project round-3/gen-3 program dominate), refreshed the dashboard export, marker #1920 → #1950.
 > Earlier: 2026-07-10 — **forty-first Q-0107 reconciliation pass (band-#1920, issue #1921
-> — [pass record](planning/reconciliation-pass-2026-07-10-band1920.md));** reconciled band #1891–#1920
+> — [pass record](archive/planning/reconciliation-pass-2026-07-10-band1920.md));** reconciled band #1891–#1920
 > (four grouped entries — the band is **entirely docs/tooling**, zero `disbot/` runtime logic: the
 > **gen-1 EAP fleet wind-down → gen-2 doctrine arc** #1892…#1915 that dominated the band — 10-Project
 > fleet manifest kept live as repos armed, evaluation-log findings (fleet-view permission gaps / GraphQL
@@ -379,7 +379,7 @@
 > Phase-B canonical plan + the live SuperBot Project program/fleet dominate), refreshed the dashboard
 > export, marker #1890 → #1920.
 > Earlier: 2026-07-09 — **fortieth Q-0107 reconciliation pass (band-#1890, issue #1891
-> — [pass record](planning/reconciliation-pass-2026-07-09-band1890.md));** reconciled band #1863–#1890
+> — [pass record](archive/planning/reconciliation-pass-2026-07-09-band1890.md));** reconciled band #1863–#1890
 > (seven grouped entries — the band is **entirely docs/tooling**, zero `disbot/` runtime: the **EAP
 > Anthropic-feedback email assembled + sent** #1864/#1866/#1867/#1868; the **EAP Project fleet founding →
 > independent cross-repo review** #1873…#1877/#1887/#1889/#1890 (the fleet grew to four repos; the manager
@@ -393,7 +393,7 @@
 > (issue #1891 authored by `menno420`), forward queue still deep (no THIN flag — the rebuild Phase-B canonical
 > plan + the live SuperBot Project program/fleet dominate), refreshed the dashboard export, marker #1861 → #1890.
 > Earlier: 2026-07-08 — **thirty-ninth Q-0107 reconciliation pass (band-#1860, issue #1862
-> — [pass record](planning/reconciliation-pass-2026-07-08-band1860.md));** reconciled band #1831–#1861
+> — [pass record](archive/planning/reconciliation-pass-2026-07-08-band1860.md));** reconciled band #1831–#1861
 > (six grouped entries — the band is **entirely docs/tooling**, zero `disbot/` runtime: the **EAP-evaluation
 > Anthropic-feedback email + permission-probe arc** #1834…#1861 that dominated the band — headline: the
 > auto-mode first-publish push wall is **`git push`-transport-specific**, the GitHub Contents API bootstraps
@@ -407,7 +407,7 @@
 > `menno420`), forward queue still deep (no THIN flag — the rebuild Phase-B canonical plan + the live SuperBot
 > Project program dominate), refreshed the dashboard export, marker #1830 → #1861.
 > Earlier: 2026-07-08 — **thirty-eighth Q-0107 reconciliation pass (band-#1830, issue #1832
-> — [pass record](planning/reconciliation-pass-2026-07-08-band1830.md));** reconciled band #1801–#1830
+> — [pass record](archive/planning/reconciliation-pass-2026-07-08-band1830.md));** reconciled band #1801–#1830
 > (five grouped entries — the **entirely docs-only** SuperBot Project coordinator arc that dominated the
 > band: the Projects-EAP coordinator going live → kickoff/calibration rewrite #1811…#1823, the evaluation
 > guidebook #1820, and the EAP findings for the owner's Friday Anthropic feedback #1821…#1830 — headline:
@@ -419,7 +419,7 @@
 > #1832 authored by `menno420`), forward queue still deep (no THIN flag — the rebuild Phase-B canonical plan
 > + the live SuperBot Project program dominate), refreshed the dashboard export, marker #1800 → #1830.
 > Earlier: 2026-07-07 — **thirty-seventh Q-0107 reconciliation pass (band-#1800, issue #1801
-> — [pass record](planning/reconciliation-pass-2026-07-07-band1800.md));** reconciled band #1771–#1800
+> — [pass record](archive/planning/reconciliation-pass-2026-07-07-band1800.md));** reconciled band #1771–#1800
 > (seven grouped entries — the **S3 rebuild final-review → plan-review → idea-consolidation → multi-repo
 > program founding** arc that dominated the band: the FINAL review #1778/#1783 (verdict *plan ready*, which
 > produced the §6.3 runtime fixes #1781/#1782), Phase-2.5 A/B run #1775, Projects-EAP-as-coordinator + Q-0241
@@ -433,7 +433,7 @@
 > `menno420`), forward queue still deep (no THIN flag — the rebuild Phase-B canonical plan + the four program
 > sessions dominate), refreshed the dashboard export, marker #1770 → #1800. Earlier: 2026-07-06 —
 > **thirty-sixth Q-0107 reconciliation pass (band-#1770, issue #1771
-> — [pass record](planning/reconciliation-pass-2026-07-06-band1770.md));** reconciled band #1741–#1770
+> — [pass record](archive/planning/reconciliation-pass-2026-07-06-band1770.md));** reconciled band #1741–#1770
 > (four grouped entries — the **S3 rebuild foundational consolidation → ONE canonical plan (Fable 5)**
 > #1768/#1769/#1770 incl. the Q-0240 decide-and-flag decision model; the **Gate V verification-fleet
 > pass A–D + synthesis** #1750/#1751/#1756/#1757/#1759/#1767 (verdict *Gate V COMPLETE → Phase-B under
@@ -444,7 +444,7 @@
 > (issue #1771 authored by `menno420`), forward queue still deep (no THIN flag — the rebuild Phase-B
 > canonical plan dominates), refreshed the dashboard export, marker #1740 → #1770. Earlier: 2026-07-06 —
 > **thirty-fifth Q-0107 reconciliation pass (band-#1740, issue #1741
-> — [pass record](planning/reconciliation-pass-2026-07-06-band1740.md));** reconciled band #1711–#1740
+> — [pass record](archive/planning/reconciliation-pass-2026-07-06-band1740.md));** reconciled band #1711–#1740
 > (five grouped entries — the **S3 rebuild Gate-0 grammar-freeze → Phase-B L0 build-order + Stage-2
 > subsystem walk** #1713/#1716/#1725/#1735; the Stage-2 **save-fixes** 8-bug runtime backport +
 > CodeQL hardening #1728/#1730 (the band's only `disbot/` change); the **CI-setup redesign → Phase-A
@@ -454,7 +454,7 @@
 > still deep (no THIN flag — the rebuild Phase-B build phase dominates), refreshed the dashboard
 > export, marker #1710 → #1740. Earlier: 2026-07-04 — **thirty-fourth Q-0107 reconciliation pass
 > (band-#1710, issue #1711
-> — [pass record](planning/reconciliation-pass-2026-07-04-band1710.md));** reconciled band #1681–#1710
+> — [pass record](archive/planning/reconciliation-pass-2026-07-04-band1710.md));** reconciled band #1681–#1710
 > (three grouped entries — headlined by the **S3 rebuild foundations audit → Fable-5 judgment →
 > design-prep arc** #1689/#1690/#1691/#1693/#1700/#1701/#1703/#1704/#1705 (both foundations audits,
 > the two confirmed prod loss-path fixes #1693, and the capstone judgment's 7 Tier-1 owner decisions
@@ -464,13 +464,13 @@
 > `menno420`), forward queue still deep (no THIN flag — the rebuild Stage-2/design phase dominates),
 > refreshed the dashboard export, marker #1680 → #1710. Earlier: 2026-07-03 — **thirty-third Q-0107
 > reconciliation pass (band-#1680, issue #1681
-> — [pass record](planning/reconciliation-pass-2026-07-03-band1680.md));** reconciled band #1651–#1680
+> — [pass record](archive/planning/reconciliation-pass-2026-07-03-band1680.md));** reconciled band #1651–#1680
 > (four grouped entries — headlined by the **S3 rebuild new-bot capability audit → frozen BUILD-PLAN**
 > #1662…#1668/#1674/#1677 (verdict GO-with-amendments, all-43 fit 85.1%) and the owner-live **Phase-A
 > conventions freeze** #1679/#1680; plus the 32nd-pass + Q-0102 review/brainstorm routine sessions and
 > the per-merge dashboard refreshes), trimmed Recently-shipped to 20, forward queue still deep (no THIN
 > flag), marker #1650 → #1680. Earlier: 2026-07-02 — **thirty-second Q-0107 reconciliation pass
-> (band-#1650, issue #1651 — [pass record](planning/reconciliation-pass-2026-07-02-band1650.md));**
+> (band-#1650, issue #1651 — [pass record](archive/planning/reconciliation-pass-2026-07-02-band1650.md));**
 > reconciled band #1621–#1650 (six grouped entries — the S3 fresh-rebuild arc: Fable 5 design spec +
 > strategy + parallel-execution schedule + memory-retention/context-economy plan and linchpin validation
 > #1639; plus S1 server-logging v2 audit-log #1624, S1 fishing Fishery #1626, S2 BTD6 Layout B #1621, and
@@ -480,7 +480,7 @@
 > (`tools/grammar_spike/`) — the owner-gate evidence package
 > ([go/no-go](planning/rebuild-linchpin-validation-2026-07-02.md), verdict GO-with-amendments).
 > Earlier: 2026-07-01 — **thirty-first Q-0107 reconciliation pass (band-#1620, issue #1622
-> — [pass record](planning/reconciliation-pass-2026-07-01-band1620.md));** reconciled band #1591–#1620
+> — [pass record](archive/planning/reconciliation-pass-2026-07-01-band1620.md));** reconciled band #1591–#1620
 > (seven grouped entries — fishing coral structures, reaction-roles slim builder, XP import, server-logging
 > depth, an S1 completion+owner-override+boot-guard bundle, BTD6 layout sim), forward queue still deep
 > (no THIN flag). Earlier: 2026-06-30, thirtieth pass —
@@ -496,7 +496,7 @@
 > docs band as one grouped entry; archived #862/#859/#855), **fixed a control-plane drift** (the Gates
 > section claimed the loop had "never self-fired" — issue #931's `menno420` author proves ROUTINE_PAT
 > is set and the loop self-fires; matched it to the canonical control-plane table), planned the next
-> band ([band-#930 decade queue](planning/reconciliation-pass-2026-06-15-band930.md)), **promoted the
+> band ([band-#930 decade queue](archive/planning/reconciliation-pass-2026-06-15-band930.md)), **promoted the
 > games-economy faucet/sink diagnostic idea → a turn-key plan** (its sink-heavy gate cleared by respec
 > #912 + structures), re-badged the band-#900 pass `historical`, disposed the one open PR (#929,
 > left for Hermes review), and reset the marker #900→**#930**. No new runtime bugs. ·
@@ -507,7 +507,7 @@
 > worked; the buffer again *became the band* via three owner-steered threads (mining structures
 > #884/#891/#897 · routine-consolidation/sector-dispatch #877/#880/#882/#899/#900 · loop hygiene).
 > Reconciled the ledger (#898 folded into the loop-hygiene entry), planned the next ~9 PRs
-> ([band-#900 decade queue](planning/reconciliation-pass-2026-06-15-band900.md)) — **next ▶ = mining
+> ([band-#900 decade queue](archive/planning/reconciliation-pass-2026-06-15-band900.md)) — **next ▶ = mining
 > Forge · P1-3 invariants · Railway log-triage skill** — re-pointed the live queue + roadmap Now,
 > re-badged the band-#870 pass `historical`, disposed the one open PR (**#893**, the owner's mining
 > handoff — left for the owner), reset the marker #870→**#900**, and **acted on the band-#870 §6
@@ -571,7 +571,7 @@
 > **Hermes control-plane / autonomous-loop operationalization arc** #863/#865/#868/#869/#870 +
 > the prod backup fix #862 + the #704 triage/close #866). Reconciled the ledger (#867 ad-hoc
 > window catch-up + the #868/#869/#870 Hermes arc), planned the next ~9 PRs
-> ([band-#870 decade queue](planning/reconciliation-pass-2026-06-14-band870.md)) — **next = finish
+> ([band-#870 decade queue](archive/planning/reconciliation-pass-2026-06-14-band870.md)) — **next = finish
 > the P1 tier (eval-matrix offline half + absence-guard Layer B → P1-3 invariants) + a reserved
 > slot for the Railway log-triage skill** — re-pointed the live queue + roadmap Now, re-badged the
 > band-#840 pass `historical`, recorded the **zero-open-PRs** disposition (the cleanest the
@@ -605,7 +605,7 @@
 > production-hardening P0 integrity spine is now COMPLETE**: P0-2 #829 · P0-3 #817 · P0-4
 > #820/#825; the buffer went to the owner-directed **Railway agent-access** arc #827–#840,
 > now **verified live** in #840). Reconciled the ledger (#838/#839/#840 + the Railway-session
-> housekeeping PRs), planned the next ~9 PRs ([band-#840 decade queue](planning/reconciliation-pass-2026-06-14-band840.md))
+> housekeeping PRs), planned the next ~9 PRs ([band-#840 decade queue](archive/planning/reconciliation-pass-2026-06-14-band840.md))
 > — **next = the P1 correctness tier** (P1-1 eval-matrix → P1-2 → P1-3) — re-pointed the live
 > queue + roadmap Now, re-badged the band-#820 pass `historical`, recorded both open PRs (#834
 > owner-capture · #704 owner-screenshots) with state, and reset the marker #820→**#840**. No new
@@ -810,7 +810,7 @@ Source code and merged PRs win over anything written here.
   scope decision), **PR12** (2026-06-07), **PR13's deterministic slice** (2026-06-08,
   incl. the migration-059 staging fix), and **PR14 — the unified Server Management
   Hub — shipped 2026-06-08 via #584**. The only remainder is the **gated PR13 AI
-  generation layer**. The `docs/planning/server-management-status-2026-06-05.md`
+  generation layer**. The `docs/archive/planning/server-management-status-2026-06-05.md`
   tracker (re-badged `historical` 2026-06-13 — initiative complete) is the historical
   record; the gated PR13 AI tail lives in [`roadmap.md`](roadmap.md) → Later. Don't duplicate it here.
 - Health/diagnostics maintainer live-tests (production AI tool + grouped findings):
@@ -821,7 +821,7 @@ Source code and merged PRs win over anything written here.
   folios, and `_TOP_LEVEL_DOCS_BUDGET` lowered 41 → 16. Paired with the idea-backlog
   lifecycle + grooming secondary task (Q-0015, `docs/ideas/README.md`) and the binding-doc
   section-ownership convention (`docs/owner/ai-project-workflow.md` §9). The original handoff
-  was [`planning/docs-restructure-brief-2026-06-08.md`](planning/docs-restructure-brief-2026-06-08.md).
+  was [`archive/planning/docs-restructure-brief-2026-06-08.md`](archive/planning/docs-restructure-brief-2026-06-08.md).
   Verify merge status on live GitHub.
 - Use the canonical subsystem folios for area-specific implementation/planning. The
   2026-06-06 readiness audit classifies stale, gated, and ready workstreams.

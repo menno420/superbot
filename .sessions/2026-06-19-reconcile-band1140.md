@@ -27,7 +27,7 @@ The fifteenth Q-0107 docs-only reconciliation + planning pass, triggered by `rec
 - Promoted 2 buildable plans (Q-0172): the **federated Explore-hub spine** (3 ungated PRs; gated layers
   → Q-0182) and the **feedback-board/owner-inbox generalization** (facets + owner-auth gate). The
   AI-ticket *build* plan deliberately not written (owner: its own session) — flagged self-initiated.
-- Pass record: `planning/reconciliation-pass-2026-06-19-band1140.md`.
+- Pass record: `archive/planning/reconciliation-pass-2026-06-19-band1140.md`.
 
 ## Decisions made alone
 

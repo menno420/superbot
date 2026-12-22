@@ -18,7 +18,7 @@ Wherever feasible, every setting editor offers, in this order:
 3. **completely manual entry** — always available as the final fallback.
 
 **Implementation home:** settings audit
-[§11 Phase 4](../planning/settings-cog-centralization-audit-2026-06-09.md)
+[§11 Phase 4](../archive/planning/settings-cog-centralization-audit-2026-06-09.md)
 ("structured editors / less text") + its §7 conversion table. The posture
 *upgrades* §7's "keep as plain text" rows — `moderation.dm_template` and the
 AI instruction body should gain curated starting templates + edit-from-preset,

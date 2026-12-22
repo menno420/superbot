@@ -13,7 +13,7 @@ Docs-only Q-0107 reconciliation + planning pass, triggered by `reconcile` issue 
   fix · VPS python3.10 prereq) and **#867** (the ad-hoc band #841–#860 ledger window catch-up).
   Trimmed the two oldest entries (#803… reconciliation+workflow group · #827… Railway agent-access
   session) into `current-state-archive.md`; ratchet held at 20. Both checkers green.
-- **Planning.** Wrote [`planning/reconciliation-pass-2026-06-14-band870.md`](../docs/planning/reconciliation-pass-2026-06-14-band870.md)
+- **Planning.** Wrote [`archive/planning/reconciliation-pass-2026-06-14-band870.md`](../docs/archive/planning/reconciliation-pass-2026-06-14-band870.md)
   — scored band #841–#870 (~3/10 planned slots: P1-2 ✅ #843, ledger-checker ✅ #864, P1-1 Layer A
   🟡 #855; the band's headline = the unplanned Hermes control-plane / autonomous-loop arc) and
   planned the next ~9 PRs. Re-badged the band-#840 pass `historical`.
