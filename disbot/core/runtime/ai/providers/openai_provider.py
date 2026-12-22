@@ -9,6 +9,7 @@ directly. All consumers route through
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import os
@@ -89,7 +90,7 @@ class OpenAIProvider:
         client = self._ensure_client()
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": request.system_prompt},
-            {"role": "user", "content": json.dumps(request.payload, default=str)},
+            {"role": "user", "content": _user_content(request)},
         ]
         response_format = _response_format(request)
         choice = request.tool_choice
@@ -155,6 +156,27 @@ class OpenAIProvider:
         # Unreachable: the final hop sets ``allow_tools=False`` and
         # returns above. Guard anyway so a contract change is loud.
         raise RuntimeError("openai: tool loop did not terminate")
+
+
+def _user_content(request: AIRequest) -> str | list[dict[str, Any]]:
+    """The payload as text, with the pictures in front when there are any."""
+    text = json.dumps(request.payload, default=str)
+    if not request.images:
+        return text
+    parts: list[dict[str, Any]] = []
+    for image in request.images:
+        encoded = base64.b64encode(image.data).decode("ascii")
+        parts.append({"type": "text", "text": f"{image.label}:"})
+        parts.append(
+            {
+                "type": "image_url",
+                "image_url": {
+                    "url": f"data:{image.media_type};base64,{encoded}",
+                    "detail": "high" if image.detailed else "low",
+                },
+            },
+        )
+    return [*parts, {"type": "text", "text": text}]
 
 
 def _response_format(request: AIRequest) -> dict[str, Any] | None:

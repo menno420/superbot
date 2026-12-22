@@ -32,6 +32,14 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-22 — The AI can look at pictures and GIFs (feature)
+
+`!ai` → **Turn on or off** → **Pictures**. When an admin turns it on, the bot can answer about a picture in your message or in the message you reply to. Of a GIF it sees a few moments; of one from Discord's GIF picker, one. Pictures are sent to the AI company the bot uses, the bot keeps no copy, and there is a daily limit per member and per server.
+
+## 2026-12-22 — Readable text in every picture (fix)
+
+The live bot had no font, so rank, welcome and other pictures had tiny text and names with accents could turn into boxes. The bot now brings its own font.
+
 ## 2026-12-22 — Turning a feature off in a channel now works (fix)
 
 `!setupadvanced` → **Features per channel** saved your choice, but commands kept working. Now a feature that is off somewhere says so, names the channels where it does work, and disappears from Help there. Help, Settings and automatic protection always keep working.

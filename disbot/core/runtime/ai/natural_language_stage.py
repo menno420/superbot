@@ -43,6 +43,7 @@ from services import (
     ai_instruction_service,
     ai_natural_language_policy,
     ai_permission_service,
+    ai_pictures,
     ai_review_log_service,
     ai_task_router,
 )
@@ -291,7 +292,13 @@ class AINaturalLanguageStage:
         # Cheap pre-filter: only flow through when there is text.
         raw_text = (message.content or "").strip()
         if not raw_text:
-            return StageResult()
+            # A picture without words is only for the bot when it is a reply to it.
+            if not (
+                _is_direct_bot_mention(message, ctx.bot.user)
+                and ai_pictures.any_in(message)
+            ):
+                return StageResult()
+            raw_text = "[picture]"
 
         # Earlier stages may already have handled this message.
         if ctx.metadata.get("handled_by"):
@@ -451,6 +458,16 @@ class AINaturalLanguageStage:
             )
             return StageResult()
 
+        # Only a picture, or a mention with one: that is the question.
+        if (
+            user_text in ("", "[picture]")
+            and decision.sees_images
+            and ai_pictures.any_in(message)
+        ):
+            user_text = "What do you see in this picture?"
+        elif user_text == "[picture]":
+            user_text = ""
+
         # Bare-mention guard: a message like "<@BOT_ID>" collapses to
         # empty after mention-stripping. Do not send an empty
         # current_user_message to the model. Record the mention to
@@ -489,7 +506,10 @@ class AINaturalLanguageStage:
         # still remembered so a later 👎 / correction on a preset reply is logged.
         from services import ai_preset_service
 
-        preset_answer = await ai_preset_service.lookup(guild_id, user_text)
+        has_picture = ai_pictures.any_in(message)
+        preset_answer = (
+            None if has_picture else await ai_preset_service.lookup(guild_id, user_text)
+        )
         if preset_answer:
             preset_sent = None
             try:
@@ -723,13 +743,36 @@ class AINaturalLanguageStage:
             # Show "Bot is typing…" while the provider call runs so a
             # multi-second reply does not look like a dropped message.
             async with _maybe_typing(message.channel):
+                pictures = await ai_pictures.look(
+                    message,
+                    allowed=decision.sees_images,
+                    guild_id=guild_id,
+                    user_id=user_id,
+                )
                 response = await _invoke_gateway(
                     stack,
                     built,
                     ctx,
                     ledger=ledger,
                     tool_events=tool_events,
+                    pictures=pictures,
                 )
+                # A model that takes no pictures, or refuses this one, can still
+                # answer the words. After a timeout a second wait helps nobody.
+                if (
+                    pictures.images
+                    and response.degraded
+                    and not (response.fallback_reason or "").startswith("timeout")
+                ):
+                    pictures = ai_pictures.unseen()
+                    response = await _invoke_gateway(
+                        stack,
+                        built,
+                        ctx,
+                        ledger=ledger,
+                        tool_events=tool_events,
+                        pictures=pictures,
+                    )
         except Exception:
             logger.exception(
                 "ai_natural_language_stage: feature pipeline raised "
@@ -845,6 +888,8 @@ class AINaturalLanguageStage:
 
         if routed.task is AITask.BTD6_ANSWER or (
             routed.task is AITask.GENERAL_NL_ANSWER
+            # Names read from a picture are in no text to check them against.
+            and not pictures.images
             and btd6_grounding_service.general_path_should_verify(raw_text, reply_text)
         ):
             # General path only: the channel's recent conversation turns are
@@ -874,6 +919,7 @@ class AINaturalLanguageStage:
                         ctx,
                         ledger=ledger,
                         grounding_constraint=_build_grounding_constraint(verdict),
+                        pictures=pictures,
                     )
                 retry_text = redact_text((response.text or "").strip()).value
                 retry_verdict = (
@@ -977,6 +1023,7 @@ class AINaturalLanguageStage:
                                 pm_verdict,
                             )
                         ),
+                        pictures=pictures,
                     )
                 pm_retry_text = redact_text((response.text or "").strip()).value
                 pm_retry_verdict = (
@@ -1630,6 +1677,7 @@ async def _invoke_gateway(
     ledger: list[str] | None = None,
     tool_events: list[str] | None = None,
     grounding_constraint: str | None = None,
+    pictures: ai_pictures.Pictures = ai_pictures.NOTHING,
 ) -> AIResponse:
     """Run the AI gateway and return the full :class:`AIResponse`.
 
@@ -1768,6 +1816,8 @@ async def _invoke_gateway(
         system_prompt = f"{system_prompt}\n\n{workflow_block}"
     if grounding_constraint:
         system_prompt = f"{system_prompt}\n\n{grounding_constraint}"
+    if pictures.note:
+        system_prompt = f"{system_prompt}\n\n{pictures.note}"
 
     request = AIRequest(
         context=ctx,
@@ -1777,6 +1827,7 @@ async def _invoke_gateway(
         tools=specs,
         tool_choice=tool_choice,
         tool_budget=tool_budget,
+        images=pictures.images,
     )
     # Pass tool_handlers only when tools are active so the no-tools path
     # matches the legacy single-argument ``execute(request)`` call.

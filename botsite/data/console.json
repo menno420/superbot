@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T12:42:17Z",
+    "generated_at": "2026-12-22T13:39:42Z",
     "build": {
-      "commit": "6083a85b",
-      "subject": "Merge pull request #2509 from menno420/claude/speech-styles-stronger",
-      "committed_at": "2026-12-22T12:42:17Z"
+      "commit": "2832787c",
+      "subject": "Fix the known problems from the live test",
+      "committed_at": "2026-12-22T13:39:42Z"
     },
     "schema_version": 1
   },
@@ -61,6 +61,14 @@
       "file": "2026-12-22-finished-plans-to-the-archive.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — finished plans to the archive, and folders that say what they are for",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-22-ai-sees-pictures.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — the AI can look at pictures and GIFs",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-07-14-eap-docs-closeout.md",
-      "date": "2026-07-14",
-      "title": "2026-07-14 — EAP docs closeout: seat audit + closeout walkthrough (ORDER 006)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": true
     }
   ],
   "ideas": {
@@ -562,6 +562,18 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-22",
+      "title": "The AI can look at pictures and GIFs",
+      "kind": "feature",
+      "summary": "!ai → Turn on or off → Pictures. When an admin turns it on, the bot can answer about a picture in your message or in the message you reply to. Of a GIF it sees a few moments; of one from Discord's GIF picker, one. Pictures are sent to the AI company the bot uses, the bot keeps n…"
+    },
+    {
+      "date": "2026-12-22",
+      "title": "Readable text in every picture",
+      "kind": "fix",
+      "summary": "The live bot had no font, so rank, welcome and other pictures had tiny text and names with accents could turn into boxes. The bot now brings its own font."
+    },
     {
       "date": "2026-12-22",
       "title": "Turning a feature off in a channel now works",
@@ -2744,6 +2756,20 @@
       "model": "claude",
       "effort": "high",
       "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-ai-sees-pictures",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,

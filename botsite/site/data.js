@@ -7936,7 +7936,31 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
+    "title": "The AI can look at pictures and GIFs",
+    "changes": [
+      {
+        "type": "added",
+        "text": "!ai → Turn on or off → Pictures. When an admin turns it on, the bot can answer about a picture in your message or in the message you reply to. Of a GIF it sees a few moments; of one from Discord's GIF picker, one. Pictures are sent to the AI company the bot uses, the bot keeps n…"
+      }
+    ]
+  },
+  {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "2832787c",
+    "title": "Readable text in every picture",
+    "changes": [
+      {
+        "type": "fixed",
+        "text": "The live bot had no font, so rank, welcome and other pictures had tiny text and names with accents could turn into boxes. The bot now brings its own font."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "2832787c",
     "title": "Turning a feature off in a channel now works",
     "changes": [
       {
@@ -7948,7 +7972,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "The AI everywhere, but only when mentioned",
     "changes": [
       {
@@ -7960,7 +7984,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "Old buttons tell you they expired",
     "changes": [
       {
@@ -7972,7 +7996,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "A rank picture you can read",
     "changes": [
       {
@@ -7984,7 +8008,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "Light speech styles show too",
     "changes": [
       {
@@ -7996,7 +8020,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "Setup names your new Staff role",
     "changes": [
       {
@@ -8008,7 +8032,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "A speech lock always shows",
     "changes": [
       {
@@ -8020,7 +8044,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "Back works on the self-roles page",
     "changes": [
       {
@@ -8032,7 +8056,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "Start a giveaway from !giveaway",
     "changes": [
       {
@@ -8044,7 +8068,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "One switch for the AI, and an answer for the owner",
     "changes": [
       {
@@ -8056,7 +8080,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -8068,7 +8092,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -8080,7 +8104,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -8092,7 +8116,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -8104,7 +8128,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "New public bot website",
     "changes": [
       {
@@ -8116,7 +8140,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -8128,7 +8152,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "6083a85b",
+    "build": "2832787c",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9542,9 +9566,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "6083a85b",
-  "subject": "Merge pull request #2509 from menno420/claude/speech-styles-stronger",
-  "committed_at": "2026-12-22T12:42:17Z"
+  "commit": "2832787c",
+  "subject": "Fix the known problems from the live test",
+  "committed_at": "2026-12-22T13:39:42Z"
 };
 
 const COUNTS = {

@@ -125,6 +125,9 @@ Priority: **High**, after orchestration policy exists.
 
 ### 4.2 Image vision / screenshot analysis tool
 
+> **Built 2026-12-22**, not as a tool: the pictures travel with the question
+> (`services/ai_pictures.py`, switch `ai_guild_policy.see_images`). What follows is the idea as it was.
+
 **Idea:** allow users to upload images and ask the AI to inspect them.
 
 Use cases:

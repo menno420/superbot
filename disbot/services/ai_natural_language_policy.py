@@ -110,6 +110,8 @@ class PolicyDecision:
     # allowance only when it actually sends a reply, so the budget is spent
     # per delivered reply rather than per attempt.
     used_fresh_allowance: bool = False
+    # Whether an answer may look at the pictures in the message (off by default).
+    sees_images: bool = False
 
 
 @dataclass(frozen=True)
@@ -463,6 +465,7 @@ async def resolve(
         policy_snapshot_hash=snapshot,
         precedence_trace=tuple(trace or ()),
         used_fresh_allowance=used_fresh_allowance,
+        sees_images=bool(policy.get("see_images")),
     )
 
 
@@ -494,6 +497,7 @@ def _deny(
             {"g": policy.get("generation", 0), "deny": reason.value},
         ),
         precedence_trace=tuple(trace or ()),
+        sees_images=bool(policy.get("see_images")),
     )
 
 

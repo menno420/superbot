@@ -32,16 +32,16 @@ import io
 import re
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 
 RGB = tuple[int, int, int]
 
-# Candidate font files.  We ship no custom fonts yet, so every theme points at
-# the system DejaVu pair; a theme may name its own font file first and fall
-# back to these (the engine tries each path in order, then Pillow's bitmap
-# default).  Dropping a branded .ttf in and naming it in a Theme is the whole
-# "custom font per skin" story.
-_DEJAVU_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-_DEJAVU = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+# Shipped with the bot (free license beside them): the live host has no fonts of
+# its own. A theme may name another file first; the engine tries each in order,
+# then Pillow's built-in font, which lacks accents.
+_FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
+_DEJAVU_BOLD = str(_FONTS / "DejaVuSans-Bold.ttf")
+_DEJAVU = str(_FONTS / "DejaVuSans.ttf")
 
 
 @dataclass(frozen=True)
@@ -169,10 +169,10 @@ def _load_font_path(path: str, size: int):  # noqa: ANN202 — PIL lazy types
 
 
 def load_font(candidates: tuple[str, ...], size: int):  # noqa: ANN201
-    """First loadable font among *candidates* at *size*, else the bitmap default.
+    """First loadable font among *candidates* at *size*, else Pillow's own font.
 
-    Font availability is environmental, so this never raises — a stripped image
-    with no DejaVu still renders, just with Pillow's built-in font.
+    Never raises. The fallback needs the size too: without it every text on every
+    card came out ten pixels high (live, 2026-12-22, a host without DejaVu).
     """
     from PIL import ImageFont  # lazy
 
@@ -181,7 +181,7 @@ def load_font(candidates: tuple[str, ...], size: int):  # noqa: ANN201
             return _load_font_path(path, size)
         except Exception:  # noqa: BLE001, S112 — just try the next candidate
             continue
-    return ImageFont.load_default()
+    return ImageFont.load_default(size)
 
 
 def dejavu_fonts(size_big: int, size_small: int):  # noqa: ANN201

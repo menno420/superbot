@@ -115,6 +115,7 @@ settings UI yet.
 |---|---|
 | Guild AI policy (master switch, NL baseline, provider, model, level, cooldown, fresh-user, guild instruction profile binding) | `services.ai_policy_mutation.set_guild_policy` |
 | Guild "only when mentioned" (`ai_guild_policy.mention_only`, migration 110; typed-only, no scalar, per Q-0063) | `services.ai_policy_mutation.set_guild_mention_only` |
+| Guild "may look at pictures" (`ai_guild_policy.see_images`, migration 111; typed-only, off by default) | `services.ai_policy_mutation.set_guild_see_images` |
 | Channel / category / role overrides | `services.ai_policy_mutation.set_channel_policy` / `set_category_policy` / `set_role_policy` |
 | Tool-orchestration profile (guild / channel / category) | `services.ai_orchestration_mutation.set_guild_orchestration` / `set_channel_orchestration` / `set_category_orchestration` (Phase 3) |
 | Instruction profile body (typed table) | `services.ai_instruction_mutation.upsert_profile` |

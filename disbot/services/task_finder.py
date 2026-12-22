@@ -335,6 +335,14 @@ TASKS: tuple[Entry, ...] = (
         "🤖",
     ),
     _task(
+        "Let the AI look at pictures and GIFs",
+        "hub:ai_pictures",
+        "ai",
+        "ai see images photos pictures gifs screenshots vision describe react",
+        "Off until you turn it on.",
+        "🖼️",
+    ),
+    _task(
         "Turn AI replies on or off",
         "hub:ai_server",
         "ai",

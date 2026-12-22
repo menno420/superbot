@@ -35,6 +35,35 @@ _LAST_REPLY_AT: dict[tuple[int, int], float] = defaultdict(float)
 _FRESH_ALLOWANCE_USED: dict[tuple[int, int], int] = defaultdict(int)
 
 
+# Pictures the AI looked at today: per member, and per server under user 0.
+# A restart starts the day again, which is acceptable for a cost limit.
+PICTURES_PER_MEMBER = 10
+PICTURES_PER_SERVER = 50
+_PICTURES_TODAY: dict[tuple[int, int], int] = defaultdict(int)
+_pictures_day = ""
+
+
+def take_pictures(guild_id: int, user_id: int, wanted: int) -> int:
+    """How many of ``wanted`` pictures may still be looked at today; counts them."""
+    global _pictures_day
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    if today != _pictures_day:
+        _PICTURES_TODAY.clear()
+        _pictures_day = today
+    member, server = (guild_id, user_id), (guild_id, 0)
+    granted = max(
+        0,
+        min(
+            wanted,
+            PICTURES_PER_MEMBER - _PICTURES_TODAY[member],
+            PICTURES_PER_SERVER - _PICTURES_TODAY[server],
+        ),
+    )
+    _PICTURES_TODAY[member] += granted
+    _PICTURES_TODAY[server] += granted
+    return granted
+
+
 async def snapshot(guild_id: int, user_id: int) -> UserPermissionSnapshot:
     """Return the XP level + fresh-user marker for ``user_id``.
 
@@ -107,7 +136,7 @@ def forget_guild(guild_id: int) -> int:
     stale cooldown / mention-allowance state from before it left.
     """
     removed = 0
-    for tracker in (_LAST_REPLY_AT, _FRESH_ALLOWANCE_USED):
+    for tracker in (_LAST_REPLY_AT, _FRESH_ALLOWANCE_USED, _PICTURES_TODAY):
         drop = [key for key in tracker if key[0] == guild_id]
         for key in drop:
             del tracker[key]
@@ -118,9 +147,12 @@ def forget_guild(guild_id: int) -> int:
 def _reset_for_tests() -> None:
     _LAST_REPLY_AT.clear()
     _FRESH_ALLOWANCE_USED.clear()
+    _PICTURES_TODAY.clear()
 
 
 __all__ = [
+    "PICTURES_PER_MEMBER",
+    "PICTURES_PER_SERVER",
     "UserPermissionSnapshot",
     "consume_fresh_allowance",
     "forget_guild",
@@ -128,4 +160,5 @@ __all__ = [
     "is_on_cooldown",
     "mark_reply_sent",
     "snapshot",
+    "take_pictures",
 ]
