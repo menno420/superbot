@@ -192,6 +192,9 @@ TELEMETRY_ROW_CAP = 200
 # cooldown decorators today, so it is emitted as ``null`` rather than fabricated).
 SITE_COMMAND_FIELDS: tuple[str, ...] = (
     "name",
+    "parent",
+    "type",
+    "feature",
     "aliases",
     "category",
     "cooldown",
@@ -1072,9 +1075,9 @@ def _command_docstrings(repo_root: Path) -> dict[tuple[str, str], str]:
                 continue
             name = call  # the resolved command name (str)
             doc = ast.get_docstring(node) or ""
-            # First writer wins for a duplicated (file, name) — deterministic with the
-            # sorted walk; the docstring map is best-effort enrichment either way.
-            out.setdefault((rel, name), doc)
+            # `!word add` and `!ticket add` style names can repeat within one file, and
+            # the key can not tell them apart: say nothing rather than the wrong thing.
+            out[(rel, name)] = doc if out.get((rel, name), doc) == doc else ""
     return out
 
 
@@ -1188,6 +1191,38 @@ def _subsystem_open_work(
     return result
 
 
+_STAFF_WORDS = re.compile(
+    r"\((?:[^)]*\b)?(?:staff|admins?|administrator|managers?|moderators?|owner)\b[^)]*\)"
+    r"|^admin-only|admins only",
+    re.IGNORECASE,
+)
+
+
+def _parent_path(cmd: dict, siblings: dict[str, dict]) -> str:
+    """``!btd6 events live`` has parent ``btd6 events``: every step up to the top."""
+    path: list[str] = []
+    parent = cmd.get("parent")
+    while parent and parent not in path:
+        path.insert(0, parent)
+        parent = (siblings.get(parent) or {}).get("parent")
+    return " ".join(path)
+
+
+def _site_access(cmd: dict, siblings: dict[str, dict], tier: str) -> str:
+    """Who may run a command: its own check, else its group's, else its feature's tier."""
+    step: dict | None = cmd
+    seen: set[str] = set()
+    while step:
+        if step.get("access"):
+            return str(step["access"])
+        parent = step.get("parent")
+        step = siblings.get(parent) if parent and parent not in seen else None
+        seen.add(parent or "")
+    if tier in ("", "user") and _STAFF_WORDS.search(cmd.get("brief") or ""):
+        return "staff"
+    return tier
+
+
 def _site_commands(
     cogs: list[dict],
     catalogue: list[dict],
@@ -1199,9 +1234,10 @@ def _site_commands(
 
     Each command exposes exactly :data:`SITE_COMMAND_FIELDS` — repo-level metadata
     only. ``category`` and ``permissions`` are joined from the command's owning
-    subsystem catalogue entry (``category`` = the subsystem category; ``permissions``
-    = its declared ``visibility_tier`` — the honest static "who can see this" signal,
-    NOT a per-guild grant). ``usage`` is the one-line ``brief``; ``description`` /
+    subsystem catalogue entry (``category`` = the subsystem category). ``permissions``
+    is what the command's own check asks for, else its group's, else the feature's
+    ``visibility_tier`` (NOT a per-guild grant). ``parent`` is the full path in front of
+    the name, so ``!ticket add`` is never shown as ``!add``. ``usage`` is the one-line ``brief``; ``description`` /
     ``examples`` come from the command's full docstring (``docstrings`` map, keyed by
     ``(file, name)``); ``status`` / ``linked_ideas`` come from the subsystem's open
     work (``subsystem_work`` map). ``use_cases`` / ``notes`` / ``cooldown`` are
@@ -1217,16 +1253,28 @@ def _site_commands(
         sys_entry = sysmap.get(subsystem, {})
         cog_file = cog.get("file") or ""
         work = subsystem_work.get(subsystem, {})
+        siblings = {
+            c["name"]: c
+            for c in cog.get("commands", [])
+            if c.get("name") and (c.get("is_group") or not c.get("parent"))
+        }
         for cmd in cog.get("commands", []):
             name = cmd.get("name")
             doc = docstrings.get((cog_file, name), "")
             out.append(
                 {
                     "name": name,
+                    "parent": _parent_path(cmd, siblings),
+                    "type": cmd.get("type") or "prefix",
+                    "feature": subsystem,
                     "aliases": list(cmd.get("aliases") or []),
                     "category": sys_entry.get("category") or "other",
                     "cooldown": None,
-                    "permissions": sys_entry.get("visibility_tier") or "",
+                    "permissions": _site_access(
+                        cmd,
+                        siblings,
+                        sys_entry.get("visibility_tier") or "",
+                    ),
                     "usage": cmd.get("brief") or "",
                     "description": _command_description(doc),
                     "use_cases": None,

@@ -3,98 +3,70 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{% block title %}SuperBot Dashboard{% endblock %}</title>
+    <title>{% block title %}SuperBot control panel{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      // SuperBot's own colours under Tailwind's names: slate is the navy ground,
-      // sky the brand green. Every page follows from here.
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              display: ['"Bricolage Grotesque"', "ui-sans-serif", "system-ui", "sans-serif"],
-              mono: ['"JetBrains Mono"', "ui-monospace", "Menlo", "Consolas", "monospace"],
-            },
-            colors: {
-              slate: {
-                100: "#eef3fb", 200: "#d7e0ee", 300: "#b4c1d6", 400: "#94a4bd", 500: "#8493ad",
-                600: "#4a5a75", 700: "#26334b", 800: "#17223a", 900: "#0a1020", 950: "#04060e",
-              },
-              sky: {
-                200: "#bbf7d0", 300: "#86efac", 400: "#4ade80", 500: "#16a34a", 600: "#15803d",
-                700: "#166534", 800: "#14532d", 900: "#0f3d22", 950: "#052e16",
-              },
-            },
-          },
-        },
-      };
-    </script>
-    <style>
-      h1, h2, .brand { font-family: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.02em; }
-      main { overflow-wrap: anywhere; }
-      code { font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; }
-      body { background-image: radial-gradient(900px 420px at 50% -160px, rgba(34, 197, 94, 0.13), transparent); background-repeat: no-repeat; }
-      a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #4ade80; outline-offset: 2px; }
-      summary { list-style: none; }
-      summary::-webkit-details-marker { display: none; }
-    </style>
+    <link rel="stylesheet" href="/assets/app.css?v={{ css_version }}" />
   </head>
   <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:m-2 focus:rounded focus:bg-sky-600 focus:px-3 focus:py-2">Skip to content</a>
-    {% set main_nav = [('functions', 'Features'), ('commands', 'Commands'), ('games', 'Games'), ('settings', 'Settings'), ('updates', 'Updates')] %}
-    {% set more_nav = [('status', 'Status'), ('bugs', 'Bugs'), ('ideas', 'Ideas'), ('aliases', 'Suggest an alias'), ('access', 'Who sees what'), ('env', 'Environment')] %}
+    {# For the people who build the bot; only its owner gets these in the menu. #}
+    {% set builder_nav = [('moderation', 'Reports from visitors', '/admin/moderation'), ('functions', 'Features'), ('commands', 'Commands'), ('games', 'Games'), ('settings', 'Setting names'), ('updates', 'Updates'), ('status', 'Build status'), ('bugs', 'Bugs'), ('ideas', 'Ideas'), ('aliases', 'Suggest an alias'), ('access', 'Who sees what'), ('env', 'Environment')] %}
     {% macro link(key, label, href=none) %}
       <a href="{{ href or '/' ~ key }}" {% if page == key %}aria-current="page"{% endif %}
         class="block rounded-lg px-3 py-2 text-sm hover:bg-slate-800 hover:text-slate-100 {{ 'bg-slate-800 text-sky-300 font-semibold' if page == key else 'text-slate-300' }}">{{ label }}</a>
     {% endmacro %}
+    {% macro places() %}
+      {{ link('admin', 'My servers' if current_user else 'Control panel') }}
+      {{ link('demo', 'Demo server') }}
+      {% if site_url %}<a href="{{ site_url }}" class="block rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">About SuperBot</a>
+      <a href="{{ site_url }}/#/commands" class="block rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">Commands</a>{% endif %}
+    {% endmacro %}
     {% macro account() %}
       {% if current_user %}
-        {{ link('me', 'My servers') }}
-        {% if is_bot_owner %}{{ link('moderation', 'Moderation', '/admin/moderation') }}{% endif %}
-        <a href="/auth/logout" class="block rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">Sign out <span class="text-slate-500">({{ current_user.global_name or current_user.username }})</span></a>
+        <a href="/auth/logout" class="block rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">Sign out <span class="text-slate-400">({{ current_user.global_name or current_user.username }})</span></a>
       {% elif login_enabled %}
         <a href="/auth/login" class="block rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium hover:bg-indigo-500">Sign in with Discord</a>
       {% endif %}
     {% endmacro %}
     <header class="sticky top-0 z-10 border-b border-slate-800 bg-slate-950/85 backdrop-blur">
-      <nav aria-label="Main" class="mx-auto flex max-w-6xl items-center gap-1 px-4 py-2.5">
+      <nav aria-label="Main" class="mx-auto flex max-w-5xl items-center gap-1 px-4 py-2.5">
         <a href="/" class="brand mr-3 flex items-center gap-2 text-lg font-bold">
-          <span class="grid h-8 w-8 place-items-center rounded-lg bg-sky-950 ring-1 ring-sky-700">🤖</span>SuperBot
+          <span class="grid h-8 w-8 place-items-center rounded-lg bg-sky-950 ring-1 ring-sky-700" aria-hidden="true">🤖</span>SuperBot
         </a>
-        <div class="hidden items-center gap-1 lg:flex">
-          {% for key, label in main_nav %}{{ link(key, label) }}{% endfor %}
+        <div class="hidden items-center gap-1 md:flex">
+          {{ places() }}
+          {% if is_bot_owner %}
           <details class="relative" data-menu>
-            <summary class="cursor-pointer rounded-lg px-3 py-2 text-sm hover:bg-slate-800 {{ 'text-sky-300 font-semibold' if page in more_nav|map(attribute=0) else 'text-slate-300' }}">More ▾</summary>
-            <div class="absolute left-0 mt-2 w-52 rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-2xl">
-              {% for key, label in more_nav %}{{ link(key, label) }}{% endfor %}
+            <summary class="cursor-pointer rounded-lg px-3 py-2 text-sm hover:bg-slate-800 {{ 'text-sky-300 font-semibold' if page in builder_nav|map(attribute=0) else 'text-slate-300' }}">Building the bot ▾</summary>
+            <div class="absolute left-0 mt-2 w-56 rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-2xl">
+              {% for item in builder_nav %}{{ link(*item) }}{% endfor %}
             </div>
           </details>
+          {% endif %}
         </div>
-        <div class="ml-auto hidden items-center gap-1 lg:flex">
-          {{ account() }}
-          <a href="/admin" {% if page == 'admin' %}aria-current="page"{% endif %} class="ml-1 rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold hover:bg-sky-500">Control panel</a>
-        </div>
-        <details class="relative ml-auto lg:hidden" data-menu>
-          <summary class="cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-sm">☰ Menu</summary>
+        <div class="ml-auto hidden items-center gap-1 md:flex">{{ account() }}</div>
+        <details class="relative ml-auto md:hidden" data-menu>
+          <summary class="cursor-pointer rounded-lg border border-slate-700 px-3 py-2.5 text-sm">☰ Menu</summary>
           <div class="absolute right-0 mt-2 max-h-[80vh] w-64 overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-2xl">
-            {{ link('admin', 'Control panel') }}
+            {{ places() }}
             {{ account() }}
-            <hr class="my-2 border-slate-800" />
-            {% for key, label in main_nav + more_nav %}{{ link(key, label) }}{% endfor %}
+            {% if is_bot_owner %}
+            <div class="mt-2 border-t border-slate-800 px-3 pb-1 pt-3 text-xs text-slate-400">Building the bot</div>
+            {% for item in builder_nav %}{{ link(*item) }}{% endfor %}
+            {% endif %}
           </div>
         </details>
       </nav>
     </header>
-    <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+    <main id="main" class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
       {% block content %}{% endblock %}
     </main>
-    <footer class="mx-auto flex w-full max-w-6xl flex-wrap gap-x-4 gap-y-1 border-t border-slate-800 px-4 py-6 text-xs text-slate-500">
-      <span>Bot information from {{ (data.meta.generated_at or "an unknown date")[:10] }}</span>
-      <a class="underline hover:text-slate-300" href="/bugs#report">Report a bug</a>
-      <a class="underline hover:text-slate-300" href="https://github.com/menno420/superbot">Source code</a>
+    <footer class="mx-auto flex w-full max-w-5xl flex-wrap gap-x-4 gap-y-1 border-t border-slate-800 px-4 py-6 text-xs text-slate-400">
+      {% if site_url %}<a class="py-1 underline hover:text-slate-300" href="{{ site_url }}">SuperBot's website</a>{% endif %}
+      <a class="py-1 underline hover:text-slate-300" href="{{ site_url ~ '/submit' if site_url else 'https://github.com/menno420/superbot/issues/new/choose' }}">Report a problem</a>
+      <a class="py-1 underline hover:text-slate-300" href="https://github.com/menno420/superbot">Source code</a>
     </footer>
     <script>
       // One open menu at a time; a click elsewhere or Escape closes it.

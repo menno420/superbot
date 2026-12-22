@@ -305,6 +305,9 @@ def test_site_subset_commands_carry_no_per_guild_value(mod):
         assert set(cmd) == set(mod.SITE_COMMAND_FIELDS)
         assert set(cmd) == {
             "name",
+            "parent",
+            "type",
+            "feature",
             "aliases",
             "category",
             "cooldown",
@@ -320,6 +323,20 @@ def test_site_subset_commands_carry_no_per_guild_value(mod):
         }
         # cooldown is reserved (not statically resolvable) — None, never fabricated.
         assert cmd["cooldown"] is None
+
+
+def test_site_commands_say_how_to_type_them_and_who_may(mod):
+    commands = mod.build_site_subset(mod.build_data())["commands"]
+    who = {(c["parent"], c["name"]): c["permissions"] for c in commands}
+    # A subcommand carries every step in front of it.
+    assert ("ticket", "add") in who and ("", "add") not in who
+    assert ("btd6 events", "live") in who
+    # The command's own check wins over its feature's tier, a group's check over none.
+    assert who[("", "clear")] == "manage_messages"
+    assert who[("", "setup")] == "administrator"
+    assert who[("word", "add")] == "administrator"
+    assert who[("ticket", "add")] == "staff"
+    assert who[("", "blackjack")] == "user"
 
 
 def test_site_field_contract_covers_every_public_family(mod):

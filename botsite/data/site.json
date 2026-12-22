@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T17:38:58Z",
+    "generated_at": "2026-12-22T20:17:20Z",
     "build": {
-      "commit": "d67dc4b",
-      "subject": "Merge pull request #2518 from menno420/claude/changelog-honest-ai",
-      "committed_at": "2026-12-22T17:38:58Z"
+      "commit": "a0f015e7",
+      "subject": "Merge pull request #2519 from menno420/claude/stop-public-backups",
+      "committed_at": "2026-12-22T20:17:20Z"
     }
   },
   "counts": {
@@ -775,6 +775,9 @@
   "commands": [
     {
       "name": "access",
+      "parent": "settings",
+      "type": "prefix",
+      "feature": "settings",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -796,6 +799,9 @@
     },
     {
       "name": "admin",
+      "parent": "",
+      "type": "slash",
+      "feature": "admin",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -815,6 +821,9 @@
     },
     {
       "name": "adminmenu",
+      "parent": "",
+      "type": "prefix",
+      "feature": "admin",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -834,6 +843,9 @@
     },
     {
       "name": "ai",
+      "parent": "",
+      "type": "slash",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -885,6 +897,9 @@
     },
     {
       "name": "ai",
+      "parent": "",
+      "type": "prefix",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -936,16 +951,17 @@
     },
     {
       "name": "aimenu",
+      "parent": "",
+      "type": "prefix",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Open the AI Platform panel (alias for ``!ai``).",
-      "description": "Open the AI Platform panel (alias for !ai).",
+      "description": null,
       "use_cases": null,
-      "examples": [
-        "!ai"
-      ],
+      "examples": [],
       "status": "in-progress",
       "linked_ideas": [
         {
@@ -989,16 +1005,17 @@
     },
     {
       "name": "aimenu",
+      "parent": "",
+      "type": "slash",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Open the AI Platform panel (administrator only).",
-      "description": "Open the AI Platform panel (alias for !ai).",
+      "description": null,
       "use_cases": null,
-      "examples": [
-        "!ai"
-      ],
+      "examples": [],
       "status": "in-progress",
       "linked_ideas": [
         {
@@ -1042,6 +1059,9 @@
     },
     {
       "name": "check_database",
+      "parent": "",
+      "type": "prefix",
+      "feature": "diagnostic",
       "aliases": [
         "checkdb"
       ],
@@ -1058,10 +1078,13 @@
     },
     {
       "name": "cog",
+      "parent": "",
+      "type": "prefix",
+      "feature": "admin",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "owner",
       "usage": "Load, unload, or reload a cog by name (underscores and _cog suffix optional).",
       "description": "Load, unload, or reload a cog by name (underscores and _cog suffix optional).",
       "use_cases": null,
@@ -1077,6 +1100,9 @@
     },
     {
       "name": "coglist",
+      "parent": "",
+      "type": "prefix",
+      "feature": "admin",
       "aliases": [
         "cogs",
         "listcogs",
@@ -1102,6 +1128,9 @@
     },
     {
       "name": "create",
+      "parent": "logging",
+      "type": "prefix",
+      "feature": "logging",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -1125,6 +1154,9 @@
     },
     {
       "name": "diagnostic_bot_status",
+      "parent": "",
+      "type": "prefix",
+      "feature": "diagnostic",
       "aliases": [
         "diag_status"
       ],
@@ -1141,6 +1173,9 @@
     },
     {
       "name": "diagnostics",
+      "parent": "ai",
+      "type": "prefix",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -1192,6 +1227,9 @@
     },
     {
       "name": "diagnostics",
+      "parent": "ai",
+      "type": "slash",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -1243,6 +1281,9 @@
     },
     {
       "name": "diagnostics",
+      "parent": "",
+      "type": "prefix",
+      "feature": "diagnostic",
       "aliases": [
         "diag"
       ],
@@ -1259,6 +1300,9 @@
     },
     {
       "name": "find_command",
+      "parent": "",
+      "type": "prefix",
+      "feature": "diagnostic",
       "aliases": [
         "findcmd"
       ],
@@ -1275,12 +1319,15 @@
     },
     {
       "name": "forget",
+      "parent": "ai",
+      "type": "prefix",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Flush the chat-memory cache for THIS channel.",
-      "description": "Flush the chat-memory cache for THIS channel.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -1326,12 +1373,15 @@
     },
     {
       "name": "forget",
+      "parent": "ai",
+      "type": "slash",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Flush the chat-memory cache for this channel.",
-      "description": "Flush the chat-memory cache for THIS channel.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -1377,6 +1427,9 @@
     },
     {
       "name": "latency",
+      "parent": "",
+      "type": "prefix",
+      "feature": "diagnostic",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -1393,6 +1446,9 @@
     },
     {
       "name": "lifecycle",
+      "parent": "",
+      "type": "prefix",
+      "feature": "diagnostic",
       "aliases": [
         "lc"
       ],
@@ -1413,6 +1469,9 @@
     },
     {
       "name": "list_commands_detailed",
+      "parent": "",
+      "type": "prefix",
+      "feature": "diagnostic",
       "aliases": [
         "listcmds"
       ],
@@ -1429,10 +1488,13 @@
     },
     {
       "name": "loadall",
+      "parent": "",
+      "type": "prefix",
+      "feature": "admin",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "owner",
       "usage": "Load all unloaded cogs, skipping already-loaded ones.",
       "description": "Load all unloaded cogs, skipping already-loaded ones.",
       "use_cases": null,
@@ -1448,6 +1510,9 @@
     },
     {
       "name": "logging",
+      "parent": "",
+      "type": "prefix",
+      "feature": "logging",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -1471,6 +1536,9 @@
     },
     {
       "name": "loglevel",
+      "parent": "",
+      "type": "prefix",
+      "feature": "admin",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -1490,6 +1558,9 @@
     },
     {
       "name": "platform",
+      "parent": "",
+      "type": "slash",
+      "feature": "diagnostic",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -1506,12 +1577,15 @@
     },
     {
       "name": "policy",
+      "parent": "ai",
+      "type": "prefix",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Show the effective AI policy for a channel (dry-run resolver).",
-      "description": "Show the effective AI policy for a channel (dry-run resolver).",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -1557,12 +1631,15 @@
     },
     {
       "name": "policy",
+      "parent": "ai",
+      "type": "slash",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Show the effective AI policy for a channel (dry-run resolver).",
-      "description": "Show the effective AI policy for a channel (dry-run resolver).",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -1608,6 +1685,9 @@
     },
     {
       "name": "providers",
+      "parent": "ai",
+      "type": "prefix",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -1659,6 +1739,9 @@
     },
     {
       "name": "providers",
+      "parent": "ai",
+      "type": "slash",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -1710,6 +1793,9 @@
     },
     {
       "name": "query_logs",
+      "parent": "",
+      "type": "prefix",
+      "feature": "diagnostic",
       "aliases": [
         "querylogs"
       ],
@@ -1726,12 +1812,15 @@
     },
     {
       "name": "readiness",
+      "parent": "ai",
+      "type": "prefix",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Run the full AI readiness chain check.",
-      "description": "Run the full AI readiness chain check.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -1777,12 +1866,15 @@
     },
     {
       "name": "readiness",
+      "parent": "ai",
+      "type": "slash",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Run the AI readiness chain check (provider, policy, perms, memory).",
-      "description": "Run the full AI readiness chain check.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -1828,6 +1920,9 @@
     },
     {
       "name": "recent_errors",
+      "parent": "",
+      "type": "prefix",
+      "feature": "diagnostic",
       "aliases": [
         "errors"
       ],
@@ -1844,10 +1939,13 @@
     },
     {
       "name": "restart",
+      "parent": "",
+      "type": "prefix",
+      "feature": "admin",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "owner",
       "usage": "Request a graceful restart through the lifecycle service.",
       "description": "Request a graceful restart through the lifecycle service.",
       "use_cases": null,
@@ -1865,6 +1963,9 @@
     },
     {
       "name": "routes",
+      "parent": "logging",
+      "type": "prefix",
+      "feature": "logging",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -1888,6 +1989,9 @@
     },
     {
       "name": "routing",
+      "parent": "ai",
+      "type": "prefix",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -1939,6 +2043,9 @@
     },
     {
       "name": "routing",
+      "parent": "ai",
+      "type": "slash",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -1990,6 +2097,9 @@
     },
     {
       "name": "server-management",
+      "parent": "",
+      "type": "slash",
+      "feature": "server_management",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -2004,6 +2114,9 @@
     },
     {
       "name": "servermanagement",
+      "parent": "",
+      "type": "prefix",
+      "feature": "server_management",
       "aliases": [
         "servermenu",
         "guildmenu"
@@ -2021,6 +2134,9 @@
     },
     {
       "name": "serverstats",
+      "parent": "",
+      "type": "prefix",
+      "feature": "admin",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -2040,6 +2156,9 @@
     },
     {
       "name": "set",
+      "parent": "logging",
+      "type": "prefix",
+      "feature": "logging",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -2063,12 +2182,15 @@
     },
     {
       "name": "settings",
+      "parent": "ai",
+      "type": "prefix",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Open the AI Platform settings panel directly.",
-      "description": "Open the AI Platform settings panel directly.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2114,12 +2236,15 @@
     },
     {
       "name": "settings",
+      "parent": "ai",
+      "type": "slash",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Open the AI Platform settings panel.",
-      "description": "Open the AI Platform settings panel directly.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2165,17 +2290,17 @@
     },
     {
       "name": "settings",
+      "parent": "",
+      "type": "prefix",
+      "feature": "settings",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Open the Settings Manager hub (browse + edit/reset scalars).",
-      "description": "Entry-point command for the Settings Manager subsystem.",
+      "description": null,
       "use_cases": null,
-      "examples": [
-        "!settings access",
-        "!settings"
-      ],
+      "examples": [],
       "status": "in-progress",
       "linked_ideas": [
         {
@@ -2187,17 +2312,17 @@
     },
     {
       "name": "settings",
+      "parent": "",
+      "type": "slash",
+      "feature": "settings",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Open the Settings Manager hub (administrator only).",
-      "description": "Entry-point command for the Settings Manager subsystem.",
+      "description": null,
       "use_cases": null,
-      "examples": [
-        "!settings access",
-        "!settings"
-      ],
+      "examples": [],
       "status": "in-progress",
       "linked_ideas": [
         {
@@ -2209,6 +2334,9 @@
     },
     {
       "name": "slashes",
+      "parent": "",
+      "type": "prefix",
+      "feature": "admin",
       "aliases": [
         "slashlist"
       ],
@@ -2230,6 +2358,9 @@
     },
     {
       "name": "status",
+      "parent": "ai",
+      "type": "prefix",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -2281,6 +2412,9 @@
     },
     {
       "name": "status",
+      "parent": "ai",
+      "type": "slash",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -2332,6 +2466,9 @@
     },
     {
       "name": "status",
+      "parent": "logging",
+      "type": "prefix",
+      "feature": "logging",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -2355,12 +2492,15 @@
     },
     {
       "name": "support-report",
+      "parent": "ai",
+      "type": "prefix",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Render a copy-pasteable support report from recent audit (PR-H).",
-      "description": "Render a copy-pasteable support report from recent audit (PR-H).",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2406,12 +2546,15 @@
     },
     {
       "name": "support-report",
+      "parent": "ai",
+      "type": "slash",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Render a copy-paste AI support report (no delivery).",
-      "description": "Render a copy-pasteable support report from recent audit (PR-H).",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2457,12 +2600,15 @@
     },
     {
       "name": "syncslash",
+      "parent": "",
+      "type": "prefix",
+      "feature": "admin",
       "aliases": [
         "syncs"
       ],
       "category": "admin",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "owner",
       "usage": "Sync the app-command tree for slash commands (owner only).",
       "description": "Sync the app-command tree for slash commands (owner only).",
       "use_cases": null,
@@ -2478,6 +2624,9 @@
     },
     {
       "name": "system_info",
+      "parent": "",
+      "type": "prefix",
+      "feature": "diagnostic",
       "aliases": [
         "sysinfo"
       ],
@@ -2494,6 +2643,9 @@
     },
     {
       "name": "test",
+      "parent": "logging",
+      "type": "prefix",
+      "feature": "logging",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -2517,6 +2669,9 @@
     },
     {
       "name": "test_notification",
+      "parent": "",
+      "type": "prefix",
+      "feature": "diagnostic",
       "aliases": [
         "testnotify"
       ],
@@ -2533,10 +2688,13 @@
     },
     {
       "name": "unloadall",
+      "parent": "",
+      "type": "prefix",
+      "feature": "admin",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "owner",
       "usage": "Unload all loaded cogs except this one.",
       "description": "Unload all loaded cogs except this one.",
       "use_cases": null,
@@ -2552,6 +2710,9 @@
     },
     {
       "name": "uxlab",
+      "parent": "",
+      "type": "prefix",
+      "feature": "ux_lab",
       "aliases": [
         "interfacelab"
       ],
@@ -2559,7 +2720,7 @@
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Open the UX Lab — the interface gallery + limit probe bench.",
-      "description": "Open the UX Lab — the interface gallery + limit probe bench.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2573,12 +2734,15 @@
     },
     {
       "name": "uxlab",
+      "parent": "",
+      "type": "slash",
+      "feature": "ux_lab",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
       "usage": "Open the UX Lab — browse interface patterns (admin).",
-      "description": "Open the UX Lab — the interface gallery + limit probe bench.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2592,6 +2756,9 @@
     },
     {
       "name": "validate_json_files",
+      "parent": "",
+      "type": "prefix",
+      "feature": "diagnostic",
       "aliases": [
         "validatejson"
       ],
@@ -2608,6 +2775,9 @@
     },
     {
       "name": "why-no-response",
+      "parent": "ai",
+      "type": "prefix",
+      "feature": "ai",
       "aliases": [],
       "category": "admin",
       "cooldown": null,
@@ -2659,12 +2829,15 @@
     },
     {
       "name": "add",
+      "parent": "ticket",
+      "type": "prefix",
+      "feature": "ticket",
       "aliases": [],
       "category": "community",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Add a member to this ticket (staff).",
-      "description": "Add a member to this ticket (staff).",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -2673,12 +2846,15 @@
     },
     {
       "name": "add",
+      "parent": "ticketblacklist",
+      "type": "prefix",
+      "feature": "ticket",
       "aliases": [],
       "category": "community",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "",
-      "description": "Add a member to this ticket (staff).",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -2687,10 +2863,13 @@
     },
     {
       "name": "claim",
+      "parent": "ticket",
+      "type": "prefix",
+      "feature": "ticket",
       "aliases": [],
       "category": "community",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Claim the ticket in this channel (staff).",
       "description": "Claim the ticket in this channel (staff).",
       "use_cases": null,
@@ -2701,10 +2880,13 @@
     },
     {
       "name": "close",
+      "parent": "ticket",
+      "type": "prefix",
+      "feature": "ticket",
       "aliases": [],
       "category": "community",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Close the ticket in this channel (staff or the opener).",
       "description": "Close the ticket in this channel (staff or the opener).",
       "use_cases": null,
@@ -2715,12 +2897,15 @@
     },
     {
       "name": "community",
+      "parent": "",
+      "type": "prefix",
+      "feature": "community",
       "aliases": [],
       "category": "community",
       "cooldown": null,
       "permissions": "user",
       "usage": "Open the Community hub — XP, Roles, and community activities.",
-      "description": "Open the Community hub — XP, Roles, and community activities.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2738,12 +2923,15 @@
     },
     {
       "name": "community",
+      "parent": "",
+      "type": "slash",
+      "feature": "community",
       "aliases": [],
       "category": "community",
       "cooldown": null,
       "permissions": "user",
       "usage": "Open the Community hub (XP, Roles, and community games).",
-      "description": "Open the Community hub — XP, Roles, and community activities.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2761,10 +2949,13 @@
     },
     {
       "name": "counterpreset",
+      "parent": "",
+      "type": "prefix",
+      "feature": "counters",
       "aliases": [],
       "category": "community",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "manage_guild",
       "usage": "Apply a curated counter name-template preset (sets all three templates at once). Run without a name to list the presets.",
       "description": "Apply one of the curated template presets through the audited seam.",
       "use_cases": null,
@@ -2786,12 +2977,15 @@
     },
     {
       "name": "counters",
+      "parent": "",
+      "type": "prefix",
+      "feature": "counters",
       "aliases": [],
       "category": "community",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "manage_guild",
       "usage": "Show the current server-counter channels for this server.",
-      "description": "Render the effective counter policy (admin/manage-guild only).",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2809,12 +3003,15 @@
     },
     {
       "name": "counters",
+      "parent": "",
+      "type": "slash",
+      "feature": "counters",
       "aliases": [],
       "category": "community",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "manage_guild",
       "usage": "Show this server's live counter channels (members / humans / bots).",
-      "description": "Render the effective counter policy (admin/manage-guild only).",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2832,6 +3029,9 @@
     },
     {
       "name": "new",
+      "parent": "ticket",
+      "type": "prefix",
+      "feature": "ticket",
       "aliases": [
         "open",
         "create"
@@ -2851,12 +3051,15 @@
     },
     {
       "name": "remove",
+      "parent": "ticket",
+      "type": "prefix",
+      "feature": "ticket",
       "aliases": [],
       "category": "community",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Remove a member from this ticket (staff).",
-      "description": "Remove a member from this ticket (staff).",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -2865,12 +3068,15 @@
     },
     {
       "name": "remove",
+      "parent": "ticketblacklist",
+      "type": "prefix",
+      "feature": "ticket",
       "aliases": [],
       "category": "community",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "",
-      "description": "Remove a member from this ticket (staff).",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -2879,6 +3085,9 @@
     },
     {
       "name": "spotlight",
+      "parent": "",
+      "type": "prefix",
+      "feature": "community_spotlight",
       "aliases": [
         "activity"
       ],
@@ -2895,6 +3104,9 @@
     },
     {
       "name": "ticket",
+      "parent": "",
+      "type": "prefix",
+      "feature": "ticket",
       "aliases": [],
       "category": "community",
       "cooldown": null,
@@ -2909,10 +3121,13 @@
     },
     {
       "name": "ticketblacklist",
+      "parent": "",
+      "type": "prefix",
+      "feature": "ticket",
       "aliases": [],
       "category": "community",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "Manage who may open tickets: ``!ticketblacklist add|remove @user``.",
       "description": "Manage who may open tickets: !ticketblacklist add|remove @user.",
       "use_cases": null,
@@ -2925,10 +3140,13 @@
     },
     {
       "name": "ticketlimit",
+      "parent": "",
+      "type": "prefix",
+      "feature": "ticket",
       "aliases": [],
       "category": "community",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "Set the max simultaneously-open tickets per member (managers).",
       "description": "Set the max simultaneously-open tickets per member (managers).",
       "use_cases": null,
@@ -2939,10 +3157,13 @@
     },
     {
       "name": "ticketpanel",
+      "parent": "",
+      "type": "prefix",
+      "feature": "ticket",
       "aliases": [],
       "category": "community",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "Post the public ticket launcher panel in this channel (managers).",
       "description": "Post the public ticket launcher panel in this channel (managers).",
       "use_cases": null,
@@ -2953,10 +3174,13 @@
     },
     {
       "name": "ticketsetup",
+      "parent": "",
+      "type": "prefix",
+      "feature": "ticket",
       "aliases": [],
       "category": "community",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "Configure tickets — opens a button/dropdown panel (managers).",
       "description": "Configure tickets — opens a button/dropdown panel (managers).",
       "use_cases": null,
@@ -2969,10 +3193,13 @@
     },
     {
       "name": "welcome",
+      "parent": "",
+      "type": "prefix",
+      "feature": "welcome",
       "aliases": [],
       "category": "community",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "manage_guild",
       "usage": "Show the current welcome (greeting) policy for this server.",
       "description": "Render the effective welcome policy (admin/manage-guild only).",
       "use_cases": null,
@@ -2992,6 +3219,9 @@
     },
     {
       "name": "ascend",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3019,6 +3249,9 @@
     },
     {
       "name": "balance",
+      "parent": "",
+      "type": "prefix",
+      "feature": "economy",
       "aliases": [
         "bal",
         "wallet"
@@ -3041,6 +3274,9 @@
     },
     {
       "name": "build",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [
         "craft"
       ],
@@ -3070,6 +3306,9 @@
     },
     {
       "name": "buildable",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3097,6 +3336,9 @@
     },
     {
       "name": "buildlist",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3124,6 +3366,9 @@
     },
     {
       "name": "buy",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3153,6 +3398,9 @@
     },
     {
       "name": "character",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [
         "profile",
         "char"
@@ -3183,6 +3431,9 @@
     },
     {
       "name": "chop",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3210,6 +3461,9 @@
     },
     {
       "name": "contribute",
+      "parent": "treasury",
+      "type": "prefix",
+      "feature": "treasury",
       "aliases": [
         "donate",
         "deposit"
@@ -3227,6 +3481,9 @@
     },
     {
       "name": "cook",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3258,6 +3515,9 @@
     },
     {
       "name": "daily",
+      "parent": "",
+      "type": "prefix",
+      "feature": "economy",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3277,6 +3537,9 @@
     },
     {
       "name": "descend",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3304,6 +3567,9 @@
     },
     {
       "name": "economy",
+      "parent": "",
+      "type": "slash",
+      "feature": "economy",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3323,6 +3589,9 @@
     },
     {
       "name": "economymenu",
+      "parent": "",
+      "type": "prefix",
+      "feature": "economy",
       "aliases": [
         "economy"
       ],
@@ -3344,6 +3613,9 @@
     },
     {
       "name": "equip",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3371,6 +3643,9 @@
     },
     {
       "name": "explore",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3398,6 +3673,9 @@
     },
     {
       "name": "fastmine",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3425,6 +3703,9 @@
     },
     {
       "name": "forge",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3452,6 +3733,9 @@
     },
     {
       "name": "gear",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3479,13 +3763,16 @@
     },
     {
       "name": "grant",
+      "parent": "treasury",
+      "type": "prefix",
+      "feature": "treasury",
       "aliases": [
         "disburse",
         "payout"
       ],
       "category": "economy",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "Disburse *amount* from the treasury to *member* (managers only).",
       "description": "Disburse *amount* from the treasury to *member* (managers only).",
       "use_cases": null,
@@ -3496,6 +3783,9 @@
     },
     {
       "name": "home",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3523,6 +3813,9 @@
     },
     {
       "name": "inventory",
+      "parent": "",
+      "type": "prefix",
+      "feature": "inventory",
       "aliases": [
         "inv"
       ],
@@ -3544,6 +3837,9 @@
     },
     {
       "name": "joblist",
+      "parent": "",
+      "type": "prefix",
+      "feature": "economy",
       "aliases": [
         "jobs"
       ],
@@ -3565,6 +3861,9 @@
     },
     {
       "name": "loadout",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [
         "loadouts"
       ],
@@ -3600,6 +3899,9 @@
     },
     {
       "name": "market",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3627,6 +3929,9 @@
     },
     {
       "name": "mine",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3654,6 +3959,9 @@
     },
     {
       "name": "mineinv",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [
         "mineinventory"
       ],
@@ -3683,6 +3991,9 @@
     },
     {
       "name": "minemenu",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3710,6 +4021,9 @@
     },
     {
       "name": "minestats",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3737,6 +4051,9 @@
     },
     {
       "name": "mineworld",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3766,6 +4083,9 @@
     },
     {
       "name": "pay",
+      "parent": "",
+      "type": "prefix",
+      "feature": "economy",
       "aliases": [
         "transfer"
       ],
@@ -3787,6 +4107,9 @@
     },
     {
       "name": "quickcraft",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3814,6 +4137,9 @@
     },
     {
       "name": "repair",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3843,10 +4169,13 @@
     },
     {
       "name": "reset_inventory",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Admin-only: reset a user's inventory in THIS guild (PR M3 — guild-scoped).",
       "description": "Admin-only: reset a user's inventory in THIS guild (PR M3 — guild-scoped).",
       "use_cases": null,
@@ -3870,6 +4199,9 @@
     },
     {
       "name": "sell",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3899,6 +4231,9 @@
     },
     {
       "name": "sellall",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3926,10 +4261,13 @@
     },
     {
       "name": "setlogchannel",
+      "parent": "",
+      "type": "prefix",
+      "feature": "economy",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "administrator",
       "usage": "Set the economy log channel. Usage: !setlogchannel #channel",
       "description": "Set the economy log channel. Usage: !setlogchannel #channel",
       "use_cases": null,
@@ -3945,6 +4283,9 @@
     },
     {
       "name": "shop",
+      "parent": "",
+      "type": "prefix",
+      "feature": "economy",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3964,6 +4305,9 @@
     },
     {
       "name": "skill",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -3993,6 +4337,9 @@
     },
     {
       "name": "skills",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -4020,6 +4367,9 @@
     },
     {
       "name": "stash",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -4049,6 +4399,9 @@
     },
     {
       "name": "titles",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -4076,6 +4429,9 @@
     },
     {
       "name": "treasury",
+      "parent": "",
+      "type": "prefix",
+      "feature": "treasury",
       "aliases": [
         "bank",
         "pool"
@@ -4093,6 +4449,9 @@
     },
     {
       "name": "unequip",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -4120,6 +4479,9 @@
     },
     {
       "name": "unstash",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -4149,6 +4511,9 @@
     },
     {
       "name": "use",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -4176,6 +4541,9 @@
     },
     {
       "name": "vault",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -4203,6 +4571,9 @@
     },
     {
       "name": "vaultupgrade",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -4230,6 +4601,9 @@
     },
     {
       "name": "work",
+      "parent": "",
+      "type": "prefix",
+      "feature": "economy",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -4249,6 +4623,9 @@
     },
     {
       "name": "workshop",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
       "aliases": [],
       "category": "economy",
       "cooldown": null,
@@ -4276,10 +4653,13 @@
     },
     {
       "name": "announcechannel",
+      "parent": "btd6 ops",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Set/clear the BTD6 new-version announcement channel (admin).",
       "description": null,
       "use_cases": null,
@@ -4319,10 +4699,13 @@
     },
     {
       "name": "announcechannel",
+      "parent": "btd6 ops",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Set/clear the BTD6 new-version announcement channel (administrator).",
       "description": null,
       "use_cases": null,
@@ -4362,10 +4745,13 @@
     },
     {
       "name": "announcechannel",
+      "parent": "btd6ops",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Set/clear the BTD6 new-version announcement channel (administrator).",
       "description": "Set/clear the BTD6 new-version announcement channel (administrator).",
       "use_cases": null,
@@ -4407,6 +4793,9 @@
     },
     {
       "name": "ask",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -4450,6 +4839,9 @@
     },
     {
       "name": "ask",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -4493,6 +4885,9 @@
     },
     {
       "name": "bait",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "baitshop",
         "buybait"
@@ -4515,10 +4910,13 @@
     },
     {
       "name": "bjstart",
+      "parent": "",
+      "type": "prefix",
+      "feature": "blackjack",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "administrator",
       "usage": "Manually start a pending Blackjack tournament early.",
       "description": "Manually start a pending Blackjack tournament early.",
       "use_cases": null,
@@ -4529,6 +4927,9 @@
     },
     {
       "name": "bjstatus",
+      "parent": "",
+      "type": "prefix",
+      "feature": "blackjack",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -4543,12 +4944,15 @@
     },
     {
       "name": "bjtournament",
+      "parent": "",
+      "type": "prefix",
+      "feature": "blackjack",
       "aliases": [
         "bjtourn"
       ],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "administrator",
       "usage": "Start a Blackjack tournament. !bjtournament [entry_fee] [rounds] [mins]",
       "description": "Start a Blackjack tournament.  !bjtournament [entry_fee] [rounds] [mins]",
       "use_cases": null,
@@ -4559,6 +4963,9 @@
     },
     {
       "name": "blackjack",
+      "parent": "",
+      "type": "prefix",
+      "feature": "blackjack",
       "aliases": [
         "bj"
       ],
@@ -4575,6 +4982,9 @@
     },
     {
       "name": "boathouse",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "moorings",
         "boat"
@@ -4601,6 +5011,9 @@
     },
     {
       "name": "browse",
+      "parent": "btd6 strat",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -4644,6 +5057,9 @@
     },
     {
       "name": "browse",
+      "parent": "btd6 strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -4687,6 +5103,9 @@
     },
     {
       "name": "browse",
+      "parent": "btd6strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -4730,6 +5149,9 @@
     },
     {
       "name": "btd6",
+      "parent": "",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -4773,6 +5195,9 @@
     },
     {
       "name": "btd6",
+      "parent": "",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -4816,6 +5241,9 @@
     },
     {
       "name": "btd6events",
+      "parent": "",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -4861,16 +5289,17 @@
     },
     {
       "name": "btd6menu",
+      "parent": "",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
       "permissions": "user",
       "usage": "Open the BTD6 panel (alias for ``!btd6``).",
-      "description": "Open the BTD6 panel (alias for !btd6).",
+      "description": null,
       "use_cases": null,
-      "examples": [
-        "!btd6"
-      ],
+      "examples": [],
       "status": "in-progress",
       "linked_ideas": [
         {
@@ -4906,16 +5335,17 @@
     },
     {
       "name": "btd6menu",
+      "parent": "",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
       "permissions": "user",
       "usage": "Open the BTD6 panel.",
-      "description": "Open the BTD6 panel (alias for !btd6).",
+      "description": null,
       "use_cases": null,
-      "examples": [
-        "!btd6"
-      ],
+      "examples": [],
       "status": "in-progress",
       "linked_ideas": [
         {
@@ -4951,6 +5381,9 @@
     },
     {
       "name": "btd6ops",
+      "parent": "",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -4996,6 +5429,9 @@
     },
     {
       "name": "btd6ref",
+      "parent": "",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -5041,6 +5477,9 @@
     },
     {
       "name": "btd6strat",
+      "parent": "",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -5086,6 +5525,9 @@
     },
     {
       "name": "casino",
+      "parent": "",
+      "type": "prefix",
+      "feature": "casino",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -5100,6 +5542,9 @@
     },
     {
       "name": "catch",
+      "parent": "",
+      "type": "prefix",
+      "feature": "creature",
       "aliases": [
         "hunt"
       ],
@@ -5125,6 +5570,9 @@
     },
     {
       "name": "chain",
+      "parent": "",
+      "type": "prefix",
+      "feature": "chain",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -5139,12 +5587,15 @@
     },
     {
       "name": "chainmenu",
+      "parent": "",
+      "type": "prefix",
+      "feature": "chain",
       "aliases": [
         "wordchain"
       ],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "administrator",
       "usage": "Open the interactive chain management panel.",
       "description": "Open the interactive chain management panel.",
       "use_cases": null,
@@ -5155,6 +5606,9 @@
     },
     {
       "name": "count_info",
+      "parent": "",
+      "type": "prefix",
+      "feature": "counting",
       "aliases": [
         "ci"
       ],
@@ -5171,13 +5625,16 @@
     },
     {
       "name": "count_refresh",
+      "parent": "",
+      "type": "prefix",
+      "feature": "counting",
       "aliases": [
         "reset_all_counts",
         "crf"
       ],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Reset EVERY counting channel here and rename each to match its mode.",
       "description": "Reset EVERY counting channel here and rename each to match its mode.",
       "use_cases": null,
@@ -5190,6 +5647,9 @@
     },
     {
       "name": "count_rules",
+      "parent": "",
+      "type": "prefix",
+      "feature": "counting",
       "aliases": [
         "cr"
       ],
@@ -5206,13 +5666,16 @@
     },
     {
       "name": "countingmenu",
+      "parent": "",
+      "type": "prefix",
+      "feature": "counting",
       "aliases": [
         "cm",
         "counting"
       ],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Open the interactive counting game management panel.",
       "description": "Open the interactive counting game management panel.",
       "use_cases": null,
@@ -5223,6 +5686,9 @@
     },
     {
       "name": "counttop",
+      "parent": "",
+      "type": "prefix",
+      "feature": "counting",
       "aliases": [
         "ct",
         "counting_top"
@@ -5240,6 +5706,9 @@
     },
     {
       "name": "craftbait",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "baitcraft"
       ],
@@ -5263,6 +5732,9 @@
     },
     {
       "name": "craftcharm",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "charmcraft"
       ],
@@ -5287,6 +5759,9 @@
     },
     {
       "name": "craftcurio",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "carve",
         "curiocraft"
@@ -5313,6 +5788,9 @@
     },
     {
       "name": "craftpearl",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "pearlcraft"
       ],
@@ -5337,6 +5815,9 @@
     },
     {
       "name": "craftrod",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "rodcraft"
       ],
@@ -5361,10 +5842,13 @@
     },
     {
       "name": "create",
+      "parent": "chain",
+      "type": "prefix",
+      "feature": "chain",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "administrator",
       "usage": "Create a chain in a specified channel or the current channel if none is provided.",
       "description": "Create a chain in a specified channel or the current channel if none is provided.",
       "use_cases": null,
@@ -5377,6 +5861,9 @@
     },
     {
       "name": "creatures",
+      "parent": "",
+      "type": "prefix",
+      "feature": "creature",
       "aliases": [
         "creaturemenu",
         "pets"
@@ -5403,6 +5890,9 @@
     },
     {
       "name": "ct",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -5446,6 +5936,9 @@
     },
     {
       "name": "ct",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -5489,6 +5982,9 @@
     },
     {
       "name": "ct",
+      "parent": "btd6ref",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -5532,6 +6028,9 @@
     },
     {
       "name": "ctteam",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -5575,6 +6074,9 @@
     },
     {
       "name": "curios",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "curio",
         "carvings"
@@ -5600,6 +6102,9 @@
     },
     {
       "name": "damage",
+      "parent": "pm",
+      "type": "prefix",
+      "feature": "project_moon",
       "aliases": [
         "damagetype"
       ],
@@ -5621,10 +6126,13 @@
     },
     {
       "name": "delete",
+      "parent": "chain",
+      "type": "prefix",
+      "feature": "chain",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "administrator",
       "usage": "Delete a chain from a specified channel or the current channel if none is provided.",
       "description": "Delete a chain from a specified channel or the current channel if none is provided.",
       "use_cases": null,
@@ -5637,6 +6145,9 @@
     },
     {
       "name": "dex",
+      "parent": "",
+      "type": "prefix",
+      "feature": "creature",
       "aliases": [
         "collection"
       ],
@@ -5662,6 +6173,9 @@
     },
     {
       "name": "dextop",
+      "parent": "",
+      "type": "prefix",
+      "feature": "creature",
       "aliases": [
         "topcatchers"
       ],
@@ -5687,6 +6201,9 @@
     },
     {
       "name": "diagnostics",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -5730,6 +6247,9 @@
     },
     {
       "name": "diagnostics",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -5773,6 +6293,9 @@
     },
     {
       "name": "dm_challenge",
+      "parent": "",
+      "type": "prefix",
+      "feature": "deathmatch",
       "aliases": [
         "deathmatch",
         "challenge",
@@ -5791,6 +6314,9 @@
     },
     {
       "name": "dm_help",
+      "parent": "",
+      "type": "prefix",
+      "feature": "deathmatch",
       "aliases": [
         "deathmatch_help"
       ],
@@ -5807,6 +6333,9 @@
     },
     {
       "name": "dock",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "pier",
         "fishingdock"
@@ -5832,6 +6361,9 @@
     },
     {
       "name": "ego",
+      "parent": "pm",
+      "type": "prefix",
+      "feature": "project_moon",
       "aliases": [
         "grade"
       ],
@@ -5853,12 +6385,15 @@
     },
     {
       "name": "end_match",
+      "parent": "",
+      "type": "prefix",
+      "feature": "counting",
       "aliases": [
         "em"
       ],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Ends the counting match in the specified channel and deletes the channel.",
       "description": "Ends the counting match in the specified channel and deletes the channel.",
       "use_cases": null,
@@ -5869,6 +6404,9 @@
     },
     {
       "name": "estimate",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -5912,6 +6450,9 @@
     },
     {
       "name": "estimate",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -5955,6 +6496,9 @@
     },
     {
       "name": "event",
+      "parent": "btd6 events",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -5998,6 +6542,9 @@
     },
     {
       "name": "event",
+      "parent": "btd6 events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6041,6 +6588,9 @@
     },
     {
       "name": "event",
+      "parent": "btd6events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6086,6 +6636,9 @@
     },
     {
       "name": "events",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6129,6 +6682,9 @@
     },
     {
       "name": "events",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6172,6 +6728,9 @@
     },
     {
       "name": "farm",
+      "parent": "",
+      "type": "prefix",
+      "feature": "farm",
       "aliases": [
         "chickenfarm",
         "coop"
@@ -6189,6 +6748,9 @@
     },
     {
       "name": "fish",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6208,6 +6770,9 @@
     },
     {
       "name": "fishery",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "hatchery",
         "fishfarm"
@@ -6235,6 +6800,9 @@
     },
     {
       "name": "fishing",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "fishmenu"
       ],
@@ -6256,6 +6824,9 @@
     },
     {
       "name": "fishlog",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "fishdex"
       ],
@@ -6277,6 +6848,9 @@
     },
     {
       "name": "fishtop",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "topfishers"
       ],
@@ -6298,6 +6872,9 @@
     },
     {
       "name": "forecast",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "fishforecast",
         "fishingweather"
@@ -6320,12 +6897,15 @@
     },
     {
       "name": "games",
+      "parent": "",
+      "type": "prefix",
+      "feature": "games",
       "aliases": [],
       "category": "games",
       "cooldown": null,
       "permissions": "user",
       "usage": "Open the Games hub — competitive games and channel activities.",
-      "description": "Open the Games hub — competitive games and channel activities.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -6347,12 +6927,15 @@
     },
     {
       "name": "games",
+      "parent": "",
+      "type": "slash",
+      "feature": "games",
       "aliases": [],
       "category": "games",
       "cooldown": null,
       "permissions": "user",
       "usage": "Open the Games hub (competitive + activities).",
-      "description": "Open the Games hub — competitive games and channel activities.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -6374,6 +6957,9 @@
     },
     {
       "name": "grounding",
+      "parent": "btd6 events",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6417,6 +7003,9 @@
     },
     {
       "name": "grounding",
+      "parent": "btd6 events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6460,6 +7049,9 @@
     },
     {
       "name": "grounding",
+      "parent": "btd6events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6503,6 +7095,9 @@
     },
     {
       "name": "hero",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6546,6 +7141,9 @@
     },
     {
       "name": "hero",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6589,6 +7187,9 @@
     },
     {
       "name": "hero",
+      "parent": "btd6ref",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6632,6 +7233,9 @@
     },
     {
       "name": "income",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6675,6 +7279,9 @@
     },
     {
       "name": "income",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6718,6 +7325,9 @@
     },
     {
       "name": "income",
+      "parent": "btd6ref",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6761,6 +7371,9 @@
     },
     {
       "name": "latest-data",
+      "parent": "btd6 events",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6804,6 +7417,9 @@
     },
     {
       "name": "latest-data",
+      "parent": "btd6 events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6847,6 +7463,9 @@
     },
     {
       "name": "latest-data",
+      "parent": "btd6events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6890,6 +7509,9 @@
     },
     {
       "name": "leaderboard",
+      "parent": "btd6 events",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6933,6 +7555,9 @@
     },
     {
       "name": "leaderboard",
+      "parent": "btd6 events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -6976,6 +7601,9 @@
     },
     {
       "name": "leaderboard",
+      "parent": "btd6events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -7019,6 +7647,9 @@
     },
     {
       "name": "list",
+      "parent": "chain",
+      "type": "prefix",
+      "feature": "chain",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -7035,6 +7666,9 @@
     },
     {
       "name": "list",
+      "parent": "pm",
+      "type": "prefix",
+      "feature": "project_moon",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -7054,6 +7688,9 @@
     },
     {
       "name": "live",
+      "parent": "btd6 events",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -7097,6 +7734,9 @@
     },
     {
       "name": "live",
+      "parent": "btd6 events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -7140,6 +7780,9 @@
     },
     {
       "name": "live",
+      "parent": "btd6events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -7183,6 +7826,9 @@
     },
     {
       "name": "lookup",
+      "parent": "pm",
+      "type": "prefix",
+      "feature": "project_moon",
       "aliases": [
         "search",
         "what"
@@ -7205,6 +7851,9 @@
     },
     {
       "name": "mechanic",
+      "parent": "pm",
+      "type": "prefix",
+      "feature": "project_moon",
       "aliases": [
         "mechanics",
         "combat"
@@ -7227,6 +7876,9 @@
     },
     {
       "name": "mine",
+      "parent": "btd6 strat",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -7270,6 +7922,9 @@
     },
     {
       "name": "mine",
+      "parent": "btd6 strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -7313,6 +7968,9 @@
     },
     {
       "name": "mine",
+      "parent": "btd6strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -7356,10 +8014,13 @@
     },
     {
       "name": "ops",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "BTD6 ingestion operations (staff readable; toggles are admin).",
       "description": "BTD6 ingestion operations (staff readable; toggles are admin).",
       "use_cases": null,
@@ -7399,10 +8060,13 @@
     },
     {
       "name": "ops",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "BTD6 ingestion operations (staff readable; toggles are admin).",
       "description": "BTD6 ingestion operations (staff readable; toggles are admin).",
       "use_cases": null,
@@ -7442,6 +8106,9 @@
     },
     {
       "name": "origins",
+      "parent": "pm",
+      "type": "prefix",
+      "feature": "project_moon",
       "aliases": [
         "origin",
         "literary"
@@ -7464,10 +8131,13 @@
     },
     {
       "name": "pending",
+      "parent": "btd6 strat",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "List pending strategy submissions (staff-only).",
       "description": null,
       "use_cases": null,
@@ -7507,10 +8177,13 @@
     },
     {
       "name": "pending",
+      "parent": "btd6 strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "List pending strategy submissions with review buttons (staff-only).",
       "description": null,
       "use_cases": null,
@@ -7550,10 +8223,13 @@
     },
     {
       "name": "pending",
+      "parent": "btd6strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "List pending strategy submissions with review buttons.",
       "description": "List pending strategy submissions with review buttons.",
       "use_cases": null,
@@ -7593,6 +8269,9 @@
     },
     {
       "name": "pm",
+      "parent": "",
+      "type": "prefix",
+      "feature": "project_moon",
       "aliases": [
         "limbus",
         "projectmoon"
@@ -7601,7 +8280,7 @@
       "cooldown": null,
       "permissions": "user",
       "usage": "Open the Project Moon (Limbus) browse panel.",
-      "description": "Open the Project Moon (Limbus) browse panel.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -7615,12 +8294,15 @@
     },
     {
       "name": "pm",
+      "parent": "",
+      "type": "slash",
+      "feature": "project_moon",
       "aliases": [],
       "category": "games",
       "cooldown": null,
       "permissions": "user",
       "usage": "Browse Project Moon (Limbus) knowledge — Sinners, Sins, statuses, E.G.O.",
-      "description": "Open the Project Moon (Limbus) browse panel.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -7634,6 +8316,9 @@
     },
     {
       "name": "poker",
+      "parent": "",
+      "type": "prefix",
+      "feature": "casino",
       "aliases": [
         "holdem"
       ],
@@ -7650,6 +8335,9 @@
     },
     {
       "name": "rbe",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -7693,6 +8381,9 @@
     },
     {
       "name": "rbe",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -7736,6 +8427,9 @@
     },
     {
       "name": "rbe",
+      "parent": "btd6ref",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -7779,6 +8473,9 @@
     },
     {
       "name": "readiness",
+      "parent": "btd6 ops",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -7822,6 +8519,9 @@
     },
     {
       "name": "readiness",
+      "parent": "btd6 ops",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -7865,6 +8565,9 @@
     },
     {
       "name": "readiness",
+      "parent": "btd6ops",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -7908,10 +8611,13 @@
     },
     {
       "name": "refresh-source",
+      "parent": "btd6 events",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "Manually refresh one Ninja Kiwi source (staff-only).",
       "description": null,
       "use_cases": null,
@@ -7951,10 +8657,13 @@
     },
     {
       "name": "refresh-source",
+      "parent": "btd6 events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "Manually refresh one Ninja Kiwi source (staff-only).",
       "description": null,
       "use_cases": null,
@@ -7994,10 +8703,13 @@
     },
     {
       "name": "refresh-source",
+      "parent": "btd6events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "Manually refresh one Ninja Kiwi source (staff-only).",
       "description": "Manually refresh one Ninja Kiwi source (staff-only).",
       "use_cases": null,
@@ -8037,6 +8749,9 @@
     },
     {
       "name": "relic",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -8080,6 +8795,9 @@
     },
     {
       "name": "relic",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -8123,6 +8841,9 @@
     },
     {
       "name": "relic",
+      "parent": "btd6ref",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -8166,10 +8887,13 @@
     },
     {
       "name": "removelimit",
+      "parent": "chain",
+      "type": "prefix",
+      "feature": "chain",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "administrator",
       "usage": "Remove the word limit from a specified channel or the current channel if none is provided.",
       "description": "Remove the word limit from a specified channel or the current channel if none is provided.",
       "use_cases": null,
@@ -8182,12 +8906,15 @@
     },
     {
       "name": "reset_count",
+      "parent": "",
+      "type": "prefix",
+      "feature": "counting",
       "aliases": [
         "rc"
       ],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Resets the count to the starting value.",
       "description": "Resets the count to the starting value.",
       "use_cases": null,
@@ -8198,6 +8925,9 @@
     },
     {
       "name": "rod",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "rodshop",
         "buyrod"
@@ -8220,6 +8950,9 @@
     },
     {
       "name": "rodrecipes",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "rodrecipe",
         "rrecipes"
@@ -8242,6 +8975,9 @@
     },
     {
       "name": "round",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -8285,6 +9021,9 @@
     },
     {
       "name": "round",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -8328,6 +9067,9 @@
     },
     {
       "name": "round",
+      "parent": "btd6ref",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -8371,6 +9113,9 @@
     },
     {
       "name": "rps",
+      "parent": "",
+      "type": "prefix",
+      "feature": "rps_tournament",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -8390,6 +9135,9 @@
     },
     {
       "name": "rpsbot",
+      "parent": "",
+      "type": "prefix",
+      "feature": "rps_tournament",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -8409,6 +9157,9 @@
     },
     {
       "name": "rpshelp",
+      "parent": "",
+      "type": "prefix",
+      "feature": "rps_tournament",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -8428,10 +9179,13 @@
     },
     {
       "name": "rpsmatchup",
+      "parent": "",
+      "type": "prefix",
+      "feature": "rps_tournament",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "administrator",
       "usage": "Manually creates a match between two specific members.",
       "description": "Manually creates a match between two specific members.",
       "use_cases": null,
@@ -8447,6 +9201,9 @@
     },
     {
       "name": "rpsregister",
+      "parent": "",
+      "type": "prefix",
+      "feature": "rps_tournament",
       "aliases": [
         "rpsreg"
       ],
@@ -8468,10 +9225,13 @@
     },
     {
       "name": "rpssettings",
+      "parent": "",
+      "type": "prefix",
+      "feature": "rps_tournament",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "administrator",
       "usage": "Updates bot settings.",
       "description": "Updates bot settings.",
       "use_cases": null,
@@ -8487,12 +9247,15 @@
     },
     {
       "name": "rpsstart",
+      "parent": "",
+      "type": "prefix",
+      "feature": "rps_tournament",
       "aliases": [
         "rpsbegin"
       ],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "administrator",
       "usage": "Starts the RPS tournament. Usage: !rps_start [mode] [best_of]",
       "description": "Starts the RPS tournament. Usage: !rps_start [mode] [best_of]",
       "use_cases": null,
@@ -8508,6 +9271,9 @@
     },
     {
       "name": "runs",
+      "parent": "btd6 ops",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -8551,6 +9317,9 @@
     },
     {
       "name": "runs",
+      "parent": "btd6 ops",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -8594,6 +9363,9 @@
     },
     {
       "name": "runs",
+      "parent": "btd6ops",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -8637,6 +9409,9 @@
     },
     {
       "name": "sail",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "setsail"
       ],
@@ -8660,10 +9435,13 @@
     },
     {
       "name": "seed-data",
+      "parent": "btd6 ops",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Seed the Postgres data store from the bundled files (admin).",
       "description": null,
       "use_cases": null,
@@ -8703,10 +9481,13 @@
     },
     {
       "name": "seed-data",
+      "parent": "btd6 ops",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Seed the Postgres data store from the bundled files (administrator).",
       "description": null,
       "use_cases": null,
@@ -8746,10 +9527,13 @@
     },
     {
       "name": "seed-data",
+      "parent": "btd6ops",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Seed the Postgres data store from the bundled files (administrator).",
       "description": "Seed the Postgres data store from the bundled files (administrator).",
       "use_cases": null,
@@ -8789,12 +9573,15 @@
     },
     {
       "name": "set_skip_numbers",
+      "parent": "",
+      "type": "prefix",
+      "feature": "counting",
       "aliases": [
         "ssn"
       ],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Set the jump N for a 'skip' match (N, 2N, 3N, …).",
       "description": "Set the jump N for a 'skip' match (N, 2N, 3N, …).",
       "use_cases": null,
@@ -8805,10 +9592,13 @@
     },
     {
       "name": "setlimit",
+      "parent": "chain",
+      "type": "prefix",
+      "feature": "chain",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "administrator",
       "usage": "Set a word limit in a specified channel or the current channel if none is provided.",
       "description": "Set a word limit in a specified channel or the current channel if none is provided.",
       "use_cases": null,
@@ -8821,6 +9611,9 @@
     },
     {
       "name": "sin",
+      "parent": "pm",
+      "type": "prefix",
+      "feature": "project_moon",
       "aliases": [
         "sins",
         "affinity"
@@ -8843,6 +9636,9 @@
     },
     {
       "name": "sinner",
+      "parent": "pm",
+      "type": "prefix",
+      "feature": "project_moon",
       "aliases": [
         "sinners"
       ],
@@ -8864,6 +9660,9 @@
     },
     {
       "name": "source-health",
+      "parent": "btd6 events",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -8907,6 +9706,9 @@
     },
     {
       "name": "source-health",
+      "parent": "btd6 events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -8950,6 +9752,9 @@
     },
     {
       "name": "source-health",
+      "parent": "btd6events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -8993,10 +9798,13 @@
     },
     {
       "name": "source_disable",
+      "parent": "btd6 ops",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Disable a BTD6 ingestion source (administrator only).",
       "description": null,
       "use_cases": null,
@@ -9036,6 +9844,9 @@
     },
     {
       "name": "source_disable",
+      "parent": "btd6 ops",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9079,6 +9890,9 @@
     },
     {
       "name": "source_disable",
+      "parent": "btd6ops",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9122,10 +9936,13 @@
     },
     {
       "name": "source_enable",
+      "parent": "btd6 ops",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Enable a BTD6 ingestion source (administrator only).",
       "description": null,
       "use_cases": null,
@@ -9165,6 +9982,9 @@
     },
     {
       "name": "source_enable",
+      "parent": "btd6 ops",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9208,6 +10028,9 @@
     },
     {
       "name": "source_enable",
+      "parent": "btd6ops",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9251,6 +10074,9 @@
     },
     {
       "name": "sources",
+      "parent": "btd6 events",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9294,6 +10120,9 @@
     },
     {
       "name": "sources",
+      "parent": "btd6 events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9337,6 +10166,9 @@
     },
     {
       "name": "sources",
+      "parent": "btd6events",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9380,12 +10212,15 @@
     },
     {
       "name": "start_match",
+      "parent": "",
+      "type": "prefix",
+      "feature": "counting",
       "aliases": [
         "sm"
       ],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Starts a new counting match with the specified mode.",
       "description": "Starts a new counting match with the specified mode.",
       "use_cases": null,
@@ -9398,6 +10233,9 @@
     },
     {
       "name": "status",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9441,6 +10279,9 @@
     },
     {
       "name": "status",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9484,6 +10325,9 @@
     },
     {
       "name": "status",
+      "parent": "pm",
+      "type": "prefix",
+      "feature": "project_moon",
       "aliases": [
         "statuses",
         "keyword"
@@ -9506,6 +10350,9 @@
     },
     {
       "name": "strat",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9549,6 +10396,9 @@
     },
     {
       "name": "strat",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9592,6 +10442,9 @@
     },
     {
       "name": "strategies",
+      "parent": "btd6 strat",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9635,6 +10488,9 @@
     },
     {
       "name": "strategies",
+      "parent": "btd6 strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9678,6 +10534,9 @@
     },
     {
       "name": "strategies",
+      "parent": "btd6strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9721,6 +10580,9 @@
     },
     {
       "name": "strategy",
+      "parent": "btd6 strat",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9764,6 +10626,9 @@
     },
     {
       "name": "strategy",
+      "parent": "btd6 strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9807,6 +10672,9 @@
     },
     {
       "name": "strategy",
+      "parent": "btd6strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9850,6 +10718,9 @@
     },
     {
       "name": "strategy-audit",
+      "parent": "btd6 strat",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9893,6 +10764,9 @@
     },
     {
       "name": "strategy-audit",
+      "parent": "btd6 strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9936,6 +10810,9 @@
     },
     {
       "name": "strategy-audit",
+      "parent": "btd6strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -9979,6 +10856,9 @@
     },
     {
       "name": "submit",
+      "parent": "btd6 strat",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -10022,6 +10902,9 @@
     },
     {
       "name": "submit",
+      "parent": "btd6 strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -10065,6 +10948,9 @@
     },
     {
       "name": "submit",
+      "parent": "btd6strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -10108,6 +10994,9 @@
     },
     {
       "name": "test-intent",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -10151,6 +11040,9 @@
     },
     {
       "name": "test-intent",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -10194,6 +11086,9 @@
     },
     {
       "name": "tidepool",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "reef",
         "tidepools"
@@ -10219,12 +11114,15 @@
     },
     {
       "name": "toggle_reset_on_wrong_count",
+      "parent": "",
+      "type": "prefix",
+      "feature": "counting",
       "aliases": [
         "trwc"
       ],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Toggles the 'reset on wrong count' feature.",
       "description": "Toggles the 'reset on wrong count' feature.",
       "use_cases": null,
@@ -10235,12 +11133,15 @@
     },
     {
       "name": "toggle_turns",
+      "parent": "",
+      "type": "prefix",
+      "feature": "counting",
       "aliases": [
         "tt"
       ],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "staff",
       "usage": "Toggles the 'taking turns' mode.",
       "description": "Toggles the 'taking turns' mode.",
       "use_cases": null,
@@ -10251,6 +11152,9 @@
     },
     {
       "name": "tower",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -10294,6 +11198,9 @@
     },
     {
       "name": "tower",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -10337,6 +11244,9 @@
     },
     {
       "name": "tower",
+      "parent": "btd6ref",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -10380,6 +11290,9 @@
     },
     {
       "name": "trophies",
+      "parent": "",
+      "type": "prefix",
+      "feature": "fishing",
       "aliases": [
         "bigfish",
         "fishtrophy"
@@ -10402,6 +11315,9 @@
     },
     {
       "name": "why-no-response",
+      "parent": "btd6 strat",
+      "type": "slash",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -10445,6 +11361,9 @@
     },
     {
       "name": "why-no-response",
+      "parent": "btd6 strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -10488,6 +11407,9 @@
     },
     {
       "name": "why-no-response",
+      "parent": "btd6strat",
+      "type": "prefix",
+      "feature": "btd6",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -10531,6 +11453,9 @@
     },
     {
       "name": "world",
+      "parent": "",
+      "type": "prefix",
+      "feature": "games",
       "aliases": [],
       "category": "games",
       "cooldown": null,
@@ -10561,6 +11486,9 @@
     },
     {
       "name": "worldcard",
+      "parent": "",
+      "type": "prefix",
+      "feature": "games",
       "aliases": [
         "mystats"
       ],
@@ -10592,6 +11520,9 @@
     },
     {
       "name": "assignroles",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -10619,6 +11550,9 @@
     },
     {
       "name": "bulkcreate",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -10638,6 +11572,9 @@
     },
     {
       "name": "bulkdelete",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -10657,6 +11594,9 @@
     },
     {
       "name": "channelinfo",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -10676,6 +11616,9 @@
     },
     {
       "name": "channelmenu",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -10695,6 +11638,9 @@
     },
     {
       "name": "clone",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -10714,6 +11660,9 @@
     },
     {
       "name": "create",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -10733,10 +11682,13 @@
     },
     {
       "name": "createrole",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role",
       "aliases": [],
       "category": "management",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "manage_roles",
       "usage": "Create a role (use !roles → Create instead).",
       "description": "Create a role (use !roles → Create instead).",
       "use_cases": null,
@@ -10760,6 +11712,9 @@
     },
     {
       "name": "debugroles",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -10787,6 +11742,9 @@
     },
     {
       "name": "del",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -10806,10 +11764,13 @@
     },
     {
       "name": "deleterole",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role",
       "aliases": [],
       "category": "management",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "manage_roles",
       "usage": "Delete a role by name or mention.",
       "description": "Delete a role by name or mention.",
       "use_cases": null,
@@ -10833,6 +11794,9 @@
     },
     {
       "name": "evt",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -10852,6 +11816,9 @@
     },
     {
       "name": "list",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -10871,10 +11838,13 @@
     },
     {
       "name": "listreactroles",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role",
       "aliases": [],
       "category": "management",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "manage_roles",
       "usage": "List all active reaction roles in this server.",
       "description": "List all active reaction roles in this server.",
       "use_cases": null,
@@ -10898,6 +11868,9 @@
     },
     {
       "name": "lock",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -10917,6 +11890,9 @@
     },
     {
       "name": "move",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -10936,6 +11912,9 @@
     },
     {
       "name": "permissions",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -10955,13 +11934,16 @@
     },
     {
       "name": "reactroles",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role",
       "aliases": [
         "reactionroles",
         "reaktionsrollen"
       ],
       "category": "management",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "manage_roles",
       "usage": "Attach a reaction role. Usage: !reactroles <message_id> <emoji> <@role> (alone: menus)",
       "description": "Attach a reaction role. Usage: !reactroles <message_id> <emoji> <@role> (alone: menus)",
       "use_cases": null,
@@ -10985,6 +11967,9 @@
     },
     {
       "name": "refreshmembers",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -11012,10 +11997,13 @@
     },
     {
       "name": "removereactrole",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role",
       "aliases": [],
       "category": "management",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "manage_roles",
       "usage": "Remove a reaction role binding. Usage: !removereactrole <message_id> <emoji>",
       "description": "Remove a reaction role binding. Usage: !removereactrole <message_id> <emoji>",
       "use_cases": null,
@@ -11039,6 +12027,9 @@
     },
     {
       "name": "rename",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -11058,10 +12049,13 @@
     },
     {
       "name": "rolecreator",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role",
       "aliases": [],
       "category": "management",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "manage_roles",
       "usage": "Open the role hub (use !roles instead).",
       "description": "Open the role hub (use !roles instead).",
       "use_cases": null,
@@ -11085,6 +12079,9 @@
     },
     {
       "name": "roleinfo",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role",
       "aliases": [
         "ri"
       ],
@@ -11114,12 +12111,15 @@
     },
     {
       "name": "rolemenu",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role",
       "aliases": [
         "selfroles"
       ],
       "category": "management",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "manage_roles",
       "usage": "Build a self-assign role menu (dropdown or buttons) for members.",
       "description": "Build a self-assign role menu (dropdown or buttons) for members.",
       "use_cases": null,
@@ -11143,6 +12143,9 @@
     },
     {
       "name": "roles",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -11170,6 +12173,9 @@
     },
     {
       "name": "rolesettings",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -11197,6 +12203,9 @@
     },
     {
       "name": "set",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -11216,6 +12225,9 @@
     },
     {
       "name": "setrole",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -11243,6 +12255,9 @@
     },
     {
       "name": "slowmode",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [
         "slow"
       ],
@@ -11264,6 +12279,9 @@
     },
     {
       "name": "topic",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [
         "settopic"
       ],
@@ -11285,6 +12303,9 @@
     },
     {
       "name": "unlock",
+      "parent": "",
+      "type": "prefix",
+      "feature": "channel",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -11304,6 +12325,9 @@
     },
     {
       "name": "unsetrole",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role",
       "aliases": [],
       "category": "management",
       "cooldown": null,
@@ -11331,10 +12355,13 @@
     },
     {
       "name": "+prize",
+      "parent": "",
+      "type": "prefix",
+      "feature": "proof_channel",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
-      "permissions": "staff",
+      "permissions": "manage_channels",
       "usage": "Grant a winner exclusive access to #proof. Usage: +prize @winner",
       "description": "Grant a winner exclusive access to #proof.  Usage: +prize @winner",
       "use_cases": null,
@@ -11345,10 +12372,13 @@
     },
     {
       "name": "-prize",
+      "parent": "",
+      "type": "prefix",
+      "feature": "proof_channel",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
-      "permissions": "staff",
+      "permissions": "manage_channels",
       "usage": "End the prize session and put #proof's permissions back. Usage: -prize",
       "description": "End the prize session and put #proof's permissions back.  Usage: -prize",
       "use_cases": null,
@@ -11359,6 +12389,9 @@
     },
     {
       "name": "add",
+      "parent": "word",
+      "type": "prefix",
+      "feature": "cleanup",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
@@ -11373,10 +12406,13 @@
     },
     {
       "name": "automod",
+      "parent": "",
+      "type": "prefix",
+      "feature": "automod",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "manage_guild",
       "usage": "Show the current automod policy for this server.",
       "description": "Render the effective automod policy (admin/manage-guild only).",
       "use_cases": null,
@@ -11396,6 +12432,9 @@
     },
     {
       "name": "ban",
+      "parent": "",
+      "type": "prefix",
+      "feature": "moderation",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
@@ -11427,6 +12466,9 @@
     },
     {
       "name": "cleanup",
+      "parent": "",
+      "type": "prefix",
+      "feature": "cleanup",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
@@ -11441,10 +12483,13 @@
     },
     {
       "name": "cleanuphistory",
+      "parent": "",
+      "type": "prefix",
+      "feature": "cleanup",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "manage_messages",
       "usage": "Clean channel history by keyword, commands, prohibited words, spam, embeds, links, or attachments.",
       "description": "Clean channel history by keyword, commands, prohibited words, spam, embeds, links, or attachments.",
       "use_cases": null,
@@ -11455,6 +12500,9 @@
     },
     {
       "name": "clearwarnings",
+      "parent": "",
+      "type": "prefix",
+      "feature": "moderation",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
@@ -11486,10 +12534,13 @@
     },
     {
       "name": "imagemod",
+      "parent": "",
+      "type": "prefix",
+      "feature": "image_moderation",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "manage_guild",
       "usage": "Show the current image-moderation policy for this server.",
       "description": "Render the effective image-moderation policy (manage-guild only).",
       "use_cases": null,
@@ -11509,6 +12560,9 @@
     },
     {
       "name": "kick",
+      "parent": "",
+      "type": "prefix",
+      "feature": "moderation",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
@@ -11540,6 +12594,9 @@
     },
     {
       "name": "list",
+      "parent": "word",
+      "type": "prefix",
+      "feature": "cleanup",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
@@ -11554,6 +12611,9 @@
     },
     {
       "name": "moderation",
+      "parent": "",
+      "type": "slash",
+      "feature": "moderation",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
@@ -11587,6 +12647,9 @@
     },
     {
       "name": "modlogs",
+      "parent": "",
+      "type": "prefix",
+      "feature": "moderation",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
@@ -11618,6 +12681,9 @@
     },
     {
       "name": "modmenu",
+      "parent": "",
+      "type": "prefix",
+      "feature": "moderation",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
@@ -11649,10 +12715,13 @@
     },
     {
       "name": "prizemenu",
+      "parent": "",
+      "type": "prefix",
+      "feature": "proof_channel",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
-      "permissions": "staff",
+      "permissions": "manage_channels",
       "usage": "Open the interactive prize channel management panel.",
       "description": "Open the interactive prize channel management panel.",
       "use_cases": null,
@@ -11663,10 +12732,13 @@
     },
     {
       "name": "prizestatus",
+      "parent": "",
+      "type": "prefix",
+      "feature": "proof_channel",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
-      "permissions": "staff",
+      "permissions": "manage_channels",
       "usage": "Show current #proof channel permissions.",
       "description": "Show current #proof channel permissions.",
       "use_cases": null,
@@ -11677,6 +12749,9 @@
     },
     {
       "name": "remove",
+      "parent": "word",
+      "type": "prefix",
+      "feature": "cleanup",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
@@ -11691,10 +12766,13 @@
     },
     {
       "name": "security",
+      "parent": "",
+      "type": "prefix",
+      "feature": "security",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
-      "permissions": "administrator",
+      "permissions": "manage_guild",
       "usage": "Show the current server-security policy (raid + account-age).",
       "description": "Render the effective security policy (admin/manage-guild only).",
       "use_cases": null,
@@ -11718,10 +12796,13 @@
     },
     {
       "name": "timedprize",
+      "parent": "",
+      "type": "prefix",
+      "feature": "proof_channel",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
-      "permissions": "staff",
+      "permissions": "manage_channels",
       "usage": "Grant timed access to #proof; auto-unlocks after duration minutes. Usage: timedprize @winner <minutes>",
       "description": "Grant timed access to #proof; auto-unlocks after duration minutes.  Usage: timedprize @winner <minutes>",
       "use_cases": null,
@@ -11732,6 +12813,9 @@
     },
     {
       "name": "timeout",
+      "parent": "",
+      "type": "prefix",
+      "feature": "moderation",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
@@ -11763,6 +12847,9 @@
     },
     {
       "name": "unban",
+      "parent": "",
+      "type": "prefix",
+      "feature": "moderation",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
@@ -11794,6 +12881,9 @@
     },
     {
       "name": "warn",
+      "parent": "",
+      "type": "prefix",
+      "feature": "moderation",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
@@ -11825,6 +12915,9 @@
     },
     {
       "name": "word",
+      "parent": "",
+      "type": "prefix",
+      "feature": "cleanup",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
@@ -11839,6 +12932,9 @@
     },
     {
       "name": "wordmenu",
+      "parent": "",
+      "type": "prefix",
+      "feature": "cleanup",
       "aliases": [],
       "category": "moderation",
       "cooldown": null,
@@ -11853,12 +12949,15 @@
     },
     {
       "name": "access",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [
         "whyhere"
       ],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Explain which subsystems you can use in a channel/thread (IL-1).",
       "description": "Explain which subsystems you can use in a channel/thread (IL-1).",
       "use_cases": null,
@@ -11869,10 +12968,13 @@
     },
     {
       "name": "add",
+      "parent": "aireview preset",
+      "type": "prefix",
+      "feature": "ai_review",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "Author a preset: ``!aireview preset add \"<question>\" <answer>``.",
       "description": "Author a preset: !aireview preset add \"<question>\" <answer>.",
       "use_cases": null,
@@ -11885,10 +12987,13 @@
     },
     {
       "name": "aireview",
+      "parent": "",
+      "type": "prefix",
+      "feature": "ai_review",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "Show the AI review-log status (channel + unreviewed backlog).",
       "description": "Show the AI review-log status (channel + unreviewed backlog).",
       "use_cases": null,
@@ -11899,10 +13004,13 @@
     },
     {
       "name": "anchors",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Show last restoration outcome and active anchor counts per subsystem.",
       "description": "Show last restoration outcome and active anchor counts per subsystem.",
       "use_cases": null,
@@ -11913,10 +13021,13 @@
     },
     {
       "name": "automation",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Open the automation management + diagnostics panel.",
       "description": "Open the automation management + diagnostics panel.",
       "use_cases": null,
@@ -11927,10 +13038,13 @@
     },
     {
       "name": "backfill",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Dry-run (default) or `apply` the legacy-pointer → binding backfill.",
       "description": "Dry-run (default) or apply the legacy-pointer → binding backfill.",
       "use_cases": null,
@@ -11941,10 +13055,13 @@
     },
     {
       "name": "bindings",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Subsystem bindings (Phase 2b) — taxonomy + per-guild histograms.",
       "description": "Subsystem bindings (Phase 2b) — taxonomy + per-guild histograms.",
       "use_cases": null,
@@ -11955,10 +13072,13 @@
     },
     {
       "name": "bugreport",
+      "parent": "",
+      "type": "slash",
+      "feature": "hermes",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Report a bug — Hermes dispatches a Claude Code session to fix it automatically.",
       "description": "Submit a bug report that fires an autonomous fix session.",
       "use_cases": null,
@@ -11969,10 +13089,13 @@
     },
     {
       "name": "caches",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Cache state: F-1 guild_config + governance.cache.",
       "description": "Cache state: F-1 guild_config + governance.cache.",
       "use_cases": null,
@@ -11983,10 +13106,13 @@
     },
     {
       "name": "cancel",
+      "parent": "giveaway",
+      "type": "slash",
+      "feature": "giveaway_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_channels",
       "usage": "Cancel a giveaway — nobody wins.",
       "description": null,
       "use_cases": null,
@@ -11997,10 +13123,13 @@
     },
     {
       "name": "cancel",
+      "parent": "giveaway",
+      "type": "prefix",
+      "feature": "giveaway_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_channels",
       "usage": "Cancel a giveaway — nobody wins: ``!giveaway cancel <id>``.",
       "description": null,
       "use_cases": null,
@@ -12011,6 +13140,9 @@
     },
     {
       "name": "cbattle",
+      "parent": "",
+      "type": "prefix",
+      "feature": "creature_battle",
       "aliases": [
         "creaturebattle"
       ],
@@ -12027,6 +13159,9 @@
     },
     {
       "name": "cbattletop",
+      "parent": "",
+      "type": "prefix",
+      "feature": "creature_battle",
       "aliases": [
         "pvptop",
         "battletop"
@@ -12044,6 +13179,9 @@
     },
     {
       "name": "cbrecord",
+      "parent": "",
+      "type": "prefix",
+      "feature": "creature_battle",
       "aliases": [
         "battlerecord"
       ],
@@ -12060,10 +13198,13 @@
     },
     {
       "name": "channel",
+      "parent": "aireview",
+      "type": "prefix",
+      "feature": "ai_review",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "Set the review channel: ``!aireview channel #chan``.",
       "description": "Set the review channel: !aireview channel #chan.",
       "use_cases": null,
@@ -12076,13 +13217,16 @@
     },
     {
       "name": "cleanup-preview",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [
         "cleanuppreview",
         "cleanup-policy"
       ],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Dry-run preview of the cleanup policy resolved for a location (IL-2).",
       "description": "Dry-run preview of the cleanup policy resolved for a location (IL-2).",
       "use_cases": null,
@@ -12093,12 +13237,15 @@
     },
     {
       "name": "command-access",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [
         "commandaccess"
       ],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Show the live command-access decision for a channel.",
       "description": "Show the live command-access decision for a channel.",
       "use_cases": null,
@@ -12111,10 +13258,13 @@
     },
     {
       "name": "consistency",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Unified platform readiness diagnostic — read-only (Phase 2 PR-10).",
       "description": "Unified platform readiness diagnostic — read-only (Phase 2 PR-10).",
       "use_cases": null,
@@ -12125,12 +13275,15 @@
     },
     {
       "name": "counting-health",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [
         "countinghealth"
       ],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Surface counting persistence health from task_outcome_total (IL-3).",
       "description": "Surface counting persistence health from task_outcome_total (IL-3).",
       "use_cases": null,
@@ -12141,10 +13294,13 @@
     },
     {
       "name": "customization",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Customization catalogue across subsystems (S2).",
       "description": "Customization catalogue across subsystems (S2).",
       "use_cases": null,
@@ -12155,10 +13311,13 @@
     },
     {
       "name": "dispatch",
+      "parent": "",
+      "type": "slash",
+      "feature": "hermes",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Send a raw Hermes work order to the Claude Code Routine (owner only).",
       "description": "Fire an arbitrary work order at the Claude Code Routine.",
       "use_cases": null,
@@ -12169,12 +13328,15 @@
     },
     {
       "name": "economy",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [
         "coinflow"
       ],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Faucet/sink coin-economy view (`!platform economy [days]`): minted",
       "description": "Faucet/sink coin-economy view (!platform economy [days]): minted vs. drained, net, ratio + verdict, per reason. Window N days or omit for all-time. Read-only, content-free (counts/totals, no per-user data).",
       "use_cases": null,
@@ -12187,12 +13349,15 @@
     },
     {
       "name": "economytrend",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [
         "coinflowtrend"
       ],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Per-day coin-flow trend (`!platform economytrend [days]`): the daily",
       "description": "Per-day coin-flow trend (!platform economytrend [days]): the daily minted/drained/net series + a net sparkline + a rising/falling read, so you can see whether the economy is inflating *over time*, not just at one snapshot. Window N days or omit for all-time. Read-only, content-free.",
       "use_cases": null,
@@ -12205,10 +13370,13 @@
     },
     {
       "name": "end",
+      "parent": "giveaway",
+      "type": "slash",
+      "feature": "giveaway_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_channels",
       "usage": "End a giveaway now and draw.",
       "description": null,
       "use_cases": null,
@@ -12219,10 +13387,13 @@
     },
     {
       "name": "end",
+      "parent": "giveaway",
+      "type": "prefix",
+      "feature": "giveaway_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_channels",
       "usage": "End a giveaway now and draw: ``!giveaway end <id>``.",
       "description": null,
       "use_cases": null,
@@ -12233,10 +13404,13 @@
     },
     {
       "name": "export",
+      "parent": "aireview",
+      "type": "prefix",
+      "feature": "ai_review",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "Dump the backlog as a JSON file for triage.",
       "description": "Dump the backlog as a JSON file for triage.",
       "use_cases": null,
@@ -12251,10 +13425,13 @@
     },
     {
       "name": "finding",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Transition a persistent finding: `resolve` / `ignore` / `reopen` <fingerprint>.",
       "description": "Transition a persistent finding: resolve / ignore / reopen <fingerprint>.",
       "use_cases": null,
@@ -12267,10 +13444,13 @@
     },
     {
       "name": "findings",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Persistent operational-health findings (open / resolved / ignored / all).",
       "description": "Persistent operational-health findings (open / resolved / ignored / all).",
       "use_cases": null,
@@ -12283,10 +13463,13 @@
     },
     {
       "name": "flag",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Open the editable per-guild flag manager (Phase 6.5a).",
       "description": "Open the editable per-guild flag manager (Phase 6.5a).",
       "use_cases": null,
@@ -12297,10 +13480,13 @@
     },
     {
       "name": "flags",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Feature flags: declarations + Phase 2d evaluator state per flag.",
       "description": "Feature flags: declarations + Phase 2d evaluator state per flag.",
       "use_cases": null,
@@ -12311,10 +13497,13 @@
     },
     {
       "name": "force",
+      "parent": "",
+      "type": "prefix",
+      "feature": "",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Overrides channel restrictions and runs a command (admins only).",
       "description": "Overrides channel restrictions and runs a command (admins only).",
       "use_cases": null,
@@ -12325,10 +13514,13 @@
     },
     {
       "name": "from",
+      "parent": "aireview preset",
+      "type": "prefix",
+      "feature": "ai_review",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "Author a preset from a logged question: ``!aireview preset from <id> <answer>``.",
       "description": "Author a preset from a logged question: !aireview preset from <id> <answer>.",
       "use_cases": null,
@@ -12341,6 +13533,9 @@
     },
     {
       "name": "giveaway",
+      "parent": "",
+      "type": "slash",
+      "feature": "giveaway_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
@@ -12357,10 +13552,13 @@
     },
     {
       "name": "giveaway",
+      "parent": "",
+      "type": "prefix",
+      "feature": "giveaway_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_channels",
       "usage": "Running giveaways, and how to start one: ``!giveaway``.",
       "description": "Running giveaways, and how to start one: !giveaway.",
       "use_cases": null,
@@ -12373,10 +13571,13 @@
     },
     {
       "name": "health",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Deterministic operational health snapshot (admin-gated, redacted).",
       "description": "Deterministic operational health snapshot (admin-gated, redacted).",
       "use_cases": null,
@@ -12387,10 +13588,13 @@
     },
     {
       "name": "identity",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Run the identity-contract validator and show findings.",
       "description": "Run the identity-contract validator and show findings.",
       "use_cases": null,
@@ -12401,10 +13605,13 @@
     },
     {
       "name": "ignore",
+      "parent": "starboard",
+      "type": "prefix",
+      "feature": "starboard",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "Exclude a channel — its messages never enter the board.",
       "description": "Exclude a channel — its messages never enter the board.",
       "use_cases": null,
@@ -12415,10 +13622,13 @@
     },
     {
       "name": "lifecycle",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Lifecycle state: phase, pending request, recent events.",
       "description": "Lifecycle state: phase, pending request, recent events.",
       "use_cases": null,
@@ -12429,42 +13639,47 @@
     },
     {
       "name": "list",
+      "parent": "aireview",
+      "type": "prefix",
+      "feature": "ai_review",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "List recent entries: ``!aireview list [unknown|correction] [n]``.",
-      "description": "List recent entries: !aireview list [unknown|correction] [n].",
+      "description": null,
       "use_cases": null,
-      "examples": [
-        "!aireview list [unknown|correction] [n]"
-      ],
+      "examples": [],
       "status": "finished",
       "linked_ideas": [],
       "notes": null
     },
     {
       "name": "list",
+      "parent": "aireview preset",
+      "type": "prefix",
+      "feature": "ai_review",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "List stored presets: ``!aireview preset list [n]``.",
-      "description": "List recent entries: !aireview list [unknown|correction] [n].",
+      "description": null,
       "use_cases": null,
-      "examples": [
-        "!aireview list [unknown|correction] [n]"
-      ],
+      "examples": [],
       "status": "finished",
       "linked_ideas": [],
       "notes": null
     },
     {
       "name": "list",
+      "parent": "giveaway",
+      "type": "slash",
+      "feature": "giveaway_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_channels",
       "usage": "Show the running giveaways.",
       "description": null,
       "use_cases": null,
@@ -12475,10 +13690,13 @@
     },
     {
       "name": "list",
+      "parent": "giveaway",
+      "type": "prefix",
+      "feature": "giveaway_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_channels",
       "usage": "The running giveaways: ``!giveaway list``.",
       "description": null,
       "use_cases": null,
@@ -12489,10 +13707,13 @@
     },
     {
       "name": "locks",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "scope_locks snapshot; pass a prefix to filter (e.g. `counting`).",
       "description": "scope_locks snapshot; pass a prefix to filter (e.g. counting).",
       "use_cases": null,
@@ -12503,10 +13724,13 @@
     },
     {
       "name": "media",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Content-free media (YouTube) diagnostics.",
       "description": "Content-free media (YouTube) diagnostics.",
       "use_cases": null,
@@ -12517,10 +13741,13 @@
     },
     {
       "name": "migrations",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Platform migration checkpoints (Phase 2 PR-5) — status + summary.",
       "description": "Platform migration checkpoints (Phase 2 PR-5) — status + summary.",
       "use_cases": null,
@@ -12531,10 +13758,13 @@
     },
     {
       "name": "off",
+      "parent": "aireview",
+      "type": "prefix",
+      "feature": "ai_review",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "Clear the review channel (entries are still recorded + queryable).",
       "description": "Clear the review channel (entries are still recorded + queryable).",
       "use_cases": null,
@@ -12545,10 +13775,13 @@
     },
     {
       "name": "off",
+      "parent": "starboard",
+      "type": "prefix",
+      "feature": "starboard",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "Disable the starboard (config is preserved).",
       "description": "Disable the starboard (config is preserved).",
       "use_cases": null,
@@ -12559,10 +13792,13 @@
     },
     {
       "name": "panel",
+      "parent": "starboard",
+      "type": "prefix",
+      "feature": "starboard",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "Open the interactive starboard config panel.",
       "description": "Open the interactive starboard config panel.",
       "use_cases": null,
@@ -12573,6 +13809,9 @@
     },
     {
       "name": "paragon",
+      "parent": "",
+      "type": "prefix",
+      "feature": "paragon",
       "aliases": [],
       "category": "other",
       "cooldown": null,
@@ -12587,10 +13826,13 @@
     },
     {
       "name": "participation-schemas",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Registered ParticipationSchema instances (Phase 1b).",
       "description": "Registered ParticipationSchema instances (Phase 1b).",
       "use_cases": null,
@@ -12601,10 +13843,13 @@
     },
     {
       "name": "platform",
+      "parent": "",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Runtime introspection group.",
       "description": "Runtime introspection group.",
       "use_cases": null,
@@ -12617,10 +13862,13 @@
     },
     {
       "name": "preset",
+      "parent": "aireview",
+      "type": "prefix",
+      "feature": "ai_review",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "Manage vetted answer presets (served with zero model call).",
       "description": "Manage vetted answer presets (served with zero model call).",
       "use_cases": null,
@@ -12631,10 +13879,13 @@
     },
     {
       "name": "provisioning",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Cross-linked ResourceRequirement × BindingSpec catalogue (S2.5).",
       "description": "Cross-linked ResourceRequirement × BindingSpec catalogue (S2.5).",
       "use_cases": null,
@@ -12645,10 +13896,13 @@
     },
     {
       "name": "remove",
+      "parent": "aireview preset",
+      "type": "prefix",
+      "feature": "ai_review",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "Delete a preset: ``!aireview preset remove <id>``.",
       "description": "Delete a preset: !aireview preset remove <id>.",
       "use_cases": null,
@@ -12661,10 +13915,13 @@
     },
     {
       "name": "reroll",
+      "parent": "giveaway",
+      "type": "slash",
+      "feature": "giveaway_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_channels",
       "usage": "Draw new winners for an ended giveaway.",
       "description": null,
       "use_cases": null,
@@ -12675,10 +13932,13 @@
     },
     {
       "name": "reroll",
+      "parent": "giveaway",
+      "type": "prefix",
+      "feature": "giveaway_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_channels",
       "usage": "Draw new winners: ``!giveaway reroll <id> [winners]``.",
       "description": null,
       "use_cases": null,
@@ -12689,10 +13949,13 @@
     },
     {
       "name": "resolve",
+      "parent": "aireview",
+      "type": "prefix",
+      "feature": "ai_review",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "Mark one review entry reviewed: ``!aireview resolve <id>``.",
       "description": "Mark one review entry reviewed: !aireview resolve <id>.",
       "use_cases": null,
@@ -12705,10 +13968,13 @@
     },
     {
       "name": "resource-requirements",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Declared ResourceRequirement entries across subsystems (Phase 1c).",
       "description": "Declared ResourceRequirement entries across subsystems (Phase 1c).",
       "use_cases": null,
@@ -12719,10 +13985,13 @@
     },
     {
       "name": "resources",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Resource runtime (Phase 2a) — taxonomy + cached status histogram.",
       "description": "Resource runtime (Phase 2a) — taxonomy + cached status histogram.",
       "use_cases": null,
@@ -12733,10 +14002,13 @@
     },
     {
       "name": "runtime",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "High-level runtime snapshot: every registered diagnostic provider.",
       "description": "High-level runtime snapshot: every registered diagnostic provider.",
       "use_cases": null,
@@ -12747,10 +14019,13 @@
     },
     {
       "name": "schemas",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Registered SubsystemSchema instances (Phase 1a).",
       "description": "Registered SubsystemSchema instances (Phase 1a).",
       "use_cases": null,
@@ -12761,10 +14036,13 @@
     },
     {
       "name": "selfstar",
+      "parent": "starboard",
+      "type": "prefix",
+      "feature": "starboard",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "Count the author's own ⭐? ``!starboard selfstar on|off`` (default off).",
       "description": "Count the author's own ⭐? !starboard selfstar on|off (default off).",
       "use_cases": null,
@@ -12777,10 +14055,13 @@
     },
     {
       "name": "sessions",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Active session counts (DB-backed); optionally filtered by subsystem.",
       "description": "Active session counts (DB-backed); optionally filtered by subsystem.",
       "use_cases": null,
@@ -12791,10 +14072,13 @@
     },
     {
       "name": "setting",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Explain one scalar setting for this guild.",
       "description": "Explain one scalar setting for this guild.",
       "use_cases": null,
@@ -12807,10 +14091,13 @@
     },
     {
       "name": "settings-registry",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Declared SettingSpec catalogue + this guild's current values (S1).",
       "description": "Declared SettingSpec catalogue + this guild's current values (S1).",
       "use_cases": null,
@@ -12821,15 +14108,18 @@
     },
     {
       "name": "setup",
+      "parent": "",
+      "type": "prefix",
+      "feature": "quick_setup",
       "aliases": [
         "quicksetup",
         "essentialsetup"
       ],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Open Essential Setup — a few simple steps, each saved instantly.",
-      "description": "Open Essential Setup — a few simple steps, each saved instantly.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -12838,12 +14128,15 @@
     },
     {
       "name": "setup",
+      "parent": "",
+      "type": "slash",
+      "feature": "quick_setup",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Guided setup — a few simple steps, no jargon.",
-      "description": "Open Essential Setup — a few simple steps, each saved instantly.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -12852,10 +14145,13 @@
     },
     {
       "name": "setup-advanced",
+      "parent": "",
+      "type": "slash",
+      "feature": "setup",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Open the advanced setup wizard (power users; /setup is the quick one).",
       "description": "Ephemeral slash front door for the advanced (linear) setup wizard.",
       "use_cases": null,
@@ -12866,10 +14162,13 @@
     },
     {
       "name": "setup-delegate",
+      "parent": "",
+      "type": "slash",
+      "feature": "setup",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Grant a member delegated setup-admin authority (owner only).",
       "description": "Add member to the guild's delegated_admins set.",
       "use_cases": null,
@@ -12880,10 +14179,13 @@
     },
     {
       "name": "setup-depth",
+      "parent": "",
+      "type": "slash",
+      "feature": "setup",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Pick the wizard depth (owner/delegated admin only).",
       "description": "Set the persisted wizard depth without opening the hub.",
       "use_cases": null,
@@ -12894,10 +14196,13 @@
     },
     {
       "name": "setup-describe",
+      "parent": "",
+      "type": "slash",
+      "feature": "setup",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Describe your server; the AI proposes a setup plan to review.",
       "description": "Ephemeral natural-language setup proposal (admin-gated).",
       "use_cases": null,
@@ -12908,10 +14213,13 @@
     },
     {
       "name": "setup-hub",
+      "parent": "",
+      "type": "slash",
+      "feature": "setup",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Open the legacy section-list hub (compat).",
       "description": "Legacy section-list hub.",
       "use_cases": null,
@@ -12922,13 +14230,16 @@
     },
     {
       "name": "setup-readiness",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [
         "readiness",
         "ready"
       ],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Per-guild setup-readiness inventory (PR H).",
       "description": "Per-guild setup-readiness inventory (PR H).",
       "use_cases": null,
@@ -12939,10 +14250,13 @@
     },
     {
       "name": "setup-reset",
+      "parent": "",
+      "type": "slash",
+      "feature": "setup",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Clear all staged setup operations (owner/delegated admin only).",
       "description": "Clear the per-guild setup draft without dismissing the session.",
       "use_cases": null,
@@ -12953,10 +14267,13 @@
     },
     {
       "name": "setup-skip",
+      "parent": "",
+      "type": "slash",
+      "feature": "setup",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Mark a setup section as skipped (owner/delegated admin only).",
       "description": "Add section to the session's skipped_sections set.",
       "use_cases": null,
@@ -12967,10 +14284,13 @@
     },
     {
       "name": "setup-status",
+      "parent": "",
+      "type": "slash",
+      "feature": "setup",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Quick at-a-glance setup state (read-only).",
       "description": "Ephemeral read-only status view.",
       "use_cases": null,
@@ -12981,10 +14301,13 @@
     },
     {
       "name": "setup-undelegate",
+      "parent": "",
+      "type": "slash",
+      "feature": "setup",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Revoke delegated setup-admin authority (owner only).",
       "description": "Drop member from the guild's delegated_admins set.",
       "use_cases": null,
@@ -12995,10 +14318,13 @@
     },
     {
       "name": "setup-unskip",
+      "parent": "",
+      "type": "slash",
+      "feature": "setup",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Remove a section from the skipped set (owner/delegated admin only).",
       "description": "Drop section from the session's skipped_sections set.",
       "use_cases": null,
@@ -13009,6 +14335,9 @@
     },
     {
       "name": "setupadvanced",
+      "parent": "",
+      "type": "prefix",
+      "feature": "setup",
       "aliases": [
         "advancedsetup"
       ],
@@ -13027,12 +14356,15 @@
     },
     {
       "name": "setupdescribe",
+      "parent": "",
+      "type": "prefix",
+      "feature": "setup",
       "aliases": [
         "describesetup"
       ],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Describe your server in words; propose how to wire it to the bot.",
       "description": "Describe your server in words; propose how to wire it to the bot.",
       "use_cases": null,
@@ -13043,13 +14375,16 @@
     },
     {
       "name": "setupstatus",
+      "parent": "",
+      "type": "prefix",
+      "feature": "setup",
       "aliases": [
         "setup-status",
         "setup_status"
       ],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Quick at-a-glance setup state — prefix twin of ``/setup-status``.",
       "description": "Quick at-a-glance setup state — prefix twin of /setup-status.",
       "use_cases": null,
@@ -13062,10 +14397,13 @@
     },
     {
       "name": "slow",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Show the most recent slow-path entries (S3.2 ring buffer).",
       "description": "Show the most recent slow-path entries (S3.2 ring buffer).",
       "use_cases": null,
@@ -13076,10 +14414,13 @@
     },
     {
       "name": "starboard",
+      "parent": "",
+      "type": "prefix",
+      "feature": "starboard",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "Show or set the hall-of-fame channel + star threshold.",
       "description": "Show or set the hall-of-fame channel + star threshold.",
       "use_cases": null,
@@ -13094,10 +14435,13 @@
     },
     {
       "name": "start",
+      "parent": "giveaway",
+      "type": "slash",
+      "feature": "giveaway_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_channels",
       "usage": "Start a giveaway.",
       "description": null,
       "use_cases": null,
@@ -13108,10 +14452,13 @@
     },
     {
       "name": "start",
+      "parent": "giveaway",
+      "type": "prefix",
+      "feature": "giveaway_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_channels",
       "usage": "Start a giveaway here: ``!giveaway start <duration> [winners] <prize>``.",
       "description": null,
       "use_cases": null,
@@ -13122,10 +14469,13 @@
     },
     {
       "name": "startup",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Settled-startup health report (extension load, gateway, DB, …).",
       "description": "Settled-startup health report (extension load, gateway, DB, …).",
       "use_cases": null,
@@ -13136,10 +14486,13 @@
     },
     {
       "name": "status",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "High-level platform status: uptime, cogs, governance, scheduler.",
       "description": "High-level platform status: uptime, cogs, governance, scheduler.",
       "use_cases": null,
@@ -13150,10 +14503,13 @@
     },
     {
       "name": "tasks",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Managed background-task snapshot (core.runtime.tasks).",
       "description": "Managed background-task snapshot (core.runtime.tasks).",
       "use_cases": null,
@@ -13164,10 +14520,13 @@
     },
     {
       "name": "temprole",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role_grants",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_roles",
       "usage": "Give a member a role for a limited time. Usage: !temprole @member 2h @role",
       "description": "Give a member a role for a limited time. Usage: !temprole @member 2h @role",
       "use_cases": null,
@@ -13178,10 +14537,13 @@
     },
     {
       "name": "temproles",
+      "parent": "",
+      "type": "prefix",
+      "feature": "role_grants",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "staff",
       "usage": "List active temporary roles. Usage: !temproles (yours) or !temproles @member (staff).",
       "description": "List active temporary roles. Usage: !temproles (yours) or !temproles @member (staff).",
       "use_cases": null,
@@ -13192,10 +14554,13 @@
     },
     {
       "name": "unignore",
+      "parent": "starboard",
+      "type": "prefix",
+      "feature": "starboard",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "manage_guild",
       "usage": "Stop ignoring a channel (messages there can enter the board again).",
       "description": "Stop ignoring a channel (messages there can enter the board again).",
       "use_cases": null,
@@ -13206,10 +14571,13 @@
     },
     {
       "name": "views",
+      "parent": "platform",
+      "type": "prefix",
+      "feature": "platform_commands_mixin",
       "aliases": [],
       "category": "other",
       "cooldown": null,
-      "permissions": "",
+      "permissions": "administrator",
       "usage": "Registered PersistentView classes (by subsystem).",
       "description": "Registered PersistentView classes (by subsystem).",
       "use_cases": null,
@@ -13220,6 +14588,9 @@
     },
     {
       "name": "add",
+      "parent": "karma",
+      "type": "prefix",
+      "feature": "karma",
       "aliases": [],
       "category": "progression",
       "cooldown": null,
@@ -13241,10 +14612,13 @@
     },
     {
       "name": "givexp",
+      "parent": "",
+      "type": "prefix",
+      "feature": "xp",
       "aliases": [],
       "category": "progression",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "administrator",
       "usage": "Give XP to a user (admin only).",
       "description": "Give XP to a user (admin only).",
       "use_cases": null,
@@ -13255,16 +14629,17 @@
     },
     {
       "name": "karma",
+      "parent": "",
+      "type": "prefix",
+      "feature": "karma",
       "aliases": [],
       "category": "progression",
       "cooldown": null,
       "permissions": "user",
       "usage": "Show a member's karma standing: ``!karma [@user]``.",
-      "description": "Show a member's karma standing: !karma [@user].",
+      "description": null,
       "use_cases": null,
-      "examples": [
-        "!karma [@user]"
-      ],
+      "examples": [],
       "status": "in-progress",
       "linked_ideas": [
         {
@@ -13276,16 +14651,17 @@
     },
     {
       "name": "karma",
+      "parent": "",
+      "type": "slash",
+      "feature": "karma",
       "aliases": [],
       "category": "progression",
       "cooldown": null,
       "permissions": "user",
       "usage": "Show your karma (peer reputation) — or another member's.",
-      "description": "Show a member's karma standing: !karma [@user].",
+      "description": null,
       "use_cases": null,
-      "examples": [
-        "!karma [@user]"
-      ],
+      "examples": [],
       "status": "in-progress",
       "linked_ideas": [
         {
@@ -13297,6 +14673,9 @@
     },
     {
       "name": "leaderboard",
+      "parent": "",
+      "type": "prefix",
+      "feature": "leaderboard",
       "aliases": [
         "lb",
         "rankings",
@@ -13334,6 +14713,9 @@
     },
     {
       "name": "rank",
+      "parent": "",
+      "type": "prefix",
+      "feature": "xp",
       "aliases": [],
       "category": "progression",
       "cooldown": null,
@@ -13354,10 +14736,13 @@
     },
     {
       "name": "resetxp",
+      "parent": "",
+      "type": "prefix",
+      "feature": "xp",
       "aliases": [],
       "category": "progression",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "administrator",
       "usage": "Reset a user's XP to zero (admin only).",
       "description": "Reset a user's XP to zero (admin only).",
       "use_cases": null,
@@ -13368,6 +14753,9 @@
     },
     {
       "name": "thanks",
+      "parent": "",
+      "type": "prefix",
+      "feature": "karma",
       "aliases": [
         "rep",
         "thank"
@@ -13392,10 +14780,13 @@
     },
     {
       "name": "xpconfig",
+      "parent": "",
+      "type": "prefix",
+      "feature": "xp",
       "aliases": [],
       "category": "progression",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "administrator",
       "usage": "Open the XP configuration panel (admin only).",
       "description": "Open the XP configuration panel (admin only).",
       "use_cases": null,
@@ -13406,10 +14797,13 @@
     },
     {
       "name": "xpimport",
+      "parent": "",
+      "type": "prefix",
+      "feature": "xp",
       "aliases": [],
       "category": "progression",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "administrator",
       "usage": "Import XP/levels from another bot by reading its level-up channel.",
       "description": "Import XP/levels from another bot by reading its level-up channel.",
       "use_cases": null,
@@ -13424,6 +14818,9 @@
     },
     {
       "name": "xpmenu",
+      "parent": "",
+      "type": "prefix",
+      "feature": "xp",
       "aliases": [],
       "category": "progression",
       "cooldown": null,
@@ -13438,6 +14835,9 @@
     },
     {
       "name": "420",
+      "parent": "",
+      "type": "prefix",
+      "feature": "four_twenty",
       "aliases": [
         "fourtwenty",
         "fourtwenty420"
@@ -13455,10 +14855,13 @@
     },
     {
       "name": "add",
+      "parent": "uwulock",
+      "type": "slash",
+      "feature": "uwulock",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_messages",
       "usage": "Uwulock a member for a while.",
       "description": null,
       "use_cases": null,
@@ -13469,10 +14872,13 @@
     },
     {
       "name": "add",
+      "parent": "uwulock",
+      "type": "prefix",
+      "feature": "uwulock",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_messages",
       "usage": "Lock a member into a style: ``!uwulock add @member 10 pirate``.",
       "description": null,
       "use_cases": null,
@@ -13483,6 +14889,9 @@
     },
     {
       "name": "avatar",
+      "parent": "",
+      "type": "prefix",
+      "feature": "utility",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13497,6 +14906,9 @@
     },
     {
       "name": "botinfo",
+      "parent": "",
+      "type": "prefix",
+      "feature": "utility",
       "aliases": [
         "about"
       ],
@@ -13513,12 +14925,15 @@
     },
     {
       "name": "clear",
+      "parent": "",
+      "type": "prefix",
+      "feature": "utility",
       "aliases": [
         "purge"
       ],
       "category": "utility",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_messages",
       "usage": "Purge messages. Max 100.",
       "description": "Purge messages. Max 100.",
       "use_cases": null,
@@ -13529,6 +14944,9 @@
     },
     {
       "name": "eightball",
+      "parent": "",
+      "type": "prefix",
+      "feature": "general",
       "aliases": [
         "8ball"
       ],
@@ -13545,6 +14963,9 @@
     },
     {
       "name": "fact",
+      "parent": "",
+      "type": "prefix",
+      "feature": "general",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13559,6 +14980,9 @@
     },
     {
       "name": "generalmenu",
+      "parent": "",
+      "type": "prefix",
+      "feature": "general",
       "aliases": [
         "gmenu"
       ],
@@ -13575,6 +14999,9 @@
     },
     {
       "name": "greet",
+      "parent": "",
+      "type": "prefix",
+      "feature": "general",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13589,6 +15016,9 @@
     },
     {
       "name": "help",
+      "parent": "",
+      "type": "prefix",
+      "feature": "help",
       "aliases": [
         "hilfe"
       ],
@@ -13596,7 +15026,7 @@
       "cooldown": null,
       "permissions": "user",
       "usage": "Shows what the bot can do. Add what you want, like: block a word.",
-      "description": "Shows what the bot can do. Add what you want, like: block a word.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -13605,12 +15035,15 @@
     },
     {
       "name": "help",
+      "parent": "",
+      "type": "slash",
+      "feature": "help",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
       "permissions": "user",
       "usage": "Show available commands (optionally narrow to one category).",
-      "description": "Shows what the bot can do. Add what you want, like: block a word.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -13619,6 +15052,9 @@
     },
     {
       "name": "info",
+      "parent": "",
+      "type": "prefix",
+      "feature": "utility",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13633,10 +15069,13 @@
     },
     {
       "name": "invite",
+      "parent": "",
+      "type": "prefix",
+      "feature": "utility",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "create_instant_invite",
       "usage": "Generate a one-use server invite.",
       "description": "Generate a one-use server invite.",
       "use_cases": null,
@@ -13647,6 +15086,9 @@
     },
     {
       "name": "joke",
+      "parent": "",
+      "type": "prefix",
+      "feature": "general",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13661,6 +15103,9 @@
     },
     {
       "name": "list",
+      "parent": "uwulock",
+      "type": "slash",
+      "feature": "uwulock",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13675,6 +15120,9 @@
     },
     {
       "name": "membercount",
+      "parent": "",
+      "type": "prefix",
+      "feature": "utility",
       "aliases": [
         "members"
       ],
@@ -13691,6 +15139,9 @@
     },
     {
       "name": "motivate",
+      "parent": "",
+      "type": "prefix",
+      "feature": "general",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13705,12 +15156,15 @@
     },
     {
       "name": "myprofile",
+      "parent": "",
+      "type": "prefix",
+      "feature": "utility",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
       "permissions": "user",
       "usage": "View your per-server profile card.",
-      "description": "View your per-server profile card.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -13719,12 +15173,15 @@
     },
     {
       "name": "myprofile",
+      "parent": "",
+      "type": "slash",
+      "feature": "utility",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
       "permissions": "user",
       "usage": "View your profile: participation, subscriptions, preferences, visibility.",
-      "description": "View your per-server profile card.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -13733,6 +15190,9 @@
     },
     {
       "name": "ping",
+      "parent": "",
+      "type": "prefix",
+      "feature": "utility",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13749,6 +15209,9 @@
     },
     {
       "name": "poll",
+      "parent": "",
+      "type": "prefix",
+      "feature": "utility",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13763,6 +15226,9 @@
     },
     {
       "name": "quote",
+      "parent": "",
+      "type": "prefix",
+      "feature": "general",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13777,6 +15243,9 @@
     },
     {
       "name": "remind",
+      "parent": "",
+      "type": "prefix",
+      "feature": "utility",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13791,10 +15260,13 @@
     },
     {
       "name": "remove",
+      "parent": "uwulock",
+      "type": "slash",
+      "feature": "uwulock",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_messages",
       "usage": "End a member's uwulock early.",
       "description": null,
       "use_cases": null,
@@ -13805,10 +15277,13 @@
     },
     {
       "name": "remove",
+      "parent": "uwulock",
+      "type": "prefix",
+      "feature": "uwulock",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_messages",
       "usage": "End a member's uwulock early: ``!uwulock remove @member``.",
       "description": null,
       "use_cases": null,
@@ -13819,10 +15294,13 @@
     },
     {
       "name": "reset",
+      "parent": "swearjar",
+      "type": "slash",
+      "feature": "swearjar",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "Empty the jar, or one member's tally.",
       "description": null,
       "use_cases": null,
@@ -13833,10 +15311,13 @@
     },
     {
       "name": "reset",
+      "parent": "swearjar",
+      "type": "prefix",
+      "feature": "swearjar",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "Empty the jar or one tally: ``!swearjar reset [@member]``.",
       "description": null,
       "use_cases": null,
@@ -13847,6 +15328,9 @@
     },
     {
       "name": "server",
+      "parent": "uwulock",
+      "type": "slash",
+      "feature": "uwulock",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13863,10 +15347,13 @@
     },
     {
       "name": "server",
+      "parent": "uwulock",
+      "type": "prefix",
+      "feature": "uwulock",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "Lock the whole server into a style: ``!uwulock server 10 pirate``.",
       "description": "Lock the whole server into a style: !uwulock server 10 pirate.",
       "use_cases": null,
@@ -13879,6 +15366,9 @@
     },
     {
       "name": "serverinfo",
+      "parent": "",
+      "type": "prefix",
+      "feature": "utility",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13893,6 +15383,9 @@
     },
     {
       "name": "show",
+      "parent": "swearjar",
+      "type": "slash",
+      "feature": "swearjar",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13907,10 +15400,13 @@
     },
     {
       "name": "start",
+      "parent": "uwulock server",
+      "type": "slash",
+      "feature": "uwulock",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "Make everyone talk in a style.",
       "description": null,
       "use_cases": null,
@@ -13921,10 +15417,13 @@
     },
     {
       "name": "stop",
+      "parent": "uwulock server",
+      "type": "slash",
+      "feature": "uwulock",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "End the whole-server lock.",
       "description": null,
       "use_cases": null,
@@ -13935,10 +15434,13 @@
     },
     {
       "name": "stop",
+      "parent": "uwulock server",
+      "type": "prefix",
+      "feature": "uwulock",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "usage": "End the whole-server lock: ``!uwulock server stop``.",
       "description": null,
       "use_cases": null,
@@ -13949,6 +15451,9 @@
     },
     {
       "name": "swearjar",
+      "parent": "",
+      "type": "slash",
+      "feature": "swearjar",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13965,6 +15470,9 @@
     },
     {
       "name": "swearjar",
+      "parent": "",
+      "type": "prefix",
+      "feature": "swearjar",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13981,6 +15489,9 @@
     },
     {
       "name": "trivia",
+      "parent": "",
+      "type": "prefix",
+      "feature": "general",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -13995,6 +15506,9 @@
     },
     {
       "name": "userinfo",
+      "parent": "",
+      "type": "prefix",
+      "feature": "utility",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -14009,6 +15523,9 @@
     },
     {
       "name": "utility",
+      "parent": "",
+      "type": "slash",
+      "feature": "utility",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -14023,6 +15540,9 @@
     },
     {
       "name": "utilitymenu",
+      "parent": "",
+      "type": "prefix",
+      "feature": "utility",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -14037,6 +15557,9 @@
     },
     {
       "name": "uwulock",
+      "parent": "",
+      "type": "slash",
+      "feature": "uwulock",
       "aliases": [],
       "category": "utility",
       "cooldown": null,
@@ -14053,6 +15576,9 @@
     },
     {
       "name": "uwulock",
+      "parent": "",
+      "type": "prefix",
+      "feature": "uwulock",
       "aliases": [
         "speech",
         "speechstyles"

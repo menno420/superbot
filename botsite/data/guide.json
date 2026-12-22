@@ -1,0 +1,574 @@
+{
+ "goals": [
+  {
+   "id": "start",
+   "emoji": "🚀",
+   "title": "Set the bot up",
+   "blurb": "The first ten minutes in a new server.",
+   "commands": [
+    {
+     "command": "setup",
+     "does": "Walks you through the useful parts one step at a time: welcome, spam filter, logs, a reward role and tickets.",
+     "example": "!setup",
+     "see": "A few short steps with buttons. Every step is saved straight away, and you can skip any of them.",
+     "words": "start begin install configure first new server wizard"
+    },
+    {
+     "command": "settings",
+     "does": "Shows every setting, grouped by feature, and lets you change it.",
+     "example": "!settings",
+     "see": "A menu of features. Pick one to see what it is set to now.",
+     "words": "change options configure customise customize preferences switch"
+    },
+    {
+     "command": "help",
+     "does": "Finds the right command. Add what you want to do, in your own words.",
+     "example": "!help block a word",
+     "see": "A menu of everything the bot can do for you in this server, or the best matches for what you typed.",
+     "words": "find command list what can you do menu guide",
+     "scene": "help"
+    }
+   ]
+  },
+  {
+   "id": "welcome",
+   "emoji": "👋",
+   "title": "Welcome new people",
+   "blurb": "Greet people and give them their first role.",
+   "commands": [
+    {
+     "command": "welcome",
+     "does": "Shows how new members are greeted now, and what is switched off.",
+     "example": "!welcome",
+     "see": "The welcome channel, the message, and whether the picture card is on.",
+     "words": "greeting greet hello join joined newcomers new members message card goodbye leave farewell auto role",
+     "scene": "welcome"
+    },
+    {
+     "command": "rolemenu",
+     "does": "Makes a menu where members pick their own roles.",
+     "example": "!rolemenu",
+     "see": "A small builder. The result is one message with buttons or a dropdown.",
+     "words": "self roles pick choose colour color pronouns role buttons dropdown reaction"
+    },
+    {
+     "command": "temprole",
+     "does": "Gives someone a role for a limited time.",
+     "example": "!temprole @Sam 2h @Event",
+     "see": "Sam has the role for two hours, then the bot takes it back.",
+     "words": "temporary role limited time expire hour hours minutes day days while"
+    },
+    {
+     "command": "setrole",
+     "does": "Gives a role to everyone who has been in the server for some days.",
+     "example": "!setrole 30 Regular",
+     "see": "Members get the Regular role after 30 days.",
+     "words": "time role tenure days automatic veteran loyal"
+    },
+    {
+     "command": "roles",
+     "does": "Opens everything about roles in one place.",
+     "example": "!roles",
+     "words": "role manage create"
+    }
+   ]
+  },
+  {
+   "id": "moderation",
+   "emoji": "🛡️",
+   "title": "Keep order",
+   "blurb": "Warnings, timeouts, filters and a record of what happened.",
+   "commands": [
+    {
+     "command": "warn",
+     "does": "Warns a member. After a number of warnings you choose, the bot acts by itself.",
+     "example": "!warn @Sam posting ads",
+     "see": "The warning is counted: 1 of 3. At 3, Sam gets a ten-minute timeout.",
+     "words": "warning punish rule rules strike mute",
+     "scene": "warn"
+    },
+    {
+     "command": "timeout",
+     "does": "Stops a member from talking for a number of minutes.",
+     "example": "!timeout @Sam 10",
+     "see": "Sam can read along, but cannot write for ten minutes.",
+     "words": "mute silence quiet shut"
+    },
+    {
+     "command": "clear",
+     "does": "Deletes the latest messages in a channel, up to 100.",
+     "example": "!clear 20",
+     "see": "The last 20 messages are gone.",
+     "words": "purge delete messages remove clean wipe bulk"
+    },
+    {
+     "command": "kick",
+     "does": "Removes a member, who can come back with a new invite.",
+     "example": "!kick @Sam spam",
+     "words": "remove throw out"
+    },
+    {
+     "command": "ban",
+     "does": "Removes a member and keeps them out.",
+     "example": "!ban @Sam scam links",
+     "words": "block remove forever"
+    },
+    {
+     "command": "modlogs",
+     "does": "Shows what a member was warned or punished for before.",
+     "example": "!modlogs @Sam",
+     "words": "history record warnings past case"
+    },
+    {
+     "command": "automod",
+     "does": "Shows which filters are on: spam, invite links, capitals, mass pings.",
+     "example": "!automod",
+     "see": "A list of filters with their limits. You change them in !settings.",
+     "words": "spam ads advertising links invite caps shouting flood ping filter automatic stop"
+    },
+    {
+     "command": "word add",
+     "does": "Blocks a word. Messages with it are removed.",
+     "example": "!word add badword",
+     "words": "block ban word swear swearing profanity blacklist filter bad words slur"
+    },
+    {
+     "command": "security",
+     "does": "Shows the protection against raids and brand-new accounts.",
+     "example": "!security",
+     "words": "raid attack bots young accounts lockdown protection"
+    },
+    {
+     "command": "logging",
+     "does": "Chooses where the bot writes down what happens in the server.",
+     "example": "!logging",
+     "see": "A panel with a channel for moderation, and one for edited and deleted messages, joins and roles.",
+     "words": "log deleted messages edited who audit record history joined left"
+    },
+    {
+     "command": "lock",
+     "does": "Closes a channel so members cannot write in it.",
+     "example": "!lock general",
+     "words": "close channel stop writing unlock"
+    },
+    {
+     "command": "slowmode",
+     "does": "Makes members wait between messages.",
+     "example": "!slowmode general 10",
+     "see": "Everyone waits ten seconds between messages in #general.",
+     "words": "slow down calm wait seconds"
+    }
+   ]
+  },
+  {
+   "id": "help-desk",
+   "emoji": "🎫",
+   "title": "Help your members",
+   "blurb": "Private tickets for questions and reports.",
+   "commands": [
+    {
+     "command": "ticket",
+     "does": "Opens a private channel between a member and your staff.",
+     "example": "!ticket",
+     "see": "A new channel only you and the staff can see.",
+     "words": "support help question report contact staff mods modmail private problem"
+    },
+    {
+     "command": "ticketpanel",
+     "does": "Posts a message with a button that opens a ticket.",
+     "example": "!ticketpanel",
+     "see": "A message in the channel. Members press the button when they need you.",
+     "words": "ticket button support desk"
+    },
+    {
+     "command": "ticketsetup",
+     "does": "Chooses who answers tickets and where they are kept.",
+     "example": "!ticketsetup",
+     "words": "ticket configure staff role transcript"
+    }
+   ]
+  },
+  {
+   "id": "levels",
+   "emoji": "⭐",
+   "title": "Reward activity",
+   "blurb": "Levels, thanks and leaderboards.",
+   "commands": [
+    {
+     "command": "rank",
+     "does": "Shows your level, XP and place in the server.",
+     "example": "!rank",
+     "see": "A picture card with your level and how far the next one is.",
+     "words": "xp level experience points progress card stats",
+     "scene": "rank"
+    },
+    {
+     "command": "leaderboard",
+     "does": "Shows who is on top: XP, coins or games.",
+     "example": "!leaderboard",
+     "words": "top ranking best most active highest"
+    },
+    {
+     "command": "thanks",
+     "does": "Thanks somebody who helped you.",
+     "example": "!thanks @Robin for the tip",
+     "see": "Robin gets a karma point.",
+     "words": "karma rep reputation helpful thank points"
+    },
+    {
+     "command": "starboard",
+     "does": "Collects the messages your members liked best.",
+     "example": "!starboard #best-of 3",
+     "see": "A message with three stars is copied to #best-of.",
+     "words": "star best messages hall of fame popular favourite pin"
+    },
+    {
+     "command": "spotlight",
+     "does": "Shows who was active lately.",
+     "example": "!spotlight",
+     "words": "activity active members week"
+    }
+   ]
+  },
+  {
+   "id": "games",
+   "emoji": "🎮",
+   "title": "Play something",
+   "blurb": "Games in the chat, alone or against each other.",
+   "commands": [
+    {
+     "command": "blackjack",
+     "does": "Play blackjack against the bot, or challenge someone.",
+     "example": "!blackjack 50",
+     "see": "Your cards, with buttons to hit or stand.",
+     "words": "cards casino bet gamble 21 bj",
+     "scene": "blackjack"
+    },
+    {
+     "command": "fish",
+     "does": "Cast a line and reel in when it bites.",
+     "example": "!fish",
+     "see": "A short wait, a bite, and one button to press in time.",
+     "words": "fishing catch rod sea relax",
+     "scene": "fish"
+    },
+    {
+     "command": "mine",
+     "does": "Dig for ore, step by step.",
+     "example": "!mine",
+     "words": "mining dig cave ore pickaxe"
+    },
+    {
+     "command": "catch",
+     "does": "Find a creature and catch it for your collection.",
+     "example": "!catch",
+     "words": "creatures pets collect monster hunt"
+    },
+    {
+     "command": "rps",
+     "does": "Rock paper scissors, against the bot or a member.",
+     "example": "!rps @Robin",
+     "words": "rock paper scissors duel"
+    },
+    {
+     "command": "poker",
+     "does": "Opens a poker table in the channel.",
+     "example": "!poker",
+     "words": "cards texas holdem casino group"
+    },
+    {
+     "command": "dm_challenge",
+     "does": "Challenges a member to a duel, turn by turn.",
+     "example": "!dm_challenge @Robin",
+     "words": "deathmatch fight battle duel 1v1"
+    },
+    {
+     "command": "farm",
+     "does": "Your own chicken farm: collect eggs and grow.",
+     "example": "!farm",
+     "words": "chicken eggs idle"
+    },
+    {
+     "command": "trivia",
+     "does": "Asks a question, with a button for the answer.",
+     "example": "!trivia",
+     "words": "quiz question fun"
+    },
+    {
+     "command": "games",
+     "does": "Shows every game in one menu.",
+     "example": "!games",
+     "words": "play bored fun something minigame list"
+    }
+   ]
+  },
+  {
+   "id": "coins",
+   "emoji": "🪙",
+   "title": "Run a small economy",
+   "blurb": "Coins to earn, spend and give away.",
+   "commands": [
+    {
+     "command": "daily",
+     "does": "Collects your coins for today.",
+     "example": "!daily",
+     "words": "money coins free claim streak every day"
+    },
+    {
+     "command": "work",
+     "does": "Choose a job and earn coins, once an hour.",
+     "example": "!work",
+     "words": "job money earn"
+    },
+    {
+     "command": "balance",
+     "does": "Shows how many coins you have.",
+     "example": "!balance",
+     "words": "money wallet bank coins how much"
+    },
+    {
+     "command": "pay",
+     "does": "Gives coins to someone else.",
+     "example": "!pay @Robin 100",
+     "words": "give send transfer money"
+    },
+    {
+     "command": "shop",
+     "does": "Shows what you can buy.",
+     "example": "!shop",
+     "words": "buy store items spend"
+    }
+   ]
+  },
+  {
+   "id": "events",
+   "emoji": "🎉",
+   "title": "Organise something",
+   "blurb": "Giveaways, polls and reminders.",
+   "commands": [
+    {
+     "command": "giveaway start",
+     "does": "Starts a giveaway. The bot draws the winner.",
+     "example": "!giveaway start 2h 1 Steam gift card",
+     "see": "A message with a button to enter. After two hours the bot picks one winner. Switch giveaways on first in !settings.",
+     "words": "raffle prize win winner draw contest",
+     "scene": "giveaway"
+    },
+    {
+     "command": "poll",
+     "does": "Asks the channel to vote.",
+     "example": "!poll \"Movie night?\" Friday Saturday",
+     "see": "A message where people vote with a number.",
+     "words": "vote question choose survey"
+    },
+    {
+     "command": "remind",
+     "does": "Reminds you after a number of minutes.",
+     "example": "!remind 30 pizza out of the oven",
+     "see": "After 30 minutes the bot pings you.",
+     "words": "reminder timer alarm later"
+    },
+    {
+     "command": "counters",
+     "does": "Shows member counts in the channel list.",
+     "example": "!counters",
+     "words": "member count number statistics channel name"
+    },
+    {
+     "command": "uwulock add",
+     "does": "Makes someone talk like a pirate, a gangster or in uwu for a while.",
+     "example": "!uwulock add @Robin 10 pirate",
+     "words": "speech funny voice pirate uwu gangster joke style"
+    }
+   ]
+  },
+  {
+   "id": "ai",
+   "emoji": "🤖",
+   "title": "Talk to it",
+   "blurb": "Optional AI answers. Off until you switch them on.",
+   "commands": [
+    {
+     "command": "ai",
+     "does": "Turns AI answers on or off and shows where the bot may answer.",
+     "example": "!ai",
+     "see": "A panel for administrators. AI can be wrong, and in a busy channel it can mix up who said what.",
+     "words": "chat gpt chatgpt artificial intelligence answer talk conversation reply bot"
+    }
+   ]
+  }
+ ],
+ "games": {
+  "btd6": {
+   "command": "btd6",
+   "how_to": [
+    "Type !btd6 to open the menu.",
+    "Pick a tower, a hero or a round.",
+    "Or ask directly: !btd6 tower dart monkey."
+   ]
+  },
+  "blackjack": {
+   "command": "blackjack",
+   "how_to": [
+    "Type !blackjack 50 to bet 50 coins, or !blackjack @Robin to play a member.",
+    "Press Hit for a card, Stand to stop.",
+    "Closest to 21 wins. Over 21 loses."
+   ]
+  },
+  "casino": {
+   "command": "poker",
+   "how_to": [
+    "Type !poker to open a table in the channel.",
+    "Others press Join to take a seat.",
+    "The bot deals, and everyone sees their own cards privately."
+   ]
+  },
+  "farm": {
+   "command": "farm",
+   "how_to": [
+    "Type !farm to see your farm.",
+    "Come back later: hens lay eggs while you are away.",
+    "Sell the eggs and buy more hens."
+   ]
+  },
+  "counting": {
+   "command": "count_rules",
+   "how_to": [
+    "Staff start a match, for example !start_match normal.",
+    "Members count up in that channel, one number at a time.",
+    "Type !count_rules in that channel to see how it is played."
+   ]
+  },
+  "creature": {
+   "command": "catch",
+   "how_to": [
+    "Type !catch to go looking.",
+    "Press the button to try to catch what you find.",
+    "See your collection with !dex."
+   ]
+  },
+  "deathmatch": {
+   "command": "dm_challenge",
+   "how_to": [
+    "Type !dm_challenge @Robin.",
+    "Robin accepts with a button.",
+    "Take turns until one of you is out."
+   ]
+  },
+  "fishing": {
+   "command": "fish",
+   "how_to": [
+    "Type !fish to cast your line.",
+    "Wait. When it bites, press the button quickly.",
+    "See everything you caught with !fishlog."
+   ]
+  },
+  "games": {
+   "command": "games",
+   "how_to": [
+    "Type !games.",
+    "Pick a game from the menu."
+   ]
+  },
+  "project_moon": {
+   "command": "pm",
+   "how_to": [
+    "Type !pm to open the menu.",
+    "Or look something up: !pm lookup burn."
+   ]
+  },
+  "rps_tournament": {
+   "command": "rps",
+   "how_to": [
+    "Type !rps to play the bot, or !rps @Robin for a member.",
+    "Pick rock, paper or scissors.",
+    "For a whole group, staff start a tournament with !rpsregister."
+   ]
+  },
+  "chain": {
+   "command": "chain create",
+   "how_to": [
+    "An administrator starts it with a channel and a word: !chain create #hug hug.",
+    "In that channel only that word is allowed.",
+    "The bot removes everything else, so the chain never breaks."
+   ]
+  }
+ },
+ "problems": [
+  {
+   "goal": "welcome",
+   "emoji": "👋",
+   "problem": "New people join and nobody says hello",
+   "answer": "The bot greets everyone by name, with a picture card, and can give them their first role."
+  },
+  {
+   "goal": "moderation",
+   "emoji": "🛡️",
+   "problem": "Spam and ads when you are not looking",
+   "answer": "Filters remove spam, invite links and blocked words. Warnings add up, and the bot acts at the number you choose."
+  },
+  {
+   "goal": "help-desk",
+   "emoji": "🎫",
+   "problem": "Questions disappear in the chat",
+   "answer": "One button opens a private ticket with your staff. Nothing gets lost."
+  },
+  {
+   "goal": "games",
+   "emoji": "🎮",
+   "problem": "The server has gone quiet",
+   "answer": "Blackjack, fishing, duels, poker and more, right in the chat."
+  },
+  {
+   "goal": "levels",
+   "emoji": "⭐",
+   "problem": "Regulars get nothing back",
+   "answer": "Members earn levels by taking part, and can earn a role for it."
+  },
+  {
+   "goal": "events",
+   "emoji": "🎉",
+   "problem": "Giveaways are a chore",
+   "answer": "Members press Enter. The bot keeps the list and draws the winner."
+  }
+ ],
+ "scenes": [
+  {
+   "scene": "welcome",
+   "say": "",
+   "label": "Someone joins",
+   "note": "Robin just joined the server"
+  },
+  {
+   "scene": "rank",
+   "say": "!rank",
+   "label": "!rank",
+   "as": "Robin"
+  },
+  {
+   "scene": "blackjack",
+   "say": "!blackjack 50",
+   "label": "!blackjack 50"
+  },
+  {
+   "scene": "fish",
+   "say": "!fish",
+   "label": "!fish"
+  },
+  {
+   "scene": "warn",
+   "say": "!warn @Sam posting ads",
+   "label": "!warn @Sam"
+  },
+  {
+   "scene": "giveaway",
+   "say": "!giveaway start 2h 1 Steam gift card",
+   "label": "!giveaway"
+  },
+  {
+   "scene": "help",
+   "say": "!help",
+   "label": "!help"
+  }
+ ]
+}

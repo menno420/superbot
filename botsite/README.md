@@ -11,9 +11,20 @@ public half of the website two-site split — full design, topology, security mo
 and the build decomposition live in
 [`docs/planning/website-two-site-split-plan-2026-06-19.md`](../docs/planning/website-two-site-split-plan-2026-06-19.md).
 
-**The public front-end is now the Claude-Design SPA** (`botsite/site/`), served by
-this FastAPI app with its data layer generated live from `site.json`. The earlier
-server-rendered Jinja pages (`templates/`) remain wired as a working fallback.
+**What visitors see is `botsite/site/v2/`** (since 2026-12-22 the default on `/`; `/v2` is the same
+page). The first design (`botsite/site/`, design-owned files) still works: set
+`BOTSITE_FRONTEND=v1`. The server-rendered pages (`templates/`) remain as a fallback.
+
+It is written for two people: somebody who has never seen the bot, and somebody whose server has it.
+
+- **`data/guide.json`** is hand-written: the jobs the bot does ("Welcome new people"), the commands for
+  each, an example, what happens, and the everyday words people search with. Every command in it must
+  exist (`tests/unit/botsite/test_site_data.py`).
+- **`data/preview.json`** holds the bot's real answers for the preview chat, made by
+  `python3.10 scripts/export_site_preview.py` from the bot's own code. Members and server are made up, no
+  AI is called. The same script writes `dashboard/data/demo.json`.
+- **`DASHBOARD_URL`** (the control panel's address) turns on the links to it. Without it,
+  "Manage my server" explains how to do it in Discord.
 
 **The v2 estate (2026-07-07, the program design session)** adds three new surfaces
 on top — all new files; the v1 design-owned files stay untouched:
@@ -25,8 +36,7 @@ on top — all new files; the v1 design-owned files stay untouched:
   **`/design`** — it renders every token + component from the real CSS and is the
   system's own test surface.
 - **`botsite/site/v2/` — the v2 public site** on that system, always reachable at
-  **`/v2`**. `/` keeps serving v1 until the owner sets **`BOTSITE_FRONTEND=v2`** on
-  the Railway service (rollback = unset it). v2 adds the full 43-feature catalogue
+  **`/v2`**. v2 added the full 43-feature catalogue
   with per-feature pages + area hubs, a filterable commands browser, the global
   command palette, a real light theme, honest build provenance, and suggestion
   links that route to the real `/submit` intake.
@@ -45,9 +55,9 @@ themes × three widths). Run it before shipping front-end changes. The shipped
 state's rendered proof lives in
 [`docs/planning/website-v2-verification-2026-07-07.md`](../docs/planning/website-v2-verification-2026-07-07.md).
 
-## The front-end — the Claude-Design SPA (what visitors see)
+## The first front-end — the Claude-Design SPA (`BOTSITE_FRONTEND=v1`)
 
-The public front-end is the **Claude-Design single-page app** in `botsite/site/`
+It is the **Claude-Design single-page app** in `botsite/site/`
 (neon theme: Home / Features / Commands / Games / Changelog / Status). It is a
 vanilla-JS, no-build, hash-routed SPA whose every page renders from one global
 `window.SBDATA` object. Three of its files are **design-owned and copied verbatim**
@@ -66,7 +76,7 @@ The **only** data file we own is `botsite/site/data.js`, and we **generate** it
 
 | Route | What | Source |
 |---|---|---|
-| `/` | The SPA shell (the public site) | `site/index.html` |
+| `/`, `/v2` | The public site | `site/v2/*` |
 | `/app.js`, `/app.css` | SPA router + theme (verbatim design assets) | `site/*` |
 | `/data.js` | **The SPA data layer — generated live from `site.json` per request** | `site_data.py` |
 | `/commands` `/features` `/changelog` `/status` | **Legacy** Jinja pages — kept as a working fallback (the SPA equivalents are `/#/commands` …) | `templates/*.html` ← `site.json` |
@@ -170,7 +180,8 @@ the dashboard service are untouched.
 3. **Start command:** taken from `botsite/Procfile` (`uvicorn app:app --host 0.0.0.0
    --port $PORT`).
 4. **Healthcheck path** (optional): `/healthz`.
-5. **Environment variables:** none required for the read-only pages. `/submit` lights
+5. **Environment variables:** none required for the read-only pages. `DASHBOARD_URL` links the
+   control panel. `/submit` lights
    up only when `SUBMISSIONS_DB_DSN` (an INSERT-only role on the dashboard-owned
    submissions DB) is set — dormant-by-default until then.
 6. **Networking → Generate Domain** for a public URL (domains are deferred to cutover —

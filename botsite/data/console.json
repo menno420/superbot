@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T17:38:58Z",
+    "generated_at": "2026-12-22T20:17:20Z",
     "build": {
-      "commit": "d67dc4b",
-      "subject": "Merge pull request #2518 from menno420/claude/changelog-honest-ai",
-      "committed_at": "2026-12-22T17:38:58Z"
+      "commit": "a0f015e7",
+      "subject": "Merge pull request #2519 from menno420/claude/stop-public-backups",
+      "committed_at": "2026-12-22T20:17:20Z"
     },
     "schema_version": 1
   },
@@ -13,6 +13,14 @@
       "file": "2026-12-22-who-said-what.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — the AI knows who said what, and bugs show their real status",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-22-website-front-door.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — the website is for visitors and server owners now",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -477,14 +485,6 @@
       "file": "2026-07-18-triggers-ender-eap.md",
       "date": "2026-07-18",
       "title": "2026-07-18 · hub session — routine cleanup, session-ender v3.8, EAP evidence",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-18-eap-dewall-evidence.md",
-      "date": "2026-07-18",
-      "title": "2026-07-18 · EAP follow-up evidence pack (fleet de-wall + verified capabilities)",
       "status": "complete",
       "run_type": "",
       "self_initiated": false

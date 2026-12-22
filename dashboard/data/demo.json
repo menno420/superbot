@@ -1,0 +1,2133 @@
+{
+ "channels": [
+  {
+   "id": "100",
+   "kind": "text",
+   "name": "rules"
+  },
+  {
+   "id": "101",
+   "kind": "text",
+   "name": "general"
+  },
+  {
+   "id": "102",
+   "kind": "text",
+   "name": "welcome"
+  },
+  {
+   "id": "103",
+   "kind": "text",
+   "name": "memes"
+  },
+  {
+   "id": "104",
+   "kind": "text",
+   "name": "staff-room"
+  },
+  {
+   "id": "105",
+   "kind": "voice",
+   "name": "Member count"
+  }
+ ],
+ "guild": {
+  "id": "demo",
+  "name": "Treehouse",
+  "owner": true
+ },
+ "help_catalogue": {
+  "hubs": [
+   {
+    "display_name": "Games",
+    "host_subsystem": "games",
+    "key": "games",
+    "minimum_tier": "user",
+    "purpose": "Game flows and tournaments."
+   },
+   {
+    "display_name": "BTD6 Assistant",
+    "host_subsystem": "btd6",
+    "key": "btd6",
+    "minimum_tier": "user",
+    "purpose": "Bloons Tower Defense 6 assistant — lookups, strategy guidance, and round breakdowns."
+   },
+   {
+    "display_name": "Project Moon",
+    "host_subsystem": "project_moon",
+    "key": "project_moon",
+    "minimum_tier": "user",
+    "purpose": "Limbus Company knowledge — Sinners, Sins, status keywords, damage types, and E.G.O grades."
+   },
+   {
+    "display_name": "Economy",
+    "host_subsystem": "economy",
+    "key": "economy",
+    "minimum_tier": "user",
+    "purpose": "Currency, items, work, shop, and standings."
+   },
+   {
+    "display_name": "Moderation & Safety",
+    "host_subsystem": "moderation",
+    "key": "moderation",
+    "minimum_tier": "moderator",
+    "purpose": "Warnings, timeouts, bans, cleanup, audit logs."
+   },
+   {
+    "display_name": "Community",
+    "host_subsystem": "community",
+    "key": "community",
+    "minimum_tier": "user",
+    "purpose": "Progression, roles, and community activities."
+   },
+   {
+    "display_name": "Utility",
+    "host_subsystem": "utility",
+    "key": "utility",
+    "minimum_tier": "user",
+    "purpose": "Info, tools, and discovery commands."
+   },
+   {
+    "display_name": "Server & Admin",
+    "host_subsystem": "admin",
+    "key": "admin",
+    "minimum_tier": "administrator",
+    "purpose": "Settings, diagnostics, server management, channels, AI, and ops."
+   }
+  ],
+  "subsystems": [
+   {
+    "description": "Interactive help menu and command discovery",
+    "display_name": "Help",
+    "emoji": "📚",
+    "key": "help",
+    "parent_hub": null,
+    "top_level": true,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "General bot commands and information",
+    "display_name": "General",
+    "emoji": "💬",
+    "key": "general",
+    "parent_hub": "utility",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "A leafy little easter-egg panel — wisdom and number trivia",
+    "display_name": "420",
+    "emoji": "🍃",
+    "key": "four_twenty",
+    "parent_hub": "utility",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "General utility commands",
+    "display_name": "Utility",
+    "emoji": "🔧",
+    "key": "utility",
+    "parent_hub": null,
+    "top_level": true,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Daily coins, work, shop, balance",
+    "display_name": "Economy",
+    "emoji": "💰",
+    "key": "economy",
+    "parent_hub": null,
+    "top_level": true,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Item management and crafting",
+    "display_name": "Inventory",
+    "emoji": "🎒",
+    "key": "inventory",
+    "parent_hub": "economy",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Server-owned coin pool — contribute coins; managers disburse",
+    "display_name": "Treasury",
+    "emoji": "🏛️",
+    "key": "treasury",
+    "parent_hub": "economy",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Private support tickets — open by command, panel, or the AI",
+    "display_name": "Support Tickets",
+    "emoji": "🎫",
+    "key": "ticket",
+    "parent_hub": "community",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Mining minigame and resource collection",
+    "display_name": "Mining",
+    "emoji": "⛏️",
+    "key": "mining",
+    "parent_hub": "games",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Interface gallery — browse UI patterns, all fake & safe",
+    "display_name": "UX Lab",
+    "emoji": "🧪",
+    "key": "ux_lab",
+    "parent_hub": "admin",
+    "top_level": false,
+    "visibility_tier": "administrator"
+   },
+   {
+    "description": "Fishing minigame — cast a line, build your collection",
+    "display_name": "Fishing",
+    "emoji": "🎣",
+    "key": "fishing",
+    "parent_hub": "games",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Catch original creatures and build your collection dex",
+    "display_name": "Creatures",
+    "emoji": "🐾",
+    "key": "creature",
+    "parent_hub": "games",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Idle egg farm — hens lay eggs over time; collect, sell, grow",
+    "display_name": "Chicken Farm",
+    "emoji": "🐔",
+    "key": "farm",
+    "parent_hub": "games",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Experience points, levels, and leaderboards",
+    "display_name": "XP & Levels",
+    "emoji": "⭐",
+    "key": "xp",
+    "parent_hub": "community",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Peer reputation — thank helpful members with !thanks",
+    "display_name": "Karma",
+    "emoji": "✨",
+    "key": "karma",
+    "parent_hub": "community",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Competitive games and channel activities",
+    "display_name": "Games",
+    "emoji": "🎮",
+    "key": "games",
+    "parent_hub": null,
+    "top_level": true,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Starboard, progression, roles and community activities",
+    "display_name": "Community",
+    "emoji": "🌱",
+    "key": "community",
+    "parent_hub": null,
+    "top_level": true,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Live server activity dashboard — leaders, level-ups, game stats",
+    "display_name": "Community Spotlight",
+    "emoji": "🌟",
+    "key": "community_spotlight",
+    "parent_hub": "community",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Blackjack card game",
+    "display_name": "Blackjack",
+    "emoji": "🃏",
+    "key": "blackjack",
+    "parent_hub": "games",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Member greetings, farewells, and an optional entry role",
+    "display_name": "Welcome",
+    "emoji": "👋",
+    "key": "welcome",
+    "parent_hub": "community",
+    "top_level": false,
+    "visibility_tier": "administrator"
+   },
+   {
+    "description": "Group card games like multiplayer poker",
+    "display_name": "Casino",
+    "emoji": "🎰",
+    "key": "casino",
+    "parent_hub": "games",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Live member-count channels (total · humans · bots)",
+    "display_name": "Server Counters",
+    "emoji": "📊",
+    "key": "counters",
+    "parent_hub": "community",
+    "top_level": false,
+    "visibility_tier": "administrator"
+   },
+   {
+    "description": "Deterministic Bloons Tower Defense 6 assistant — tower/hero/map lookups, round threat summaries, and CHIMPS-mode guidance. Built on validated fixtures; consumes the AI gateway only when explicitly enabled (Module 5).",
+    "display_name": "BTD6 Assistant",
+    "emoji": "🐵",
+    "key": "btd6",
+    "parent_hub": null,
+    "top_level": true,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "1v1 duel battles",
+    "display_name": "Deathmatch",
+    "emoji": "⚔️",
+    "key": "deathmatch",
+    "parent_hub": "games",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Raid detection + account-age screening on member join",
+    "display_name": "Server Security",
+    "emoji": "🛡️",
+    "key": "security",
+    "parent_hub": "moderation",
+    "top_level": false,
+    "visibility_tier": "administrator"
+   },
+   {
+    "description": "Browsable Limbus Company knowledge — the 12 Sinners, the 7 Sins, status keywords, damage types, and E.G.O grades. Read-only, deterministic reference built on committed structural facts.",
+    "display_name": "Project Moon",
+    "emoji": "🌑",
+    "key": "project_moon",
+    "parent_hub": null,
+    "top_level": true,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Rock Paper Scissors: quick play, PvP, bot matches, tournaments",
+    "display_name": "Rock Paper Scissors",
+    "emoji": "✂️",
+    "key": "rps_tournament",
+    "parent_hub": "games",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Collaborative counting game",
+    "display_name": "Counting",
+    "emoji": "🔢",
+    "key": "counting",
+    "parent_hub": "games",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Word-chaining game",
+    "display_name": "Word Chain",
+    "emoji": "🔗",
+    "key": "chain",
+    "parent_hub": "games",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Server leaderboards for XP, coins, and games",
+    "display_name": "Leaderboard",
+    "emoji": "🏆",
+    "key": "leaderboard",
+    "parent_hub": "economy",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Proof submission, exclusive access sessions and giveaways",
+    "display_name": "Giveaways & Prizes",
+    "emoji": "📋",
+    "key": "proof_channel",
+    "parent_hub": "moderation",
+    "top_level": false,
+    "visibility_tier": "staff"
+   },
+   {
+    "description": "Time-based and XP-based automatic role assignment",
+    "display_name": "Roles",
+    "emoji": "🎭",
+    "key": "role",
+    "parent_hub": "community",
+    "top_level": false,
+    "visibility_tier": "administrator"
+   },
+   {
+    "description": "Talk like a pirate, a gangster or in uwu (uwulock)",
+    "display_name": "Speech styles",
+    "emoji": "🗣️",
+    "key": "uwulock",
+    "parent_hub": "community",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Count the server's swearing, per member",
+    "display_name": "Swear jar",
+    "emoji": "🫙",
+    "key": "swearjar",
+    "parent_hub": "community",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
+    "description": "Prohibited words, command deletion, channel hygiene",
+    "display_name": "Cleanup",
+    "emoji": "🧹",
+    "key": "cleanup",
+    "parent_hub": "moderation",
+    "top_level": false,
+    "visibility_tier": "administrator"
+   },
+   {
+    "description": "Spam, invite links, excessive caps, and mass-mention filtering",
+    "display_name": "Automod",
+    "emoji": "🛡️",
+    "key": "automod",
+    "parent_hub": "moderation",
+    "top_level": false,
+    "visibility_tier": "administrator"
+   },
+   {
+    "description": "Scan uploaded images for sexual, violent, harassment, or hate content",
+    "display_name": "Image moderation",
+    "emoji": "🖼️",
+    "key": "image_moderation",
+    "parent_hub": "moderation",
+    "top_level": false,
+    "visibility_tier": "administrator"
+   },
+   {
+    "description": "Channel and category creation, deletion, and restrictions",
+    "display_name": "Channels",
+    "emoji": "📐",
+    "key": "channel",
+    "parent_hub": "admin",
+    "top_level": false,
+    "visibility_tier": "administrator"
+   },
+   {
+    "description": "Warnings, timeouts, bans, mod logs",
+    "display_name": "Moderation",
+    "emoji": "🔨",
+    "key": "moderation",
+    "parent_hub": null,
+    "top_level": true,
+    "visibility_tier": "moderator"
+   },
+   {
+    "description": "Where SuperBot posts moderation, cleanup and server-event logs. Keep these channels staff-only.",
+    "display_name": "Server Logging",
+    "emoji": "📝",
+    "key": "logging",
+    "parent_hub": "moderation",
+    "top_level": false,
+    "visibility_tier": "administrator"
+   },
+   {
+    "description": "Unified hub for moderation, channels, roles, cleanup, setup",
+    "display_name": "Server Management",
+    "emoji": "🧭",
+    "key": "server_management",
+    "parent_hub": "admin",
+    "top_level": false,
+    "visibility_tier": "administrator"
+   },
+   {
+    "description": "Turn AI replies on or off for this server and see which provider answers and whether it is working.",
+    "display_name": "AI Platform",
+    "emoji": "🤖",
+    "key": "ai",
+    "parent_hub": "admin",
+    "top_level": false,
+    "visibility_tier": "administrator"
+   },
+   {
+    "description": "Bot modules, server stats, diagnostics",
+    "display_name": "Administration",
+    "emoji": "⚙️",
+    "key": "admin",
+    "parent_hub": null,
+    "top_level": true,
+    "visibility_tier": "administrator"
+   },
+   {
+    "description": "Change any setting, channel or role SuperBot uses, and see who changed what",
+    "display_name": "Settings Manager",
+    "emoji": "⚙️",
+    "key": "settings",
+    "parent_hub": "admin",
+    "top_level": false,
+    "visibility_tier": "administrator"
+   },
+   {
+    "description": "Bot health, latency, and system diagnostics",
+    "display_name": "Diagnostics",
+    "emoji": "🩺",
+    "key": "diagnostic",
+    "parent_hub": "admin",
+    "top_level": false,
+    "visibility_tier": "administrator"
+   }
+  ]
+ },
+ "roles": [
+  {
+   "id": "203",
+   "name": "Admin"
+  },
+  {
+   "id": "202",
+   "name": "Moderator"
+  },
+  {
+   "id": "201",
+   "name": "Regular"
+  },
+  {
+   "id": "200",
+   "name": "Member"
+  }
+ ],
+ "routing": {
+  "always_on": [
+   "admin",
+   "ai",
+   "help",
+   "settings"
+  ],
+  "groups": [
+   "community",
+   "games",
+   "utility"
+  ],
+  "off": {
+   "farm": "farm"
+  },
+  "parts_off": []
+ },
+ "settings": {
+  "ai": [
+   {
+    "allowed_values": [],
+    "capability_required": "ai.settings.configure",
+    "default": false,
+    "hint": "Master switch for the AI Platform. When false, no AI feature runs for this guild — including BTD6 AI augmentation and the central natural-language stage. Setup suggestions then come from the built-in rules.",
+    "input_hint": "",
+    "name": "ai_enabled",
+    "provenance": "default",
+    "settings_key": "ai_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "ai.settings.configure",
+    "default": false,
+    "hint": "Whether the bot replies to ordinary messages. A channel or category with its own AI mode keeps that mode when this is off; only the AI master switch stops every reply. Role and level rules still apply.",
+    "input_hint": "",
+    "name": "ai_natural_language_enabled",
+    "provenance": "default",
+    "settings_key": "ai_natural_language_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [
+     "deterministic",
+     "openai",
+     "anthropic"
+    ],
+    "capability_required": "ai.settings.configure",
+    "default": "deterministic",
+    "hint": "Which AI answers in this server. Leave it unset to follow the bot's own choice (shown on the Settings page). 'openai' / 'anthropic' pin this server to that account; 'deterministic' is a local fallback that cannot hold a conversation, so mentions get no reply.",
+    "input_hint": "",
+    "name": "ai_default_provider",
+    "provenance": "default",
+    "settings_key": "ai_default_provider",
+    "valid": true,
+    "value": "deterministic",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "ai.settings.configure",
+    "default": "",
+    "hint": "Default model identifier for the chosen provider. Leave empty to use the provider's own default.",
+    "input_hint": "",
+    "name": "ai_default_model",
+    "provenance": "default",
+    "settings_key": "ai_default_model",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "ai.settings.configure",
+    "default": 2,
+    "hint": "Default minimum XP level required to talk to the bot naturally. Channels, categories, and roles may override this in M2.",
+    "input_hint": "numeric_presets",
+    "name": "ai_minimum_level_default",
+    "provenance": "default",
+    "settings_key": "ai_minimum_level_default",
+    "valid": true,
+    "value": 2,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "ai.settings.configure",
+    "default": 30,
+    "hint": "Seconds between natural-language replies per user. Zero disables the cooldown.",
+    "input_hint": "numeric_presets",
+    "name": "ai_cooldown_seconds",
+    "provenance": "default",
+    "settings_key": "ai_cooldown_seconds",
+    "valid": true,
+    "value": 30,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "ai.settings.configure",
+    "default": 1,
+    "hint": "How many @-mention replies a fresh user (below the minimum level) is allowed before the level gate kicks in.",
+    "input_hint": "numeric_presets",
+    "name": "ai_fresh_user_mention_allowance",
+    "provenance": "default",
+    "settings_key": "ai_fresh_user_mention_allowance",
+    "valid": true,
+    "value": 1,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "ai.settings.configure",
+    "default": "",
+    "hint": "Free-text guild-wide instruction body that prefixes every AI prompt for this guild. Transitional scalar seed: M2 backfills this into a typed ai_instruction_profile row named 'default' and the typed table becomes the runtime source of truth.",
+    "input_hint": "",
+    "name": "ai_guild_instruction_profile",
+    "provenance": "default",
+    "settings_key": "ai_guild_instruction_profile",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "ai.settings.configure",
+    "default": 0,
+    "hint": "How many minutes of recent channel messages the bot should keep in its in-process memory and include as context on each AI reply. ``0`` keeps only the last 10 messages per channel (the always-on minimum so basic conversational handles still work). Hard cap 120 minutes; the cache is in-process only and dropped on restart.",
+    "input_hint": "numeric_presets",
+    "name": "ai_memory_window_minutes",
+    "provenance": "default",
+    "settings_key": "ai_memory_window_minutes",
+    "valid": true,
+    "value": 0,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "ai.settings.configure",
+    "default": false,
+    "hint": "When ON, the bot may scan recent channel history via Discord's API to backfill its memory cache when the in-process buffer holds fewer messages than the configured window requires. OFF means memory is limited to messages the bot observed since process start.",
+    "input_hint": "",
+    "name": "ai_memory_channel_scan_enabled",
+    "provenance": "default",
+    "settings_key": "ai_memory_channel_scan_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   }
+  ],
+  "automod": [
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": false,
+    "hint": "Master switch for automod.  When off, no rule acts regardless of the per-rule toggles.  Off by default — a fresh server is unaffected.",
+    "input_hint": "",
+    "name": "enabled",
+    "provenance": "legacy_kv",
+    "settings_key": "automod_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": false,
+    "hint": "Delete + warn on a burst of messages from one member in a channel.",
+    "input_hint": "",
+    "name": "spam_enabled",
+    "provenance": "legacy_kv",
+    "settings_key": "automod_spam_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": false,
+    "hint": "Delete + warn on Discord invite links (discord.gg/…).",
+    "input_hint": "",
+    "name": "invites_enabled",
+    "provenance": "legacy_kv",
+    "settings_key": "automod_invites_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": false,
+    "hint": "Delete + warn on messages that are mostly uppercase (shouting).",
+    "input_hint": "",
+    "name": "caps_enabled",
+    "provenance": "default",
+    "settings_key": "automod_caps_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": false,
+    "hint": "Delete + warn on messages with too many @mentions (mass-ping).",
+    "input_hint": "",
+    "name": "mentions_enabled",
+    "provenance": "default",
+    "settings_key": "automod_mentions_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": false,
+    "hint": "Delete + warn on a burst of messages from one member spread across MULTIPLE channels — the per-channel spam rule can't see this pattern since its window is scoped to one channel.",
+    "input_hint": "",
+    "name": "cross_channel_spam_enabled",
+    "provenance": "default",
+    "settings_key": "automod_cross_channel_spam_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": false,
+    "hint": "Delete + warn when the same message (any channel) repeats too many times — distinct from the spam rule, which is rate-only and doesn't look at what was actually said.",
+    "input_hint": "",
+    "name": "duplicate_enabled",
+    "provenance": "default",
+    "settings_key": "automod_duplicate_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": 5,
+    "hint": "Messages from one member in one channel within the spam window before the spam rule trips.",
+    "input_hint": "numeric_presets",
+    "name": "spam_count",
+    "provenance": "default",
+    "settings_key": "automod_spam_count",
+    "valid": true,
+    "value": 5,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": 7,
+    "hint": "Sliding-window length (seconds) the spam count is measured over.",
+    "input_hint": "numeric_presets",
+    "name": "spam_window_seconds",
+    "provenance": "default",
+    "settings_key": "automod_spam_window_seconds",
+    "valid": true,
+    "value": 7,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": 70,
+    "hint": "Percentage of letters that must be uppercase before the caps rule trips (only on messages with enough letters to judge).",
+    "input_hint": "numeric_presets",
+    "name": "caps_percent",
+    "provenance": "default",
+    "settings_key": "automod_caps_percent",
+    "valid": true,
+    "value": 70,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": 4,
+    "hint": "Number of @mentions in one message before the mass-mention rule trips.",
+    "input_hint": "numeric_presets",
+    "name": "mentions_count",
+    "provenance": "default",
+    "settings_key": "automod_mentions_count",
+    "valid": true,
+    "value": 4,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": 4,
+    "hint": "Messages from one member across ANY channels within the spam window before the cross-channel spam rule trips.",
+    "input_hint": "numeric_presets",
+    "name": "cross_channel_spam_count",
+    "provenance": "default",
+    "settings_key": "automod_cross_channel_spam_count",
+    "valid": true,
+    "value": 4,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": 3,
+    "hint": "Repeats of the same message (any channel) within the spam window before the duplicate-content rule trips.",
+    "input_hint": "numeric_presets",
+    "name": "duplicate_count",
+    "provenance": "default",
+    "settings_key": "automod_duplicate_count",
+    "valid": true,
+    "value": 3,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "",
+    "hint": "Comma-separated role ids whose members are never acted on (staff, bots-with-a-role, …).  Leave empty for none.",
+    "input_hint": "",
+    "name": "exempt_roles",
+    "provenance": "default",
+    "settings_key": "automod_exempt_roles",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "",
+    "hint": "Comma-separated channel ids automod never touches (announcements, memes, …).  Leave empty for none.",
+    "input_hint": "",
+    "name": "exempt_channels",
+    "provenance": "default",
+    "settings_key": "automod_exempt_channels",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   }
+  ],
+  "blackjack": [
+   {
+    "allowed_values": [],
+    "capability_required": "blackjack.tournament.manage",
+    "default": 0,
+    "hint": "Default entry fee (🪙 coins) applied when an admin runs `!bjtournament` without an explicit entry_fee argument.",
+    "input_hint": "numeric_presets",
+    "name": "default_entry_fee",
+    "provenance": "default",
+    "settings_key": "blackjack_default_entry_fee",
+    "valid": true,
+    "value": 0,
+    "value_type": "int"
+   }
+  ],
+  "cleanup": [
+   {
+    "allowed_values": [],
+    "capability_required": "cleanup.policy.configure",
+    "default": 15,
+    "hint": "Window (seconds) the `!cleanuphistory` spam sweep treats two near-identical messages from one author as duplicates.",
+    "input_hint": "numeric_presets",
+    "name": "spam_window_seconds",
+    "provenance": "default",
+    "settings_key": "cleanup_spam_window_seconds",
+    "valid": true,
+    "value": 15,
+    "value_type": "int"
+   }
+  ],
+  "counters": [
+   {
+    "allowed_values": [],
+    "capability_required": "counters.settings.configure",
+    "default": false,
+    "hint": "Master switch for server counters.  When off, no channel is renamed regardless of the bindings; each keeps the last count it showed.  Off by default — a fresh server is unaffected.",
+    "input_hint": "",
+    "name": "enabled",
+    "provenance": "default",
+    "settings_key": "counters_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "counters.settings.configure",
+    "default": "",
+    "hint": "Channel whose name shows the total member count (a locked voice channel works well).  Leave unset to disable this counter.",
+    "input_hint": "channel",
+    "name": "total_channel",
+    "provenance": "default",
+    "settings_key": "counters_total_channel",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "counters.settings.configure",
+    "default": "",
+    "hint": "Channel whose name shows the non-bot member count.  Unset to disable.",
+    "input_hint": "channel",
+    "name": "humans_channel",
+    "provenance": "default",
+    "settings_key": "counters_humans_channel",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "counters.settings.configure",
+    "default": "",
+    "hint": "Channel whose name shows the bot count.  Unset to disable.",
+    "input_hint": "channel",
+    "name": "bots_channel",
+    "provenance": "default",
+    "settings_key": "counters_bots_channel",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "counters.settings.configure",
+    "default": "👥 Members: {count}",
+    "hint": "Name template for the total counter.  Placeholder: {count}.",
+    "input_hint": "",
+    "name": "total_template",
+    "provenance": "default",
+    "settings_key": "counters_total_template",
+    "valid": true,
+    "value": "👥 Members: {count}",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "counters.settings.configure",
+    "default": "🧑 Humans: {count}",
+    "hint": "Name template for the humans counter.  Placeholder: {count}.",
+    "input_hint": "",
+    "name": "humans_template",
+    "provenance": "default",
+    "settings_key": "counters_humans_template",
+    "valid": true,
+    "value": "🧑 Humans: {count}",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "counters.settings.configure",
+    "default": "🤖 Bots: {count}",
+    "hint": "Name template for the bots counter.  Placeholder: {count}.",
+    "input_hint": "",
+    "name": "bots_template",
+    "provenance": "default",
+    "settings_key": "counters_bots_template",
+    "valid": true,
+    "value": "🤖 Bots: {count}",
+    "value_type": "str"
+   }
+  ],
+  "deathmatch": [
+   {
+    "allowed_values": [],
+    "capability_required": "deathmatch.game.challenge",
+    "default": 60,
+    "hint": "Seconds each player has to respond on their turn before the duel times out and the opponent wins by default.",
+    "input_hint": "numeric_presets",
+    "name": "turn_timeout",
+    "provenance": "default",
+    "settings_key": "deathmatch_turn_timeout",
+    "valid": true,
+    "value": 60,
+    "value_type": "int"
+   }
+  ],
+  "image_moderation": [
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": false,
+    "hint": "Master switch for image moderation.  When off, no image is scanned or sent anywhere regardless of the per-category toggles.  Off by default — a fresh server is unaffected.  When on, uploaded images are sent to OpenAI's free moderation endpoint for scanning — disclose external image analysis in your server rules.",
+    "input_hint": "",
+    "name": "enabled",
+    "provenance": "default",
+    "settings_key": "image_moderation_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": true,
+    "hint": "Delete + warn on images flagged sexual / sexual-minors content.",
+    "input_hint": "",
+    "name": "sexual_enabled",
+    "provenance": "default",
+    "settings_key": "image_moderation_sexual_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": true,
+    "hint": "Delete + warn on images flagged violent / graphic content.",
+    "input_hint": "",
+    "name": "violence_enabled",
+    "provenance": "default",
+    "settings_key": "image_moderation_violence_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": false,
+    "hint": "Delete + warn on images flagged harassment content.",
+    "input_hint": "",
+    "name": "harassment_enabled",
+    "provenance": "default",
+    "settings_key": "image_moderation_harassment_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": true,
+    "hint": "Delete + warn on images flagged hate content.",
+    "input_hint": "",
+    "name": "hate_enabled",
+    "provenance": "default",
+    "settings_key": "image_moderation_hate_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": 80,
+    "hint": "Confidence (percent) a category score must reach before an image is removed.  Higher = fewer false positives (80 recommended).",
+    "input_hint": "numeric_presets",
+    "name": "threshold_percent",
+    "provenance": "default",
+    "settings_key": "image_moderation_threshold_percent",
+    "valid": true,
+    "value": 80,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "",
+    "hint": "Comma-separated role ids whose members' images are never scanned (staff, trusted, …).  Leave empty for none.",
+    "input_hint": "",
+    "name": "exempt_roles",
+    "provenance": "default",
+    "settings_key": "image_moderation_exempt_roles",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "",
+    "hint": "Comma-separated channel ids image moderation never scans (art, memes, NSFW-gated, …).  Leave empty for none.",
+    "input_hint": "",
+    "name": "exempt_channels",
+    "provenance": "default",
+    "settings_key": "image_moderation_exempt_channels",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   }
+  ],
+  "karma": [
+   {
+    "allowed_values": [],
+    "capability_required": "karma.settings.configure",
+    "default": true,
+    "hint": "Master switch for karma. When off, !thanks and thank-you reactions give nothing; points already given stay visible. On by default.",
+    "input_hint": "",
+    "name": "enabled",
+    "provenance": "default",
+    "settings_key": "karma_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "karma.settings.configure",
+    "default": 3600,
+    "hint": "How long a member must wait before thanking the same recipient again (seconds). The main anti-farm guard. 0 disables the cooldown.",
+    "input_hint": "numeric_presets",
+    "name": "cooldown_seconds",
+    "provenance": "default",
+    "settings_key": "karma_cooldown",
+    "valid": true,
+    "value": 3600,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "karma.settings.configure",
+    "default": 10,
+    "hint": "Maximum karma grants one member can give per rolling 24 hours.",
+    "input_hint": "numeric_presets",
+    "name": "daily_cap",
+    "provenance": "default",
+    "settings_key": "karma_daily_cap",
+    "valid": true,
+    "value": 10,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "karma.settings.configure",
+    "default": "",
+    "hint": "React-to-thank: set an emoji (e.g. ✨) and reacting with it on a message grants karma to that message's author — same cooldown and daily cap as !thanks. Leave empty to disable (the default).",
+    "input_hint": "",
+    "name": "reaction_emoji",
+    "provenance": "default",
+    "settings_key": "karma_reaction_emoji",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   }
+  ],
+  "logging": [
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": false,
+    "hint": "Master switch for server-logging.  When off, moderation/cleanup events are not posted to the configured log channel.  The public moderation log has its own channel setting under Moderation and keeps posting.",
+    "input_hint": "",
+    "name": "enabled",
+    "provenance": "default",
+    "settings_key": "logging_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": false,
+    "hint": "When enabled and a configured log channel is missing or invalid, the service creates a fallback channel (`bot-mod-log` / `bot-cleanup-log`) on next use.  Off by default so a fresh install never surprises an admin with spontaneous channels.",
+    "input_hint": "",
+    "name": "auto_create_channels",
+    "provenance": "default",
+    "settings_key": "logging_auto_create_channels",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": false,
+    "hint": "Log message edits and deletions to the configured channel.  ⚠️ Privacy: when on, staff can see the content of messages that members edited or deleted.  Off by default.",
+    "input_hint": "",
+    "name": "messages_enabled",
+    "provenance": "default",
+    "settings_key": "logging_messages_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": false,
+    "hint": "Log member joins and departures (account age, member count, roles held).",
+    "input_hint": "",
+    "name": "members_enabled",
+    "provenance": "default",
+    "settings_key": "logging_members_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": false,
+    "hint": "Log role grants and revocations on members (which roles were added/removed).",
+    "input_hint": "",
+    "name": "roles_enabled",
+    "provenance": "default",
+    "settings_key": "logging_roles_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": false,
+    "hint": "Log moderation actions from the Discord audit log — bans, unbans, kicks, timeouts, prunes, and voice disconnects/moves — taken by anyone (native UI, another bot, or SuperBot), with the actor named.  Requires the bot's **View Audit Log** permission.  When off, SuperBot's own actions still get their own log card.",
+    "input_hint": "",
+    "name": "moderation_enabled",
+    "provenance": "default",
+    "settings_key": "logging_moderation_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": false,
+    "hint": "Log channel and permission changes from the audit log — channel create/delete/update, permission overwrites, threads, and stages.  Requires the bot's **View Audit Log** permission.",
+    "input_hint": "",
+    "name": "channels_enabled",
+    "provenance": "default",
+    "settings_key": "logging_channels_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": false,
+    "hint": "Log server-structure changes from the audit log — server settings, role definitions (create/rename/delete), emojis, stickers, webhooks, integrations, and invites.  Requires the bot's **View Audit Log** permission.",
+    "input_hint": "",
+    "name": "server_enabled",
+    "provenance": "default",
+    "settings_key": "logging_server_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": false,
+    "hint": "Log voice-channel joins, leaves, and moves (bots excluded).  Passive gateway event — no audit-log permission needed.",
+    "input_hint": "",
+    "name": "voice_enabled",
+    "provenance": "default",
+    "settings_key": "logging_voice_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [
+     "combined",
+     "per_category"
+    ],
+    "capability_required": "logging.settings.configure",
+    "default": "combined",
+    "hint": "Where event logs go: `combined` = one channel (the Events channel) for everything; `per_category` = messages, members and roles each in their own channel, using the Events channel for any that are not set.",
+    "input_hint": "",
+    "name": "event_routing",
+    "provenance": "default",
+    "settings_key": "logging_event_routing",
+    "valid": true,
+    "value": "combined",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": "",
+    "hint": "Comma-separated channel ids the event log ignores — an event in one of these channels is never logged (e.g. a staff-testing or bot-command channel).  Leave empty to log every channel.",
+    "input_hint": "",
+    "name": "ignored_channels",
+    "provenance": "default",
+    "settings_key": "logging_ignored_channels",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": "",
+    "hint": "Comma-separated user ids the event log ignores — edits/deletes, joins/leaves, and role changes for these members are never logged (e.g. other bots).  Leave empty to log every member.",
+    "input_hint": "",
+    "name": "ignored_users",
+    "provenance": "default",
+    "settings_key": "logging_ignored_users",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   }
+  ],
+  "moderation": [
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": 3,
+    "hint": "Number of warnings before the escalation action is applied.  Set high to effectively disable automatic escalation.",
+    "input_hint": "",
+    "name": "warn_threshold",
+    "provenance": "legacy_kv",
+    "settings_key": "warn_threshold",
+    "valid": true,
+    "value": 4,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": 10,
+    "hint": "Duration in minutes of the automatic timeout triggered when warn_threshold is reached and warn_escalation_action is 'timeout'.",
+    "input_hint": "",
+    "name": "warn_timeout_minutes",
+    "provenance": "default",
+    "settings_key": "warn_timeout_minutes",
+    "valid": true,
+    "value": 10,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [
+     "timeout",
+     "kick",
+     "ban",
+     "none"
+    ],
+    "capability_required": "moderation.settings.configure",
+    "default": "timeout",
+    "hint": "What happens when a member reaches warn_threshold warnings: 'timeout' (the default — auto-timeout for warn_timeout_minutes, then reset), 'kick', 'ban', or 'none' to disable auto-escalation.",
+    "input_hint": "",
+    "name": "warn_escalation_action",
+    "provenance": "default",
+    "settings_key": "moderation_warn_escalation_action",
+    "valid": true,
+    "value": "timeout",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": false,
+    "hint": "Master switch for notifying members by DM.  When on, the actions listed in 'dm_actions' DM the affected member a notice (the action + reason) — when off, no moderation DM is ever sent.  Best-effort: silently skipped when the member has DMs closed.",
+    "input_hint": "",
+    "name": "dm_on_action",
+    "provenance": "default",
+    "settings_key": "moderation_dm_on_action",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "warn,timeout,kick,ban",
+    "hint": "Which actions DM the affected member when 'dm_on_action' is on: a comma-separated subset of warn, timeout, kick, ban (default all four).  Narrow it to suppress specific DMs — e.g. 'warn,timeout' to notify on warnings but not on a kick or ban.  Has no effect while the 'dm_on_action' master switch is off.",
+    "input_hint": "",
+    "name": "dm_actions",
+    "provenance": "default",
+    "settings_key": "moderation_dm_actions",
+    "valid": true,
+    "value": "warn,timeout,kick,ban",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "",
+    "hint": "Custom body for the notify-the-member DM.  Leave empty for the built-in per-action notice.  Tokens: {guild} {action} {reason} {user}.",
+    "input_hint": "",
+    "name": "dm_template",
+    "provenance": "default",
+    "settings_key": "moderation_dm_template",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": false,
+    "hint": "Require a non-empty reason for warn / kick / ban.  When on, the action is rejected (at the moderation_service seam) if no reason is given.  Timeout is exempt — its reason carries the duration.",
+    "input_hint": "",
+    "name": "require_reason",
+    "provenance": "default",
+    "settings_key": "moderation_require_reason",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": 0,
+    "hint": "Days of the banned member's recent messages to purge (0–7).  0 keeps all messages — today's default.",
+    "input_hint": "numeric_presets",
+    "name": "ban_delete_message_days",
+    "provenance": "default",
+    "settings_key": "moderation_ban_delete_message_days",
+    "valid": true,
+    "value": 0,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": 40320,
+    "hint": "Upper bound (minutes) for any single timeout; longer requests are clamped down.  Default 40320 = 28 days, Discord's maximum, so an unconfigured guild is unaffected.",
+    "input_hint": "numeric_presets",
+    "name": "max_timeout_minutes",
+    "provenance": "default",
+    "settings_key": "moderation_max_timeout_minutes",
+    "valid": true,
+    "value": 40320,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [
+     "none",
+     "kick",
+     "ban",
+     "both"
+    ],
+    "capability_required": "moderation.settings.configure",
+    "default": "none",
+    "hint": "After a kick or ban, sweep the member's recent messages in the channel where the action was taken: 'none' (default), 'kick', 'ban', or 'both'.  The bot needs Manage Messages + Read Message History in that channel.",
+    "input_hint": "",
+    "name": "post_action_cleanup",
+    "provenance": "default",
+    "settings_key": "moderation_post_action_cleanup",
+    "valid": true,
+    "value": "none",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": 100,
+    "hint": "How many recent messages to scan for the post-action cleanup sweep (1–500).  Only the moderated member's messages within that scan window are removed.",
+    "input_hint": "numeric_presets",
+    "name": "post_action_cleanup_limit",
+    "provenance": "default",
+    "settings_key": "moderation_post_action_cleanup_limit",
+    "valid": true,
+    "value": 100,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [
+     "none",
+     "bans",
+     "removals",
+     "all"
+    ],
+    "capability_required": "moderation.settings.configure",
+    "default": "none",
+    "hint": "Which actions are announced in the public moderation log: 'none' (default, off), 'bans', 'removals' (kick + ban), or 'all' (warn + timeout + kick + ban).  The acting moderator is never shown publicly.  Requires public_log_channel to be set.",
+    "input_hint": "",
+    "name": "public_log_actions",
+    "provenance": "default",
+    "settings_key": "moderation_public_log_actions",
+    "valid": true,
+    "value": "none",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "",
+    "hint": "Channel for the optional public moderation log.  Leave empty to disable.  Public entries show the action, the affected member, and the reason — but never which moderator acted.",
+    "input_hint": "channel",
+    "name": "public_log_channel",
+    "provenance": "default",
+    "settings_key": "moderation_public_log_channel",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "",
+    "hint": "Role whose members may use moderation actions (warn, timeout, kick, ban) without holding Discord moderation permissions.  Leave empty to require Discord permissions only.  This only adds access — no one who can moderate today loses it.",
+    "input_hint": "role",
+    "name": "moderator_role",
+    "provenance": "default",
+    "settings_key": "moderator_tier_role_id",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "moderation.settings.configure",
+    "default": "",
+    "hint": "Role whose members are treated as the 'trusted' tier — reserved for trust-gated features and surfaces.  Leave empty to disable.  Like the moderator role, this only ever adds standing.",
+    "input_hint": "role",
+    "name": "trusted_role",
+    "provenance": "default",
+    "settings_key": "trusted_tier_role_id",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   }
+  ],
+  "proof_channel": [
+   {
+    "allowed_values": [],
+    "capability_required": "proof_channel.settings.configure",
+    "default": false,
+    "hint": "Lets staff (Manage Channels) run giveaways with /giveaway start: members click Enter, and the bot draws the winners when the time runs out. Off by default; turning it off stops new giveaways, not ones already running.",
+    "input_hint": "",
+    "name": "giveaways_enabled",
+    "provenance": "default",
+    "settings_key": "giveaways_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "proof_channel.settings.configure",
+    "default": true,
+    "hint": "Give giveaway winners the proof channel when they are drawn (the same lock as +prize), so they can post there to claim the prize.",
+    "input_hint": "",
+    "name": "giveaway_grant_proof",
+    "provenance": "default",
+    "settings_key": "giveaway_grant_proof",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "proof_channel.settings.configure",
+    "default": 60,
+    "hint": "How long giveaway winners keep the proof channel, in minutes (0–10080). 0 = until staff end it with -prize.",
+    "input_hint": "numeric_presets",
+    "name": "giveaway_proof_minutes",
+    "provenance": "default",
+    "settings_key": "giveaway_proof_minutes",
+    "valid": true,
+    "value": 60,
+    "value_type": "int"
+   }
+  ],
+  "role": [
+   {
+    "allowed_values": [],
+    "capability_required": "role.settings.configure",
+    "default": false,
+    "hint": "When ON, members keep every tenure (time-based) role they have earned. When OFF (default), reaching a new tenure tier removes the previous one, so a member holds a single tenure role.",
+    "input_hint": "",
+    "name": "time_roles_stack",
+    "provenance": "default",
+    "settings_key": "time_roles_stack",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "role.settings.configure",
+    "default": true,
+    "hint": "When ON (default), members keep every XP/level role they earn — the roles stack. When OFF, reaching a higher level role removes the lower level roles, so a member holds a single level role.",
+    "input_hint": "",
+    "name": "xp_roles_stack",
+    "provenance": "default",
+    "settings_key": "xp_roles_stack",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "role.settings.configure",
+    "default": true,
+    "hint": "When ON (default), reacting on a tracked message self-assigns the bound role (the emoji reaction-role surface). Turn OFF to disable all emoji reaction roles for this server — the modern button / dropdown role menus are unaffected.",
+    "input_hint": "",
+    "name": "reaction_roles_enabled",
+    "provenance": "default",
+    "settings_key": "reaction_roles_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   }
+  ],
+  "rps_tournament": [
+   {
+    "allowed_values": [],
+    "capability_required": "rps_tournament.tournament.manage",
+    "default": 0,
+    "hint": "Default entry fee (🪙 coins) applied when an admin runs `!rpsregister` without an explicit entry_fee argument.",
+    "input_hint": "numeric_presets",
+    "name": "default_entry_fee",
+    "provenance": "default",
+    "settings_key": "rps_default_entry_fee",
+    "valid": true,
+    "value": 0,
+    "value_type": "int"
+   }
+  ],
+  "security": [
+   {
+    "allowed_values": [],
+    "capability_required": "security.settings.configure",
+    "default": false,
+    "hint": "Master switch for server security (raid detection + account-age filter). When off, neither tier runs regardless of its own toggle; a raid slowmode already set still lifts on time. Off by default — a fresh server is unaffected.",
+    "input_hint": "",
+    "name": "enabled",
+    "provenance": "legacy_kv",
+    "settings_key": "security_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "security.settings.configure",
+    "default": "",
+    "hint": "Channel where staff security alerts (raid suspected / young account) are posted. Leave unset to run detection silently (events still fire).",
+    "input_hint": "channel",
+    "name": "alert_channel",
+    "provenance": "default",
+    "settings_key": "security_alert_channel",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "security.settings.configure",
+    "default": false,
+    "hint": "Tier 1: watch the join rate and alert staff on a suspected raid.",
+    "input_hint": "",
+    "name": "raid_enabled",
+    "provenance": "legacy_kv",
+    "settings_key": "security_raid_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "security.settings.configure",
+    "default": 10,
+    "hint": "Joins within the window that trigger a raid alert (2-100).",
+    "input_hint": "",
+    "name": "raid_join_count",
+    "provenance": "default",
+    "settings_key": "security_raid_join_count",
+    "valid": true,
+    "value": 10,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "security.settings.configure",
+    "default": 60,
+    "hint": "Sliding window in seconds for the join-rate count (5-3600).",
+    "input_hint": "",
+    "name": "raid_window_seconds",
+    "provenance": "default",
+    "settings_key": "security_raid_window_seconds",
+    "valid": true,
+    "value": 60,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "security.settings.configure",
+    "default": "",
+    "hint": "Channel whose slowmode is raised during a raid lockdown. Leave unset for alert-only (no slowmode applied).",
+    "input_hint": "channel",
+    "name": "raid_slowmode_channel",
+    "provenance": "default",
+    "settings_key": "security_raid_slowmode_channel",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "security.settings.configure",
+    "default": 10,
+    "hint": "Slowmode (seconds) applied to the lockdown channel during a raid (0-21600; 0 disables slowmode).",
+    "input_hint": "",
+    "name": "raid_slowmode_seconds",
+    "provenance": "default",
+    "settings_key": "security_raid_slowmode_seconds",
+    "valid": true,
+    "value": 10,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "security.settings.configure",
+    "default": 300,
+    "hint": "How long a raid lockdown holds before slowmode is auto-restored (0-86400 seconds).",
+    "input_hint": "",
+    "name": "raid_lockdown_seconds",
+    "provenance": "default",
+    "settings_key": "security_raid_lockdown_seconds",
+    "valid": true,
+    "value": 300,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "security.settings.configure",
+    "default": false,
+    "hint": "Tier 2: screen joining accounts younger than the threshold.",
+    "input_hint": "",
+    "name": "age_enabled",
+    "provenance": "default",
+    "settings_key": "security_age_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "security.settings.configure",
+    "default": 7,
+    "hint": "Minimum account age in days; younger accounts are acted on (1-365).",
+    "input_hint": "",
+    "name": "age_min_days",
+    "provenance": "default",
+    "settings_key": "security_age_min_days",
+    "valid": true,
+    "value": 7,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [
+     "alert",
+     "kick"
+    ],
+    "capability_required": "security.settings.configure",
+    "default": "alert",
+    "hint": "Action on a too-young account: 'alert' (staff alert only) or 'kick' (reject via moderation, with an alert).",
+    "input_hint": "",
+    "name": "age_action",
+    "provenance": "default",
+    "settings_key": "security_age_action",
+    "valid": true,
+    "value": "alert",
+    "value_type": "str"
+   }
+  ],
+  "swearjar": [
+   {
+    "allowed_values": [],
+    "capability_required": "swearjar.settings.configure",
+    "default": false,
+    "hint": "Counts swearing per member into a server swear jar, shown with /swearjar. It only counts: nothing is deleted (that is the Prohibited words filter). Off by default.",
+    "input_hint": "",
+    "name": "enabled",
+    "provenance": "default",
+    "settings_key": "swearjar_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "swearjar.settings.configure",
+    "default": true,
+    "hint": "Count the built-in list of common English swear words. Turn it off to count only your own words below.",
+    "input_hint": "",
+    "name": "use_default_words",
+    "provenance": "default",
+    "settings_key": "swearjar_use_default_words",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "swearjar.settings.configure",
+    "default": "",
+    "hint": "Your own words to count, separated by commas (up to 50). End a word with * to also count longer words that start with it, e.g. heck* also counts hecking.",
+    "input_hint": "",
+    "name": "extra_words",
+    "provenance": "default",
+    "settings_key": "swearjar_extra_words",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "swearjar.settings.configure",
+    "default": 0,
+    "hint": "Coins taken for each counted word and put in the jar (0–1000; 0 = no fine, just count). A member never goes below 0 coins.",
+    "input_hint": "numeric_presets",
+    "name": "fine",
+    "provenance": "default",
+    "settings_key": "swearjar_fine",
+    "valid": true,
+    "value": 0,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "swearjar.settings.configure",
+    "default": true,
+    "hint": "React with 🫙 on a message that went in the jar.",
+    "input_hint": "",
+    "name": "react",
+    "provenance": "default",
+    "settings_key": "swearjar_react",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   }
+  ],
+  "uwulock": [
+   {
+    "allowed_values": [],
+    "capability_required": "uwulock.settings.configure",
+    "default": false,
+    "hint": "Lets staff lock a member into a speech style (uwu, pirate or gangster) with /uwulock add: for a set time the bot deletes that member's messages and reposts them in the style, under their name. Off by default; turning it off ends every running lock. The bot needs Manage Messages and Manage Webhooks in the channel.",
+    "input_hint": "",
+    "name": "enabled",
+    "provenance": "default",
+    "settings_key": "uwulock_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "uwulock.settings.configure",
+    "default": 10,
+    "hint": "How long a lock lasts when no length is given (minutes, 1–1440).",
+    "input_hint": "numeric_presets",
+    "name": "default_minutes",
+    "provenance": "default",
+    "settings_key": "uwulock_default_minutes",
+    "valid": true,
+    "value": 10,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "uwulock.settings.configure",
+    "default": 10,
+    "hint": "How many members can be uwulocked at the same time (1–25).",
+    "input_hint": "numeric_presets",
+    "name": "max_locked",
+    "provenance": "default",
+    "settings_key": "uwulock_max_locked",
+    "valid": true,
+    "value": 10,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [
+     "uwu",
+     "pirate",
+     "gangster"
+    ],
+    "capability_required": "uwulock.settings.configure",
+    "default": "uwu",
+    "hint": "How a locked member talks when no style is picked (the member menu, or /uwulock add without a style): uwu (uwu speak), pirate (pirate speak), gangster (gangster slang).",
+    "input_hint": "",
+    "name": "default_style",
+    "provenance": "default",
+    "settings_key": "uwulock_default_style",
+    "valid": true,
+    "value": "uwu",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [
+     "light",
+     "standard",
+     "strong"
+    ],
+    "capability_required": "uwulock.settings.configure",
+    "default": "standard",
+    "hint": "How far the styles go: light changes a few words, standard reads easily, strong is the full act. Works at once, also for running locks.",
+    "input_hint": "",
+    "name": "strength",
+    "provenance": "default",
+    "settings_key": "uwulock_strength",
+    "valid": true,
+    "value": "standard",
+    "value_type": "str"
+   }
+  ],
+  "welcome": [
+   {
+    "allowed_values": [],
+    "capability_required": "welcome.settings.configure",
+    "default": false,
+    "hint": "Master switch for welcome.  When off, no greeting posts and no entry role is granted regardless of the per-event toggles.  Off by default — a fresh server is unaffected.",
+    "input_hint": "",
+    "name": "enabled",
+    "provenance": "legacy_kv",
+    "settings_key": "welcome_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "welcome.settings.configure",
+    "default": true,
+    "hint": "Post a greeting embed in the welcome channel when a member joins.",
+    "input_hint": "",
+    "name": "join_enabled",
+    "provenance": "default",
+    "settings_key": "welcome_join_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "welcome.settings.configure",
+    "default": false,
+    "hint": "Post a farewell embed in the welcome channel when a member leaves.",
+    "input_hint": "",
+    "name": "leave_enabled",
+    "provenance": "default",
+    "settings_key": "welcome_leave_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "welcome.settings.configure",
+    "default": "",
+    "hint": "Channel where greeting/farewell embeds are posted.  Leave unset to disable posting (the entry role still works).",
+    "input_hint": "channel",
+    "name": "channel",
+    "provenance": "legacy_kv",
+    "settings_key": "welcome_channel",
+    "valid": true,
+    "value": "102",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "welcome.settings.configure",
+    "default": "👋 Welcome {user} to **{server}**! You're member #{count}.",
+    "hint": "Greeting template.  Placeholders: {user} (mention), {server} (name), {count} (member number).  Add several variants separated by a '---' line to greet joiners with a random one each time.",
+    "input_hint": "",
+    "name": "join_message",
+    "provenance": "default",
+    "settings_key": "welcome_join_message",
+    "valid": true,
+    "value": "👋 Welcome {user} to **{server}**! You're member #{count}.",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "welcome.settings.configure",
+    "default": "👋 **{user}** has left {server}. We're now {count} members.",
+    "hint": "Farewell template.  Placeholders: {user} (name), {server} (name), {count} (remaining members).  Add several variants separated by a '---' line to post a random one each time.",
+    "input_hint": "",
+    "name": "leave_message",
+    "provenance": "default",
+    "settings_key": "welcome_leave_message",
+    "valid": true,
+    "value": "👋 **{user}** has left {server}. We're now {count} members.",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "welcome.settings.configure",
+    "default": "",
+    "hint": "Role granted the moment a member joins (e.g. a base Member role).  Leave unset for none.  Granted through moderation's audited role path.",
+    "input_hint": "role",
+    "name": "entry_role",
+    "provenance": "default",
+    "settings_key": "welcome_entry_role",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "welcome.settings.configure",
+    "default": false,
+    "hint": "Attach a rendered welcome card image to the join greeting (phase 2).  Off by default; falls back to the embed-only greeting when image rendering is unavailable.",
+    "input_hint": "",
+    "name": "card_enabled",
+    "provenance": "legacy_kv",
+    "settings_key": "welcome_card_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "welcome.settings.configure",
+    "default": false,
+    "hint": "Also send the joining member a direct-message greeting (in addition to the channel greeting).  Off by default; needs no channel.  Silently skipped for members with DMs closed.",
+    "input_hint": "",
+    "name": "dm_enabled",
+    "provenance": "default",
+    "settings_key": "welcome_dm_enabled",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "welcome.settings.configure",
+    "default": "👋 Welcome to **{server}**, {user}! Glad to have you — you're member #{count}.",
+    "hint": "Direct-message greeting template.  Placeholders: {user} (mention), {server} (name), {count} (member number).  Add several variants separated by a '---' line to DM a random one each time.",
+    "input_hint": "",
+    "name": "dm_message",
+    "provenance": "default",
+    "settings_key": "welcome_dm_message",
+    "valid": true,
+    "value": "👋 Welcome to **{server}**, {user}! Glad to have you — you're member #{count}.",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "welcome.settings.configure",
+    "default": 0,
+    "hint": "Anti-raid: skip the greeting, DM, and entry role for a joining member whose Discord account is younger than this many days.  0 disables it (every account is greeted).",
+    "input_hint": "numeric_presets",
+    "name": "min_account_age_days",
+    "provenance": "default",
+    "settings_key": "welcome_min_account_age_days",
+    "valid": true,
+    "value": 0,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "welcome.settings.configure",
+    "default": 0,
+    "hint": "Ping-then-delete: auto-delete the channel greeting/farewell this many seconds after it posts, to keep a busy channel tidy.  0 keeps the message.  The DM greeting is never deleted.",
+    "input_hint": "numeric_presets",
+    "name": "delete_after_seconds",
+    "provenance": "default",
+    "settings_key": "welcome_delete_after_seconds",
+    "valid": true,
+    "value": 0,
+    "value_type": "int"
+   }
+  ],
+  "xp": [
+   {
+    "allowed_values": [],
+    "capability_required": "xp.settings.configure",
+    "default": 15,
+    "hint": "Minimum XP awarded per qualifying message.",
+    "input_hint": "",
+    "name": "xp_min",
+    "provenance": "default",
+    "settings_key": "xp_min",
+    "valid": true,
+    "value": 15,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "xp.settings.configure",
+    "default": 25,
+    "hint": "Maximum XP awarded per qualifying message.",
+    "input_hint": "",
+    "name": "xp_max",
+    "provenance": "default",
+    "settings_key": "xp_max",
+    "valid": true,
+    "value": 25,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "xp.settings.configure",
+    "default": 60,
+    "hint": "Seconds between XP awards per user.  Zero disables the cooldown (not recommended in active guilds).",
+    "input_hint": "numeric_presets",
+    "name": "xp_cooldown",
+    "provenance": "default",
+    "settings_key": "xp_cooldown",
+    "valid": true,
+    "value": 60,
+    "value_type": "int"
+   }
+  ]
+ }
+}

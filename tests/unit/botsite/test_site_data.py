@@ -130,6 +130,8 @@ def test_emits_every_top_level_family(proto):
         "build",
         "counts",
         "add_url",
+        "guide",
+        "preview",
     }
     assert proto["areas"] and proto["commands"] and proto["games"]
     assert proto["features"]
@@ -141,6 +143,7 @@ def test_command_fields_match_contract(proto):
         assert set(c) == {
             "name",
             "area",
+            "feature",
             "status",
             "summary",
             "description",
@@ -255,8 +258,51 @@ def test_derived_from_real_site_json_not_sample(proto, site):
     # The generator must reflect the actual bot, not the handoff's sample content.
     names = {c["name"] for c in proto["commands"]}
     assert "blackjack" in names
-    # Deduped command count == unique names in site.json.
-    assert len(proto["commands"]) == len({c["name"] for c in site["commands"]})
+    real = {" ".join(x for x in (c["parent"], c["name"]) if x) for c in site["commands"]}
+    assert names <= real
+    # What is left out is maintenance of the bot itself.
+    for left_out in ("platform", "restart", "loglevel", "btd6 ops runs"):
+        assert left_out in real and left_out not in names
+
+
+def test_the_guide_only_names_commands_that_exist(proto):
+    names = {c["name"] for c in proto["commands"]}
+    scenes = proto["preview"]["scenes"]
+    goals = {g["id"] for g in proto["guide"]["goals"]}
+    for goal in proto["guide"]["goals"]:
+        for c in goal["commands"]:
+            assert c["command"] in names, c["command"]
+            assert c["example"].lstrip("!").startswith(c["command"]), c["example"]
+            assert c.get("scene", "welcome") in scenes
+    assert {p["goal"] for p in proto["guide"]["problems"]} <= goals
+    assert {s["scene"] for s in proto["guide"]["scenes"]} == set(scenes)
+    assert set(proto["guide"]["games"]) == {g["id"] for g in proto["games"]}
+
+
+def test_every_preview_button_leads_somewhere(proto):
+    for scene in proto["preview"]["scenes"].values():
+        assert "start" in scene
+        for step in scene.values():
+            nexts = [b["next"] for b in step.get("buttons", [])] + [step.get("then", "")]
+            assert {n for n in nexts if n} <= set(scene)
+
+
+@pytest.mark.parametrize(
+    ("brief", "summary", "usage"),
+    [
+        ("Lock a channel. Usage: !lock <name|id>", "Lock a channel.", "!lock <name|id>"),
+        ("Close it (PR-D): ``!lock now``.", "Close it.", "!lock now"),
+        ("Just closes it", "Just closes it.", "!lock"),
+    ],
+)
+def test_summary_and_usage_are_two_facts(mod, brief, summary, usage):
+    assert mod._summary_and_usage(brief, "!lock") == (summary, usage)
+
+
+def test_the_control_panel_address_reaches_the_page(mod, proto):
+    assert 'const MANAGE_URL = "";' in mod.render_data_js(proto)
+    page = mod.render_data_js(proto, "https://panel.example")
+    assert 'const MANAGE_URL = "https://panel.example";' in page
 
 
 def test_render_data_js_keeps_export_line_and_is_loadable(mod, proto):

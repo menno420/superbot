@@ -119,7 +119,10 @@ def test_get_dormant_state(client, db_mod, monkeypatch):
     monkeypatch.setattr(db_mod, "is_configured", lambda: False)
     resp = client.get("/submit")
     assert resp.status_code == 200
-    assert "isn't accepting submissions" in resp.text.lower()
+    assert "not open yet" in resp.text
+    # The report button must still lead somewhere that works.
+    assert "github.com/menno420/superbot/issues/new/choose" in resp.text
+    assert "<form" not in resp.text
 
 
 # ---------------------------------------------------------------------------
@@ -278,7 +281,7 @@ def test_post_when_dormant_is_friendly(client, db_mod, monkeypatch):
     )
     assert resp.status_code == 503
     assert client.inserts == []
-    assert "unavailable" in resp.text.lower()
+    assert "not open yet" in resp.text
 
 
 # ---------------------------------------------------------------------------

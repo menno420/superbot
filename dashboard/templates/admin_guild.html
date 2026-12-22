@@ -1,16 +1,24 @@
 {% extends "base.html" %}
-{% block title %}{{ guild.name }} — Control panel — SuperBot{% endblock %}
-{% set field = "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm" %}
-{% set save = "rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium hover:bg-sky-500" %}
+{% block title %}{{ guild.name }} — SuperBot control panel{% endblock %}
+{% set field = "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm" %}
+{% set save = "rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-medium hover:bg-sky-500" %}
 {% set names = {} %}
 {% for c in catalogue %}{% set _ = names.update({c.key: (c.emoji or '') ~ ' ' ~ (c.display_name or c.key)}) %}{% endfor %}
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}" />{% endmacro %}
+{% macro switch(name, on, on_value, off_value, label) %}
+  <button type="submit" role="switch" name="{{ name }}" value="{{ off_value if on else on_value }}" data-on="{{ on_value }}" data-off="{{ off_value }}"
+    aria-checked="{{ 'true' if on else 'false' }}" aria-label="{{ label }}" class="switch"><span class="knob"></span><span class="on">On</span><span class="off">Off</span></button>
+{% endmacro %}
 {% block content %}
-<a href="/admin" class="text-sm text-slate-400 hover:text-sky-300">← All servers</a>
-<div class="mb-5 mt-1 flex flex-wrap items-center gap-3">
-  <h1 class="text-3xl font-bold">{{ guild.name }}</h1>
-  <a href="/admin/{{ guild.id }}/overview" class="ml-auto rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800">Overview</a>
-</div>
+{% if demo %}
+  <div class="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-sky-700 bg-sky-950 px-4 py-3">
+    <p class="min-w-0 flex-1 basis-64 text-sm"><strong>This is a made-up server.</strong> Try anything you like: nothing is saved, and no real server changes.</p>
+    <a href="{{ site_url ~ '/#/start' if site_url else '/admin' }}" class="{{ save }}">{{ 'Get SuperBot' if site_url else 'Manage my own server' }}</a>
+  </div>
+{% else %}
+  <a href="/admin" class="inline-block py-1 text-sm text-slate-300 hover:text-sky-300">← All servers</a>
+{% endif %}
+<h1 class="mb-5 mt-1 text-3xl font-bold">{{ guild.name }}</h1>
 {% include "_flash.html" %}
 {% if not control_configured %}
   {% include "_not_connected.html" %}
@@ -18,7 +26,8 @@
   <div class="mb-6 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">The bot does not answer right now. It may be restarting; try again in a minute.</div>
 {% elif not authority.member_found %}
   <div class="mb-6 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
-    {{ "The bot is not in this server yet. Invite it first." if not authority.guild_found else "The bot can't find you in this server." }}
+    {% if authority.guild_found %}The bot can't find you in this server.{% else %}SuperBot is not in this server yet.
+    {% if site_url %}<a class="underline" href="{{ site_url }}/#/start">Add it first</a>, then come back.{% else %}Add it first, then come back.{% endif %}{% endif %}
   </div>
 {% elif not authority.is_admin %}
   <div class="mb-6 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">Only administrators of this server can change things here.</div>
@@ -27,39 +36,108 @@
 {% endif %}
 
 {% if current.reads_ok %}
-<nav aria-label="On this page" class="mb-6 flex flex-wrap gap-2 text-sm">
-  {% for id, label in [('features', '🧩 Features'), ('settings', '⚙️ Settings'), ('help', '📖 Help menu')] %}
-    <a href="#{{ id }}" class="rounded-full border border-slate-700 px-4 py-1.5 hover:bg-slate-800">{{ label }}</a>
-  {% endfor %}
-</nav>
+<div id="panel" {% if demo %}data-demo{% endif %}>
+<label class="mb-6 block"><span class="mb-2 block font-semibold">What do you want to change?</span>
+  <input id="find-setting" type="search" autocomplete="off" placeholder="For example: stop spam" class="{{ field }} !py-3 !text-base" /></label>
+<p id="found" role="status" class="mb-3 text-sm text-slate-300" hidden></p>
 
-<section id="features" class="mb-8 {{ 'scroll-mt-36' if flash else 'scroll-mt-20' }} rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-  <h2 class="text-xl font-semibold">🧩 Features</h2>
-  <p class="mb-4 text-sm text-slate-400">Switch a feature on or off for the whole server.</p>
-  <div class="grid gap-x-8 sm:grid-cols-2">
-    {% for f in features %}
-      <div class="flex items-center gap-3 border-b border-slate-800 py-2.5">
-        <div class="min-w-0">
-          <div class="text-sm font-medium">{{ f.emoji }} {{ f.name }}</div>
-          {% if f.is_group %}<div class="text-xs text-slate-500">with everything under it</div>
-          {% elif f.off_through %}<div class="text-xs text-amber-300">off because {{ f.off_through }} is off</div>{% endif %}
-        </div>
-        {% if f.always_on %}
-          <span class="ml-auto text-xs text-slate-500">always on</span>
-        {% elif f.locked %}
-          <span class="ml-auto text-xs text-slate-400">off</span>
-        {% else %}
-          <form method="post" action="/admin/{{ guild.id }}/routing" class="ml-auto">
+<div class="when-idle">
+  <section aria-labelledby="attention-title" class="mb-6">
+    <h2 id="attention-title" class="mb-3 text-xl font-semibold">Needs your attention</h2>
+    <ul id="attention" class="space-y-2">
+      {% for a in attention %}
+        <li data-about="{{ a.id }}" class="flex flex-wrap items-center gap-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm">
+          <span class="min-w-0 flex-1 basis-56 text-amber-200">{{ a.text }}</span>
+          <a href="#{{ a.id }}" class="rounded-lg border border-amber-700 px-4 py-2 font-medium text-amber-200 hover:bg-amber-950">Fix it</a>
+        </li>
+      {% endfor %}
+    </ul>
+    <p id="all-good" class="text-sm text-slate-300" {% if attention %}hidden{% endif %}>Nothing. What you switched on is ready to work.</p>
+  </section>
+  {% if popular %}
+  <section aria-labelledby="popular-title" class="mb-8">
+    <h2 id="popular-title" class="mb-3 text-xl font-semibold">Changed most often</h2>
+    <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      {% for p in popular %}
+        <a href="#{{ p.id }}" class="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3 text-sm hover:border-sky-600"><span aria-hidden="true">{{ p.emoji }}</span>{{ p.label }}</a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+
+<section id="settings" class="mb-8 scroll-mt-20">
+  <h2 class="mb-1 text-xl font-semibold">All settings</h2>
+  <p class="mb-3 text-sm text-slate-300">A change works at once. A switch saves itself.</p>
+  {% for g in groups %}
+    <details class="group setting-group mb-2 rounded-xl border border-slate-800 bg-slate-900/70" data-words="{{ (g.title ~ ' ' ~ g.words)|lower }}">
+      <summary class="flex cursor-pointer select-none items-center gap-3 px-4 py-3.5 font-medium">{{ g.title }}
+        {% if g.on is not none %}<span class="group-state ml-auto text-xs {{ 'text-sky-300' if g.on else 'text-slate-400' }}">{{ 'On' if g.on else 'Off' }}</span>{% endif %}
+        <span class="{{ 'ml-auto' if g.on is none }} text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span></summary>
+      <div class="divide-y divide-slate-800 border-t border-slate-800 px-4">
+        {% for s in g.rows %}
+          {% set choices = s.kind in ('channels', 'roles') and s.picks %}
+          <form method="post" action="/admin/{{ guild.id }}/settings" id="{{ s.id }}" data-find="{{ (s.label ~ ' ' ~ s.help ~ ' ' ~ s.name|replace('_', ' '))|lower }}"
+            class="setting scroll-mt-24 py-4 {{ 'flex items-center gap-4' if s.kind == 'switch' else 'grid items-start gap-3 sm:grid-cols-[1fr_18rem]' }}" {% if s.name in ('enabled', 'ai_enabled') %}data-main{% endif %}>
             {{ csrf() }}
-            <input type="hidden" name="cog_name" value="{{ f.key }}" />
-            <input type="hidden" name="enabled" value="{{ 'disabled' if f.on else 'enabled' }}" />
-            <button type="submit" role="switch" aria-checked="{{ 'true' if f.on else 'false' }}" aria-label="{{ f.name }}"
-              class="flex w-16 items-center gap-1.5 rounded-full border px-1.5 py-1 text-xs font-semibold {{ 'flex-row-reverse border-sky-700 bg-sky-700 text-slate-100' if f.on else 'border-slate-600 bg-slate-800 text-slate-300' }}">
-              <span class="h-4 w-4 rounded-full bg-slate-100"></span><span class="flex-1 text-center">{{ 'On' if f.on else 'Off' }}</span>
-            </button>
+            <input type="hidden" name="subsystem" value="{{ g.key }}" />
+            <input type="hidden" name="name" value="{{ s.name }}" />
+            <div class="min-w-0 flex-1">
+              <div class="font-medium">{{ s.label }}</div>
+              {% if s.help %}<div class="text-sm text-slate-400">{{ s.help }}</div>{% endif %}
+              {% if not s.valid|default(true) %}<div class="text-sm text-amber-300">The saved value can not be used. The usual one is used.</div>{% endif %}
+              {% if s.kind == 'number' and s.default is not none and s.default != '' %}<div class="text-sm text-slate-400">Usually {{ s.default }}</div>{% endif %}
+              <div class="said text-sm" role="status"></div>
+            </div>
+            {% if s.kind == 'switch' %}
+              {{ switch('value', s.value, 'true', 'false', s.label) }}
+            {% else %}
+              <div class="flex flex-wrap items-start gap-2">
+              {% if choices %}
+                <input type="hidden" name="picked" value="" />
+                <details class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950">
+                  <summary class="picked-names cursor-pointer px-3 py-2.5 text-sm" aria-label="{{ s.label }}">{{ s.picks|selectattr('chosen')|map(attribute='label')|join(', ') or 'None chosen' }}</summary>
+                  <div class="max-h-64 overflow-y-auto border-t border-slate-800 p-1">
+                    {% for p in s.picks %}<label class="flex cursor-pointer items-center gap-3 rounded px-2 py-2 text-sm hover:bg-slate-800"><input type="checkbox" name="picked" value="{{ p.value }}" data-label="{{ p.label }}" {{ 'checked' if p.chosen }} /> {{ p.label }}</label>{% endfor %}
+                  </div>
+                </details>
+              {% elif s.kind == 'choice' or (s.kind in ('channel', 'role') and s.picks) %}
+                <select name="value" aria-label="{{ s.label }}" class="{{ field }} min-w-0 flex-1">
+                  {% if s.kind != 'choice' %}<option value="">None</option>{% endif %}
+                  {% for p in s.picks %}<option value="{{ p.value }}" {{ 'selected' if p.chosen }}>{{ p.label }}</option>{% endfor %}
+                </select>
+              {% elif s.kind == 'long' %}
+                <textarea name="value" rows="3" aria-label="{{ s.label }}" class="{{ field }}">{{ s.value if s.value is not none else '' }}</textarea>
+              {% else %}
+                <input name="value" aria-label="{{ s.label }}" value="{{ s.value if s.value is not none else '' }}" {% if s.kind == 'number' %}inputmode="numeric"{% endif %} class="{{ field }} min-w-0 flex-1" />
+              {% endif %}
+              <button type="submit" class="{{ save }}">Save</button>
+              </div>
+            {% endif %}
           </form>
-        {% endif %}
+        {% endfor %}
       </div>
+    </details>
+  {% endfor %}
+</section>
+
+<section id="features" class="mb-8 scroll-mt-20">
+  <h2 class="mb-1 text-xl font-semibold">Features on and off</h2>
+  <p class="mb-3 text-sm text-slate-300">What you switch off here stops working in the whole server, and leaves the Help menu.</p>
+  <div class="grid gap-x-8 rounded-xl border border-slate-800 bg-slate-900/70 px-4 sm:grid-cols-2">
+    {% for f in features %}
+      <form method="post" action="/admin/{{ guild.id }}/routing" class="feature flex min-h-14 items-center gap-3 border-b border-slate-800 py-2" data-find="{{ (f.name ~ ' feature ' ~ f.key|replace('_', ' '))|lower }}">
+        {{ csrf() }}
+        <input type="hidden" name="cog_name" value="{{ f.key }}" />
+        <div class="min-w-0 flex-1">
+          <div class="text-sm font-medium">{{ f.emoji }} {{ f.name }}</div>
+          {% if f.is_group %}<div class="text-xs text-slate-400">and everything under it</div>
+          {% elif f.off_through %}<div class="text-xs text-amber-300">off because {{ f.off_through }} is off</div>{% endif %}
+          <div class="said text-xs" role="status"></div>
+        </div>
+        {% if f.locked %}<span class="text-xs text-slate-400">off</span>
+        {% else %}{{ switch('enabled', f.on, 'enabled', 'disabled', f.name) }}{% endif %}
+      </form>
     {% endfor %}
   </div>
   {% for part in current.routing.get('parts_off') or [] %}
@@ -73,61 +151,15 @@
   {% endfor %}
 </section>
 
-<section id="settings" class="mb-8 {{ 'scroll-mt-36' if flash else 'scroll-mt-20' }} rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-  <div class="mb-4 flex flex-wrap items-end gap-3">
-    <div>
-      <h2 class="text-xl font-semibold">⚙️ Settings</h2>
-      <p class="text-sm text-slate-400">What you see is what this server uses now. A saved change works at once.</p>
-    </div>
-    <label class="ml-auto w-full sm:w-64"><span class="sr-only">Find a setting</span>
-      <input id="find-setting" type="search" placeholder="Find a setting…" class="{{ field }}" /></label>
-  </div>
-  {% for sub, items in current.settings.items()|sort %}
-    <details class="setting-group mb-2 rounded-xl border border-slate-800 bg-slate-950/50">
-      <summary class="cursor-pointer select-none px-4 py-3 text-sm font-medium">{{ names.get(sub, sub|replace('_', ' ')|capitalize) }}
-        <span class="text-xs font-normal text-slate-500">· {{ items|length }}</span></summary>
-      <div class="divide-y divide-slate-800 px-4 pb-2">
-        {% for s in items %}
-          {% set label = s.name|replace('_', ' ')|capitalize %}
-          <form method="post" action="/admin/{{ guild.id }}/settings" data-find="{{ (sub ~ ' ' ~ label ~ ' ' ~ s.name ~ ' ' ~ (s.hint or ''))|lower }}"
-            class="setting grid items-center gap-3 py-3 sm:grid-cols-[1fr_12rem_auto]">
-            {{ csrf() }}
-            <input type="hidden" name="subsystem" value="{{ sub }}" />
-            <input type="hidden" name="name" value="{{ s.name }}" />
-            <div class="min-w-0">
-              <div class="text-sm font-medium" title="{{ s.name }}">{{ label }}
-                {% if not s.valid %}<span class="ml-1 rounded bg-amber-950 px-1.5 py-0.5 text-xs text-amber-300">not valid, default used</span>
-                {% elif s.provenance != 'default' %}<span class="ml-1 rounded bg-sky-950 px-1.5 py-0.5 text-xs text-sky-300">changed</span>{% endif %}
-              </div>
-              {% if s.hint %}<div class="text-xs text-slate-400">{{ s.hint }}</div>{% endif %}
-              {% if s.default is not none and s.default != '' %}<div class="text-xs text-slate-500">Default: {{ ('On' if s.default else 'Off') if s.value_type == 'bool' else s.default }}</div>{% endif %}
-            </div>
-            {% if s.value_type == 'bool' %}
-              <select name="value" aria-label="{{ label }}" class="{{ field }}">
-                <option value="true" {{ 'selected' if s.value }}>On</option>
-                <option value="false" {{ 'selected' if not s.value }}>Off</option>
-              </select>
-            {% elif s.allowed_values %}
-              <select name="value" aria-label="{{ label }}" class="{{ field }}">
-                {% for opt in s.allowed_values %}<option value="{{ opt }}" {{ 'selected' if opt|string == s.value|string }}>{{ opt }}</option>{% endfor %}
-              </select>
-            {% else %}
-              <input name="value" aria-label="{{ label }}" value="{{ s.value if s.value is not none else '' }}" {% if s.value_type == 'int' %}inputmode="numeric"{% endif %} class="{{ field }}" />
-            {% endif %}
-            <button type="submit" class="{{ save }}">Save</button>
-          </form>
-        {% endfor %}
-      </div>
-    </details>
-  {% endfor %}
-  <p id="no-setting" hidden class="text-sm text-slate-500">Nothing found.</p>
-</section>
-
+<div class="when-idle">
 {% set overlay = current.help_overlay or {} %}
 {% set home = overlay.get('home') or {} %}
-<section id="help" class="mb-8 {{ 'scroll-mt-36' if flash else 'scroll-mt-20' }} rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-  <h2 class="text-xl font-semibold">📖 Help menu</h2>
-  <p class="mb-4 text-sm text-slate-400">Rename, describe or hide a part of <code>!help</code> in this server. What you leave empty stays as it is.</p>
+<section id="help" class="mb-8 scroll-mt-20">
+  <h2 class="mb-1 text-xl font-semibold">The Help menu</h2>
+  <details class="rounded-xl border border-slate-800 bg-slate-900/70">
+  <summary class="cursor-pointer px-4 py-3.5 font-medium">Rename or hide parts of <code>!help</code></summary>
+  <div class="border-t border-slate-800 p-4">
+  <p class="mb-4 text-sm text-slate-400">What you leave empty stays as it is.</p>
   {% if overlay.get('rows') %}
     <ul class="mb-4 space-y-1 rounded-xl border border-slate-800 bg-slate-950/50 p-3 text-sm text-slate-300">
       {% for r in overlay.rows %}
@@ -137,46 +169,169 @@
   {% endif %}
   <form method="post" action="/admin/{{ guild.id }}/help/overlay" class="mb-6 grid gap-3 sm:grid-cols-2">
     {{ csrf() }}
-    <label class="text-xs text-slate-400">Part of the menu
+    <label class="text-sm text-slate-300">Part of the menu
       <select name="entity" required class="{{ field }} mt-1 text-slate-100">
         {% set parts = current.help_catalogue or {} %}
         {% for title, kind, entries in [('Menus', 'hub', parts.get('hubs') or []), ('Features', 'subsystem', parts.get('subsystems') or [])] if entries %}
           <optgroup label="{{ title }}">{% for e in entries %}<option value="{{ kind }}:{{ e.key }}">{{ e.display_name }}</option>{% endfor %}</optgroup>
         {% endfor %}
       </select></label>
-    <label class="text-xs text-slate-400">Visible
+    <label class="text-sm text-slate-300">Visible
       <select name="visible" class="{{ field }} mt-1 text-slate-100"><option value="">Leave as it is</option><option value="show">Show</option><option value="hide">Hide</option></select></label>
-    <label class="text-xs text-slate-400">New name<input name="display_name" class="{{ field }} mt-1 text-slate-100" /></label>
-    <label class="text-xs text-slate-400">New description<input name="description" class="{{ field }} mt-1 text-slate-100" /></label>
-    <div><button type="submit" class="{{ save }}">Save</button></div>
+    <label class="text-sm text-slate-300">New name<input name="display_name" class="{{ field }} mt-1 text-slate-100" /></label>
+    <label class="text-sm text-slate-300">New description<input name="description" class="{{ field }} mt-1 text-slate-100" /></label>
+    <div><button type="submit" class="{{ save }}">Save</button> <span class="said text-sm" role="status"></span></div>
   </form>
   <h3 class="mb-2 border-t border-slate-800 pt-4 font-semibold">First page of the Help menu</h3>
   <form method="post" action="/admin/{{ guild.id }}/help/home" class="grid gap-3">
     {{ csrf() }}
-    <label class="text-xs text-slate-400">Title<input name="title" value="{{ home.get('title') or '' }}" class="{{ field }} mt-1 text-slate-100" /></label>
-    <label class="text-xs text-slate-400">Text<textarea name="body" rows="3" class="{{ field }} mt-1 text-slate-100">{{ home.get('body') or '' }}</textarea></label>
-    <div><button type="submit" class="{{ save }}">Save</button></div>
+    <label class="text-sm text-slate-300">Title<input name="title" value="{{ home.get('title') or '' }}" class="{{ field }} mt-1 text-slate-100" /></label>
+    <label class="text-sm text-slate-300">Text<textarea name="body" rows="3" class="{{ field }} mt-1 text-slate-100">{{ home.get('body') or '' }}</textarea></label>
+    <div><button type="submit" class="{{ save }}">Save</button> <span class="said text-sm" role="status"></span></div>
   </form>
+  </div></details>
 </section>
+</div>
+</div>
 <script>
-  const find = document.getElementById("find-setting");
-  const groups = [...document.querySelectorAll(".setting-group")];
-  find.addEventListener("input", () => {
-    const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
-    let any = false;
-    for (const group of groups) {
-      let hit = false;
-      for (const row of group.querySelectorAll(".setting")) {
-        row.hidden = !words.every((w) => row.dataset.find.includes(w));
-        row.style.display = row.hidden ? "none" : "";
-        hit = hit || !row.hidden;
+(() => {
+  const panel = document.getElementById("panel");
+  const demo = "demo" in panel.dataset;
+  const $$ = (sel, from = panel) => [...from.querySelectorAll(sel)];
+
+  /* ── saving, without leaving the page ───────────────────── */
+  const say = (form, ok, text) => {
+    const out = form.querySelector(".said");
+    if (!out) return;
+    out.textContent = text;
+    out.className = `said text-sm ${ok ? "text-sky-300" : "text-rose-300"}`;
+  };
+  const flip = (sw) => {
+    const on = sw.getAttribute("aria-checked") !== "true";
+    sw.setAttribute("aria-checked", String(on));
+    sw.value = on ? sw.dataset.off : sw.dataset.on;
+    return on;
+  };
+  // One change can touch another: a feature takes others along, and a setting can
+  // leave something unfinished. Ask the server how it stands now.
+  let asked = 0;
+  const refresh = async () => {
+    const turn = ++asked;
+    try {
+      const r = await fetch(location.pathname);
+      const fresh = new DOMParser().parseFromString(await r.text(), "text/html");
+      const list = fresh.getElementById("attention");
+      if (!list || turn !== asked) return; // no answer from the bot, or a newer question
+      document.getElementById("attention").replaceChildren(...list.children);
+      document.getElementById("all-good").hidden = fresh.getElementById("all-good").hidden;
+      const key = (f) => f.elements.cog_name.value;
+      const state = (f) => {
+        const sw = f.querySelector("[role=switch]"), why = f.querySelector(".text-amber-300");
+        return [sw && sw.getAttribute("aria-checked"), why && why.textContent].join();
+      };
+      const now = new Map($$(".feature", fresh).map((f) => [key(f), f]));
+      for (const f of $$(".feature")) {
+        const next = now.get(key(f));
+        // Leave alone what is right already, so focus and messages stay.
+        if (next && !f.querySelector("[aria-busy=true]") && state(f) !== state(next)) f.replaceChildren(...next.childNodes);
       }
-      group.hidden = !hit;
-      group.open = hit && words.length > 0;
-      any = any || hit;
+    } catch { /* the change itself is saved; the next one asks again */ }
+  };
+  panel.addEventListener("submit", async (event) => {
+    const form = event.target;
+    event.preventDefault();
+    const button = event.submitter || form.querySelector("button");
+    const isSwitch = button.getAttribute("role") === "switch";
+    if (button.getAttribute("aria-busy") === "true") return;
+    const body = new URLSearchParams(new FormData(form));
+    if (button.name) body.set(button.name, button.value);
+    button.setAttribute("aria-busy", "true");
+    say(form, true, "Saving…");
+    let answer = { ok: true, message: "Changed. This is the demo, so it is not saved." };
+    if (!demo) {
+      try {
+        const r = await fetch(form.action, { method: "POST", body, headers: { Accept: "application/json" } });
+        // A lost sign-in answers with the sign-in page instead.
+        answer = r.redirected ? { ok: false, message: "You are signed out. Reload the page and sign in again." } : await r.json();
+      } catch { answer = { ok: false, message: "That did not arrive. Check your connection and try again." }; }
     }
-    document.getElementById("no-setting").hidden = any;
+    button.removeAttribute("aria-busy");
+    say(form, answer.ok, answer.message);
+    if (!answer.ok) return;
+    if (isSwitch) {
+      const on = flip(button);
+      if ("main" in form.dataset) {
+        const state = form.closest(".setting-group").querySelector(".group-state");
+        state.textContent = on ? "On" : "Off";
+      }
+    }
+    if (!demo) return refresh();
+    // The demo has no server to ask: something was chosen where it was missing.
+    const chosen = body.get("value") || "";
+    const about = $$("#attention [data-about]").find((li) => li.dataset.about === form.id);
+    if (about && chosen && chosen !== "false") about.remove();
+    document.getElementById("all-good").hidden = $$("#attention li").length > 0;
   });
+  panel.addEventListener("change", (event) => {
+    const list = event.target.closest("details");
+    const names = list && list.querySelector(".picked-names");
+    if (names) names.textContent = $$("input:checked", list).map((i) => i.dataset.label).join(", ") || "None chosen";
+  });
+
+  /* ── "#welcome-channel" opens its group and shows the row ── */
+  const show = () => {
+    const row = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const group = row && row.closest(".setting-group");
+    if (!group) return;
+    group.open = true;
+    row.scrollIntoView({ block: "center" });
+    row.classList.add("here");
+    setTimeout(() => row.classList.remove("here"), 2500);
+    const control = row.querySelector("select, textarea, input:not([type=hidden]), summary, button");
+    if (control) control.focus({ preventScroll: true });
+  };
+  addEventListener("hashchange", show);
+  // The same link a second time does not change the address.
+  panel.addEventListener("click", (e) => { const a = e.target.closest('a[href^="#"]'); if (a && a.hash === location.hash) show(); });
+
+  /* ── finding a setting in your own words ────────────────── */
+  const STOP = new Set("a an the to of in on for my me i is it and or with when how do does what where want can that this someone somebody people from off turn change set make too many much".split(" "));
+  const stem = (w) => w.replace(/(ing|ers|er|ed|es|s)$/, (end) => (w.length - end.length >= 3 ? "" : end));
+  const wordsOf = (text) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stem);
+  const has = (list, w) => list.some((x) => x === w || (w.length > 2 && x.startsWith(w)));
+  const rows = $$(".setting, .feature").map((el) => {
+    const group = el.closest(".setting-group");
+    return { el, group, own: wordsOf(el.dataset.find), around: group ? wordsOf(group.dataset.words) : [] };
+  });
+  const find = document.getElementById("find-setting");
+  const found = document.getElementById("found");
+  const idle = $$(".when-idle");
+  const search = () => {
+    const typed = find.value.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const asked = typed.filter((w) => !STOP.has(w)).map(stem);
+    const busy = asked.length > 0;
+    for (const r of rows) r.score = asked.reduce((n, w) => n + (has(r.own, w) ? 2 : has(r.around, w) ? 1 : 0), 0);
+    const best = Math.max(0, ...rows.map((r) => r.score));
+    // Good enough: most of what was asked, and close to the best answer.
+    const enough = Math.max(1, best * 0.7);
+    const hit = (r) => !busy || (best >= asked.length / 2 && r.score >= enough);
+    for (const r of rows) r.el.classList.toggle("!hidden", !hit(r));
+    for (const g of $$(".setting-group")) {
+      const any = rows.some((r) => r.group === g && hit(r));
+      g.classList.toggle("!hidden", !any);
+      g.open = busy && any;
+    }
+    const n = rows.filter(hit).length;
+    for (const part of idle) part.hidden = busy;
+    document.getElementById("features").hidden = busy && !rows.some((r) => !r.group && hit(r));
+    document.getElementById("settings").hidden = busy && !rows.some((r) => r.group && hit(r));
+    found.hidden = !busy;
+    found.textContent = n ? `${n} ${n === 1 ? "setting fits" : "settings fit"}` : "Nothing found. Try another word, or look through the list without searching.";
+  };
+  find.addEventListener("input", search);
+  find.addEventListener("keydown", (e) => { if (e.key === "Escape") { find.value = ""; search(); } });
+  show();
+})();
 </script>
 {% endif %}
 {% endblock %}

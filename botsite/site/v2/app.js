@@ -1,22 +1,13 @@
 /* ============================================================================
-   SuperBot public site v2 — hash router + views
+   SuperBot public site — hash router + views
    ----------------------------------------------------------------------------
    Vanilla JS, no build step. Renders into #app from window.SBDATA (/data.js)
-   using the program design system (/ds/ds.js + CSS). v1 (botsite/site/) stays
-   untouched and wired as the fallback front-end.
+   with the program design system (/ds/ds.js + CSS).
 
-   v2 over v1 (information architecture):
-   - full 43-feature catalogue with per-feature pages (v1 collapsed features
-     into 9 area bullets), plus area hubs;
-   - global command palette (Ctrl+K / "/") across commands, features, games
-     and pages;
-   - commands browser: area + permission + status filters, alias-aware search,
-     grouped-by-area view, honest result counts;
-   - real light theme + theme toggle; real build provenance in the footer;
-   - suggestions route to the real /submit intake (v1 kept them in
-     localStorage only — they never reached the maintainers);
-   - status page drops the fabricated latency/uptime figures and says what the
-     data actually is (editorial, per-deploy) — no fake numbers.
+   Two visitors: somebody who never heard of the bot (home, the preview chat,
+   get started) and somebody who has it (commands by job, manage my server).
+   GUIDE holds the hand-written jobs and examples, PREVIEW what the bot's own
+   code answered. Nothing here calls the bot or an AI.
    ========================================================================== */
 (function () {
   "use strict";
@@ -27,22 +18,23 @@
   const icon = S.icon;
 
   /* additive families may be absent if a stale data.js is loaded — degrade */
-  const FEATURES = D.FEATURES || [];
-  const COUNTS = D.COUNTS || {};
+  const ALL_FEATURES = D.FEATURES || [];
+  /* maintenance of the bot itself: reachable by link, not advertised */
+  const FEATURES = ALL_FEATURES.filter((f) => !["admin", "diagnostic", "ux_lab"].includes(f.key));
   const BUILD = D.BUILD || {};
-  const ADD_URL = D.ADD_URL || "#/";
-  const byFeature = (key) => FEATURES.find((f) => f.key === key);
+  const ADD_URL = D.ADD_URL || "#/start";
+  const GUIDE = D.GUIDE || { goals: [], problems: [], scenes: [] };
+  const SCENES = (D.PREVIEW || {}).scenes || {};
+  const MANAGE_URL = D.MANAGE_URL || "";
+  const byGoal = (id) => GUIDE.goals.find((g) => g.id === id);
+  /* command name -> its entry in the guide, and the job it belongs to */
+  const guided = new Map();
+  GUIDE.goals.forEach((g) => g.commands.forEach((c) => guided.set(c.command, { ...c, goal: g })));
+  const byFeature = (key) => ALL_FEATURES.find((f) => f.key === key);
   const featuresInArea = (id) => FEATURES.filter((f) => f.area === id);
   const REPO = "https://github.com/menno420/superbot";
 
   /* ── shared chrome ───────────────────────────────────────── */
-  const statusBadge = (st) =>
-    st === "in-progress"
-      ? `<span class="sb-badge sb-badge-warn">${icon("clock", "currentColor", 11)} in-progress</span>`
-      : st === "game"
-        ? `<span class="sb-badge sb-badge-info">${icon("activity", "currentColor", 11)} game</span>`
-        : `<span class="sb-badge sb-badge-ok">${icon("check", "currentColor", 11)} finished</span>`;
-
   const crumb = (parts) =>
     `<nav class="sb-crumb" aria-label="Breadcrumb">${icon("back", "currentColor", 15)} ${parts
       .map((p, i) => (i ? `<span class="sep" aria-hidden="true">/</span>` : "") +
@@ -54,7 +46,7 @@
     return `<div class="sb-page-hero" style="--c:${opts.color || "var(--sb-brand)"}">
       <div class="glow-top" aria-hidden="true"></div>
       <div class="head-row">
-        <div><span class="sb-ey"><span class="dot">▸</span> ${esc(eyebrow)}</span><h1>${titleHtml}</h1>${lead ? `<p class="sb-lead">${esc(lead)}</p>` : ""}</div>
+        <div>${eyebrow ? `<span class="sb-ey"><span class="dot">▸</span> ${esc(eyebrow)}</span>` : ""}<h1>${titleHtml}</h1>${lead ? `<p class="sb-lead">${esc(lead)}</p>` : ""}</div>
         ${opts.more ? `<a class="sb-more" href="${opts.more.href}">${esc(opts.more.label)}</a>` : ""}
       </div>
     </div>`;
@@ -63,62 +55,54 @@
   const buildDate = BUILD.committed_at ? S.fmt.date(BUILD.committed_at.slice(0, 10)) : "";
   const footer = `
     <footer class="sb-footer"><div class="sb-wrap sb-footer-in">
-      <span>© 2026 SuperBot · A hobby project, built with care — and increasingly by its own agents.</span>
+      <span>SuperBot is a hobby project, made with care.${buildDate ? ` Site updated ${esc(buildDate)}.` : ""}</span>
       <span class="right">
-        <span class="v2-build">build <a href="${REPO}/commit/${esc(BUILD.commit || "")}" rel="noopener">${esc(BUILD.commit || "dev")}</a>${buildDate ? ` · ${esc(buildDate)}` : ""}</span>
-        <a href="/submit">feedback</a>
-        <a href="/design">design system</a>
-        <a href="${REPO}" rel="noopener">github</a>
+        <a href="#/changelog" data-nav="changelog">What's new</a>
+        <a href="#/status" data-nav="status">Is it online?</a>
+        <a href="/submit">Report a problem</a>
+        <a href="${REPO}" rel="noopener">Source code</a>
       </span>
     </div></footer>`;
 
-  const suggestCta = (about, label, accent) => `
-    <div class="sb-panel" style="--c:${accent || "var(--sb-brand)"}">
-      <h3>Suggestions &amp; feedback</h3>
-      <p style="margin:0 0 14px;font-size:13.5px;color:var(--sb-ink-3)">Got an idea for ${esc(label)}, found a bug, or want an alias? Reports go straight to the maintainers' review queue.</p>
-      <a class="sb-btn sb-btn-soft sb-btn-sm" href="/submit?about=${encodeURIComponent(about)}">${icon("comment", "currentColor", 15)} Suggest or report — takes a minute</a>
-    </div>`;
+  const suggestCta = (about) => `
+    <p class="v2-report"><a class="sb-btn sb-btn-ghost sb-btn-sm" href="/submit?about=${encodeURIComponent(about)}">${icon("comment", "currentColor", 15)} Something wrong or missing? Tell us</a></p>`;
+
+  const who = (c) => (c.permissions === "anyone" ? "Everyone" : c.permissions);
 
   const cmdRow = (c) => {
     if (!c) return "";
-    const alias = c.aliases && c.aliases.length ? `<span class="v2-alias">a.k.a. ${esc(c.aliases.slice(0, 2).map((a) => "!" + a).join(" "))}</span>` : "";
+    const g = guided.get(c.name);
     return `<a class="sb-cmdrow" href="#/command/${encodeURIComponent(c.name)}">
-      <code>!${esc(c.name)}</code>
-      <span class="desc">${esc(c.summary)}</span>
-      <span class="end">${alias}${c.permissions && c.permissions !== "anyone" ? `<span class="sb-badge sb-badge-neutral">${esc(c.permissions)}</span>` : ""}${statusBadge(c.status)}<span class="chev" aria-hidden="true">${icon("chevron", "currentColor", 16)}</span></span>
+      <code>${esc(typed(c))}</code>
+      <span class="desc">${esc(g ? g.does : c.summary)}</span>
+      <span class="end">${c.permissions !== "anyone" ? `<span class="sb-badge sb-badge-neutral">${esc(shortWho(c))}</span>` : ""}<span class="chev" aria-hidden="true">${icon("chevron", "currentColor", 16)}</span></span>
     </a>`;
   };
+  const typed = (c) => (/^[+-]/.test(c.name) ? c.name : (c.usage[0] === "/" ? "/" : "!") + c.name);
+  const shortWho = (c) => (/^Admin/.test(c.permissions) ? "Admins" : "Staff");
 
   const featCard = (f) => {
     const a = D.byArea(f.area);
     const color = a ? a.color : "var(--sb-brand)";
     return `<a class="sb-card sb-card-hover sb-feat v2-feature-card" href="#/feature/${encodeURIComponent(f.key)}" style="--c:${color}">
       <span class="corner" aria-hidden="true"></span>
-      <div class="sb-feat-top"><span class="sb-tile"><span class="emoji" aria-hidden="true">${esc(f.emoji || "✨")}</span></span><span class="sb-feat-cat">${esc(a ? a.name : f.area)}${f.is_game ? " · game" : ""}</span></div>
+      <div class="sb-feat-top"><span class="sb-tile"><span class="emoji" aria-hidden="true">${esc(f.emoji || "✨")}</span></span><span class="sb-feat-cat">${esc(a ? a.name : f.area)}</span></div>
       <h3>${esc(f.name)}</h3>
       <p>${esc(clip(f.description, 110))}</p>
-      <div class="meta">${f.tags.slice(0, 3).map((t) => `<span class="v2-tag">${esc(t)}</span>`).join("")} <span class="go">Open →</span></div>
+      <div class="meta"><span class="go">Open →</span></div>
     </a>`;
   };
-
-  const areaCard = (a) => `
-    <a class="sb-card sb-card-hover sb-feat" href="#/area/${a.id}" style="--c:${a.color}">
-      <span class="corner" aria-hidden="true"></span>
-      <div class="sb-feat-top"><span class="sb-tile">${icon(a.icon)}</span><span class="sb-feat-cat">${esc(a.name)}</span></div>
-      <h3>${esc(a.title || a.name)}</h3>
-      <p>${esc(a.tagline)}</p>
-      <div class="meta">${D.commandsInArea(a.id).length} commands${featuresInArea(a.id).length ? ` · ${featuresInArea(a.id).length} features` : ""} <span class="go">Open →</span></div>
-    </a>`;
 
   const gameCard = (g) => `
     <a class="sb-card sb-card-hover sb-feat" href="#/game/${encodeURIComponent(g.id)}" style="--c:${g.color}">
       <span class="corner" aria-hidden="true"></span>
-      <div class="sb-feat-top"><span class="sb-tile">${icon(g.icon)}</span><span class="sb-feat-cat">${g.beta ? "Game · beta" : "Game"}</span></div>
+      <div class="sb-feat-top"><span class="sb-tile">${icon(g.icon)}</span><span class="sb-feat-cat">Game</span></div>
       <h3>${esc(g.name)}</h3>
       <p>${esc(g.tagline)}</p>
       <div class="meta"><code class="sb-mono" style="color:var(--sb-brand-ink)">!${esc(g.command)}</code><span class="go">Play →</span></div>
     </a>`;
 
+  const cap = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1);
   function clip(s, n) {
     s = String(s || "");
     if (s.length <= n) return s;
@@ -133,90 +117,132 @@
     </div></section>${footer}</div>`;
   }
 
+  /* ── preview chat ────────────────────────────────────────── */
+  /* The bot's own replies, recorded by scripts/export_site_preview.py. */
+  const discordText = (t) =>
+    esc(t)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>")
+      .replace(/\|\|(.+?)\|\|/g, '<span class="v2-hidden-card">$1</span>')
+      .replace(/(^|[\s(])@(\w+)/g, '$1<span class="v2-mention">@$2</span>')
+      .replace(/\n/g, "<br>");
+
+  function botReply(step) {
+    const e = step.embed;
+    const fields = e && e.fields ? `<div class="v2-fields">${e.fields.map((f) => `<div class="${f.inline ? "in" : ""}"><strong>${discordText(f.name)}</strong><span>${discordText(f.value)}</span></div>`).join("")}</div>` : "";
+    return `${step.text ? `<div class="v2-text">${discordText(step.text)}</div>` : ""}
+      ${e ? `<div class="v2-embed" style="--e:${esc(e.color || "#4ade80")}">
+        ${e.title ? `<strong class="t">${discordText(e.title)}</strong>` : ""}
+        ${e.text ? `<div>${discordText(e.text)}</div>` : ""}${fields}
+        ${e.image ? `<img src="/v2/img/${esc(e.image)}" alt="${esc(e.alt || "")}" />` : ""}
+        ${e.footer ? `<small>${esc(e.footer)}</small>` : ""}</div>` : ""}
+      ${step.buttons ? `<div class="v2-btns">${step.buttons.map((b) => `<button type="button" class="v2-dbtn ${esc(b.style)}" ${b.next ? `data-next="${esc(b.next)}"` : "disabled"}>${esc(b.label)}</button>`).join("")}</div>` : ""}`;
+  }
+  const line = (name, face, cls, body) => `<div class="v2-msg"><span class="v2-face ${cls}" aria-hidden="true">${face}</span><div class="v2-body"><span class="v2-name">${esc(name)}${cls === "bot" ? ` <span class="v2-app">APP</span>` : ""}</span>${body}</div></div>`;
+
+  function previewChat(first) {
+    return `<div class="v2-chat" data-chat="${esc(first)}">
+      <div class="v2-chat-top"><span># general</span><span class="v2-label">Preview: real replies, made-up members</span></div>
+      <div class="v2-chat-log" aria-live="polite" data-log></div>
+      <div class="v2-chat-pick" role="group" aria-label="Try a command">
+        ${GUIDE.scenes.map((x) => `<button type="button" class="sb-pill" data-scene="${esc(x.scene)}" aria-pressed="false">${esc(x.label)}</button>`).join("")}
+      </div>
+    </div>`;
+  }
+  function wireChat(root) {
+    root.querySelectorAll("[data-chat]").forEach((chat) => {
+      const log = chat.querySelector("[data-log]");
+      let timer = 0;
+      const step = (scene, name) => {
+        clearTimeout(timer);
+        const now = (SCENES[scene] || {})[name];
+        if (!now) return;
+        log.querySelector("[data-reply]").innerHTML = botReply(now);
+        log.querySelectorAll("[data-next]").forEach((b) => b.addEventListener("click", () => {
+          const next = b.getAttribute("data-next");
+          step(scene, next);
+          const again = log.querySelector("[data-next]");
+          if (again) again.focus({ preventScroll: true });
+        }));
+        if (now.then) timer = setTimeout(() => { if (log.isConnected) step(scene, now.then); }, 1800);
+      };
+      const open = (scene) => {
+        const x = GUIDE.scenes.find((y) => y.scene === scene);
+        if (!x) return;
+        chat.querySelectorAll("[data-scene]").forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute("data-scene") === scene)));
+        const by = x.as || "You";
+        log.innerHTML = (x.say ? line(by, esc(by[0]), "you", `<div class="v2-text">${discordText(x.say)}</div>`) : `<div class="v2-joined">→ ${esc(x.note || "")}</div>`)
+          + line("SuperBot", "🤖", "bot", `<div data-reply></div>`);
+        step(scene, "start");
+      };
+      chat.querySelectorAll("[data-scene]").forEach((b) => b.addEventListener("click", () => open(b.getAttribute("data-scene"))));
+      open(chat.getAttribute("data-chat"));
+    });
+  }
+
   /* ── home ────────────────────────────────────────────────── */
+  const goalCard = (g) => `<a class="sb-card sb-card-hover v2-goal" href="#/do/${esc(g.id)}"><span class="emoji" aria-hidden="true">${g.emoji}</span><span><strong>${esc(g.title)}</strong><span>${esc(g.blurb)}</span></span></a>`;
+
   function viewHome() {
-    const areaCards = D.AREAS.map(areaCard).join("");
-    const bars = S.barChart(
-      D.AREAS.map((a) => ({
-        label: a.name, value: D.commandsInArea(a.id).length,
-        href: "#/area/" + a.id, title: `${a.name}: ${D.commandsInArea(a.id).length} commands — open the area`,
-      })).sort((x, y) => y.value - x.value),
-      { ariaLabel: "Commands per area" },
-    );
-    /* spotlight: one non-game feature per area (round-robin) so the strip shows
-       the bot's breadth, not just the alphabetically-first area */
-    const featured = (() => {
-      const pool = FEATURES.filter((f) => !f.is_game);
-      const picked = [];
-      const seen = new Set();
-      for (const f of pool) { if (!seen.has(f.area)) { seen.add(f.area); picked.push(f); } }
-      for (const f of pool) { if (picked.length >= 6) break; if (!picked.includes(f)) picked.push(f); }
-      return picked.slice(0, 6).map(featCard).join("");
-    })();
-    const gameStrip = D.GAMES.slice(0, 8).map(gameCard).join("");
-    const latest = D.CHANGELOG[0];
-    return `
-      <div class="sb-view">
-        <header class="v2-hero">
-          <div class="sb-dots" aria-hidden="true"></div><div class="sb-glow glow-main" aria-hidden="true"></div>
-          <div class="sb-wrap">
-            <span class="sb-kicker"><span class="d" aria-hidden="true"></span> AI-assisted · self-improving · open hobby project</span>
-            <h1>One bot for your whole <span class="sb-grad">Discord server</span>.</h1>
-            <p class="sub">Games, moderation, economy and AI tools — ${S.fmt.num(COUNTS.commands || D.COMMANDS.length)} registered commands across ${S.fmt.num(COUNTS.features || D.AREAS.length)} features, with ${S.fmt.num(D.COMMANDS.length)} documented here. Searchable, and honest about status.</p>
+    return `<div class="sb-view">
+      <header class="v2-hero">
+        <div class="sb-dots" aria-hidden="true"></div><div class="sb-glow glow-main" aria-hidden="true"></div>
+        <div class="sb-wrap v2-hero-in">
+          <div>
+            <h1>Your Discord server, <span class="sb-grad">looked after</span>.</h1>
+            <p class="sub">SuperBot greets new people, stops spam, answers tickets and gives your members games to play. One bot, set up with buttons.</p>
             <div class="cta-row">
-              <a href="#/features" class="sb-btn sb-btn-primary sb-btn-lg">Explore features ${icon("arrow", "currentColor", 16)}</a>
-              <a href="#/commands" class="sb-btn sb-btn-ghost sb-btn-lg">Browse commands</a>
+              <a href="${esc(ADD_URL)}" class="sb-btn sb-btn-primary sb-btn-lg" rel="noopener">Add to Discord ${icon("arrow", "currentColor", 16)}</a>
+              <a href="#/start" class="sb-btn sb-btn-ghost sb-btn-lg">How it works</a>
             </div>
-            <p class="hint">Press <kbd class="sb-kbd">/</kbd> or <kbd class="sb-kbd">⌘K</kbd> to search everything.</p>
-            <div class="sb-statrow">
-              ${S.statTile({ label: "Registered commands", value: S.fmt.num(COUNTS.commands || D.COMMANDS.length), href: "#/commands" })}
-              ${S.statTile({ label: "Features", value: S.fmt.num(COUNTS.features || FEATURES.length), href: "#/features" })}
-              ${S.statTile({ label: "Built-in games", value: S.fmt.num(COUNTS.games || D.GAMES.length), href: "#/games" })}
-            </div>
+            <p class="hint">Free. You choose what is on.</p>
           </div>
-        </header>
-        <section class="sb-section"><div class="sb-wrap">
-          <div class="sb-sec-head"><div><span class="sb-ey"><span class="dot">▸</span> Capabilities</span><h2>Everything it can do</h2><p>${D.AREAS.length} areas, ${FEATURES.length || "dozens of"} features. Open any one to see its commands.</p></div><a class="sb-more" href="#/features">All features →</a></div>
-          <div class="sb-grid-3">${areaCards}</div>
-        </div></section>
-        <section class="sb-section"><div class="sb-wrap">
-          <div class="sb-sec-head"><div><span class="sb-ey"><span class="dot">▸</span> At a glance</span><h2>Where the commands live</h2></div><a class="sb-more" href="#/commands">Browse all →</a></div>
-          <div class="sb-panel" style="margin:0">${bars}<p class="sb-chart-note">Unique command names per area — from the same registry the bot runs on, regenerated every deploy.</p></div>
-        </div></section>
-        <section class="sb-section"><div class="sb-wrap">
-          <div class="sb-sec-head"><div><span class="sb-ey"><span class="dot">▸</span> Spotlight</span><h2>Feature highlights</h2></div><a class="sb-more" href="#/features">Full catalogue →</a></div>
-          <div class="sb-grid-3">${featured}</div>
-        </div></section>
-        <section class="sb-section"><div class="sb-wrap">
-          <div class="sb-sec-head"><div><span class="sb-ey"><span class="dot">▸</span> Play</span><h2>Games, ready out of the box</h2></div><a class="sb-more" href="#/games">All ${D.GAMES.length} games →</a></div>
-          <div class="sb-grid-4">${gameStrip}</div>
-        </div></section>
-        ${latest ? `<section class="sb-section"><div class="sb-wrap">
-          <div class="sb-sec-head"><div><span class="sb-ey"><span class="dot">▸</span> Fresh</span><h2>Latest release</h2></div><a class="sb-more" href="#/changelog">Full changelog →</a></div>
-          <div class="sb-panel" style="margin:0"><div class="sb-row"><strong style="font-family:var(--sb-font-display);font-size:17px">${esc(latest.title)}</strong><span class="sb-muted sb-mono" style="font-size:12px">${esc(latest.date)}</span></div>
-          <ul class="sb-changes" style="margin-top:12px">${latest.changes.map((c) => `<li class="sb-ch sb-ch-${c.type}"><span class="sb-ch-tag">${c.type}</span><span>${esc(c.text)}</span></li>`).join("")}</ul></div>
-        </div></section>` : ""}
-        <section class="sb-section"><div class="sb-wrap">
-          <div class="sb-sec-head"><div><span class="sb-ey"><span class="dot">▸</span> Setup</span><h2>Running in three steps</h2></div></div>
-          <div class="sb-grid-3">
-            <div class="sb-card"><div class="sb-mono" style="font-size:26px;color:var(--sb-brand-hi);margin-bottom:14px">01</div><h3>Invite the bot</h3><p>One click adds SuperBot with sensible default permissions. No dashboard wrestling.</p></div>
-            <div class="sb-card"><div class="sb-mono" style="font-size:26px;color:var(--sb-brand-hi);margin-bottom:14px">02</div><h3>Pick your modules</h3><p>Toggle the areas you want — games, moderation, AI tools. Everything else stays out of the way.</p></div>
-            <div class="sb-card"><div class="sb-mono" style="font-size:26px;color:var(--sb-brand-hi);margin-bottom:14px">03</div><h3>Type <span class="sb-mono" style="color:var(--sb-brand-ink);font-size:17px">!help</span></h3><p>Self-documenting commands explain themselves. Your members learn it in seconds.</p></div>
-          </div>
-        </div></section>
-        <section class="sb-section"><div class="sb-wrap">
-          <div class="sb-card" style="text-align:center;padding:64px 28px;overflow:hidden">
-            <div class="sb-dots" aria-hidden="true"></div>
-            <h2 style="font-size:40px;font-weight:800;letter-spacing:-0.03em;max-width:640px;margin:0 auto;position:relative">Found a bug? Got an idea?</h2>
-            <p style="position:relative;font-size:17px;line-height:1.6;color:var(--sb-ink-3);margin:18px auto 0;max-width:520px">This bot grows from real feedback — reports go straight to the maintainers' review queue.</p>
-            <div class="sb-row" style="justify-content:center;margin-top:30px">
-              <a href="/submit" class="sb-btn sb-btn-primary sb-btn-lg">Suggest &amp; report ${icon("arrow", "currentColor", 16)}</a>
-              <a href="${esc(ADD_URL)}" class="sb-btn sb-btn-ghost sb-btn-lg" rel="noopener">Add to Discord</a>
-            </div>
-          </div>
-        </div></section>
-        ${footer}
-      </div>`;
+          ${previewChat("welcome")}
+        </div>
+      </header>
+      <section class="sb-section"><div class="sb-wrap">
+        <div class="sb-sec-head"><div><h2>What it takes off your hands</h2></div><a class="sb-more" href="#/features">Everything it does →</a></div>
+        <div class="sb-grid-3">${GUIDE.problems.map((p) => `<a class="sb-card sb-card-hover v2-problem" href="#/do/${esc(p.goal)}"><span class="emoji" aria-hidden="true">${p.emoji}</span><h3>${esc(p.problem)}</h3><p>${esc(p.answer)}</p></a>`).join("")}</div>
+      </div></section>
+      <section class="sb-section"><div class="sb-wrap v2-split">
+        <div class="sb-card"><h2>New here?</h2><p>Add the bot, type <code>!setup</code>, and answer a few questions with buttons. Everything can be changed later.</p><a class="sb-btn sb-btn-soft" href="#/start">Get started in three steps</a></div>
+        <div class="sb-card"><h2>Already have SuperBot?</h2><p>Change settings, switch features on or off, and see what still needs your attention.</p><a class="sb-btn sb-btn-soft" href="#/manage">Manage my server</a></div>
+      </div></section>
+      ${footer}
+    </div>`;
+  }
+
+  /* ── get started ─────────────────────────────────────────── */
+  function viewStart() {
+    const step = (n, title, body) => `<li class="sb-card"><span class="n" aria-hidden="true">${n}</span><div><h2>${title}</h2>${body}</div></li>`;
+    return `<div class="sb-view"><section class="sb-section sb-section-top"><div class="sb-wrap-narrow">
+      ${pageHero("", "Get started", "You need a Discord server where you may add bots. It takes a few minutes.")}
+      <ol class="v2-steps">
+        ${step(1, "Add SuperBot", `<p>Discord asks which server, and shows what the bot may do. It asks for <strong>Administrator</strong>, because it can manage channels, roles and messages for you. You can untick that, but then parts of it will not work until you give it the permissions they need.</p><a class="sb-btn sb-btn-primary" href="${esc(ADD_URL)}" rel="noopener">Add to Discord</a>`)}
+        ${step(2, "Type <code>!setup</code>", "<p>The bot takes you through welcome messages, spam filters, logs, a reward role and tickets. Every step is saved straight away, and you can skip any of them.</p>")}
+        ${step(3, "Type <code>!help</code> when you need something", `<p>Say it in your own words, like <code>!help block a word</code>. Or look here, under <a href="#/commands">Commands</a>.</p>`)}
+      </ol>
+      <div class="sb-panel"><h2>Good to know</h2><ul class="sb-bullets">
+        <li>Most things that act by themselves, such as greetings, filters and AI answers, are off until you switch them on.</li>
+        <li>Commands start with an exclamation mark, like <code>!rank</code>. The main menus also work with a slash, like <code>/help</code>.</li>
+        <li>AI answers are optional. They can be wrong, and in a busy channel the AI can mix up who said what.</li>
+      </ul></div>
+      <p><a class="sb-btn sb-btn-ghost" href="#/manage">Already added it? Manage my server</a></p>
+    </div></section>${footer}</div>`;
+  }
+
+  /* ── manage my server ────────────────────────────────────── */
+  function viewManage() {
+    const inDiscord = `<div class="sb-panel"><h2>Inside Discord</h2><div class="sb-cmdlist">${["settings", "setup", "help"].map((n) => cmdRow(D.byCommand(n))).join("")}</div></div>`;
+    const panel = `<div class="sb-panel"><h2>On this website</h2>
+      <p>Sign in with Discord and pick your server. You see what is on, what needs attention, and every setting in plain words. The bot checks that you are an administrator with every change.</p>
+      <div class="sb-row"><a class="sb-btn sb-btn-primary" href="${esc(MANAGE_URL)}/admin">Open the control panel</a><a class="sb-btn sb-btn-ghost" href="${esc(MANAGE_URL)}/demo">Look around in a demo server</a></div></div>`;
+    return `<div class="sb-view"><section class="sb-section sb-section-top"><div class="sb-wrap-narrow">
+      ${pageHero("", "Manage my server", MANAGE_URL ? "Two ways. They change the same settings." : "You manage SuperBot inside Discord. Type one of these in your server.")}
+      ${MANAGE_URL ? panel : ""}${inDiscord}
+      <p>Is the bot not in your server yet? <a href="#/start">Start here</a>.</p>
+    </div></section>${footer}</div>`;
   }
 
   /* ── features catalogue ──────────────────────────────────── */
@@ -243,7 +269,7 @@
       return D.AREAS.map((a) => {
         const inArea = rows.filter((f) => f.area === a.id);
         if (!inArea.length) return "";
-        return `<div class="v2-group-head"><span class="sb-tile" style="--c:${a.color};width:30px;height:30px;border-radius:8px">${icon(a.icon, undefined, 16)}</span><h3>${esc(a.name)}</h3><span class="n">${inArea.length}</span></div>
+        return `<div class="v2-group-head"><span class="sb-tile" style="--c:${a.color};width:30px;height:30px;border-radius:8px">${icon(a.icon, undefined, 16)}</span><h2>${esc(cap(a.name))}</h2><span class="n">${inArea.length}</span></div>
           <div class="sb-grid-3">${inArea.map(featCard).join("")}</div>`;
       }).join("");
     }
@@ -251,13 +277,15 @@
   }
   function viewFeatures() {
     return `<div class="sb-view"><section class="sb-section sb-section-top"><div class="sb-dots" aria-hidden="true"></div><div class="sb-wrap">
-      ${crumb([{ label: "Home", href: "#/" }, { label: "Features" }])}
-      ${pageHero(`${FEATURES.length} features across ${D.AREAS.length} areas`, `The full <span class="sb-grad">catalogue</span>`, "Everything SuperBot ships, feature by feature — what it does, where it lives, and the commands behind it.")}
+      ${crumb([{ label: "Home", href: "#/" }, { label: "What it does" }])}
+      ${pageHero("", "What it does", "Start with what you want to do, or look through every feature below.")}
+      <div class="v2-goals">${GUIDE.goals.map(goalCard).join("")}</div>
+      <h2 class="v2-all">Every feature</h2>
       <div class="v2-cmdbar">
-        <div class="sb-search">${icon("search", "var(--sb-ink-4)", 16)}<input data-q placeholder="Search features, tags, descriptions…" aria-label="Search features" value="${esc(fstate.q)}" /></div>
+        <div class="sb-search">${icon("search", "var(--sb-ink-4)", 16)}<input data-q placeholder="Search features…" aria-label="Search features" value="${esc(fstate.q)}" /></div>
       </div>
       <div class="sb-filterbar" role="group" aria-label="Filter by area">
-        <button class="sb-pill" data-f="" aria-pressed="${fstate.area === ""}">all areas</button>
+        <button class="sb-pill" data-f="" aria-pressed="${fstate.area === ""}">all</button>
         ${D.AREAS.map((a) => `<button class="sb-pill" data-f="${a.id}" aria-pressed="${fstate.area === a.id}">${esc(a.name)}</button>`).join("")}
       </div>
       <span class="v2-count" aria-live="polite" data-count>${esc(featureCount())}</span>
@@ -293,21 +321,20 @@
     const a = D.byArea(f.area);
     const color = a ? a.color : "var(--sb-brand)";
     const game = f.is_game ? D.byGame(f.key) : null;
-    const areaCmds = a ? D.commandsInArea(a.id) : [];
+    const cmds = D.COMMANDS.filter((c) => c.feature === f.key);
+    const main = cmds.filter((c) => guided.has(c.name));
+    const list = main.concat(cmds.filter((c) => !guided.has(c.name)));
     return `<div class="sb-view"><section class="sb-section"><div class="sb-wrap-narrow">
-      ${crumb([{ label: "Home", href: "#/" }, { label: "Features", href: "#/features" }, { label: f.name }])}
+      ${crumb([{ label: "Home", href: "#/" }, { label: "What it does", href: "#/features" }, { label: f.name }])}
       <div class="sb-card sb-detail-head" style="--c:${color}">
         <div class="sb-glow glow" aria-hidden="true"></div>
-        <div class="row"><span class="sb-tile sb-tile-lg"><span class="emoji" style="font-size:26px" aria-hidden="true">${esc(f.emoji || "✨")}</span></span><h1>${esc(f.name)}</h1>${f.is_game ? statusBadge("game") : ""}</div>
+        <div class="row"><span class="sb-tile sb-tile-lg"><span class="emoji" style="font-size:26px" aria-hidden="true">${esc(f.emoji || "✨")}</span></span><h1>${esc(f.name)}</h1></div>
         <p class="tagline">${esc(f.description)}</p>
-        <div class="tags">${f.tags.map((t) => `<span class="v2-tag">${esc(t)}</span>`).join("")}</div>
       </div>
-      ${D.byArea(key) ? `<p class="sb-crumb" style="margin:0 0 16px">${icon("info", "currentColor", 14)} Looking for the whole category? <a href="#/area/${esc(key)}" style="color:var(--sb-brand-ink)">Open the ${esc(key)} area →</a></p>` : ""}
-      ${game ? `<div class="sb-panel"><h3>Play it</h3><div class="sb-cmdlist">${cmdRow(D.byCommand(game.command))}</div><p style="margin:12px 0 0;font-size:13px;color:var(--sb-ink-3)">Full rules on the <a href="#/game/${encodeURIComponent(game.id)}" style="color:var(--sb-brand-ink)">game page →</a></p></div>` : ""}
-      ${a ? `<div class="sb-panel"><h3>Where it lives</h3>
-        <p style="margin:0 0 14px;font-size:14px;color:var(--sb-ink-2)">${esc(f.name)} is part of the <strong>${esc(a.name)}</strong> area (${areaCmds.length} commands). Feature-level command mapping isn't published yet, so browse the area for everything nearby.</p>
-        <a class="sb-btn sb-btn-ghost sb-btn-sm" href="#/area/${a.id}">${icon(a.icon, "currentColor", 15)} Open the ${esc(a.name)} area</a></div>` : ""}
-      ${suggestCta("feature:" + f.key, f.name, color)}
+      ${game ? `<div class="sb-panel"><h2>How to play</h2><ol class="sb-bullets">${game.howTo.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
+      ${list.length ? `<div class="sb-panel"><h2>Commands</h2><div class="sb-cmdlist">${list.map(cmdRow).join("")}</div></div>` : ""}
+      ${MANAGE_URL ? `<p><a class="sb-btn sb-btn-ghost sb-btn-sm" href="${esc(MANAGE_URL)}/demo">See its settings in the demo server</a></p>` : ""}
+      ${suggestCta("feature:" + f.key)}
     </div></section>${footer}</div>`;
   }
 
@@ -318,130 +345,140 @@
     const cmds = D.commandsInArea(id);
     const feats = featuresInArea(id);
     return `<div class="sb-view"><section class="sb-section"><div class="sb-wrap-narrow">
-      ${crumb([{ label: "Home", href: "#/" }, { label: "Features", href: "#/features" }, { label: a.name }])}
+      ${crumb([{ label: "Home", href: "#/" }, { label: "What it does", href: "#/features" }, { label: a.name }])}
       <div class="sb-card sb-detail-head" style="--c:${a.color}">
         <div class="sb-glow glow" aria-hidden="true"></div>
         <div class="row"><span class="sb-tile sb-tile-lg">${icon(a.icon)}</span><h1 style="text-transform:capitalize">${esc(a.name)}</h1></div>
         <p class="tagline">${esc(a.description)}</p>
       </div>
-      ${feats.length ? `<div class="sb-panel"><h3>${feats.length} features in ${esc(a.name)}</h3><div class="sb-grid-2">${feats.map(featCard).join("")}</div></div>` : ""}
-      <div class="sb-panel"><h3>${cmds.length} commands in ${esc(a.name)}</h3><div class="sb-cmdlist">${cmds.map(cmdRow).join("")}</div></div>
-      ${suggestCta("area:" + a.id, a.name, a.color)}
+      ${feats.length ? `<div class="sb-panel"><h2>Features</h2><div class="sb-grid-2">${feats.map(featCard).join("")}</div></div>` : ""}
+      <div class="sb-panel"><h2>Commands</h2><div class="sb-cmdlist">${cmds.map(cmdRow).join("")}</div></div>
+      ${suggestCta("area:" + a.id)}
     </div></section>${footer}</div>`;
   }
 
-  /* ── commands browser ────────────────────────────────────── */
-  const cstate = { q: "", area: "", perm: "", status: "", group: false };
-  function filteredCommands() {
-    const q = cstate.q.toLowerCase();
-    return D.COMMANDS.filter((c) => {
-      if (cstate.area && c.area !== cstate.area) return false;
-      if (cstate.perm && (cstate.perm === "anyone" ? c.permissions !== "anyone" : c.permissions === "anyone")) return false;
-      if (cstate.status && c.status !== cstate.status) return false;
-      if (!q) return true;
-      return `${c.name} ${c.aliases.join(" ")} ${c.summary} ${c.area}`.toLowerCase().includes(q);
-    });
-  }
-  function commandCount() {
-    const n = filteredCommands().length;
-    return `${n} of ${D.COMMANDS.length} commands${COUNTS.commands && COUNTS.commands !== D.COMMANDS.length ? ` (${S.fmt.num(COUNTS.commands)} registered incl. slash duplicates)` : ""}`;
-  }
-  function commandResults() {
-    const rows = filteredCommands();
-    if (!rows.length) {
-      return `<div class="sb-empty"><span class="ico">${icon("search", "currentColor", 20)}</span><h4>No commands match</h4>Try a different search or clear a filter.<div class="act"><button class="sb-btn sb-btn-ghost sb-btn-sm" data-clear-filters>Clear filters</button></div></div>`;
+  /* ── finding a command in everyday words ─────────────────── */
+  const STOP = new Set("a an and are as at be bot by can do does for from get how i in is it its let make me my of on or our people should so some someone something that the their them they this to use want when with you your who what where turn give".split(" "));
+  const SAME = { ad: "ads", adverts: "ads", commercial: "ads", delete: "remove", erase: "remove", say: "hello", silence: "mute", cash: "coins", points: "xp", quiz: "trivia", raffle: "giveaway", colour: "color", newbie: "new", newbies: "new", member: "members", person: "members", mods: "staff" };
+  const stem = (w) => (w.length > 4 ? w.replace(/(ing|ers|er|es|s)$/, "") : w);
+  const wordsOf = (t) => String(t).toLowerCase().split(/[^a-z0-9+-]+/).filter(Boolean);
+  const INDEX = D.COMMANDS.map((c) => {
+    const g = guided.get(c.name);
+    return {
+      c, g,
+      names: [c.name.toLowerCase()].concat(c.aliases.map((a) => a.toLowerCase())),
+      strong: new Set(wordsOf(`${c.name} ${c.aliases.join(" ")} ${g ? g.words || "" : ""}`).map(stem)),
+      weak: new Set(wordsOf(`${c.summary} ${g ? `${g.does} ${g.goal.title}` : ""}`).map(stem)),
+    };
+  });
+  function findCommands(q) {
+    const plain = q.toLowerCase().trim().replace(/^[!/]/, "");
+    let words = wordsOf(plain).filter((w) => !STOP.has(w));
+    if (!words.length) words = wordsOf(plain);
+    const hits = [];
+    for (const x of INDEX) {
+      let score = x.names.includes(plain) ? 100 : x.names.some((n) => n.startsWith(plain)) ? 40 : 0;
+      let found = 0;
+      for (const w of words) {
+        const tries = [stem(w)].concat(SAME[w] ? [stem(SAME[w])] : []);
+        const inSet = (set) => tries.some((t) => set.has(t) || (t.length > 2 && [...set].some((s2) => s2.startsWith(t))));
+        if (inSet(x.strong)) { score += 6; found += 1; } else if (inSet(x.weak)) { score += 2; found += 1; }
+      }
+      if (score) hits.push({ c: x.c, score: score + (x.g ? 3 : 0), all: found === words.length || score >= 40 });
     }
-    if (cstate.group) {
-      return D.AREAS.map((a) => {
-        const inArea = rows.filter((c) => c.area === a.id);
-        if (!inArea.length) return "";
-        return `<div class="v2-group-head"><span class="sb-tile" style="--c:${a.color};width:30px;height:30px;border-radius:8px">${icon(a.icon, undefined, 16)}</span><h3>${esc(a.name)}</h3><span class="n">${inArea.length}</span></div>
-          <div class="sb-cmdlist">${inArea.map(cmdRow).join("")}</div>`;
-      }).join("");
-    }
-    return `<div class="sb-cmdlist">${rows.map(cmdRow).join("")}</div>`;
+    const best = hits.some((h) => h.all) ? hits.filter((h) => h.all) : hits;
+    return best.sort((a, b) => b.score - a.score).map((h) => h.c);
   }
+
+  /* ── commands: by what you want to do ────────────────────── */
+  const cstate = { q: "", goal: "" };
+  function commandView() {
+    if (cstate.q.trim()) {
+      const rows = findCommands(cstate.q);
+      return { n: rows.length, html: rows.length ? `<div class="sb-cmdlist">${rows.slice(0, 30).map(cmdRow).join("")}</div>`
+        : `<div class="sb-empty"><span class="ico">${icon("search", "currentColor", 20)}</span><h2>Nothing found</h2>Try other words, like “spam” or “welcome”. In Discord, <code>!help</code> understands your own words too.<div class="act"><button class="sb-btn sb-btn-ghost sb-btn-sm" data-clear-filters>Show everything</button></div></div>` };
+    }
+    if (cstate.goal === "all") return { n: D.COMMANDS.length, html: `<div class="sb-cmdlist">${D.COMMANDS.map(cmdRow).join("")}</div>` };
+    const goals = cstate.goal ? [byGoal(cstate.goal)] : GUIDE.goals;
+    return {
+      n: goals.reduce((n, g) => n + g.commands.length, 0),
+      html: goals.map((g) => `<div class="v2-group-head"><span class="emoji" aria-hidden="true">${g.emoji}</span><h2>${esc(g.title)}</h2></div><div class="sb-cmdlist">${g.commands.map((c) => cmdRow(D.byCommand(c.command))).join("")}</div>`).join(""),
+    };
+  }
+  const commandCount = (n) => `${n} of ${D.COMMANDS.length} commands`;
   function viewCommands() {
-    return `<div class="sb-view"><section class="sb-section sb-section-top"><div class="sb-dots" aria-hidden="true"></div><div class="sb-wrap">
-      ${crumb([{ label: "Home", href: "#/" }, { label: "Commands" }])}
-      ${pageHero(`${D.COMMANDS.length} unique · ${S.fmt.num(COUNTS.commands || D.COMMANDS.length)} registered`, `A <span class="sb-grad">command</span> for everything`, "Every command SuperBot ships, with usage, aliases, permissions and examples. Search, filter, or press ⌘K anywhere.")}
-      <div class="sb-panel" style="margin:0">
-        <div class="v2-cmdbar">
-          <div class="sb-search">${icon("search", "var(--sb-ink-4)", 16)}<input data-q placeholder="Search commands, aliases, descriptions…" aria-label="Search commands" value="${esc(cstate.q)}" /></div>
-          <select class="sb-inp" data-perm aria-label="Filter by permissions">
-            <option value="">any permission</option>
-            <option value="anyone"${cstate.perm === "anyone" ? " selected" : ""}>anyone</option>
-            <option value="staff"${cstate.perm === "staff" ? " selected" : ""}>staff-only</option>
-          </select>
-          <select class="sb-inp" data-status aria-label="Filter by status">
-            <option value="">any status</option>
-            <option value="finished"${cstate.status === "finished" ? " selected" : ""}>finished</option>
-            <option value="in-progress"${cstate.status === "in-progress" ? " selected" : ""}>in-progress</option>
-          </select>
-          <button class="sb-pill" data-group aria-pressed="${cstate.group}">group by area</button>
-        </div>
-        <div class="sb-filterbar" role="group" aria-label="Filter by area">
-          <button class="sb-pill" data-f="" aria-pressed="${cstate.area === ""}">all</button>
-          ${D.AREAS.map((a) => `<button class="sb-pill" data-f="${a.id}" aria-pressed="${cstate.area === a.id}">${esc(a.name)}</button>`).join("")}
-        </div>
-        <span class="v2-count" aria-live="polite" data-count>${esc(commandCount())}</span>
-        <div data-results>${commandResults()}</div>
+    const v = commandView();
+    return `<div class="sb-view"><section class="sb-section sb-section-top"><div class="sb-wrap">
+      ${pageHero("", "Commands", "Say what you want to do. You do not need to know what it is called.")}
+      <div class="sb-search v2-bigsearch">${icon("search", "var(--sb-ink-4)", 18)}<input type="search" data-q placeholder="For example: block a word" aria-label="Search commands" value="${esc(cstate.q)}" /></div>
+      <div class="sb-filterbar" role="group" aria-label="What do you want to do?">
+        <button class="sb-pill" data-f="" aria-pressed="${cstate.goal === ""}">Most used</button>
+        ${GUIDE.goals.map((g) => `<button class="sb-pill" data-f="${esc(g.id)}" aria-pressed="${cstate.goal === g.id}">${g.emoji} ${esc(g.title)}</button>`).join("")}
+        <button class="sb-pill" data-f="all" aria-pressed="${cstate.goal === "all"}">Everything</button>
       </div>
+      <span class="v2-count" aria-live="polite" data-count>${esc(commandCount(v.n))}</span>
+      <div data-results>${v.html}</div>
     </div></section>${footer}</div>`;
   }
   function wireCommands(root) {
     const res = root.querySelector("[data-results]");
     const countEl = root.querySelector("[data-count]");
-    /* the live region persists across re-renders — only its TEXT changes, so
-       screen readers actually announce each filter result */
-    const rewire = () => { res.innerHTML = commandResults(); countEl.textContent = commandCount(); wireClear(root, clearAll); };
-    const clearAll = () => { cstate.q = ""; cstate.area = ""; cstate.perm = ""; cstate.status = ""; render(); };
     const qel = root.querySelector("[data-q]");
-    if (qel) qel.addEventListener("input", () => { cstate.q = qel.value; rewire(); });
-    root.querySelector("[data-perm]").addEventListener("change", (e) => { cstate.perm = e.target.value; rewire(); });
-    root.querySelector("[data-status]").addEventListener("change", (e) => { cstate.status = e.target.value; rewire(); });
-    const g = root.querySelector("[data-group]");
-    g.addEventListener("click", () => { cstate.group = !cstate.group; g.setAttribute("aria-pressed", String(cstate.group)); rewire(); });
+    const clearAll = () => { cstate.q = ""; cstate.goal = ""; render(); };
+    /* the live region persists across re-renders: only its TEXT changes, so
+       screen readers actually announce each result */
+    const rewire = () => { const v = commandView(); res.innerHTML = v.html; countEl.textContent = commandCount(v.n); wireClear(root, clearAll); };
+    qel.addEventListener("input", () => { cstate.q = qel.value; rewire(); });
     root.querySelectorAll("[data-f]").forEach((b) =>
       b.addEventListener("click", () => {
-        cstate.area = b.getAttribute("data-f");
+        cstate.goal = b.getAttribute("data-f");
+        cstate.q = qel.value = "";
         root.querySelectorAll("[data-f]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
         rewire();
       }));
     wireClear(root, clearAll);
   }
 
+  /* ── one job ─────────────────────────────────────────────── */
+  function viewGoal(id) {
+    const g = byGoal(id);
+    if (!g) return notFound();
+    const scene = g.commands.map((c) => c.scene).find(Boolean);
+    return `<div class="sb-view"><section class="sb-section"><div class="sb-wrap-narrow">
+      ${crumb([{ label: "Home", href: "#/" }, { label: "What it does", href: "#/features" }, { label: g.title }])}
+      ${pageHero("", `<span aria-hidden="true">${g.emoji}</span> ${esc(g.title)}`, g.blurb)}
+      ${scene ? sceneBox(scene) : ""}
+      <div class="sb-cmdlist">${g.commands.map((c) => cmdRow(D.byCommand(c.command))).join("")}</div>
+      <p class="v2-next"><a class="sb-btn sb-btn-primary" href="${esc(ADD_URL)}" rel="noopener">Add to Discord</a> <a class="sb-btn sb-btn-ghost" href="#/manage">Manage my server</a></p>
+    </div></section>${footer}</div>`;
+  }
+  const sceneBox = (scene) => previewChat(scene).replace(/<div class="v2-chat-pick"[\s\S]*?<\/div>/, "");
+
   /* ── command detail ──────────────────────────────────────── */
   function viewCommand(name) {
     const c = D.byCommand(name);
     if (!c) return notFound("That command doesn't exist.");
-    const a = D.byArea(c.area);
-    const color = a ? a.color : "var(--sb-brand)";
-    const aliasHtml = c.aliases.length
-      ? c.aliases.map((al) => `<span class="sb-chip">!${esc(al)}</span>`).join(" ")
-      : `<span class="sb-muted">none yet — <a href="/submit?about=${encodeURIComponent("command:" + c.name)}" style="color:var(--sb-brand-ink)">suggest one</a></span>`;
-    const planHtml = c.planned.length
-      ? `<div class="sb-panel"><h3>What's planned</h3><div class="sb-stack">${c.planned.map((p) => `<div class="sb-row" style="align-items:flex-start"><span class="sb-badge sb-badge-flag">${esc(p.status)}</span><span style="font-size:14px;color:var(--sb-ink-2)">${esc(p.title)}</span></div>`).join("")}</div></div>`
-      : "";
-    const related = a ? D.commandsInArea(a.id).filter((x) => x.name !== c.name).slice(0, 4) : [];
+    const g = guided.get(c.name);
+    const example = g ? g.example : c.examples[0];
+    const related = g ? g.goal.commands.filter((x) => x.command !== c.name).slice(0, 5).map((x) => D.byCommand(x.command))
+      : D.COMMANDS.filter((x) => x.feature === c.feature && x.name !== c.name).slice(0, 5);
+    const panel = (title, body) => `<div class="sb-panel"><h2>${title}</h2>${body}</div>`;
     return `<div class="sb-view"><section class="sb-section"><div class="sb-wrap-narrow">
-      ${crumb([{ label: "Home", href: "#/" }, { label: "Commands", href: "#/commands" }, { label: "!" + c.name }])}
-      <div class="sb-card sb-detail-head" style="--c:${color}">
-        <div class="sb-glow glow" aria-hidden="true"></div>
-        <div class="row"><span class="sb-cmd-name">!${esc(c.name)}</span>${statusBadge(c.status)}</div>
-        <p class="tagline">${esc(c.description)}</p>
-        <div class="tags"><a class="sb-badge sb-badge-neutral" href="#/area/${c.area}">${icon(a ? a.icon : "info", "currentColor", 12)} ${esc(a ? a.name : c.area)}</a></div>
+      ${crumb([{ label: "Home", href: "#/" }, { label: "Commands", href: "#/commands" }, { label: typed(c) }])}
+      <div class="sb-card sb-detail-head">
+        <h1 class="sb-cmd-name">${esc(typed(c))}</h1>
+        <p class="tagline">${esc(g ? g.does : c.summary)}</p>
       </div>
-      <div class="sb-panel"><h3>Usage</h3><div class="sb-example">${esc(c.usage)}</div></div>
-      <div class="sb-panel"><h3>Details</h3><div class="sb-kv-grid">
-        <dl class="sb-kv"><dt>Aliases</dt><dd>${aliasHtml}</dd></dl>
-        <dl class="sb-kv"><dt>Permissions</dt><dd>${esc(c.permissions)}</dd></dl>
-        <dl class="sb-kv"><dt>Cooldown</dt><dd>${esc(c.cooldown || "—")}</dd></dl>
-      </div></div>
-      ${c.examples.length ? `<div class="sb-panel"><h3>Examples</h3><div class="sb-stack">${c.examples.map((ex) => `<div class="sb-example">${esc(ex)}</div>`).join("")}</div></div>` : ""}
-      ${planHtml}
-      ${related.length ? `<div class="sb-panel"><h3>More in ${esc(a.name)}</h3><div class="sb-cmdlist">${related.map(cmdRow).join("")}</div></div>` : ""}
-      ${suggestCta("command:" + c.name, "!" + c.name, color)}
+      ${example ? panel("Example", `<div class="sb-example">${esc(example)}</div>`) : ""}
+      ${g && g.see ? panel("What happens", `<p>${esc(g.see)}</p>`) : ""}
+      ${g && g.scene ? sceneBox(g.scene) : ""}
+      <div class="sb-panel"><dl class="v2-facts">
+        <div><dt>Who can use it</dt><dd>${esc(who(c))}</dd></div>
+        ${c.usage !== typed(c) ? `<div><dt>Full form</dt><dd><code>${esc(c.usage)}</code></dd></div>` : ""}
+        ${c.aliases.length ? `<div><dt>Also works as</dt><dd>${c.aliases.slice(0, 4).map((a) => `<code>!${esc(a)}</code>`).join(" ")}</dd></div>` : ""}
+      </dl></div>
+      ${related.length ? panel("Goes well with", `<div class="sb-cmdlist">${related.map(cmdRow).join("")}</div>`) : ""}
+      ${suggestCta("command:" + c.name)}
     </div></section>${footer}</div>`;
   }
 
@@ -449,7 +486,8 @@
   function viewGames() {
     return `<div class="sb-view"><section class="sb-section sb-section-top"><div class="sb-dots" aria-hidden="true"></div><div class="sb-wrap">
       ${crumb([{ label: "Home", href: "#/" }, { label: "Games" }])}
-      ${pageHero(`${D.GAMES.length} to play`, `<span class="sb-grad">Games</span>`, "Casual games your members can play right in chat — solo or head-to-head, each one earning XP.", { color: "var(--sb-brand-hi)", more: { href: "#/area/games", label: "Games area →" } })}
+      ${pageHero("", "Games", "Played right in the chat, alone or against each other.")}
+      <div class="v2-try">${previewChat("blackjack")}</div>
       <div class="sb-grid-3">${D.GAMES.map(gameCard).join("")}</div>
     </div></section>${footer}</div>`;
   }
@@ -463,12 +501,12 @@
       ${crumb([{ label: "Home", href: "#/" }, { label: "Games", href: "#/games" }, { label: g.name }])}
       <div class="sb-card sb-detail-head" style="--c:${g.color}">
         <div class="sb-glow glow" aria-hidden="true"></div>
-        <div class="row"><span class="sb-tile sb-tile-lg">${f && f.emoji ? `<span class="emoji" style="font-size:26px" aria-hidden="true">${esc(f.emoji)}</span>` : icon(g.icon)}</span><h1>${esc(g.name)}</h1>${g.beta ? statusBadge("in-progress") : statusBadge("game")}</div>
+        <div class="row"><span class="sb-tile sb-tile-lg">${f && f.emoji ? `<span class="emoji" style="font-size:26px" aria-hidden="true">${esc(f.emoji)}</span>` : icon(g.icon)}</span><h1>${esc(g.name)}</h1></div>
         <p class="tagline">${esc(g.description)}</p>
       </div>
-      <div class="sb-panel"><h3>How to play</h3><ol class="sb-bullets">${g.howTo.map((s2) => `<li>${esc(s2)}</li>`).join("")}</ol></div>
-      <div class="sb-panel"><h3>Command</h3><div class="sb-cmdlist">${cmdRow(c)}</div></div>
-      ${suggestCta("game:" + g.id, g.name, g.color)}
+      <div class="sb-panel"><h2>How to play</h2><ol class="sb-bullets">${g.howTo.map((s2) => `<li>${esc(s2)}</li>`).join("")}</ol></div>
+      <div class="sb-panel"><h2>Command</h2><div class="sb-cmdlist">${cmdRow(c)}</div></div>
+      ${suggestCta("game:" + g.id)}
     </div></section>${footer}</div>`;
   }
 
@@ -485,22 +523,20 @@
     return `<div class="sb-timeline">${rels.map((rel) => `
       <div class="sb-rel">
         <div class="sb-rel-aside">
-          <span class="ver">v${esc(rel.version)}</span>
           <span class="when">${esc(rel.date)}</span>
         </div>
         <div class="sb-rel-body">
           <span class="sb-rel-node" aria-hidden="true"></span>
-          <h3>${esc(rel.title)}</h3>
+          <h2>${esc(rel.title)}</h2>
           <ul class="sb-changes">${rel.changes.map((c) => `<li class="sb-ch sb-ch-${c.type}"><span class="sb-ch-tag">${c.type}</span><span>${esc(c.text)}</span></li>`).join("")}</ul>
         </div>
       </div>`).join("")}</div>`;
   }
   function viewChangelog() {
-    const total = D.CHANGELOG.reduce((n, r) => n + r.changes.length, 0);
     const kinds = ["added", "improved", "fixed", "removed"];
     return `<div class="sb-view"><section class="sb-section sb-section-top"><div class="sb-dots" aria-hidden="true"></div><div class="sb-wrap-narrow">
-      ${crumb([{ label: "Home", href: "#/" }, { label: "Changelog" }])}
-      ${pageHero(`${D.CHANGELOG.length} releases · ${total} changes`, `What's <span class="sb-grad">new</span>`, "SuperBot ships in the open — follow along as features land, get polished and occasionally retire.")}
+      ${crumb([{ label: "Home", href: "#/" }, { label: "What's new" }])}
+      ${pageHero("", "What's new", "The latest changes, newest first.")}
       <div class="sb-filterbar" role="group" aria-label="Filter by change type">
         <button class="sb-pill" data-k="" aria-pressed="${lstate.kind === ""}">all</button>
         ${kinds.map((k) => `<button class="sb-pill" data-k="${k}" aria-pressed="${lstate.kind === k}">${k}</button>`).join("")}
@@ -521,75 +557,44 @@
     wireClear(root, clearAll);
   }
 
-  /* ── status ──────────────────────────────────────────────── */
-  const ST = {
-    operational: { label: "Operational", token: "var(--sb-ok)", tick: "ok", ico: "check" },
-    degraded: { label: "Degraded", token: "var(--sb-warn)", tick: "warn", ico: "clock" },
-    maintenance: { label: "Maintenance", token: "var(--sb-info)", tick: "info", ico: "info" },
-    outage: { label: "Outage", token: "var(--sb-danger)", tick: "danger", ico: "alert" },
-  };
+  /* ── is it online? ───────────────────────────────────────── */
+  /* This site is not connected to the bot, so it must not claim a state. */
   function viewStatus() {
-    const s = D.STATUS;
-    const allOk = s.systems.every((x) => x.state === "operational");
-    const banner = ST[s.overall] || ST.operational;
-    /* Deliberately NO per-day history strip: the data layer only carries an
-       editorial per-deploy state, and rendering a 60-day timeline from it
-       would be a fabricated chart (the no-fake-data rule). The strip returns
-       the day a real ops feed exists. */
-    const sysRows = s.systems.map((sys) => {
-      const m = ST[sys.state] || ST.operational;
-      return `<div class="sb-sys">
-        <div class="sb-sys-head">
-          <div class="sb-sys-id">
-            <span class="sb-dot" style="--c:${m.token}" aria-hidden="true"></span>
-            <div><div class="sb-sys-name">${esc(sys.name)}</div><div class="sb-sys-desc">${esc(sys.desc)}</div></div>
-          </div>
-          <span class="sb-sys-state" style="color:${m.token}">${icon(m.ico, "currentColor", 13)} ${esc(m.label)}</span>
-        </div>
-        ${sys.note ? `<div class="sb-error" style="margin-top:12px">${icon("alert")}<span>${esc(sys.note)}</span></div>` : ""}
-      </div>`;
-    }).join("");
-    return `<div class="sb-view"><section class="sb-section sb-section-top"><div class="sb-dots" aria-hidden="true"></div><div class="sb-wrap-narrow">
-      ${crumb([{ label: "Home", href: "#/" }, { label: "Status" }])}
-      ${pageHero("How things are running", `System <span class="sb-grad">status</span>`, null)}
-      <div class="sb-status-banner" style="--c:${banner.token}">
-        <span class="sb-pulse" aria-hidden="true"></span>
-        <div><strong>${allOk ? "All systems operational" : "Some systems need attention"}</strong>
-        <span class="sub">as of build ${esc(BUILD.commit || "dev")}${buildDate ? ` · ${esc(buildDate)}` : ""}</span></div>
-        <span style="margin-left:auto" aria-hidden="true">${icon("activity", banner.token, 26)}</span>
-      </div>
-      <div class="sb-panel" style="padding:8px 8px 4px">${sysRows}</div>
-      <p class="v2-honesty">${icon("info", "currentColor", 14)} <span>Honesty note: these states are editorial, refreshed with each deploy — SuperBot doesn't publish live telemetry yet. When the ops feed lands, this page will read from it directly (declared feed: per-system state + incident history).</span></p>
+    return `<div class="sb-view"><section class="sb-section sb-section-top"><div class="sb-wrap-narrow">
+      ${pageHero("", "Is it online?", "This website cannot see that. Your server can.")}
+      <ol class="v2-steps">
+        <li class="sb-card"><span class="n" aria-hidden="true">1</span><div><h2>Look at the member list</h2><p>A green dot next to SuperBot means it is running.</p></div></li>
+        <li class="sb-card"><span class="n" aria-hidden="true">2</span><div><h2>Type <code>!ping</code></h2><p>It answers with how fast it reacts. No answer in one channel only? Then commands may be switched off there.</p></div></li>
+        <li class="sb-card"><span class="n" aria-hidden="true">3</span><div><h2>Wait a minute</h2><p>After an update the bot restarts, and is away for a moment.</p></div></li>
+      </ol>
+      ${suggestCta("status")}
     </div></section>${footer}</div>`;
   }
 
   /* ── palette registration ────────────────────────────────── */
   function registerPalette() {
     const items = [];
-    [["Home", "#/"], ["Features", "#/features"], ["Commands", "#/commands"], ["Games", "#/games"],
-     ["Changelog", "#/changelog"], ["Status", "#/status"], ["Design system", "/design"], ["Suggest & report", "/submit"]]
+    [["Home", "#/"], ["What it does", "#/features"], ["Commands", "#/commands"], ["Games", "#/games"], ["Get started", "#/start"],
+     ["Manage my server", "#/manage"], ["What's new", "#/changelog"], ["Is it online?", "#/status"], ["Report a problem", "/submit"]]
       .forEach(([label, href]) => items.push({ group: "Pages", label, href, sub: "page" }));
+    GUIDE.goals.forEach((g) => items.push({ group: "I want to", label: g.title, sub: "", href: "#/do/" + g.id, keywords: g.commands.map((c) => c.words || "").join(" ") }));
     FEATURES.forEach((f) => items.push({ group: "Features", label: f.name, sub: f.area, href: "#/feature/" + encodeURIComponent(f.key), keywords: f.tags.join(" ") }));
     D.GAMES.forEach((g) => items.push({ group: "Games", label: g.name, sub: "!" + g.command, href: "#/game/" + encodeURIComponent(g.id) }));
-    D.COMMANDS.forEach((c) => items.push({ group: "Commands", code: "!" + c.name, label: clip(c.summary, 60), sub: c.area, href: "#/command/" + encodeURIComponent(c.name), keywords: c.aliases.join(" ") }));
+    D.COMMANDS.forEach((c) => items.push({ group: "Commands", code: typed(c), label: clip((guided.get(c.name) || {}).does || c.summary, 60), sub: "", href: "#/command/" + encodeURIComponent(c.name), keywords: `${c.aliases.join(" ")} ${(guided.get(c.name) || {}).words || ""}` }));
     S.palette.register(items);
   }
 
-  /* ── nav chrome (status chip + install links) ────────────── */
+  /* ── nav chrome (install links) ──────────────────────────── */
   function initNavChrome() {
-    const chip = document.querySelector("[data-status-chip]");
-    if (chip) {
-      const ok = D.STATUS.systems.every((x) => x.state === "operational");
-      chip.innerHTML = `<span class="sb-pulse" aria-hidden="true"${ok ? "" : ' style="background:var(--sb-warn);box-shadow:0 0 8px var(--sb-warn)"'}></span> ${ok ? "All systems operational" : "Some systems degraded"}`;
-    }
     document.querySelectorAll("[data-add-url]").forEach((el) => { el.href = ADD_URL; el.setAttribute("rel", "noopener"); });
   }
 
   /* ── router ──────────────────────────────────────────────── */
   const TITLES = {
-    home: "SuperBot — one bot for your whole Discord server",
-    features: "Features — SuperBot", commands: "Commands — SuperBot",
-    games: "Games — SuperBot", changelog: "Changelog — SuperBot", status: "Status — SuperBot",
+    home: document.title,
+    features: "What it does — SuperBot", commands: "Commands — SuperBot", games: "Games — SuperBot",
+    start: "Get started — SuperBot", manage: "Manage my server — SuperBot",
+    changelog: "What's new — SuperBot", status: "Is it online? — SuperBot",
   };
   function safeDecode(s) {
     /* decodeURIComponent throws on malformed escapes ("100%", "%zz") — and
@@ -619,6 +624,10 @@
         title = (byFeature(r.param) || {}).name ? `${byFeature(r.param).name} — SuperBot` : title; break;
       case "area": html = viewArea(r.param); navKey = "features";
         title = D.byArea(r.param) ? `${D.byArea(r.param).name} — SuperBot` : title; break;
+      case "do": html = viewGoal(r.param); navKey = "features";
+        title = byGoal(r.param) ? `${byGoal(r.param).title} — SuperBot` : title; break;
+      case "start": html = viewStart(); break;
+      case "manage": html = viewManage(); break;
       case "commands": html = viewCommands(); break;
       case "command": html = viewCommand(r.param); navKey = "commands";
         title = D.byCommand(r.param) ? `!${r.param} — SuperBot` : title; break;
@@ -632,6 +641,7 @@
     app.innerHTML = html;
     document.title = title || TITLES.home;
     setNav(navKey);
+    wireChat(app);
     if (r.name === "commands") wireCommands(app);
     if (r.name === "features") wireFeatures(app);
     if (r.name === "changelog") wireChangelog(app);

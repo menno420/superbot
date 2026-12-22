@@ -1,16 +1,17 @@
-# SuperBot developer dashboard
+# SuperBot control panel
 
-A personal website + developer dashboard for SuperBot, deployed as a **second Railway
-service** alongside the bot. **Phase 1 (this directory) is the read-only site**; the
-**Phase 3 env-var usage map** (`/env`, read-only) has also shipped. Full design, phases,
-and the secrets model live in
+The website where a server administrator changes SuperBot's settings, a **second Railway service** next to
+the bot. The developer pages it began as are still here, in the menu of the bot's owner only (they hold
+no secrets, so their addresses still open). Its first design:
 [`docs/planning/developer-dashboard-plan.md`](../docs/planning/developer-dashboard-plan.md).
 
 ## What it shows
 
 | Page | Source |
 |---|---|
-| `/` | Showcase landing — counts + recent updates |
+| `/` | Front door: sign in, or look around in the demo |
+| `/admin`, `/admin/{server}` | Your servers, and everything you can change in one |
+| `/demo` | The same page for a made-up server (`data/demo.json`, from `scripts/export_site_preview.py`). No login; the page keeps changes to itself. |
 | `/functions` | Bot-function catalogue (from the subsystem registry) |
 | `/commands` | **Cog & command explorer** — every cog's commands, each badged prefix/slash and whether it's button-backed (a panel action or opens a view); live search + filters (`scripts/scan_commands.py`). |
 | `/aliases` | **Suggest a command alias** — pick a command, propose an alias, get a live collision check against every command/alias/synonym, a prefilled GitHub issue, and a paste-ready `synonyms.py` snippet (`scripts/scan_synonyms.py`). Client-side; no backend yet. |
@@ -38,13 +39,18 @@ the values; managed value editing (behind owner login, masked) is a later Phase 
 
 ## Control panel (Discord login + live editors)
 
-Beyond the read-only pages, the dashboard is a **free, multi-user control panel** (`/admin`): sign in
+A **free, multi-user control panel** (`/admin`): sign in
 with Discord, pick a server you administer, and edit its **settings**, **help appearance**, and
 **feature switches** — applied live. The switches show what the bot itself works out: a feature that is off
 because its menu is off says so. Every write goes to the **bot's control API**
 (`disbot/control_api.py`) over Railway's private network, and the **bot** resolves the live member and
 writes through its existing **audited seam** (settings/help/routing). The website never writes the DB
 and never decides permissions — the browser's identity claim is re-checked by the bot on every edit.
+
+**In plain words.** The bot answers with its own names (`warn_threshold`); `data/plain_settings.json` gives
+each setting the name, the explanation and the search words a server owner uses, and `plain.py` joins the
+two. A test fails when the bot has a setting without them. Channels and roles are picked by name. "Needs
+your attention" lists what is switched on but can not work (raid protection without a staff channel).
 
 **Dormant by default.** With nothing configured, `/admin` shows setup instructions and the read-only
 site is unchanged. To switch it on, set on this service: `DISCORD_OAUTH_CLIENT_ID`,
@@ -71,6 +77,13 @@ one table. Full design: the website two-site-split plan
 ([`../docs/planning/website-two-site-split-plan-2026-06-19.md`](../docs/planning/website-two-site-split-plan-2026-06-19.md)
 §2.3 / §4) + the deploy/env recipe
 [`../docs/operations/botsite-deploy.md`](../docs/operations/botsite-deploy.md).
+
+**`BOTSITE_URL`** (the public site's address) turns on the links back to it.
+
+## Styles
+
+`assets/app.css` is built from the templates with `python3.10 scripts/build_dashboard_css.py` (needs Node).
+Run it when a template uses a new class; a test says when you forgot.
 
 ## Run locally
 
@@ -123,4 +136,4 @@ Redeploys automatically on push to `main`. To refresh the displayed data, regene
 
 > **Note:** the dashboard intentionally has **no `static/` directory** — the repo's root
 > `.gitignore` ignores `static/`, so a file there would never be committed or deployed.
-> Styling is the Tailwind CDN plus a small inline `<style>` block in `base.html`.
+> Its stylesheet lives in `assets/`.

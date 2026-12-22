@@ -50,17 +50,15 @@ BASE_DIR = Path(__file__).resolve().parent
 # design handoff (do-not-edit); data.js is generated from site.json.
 SITE_DIR = BASE_DIR / "site"
 # The program design system + the v2 front-end + the program console (all new
-# files — v1's three design-owned files stay untouched; v1 remains the default
-# front-end until the owner flips BOTSITE_FRONTEND=v2).
+# files — v1's three design-owned files stay untouched).
 DS_DIR = BASE_DIR / "ds"
 V2_DIR = SITE_DIR / "v2"
 CONSOLE_DIR = BASE_DIR / "console"
 CONSOLE_JSON = BASE_DIR / "data" / "console.json"
 
-# Which front-end `/` serves: "v1" (default — the Claude-Design SPA) or "v2"
-# (the program-design-system rebuild). v2 is always reachable at /v2 either way,
-# so the owner can review it live before flipping the env var on Railway.
-FRONTEND = os.environ.get("BOTSITE_FRONTEND", "v1").strip().lower()
+# Which front-end `/` serves: "v2" (default since 2026-12-22) or "v1" (the older
+# Claude-Design SPA). v2 is also reachable at /v2.
+FRONTEND = os.environ.get("BOTSITE_FRONTEND", "v2").strip().lower()
 
 # The app runs both as a package (`botsite.app`, local) and as a top-level module
 # (`app:app`, Railway Root Directory = botsite), and the test loads app.py by file
@@ -115,14 +113,10 @@ def healthz() -> dict[str, str]:
 
 @app.get("/", response_class=HTMLResponse)
 def index() -> FileResponse:
-    """Serve the public site front-end (v1 by default; v2 behind the env flip).
+    """Serve the public site: v2, or v1 with ``BOTSITE_FRONTEND=v1``.
 
-    Both front-ends are hash-routed SPAs rendering client-side from
-    ``window.SBDATA`` (loaded from ``/data.js``). v1 (the Claude-Design SPA)
-    stays the default; setting ``BOTSITE_FRONTEND=v2`` on the Railway service
-    flips ``/`` to the v2 shell (which references its assets absolutely, so it
-    serves identically from ``/`` and ``/v2``). v1 keeps working at its asset
-    routes either way — the flip is one env var, and the rollback is unsetting it.
+    Both are hash-routed SPAs rendering from ``window.SBDATA`` (``/data.js``), and v2
+    references its assets absolutely, so it is identical at ``/`` and ``/v2``.
     """
     if FRONTEND == "v2":
         return FileResponse(V2_DIR / "index.html", media_type="text/html")
@@ -150,7 +144,10 @@ def spa_data() -> Response:
     ``site_data``. The committed ``botsite/site/data.js`` is the static fallback for
     opening the prototype as a bare file; in the running service this route wins.
     """
-    js = site_data.render_from_site(data_loader.load_site_data())
+    # DASHBOARD_URL: the control panel's address. Unset, the site explains how to
+    # manage the bot inside Discord instead of linking to something offline.
+    manage_url = os.environ.get("DASHBOARD_URL", "").strip().rstrip("/")
+    js = site_data.render_from_site(data_loader.load_site_data(), manage_url)
     # No long cache: the data tracks each deploy's site.json.
     return Response(
         content=js,
@@ -196,6 +193,9 @@ _V2_ASSETS = {
         ("index.html", "text/html"),
         ("app.js", "application/javascript"),
         ("app.css", "text/css"),
+        # What the bot itself drew for the preview chat.
+        ("img/rank.png", "image/png"),
+        ("img/welcome.jpg", "image/jpeg"),
     )
 }
 _DS_ASSETS = {
@@ -224,7 +224,7 @@ def site_v2() -> FileResponse:
     return FileResponse(V2_DIR / "index.html", media_type="text/html")
 
 
-@app.get("/v2/{asset}")
+@app.get("/v2/{asset:path}")
 def v2_asset(asset: str) -> Response:
     """v2 SPA assets (explicit whitelist — no directory serving)."""
     entry = _V2_ASSETS.get(asset)

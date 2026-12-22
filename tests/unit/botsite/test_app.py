@@ -58,6 +58,13 @@ def test_index_serves_spa_shell(client):
     assert "data.js" in resp.text and "app.js" in resp.text
 
 
+def test_front_page_is_the_visitor_site_with_its_pictures(client):
+    assert client.get("/").text == client.get("/v2").text
+    assert client.get("/v2/img/rank.png").headers["content-type"] == "image/png"
+    assert client.get("/v2/img/welcome.jpg").status_code == 200
+    assert client.get("/v2/img/other.png").status_code == 404
+
+
 def test_spa_static_assets_served(client):
     # The verbatim design assets are served with sensible content types so the shell
     # actually boots (no static/ dir — they live in botsite/site/).
