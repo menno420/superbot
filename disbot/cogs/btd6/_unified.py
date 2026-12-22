@@ -57,7 +57,7 @@ from services import btd6_ai_service
 from utils.discord_permissions import is_administrator_member, is_staff_member
 from views.base import send_panel
 from views.btd6 import strategy_browse
-from views.btd6.hub_panels import build_category, open_category
+from views.btd6.hub_panels import build_category
 from views.btd6.panel import BTD6PanelView, build_btd6_panel_embed
 
 logger = logging.getLogger("bot.cogs.btd6")
@@ -289,7 +289,8 @@ async def ask_prefix(ctx: commands.Context, *, question: str) -> None:
 )
 async def profile_slash(interaction: discord.Interaction) -> None:
     # No key parameter on purpose: the key belongs in the private form.
-    await open_category(interaction, "profile")
+    embed, view = build_category(interaction.user, "profile")
+    await safe_followup(interaction, embed=embed, view=view, ephemeral=True)
 
 
 @btd6_prefix.command(name="profile")  # type: ignore[arg-type]

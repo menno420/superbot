@@ -26,7 +26,8 @@ _FLAT_LOOKUPS = {
     "ct",
     "ask",
     "estimate",
-    "status",
+    "profile",
+        "status",
     "diagnostics",
     "test-intent",
 }

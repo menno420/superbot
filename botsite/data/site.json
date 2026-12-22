@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T20:17:20Z",
+    "generated_at": "2026-12-22T22:32:58Z",
     "build": {
-      "commit": "a0f015e7",
-      "subject": "Merge pull request #2519 from menno420/claude/stop-public-backups",
-      "committed_at": "2026-12-22T20:17:20Z"
+      "commit": "116109a9",
+      "subject": "Merge main into the Bloons stats",
+      "committed_at": "2026-12-22T22:32:58Z"
     }
   },
   "counts": {
-    "commands": 516,
+    "commands": 518,
     "features": 45,
     "games": 12
   },
@@ -8331,6 +8331,98 @@
       "examples": [],
       "status": "finished",
       "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "profile",
+      "parent": "btd6",
+      "type": "slash",
+      "feature": "btd6",
+      "aliases": [],
+      "category": "games",
+      "cooldown": null,
+      "permissions": "user",
+      "usage": "See your own BTD6 stats (private; needs your in-game key).",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
+          "status": "ideas"
+        },
+        {
+          "title": "BTD6 runtime/simulation mechanics — extract straight from the game",
+          "status": "ideas"
+        },
+        {
+          "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
+          "status": "ideas"
+        },
+        {
+          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
+          "status": "ideas"
+        },
+        {
+          "title": "Idea — a generated \"deterministic floor catalogue\" index",
+          "status": "ideas"
+        },
+        {
+          "title": "Idea — round-range comparison: accept round-anchored bare-range lists",
+          "status": "ideas"
+        },
+        {
+          "title": "Idea — a reusable \"completeness-claim\" grounding primitive (the BUG-0009 net)",
+          "status": "ideas"
+        }
+      ],
+      "notes": null
+    },
+    {
+      "name": "profile",
+      "parent": "btd6",
+      "type": "prefix",
+      "feature": "btd6",
+      "aliases": [],
+      "category": "games",
+      "cooldown": null,
+      "permissions": "user",
+      "usage": "See your own BTD6 stats. Opens a private form for your key.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
+          "status": "ideas"
+        },
+        {
+          "title": "BTD6 runtime/simulation mechanics — extract straight from the game",
+          "status": "ideas"
+        },
+        {
+          "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map",
+          "status": "ideas"
+        },
+        {
+          "title": "BTD6 community-shorthand corpus eval (router-class regression guard)",
+          "status": "ideas"
+        },
+        {
+          "title": "Idea — a generated \"deterministic floor catalogue\" index",
+          "status": "ideas"
+        },
+        {
+          "title": "Idea — round-range comparison: accept round-anchored bare-range lists",
+          "status": "ideas"
+        },
+        {
+          "title": "Idea — a reusable \"completeness-claim\" grounding primitive (the BUG-0009 net)",
+          "status": "ideas"
+        }
+      ],
       "notes": null
     },
     {
