@@ -126,7 +126,7 @@
   <p class="mb-3 text-sm text-slate-300">What you switch off here stops working in the whole server, and leaves the Help menu.</p>
   <div class="grid gap-x-8 rounded-xl border border-slate-800 bg-slate-900/70 px-4 sm:grid-cols-2">
     {% for f in features %}
-      <form method="post" action="/admin/{{ guild.id }}/routing" class="feature flex min-h-14 items-center gap-3 border-b border-slate-800 py-2" data-find="{{ (f.name ~ ' feature ' ~ f.key|replace('_', ' '))|lower }}" {% if f.is_group %}data-group{% endif %}>
+      <form method="post" action="/admin/{{ guild.id }}/routing" class="feature flex min-h-14 items-center gap-3 border-b border-slate-800 py-2" data-find="{{ (f.name ~ ' feature ' ~ f.key|replace('_', ' '))|lower }}">
         {{ csrf() }}
         <input type="hidden" name="cog_name" value="{{ f.key }}" />
         <div class="min-w-0 flex-1">
@@ -212,6 +212,31 @@
     sw.value = on ? sw.dataset.off : sw.dataset.on;
     return on;
   };
+  // One change can touch another: a feature takes others along, and a setting can
+  // leave something unfinished. Ask the server how it stands now.
+  let asked = 0;
+  const refresh = async () => {
+    const turn = ++asked;
+    try {
+      const r = await fetch(location.pathname);
+      const fresh = new DOMParser().parseFromString(await r.text(), "text/html");
+      const list = fresh.getElementById("attention");
+      if (!list || turn !== asked) return; // no answer from the bot, or a newer question
+      document.getElementById("attention").replaceChildren(...list.children);
+      document.getElementById("all-good").hidden = fresh.getElementById("all-good").hidden;
+      const key = (f) => f.elements.cog_name.value;
+      const state = (f) => {
+        const sw = f.querySelector("[role=switch]"), why = f.querySelector(".text-amber-300");
+        return [sw && sw.getAttribute("aria-checked"), why && why.textContent].join();
+      };
+      const now = new Map($$(".feature", fresh).map((f) => [key(f), f]));
+      for (const f of $$(".feature")) {
+        const next = now.get(key(f));
+        // Leave alone what is right already, so focus and messages stay.
+        if (next && !f.querySelector("[aria-busy=true]") && state(f) !== state(next)) f.replaceChildren(...next.childNodes);
+      }
+    } catch { /* the change itself is saved; the next one asks again */ }
+  };
   panel.addEventListener("submit", async (event) => {
     const form = event.target;
     event.preventDefault();
@@ -239,10 +264,9 @@
         const state = form.closest(".setting-group").querySelector(".group-state");
         state.textContent = on ? "On" : "Off";
       }
-      // A menu takes its features along: fetch the page again to show which.
-      if ("group" in form.dataset && !demo) location.reload();
     }
-    // Something was chosen where the list above said it was missing.
+    if (!demo) return refresh();
+    // The demo has no server to ask: something was chosen where it was missing.
     const chosen = body.get("value") || "";
     const about = $$("#attention [data-about]").find((li) => li.dataset.about === form.id);
     if (about && chosen && chosen !== "false") about.remove();

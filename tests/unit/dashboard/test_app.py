@@ -341,12 +341,27 @@ def test_me_overview_lists_servers_when_logged_in(client):
     assert 'href="/admin/111"' in resp.text
 
 
-def test_old_overview_address_leads_to_the_server_page(client):
-    resp = client.get("/admin/111/overview", follow_redirects=False)
-    assert resp.status_code in (302, 307)
-    assert resp.headers["location"] == "/admin/111"
-    # Only a server's number: nothing else can steer the redirect.
-    assert client.get("/admin/evil.example/overview").status_code == 422
+def test_old_overview_address_shows_the_server_page(client):
+    resp = client.get("/admin/111/overview", cookies=_login_cookie())
+    assert resp.status_code == 200
+    assert "My Server" in resp.text
+
+
+def test_a_voice_channel_can_be_left_out_of_the_log(client):
+    import plain
+
+    current = {
+        "channels": [{"id": "5", "name": "Lounge", "kind": "voice"}],
+        "settings": {
+            "logging": [{"name": "ignored_channels", "value": "5"}],
+            "automod": [{"name": "exempt_channels", "value": ""}],
+        },
+    }
+    rows = {r["name"]: r for g in plain.setting_groups(current) for r in g["rows"]}
+    assert rows["ignored_channels"]["picks"] == [
+        {"value": "5", "label": "🔊 Lounge", "chosen": True},
+    ]
+    assert rows["exempt_channels"]["picks"] == []
 
 
 def test_server_page_says_so_when_bot_down(client, monkeypatch):

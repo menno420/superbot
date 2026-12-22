@@ -72,13 +72,14 @@ def _picks(
             for v in item["allowed_values"]
         ]
     chosen = {part.strip() for part in value.split(",") if part.strip()}
+    # A counter renames its channel, and the log notes who joins a voice channel.
     voice = str(item.get("name") or "") in (
         "total_channel",
         "humans_channel",
         "bots_channel",
+        "ignored_channels",
     )
     if kind in ("channel", "channels"):
-        # A counter renames its channel, so a voice channel is offered there too.
         found = [
             {
                 "value": c["id"],

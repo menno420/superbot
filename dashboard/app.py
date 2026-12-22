@@ -967,12 +967,6 @@ async def post_moderation_reject(request: Request, submission_id: int):
     )
 
 
-@app.get("/admin/{guild_id}/overview")
-def admin_guild_overview(guild_id: int) -> RedirectResponse:
-    """The overview is part of the server page now; old links still arrive."""
-    return RedirectResponse(f"/admin/{guild_id}", status_code=307)
-
-
 def _guild_page(
     request: Request,
     *,
@@ -1025,6 +1019,8 @@ def demo_server(request: Request):
     )
 
 
+# The overview is part of the server page now; old links to it still arrive.
+@app.get("/admin/{guild_id}/overview", response_class=HTMLResponse)
 @app.get("/admin/{guild_id}", response_class=HTMLResponse)
 async def admin_guild(request: Request, guild_id: str):
     """The per-guild editor — settings, help appearance, and cog routing."""
