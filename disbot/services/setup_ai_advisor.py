@@ -63,6 +63,7 @@ from core.runtime.ai.contracts import (
     AIScope,
     AITask,
 )
+from core.runtime.ai.gateway import GUILD_AI_OFF
 from core.runtime.ai.providers import OpenAIProvider
 from services import ai_gateway as _ai_gateway_service
 from services.guild_snapshot import GuildSnapshot
@@ -267,6 +268,10 @@ class OpenAISetupAdvisor:
             request,
             provider_override=provider_override,
         )
+
+        if response.fallback_reason == GUILD_AI_OFF:
+            # Nothing was sent: the built-in name rules answer instead.
+            return await DeterministicAdvisor().suggest(snapshot)
 
         if response.degraded:
             reason = response.fallback_reason or "openai: degraded response"

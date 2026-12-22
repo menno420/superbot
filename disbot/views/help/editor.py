@@ -251,9 +251,10 @@ class _RenameModal(discord.ui.Modal, title="Rename in Help"):  # type: ignore[ca
         max_length=100,  # MAX_DISPLAY_NAME_LEN — the seam re-validates
     )
 
-    def __init__(self, view: HelpEntityEditorView):
+    def __init__(self, view: HelpEntityEditorView, stored: str | None = None):
         super().__init__()
         self.view = view
+        self.name_input.default = stored
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         await _apply_edit(interaction, self.view, display_name=self.name_input.value)
@@ -265,9 +266,10 @@ class _RedescribeModal(discord.ui.Modal, title="Re-describe in Help"):  # type: 
         max_length=100,  # MAX_DESCRIPTION_LEN — the seam re-validates
     )
 
-    def __init__(self, view: HelpEntityEditorView):
+    def __init__(self, view: HelpEntityEditorView, stored: str | None = None):
         super().__init__()
         self.view = view
+        self.description_input.default = stored
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         await _apply_edit(
@@ -318,7 +320,10 @@ class HelpEntityEditorView(_EditorViewBase):
 
     @discord.ui.button(label="✏️ Rename…", style=discord.ButtonStyle.primary, row=0)
     async def rename_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        await interaction.response.send_modal(_RenameModal(self))
+        row = (await get_guild_help_overlay(self.guild_id)).get(self.kind, self.key)
+        await interaction.response.send_modal(
+            _RenameModal(self, row.display_name if row else None),
+        )
 
     @discord.ui.button(
         label="📝 Re-describe…",
@@ -330,7 +335,10 @@ class HelpEntityEditorView(_EditorViewBase):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ):
-        await interaction.response.send_modal(_RedescribeModal(self))
+        row = (await get_guild_help_overlay(self.guild_id)).get(self.kind, self.key)
+        await interaction.response.send_modal(
+            _RedescribeModal(self, row.description if row else None),
+        )
 
     @discord.ui.button(
         label="♻️ Reset name",

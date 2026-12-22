@@ -431,11 +431,18 @@ class ServerTypeStep(_StepView):
 
     def __init__(self, flow: EssentialFlow) -> None:
         self.server_type: str | None = None
+        self.already_on = False
         super().__init__(flow)
 
     def build_items(self) -> None:
         self.add_item(_ServerTypeSelect(self.server_type))
         self.add_item(_ServerTypeSaveButton())
+
+    async def load_saved(self) -> None:
+        """A starter set replaces choices: say so when there are some."""
+        from services.automod_config import load_policy
+
+        self.already_on = (await load_policy(self.flow.guild.id)).enabled
 
     def render(self) -> discord.Embed:
         embed = discord.Embed(
@@ -461,6 +468,15 @@ class ServerTypeStep(_StepView):
             embed.add_field(
                 name="Starter set",
                 value="_pick one above_",
+                inline=False,
+            )
+        if self.already_on:
+            embed.add_field(
+                name="Your server is already set up",
+                value=(
+                    "A starter set replaces your spam filter and XP choices. "
+                    f"Press **{self.skip_label}** to keep them."
+                ),
                 inline=False,
             )
         embed.set_footer(text=self.flow.step_counter())
@@ -507,33 +523,37 @@ class ServerTypeStep(_StepView):
 
 
 class _WelcomeChannelSelect(discord.ui.ChannelSelect):  # type: ignore[type-arg]
-    def __init__(self) -> None:
+    def __init__(self, chosen: list[discord.SelectDefaultValue]) -> None:
         super().__init__(
             placeholder="Where should the welcome message appear?",
             channel_types=[discord.ChannelType.text],
             min_values=1,
             max_values=1,
+            default_values=chosen,
             row=0,
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: GreetMembersStep = self.view  # type: ignore[assignment]
         view.channel_id = self.values[0].id
+        view.refresh_items()
         await interaction.response.edit_message(embed=view.render(), view=view)
 
 
 class _EntryRoleSelect(discord.ui.RoleSelect):  # type: ignore[type-arg]
-    def __init__(self) -> None:
+    def __init__(self, current: int | None) -> None:
         super().__init__(
             placeholder="Give newcomers a role (optional)…",
             min_values=0,
             max_values=1,
+            default_values=_picked_role(current),
             row=1,
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: GreetMembersStep = self.view  # type: ignore[assignment]
         view.entry_role_id = self.values[0].id if self.values else None
+        view.refresh_items()
         await interaction.response.edit_message(embed=view.render(), view=view)
 
 
@@ -558,12 +578,39 @@ class GreetMembersStep(_StepView):
     def __init__(self, flow: EssentialFlow) -> None:
         self.channel_id: int | None = None
         self.entry_role_id: int | None = None
+        # The stored role, so un-picking it here takes it away.
+        self.saved_role_id: int | None = None
+        self.already_on = False
         super().__init__(flow)
 
     def build_items(self) -> None:
-        self.add_item(_WelcomeChannelSelect())
-        self.add_item(_EntryRoleSelect())
+        self.refresh_items()
+
+    def refresh_items(self) -> None:
+        """(Re)build the controls so the pickers show what is chosen."""
+        own = (_WelcomeChannelSelect, _EntryRoleSelect, _GreetSaveButton)
+        for child in list(self.children):
+            if isinstance(child, own):
+                self.remove_item(child)
+        self.add_item(
+            _WelcomeChannelSelect(_picked_channel(self.flow.guild, self.channel_id))
+        )
+        self.add_item(_EntryRoleSelect(self.entry_role_id))
         self.add_item(_GreetSaveButton())
+
+    async def load_saved(self) -> None:
+        from core.runtime import resources
+        from services.welcome_config import load_policy
+
+        guild = self.flow.guild
+        policy = await load_policy(guild.id)
+        self.already_on = policy.enabled
+        if policy.channel_id and guild.get_channel(policy.channel_id):
+            self.channel_id = policy.channel_id
+        self.saved_role_id = policy.entry_role_id
+        if resources.resolve_role(guild, role_id=policy.entry_role_id):
+            self.entry_role_id = policy.entry_role_id
+        self.refresh_items()
 
     def render(self) -> discord.Embed:
         embed = discord.Embed(
@@ -573,6 +620,11 @@ class GreetMembersStep(_StepView):
                 "give every newcomer a role automatically.\n\n"
                 "Pick a channel for the welcome message below, then press "
                 "**Save & continue**."
+                + (
+                    "\n\nGreetings are already on. Below is how they are set up now."
+                    if self.already_on
+                    else ""
+                )
             ),
             color=discord.Color.blurple(),
         )
@@ -596,6 +648,8 @@ class GreetMembersStep(_StepView):
             await self._set("welcome", "channel", str(self.channel_id))
             if self.entry_role_id is not None:
                 await self._set("welcome", "entry_role", str(self.entry_role_id))
+            elif self.saved_role_id is not None:
+                await self._set("welcome", "entry_role", "")
         except Exception:
             logger.exception("essential setup: greet step apply failed")
             await interaction.response.send_message(
@@ -683,17 +737,19 @@ class _CreateStaffRoleButton(discord.ui.Button):  # type: ignore[type-arg]
 
 
 class _ModRoleSelect(discord.ui.RoleSelect):  # type: ignore[type-arg]
-    def __init__(self) -> None:
+    def __init__(self, current: int | None) -> None:
         super().__init__(
             placeholder="Which role can warn and remove people?",
             min_values=1,
             max_values=1,
+            default_values=_picked_role(current),
             row=0,
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: ModeratorsStep = self.view  # type: ignore[assignment]
         view.mod_role_id = self.values[0].id
+        view.refresh_items()
         await interaction.response.edit_message(embed=view.render(), view=view)
 
 
@@ -753,13 +809,28 @@ class ModeratorsStep(_StepView):
                 ),
             ):
                 self.remove_item(child)
-        self.add_item(_ModRoleSelect())
+        self.add_item(_ModRoleSelect(self.mod_role_id))
         self.add_item(_DmToggleButton(self.dm_on))
         self.add_item(_CreateStaffRoleButton())
         self.add_item(_ModSaveButton())
 
+    async def load_saved(self) -> None:
+        from core.runtime import resources
+        from services.settings_resolution import resolve_setting
+
+        guild = self.flow.guild
+        role = await resolve_setting(guild.id, "moderation", "moderator_role")
+        stored = resources.resolve_role(guild, role_id=role.value if role else None)
+        if stored is not None:
+            self.mod_role_id = stored.id
+        dm = await resolve_setting(guild.id, "moderation", "dm_on_action")
+        if dm is not None and dm.provenance != "default":
+            self.dm_on = bool(dm.value)
+        self.refresh_items()
+
     def use_staff_role(self, role_id: int) -> None:
         self.mod_role_id = role_id
+        self.refresh_items()
 
     def render(self) -> discord.Embed:
         embed = discord.Embed(
@@ -828,7 +899,7 @@ class _SpamFilterSelect(discord.ui.Select):  # type: ignore[type-arg]
             for key, label in _SPAM_FILTERS
         ]
         super().__init__(
-            placeholder="What should I clean up? (all on by default)",
+            placeholder="What should I clean up?",
             min_values=0,
             max_values=len(options),
             options=options,
@@ -862,9 +933,20 @@ class BlockSpamStep(_StepView):
 
     def __init__(self, flow: EssentialFlow) -> None:
         self.filters: set[str] = {key for key, _ in _SPAM_FILTERS}
+        self.already_on = False
         super().__init__(flow)
 
     def build_items(self) -> None:
+        self.refresh_items()
+
+    async def load_saved(self) -> None:
+        from services.automod_config import load_policy
+
+        policy = await load_policy(self.flow.guild.id)
+        if policy.enabled:
+            # Already running: show what is on now, not what we'd suggest.
+            self.already_on = True
+            self.filters = {key for key, _ in _SPAM_FILTERS if getattr(policy, key)}
         self.refresh_items()
 
     def refresh_items(self) -> None:
@@ -879,8 +961,12 @@ class BlockSpamStep(_StepView):
             title=f"🧹 {self.title}",
             description=(
                 "Automatically clean up the noise so you don't have to. "
-                "Everything is on by default — untick anything you want to "
-                "allow, then press **Save & continue**."
+                + (
+                    "Spam protection is already on. Below is how it is set up now."
+                    if self.already_on
+                    else "Everything is on by default — untick anything you want to "
+                    "allow, then press **Save & continue**."
+                )
             ),
             color=discord.Color.blurple(),
         )
@@ -969,6 +1055,18 @@ class _ActivityTypeSelect(discord.ui.Select):  # type: ignore[type-arg]
         view.activity = set(self.values)
         view.refresh_items()
         await interaction.response.edit_message(embed=view.render(), view=view)
+
+
+def _picked_role(role_id: int | None) -> list[discord.SelectDefaultValue]:
+    """Show the chosen role inside its picker."""
+    if not role_id:
+        return []
+    return [
+        discord.SelectDefaultValue(
+            id=role_id,
+            type=discord.SelectDefaultValueType.role,
+        ),
+    ]
 
 
 def _picked_channel(
@@ -1583,6 +1681,8 @@ class RewardActivityStep(_StepView):
         self.new_role_name: str | None = None
         self.existing_role_id: int | None = None
         self.existing_role_name: str | None = None
+        self.rate_now = ""
+        self.rewards_now: list[str] = []
         super().__init__(flow)
 
     def build_items(self) -> None:
@@ -1616,6 +1716,28 @@ class RewardActivityStep(_StepView):
                 self.add_item(_RewardRoleSelect())
             self.add_item(_RewardSaveButton())
 
+    async def load_saved(self) -> None:
+        """Name the rate and role rewards already running; this step only adds."""
+        from core.runtime import resources
+        from services import role_automation
+        from services.xp_helpers import _guild_xp_settings
+        from utils.db import roles as roles_db
+
+        guild = self.flow.guild
+        low, high, cooldown = await _guild_xp_settings(guild.id)
+        self.rate_now = f" — {low}–{high} XP, once per {cooldown} seconds"
+        for row in await roles_db.get_role_thresholds(guild.id):
+            role = resources.resolve_role(guild, role_id=row["role_id"])
+            if role is None:
+                continue
+            when = []
+            if row["xp_auto_assign"] and row["level_required"] is not None:
+                when.append(f"level {row['level_required']}")
+            if role_automation.is_time_tier(row):
+                when.append(f"{row['days_required']} days")
+            if when:
+                self.rewards_now.append(f"<@&{role.id}> at {' / '.join(when)}")
+
     async def go_back(self, interaction: discord.Interaction) -> None:
         # Screen 2 "Back" returns to screen 1; screen 1 "Back" leaves the step.
         if self.phase == "roles":
@@ -1639,8 +1761,18 @@ class RewardActivityStep(_StepView):
             ),
             color=discord.Color.blurple(),
         )
-        rate = "Keep current" if self.xp_rate == "keep" else _XP_RATES[self.xp_rate][0]
+        rate = (
+            f"Keep current{self.rate_now}"
+            if self.xp_rate == "keep"
+            else _XP_RATES[self.xp_rate][0]
+        )
         embed.add_field(name="XP rate", value=rate, inline=False)
+        if self.rewards_now:
+            embed.add_field(
+                name="Role rewards you already have",
+                value="\n".join(self.rewards_now)[:1024],
+                inline=False,
+            )
         if self.rewards:
             picked = ", ".join(
                 label for key, label in _REWARD_TYPES if key in self.rewards
@@ -1649,7 +1781,9 @@ class RewardActivityStep(_StepView):
         else:
             embed.add_field(
                 name="Give a reward role",
-                value="_off — no role rewards_",
+                value="_nothing new_"
+                if self.rewards_now
+                else "_off — no role rewards_",
                 inline=False,
             )
         embed.set_footer(text=self.flow.step_counter())
@@ -1858,16 +1992,7 @@ class _StaffRoleSelect(discord.ui.RoleSelect):  # type: ignore[type-arg]
             placeholder="Who answers support requests? (staff role)",
             min_values=1,
             max_values=1,
-            default_values=(
-                [
-                    discord.SelectDefaultValue(
-                        id=current,
-                        type=discord.SelectDefaultValueType.role,
-                    ),
-                ]
-                if current
-                else []
-            ),
+            default_values=_picked_role(current),
             row=0,
         )
 
@@ -2170,12 +2295,13 @@ class _CmdAccessModeSelect(discord.ui.Select):  # type: ignore[type-arg]
 class _CmdAccessChannelSelect(discord.ui.ChannelSelect):  # type: ignore[type-arg]
     """Shown only in the "only in channels I choose" mode — the allow-list."""
 
-    def __init__(self) -> None:
+    def __init__(self, chosen: list[discord.SelectDefaultValue]) -> None:
         super().__init__(
             placeholder="Pick the channels where commands should work…",
             channel_types=[discord.ChannelType.text],
             min_values=0,
             max_values=25,
+            default_values=chosen,
             row=1,
         )
 
@@ -2212,6 +2338,19 @@ class CommandChannelsStep(_StepView):
     def build_items(self) -> None:
         self.refresh_items()
 
+    async def load_saved(self) -> None:
+        """Start from the stored limit: saving "Anywhere" would lift it."""
+        from services.command_access_service import get_policy_snapshot
+
+        guild = self.flow.guild
+        policy = await get_policy_snapshot(guild.id)
+        if policy.mode in _CMD_ACCESS_LABELS:
+            self.mode = policy.mode
+        self.channel_ids = [
+            cid for cid in sorted(policy.allowed_channels) if guild.get_channel(cid)
+        ]
+        self.refresh_items()
+
     def refresh_items(self) -> None:
         """(Re)build the mode picker + (only when limiting) the channel picker."""
         for child in list(self.children):
@@ -2222,7 +2361,16 @@ class CommandChannelsStep(_StepView):
                 self.remove_item(child)
         self.add_item(_CmdAccessModeSelect(self.mode))
         if self.mode == "selected_channels":
-            self.add_item(_CmdAccessChannelSelect())
+            chosen = [
+                default
+                for channel_id in self.channel_ids
+                for default in _picked_channel(self.flow.guild, channel_id)
+            ]
+            # A picker shows 25 at most: rather than a part, show none there. The
+            # text above it names them, and saving keeps them.
+            if len(chosen) > 25:
+                chosen = []
+            self.add_item(_CmdAccessChannelSelect(chosen))
         self.add_item(_CmdAccessSaveButton())
 
     def render(self) -> discord.Embed:
@@ -2246,7 +2394,7 @@ class CommandChannelsStep(_StepView):
                 where = ", ".join(f"<#{cid}>" for cid in self.channel_ids)
             else:
                 where = "_pick at least one channel above_"
-            embed.add_field(name="Allowed channels", value=where, inline=False)
+            embed.add_field(name="Allowed channels", value=where[:1024], inline=False)
         embed.set_footer(text=self.flow.step_counter())
         return embed
 

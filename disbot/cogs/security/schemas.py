@@ -100,7 +100,8 @@ SECURITY_SETTINGS: tuple[SettingSpec, ...] = (
         capability_required=_SECURITY_CAPABILITY,
         hint=(
             "Master switch for server security (raid detection + account-age "
-            "filter). When off, neither tier runs regardless of its own toggle. "
+            "filter). When off, neither tier runs regardless of its own toggle; "
+            "a raid slowmode already set still lifts on time. "
             "Off by default — a fresh server is unaffected."
         ),
         validator=_validate_bool,

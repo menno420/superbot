@@ -318,7 +318,8 @@ class _TimeRolePickView(BaseView):
                 ephemeral=True,
             )
             return
-        await interaction.response.send_modal(TimeDaysModal(self.parent, role))
+        stored = await role_automation.stored_threshold(interaction.guild.id, role)
+        await interaction.response.send_modal(TimeDaysModal(self.parent, role, stored))
 
 
 class TimeDaysModal(discord.ui.Modal, title="Set Day Threshold"):  # type: ignore[call-arg]
@@ -328,10 +329,17 @@ class TimeDaysModal(discord.ui.Modal, title="Set Day Threshold"):  # type: ignor
         max_length=5,
     )
 
-    def __init__(self, parent: TimeRolesPanel, role: discord.Role) -> None:
+    def __init__(
+        self,
+        parent: TimeRolesPanel,
+        role: discord.Role,
+        stored: dict | None = None,
+    ) -> None:
         super().__init__()
         self.parent = parent
         self.role = role
+        if stored and role_automation.is_time_tier(stored):
+            self.days.default = str(stored["days_required"])
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         try:

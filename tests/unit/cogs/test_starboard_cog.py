@@ -9,11 +9,14 @@ fail-open) without a live Discord connection.
 from __future__ import annotations
 
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
 
 import discord
 import pytest
 
-from cogs.starboard_cog import _author_starred, _count_emoji
+from cogs import starboard_cog
+from cogs.starboard_cog import StarboardCog, _author_starred, _count_emoji
+from services import starboard_service
 
 
 class _Reaction:
@@ -73,3 +76,50 @@ async def test_author_starred_ignores_other_emoji():
 async def test_author_starred_fails_open_on_api_error():
     msg = _message(10, [_Reaction("⭐", [10], raises=True)])
     assert await _author_starred(msg, "⭐") is False
+
+
+def _board_cog(monkeypatch, *, may_flow: bool):
+    """A cog whose board exists, with the audience check answering ``may_flow``."""
+    old_post = SimpleNamespace(edit=AsyncMock(), delete=AsyncMock())
+    board = MagicMock(spec=discord.TextChannel)
+    board.send = AsyncMock(return_value=SimpleNamespace(id=900))
+    board.fetch_message = AsyncMock(return_value=old_post)
+    monkeypatch.setattr(starboard_cog, "content_may_flow", lambda _s, _b: may_flow)
+    monkeypatch.setattr(starboard_cog, "_build_embed", lambda *_a: discord.Embed())
+    monkeypatch.setattr(starboard_service, "record_post", AsyncMock())
+    cog = StarboardCog(SimpleNamespace(get_channel=lambda _id: board))
+    message = SimpleNamespace(id=5, channel=SimpleNamespace(mention="<#1>"))
+
+    async def apply(action, posted_id=None):
+        await cog._apply(
+            SimpleNamespace(id=1),
+            message,
+            "⭐",
+            starboard_service.StarboardOutcome(action, 7, posted_id, 3),
+        )
+
+    return board, old_post, apply
+
+
+async def test_a_message_from_a_private_channel_never_reaches_the_board(monkeypatch):
+    board, old_post, apply = _board_cog(monkeypatch, may_flow=False)
+
+    await apply(starboard_service.POST)
+    await apply(starboard_service.EDIT, 900)
+
+    board.send.assert_not_awaited()
+    old_post.edit.assert_not_awaited()
+    starboard_service.record_post.assert_not_awaited()
+
+    # Taking a post off the board shows nobody anything.
+    await apply(starboard_service.DELETE, 900)
+    old_post.delete.assert_awaited_once()
+
+
+async def test_a_message_every_board_reader_can_see_is_posted(monkeypatch):
+    board, _old_post, apply = _board_cog(monkeypatch, may_flow=True)
+
+    await apply(starboard_service.POST)
+
+    board.send.assert_awaited_once()
+    starboard_service.record_post.assert_awaited_once()

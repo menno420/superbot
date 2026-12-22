@@ -132,7 +132,8 @@ AI_SETTINGS: tuple[SettingSpec, ...] = (
         hint=(
             "Master switch for the AI Platform. When false, no AI "
             "feature runs for this guild — including BTD6 AI "
-            "augmentation and the central natural-language stage."
+            "augmentation and the central natural-language stage. "
+            "Setup suggestions then come from the built-in rules."
         ),
         validator=_validate_bool,
     ),
@@ -143,10 +144,10 @@ AI_SETTINGS: tuple[SettingSpec, ...] = (
         settings_key=AI_NATURAL_LANGUAGE_ENABLED,
         capability_required=_CAPABILITY,
         hint=(
-            "Whether the bot may reply to natural-language messages "
-            "(channel- and role-policy still apply). Independent of "
-            "ai.enabled so admins can keep AI features available "
-            "without enabling passive replies."
+            "Whether the bot replies to ordinary messages. A channel or "
+            "category with its own AI mode keeps that mode when this is "
+            "off; only the AI master switch stops every reply. Role and "
+            "level rules still apply."
         ),
         validator=_validate_bool,
     ),

@@ -108,6 +108,29 @@ def _model_matches_provider(provider: str, model: str) -> bool:
     return True
 
 
+# Why a request was refused because this server has AI switched off.
+GUILD_AI_OFF = "guild_ai_off"
+
+
+async def _guild_ai_is_off(guild_id: int) -> bool:
+    """True when this server has not switched AI on (``ai_guild_policy.enabled``).
+
+    The one switch every AI caller shares, read here so a caller cannot forget it.
+    A server without a row never switched it on. A failed read answers False: the
+    caller goes on as it did before this check.
+    """
+    try:
+        policy = await ai_db.get_guild_policy(guild_id)
+    except Exception:  # noqa: BLE001 — execute() must never raise
+        logger.warning(
+            "ai gateway: could not read the AI switch for guild_id=%s",
+            guild_id,
+            exc_info=True,
+        )
+        return False
+    return not (policy or {}).get("enabled")
+
+
 async def _overlay_guild_policy(
     target: RoutingTarget,
     guild_id: int,
@@ -222,6 +245,12 @@ class AIGateway:
         """
         target = resolve(request.context.task)
         if provider_override is None and request.context.guild_id is not None:
+            if await _guild_ai_is_off(request.context.guild_id):
+                return _degraded_response(
+                    request,
+                    provider_name=target.provider,
+                    reason=GUILD_AI_OFF,
+                )
             target = await _overlay_guild_policy(
                 target,
                 request.context.guild_id,

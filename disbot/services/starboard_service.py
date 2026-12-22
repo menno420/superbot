@@ -29,6 +29,12 @@ DELETE = "delete"
 NONE = "none"
 
 
+# Shown wherever the board is set up.
+AUDIENCE_NOTE = (
+    "Messages from channels that some of its readers can't see are never posted."
+)
+
+
 @dataclass(frozen=True)
 class StarboardOutcome:
     """What the cog must do after a star change (the DB is already updated)."""
@@ -279,6 +285,7 @@ async def _emit(
 
 
 __all__ = [
+    "AUDIENCE_NOTE",
     "DELETE",
     "EDIT",
     "NONE",

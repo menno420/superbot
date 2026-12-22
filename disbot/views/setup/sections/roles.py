@@ -107,10 +107,14 @@ class _TimeDaysModal(discord.ui.Modal, title="Set time tier (days)"):
         required=True,
     )
 
-    def __init__(self, *, role_id: int, role_name: str) -> None:
+    def __init__(
+        self, *, role_id: int, role_name: str, stored: dict | None = None
+    ) -> None:
         super().__init__()
         self._role_id = role_id
         self._role_name = role_name
+        if stored and stored.get("days_required"):
+            self.days.default = str(stored["days_required"])
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         value = _parse_positive_int((self.days.value or "").strip(), _MAX_DAYS)
@@ -139,10 +143,14 @@ class _XpLevelModal(discord.ui.Modal, title="Set XP tier (level)"):
         required=True,
     )
 
-    def __init__(self, *, role_id: int, role_name: str) -> None:
+    def __init__(
+        self, *, role_id: int, role_name: str, stored: dict | None = None
+    ) -> None:
         super().__init__()
         self._role_id = role_id
         self._role_name = role_name
+        if stored and stored.get("level_required"):
+            self.level.default = str(stored["level_required"])
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         value = _parse_positive_int((self.level.value or "").strip(), _MAX_LEVEL)
@@ -178,6 +186,15 @@ def _parse_positive_int(raw: str, ceiling: int) -> int | None:
 # ---------------------------------------------------------------------------
 
 
+async def _stored(interaction: discord.Interaction, role: discord.Role) -> dict:
+    """The role's saved rule, so the form opens on what is set."""
+    from services.role_automation import stored_threshold
+
+    if interaction.guild is None:
+        return {}
+    return await stored_threshold(interaction.guild.id, role)
+
+
 class _TimeRoleSelect(discord.ui.RoleSelect):
     """Pick the role to grant on a time-in-server tier."""
 
@@ -192,7 +209,11 @@ class _TimeRoleSelect(discord.ui.RoleSelect):
     async def callback(self, interaction: discord.Interaction) -> None:
         role = self.values[0]
         await interaction.response.send_modal(
-            _TimeDaysModal(role_id=role.id, role_name=role.name),
+            _TimeDaysModal(
+                role_id=role.id,
+                role_name=role.name,
+                stored=await _stored(interaction, role),
+            ),
         )
 
 
@@ -210,7 +231,11 @@ class _XpRoleSelect(discord.ui.RoleSelect):
     async def callback(self, interaction: discord.Interaction) -> None:
         role = self.values[0]
         await interaction.response.send_modal(
-            _XpLevelModal(role_id=role.id, role_name=role.name),
+            _XpLevelModal(
+                role_id=role.id,
+                role_name=role.name,
+                stored=await _stored(interaction, role),
+            ),
         )
 
 

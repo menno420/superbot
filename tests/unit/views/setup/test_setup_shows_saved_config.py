@@ -16,13 +16,17 @@ import discord
 import pytest
 import pytest_asyncio
 
+from services.automod_config import AutomodPolicy
 from services.server_logging_config import EventLoggingPolicy
 from services.ticket_service import TicketConfig
+from services.welcome_config import WelcomePolicy
+from utils.guild_config_accessors import CommandAccessPolicySnapshot
 from views.setup import essential_setup as es
 
 # ruff: noqa: S101
 
-LOG_STEP, DESK_STEP = 4, 6
+TYPE_STEP, GREET_STEP, MODS_STEP, SPAM_STEP = 0, 1, 2, 3
+LOG_STEP, REWARD_STEP, DESK_STEP, COMMANDS_STEP = 4, 5, 6, 7
 
 
 def _channel(cid: int, kind=discord.ChannelType.text, *, public: bool = False):
@@ -226,6 +230,116 @@ async def test_moving_to_a_step_fills_it_in():
     ):
         await flow.current_view().skip(interaction)
     assert edit.await_args.kwargs["view"].log_channel_id == 21
+
+
+# ---------------------------------------------------------------- other steps
+
+
+def _reply():
+    interaction = MagicMock()
+    interaction.response.send_message = AsyncMock()
+    return interaction
+
+
+@pytest.mark.asyncio
+async def test_saving_untouched_command_channels_keeps_the_limit():
+    """It opened on "Anywhere": pressing Save lifted the server's limit."""
+    here, there = _channel(41), _channel(42)
+    policy = CommandAccessPolicySnapshot("selected_channels", frozenset({42, 41, 43}))
+    with patch(
+        "services.command_access_service.get_policy_snapshot",
+        new=AsyncMock(return_value=policy),
+    ):
+        view = await _flow(COMMANDS_STEP, _guild(here, there)).prepared_view()
+    assert _defaults(view, es._CmdAccessChannelSelect) == [41, 42]  # 43 is deleted
+    view.complete = AsyncMock()
+    with patch("services.command_access_service.set_policy", new=AsyncMock()) as save:
+        await view.apply(_reply())
+    assert save.await_args.kwargs["mode"] == "selected_channels"
+    assert save.await_args.kwargs["channel_ids"] == [41, 42]
+
+
+@pytest.mark.asyncio
+async def test_more_command_channels_than_a_picker_shows_are_all_kept():
+    """The picker holds 25 at most; showing a part would drop the rest on a pick."""
+    channels = [_channel(cid) for cid in range(100, 160)]
+    policy = CommandAccessPolicySnapshot(
+        "selected_channels", frozenset(c.id for c in channels)
+    )
+    with patch(
+        "services.command_access_service.get_policy_snapshot",
+        new=AsyncMock(return_value=policy),
+    ):
+        view = await _flow(COMMANDS_STEP, _guild(*channels)).prepared_view()
+    assert _defaults(view, es._CmdAccessChannelSelect) == []
+    assert len(view.channel_ids) == 60
+    assert len(_fields(view)["Allowed channels"]) <= 1024
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("on", [True, False])
+async def test_the_spam_step_shows_the_filters_that_are_on(on):
+    """It opened with all four on, so Save switched the caps filter on again."""
+    policy = AutomodPolicy(enabled=on, spam_enabled=True, invites_enabled=True)
+    with patch("services.automod_config.load_policy", new=AsyncMock(return_value=policy)):
+        view = await _flow(SPAM_STEP, _guild()).prepared_view()
+    everything = {key for key, _label in es._SPAM_FILTERS}
+    assert view.filters == ({"spam_enabled", "invites_enabled"} if on else everything)
+    assert ("already on" in view.render().description) is on
+
+
+@pytest.mark.asyncio
+async def test_the_starter_set_step_says_it_replaces_choices():
+    policy = AutomodPolicy(enabled=True)
+    with patch("services.automod_config.load_policy", new=AsyncMock(return_value=policy)):
+        view = await _flow(TYPE_STEP, _guild()).prepared_view()
+    assert "replaces" in _fields(view)["Your server is already set up"]
+
+
+@pytest.mark.asyncio
+async def test_the_greeting_step_shows_the_saved_channel_and_role():
+    policy = WelcomePolicy(enabled=True, channel_id=51, entry_role_id=52)
+    guild = _guild(_channel(51), roles=(52,))
+    with patch("services.welcome_config.load_policy", new=AsyncMock(return_value=policy)):
+        view = await _flow(GREET_STEP, guild).prepared_view()
+    assert _defaults(view, es._WelcomeChannelSelect) == [51]
+    assert _defaults(view, es._EntryRoleSelect) == [52]
+
+    # Un-picking the role takes it away; before, the stored one stayed.
+    view.entry_role_id = None
+    view._set, view.complete = AsyncMock(), AsyncMock()
+    await view.apply(_reply())
+    assert ("welcome", "entry_role", "") in [c.args for c in view._set.await_args_list]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("provenance", "shown"), [("legacy_kv", False), ("default", True)])
+async def test_the_moderator_step_shows_the_saved_role_and_choice(provenance, shown):
+    async def stored(_guild_id, _subsystem, name):
+        if name == "moderator_role":
+            return SimpleNamespace(value="61", provenance="legacy_kv")
+        return SimpleNamespace(value=False, provenance=provenance)
+
+    with patch("services.settings_resolution.resolve_setting", new=stored):
+        view = await _flow(MODS_STEP, _guild(roles=(61,))).prepared_view()
+    assert _defaults(view, es._ModRoleSelect) == [61]
+    assert view.dm_on is shown  # a server that never chose gets our suggestion
+
+
+@pytest.mark.asyncio
+async def test_the_rewards_step_names_what_is_already_running():
+    row = {
+        "role_name": "Regular", "role_id": 71, "days_required": 30,
+        "level_required": 25, "xp_auto_assign": True, "display_name": None,
+    }
+    with (
+        patch("utils.db.roles.get_role_thresholds", new=AsyncMock(return_value=[row])),
+        patch("services.xp_helpers._guild_xp_settings", new=AsyncMock(return_value=(5, 9, 90))),
+    ):
+        view = await _flow(REWARD_STEP, _guild(roles=(71,))).prepared_view()
+    shown = _fields(view)
+    assert shown["Role rewards you already have"] == "<@&71> at level 25 / 30 days"
+    assert "5–9 XP" in shown["XP rate"]
 
 
 # ---------------------------------------------------------------- real Postgres

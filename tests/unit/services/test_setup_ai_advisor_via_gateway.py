@@ -64,3 +64,25 @@ async def test_setup_advisor_routes_through_gateway():
     # chain runs end-to-end.
     fake_client.chat.completions.create.assert_awaited_once()
     assert draft.source == "openai"
+
+
+@pytest.mark.asyncio
+async def test_a_server_with_ai_off_gets_the_built_in_suggestions(monkeypatch):
+    """Nothing about the server leaves the bot while its AI switch is off."""
+    from core.runtime.ai.gateway import AIGateway
+    from services import setup_ai_advisor
+    from utils.db import ai as ai_db
+
+    monkeypatch.setenv("AI_ENABLED", "1")
+    monkeypatch.setattr(ai_db, "get_guild_policy", AsyncMock(return_value={"enabled": False}))
+    provider = MagicMock(execute=AsyncMock())
+    gateway = AIGateway(providers={"openai": provider, "deterministic": provider})
+    monkeypatch.setattr(
+        setup_ai_advisor._ai_gateway_service, "get_default_gateway", lambda: gateway
+    )
+
+    advisor = OpenAISetupAdvisor(api_key="sk-test")
+    draft = await advisor.suggest(GuildSnapshot(guild_id=1, guild_name="X", owner_id=9))
+
+    provider.execute.assert_not_awaited()
+    assert draft.source == "deterministic"

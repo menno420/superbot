@@ -89,6 +89,18 @@ def is_time_tier(row: dict) -> bool:
     return int(days) > 0 or not is_xp_reward(row)
 
 
+async def stored_threshold(guild_id: int, role: Any) -> dict:
+    """The role's saved time/level rule, or ``{}`` — what an edit form opens on."""
+    from utils.db import roles as roles_db
+
+    for row in await roles_db.get_role_thresholds(guild_id):
+        if row.get("role_id") == role.id or (
+            row.get("role_id") is None and row["role_name"] == role.name
+        ):
+            return row
+    return {}
+
+
 def time_thresholds_from_rows(
     rows: list[dict] | tuple[dict, ...],
 ) -> tuple[

@@ -69,7 +69,8 @@ class StarboardConfigPanel(BaseView):
             embed.description = (
                 f"**Channel:** {where}\n"
                 f"**Threshold:** {settings['emoji']} ≥ **{settings['threshold']}**\n"
-                f"**Self-stars:** {'counted' if settings['self_star'] else 'ignored'}"
+                f"**Self-stars:** {'counted' if settings['self_star'] else 'ignored'}\n"
+                f"-# {starboard_service.AUDIENCE_NOTE}"
             )
         else:
             embed.description = (

@@ -69,7 +69,7 @@ async def test_edit_role_modal_edits_the_picked_role_by_id():
     from views.roles.management_panel import EditRoleModal
 
     parent = _parent()
-    role = SimpleNamespace(id=555, name="OldName")
+    role = SimpleNamespace(id=555, name="OldName", color="#112233")
     modal = EditRoleModal(parent, role)
     modal.new_name = MagicMock(value="NewName")
     modal.new_color = MagicMock(value="")
@@ -109,7 +109,7 @@ async def test_edit_role_modal_rejects_an_empty_change():
     from views.roles.management_panel import EditRoleModal
 
     parent = _parent()
-    role = SimpleNamespace(id=555, name="X")
+    role = SimpleNamespace(id=555, name="X", color="#112233")
     modal = EditRoleModal(parent, role)
     modal.new_name = MagicMock(value="   ")
     modal.new_color = MagicMock(value="")

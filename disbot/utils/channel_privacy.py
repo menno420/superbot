@@ -171,8 +171,9 @@ MAKE_STAFF_ONLY_STEPS = (
 )
 
 PUBLIC_LOG_WARNING = (
-    "⚠️ {mention} can be read by **everyone** in the server. Log channels show "
-    "member names, moderation reasons and edited/deleted messages — pick a "
+    "⚠️ {mention} can be read by **everyone** in the server. Log and alert "
+    "channels show member names, moderation reasons and edited/deleted messages — "
+    "pick a "
     "staff-only channel, or make this one staff-only (" + MAKE_STAFF_ONLY_STEPS + ")."
 )
 
@@ -185,16 +186,19 @@ PUBLIC_TRANSCRIPT_WARNING = (
 
 
 def is_log_destination(subsystem: str, binding_name: str) -> bool:
-    """True for a channel slot that receives logs or transcripts.
+    """True for a channel slot that receives text only staff should read.
 
-    Every Server Logging slot, plus any other feature's ``*log*`` or
-    ``*transcript*`` slot (economy log, AI audit log, ticket transcripts).  A
-    slot named ``public_*`` is public on purpose and is never flagged.
+    Every Server Logging slot, plus any other feature's ``*log*``,
+    ``*transcript*`` or ``*alert*`` slot (economy log, AI audit log, ticket
+    transcripts, security alerts).  A slot named ``public_*`` is public on
+    purpose and is never flagged.
     """
     name = str(binding_name or "").lower()
     if name.startswith("public_"):
         return False
-    return subsystem == "logging" or "log" in name or "transcript" in name
+    return subsystem == "logging" or any(
+        word in name for word in ("log", "transcript", "alert")
+    )
 
 
 def _public_warning(channel: Any, template: str) -> str | None:
