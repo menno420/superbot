@@ -43,6 +43,8 @@ from core.runtime.ai.providers.base import (
     ToolDispatch,
     ToolLoopState,
     cap_tool_result,
+    record_tokens,
+    token_count,
 )
 
 logger = logging.getLogger("bot.runtime.ai.anthropic_provider")
@@ -139,6 +141,16 @@ class AnthropicProvider:
                 kwargs["tool_choice"] = _anthropic_tool_choice(choice, hop)
 
             response = await client.messages.create(**kwargs)
+            usage = getattr(response, "usage", None)
+            record_tokens(
+                request,
+                provider=self.name,
+                model=model,
+                fresh=token_count(usage, "input_tokens"),
+                cache_read=token_count(usage, "cache_read_input_tokens"),
+                cache_write=token_count(usage, "cache_creation_input_tokens"),
+                output=token_count(usage, "output_tokens"),
+            )
             blocks = _blocks_of(response)
             tool_uses = _tool_uses(blocks) if allow_tools else []
 

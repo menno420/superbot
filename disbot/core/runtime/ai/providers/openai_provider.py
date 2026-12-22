@@ -27,6 +27,8 @@ from core.runtime.ai.providers.base import (
     ToolDispatch,
     ToolLoopState,
     cap_tool_result,
+    record_tokens,
+    token_count,
 )
 
 logger = logging.getLogger("bot.runtime.ai.openai_provider")
@@ -120,6 +122,21 @@ class OpenAIProvider:
                 kwargs["tool_choice"] = _openai_tool_choice(choice, hop)
 
             response = await client.chat.completions.create(**kwargs)
+            usage = getattr(response, "usage", None)
+            # OpenAI counts the cached part inside ``prompt_tokens``.
+            cached = token_count(
+                getattr(usage, "prompt_tokens_details", None),
+                "cached_tokens",
+            )
+            record_tokens(
+                request,
+                provider=self.name,
+                model=model,
+                fresh=token_count(usage, "prompt_tokens") - cached,
+                cache_read=cached,
+                cache_write=0,
+                output=token_count(usage, "completion_tokens"),
+            )
             message = _message_of(response)
             tool_calls = getattr(message, "tool_calls", None) if message else None
 

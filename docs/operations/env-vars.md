@@ -30,7 +30,7 @@ only — never a value**; the values live in Railway service variables
 | `AI_DEFAULT_PROVIDER` | config, core | `disbot/config.py:238` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:66` *(default)* |
 | `AI_ENABLED` | config | `disbot/config.py:237` *(default)* |
 | `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:128` *(default)* |
-| `ANTHROPIC_API_KEY` | config, core | `disbot/config.py:221` *(default)*<br>`disbot/core/runtime/ai/providers/anthropic_provider.py:94` *(default)* |
+| `ANTHROPIC_API_KEY` | config, core | `disbot/config.py:221` *(default)*<br>`disbot/core/runtime/ai/providers/anthropic_provider.py:96` *(default)* |
 | `AUTOMATION_SCHEDULER_ENABLED` | services | `disbot/services/automation_scheduler.py:396` *(default)* |
 | `AUTO_SYNC_COMMANDS` | config | `disbot/config.py:284` *(default)* |
 | `BOT_OWNER_USER_ID` | config | `disbot/config.py:40` *(default)* |
@@ -41,9 +41,9 @@ only — never a value**; the values live in Railway service variables
 | `BTD6_DATA_BACKEND` | config | `disbot/config.py:264` *(default)* |
 | `BTD6_DATA_BASE_URL` | config | `disbot/config.py:267` *(default)* |
 | `BTD6_DATA_CACHE_DIR` | config | `disbot/config.py:270` *(default)* |
-| `BTD6_INGESTION_DEFAULT_INTERVAL_S` | services | `disbot/services/btd6_ingestion_supervisor.py:35` *(default)* |
-| `BTD6_INGESTION_ENABLED` | services | `disbot/services/btd6_ingestion_supervisor.py:32` *(default)* |
-| `BTD6_INGESTION_STARTUP_DELAY_S` | services | `disbot/services/btd6_ingestion_supervisor.py:34` *(default)* |
+| `BTD6_INGESTION_DEFAULT_INTERVAL_S` | services | `disbot/services/btd6_ingestion_supervisor.py:36` *(default)* |
+| `BTD6_INGESTION_ENABLED` | services | `disbot/services/btd6_ingestion_supervisor.py:33` *(default)* |
+| `BTD6_INGESTION_STARTUP_DELAY_S` | services | `disbot/services/btd6_ingestion_supervisor.py:35` *(default)* |
 | `BTD6_PASSIVE_CHANNELS` | cogs | `disbot/cogs/btd6/stage.py:80` *(default)* |
 | `CLAUDE_ROUTINE_BETA` | cogs | `disbot/cogs/hermes_cog.py:52` *(default)* |
 | `CLAUDE_ROUTINE_FIRE_URL` | cogs | `disbot/cogs/hermes_cog.py:50` *(default)* |
@@ -57,7 +57,7 @@ only — never a value**; the values live in Railway service variables
 | `HEALTH_PORT` | healthserver | `disbot/healthserver.py:64` *(default)* |
 | `IDENTITY_CONTRACT_STRICT` | bot1 | `disbot/bot1.py:198` *(default)* |
 | `LOG_LEVEL` | config | `disbot/config.py:184` *(default)* |
-| `OPENAI_API_KEY` | config, core, services | `disbot/config.py:220` *(default)*<br>`disbot/core/runtime/ai/providers/openai_moderation.py:68` *(default)*<br>`disbot/core/runtime/ai/providers/openai_provider.py:75` *(default)*<br>`disbot/services/setup_ai_advisor.py:206` *(default)*<br>`disbot/services/setup_ai_advisor.py:490` *(default)* |
+| `OPENAI_API_KEY` | config, core, services | `disbot/config.py:220` *(default)*<br>`disbot/core/runtime/ai/providers/openai_moderation.py:68` *(default)*<br>`disbot/core/runtime/ai/providers/openai_provider.py:77` *(default)*<br>`disbot/services/setup_ai_advisor.py:206` *(default)*<br>`disbot/services/setup_ai_advisor.py:490` *(default)* |
 | `PARAGON_API_BASE_URL` | config, services | `disbot/config.py:247` *(default)*<br>`disbot/services/paragon_service.py:49` *(default)* |
 | `PARAGON_API_KEY` | config, services | `disbot/config.py:251` *(default)*<br>`disbot/services/paragon_service.py:50` *(default)* |
 | `RAILWAY_GIT_COMMIT_SHA` | core | `disbot/core/runtime/command_manifest.py:243` *(default)* |

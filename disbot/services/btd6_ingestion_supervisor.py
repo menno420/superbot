@@ -21,6 +21,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import time
 
 from core.runtime import tasks
 from services import btd6_ingestion_service, btd6_ingestion_sources
@@ -49,6 +50,9 @@ _BACKOFF_CAP_S: int = 3600
 _supervisor_task: asyncio.Task[None] | None = None
 _stop_event: asyncio.Event = asyncio.Event()
 _backoff: dict[str, int] = {}
+# source_key → monotonic time of its next scheduled fetch. The loop wakes every
+# _DEFAULT_INTERVAL_S; a source with a longer interval sits out the cycles between.
+_next_due: dict[str, float] = {}
 
 
 # ---------------------------------------------------------------------------
@@ -136,6 +140,8 @@ async def _run_loop() -> None:
         for source_key, interval_s in _SOURCE_INTERVALS.items():
             if _stop_event.is_set():
                 break
+            if time.monotonic() < _next_due.get(source_key, 0.0):
+                continue
             backoff = _backoff.get(source_key, 0)
             if backoff > 0:
                 _backoff[source_key] = max(0, backoff - interval_s)
@@ -149,6 +155,9 @@ async def _run_loop() -> None:
                     ),
                 )
                 results = await child_task
+                # One child failing must not refetch a daily source every hour.
+                if any(r.status == "ok" for r in results):
+                    _next_due[source_key] = time.monotonic() + interval_s
                 failed = [
                     r
                     for r in results

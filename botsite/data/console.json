@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T14:35:13Z",
+    "generated_at": "2026-12-22T14:51:54Z",
     "build": {
-      "commit": "d103ea76",
-      "subject": "Merge pull request #2512 from menno420/claude/dashboard-bug-status",
-      "committed_at": "2026-12-22T14:35:13Z"
+      "commit": "7f4a8f33",
+      "subject": "Merge pull request #2513 from menno420/claude/earlier-pictures",
+      "committed_at": "2026-12-22T14:51:54Z"
     },
     "schema_version": 1
   },
@@ -29,6 +29,14 @@
       "file": "2026-12-22-switches-privacy-stored-values.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — switches that switch off, private text that stays private, forms that show what is stored",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-22-stop-import-growth.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — the BTD6 import stops filling the database; AI calls record their tokens",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -477,14 +485,6 @@
       "file": "2026-07-14-reconcile-band2100.md",
       "date": "2026-07-14",
       "title": "2026-07-14 — Forty-seventh Q-0107 reconciliation pass (band-#2100)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-14-fm-eap-final-dispatch.md",
-      "date": "2026-07-14",
-      "title": "2026-07-14 — Fleet-manager relay: EAP final-day closeout ORDER (dispatch)",
       "status": "complete",
       "run_type": "routine",
       "self_initiated": false
@@ -2770,6 +2770,20 @@
     },
     {
       "session": "2026-12-22-earlier-pictures",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-stop-import-growth",
       "date": "2026-12-22",
       "model": "claude",
       "effort": "high",
