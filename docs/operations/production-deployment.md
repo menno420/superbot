@@ -13,13 +13,14 @@
 
 ## Where production runs
 
-- **Platform:** [Railway](https://railway.com) — project `reliable-grace`, environment
-  `production`, **four services** (count re-verified against the Railway API 2026-07-02):
+- **Platform:** [Railway](https://railway.com) — project `superbot-production`, environment
+  `production`, **four services** (seen in Railway 2026-12-22):
   - **`worker`** — the bot, built from this GitHub repo (start: `python disbot/bot1.py`).
   - **`Postgres`** — Railway-native Postgres with a `postgres-volume` for data (EU region).
-  - **`dashboard`** — the FastAPI operator dashboard (repo `dashboard/`, healthcheck `/healthz`).
-  - **`botsite`** — the public site (repo `botsite/`).
-  A full verified as-is inventory (triggers, healthchecks, backups, token capabilities) + the
+  - **`superbot-panel`** — the control panel (repo `dashboard/`, healthcheck `/healthz`).
+  - **`superbot-site`** — the public site (repo `botsite/`). Addresses and settings of both:
+    [`botsite-deploy.md`](botsite-deploy.md).
+  The inventory of 2026-07-02 (triggers, healthchecks, backups, token capabilities) + the
   new-project Railway plan live in
   [`planning/railway-setup-plan-2026-07-02.md`](../planning/railway-setup-plan-2026-07-02.md).
 - **Runtime secrets** (Discord token, `DATABASE_URL`, AI provider keys, …) live in
