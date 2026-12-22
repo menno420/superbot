@@ -7,7 +7,7 @@ action. The maintainer picked the **"Flattest"** layout:
 
 * everyday lookups sit **flat**: ``/btd6 income``, ``/btd6 round``, ``/btd6 rbe``,
   ``/btd6 tower``, ``/btd6 hero``, ``/btd6 relic``, ``/btd6 ct``, ``/btd6 ask``,
-  ``/btd6 status``, ``/btd6 diagnostics``, ``/btd6 test-intent`` (+ ``ctteam``
+  ``/btd6 profile``, ``/btd6 status``, ``/btd6 diagnostics``, ``/btd6 test-intent`` (+ ``ctteam``
   on the prefix surface only);
 * the bigger buckets **nest** one level: ``/btd6 strat …`` (strategy memory),
   ``/btd6 ops …`` (ingestion ops), ``/btd6 events …`` (live events).
@@ -55,7 +55,9 @@ from core.runtime.interaction_helpers import safe_defer, safe_followup
 from core.runtime.permission_checks import perms_or_owner
 from services import btd6_ai_service
 from utils.discord_permissions import is_administrator_member, is_staff_member
+from views.base import send_panel
 from views.btd6 import strategy_browse
+from views.btd6.hub_panels import build_category, open_category
 from views.btd6.panel import BTD6PanelView, build_btd6_panel_embed
 
 logger = logging.getLogger("bot.cogs.btd6")
@@ -276,6 +278,39 @@ async def ask_prefix(ctx: commands.Context, *, question: str) -> None:
     """Deterministic Q&A (with optional AI augmentation)."""
     response = await btd6_ai_service.answer_question(question)
     await ctx.send(embed=_response_to_embed(response))
+
+
+# --- profile ---------------------------------------------------------------
+
+
+@btd6_app.command(
+    name="profile",
+    description="See your own BTD6 stats (private; needs your in-game key).",
+)
+async def profile_slash(interaction: discord.Interaction) -> None:
+    # No key parameter on purpose: the key belongs in the private form.
+    await open_category(interaction, "profile")
+
+
+@btd6_prefix.command(name="profile")  # type: ignore[arg-type]
+async def profile_prefix(
+    ctx: commands.Context,
+    *,
+    pasted: str | None = None,
+) -> None:
+    """See your own BTD6 stats. Opens a private form for your key."""
+    if pasted and "oak_" in pasted.lower():
+        try:
+            await ctx.message.delete()
+            notice = "I removed your message, because it showed your personal key."
+        except discord.HTTPException:
+            notice = (
+                "Your message shows your personal key and I can't remove it. "
+                "Please delete it yourself."
+            )
+        await ctx.send(f"{notice} Use the button below to enter it privately.")
+    embed, view = build_category(ctx.author, "profile")
+    await send_panel(ctx, embed=embed, view=view)
 
 
 # --- status ----------------------------------------------------------------

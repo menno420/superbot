@@ -8,7 +8,7 @@ view registry then resolves the ``btd6`` subsystem when
 
 Menu Layout B (category hub, owner-picked 2026-07-01 via
 ``tools/btd6/menu_layout_simulator.html``; design study in
-``docs/btd6/btd6-menu-layout-design-2026-07-01.md``): eight labelled
+``docs/btd6/btd6-menu-layout-design-2026-07-01.md``): nine labelled
 subdivisions instead of the old 13-button wall. **Ask** opens a modal;
 every other button opens an ephemeral sub-panel
 (:mod:`views.btd6.hub_panels`) for that subdivision — so every function
@@ -115,7 +115,8 @@ async def build_btd6_panel_embed() -> discord.Embed:
         title="🐵 BTD6 Assistant",
         description=(
             "Ask BTD6 questions or browse tower / hero / round / event "
-            "info by category. Staff can open the **🛠️ Admin** panel for "
+            "info by category. **👤 My Stats** shows your own game "
+            "progress. Staff can open the **🛠️ Admin** panel for "
             "manual data fetches and diagnostics."
         ),
         color=_PANEL_COLOR,
@@ -159,7 +160,7 @@ async def build_btd6_panel_embed() -> discord.Embed:
 class BTD6PanelView(PersistentView):
     """BTD6 Assistant panel — Layout B (category hub).
 
-    Eight subdivision buttons; **Ask** opens a modal, the rest open an
+    Nine subdivision buttons; **Ask** opens a modal, the rest open an
     ephemeral :class:`views.btd6.hub_panels.BTD6CategoryView` sub-panel via
     :func:`safe_followup`. The public anchor embed is **never edited** on
     click, so a click never mutates the shared panel for the whole channel.
@@ -243,6 +244,22 @@ class BTD6PanelView(PersistentView):
         from views.btd6.hub_panels import open_category
 
         await open_category(interaction, "rounds")
+
+    @discord.ui.button(
+        label="My Stats",
+        emoji="👤",
+        style=discord.ButtonStyle.primary,
+        row=0,
+        custom_id="btd6:profile",
+    )
+    async def profile_btn(
+        self,
+        interaction: discord.Interaction,
+        _: discord.ui.Button,
+    ) -> None:
+        from views.btd6.hub_panels import open_category
+
+        await open_category(interaction, "profile")
 
     # Row 1 — reference categories + staff.
     @discord.ui.button(

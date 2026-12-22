@@ -217,6 +217,12 @@ async def _open_bloon_modal(interaction: discord.Interaction) -> None:
     await interaction.response.send_modal(_BloonModal())
 
 
+async def _open_profile_modal(interaction: discord.Interaction) -> None:
+    from views.btd6.profile_view import PlayerKeyModal
+
+    await interaction.response.send_modal(PlayerKeyModal())
+
+
 # ---------------------------------------------------------------------------
 # Category registry — one entry list per subdivision.
 # ---------------------------------------------------------------------------
@@ -277,6 +283,25 @@ _CATEGORIES: dict[
             ("📋", "Browse strategies", _S, _show_strategy),
         ],
     ),
+    "profile": (
+        "👤",
+        "My Stats",
+        "See your own Bloons TD 6 progress. You need your **Open Access Key**, "
+        "a personal code from the game that starts with `oak_`.\n\n"
+        "**Where to find it**\n"
+        "1. In the game, open **Settings**, then **Account**, and log in with "
+        "your Ninja Kiwi account.\n"
+        "2. Choose **Open Data API** at the bottom right.\n"
+        "3. Generate a key and copy it.\n\n"
+        "**Your key stays private.** Enter it with the button below, never in "
+        "a channel. Only you see the result. The bot uses the key once and "
+        "does not save it.\n\n"
+        "-# Keys are not available on Netflix, Apple Arcade (BTD6+) or the "
+        "Epic Games Store.",
+        [
+            ("🔑", "Enter my key", _P, _open_profile_modal),
+        ],
+    ),
     "status": (
         "📊",
         "Status",
@@ -333,17 +358,29 @@ async def open_category(interaction: discord.Interaction, category_id: str) -> N
     emoji, label, blurb, entries = entry
     if not await safe_defer(interaction, ephemeral=True):
         return
-    embed = discord.Embed(
-        title=f"{emoji} {label}",
-        description=blurb,
-        color=_HUB_COLOR,
-    )
     await safe_followup(
         interaction,
-        embed=embed,
+        embed=_category_embed(emoji, label, blurb),
         view=BTD6CategoryView(interaction.user, entries),
         ephemeral=True,
     )
 
 
-__all__ = ["BTD6CategoryView", "open_category"]
+def _category_embed(emoji: str, label: str, blurb: str) -> discord.Embed:
+    return discord.Embed(
+        title=f"{emoji} {label}",
+        description=blurb,
+        color=_HUB_COLOR,
+    )
+
+
+def build_category(
+    author: discord.Member | discord.User,
+    category_id: str,
+) -> tuple[discord.Embed, BTD6CategoryView]:
+    """The same sub-panel for a typed command, which has no interaction."""
+    emoji, label, blurb, entries = _CATEGORIES[category_id]
+    return _category_embed(emoji, label, blurb), BTD6CategoryView(author, entries)
+
+
+__all__ = ["BTD6CategoryView", "build_category", "open_category"]

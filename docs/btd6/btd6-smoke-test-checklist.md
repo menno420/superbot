@@ -140,6 +140,20 @@ guard work (the systemic open item).
 
 ---
 
+## 8. My Stats (`/btd6 profile`, or 👤 My Stats on the panel)
+
+The member enters their Open Access Key in a private form. The key is used for one lookup and is not
+stored or logged; design in `disbot/services/btd6_profile_service.py`.
+
+| Do | ✅ Expect |
+|---|---|
+| Enter a working key | A private reply with five pages: Overview, Monkeys, Maps, Events, Collection |
+| Enter `oak_00000000000000000000` | "That key doesn't work", with where to make a new one |
+| Look again within 15 seconds | A request to wait |
+| `!btd6 profile oak_…` in a channel | The message is removed, then the button for the private form |
+
+---
+
 ## Quick expected-value reference (verified against committed data)
 
 - **Rounds:** r1 $121 · r26 $333 · r40 $521 · r50 $3,016 · r80 $1,400.2 · r140 $1,307.68; cumulative r80 ~$98,254 · r140 ~$351,267.

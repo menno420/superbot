@@ -40,6 +40,7 @@ _NEW_CUSTOM_IDS = frozenset(
     {
         "btd6:units",
         "btd6:rounds",
+        "btd6:profile",
         "nav:help",
     },
 )
