@@ -26,14 +26,22 @@ class PrizeWinnerModal(discord.ui.Modal, title="Grant Prize Access"):  # type: i
         max_length=100,
     )
 
-    def __init__(self, cog: Any, timed: bool = False):
+    def __init__(self, cog: Any):
         super().__init__()
         self.cog = cog
-        self.timed = timed
 
     async def on_submit(self, interaction: discord.Interaction):
         if not await reject_without_manage_channels(interaction):
             return
+        await self._grant(interaction, minutes=None)
+
+    async def _grant(
+        self,
+        interaction: discord.Interaction,
+        *,
+        minutes: int | None,
+    ) -> None:
+        """Give the named winner access, until it is ended or for *minutes*."""
         member = _parse_member(interaction.guild, self.winner_input.value)
         if not member:
             await interaction.response.send_message(
@@ -48,69 +56,44 @@ class PrizeWinnerModal(discord.ui.Modal, title="Grant Prize Access"):  # type: i
                 ephemeral=True,
             )
             return
-        if self.timed:
-            await interaction.response.send_modal(TimedPrizeModal(self.cog, member))
-        else:
-            if not await safe_defer(interaction, ephemeral=True):
-                return
-            error = await self.cog._grant_or_explain(
-                ch,
-                member,
-                actor_id=interaction.user.id,
-            )
-            await safe_followup(
-                interaction,
-                error
-                or f"✅ {member.mention} has been granted access to {ch.mention}!",
-                ephemeral=True,
-            )
+        if not await safe_defer(interaction, ephemeral=True):
+            return
+        error = await self.cog._grant_or_explain(
+            ch,
+            member,
+            actor_id=interaction.user.id,
+            minutes=minutes,
+        )
+        done = (
+            f"✅ {member.mention} has been granted access to {ch.mention}!"
+            if minutes is None
+            else f"✅ {member.mention} has access to {ch.mention} "
+            f"for **{minutes}** minute(s)."
+        )
+        await safe_followup(interaction, error or done, ephemeral=True)
 
 
-class TimedPrizeModal(discord.ui.Modal, title="Timed Prize Access"):  # type: ignore[call-arg]
+class TimedPrizeModal(PrizeWinnerModal, title="Timed Prize Access"):  # type: ignore[call-arg]
+    """The winner and the minutes in one form: Discord does not let a
+    submitted form be answered with a second one."""
+
     duration_input = discord.ui.TextInput(  # type: ignore[var-annotated]
         label="Duration (minutes)",
         placeholder="e.g. 10",
         max_length=5,
     )
 
-    def __init__(self, cog: Any, winner: discord.Member):
-        super().__init__()
-        self.cog = cog
-        self.winner = winner
-
     async def on_submit(self, interaction: discord.Interaction):
         if not await reject_without_manage_channels(interaction):
             return
         raw = self.duration_input.value.strip()
-        if not raw.isdigit() or not 1 <= int(raw) <= MAX_PROOF_MINUTES:
+        if not raw.isdecimal() or not 1 <= int(raw) <= MAX_PROOF_MINUTES:
             await interaction.response.send_message(
                 f"❌ Duration must be a whole number of minutes (1–{MAX_PROOF_MINUTES}).",
                 ephemeral=True,
             )
             return
-        duration = int(raw)
-        ch = await self.cog.get_proof_channel(interaction.guild)
-        if not ch:
-            await interaction.response.send_message(
-                "Channel '#proof' not found.",
-                ephemeral=True,
-            )
-            return
-
-        if not await safe_defer(interaction, ephemeral=True):
-            return
-        error = await self.cog._grant_or_explain(
-            ch,
-            self.winner,
-            actor_id=interaction.user.id,
-            minutes=duration,
-        )
-        await safe_followup(
-            interaction,
-            error
-            or f"✅ {self.winner.mention} has access to {ch.mention} for **{duration}** minute(s).",
-            ephemeral=True,
-        )
+        await self._grant(interaction, minutes=int(raw))
 
 
 class PrizeManagerView(HubView):
@@ -147,7 +130,7 @@ class PrizeManagerView(HubView):
     async def btn_grant(self, interaction: discord.Interaction, _: discord.ui.Button):
         if not await reject_without_manage_channels(interaction):
             return
-        await interaction.response.send_modal(PrizeWinnerModal(self.cog, timed=False))
+        await interaction.response.send_modal(PrizeWinnerModal(self.cog))
 
     @discord.ui.button(
         label="⏱️ Timed Access",
@@ -157,7 +140,7 @@ class PrizeManagerView(HubView):
     async def btn_timed(self, interaction: discord.Interaction, _: discord.ui.Button):
         if not await reject_without_manage_channels(interaction):
             return
-        await interaction.response.send_modal(PrizeWinnerModal(self.cog, timed=True))
+        await interaction.response.send_modal(TimedPrizeModal(self.cog))
 
     @discord.ui.button(label="🔒 End Session", style=discord.ButtonStyle.danger, row=0)
     async def btn_end(self, interaction: discord.Interaction, _: discord.ui.Button):

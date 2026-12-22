@@ -171,7 +171,7 @@ async def test_reject_helper_allows_manager_denies_others():
 async def test_grant_modal_denies_actor_without_manage_channels():
     cog = ProofChannelCog(MagicMock())
     cog._lock_for_winner = AsyncMock()  # type: ignore[method-assign]
-    modal = PrizeWinnerModal(cog, timed=False)
+    modal = PrizeWinnerModal(cog)
     modal.winner_input = MagicMock()
     modal.winner_input.value = "<@99>"
     interaction = _interaction(manage_channels=False)
@@ -186,8 +186,7 @@ async def test_grant_modal_denies_actor_without_manage_channels():
 async def test_timed_modal_denies_actor_without_manage_channels():
     cog = ProofChannelCog(MagicMock())
     cog._lock_for_winner = AsyncMock()  # type: ignore[method-assign]
-    winner = MagicMock()
-    modal = TimedPrizeModal(cog, winner)
+    modal = TimedPrizeModal(cog)
     modal.duration_input = MagicMock()
     modal.duration_input.value = "10"
     interaction = _interaction(manage_channels=False)
