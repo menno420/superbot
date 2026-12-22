@@ -213,8 +213,8 @@ class GiveawayCommandsMixin(_MixinBase):
         policy = await load_policy(guild.id)
         if not policy.enabled:
             raise GiveawayError(
-                "Giveaways are off in this server. Turn them on in "
-                "`!settings` → Proof Channel → giveaways_enabled.",
+                "Giveaways are off in this server. An admin can turn them on: "
+                "`!help change giveaways`, then **Giveaways enabled**.",
             )
         seconds = parse_duration(duration_text)
         if seconds is None:

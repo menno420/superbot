@@ -14,7 +14,8 @@ from discord.ext import commands
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.permission_checks import member_has_perms_or_owner
-from services.giveaway_config import MAX_PROOF_MINUTES
+from services.giveaway_config import MAX_PROOF_MINUTES, MAX_WINNERS, MIN_WINNERS
+from services.giveaway_service import GiveawayError
 from utils.helpers import _parse_member
 from utils.ui_constants import ECONOMY_COLOR
 from views.base import HubView
@@ -98,6 +99,67 @@ class TimedPrizeModal(PrizeWinnerModal, title="Timed Prize Access"):  # type: ig
         await self._grant(interaction, minutes=int(raw))
 
 
+class GiveawayModal(discord.ui.Modal, title="Start a giveaway here"):  # type: ignore[call-arg]
+    """The three things a giveaway needs; it is posted in this channel.
+
+    ``/giveaway start`` stays for another channel or a required role. Both go
+    through the cog's one start path, with the same checks.
+    """
+
+    prize: discord.ui.TextInput = discord.ui.TextInput(
+        label="What can people win?",
+        max_length=200,
+    )
+    duration: discord.ui.TextInput = discord.ui.TextInput(
+        label="How long does it run?",
+        placeholder="30m, 2h or 1d",
+        default="1d",
+        max_length=20,
+    )
+    winners: discord.ui.TextInput = discord.ui.TextInput(
+        label="How many winners?",
+        default="1",
+        max_length=3,
+    )
+
+    def __init__(self, cog: Any) -> None:
+        super().__init__()
+        self.cog = cog
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        if not await reject_without_manage_channels(interaction):
+            return
+        channel = interaction.channel
+        if interaction.guild is None or not isinstance(channel, discord.TextChannel):
+            await interaction.response.send_message(
+                "Open this in the text channel where the giveaway should be.",
+                ephemeral=True,
+            )
+            return
+        count = self.winners.value.strip()
+        if not count.isdecimal() or not MIN_WINNERS <= int(count) <= MAX_WINNERS:
+            await interaction.response.send_message(
+                f"❌ Winners must be a number from {MIN_WINNERS} to {MAX_WINNERS}.",
+                ephemeral=True,
+            )
+            return
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
+        try:
+            text = await self.cog._start_giveaway(
+                interaction.guild,
+                channel,
+                interaction.user,
+                prize=self.prize.value,
+                duration_text=self.duration.value,
+                winners=int(count),
+                required_role=None,
+            )
+        except GiveawayError as exc:
+            text = f"❌ {exc}"
+        await safe_followup(interaction, text, ephemeral=True)
+
+
 class PrizeManagerView(HubView):
     """Interactive prize channel management panel."""
 
@@ -124,7 +186,7 @@ class PrizeManagerView(HubView):
             embed.description = "⚠️ No `#proof` channel found. Create one first."
         embed.set_footer(
             text="Use buttons below to manage prize access · "
-            "/giveaway start runs a giveaway whose winners get this channel.",
+            "a giveaway's winners get this channel.",
         )
         return embed
 
@@ -161,6 +223,21 @@ class PrizeManagerView(HubView):
         embed = await self.build_embed()
         embed.description = text
         await safe_edit(interaction, embed=embed, view=self)
+
+    @discord.ui.button(
+        label="Start a giveaway",
+        emoji="🎉",
+        style=discord.ButtonStyle.blurple,
+        row=1,
+    )
+    async def btn_giveaway(
+        self,
+        interaction: discord.Interaction,
+        _: discord.ui.Button,
+    ):
+        if not await reject_without_manage_channels(interaction):
+            return
+        await interaction.response.send_modal(GiveawayModal(self.cog))
 
     @discord.ui.button(
         label="🔄 Refresh Status",

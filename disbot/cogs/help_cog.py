@@ -282,7 +282,7 @@ class HelpCog(commands.Cog):
     @commands.cooldown(rate=3, per=10, type=commands.BucketType.user)
     @commands.command(name="help", aliases=["hilfe"])
     async def help_command(self, ctx: commands.Context, *, category: str = None):
-        """Shows available commands. Pass a category name for details."""
+        """Shows what the bot can do. Add what you want, like: block a word."""
         gctx = GovernanceContext.from_ctx(ctx)
         projection = await _resolve_projection(gctx)
         prefix = ctx.prefix or "!"
@@ -292,9 +292,14 @@ class HelpCog(commands.Cog):
             route = _resolve_route(category, bot=self.bot)
 
             if route.kind == "unknown":
-                await ctx.send(
-                    f"No command or category named `{category}` found.",
-                    delete_after=10,
+                # Not a name we know: treat it as a question in plain words.
+                from views.finder import FindResultsView, build_results_embed, find_for
+
+                results = await find_for(ctx, category, projection)
+                find_view = FindResultsView(ctx.author, category, results)
+                find_view.message = await ctx.send(
+                    embed=build_results_embed(category, results),
+                    view=find_view,
                 )
                 return
 
@@ -366,7 +371,7 @@ class HelpCog(commands.Cog):
         name="help",
         description="Show available commands (optionally narrow to one category).",
     )
-    @app_commands.describe(name="Optional category, hub, or command name")
+    @app_commands.describe(name="What you want to do, like: block a word")
     async def help_slash(
         self,
         interaction: discord.Interaction,
@@ -397,8 +402,12 @@ class HelpCog(commands.Cog):
             route = _resolve_route(name, bot=self.bot)
 
             if route.kind == "unknown":
+                from views.finder import FindResultsView, build_results_embed, find_for
+
+                results = await find_for(interaction, name, projection)
                 await interaction.response.send_message(
-                    f"No command or category named `{name}` found.",
+                    embed=build_results_embed(name, results),
+                    view=FindResultsView(interaction.user, name, results),
                     ephemeral=True,
                 )
                 return

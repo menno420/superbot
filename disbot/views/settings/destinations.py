@@ -7,7 +7,9 @@ panel, so the same task ends in the same place wherever it was started:
 * ``settings:<feature>``: the feature's editable ``!settings`` page (admins).
 * ``config:<name>``: one of the setup panels in
   :mod:`views.settings.domain_openers` (admins).
+* ``hub:<name>``: the Settings home or the command-access panel (admins).
 * ``panel:<feature>``: the feature's own panel, the one Help opens.
+* ``member:<name>``: something about the person asking, for everyone.
 
 Opening is navigation only. The panel that opens re-checks authority on every
 click, as it does when it is opened by its command.
@@ -31,7 +33,7 @@ _CONFIG_OPENERS: dict[str, str] = {
     "help_appearance": "open_help_editor",
 }
 
-_ADMIN_KINDS = frozenset({"settings", "config"})
+_ADMIN_KINDS = frozenset({"settings", "config", "hub"})
 
 
 class DestinationError(Exception):
@@ -65,6 +67,10 @@ async def open_destination(
 
             build = getattr(domain_openers, _CONFIG_OPENERS[name])
             return await build(interaction)  # type: ignore[no-any-return]
+        if kind == "hub":
+            return await _open_hub(interaction, name)
+        if kind == "member":
+            return await _open_member(interaction, name)
         if kind == "panel":
             return await _open_panel(interaction, name)
     except DestinationError:
@@ -89,6 +95,45 @@ async def _open_settings(
     if not await settings_manager_enabled(interaction.guild_id or 0):
         raise DestinationError("Settings are turned off for this server.")
     return await build_settings_page(interaction, subsystem)
+
+
+async def _open_hub(
+    interaction: discord.Interaction,
+    name: str,
+) -> tuple[discord.Embed, discord.ui.View]:
+    guild_id = interaction.guild_id
+    if name == "command_access":
+        from views.settings.edit_command_access import (
+            CommandAccessView,
+            build_command_access_embed,
+        )
+
+        return (
+            await build_command_access_embed(guild_id),
+            CommandAccessView(interaction.user),
+        )
+    if name == "settings":
+        from views.settings.hub import SettingsHubView
+
+        view = await SettingsHubView.create(interaction.user, guild_id)
+        return SettingsHubView.build_embed(), view
+    raise DestinationError("That panel no longer exists.")
+
+
+async def _open_member(
+    interaction: discord.Interaction,
+    name: str,
+) -> tuple[discord.Embed, discord.ui.View]:
+    if name == "roles":
+        from views.roles.role_places import build_role_places
+
+        return await build_role_places(interaction)
+    if name == "preferences":
+        from views.profile.editor import ProfileEditorHomeView
+
+        view = ProfileEditorHomeView(interaction.user, interaction.guild_id or 0)
+        return view.build_embed(), view
+    raise DestinationError("That panel no longer exists.")
 
 
 async def _open_panel(

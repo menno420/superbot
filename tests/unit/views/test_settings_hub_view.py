@@ -232,11 +232,11 @@ def test_hub_view_contains_dropdown_and_diagnostic_buttons():
     button; no page nav while the group count fits one select page.
     """
     view = SettingsHubView(_author())
-    assert len(view.children) == 6
+    assert len(view.children) == 7
     selects = [c for c in view.children if isinstance(c, discord.ui.Select)]
     buttons = [c for c in view.children if isinstance(c, discord.ui.Button)]
     assert len(selects) == 1
-    assert len(buttons) == 5
+    assert len(buttons) == 6
 
 
 def test_button_labels_match_directive():
@@ -249,6 +249,7 @@ def test_button_labels_match_directive():
         "Missing channels/roles",
         "Recent changes",
         "Command access",
+        "Find something",
     }
 
 

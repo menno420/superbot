@@ -1,0 +1,605 @@
+"""Find the right panel from plain words: "block a word", "see my XP".
+
+Help lists features and Settings lists setting groups. Both ask a new owner to
+know what the thing is called first; ``!help block a word`` answered "No command
+or category found" (live test 2026-12-22).
+
+This is a *search* over what the bot already declares, not a second list of its
+features. Features come from :data:`utils.subsystem_registry.SUBSYSTEMS` and
+settings from :func:`core.runtime.subsystem_schema.all_schemas`, so a new
+feature is findable the day it is registered. :data:`TASKS` only adds the words
+people use for a job when no feature is named after it, and says which panel does
+that job. Every task has exactly one destination (see
+:mod:`views.settings.destinations`), so Help, Settings and setup agree on it.
+
+Matching is local, deterministic and offline: no AI, nothing stored, and the
+words someone typed are never logged.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Callable
+from dataclasses import dataclass
+from difflib import SequenceMatcher
+from functools import lru_cache
+
+MAX_RESULTS = 5
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One thing a person can be taken to."""
+
+    title: str
+    destination: str
+    subsystem: str  # whose visibility decides who may see it
+    words: str = ""  # other ways to say it
+    detail: str = ""  # one plain line shown under the title
+    emoji: str = ""
+
+
+def _task(
+    title: str,
+    destination: str,
+    subsystem: str,
+    words: str,
+    detail: str = "",
+    emoji: str = "",
+) -> Entry:
+    return Entry(title, destination, subsystem, words, detail, emoji)
+
+
+#: Jobs by the words people use. One destination each; keep titles as "do this".
+TASKS: tuple[Entry, ...] = (
+    # --- keeping the server tidy
+    _task(
+        "Block words",
+        "config:blocked_words",
+        "cleanup",
+        "block ban forbid stop a word bad words blacklist profanity filter slur prohibited list",
+        "Messages with these words are removed.",
+        "🚫",
+    ),
+    _task(
+        "Stop spam, invite links and mass pings",
+        "settings:automod",
+        "automod",
+        "block stop spam flood invite links caps shouting pings mentions advertising automod",
+        "Choose what is removed automatically.",
+        "🧹",
+    ),
+    _task(
+        "Protect against raids and brand-new accounts",
+        "settings:security",
+        "security",
+        "raid protection attack new accounts age alt lockdown slowmode bots joining",
+        "",
+        "🛡️",
+    ),
+    _task(
+        "Filter images",
+        "settings:image_moderation",
+        "image_moderation",
+        "block nsfw images pictures photos scan porn",
+        "",
+        "🖼️",
+    ),
+    _task(
+        "Warn, time out, kick or ban someone",
+        "panel:moderation",
+        "moderation",
+        "warn mute timeout kick ban unban punish remove member moderate",
+        "",
+        "🔨",
+    ),
+    _task(
+        "Choose who can moderate",
+        "settings:moderation",
+        "moderation",
+        "moderator role mods staff who can warn ban kick permissions reason dm members why warnings limit",
+        "",
+        "🛡️",
+    ),
+    # --- logs
+    _task(
+        "See deleted and edited messages",
+        "settings:logging",
+        "logging",
+        "where do deleted messages go log deleted edited messages message log channel record history",
+        "Pick the log channel and turn on message logging.",
+        "🗒️",
+    ),
+    _task(
+        "Keep a log of joins, bans and role changes",
+        "settings:logging",
+        "logging",
+        "log channel mod log audit who joined left banned kicked role changes server log",
+        "",
+        "📋",
+    ),
+    # --- people arriving, roles
+    _task(
+        "Give a role when someone joins",
+        "settings:welcome",
+        "welcome",
+        "auto role autorole new members newcomers join role entry role automatically everyone gets",
+        "Set “Entry role”.",
+        "🎟️",
+    ),
+    _task(
+        "Welcome new members",
+        "settings:welcome",
+        "welcome",
+        "welcome greeting message join hello goodbye farewell leave card dm",
+        "",
+        "👋",
+    ),
+    _task(
+        "Let members pick their own roles",
+        "panel:role",
+        "role",
+        "self roles reaction roles role menu colour color buttons dropdown make create choose",
+        "Make a menu members click.",
+        "🎭",
+    ),
+    _task(
+        "Give a role for a level or for time in the server",
+        "panel:role",
+        "role",
+        "level role reward rank xp role days tenure automatic after months",
+        "",
+        "🏅",
+    ),
+    # --- help desk
+    _task(
+        "Let staff answer tickets",
+        "config:help_desk",
+        "ticket",
+        "ticket staff support role help desk helpdesk who answers setup transcript modmail turn on",
+        "Choose the staff role and post the button.",
+        "🎫",
+    ),
+    _task(
+        "Ask the staff for help",
+        "panel:ticket",
+        "ticket",
+        "ask for support contact staff open a ticket report someone problem talk to mods private",
+        "Open a private ticket.",
+        "🎫",
+    ),
+    # --- giveaways
+    _task(
+        "Run a giveaway",
+        "panel:proof_channel",
+        "proof_channel",
+        "start giveaway raffle prize draw winner contest",
+        "Press Start a giveaway.",
+        "🎉",
+    ),
+    _task(
+        "Change how giveaways work",
+        "settings:proof_channel",
+        "proof_channel",
+        "giveaway settings turn off giveaways winners proof channel minutes",
+        "",
+        "🎉",
+    ),
+    # --- xp, economy, games
+    _task(
+        "See my level and XP",
+        "panel:xp",
+        "xp",
+        "my xp level rank progress points how much experience",
+        "",
+        "⭐",
+    ),
+    _task(
+        "Change how fast members earn XP",
+        "config:xp",
+        "xp",
+        "xp rate speed settings level up message channel faster slower cooldown",
+        "",
+        "⚙️",
+    ),
+    _task(
+        "See the leaderboard",
+        "panel:leaderboard",
+        "leaderboard",
+        "top members ranking highest best most active richest",
+        "",
+        "🏆",
+    ),
+    _task(
+        "Play a game",
+        "panel:games",
+        "games",
+        "play games something fun bored minigame blackjack fishing mining rps duel",
+        "",
+        "🎮",
+    ),
+    _task(
+        "Earn and spend coins",
+        "panel:economy",
+        "economy",
+        "money coins daily work shop buy balance wallet currency pay",
+        "",
+        "🪙",
+    ),
+    _task(
+        "See my items",
+        "panel:inventory",
+        "inventory",
+        "my inventory items bag things i own",
+        "",
+        "🎒",
+    ),
+    # --- me
+    _task(
+        "Choose my roles",
+        "member:roles",
+        "community",
+        "pick get my roles give myself a role self role colour color change my role",
+        "Where to pick roles in this server.",
+        "🎭",
+    ),
+    _task(
+        "Change my preferences",
+        "member:preferences",
+        "utility",
+        "my settings preferences opt out hide me leaderboard notifications profile privacy compact help",
+        "Only for you, only in this server.",
+        "👤",
+    ),
+    _task(
+        "Thank someone",
+        "panel:karma",
+        "karma",
+        "thanks thank karma reputation rep points helpful",
+        "",
+        "🙏",
+    ),
+    # --- fun
+    _task(
+        "Speech styles: pirate, gangster, UwU",
+        "panel:uwulock",
+        "uwulock",
+        "talk like a pirate speak speech style styles gangster uwu uwulock accent funny voice translate",
+        "Try a style, or see who has one.",
+        "🏴‍☠️",
+    ),
+    _task(
+        "Change how speech styles work",
+        "settings:uwulock",
+        "uwulock",
+        "speech styles settings pirate gangster uwu turn on off default style strength minutes",
+        "",
+        "🏴‍☠️",
+    ),
+    _task(
+        "Count swearing in a jar",
+        "settings:swearjar",
+        "swearjar",
+        "swear jar swearing cursing count fine words",
+        "",
+        "🫙",
+    ),
+    _task(
+        "Highlight popular messages",
+        "config:starboard",
+        "community",
+        "starboard hall of fame star best messages pin favourites",
+        "",
+        "⭐",
+    ),
+    _task(
+        "Show member counts in the channel list",
+        "settings:counters",
+        "counters",
+        "member count counter voice channel number of members stats",
+        "",
+        "🔢",
+    ),
+    # --- the bot itself
+    _task(
+        "Choose where commands work",
+        "hub:command_access",
+        "settings",
+        "limit commands to a channel only allow bot channel disable commands restrict where members can use",
+        "",
+        "🚪",
+    ),
+    _task(
+        "Turn AI replies on or off",
+        "panel:ai",
+        "ai",
+        "ai chat bot replies answers talk chatgpt artificial intelligence channel stop talking mode",
+        "",
+        "🤖",
+    ),
+    _task(
+        "Change what Help shows",
+        "config:help_appearance",
+        "help",
+        "help menu appearance hide rename category customise customize",
+        "",
+        "✏️",
+    ),
+    _task(
+        "Change any setting",
+        "hub:settings",
+        "settings",
+        "settings configure config options change customise customize manage",
+        "",
+        "⚙️",
+    ),
+)
+
+_STOP = frozenset(
+    [
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "bot",
+        "by",
+        "can",
+        "do",
+        "does",
+        "for",
+        "from",
+        "get",
+        "go",
+        "goes",
+        "have",
+        "how",
+        "i",
+        "in",
+        "is",
+        "it",
+        "its",
+        "let",
+        "make",
+        "me",
+        "my",
+        "of",
+        "on",
+        "or",
+        "our",
+        "people",
+        "should",
+        "so",
+        "some",
+        "someone",
+        "something",
+        "that",
+        "the",
+        "their",
+        "them",
+        "they",
+        "this",
+        "to",
+        "turn",
+        "use",
+        "want",
+        "we",
+        "what",
+        "when",
+        "where",
+        "which",
+        "who",
+        "will",
+        "with",
+        "you",
+        "your",
+        "server",
+        "set",
+        "up",
+        "setup",
+        "add",
+        "change",
+        "choose",
+        "enable",
+    ],
+)
+
+# Different words for one idea, folded together on both sides of the match.
+_SAME: dict[str, str] = {
+    alias: word
+    for word, aliases in {
+        "block": "ban forbid prohibit blacklist disallow prevent filter",
+        "word": "phrase profanity slur",
+        "swear": "curse cuss swearing cursing",
+        "role": "rank",
+        "join": "arrive newcomer new",
+        "ticket": "modmail helpdesk",
+        "support": "help assist assistance",
+        "giveaway": "raffle draw contest",
+        "xp": "exp experience",
+        "message": "msg post",
+        "delete": "remove erase deleted removed",
+        "picture": "image photo pic",
+        "coin": "money cash currency",
+        "colour": "color",
+        "preference": "pref",
+        "log": "audit record",
+        "staff": "mod moderator admin team",
+        "speech": "talk speak voice accent",
+        "channel": "room",
+    }.items()
+    for alias in aliases.split()
+}
+
+
+def _stem(word: str) -> str:
+    # Plural first, so "settings" and "setting" end up the same.
+    for ends in (("ies", "s"), ("ing", "ed", "es")):
+        for end in ends:
+            if word.endswith(end) and len(word) - len(end) >= 3:
+                word = word[: -len(end)] + ("y" if end == "ies" else "")
+                break
+    return word
+
+
+_SAME_STEMS = {_stem(alias): _stem(word) for alias, word in _SAME.items()}
+
+
+@lru_cache(maxsize=4096)
+def _fold(word: str) -> str:
+    stem = _stem(word)
+    return _SAME_STEMS.get(stem, stem)
+
+
+def _raw_tokens(text: str) -> list[str]:
+    return re.findall(r"[^\W_]+", text.casefold().replace("’", "").replace("'", ""))
+
+
+def _tokens(text: str) -> list[str]:
+    """Meaningful words of ``text``; every word when all of them are filler."""
+    raw = _raw_tokens(text)
+    return list(
+        dict.fromkeys(_fold(w) for w in ([w for w in raw if w not in _STOP] or raw))
+    )
+
+
+def _declared_entries() -> list[Entry]:
+    """Features and settings as the bot itself declares them."""
+    from core.runtime.subsystem_schema import all_schemas
+    from utils.subsystem_registry import SUBSYSTEMS
+
+    entries = []
+    for key, meta in SUBSYSTEMS.items():
+        display = str(meta.get("display_name") or key)
+        commands = " ".join(meta.get("entry_points") or ())
+        entries.append(
+            Entry(
+                display,
+                f"panel:{key}",
+                key,
+                f"{key.replace('_', ' ')} {commands}",
+                str(meta.get("description") or ""),
+                str(meta.get("emoji") or ""),
+            ),
+        )
+        schema = all_schemas().get(key)
+        for spec in schema.settings if schema is not None else ():
+            label = spec.name.replace("_", " ")
+            entries.append(
+                Entry(
+                    f"{display}: {label}",
+                    f"settings:{key}",
+                    key,
+                    "",
+                    str(getattr(spec, "hint", "") or "").split(". ")[0],
+                    "⚙️",
+                ),
+            )
+    return entries
+
+
+@dataclass(frozen=True)
+class _Indexed:
+    entry: Entry
+    title: frozenset[str]
+    words: frozenset[str]
+    detail: frozenset[str]
+    curated: bool
+
+
+def _build_index() -> tuple[list[_Indexed], dict[str, float]]:
+    """The index, rebuilt only when a feature or setting has been registered."""
+    from core.runtime.subsystem_schema import all_schemas
+
+    return _index_of(sum(1 + len(s.settings) for s in all_schemas().values()))
+
+
+@lru_cache(maxsize=1)
+def _index_of(_declared: int) -> tuple[list[_Indexed], dict[str, float]]:
+    rows = [
+        _Indexed(
+            entry,
+            frozenset(_tokens(entry.title)),
+            frozenset(_tokens(entry.words)) if entry.words else frozenset(),
+            frozenset(_tokens(entry.detail)) if entry.detail else frozenset(),
+            curated,
+        )
+        for curated, entries in ((True, TASKS), (False, _declared_entries()))
+        for entry in entries
+    ]
+    counts: dict[str, int] = {}
+    for row in rows:
+        for word in row.title | row.words | row.detail:
+            counts[word] = counts.get(word, 0) + 1
+    # A word many entries share says little about which one is meant.
+    weight = {w: 1.0 + math.log(len(rows) / n) for w, n in counts.items()}
+    return rows, weight
+
+
+def _strength(word: str, among: frozenset[str]) -> float:
+    """1.0 for the word itself, less for a beginning of it or a typo of it."""
+    if word in among:
+        return 1.0
+    if len(word) < 4:
+        return 0.0
+    near = max(
+        (SequenceMatcher(None, word, o).ratio() for o in among if len(o) >= 4),
+        default=0.0,
+    )
+    if near >= 0.85:
+        return 0.8
+    if any(o.startswith(word) or (len(o) >= 5 and word.startswith(o)) for o in among):
+        return 0.7
+    return 0.0
+
+
+def find(
+    query: str,
+    *,
+    allowed: Callable[[Entry], bool] = lambda _entry: True,
+    limit: int = MAX_RESULTS,
+) -> list[Entry]:
+    """The best entries for ``query`` the person may open, best first.
+
+    One entry per destination, so the same panel is never offered twice. An
+    empty list means nothing fits: better said than a wrong guess.
+    """
+    asked = _tokens(query[:200])
+    if not asked:
+        return []
+    rows, weight = _build_index()
+    rare = max(weight.values(), default=1.0)
+    total = sum(weight.get(w, rare) for w in asked)
+    scored: list[tuple[float, int, Entry]] = []
+    for order, row in enumerate(rows):
+        hit = matched = 0.0
+        for word in asked:
+            value = weight.get(word, rare)
+            best = max(
+                1.0 * _strength(word, row.title),
+                0.9 * _strength(word, row.words),
+                0.5 * _strength(word, row.detail),
+            )
+            hit += value * best
+            matched += value if best >= 0.4 else 0.0
+        if matched < 0.5 * total:
+            continue
+        # A title that says only what was asked beats one that says more.
+        focus = len(row.title & set(asked)) / max(1, len(row.title))
+        score = hit / total + 0.15 * focus + (0.25 if row.curated else 0.0)
+        scored.append((score, -order, row.entry))
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    found: dict[str, Entry] = {}
+    best_score = scored[0][0] if scored else 0.0
+    for score, _order, entry in scored:
+        if score < 0.45 * best_score or len(found) >= limit:
+            break
+        if entry.destination not in found and allowed(entry):
+            found[entry.destination] = entry
+    return list(found.values())
+
+
+__all__ = ["MAX_RESULTS", "TASKS", "Entry", "find"]
