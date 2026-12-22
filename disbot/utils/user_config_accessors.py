@@ -33,7 +33,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from core.runtime.participation_schema import PreferenceSpec
 
 
 class ParticipationState(str, Enum):
@@ -142,6 +145,31 @@ async def get_preference(
     return PreferenceResult(value=default, found=False)
 
 
+def preference_key(subsystem: str, name: str) -> str:
+    """The flat storage key for a subsystem's named preference."""
+    return f"{subsystem}.{name}"
+
+
+async def get_choice(
+    user_id: int,
+    guild_id: int,
+    subsystem: str,
+    spec: PreferenceSpec,
+) -> str:
+    """The user's pick for a choice preference, or its declared default.
+
+    A stored value the feature no longer offers counts as not chosen.
+    """
+    saved = await get_preference(
+        user_id,
+        guild_id,
+        preference_key(subsystem, spec.name),
+    )
+    if saved.found and saved.value in spec.allowed_values:
+        return str(saved.value)
+    return str(spec.default)
+
+
 async def get_visibility(
     user_id: int,
     guild_id: int,
@@ -169,8 +197,10 @@ __all__ = [
     "ParticipationState",
     "PreferenceResult",
     "VisibilityState",
+    "get_choice",
     "get_participation",
     "get_preference",
     "get_visibility",
     "is_subscribed",
+    "preference_key",
 ]

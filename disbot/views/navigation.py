@@ -314,17 +314,11 @@ async def _open_help_home(
     resolving the Help home is the established seam. Rebuilds the governance
     projection so Home reflects live visibility, never the open-time snapshot.
     """
-    from cogs.help.panels import HelpCategoryView  # noqa: PLC0415
     from cogs.help_cog import (  # noqa: PLC0415 — views→cogs click-time seam
-        _resolve_projection,
-        build_categories_overview_embed,
+        resolve_help_panel_state,
     )
-    from services.governance_service import GovernanceContext  # noqa: PLC0415
 
-    gctx = GovernanceContext.from_interaction(interaction)
-    projection = await _resolve_projection(gctx)
-    embed = build_categories_overview_embed(projection=projection)
-    return embed, HelpCategoryView(projection=projection)
+    return await resolve_help_panel_state(interaction)
 
 
 def _make_hub_opener(hub_key: str) -> ParentBuilder:

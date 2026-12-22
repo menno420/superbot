@@ -56,3 +56,18 @@ async def test_a_panel_that_is_gone_is_said_plainly(dest):
     ):
         await d.open_destination(_interaction(), dest)
     assert "Error" not in str(caught.value) and str(caught.value).endswith(".")
+
+
+@pytest.mark.asyncio
+async def test_a_member_choice_opens_for_anyone():
+    from cogs.help.schemas import HELP_LOOK
+    from core.runtime import participation_schema
+    from core.runtime.participation_schema import ParticipationSchema
+
+    schema = ParticipationSchema(subsystem="help", preference_specs=(HELP_LOOK,))
+    i = MagicMock(user=MagicMock(id=5), guild_id=1)
+    with patch.object(participation_schema, "get_schema", return_value=schema):
+        embed, _ = await d.open_destination(i, "member:help.home_look")
+        assert "How Help looks for me" in embed.title
+        with pytest.raises(d.DestinationError):
+            await d.open_destination(i, "member:help.gone")

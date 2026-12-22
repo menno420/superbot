@@ -20,7 +20,6 @@ from typing import Any
 import discord
 
 from utils.db import ai as ai_db
-from views.ai.policy.channel_view import _parse_optional_int, _shown
 
 logger = logging.getLogger("bot.views.ai.policy.role_view")
 
@@ -45,6 +44,27 @@ def _parse_bool(raw: str, *, field: str) -> bool:
     raise ValueError(
         f"{field}: expected yes/no (got {cleaned!r})",
     )
+
+
+def _shown(value: Any) -> str | None:
+    """A saved value as a form field shows it; nothing saved shows nothing."""
+    return None if value is None else str(value)
+
+
+def _parse_optional_int(raw: str, *, field: str, minimum: int = 0) -> int | None:
+    """Treat empty input as ``None`` (clear the override); reject non-int
+    or negative values with a typed error message.
+    """
+    cleaned = (raw or "").strip()
+    if not cleaned:
+        return None
+    try:
+        value = int(cleaned)
+    except ValueError as exc:
+        raise ValueError(f"{field}: must be an integer (got {cleaned!r})") from exc
+    if value < minimum:
+        raise ValueError(f"{field}: must be >= {minimum} (got {value})")
+    return value
 
 
 class RolePolicyModal(discord.ui.Modal):

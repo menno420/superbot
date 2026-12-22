@@ -7,9 +7,11 @@ panel, so the same task ends in the same place wherever it was started:
 * ``settings:<feature>``: the feature's editable ``!settings`` page (admins).
 * ``config:<name>``: one of the setup panels in
   :mod:`views.settings.domain_openers` (admins).
-* ``hub:<name>``: the Settings home or the command-access panel (admins).
+* ``hub:<name>``: the Settings home, command access, or AI in this channel
+  (admins).
 * ``panel:<feature>``: the feature's own panel, the one Help opens.
-* ``member:<name>``: something about the person asking, for everyone.
+* ``member:<name>``: something about the person asking, for everyone; also
+  ``member:<feature>.<preference>`` for one declared choice.
 
 Opening is navigation only. The panel that opens re-checks authority on every
 click, as it does when it is opened by its command.
@@ -21,7 +23,9 @@ import logging
 
 import discord
 
+from core.runtime import participation_schema
 from views.base import interaction_is_admin
+from views.scope_panel import ScopeError, open_scope
 
 logger = logging.getLogger("bot.views.settings.destinations")
 
@@ -75,6 +79,8 @@ async def open_destination(
             return await _open_panel(interaction, name)
     except DestinationError:
         raise
+    except ScopeError as exc:
+        raise DestinationError(str(exc)) from exc
     except Exception as exc:
         logger.warning("could not open %r", destination, exc_info=True)
         raise DestinationError(
@@ -117,6 +123,15 @@ async def _open_hub(
 
         view = await SettingsHubView.create(interaction.user, guild_id)
         return SettingsHubView.build_embed(), view
+    if name == "ai_here":
+        from views.ai.policy.where import AIReplies
+
+        # In a thread, its channel: threads follow it.
+        channel = interaction.channel
+        return await open_scope(
+            interaction,
+            AIReplies(getattr(channel, "parent", None) or channel),
+        )
     raise DestinationError("That panel no longer exists.")
 
 
@@ -133,6 +148,13 @@ async def _open_member(
 
         view = ProfileEditorHomeView(interaction.user, interaction.guild_id or 0)
         return view.build_embed(), view
+    feature, _, preference = name.partition(".")
+    schema = participation_schema.get_schema(feature)
+    for spec in schema.preference_specs if schema is not None else ():
+        if spec.name == preference:
+            from views.profile.preference_scope import MyPreference
+
+            return await open_scope(interaction, MyPreference(feature, spec))
     raise DestinationError("That panel no longer exists.")
 
 

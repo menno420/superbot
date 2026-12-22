@@ -28,6 +28,7 @@ from dataclasses import dataclass
 import discord
 
 from core.runtime import participation_schema
+from core.runtime.participation_schema import ParticipationSchema
 from utils.profile_render import render_profile_card
 from utils.subsystem_registry import SUBSYSTEMS
 from utils.ui_constants import INFO_COLOR
@@ -38,19 +39,13 @@ from utils.user_config_accessors import (
     get_preference,
     get_visibility,
     is_subscribed,
+    preference_key,
 )
 from views.base import BaseView
 
 # The hero-image attachment filename; the embed references it via
 # ``attachment://`` so the rendered card sits at the top of the profile card.
 _CARD_FILENAME = "profile.png"
-
-# Per-user preferences are stored under one flat key per (user, guild); we
-# namespace each subsystem's preference by joining the subsystem name and the
-# spec name with this separator so two subsystems can declare a preference of
-# the same short name without colliding. PR B's write controls use the same
-# key (see :func:`preference_key`).
-PREFERENCE_KEY_SEP = "."
 
 _PARTICIPATION_LABEL = {
     ParticipationState.OPTED_IN: "✅ opted in",
@@ -65,15 +60,6 @@ _VISIBILITY_LABEL = {
 }
 
 
-def preference_key(subsystem: str, name: str) -> str:
-    """The flat storage key for a subsystem's named preference.
-
-    The single source of truth for the read (here) and the future write
-    (PR B), so the two never drift apart.
-    """
-    return f"{subsystem}{PREFERENCE_KEY_SEP}{name}"
-
-
 def _subsystem_display(subsystem: str) -> str:
     entry = SUBSYSTEMS.get(subsystem, {})
     emoji = entry.get("emoji", "•")
@@ -83,6 +69,15 @@ def _subsystem_display(subsystem: str) -> str:
 
 def _on_off(value: bool) -> str:
     return "on" if value else "off"
+
+
+def has_participation(schema: ParticipationSchema) -> bool:
+    """Whether there is anything to opt in to, beyond how things look."""
+    return bool(
+        schema.subscriptions
+        or schema.visibility_intents
+        or schema.notification_intents,
+    )
 
 
 async def _subsystem_section(
@@ -100,7 +95,8 @@ async def _subsystem_section(
     lines: list[str] = []
 
     state = await get_participation(user_id, guild_id, subsystem)
-    lines.append(f"**Participation:** {_PARTICIPATION_LABEL[state]}")
+    if has_participation(schema):
+        lines.append(f"**Participation:** {_PARTICIPATION_LABEL[state]}")
 
     for spec in schema.subscriptions:
         # A subscription requiring opt-in is effectively off until chosen,
@@ -126,6 +122,8 @@ async def _subsystem_section(
             default=spec.default,
         )
         value = result.value if result.found else spec.default
+        if spec.value_labels and value in spec.allowed_values:
+            value = spec.value_labels[spec.allowed_values.index(value)]
         suffix = "" if result.found else "  *(default)*"
         lines.append(f"⚙️ {spec.description}: **{value}**{suffix}")
 

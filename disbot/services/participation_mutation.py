@@ -384,8 +384,7 @@ class ParticipationMutationPipeline:
         """Set a JSONB preference for the user."""
         if value is None:
             raise InvalidPreferenceValueError(
-                "preference value must not be None; use a clear primitive "
-                "later if needed",
+                "preference value must not be None; use clear_preference",
             )
         # JSON-serialisability check.  The DB layer will encode again,
         # but failing fast here is friendlier than asyncpg's error.
@@ -399,23 +398,66 @@ class ParticipationMutationPipeline:
             ) from exc
         self._validate_authority(user_id, actor_id, actor_type)
 
+        return await self._write_preference(
+            user_id,
+            guild_id,
+            key,
+            value,
+            actor_id=actor_id,
+            actor_type=actor_type,
+        )
+
+    async def clear_preference(
+        self,
+        *,
+        user_id: int,
+        guild_id: int,
+        key: str,
+        actor_id: int | None,
+        actor_type: str = "user",
+    ) -> ParticipationMutationResult:
+        """Remove the user's own choice, so the declared default applies."""
+        self._validate_authority(user_id, actor_id, actor_type)
+        return await self._write_preference(
+            user_id,
+            guild_id,
+            key,
+            None,
+            actor_id=actor_id,
+            actor_type=actor_type,
+        )
+
+    async def _write_preference(
+        self,
+        user_id: int,
+        guild_id: int,
+        key: str,
+        value: Any,
+        *,
+        actor_id: int | None,
+        actor_type: str,
+    ) -> ParticipationMutationResult:
+        """Store ``value``, or remove the row when it is ``None``."""
         mutation_id = str(uuid.uuid4())
         prev_row = await up_db.get_preference(user_id, guild_id, key)
         prev_value = prev_row["value"] if prev_row else None
+        write = {
+            "user_id": user_id,
+            "guild_id": guild_id,
+            "key": key,
+            "actor_id": actor_id,
+            "actor_type": actor_type,
+            "mutation_id": mutation_id,
+            "prev_value": prev_value,
+        }
         try:
-            await up_db.upsert_preference_with_audit(
-                user_id=user_id,
-                guild_id=guild_id,
-                key=key,
-                value=value,
-                actor_id=actor_id,
-                actor_type=actor_type,
-                mutation_id=mutation_id,
-                prev_value=prev_value,
-            )
+            if value is None:
+                await up_db.delete_preference_with_audit(**write)
+            else:
+                await up_db.upsert_preference_with_audit(**write, value=value)
         except Exception:
             logger.exception(
-                "ParticipationMutationPipeline.set_preference: DB transaction "
+                "ParticipationMutationPipeline.preference write: DB transaction "
                 "failed for user=%d guild=%d key=%r; no cache invalidation, "
                 "no event emission.",
                 user_id,

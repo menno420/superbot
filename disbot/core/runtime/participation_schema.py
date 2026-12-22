@@ -203,6 +203,9 @@ class PreferenceSpec:
     allowed_values:
         Optional tuple of allowed values (used when ``value_type ==
         PreferenceValueType.ENUM``).
+    value_labels:
+        What a person reads for each allowed value, in the same order.
+        Empty shows the values themselves.
     """
 
     name: str
@@ -210,6 +213,7 @@ class PreferenceSpec:
     value_type: PreferenceValueType
     default: Any
     allowed_values: tuple[Any, ...] = ()
+    value_labels: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

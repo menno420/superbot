@@ -340,7 +340,12 @@ class AINaturalLanguageStage:
 
         msg_ctx = MessageContext(
             guild_id=guild_id,
-            channel_id=channel_id,
+            # A thread follows its channel: "stay quiet here" must hold there too.
+            channel_id=(
+                message.channel.parent_id
+                if isinstance(message.channel, discord.Thread)
+                else channel_id
+            ),
             category_id=category_id,
             user_id=user_id,
             user_level=snap.level,

@@ -35,26 +35,6 @@ async def _pick(select: discord.ui.Item, picked) -> list[str | None]:
     return _defaults(interaction)
 
 
-@pytest.mark.parametrize("scope", ["channel", "category"])
-async def test_ai_channel_and_category_rules(scope):
-    from views.ai.policy import category_view, channel_view
-
-    select = {
-        "channel": channel_view._ChannelPickSelect,
-        "category": category_view._CategoryPickSelect,
-    }[scope]()
-    picked = SimpleNamespace(id=5, name="general")
-    row = {"mode": "mention_only", "min_level": 0, "cooldown_seconds": 45}
-    with (
-        patch("core.runtime.guild_resources.resolve_channel", return_value=picked),
-        patch(f"utils.db.ai.get_{scope}_policy", AsyncMock(return_value=row)) as read,
-    ):
-        assert await _pick(select, picked) == ["mention_only", "0", "45"]
-        read.assert_awaited_once_with(1, 5)
-        read.return_value = None  # nothing stored yet
-        assert await _pick(select, picked) == [None, None, None]
-
-
 async def test_ai_role_rule():
     from views.ai.policy.role_view import _RolePickSelect
 

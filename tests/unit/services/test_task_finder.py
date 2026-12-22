@@ -57,6 +57,9 @@ def _first(query: str) -> str:
         ("only allow commands in one channel", "hub:command_access"),
         ("mute someone", "panel:moderation"),
         ("settings", "hub:settings"),
+        ("my rank", "panel:xp"),
+        ("stop the bot talking here", "hub:ai_here"),
+        ("compact help", "member:help.home_look"),
         # A slip of the finger
         ("giveway", "panel:proof_channel"),
         ("leaderbord", "panel:leaderboard"),

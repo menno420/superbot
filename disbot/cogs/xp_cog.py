@@ -167,7 +167,12 @@ class XpCog(commands.Cog):
             return
 
         stat = stat or "both"
-        embed, card = await build_rank_response(member, ctx.guild, stat)
+        embed, card = await build_rank_response(
+            member,
+            ctx.guild,
+            stat,
+            viewer=ctx.author,
+        )
         view = _RankView(member, ctx.guild, stat)
         if card is not None:
             view.message = await ctx.send(embed=embed, view=view, file=card)

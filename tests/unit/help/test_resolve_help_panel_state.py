@@ -56,7 +56,7 @@ async def test_resolves_visibility_and_returns_category_view():
 
     with patch(
         "services.governance_service.GovernanceContext.from_interaction",
-        return_value=MagicMock(),
+        return_value=MagicMock(member=None),
     ), patch(
         "services.governance_service.resolve_visibility",
         new_callable=AsyncMock,
@@ -76,7 +76,7 @@ async def test_resolves_visibility_and_returns_category_view():
     projection = view_cls.call_args.kwargs["projection"]
     assert projection.member_tier == "user"
     assert projection.source == "governance"
-    embed_builder.assert_called_once_with(projection=projection)
+    embed_builder.assert_called_once_with(projection=projection, compact=False)
     assert embed is fake_embed
     assert view is fake_view
 

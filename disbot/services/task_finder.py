@@ -188,7 +188,7 @@ TASKS: tuple[Entry, ...] = (
     ),
     # --- xp, economy, games
     _task(
-        "See my level and XP",
+        "See my rank, level and XP",
         "panel:xp",
         "xp",
         "my xp level rank progress points how much experience",
@@ -253,6 +253,22 @@ TASKS: tuple[Entry, ...] = (
         "👤",
     ),
     _task(
+        "Make Help shorter for me",
+        "member:help.home_look",
+        "help",
+        "help compact short simple look long smaller style my help",
+        "Only changes what you see.",
+        "👤",
+    ),
+    _task(
+        "Change the look of the rank card",
+        "member:xp.rank_embed_style",
+        "xp",
+        "rank card picture image text compact style look my rank",
+        "Only changes what you see.",
+        "👤",
+    ),
+    _task(
         "Thank someone",
         "panel:karma",
         "karma",
@@ -309,6 +325,14 @@ TASKS: tuple[Entry, ...] = (
         "limit commands to a channel only allow bot channel disable commands restrict where members can use",
         "",
         "🚪",
+    ),
+    _task(
+        "Choose what the AI does in this channel",
+        "hub:ai_here",
+        "ai",
+        "ai replies here this channel quiet stop answering only when mentioned mute bot chat",
+        "Shows what applies here, and why.",
+        "🤖",
     ),
     _task(
         "Turn AI replies on or off",
@@ -414,7 +438,6 @@ _SAME: dict[str, str] = {
         "block": "ban forbid prohibit blacklist disallow prevent filter",
         "word": "phrase profanity slur",
         "swear": "curse cuss swearing cursing",
-        "role": "rank",
         "join": "arrive newcomer new",
         "ticket": "modmail helpdesk",
         "support": "help assist assistance",

@@ -36,25 +36,22 @@ def build_chooser_embed() -> discord.Embed:
     embed = discord.Embed(
         title="AI Policy",
         description=(
-            "Override the guild's AI policy for specific channels, "
-            "categories, or roles. Writes flow through "
-            "`services.ai_policy_mutation` and emit `ai.policy.*` "
-            "events; the natural-language stage picks up the new "
-            "rules on the next message."
+            "Choose where and for whom the AI answers. What you set here "
+            "wins over the server's choice and works from the next message."
         ),
         color=_PANEL_COLOR,
     )
     embed.add_field(
         name="Channel",
         value=(
-            "Pick a channel and set its mode "
-            "(`inherit` / `always_reply` / `mention_only` / `disabled`)."
+            "See what the AI does in one channel and why, and change it: "
+            "answer by itself, only when mentioned, or stay quiet."
         ),
         inline=False,
     )
     embed.add_field(
         name="Category",
-        value="Same shape as channel; applies to every channel in the category.",
+        value="The same for every channel in it that has no choice of its own.",
         inline=False,
     )
     embed.add_field(
@@ -104,14 +101,14 @@ class PolicyChooserView(discord.ui.View):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        from views.ai.policy.channel_view import ChannelPolicySelectView
+        from views.ai.policy.where import PlaceSelectView
 
-        view = ChannelPolicySelectView()
-        _add_back_to_policy(view)
+        view = PlaceSelectView(discord.ChannelType.text)
+        add_back_to_policy(view)
         await interaction.response.edit_message(
             embed=_scope_page_embed(
                 "Channel AI policy",
-                "Pick a channel to set its AI policy.",
+                "Pick a channel to see and change what the AI does there.",
             ),
             view=view,
         )
@@ -122,14 +119,14 @@ class PolicyChooserView(discord.ui.View):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        from views.ai.policy.category_view import CategoryPolicySelectView
+        from views.ai.policy.where import PlaceSelectView
 
-        view = CategoryPolicySelectView()
-        _add_back_to_policy(view)
+        view = PlaceSelectView(discord.ChannelType.category)
+        add_back_to_policy(view)
         await interaction.response.edit_message(
             embed=_scope_page_embed(
                 "Category AI policy",
-                "Pick a category to set its AI policy.",
+                "Pick a category to see and change what the AI does there.",
             ),
             view=view,
         )
@@ -143,7 +140,7 @@ class PolicyChooserView(discord.ui.View):
         from views.ai.policy.role_view import RolePolicySelectView
 
         view = RolePolicySelectView()
-        _add_back_to_policy(view)
+        add_back_to_policy(view)
         await interaction.response.edit_message(
             embed=_scope_page_embed(
                 "Role AI policy",
@@ -169,7 +166,7 @@ class PolicyChooserView(discord.ui.View):
         from views.ai.policy.preview_view import PreviewChannelSelectView
 
         view = PreviewChannelSelectView()
-        _add_back_to_policy(view)
+        add_back_to_policy(view)
         await interaction.response.edit_message(
             embed=_scope_page_embed(
                 "Effective AI policy (dry-run)",
@@ -204,7 +201,7 @@ class PolicyChooserView(discord.ui.View):
         entries = await collect_entries(interaction.guild.id)
         embed, _total = build_list_embed(entries, page=1)
         view = PolicyListView(entries, page=1)
-        _add_back_to_policy(view)
+        add_back_to_policy(view)
         await interaction.response.edit_message(embed=embed, view=view)
 
 
@@ -217,11 +214,16 @@ def _scope_page_embed(title: str, instruction: str) -> discord.Embed:
     ).set_footer(text="Administrator-only · in-place navigation.")
 
 
-def _add_back_to_policy(view: discord.ui.View) -> None:
+def add_back_to_policy(view: discord.ui.View) -> None:
     """Attach a Back button that returns the anchor to the policy chooser."""
     from views.ai._nav import add_back_button
 
     add_back_button(view, label="↩ AI Policy", builder=build_policy_chooser_page)
 
 
-__all__ = ["PolicyChooserView", "build_chooser_embed", "build_policy_chooser_page"]
+__all__ = [
+    "PolicyChooserView",
+    "add_back_to_policy",
+    "build_chooser_embed",
+    "build_policy_chooser_page",
+]

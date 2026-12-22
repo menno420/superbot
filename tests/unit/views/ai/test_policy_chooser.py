@@ -41,15 +41,9 @@ def test_chooser_embed_describes_all_four_scopes():
     assert "Category" in text
     assert "Role" in text
     assert "List" in text
-    # The body must explain the write path so reviewers / admins know
-    # mutations are funneled through the mutation service.
-    assert "ai_policy_mutation" in text
-
-
-def test_chooser_embed_mentions_ai_policy_events():
-    embed = build_chooser_embed()
-    blob = " ".join([embed.description or ""])
-    assert "ai.policy" in blob
+    # Written for a server owner: no internal names or raw values.
+    for raw in ("ai_policy_mutation", "ai.policy", "always_reply", "mention_only"):
+        assert raw not in text
 
 
 async def test_interaction_check_rejects_non_admin():
@@ -83,9 +77,9 @@ async def test_channel_button_opens_channel_select_view():
     assert kwargs.get("view") is not None
     # Imported here so the test does not force the module to load
     # at collection time.
-    from views.ai.policy.channel_view import ChannelPolicySelectView
+    from views.ai.policy.where import PlaceSelectView
 
-    assert isinstance(kwargs["view"], ChannelPolicySelectView)
+    assert isinstance(kwargs["view"], PlaceSelectView)
 
 
 async def test_all_scope_buttons_have_real_implementations():
