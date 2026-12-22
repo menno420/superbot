@@ -135,6 +135,40 @@ class TestRemoveUnwantedMessageRoutesToModerationService:
         assert "banned_cmd" in auto_delete.call_args.kwargs["reason"]
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("gate_answer", "notices"),
+        [("🔇 **Games** is turned off in this channel.", 0), (None, 1)],
+    )
+    async def test_a_turned_off_feature_is_explained_once(self, gate_answer, notices):
+        """Live 2026-12-22: the command gate and this step both answered."""
+        cog = _make_cog()
+        msg = _make_message(content="!blackjack")
+        msg.channel.send.return_value.delete = AsyncMock()
+        policy = SimpleNamespace(
+            allowed=False,
+            feedback="**Blackjack** commands are disabled in this channel.",
+            cleanup=SimpleNamespace(delete_message=True, delete_after_seconds=5),
+        )
+        with (
+            patch(
+                "cogs.cleanup_cog.governance_service.resolve_command_policy",
+                AsyncMock(return_value=policy),
+            ),
+            patch(
+                "cogs.cleanup_cog.command_routing.command_refusal",
+                AsyncMock(return_value=gate_answer),
+            ),
+            patch(
+                "cogs.cleanup_cog.moderation_service.auto_delete",
+                AsyncMock(),
+            ) as auto_delete,
+        ):
+            assert await cog.remove_unwanted_message(msg) is True
+
+        auto_delete.assert_awaited_once()
+        assert msg.channel.send.await_count == notices
+
+    @pytest.mark.asyncio
     async def test_command_access_blocked_deletes_with_notice(self):
         """Toggle ON + Command Access denies (channel not allowed) → delete
         on sight + brief notice, without consulting the governance path."""

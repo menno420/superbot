@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T13:39:42Z",
+    "generated_at": "2026-12-22T13:56:14Z",
     "build": {
-      "commit": "2832787c",
-      "subject": "Fix the known problems from the live test",
-      "committed_at": "2026-12-22T13:39:42Z"
+      "commit": "05a6afe8",
+      "subject": "Let the AI see pictures and GIFs; ship a font with the bot",
+      "committed_at": "2026-12-22T13:56:14Z"
     },
     "schema_version": 1
   },
@@ -567,6 +567,12 @@
       "title": "The AI can look at pictures and GIFs",
       "kind": "feature",
       "summary": "!ai → Turn on or off → Pictures. When an admin turns it on, the bot can answer about a picture in your message or in the message you reply to. Of a GIF it sees a few moments; of one from Discord's GIF picker, one. Pictures are sent to the AI company the bot uses, the bot keeps n…"
+    },
+    {
+      "date": "2026-12-22",
+      "title": "One answer when a feature is off",
+      "kind": "fix",
+      "summary": "Using a command whose feature is turned off in a channel gave two messages saying the same. Now there is one."
     },
     {
       "date": "2026-12-22",
