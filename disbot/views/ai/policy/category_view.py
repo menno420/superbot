@@ -19,7 +19,8 @@ from typing import Any
 
 import discord
 
-from views.ai.policy.channel_view import _parse_optional_int
+from utils.db import ai as ai_db
+from views.ai.policy.channel_view import _parse_optional_int, _shown
 
 logger = logging.getLogger("bot.views.ai.policy.category_view")
 
@@ -35,16 +36,19 @@ class CategoryPolicyModal(discord.ui.Modal):
     the only differences are the mutation target table and the title.
     """
 
-    def __init__(self, category: Any) -> None:
+    def __init__(self, category: Any, stored: dict[str, Any] | None = None) -> None:
         # See ChannelPolicyModal for the rationale behind the ``Any``
         # annotation — Discord may hand us either ``CategoryChannel``
         # or ``AppCommandChannel``; the modal only uses ``.id`` and
         # ``.name``.
         super().__init__(title=f"AI policy · {category.name}", timeout=180)
         self.category = category
+        # The saved rule: a blank field clears, so the form opens on what is set.
+        stored = stored or {}
         self.mode_input: discord.ui.TextInput = discord.ui.TextInput(
             label="Mode",
             placeholder="inherit | always_reply | mention_only | disabled",
+            default=stored.get("mode"),
             required=True,
             min_length=4,
             max_length=20,
@@ -52,12 +56,14 @@ class CategoryPolicyModal(discord.ui.Modal):
         self.min_level_input: discord.ui.TextInput = discord.ui.TextInput(
             label="Min level (blank = inherit)",
             placeholder="0",
+            default=_shown(stored.get("min_level")),
             required=False,
             max_length=4,
         )
         self.cooldown_input: discord.ui.TextInput = discord.ui.TextInput(
             label="Cooldown seconds (blank = inherit)",
             placeholder="30",
+            default=_shown(stored.get("cooldown_seconds")),
             required=False,
             max_length=6,
         )
@@ -157,6 +163,7 @@ class _CategoryPickSelect(discord.ui.ChannelSelect):
     async def callback(self, interaction: discord.Interaction) -> None:
         picked = self.values[0]
         category: Any = picked
+        stored = None
         if interaction.guild is not None:
             from core.runtime import guild_resources
 
@@ -167,7 +174,8 @@ class _CategoryPickSelect(discord.ui.ChannelSelect):
             )
             if full is not None:
                 category = full
-        await interaction.response.send_modal(CategoryPolicyModal(category))
+            stored = await ai_db.get_category_policy(interaction.guild.id, picked.id)
+        await interaction.response.send_modal(CategoryPolicyModal(category, stored))
 
 
 class CategoryPolicySelectView(discord.ui.View):

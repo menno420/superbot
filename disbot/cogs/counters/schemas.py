@@ -87,8 +87,8 @@ COUNTERS_SETTINGS: tuple[SettingSpec, ...] = (
         capability_required=_COUNTERS_CAPABILITY,
         hint=(
             "Master switch for server counters.  When off, no channel is "
-            "renamed regardless of the bindings.  Off by default — a fresh "
-            "server is unaffected."
+            "renamed regardless of the bindings; each keeps the last count it "
+            "showed.  Off by default — a fresh server is unaffected."
         ),
         validator=_validate_bool,
     ),

@@ -337,6 +337,7 @@ async def test_gateway_execute_applies_overlay_for_guild_request(monkeypatch):
         "get_guild_policy",
         AsyncMock(
             return_value={
+                "enabled": True,
                 "default_provider": "openai",
                 "default_model": "gpt-4o",
             },
@@ -371,3 +372,49 @@ async def test_gateway_execute_skips_overlay_when_no_guild_id(monkeypatch):
 
     get_guild_policy.assert_not_called()
     assert response.provider == "deterministic"
+
+
+# ---------------------------------------------------------------------------
+# The per-server AI switch — one gate for every caller (2026-12-22)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "row",
+    [None, {"enabled": False, "default_provider": "openai"}],
+    ids=["never configured", "switched off"],
+)
+async def test_gateway_execute_calls_no_provider_when_the_server_has_ai_off(
+    monkeypatch, row
+):
+    from core.runtime.ai.gateway import GUILD_AI_OFF
+    from utils.db import ai as ai_db
+
+    monkeypatch.setattr(ai_db, "get_guild_policy", AsyncMock(return_value=row))
+    provider = _FakeProvider()
+    gateway = AIGateway(providers={"openai": provider, "deterministic": provider})
+
+    response = await gateway.execute(_request(guild_id=42))
+
+    assert response.degraded
+    assert response.fallback_reason == GUILD_AI_OFF
+    assert provider.received_model is None
+
+
+@pytest.mark.asyncio
+async def test_gateway_execute_calls_no_provider_when_the_switch_cannot_be_read(
+    monkeypatch,
+):
+    from utils.db import ai as ai_db
+
+    monkeypatch.setattr(
+        ai_db, "get_guild_policy", AsyncMock(side_effect=RuntimeError("db down"))
+    )
+    provider = _FakeProvider()
+    gateway = AIGateway(providers={"openai": provider, "deterministic": provider})
+
+    response = await gateway.execute(_request(guild_id=42))
+
+    assert response.degraded
+    assert provider.received_model is None

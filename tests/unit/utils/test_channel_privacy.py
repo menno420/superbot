@@ -128,6 +128,18 @@ def test_uncached_member_overwrite_fails_closed():
     assert cp.content_may_flow(src, dest) is False
 
 
+def test_an_overwrite_for_someone_who_left_does_not_block():
+    """Old servers keep these; one would have kept a channel off the starboard."""
+    guild = _guild()
+    gone = discord.Object(id=5, type=discord.User)
+    src = _channel(guild, {guild.default_role}, overwrites={gone: object()})
+    dest = _channel(guild, {guild.default_role})
+    guild.chunked = False  # they may only be missing from the cache
+    assert cp.content_may_flow(src, dest) is False
+    guild.chunked = True
+    assert cp.content_may_flow(src, dest) is True
+
+
 def test_errors_fail_closed():
     guild = _guild()
     src = _channel(guild, set())

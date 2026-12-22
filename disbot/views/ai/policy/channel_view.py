@@ -28,11 +28,18 @@ from typing import Any
 
 import discord
 
+from utils.db import ai as ai_db
+
 logger = logging.getLogger("bot.views.ai.policy.channel_view")
 
 _VIEW_TIMEOUT_SECONDS = 180
 
 _VALID_MODES = ("inherit", "always_reply", "mention_only", "disabled")
+
+
+def _shown(value: Any) -> str | None:
+    """A saved value as a form field shows it; nothing saved shows nothing."""
+    return None if value is None else str(value)
 
 
 def _parse_optional_int(raw: str, *, field: str, minimum: int = 0) -> int | None:
@@ -63,7 +70,7 @@ class ChannelPolicyModal(discord.ui.Modal):
     Submit calls :func:`services.ai_policy_mutation.set_channel_policy`.
     """
 
-    def __init__(self, channel: Any) -> None:
+    def __init__(self, channel: Any, stored: dict[str, Any] | None = None) -> None:
         # ``channel`` is typed as ``Any`` because Discord can hand us
         # either a fully-hydrated ``GuildChannel`` (resolved via
         # ``guild_resources.resolve_channel``) or the lighter
@@ -72,9 +79,12 @@ class ChannelPolicyModal(discord.ui.Modal):
         # which is all this modal uses.
         super().__init__(title=f"AI policy · #{channel.name}", timeout=180)
         self.channel = channel
+        # The saved rule: a blank field clears, so the form opens on what is set.
+        stored = stored or {}
         self.mode_input: discord.ui.TextInput = discord.ui.TextInput(
             label="Mode",
             placeholder="inherit | always_reply | mention_only | disabled",
+            default=stored.get("mode"),
             required=True,
             min_length=4,
             max_length=20,
@@ -82,12 +92,14 @@ class ChannelPolicyModal(discord.ui.Modal):
         self.min_level_input: discord.ui.TextInput = discord.ui.TextInput(
             label="Min level (blank = inherit)",
             placeholder="0",
+            default=_shown(stored.get("min_level")),
             required=False,
             max_length=4,
         )
         self.cooldown_input: discord.ui.TextInput = discord.ui.TextInput(
             label="Cooldown seconds (blank = inherit)",
             placeholder="30",
+            default=_shown(stored.get("cooldown_seconds")),
             required=False,
             max_length=6,
         )
@@ -191,6 +203,7 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
         # guild channel where possible. The modal accepts either shape
         # (see ChannelPolicyModal.__init__).
         channel: Any = picked
+        stored = None
         if interaction.guild is not None:
             from core.runtime import guild_resources
 
@@ -201,7 +214,8 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
             )
             if full is not None:
                 channel = full
-        await interaction.response.send_modal(ChannelPolicyModal(channel))
+            stored = await ai_db.get_channel_policy(interaction.guild.id, picked.id)
+        await interaction.response.send_modal(ChannelPolicyModal(channel, stored))
 
 
 class ChannelPolicySelectView(discord.ui.View):

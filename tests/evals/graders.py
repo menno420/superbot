@@ -161,7 +161,7 @@ def llm_judge(rubric: str, *, judge_provider: Provider | None = None) -> Grader:
             context=AIRequestContext(
                 task=AITask.GENERAL_NL_ANSWER,
                 scope=AIScope.SYSTEM,
-                guild_id=1,
+                guild_id=None,  # asks for no server, so no server's AI switch applies
                 source="eval-judge",
             ),
             system_prompt=(

@@ -19,7 +19,8 @@ from typing import Any
 
 import discord
 
-from views.ai.policy.channel_view import _parse_optional_int
+from utils.db import ai as ai_db
+from views.ai.policy.channel_view import _parse_optional_int, _shown
 
 logger = logging.getLogger("bot.views.ai.policy.role_view")
 
@@ -49,16 +50,19 @@ def _parse_bool(raw: str, *, field: str) -> bool:
 class RolePolicyModal(discord.ui.Modal):
     """Edit modal that writes one ``ai_role_policy`` row."""
 
-    def __init__(self, role: Any) -> None:
+    def __init__(self, role: Any, stored: dict[str, Any] | None = None) -> None:
         # ``role`` is typed as ``Any`` for symmetry with the channel /
         # category modals — Discord may hand us either ``discord.Role``
         # or ``app_commands.AppCommandRole``; the modal uses ``.id``,
         # ``.name``, and ``.mention`` only.
         super().__init__(title=f"AI policy · @{role.name}", timeout=180)
         self.role = role
+        # The saved rule: a blank field clears, so the form opens on what is set.
+        stored = stored or {}
         self.decision_input: discord.ui.TextInput = discord.ui.TextInput(
             label="Decision",
             placeholder="allow | deny | inherit",
+            default=stored.get("decision"),
             required=True,
             min_length=4,
             max_length=10,
@@ -66,12 +70,14 @@ class RolePolicyModal(discord.ui.Modal):
         self.min_level_input: discord.ui.TextInput = discord.ui.TextInput(
             label="Min level override (blank = inherit)",
             placeholder="0",
+            default=_shown(stored.get("min_level_override")),
             required=False,
             max_length=4,
         )
         self.bypass_input: discord.ui.TextInput = discord.ui.TextInput(
             label="Bypass cooldown (yes/no)",
             placeholder="no",
+            default="yes" if stored.get("bypass_cooldown") else None,
             required=False,
             max_length=5,
         )
@@ -170,6 +176,7 @@ class _RolePickSelect(discord.ui.RoleSelect):
         # through core.runtime.guild_resources.resolve_role instead so
         # missing-role handling stays uniform across the codebase.
         resolved = picked
+        stored = None
         if interaction.guild is not None:
             from core.runtime import guild_resources
 
@@ -179,7 +186,9 @@ class _RolePickSelect(discord.ui.RoleSelect):
             )
             if full is not None:
                 resolved = full
-        await interaction.response.send_modal(RolePolicyModal(resolved))
+            rules = await ai_db.list_role_policies(interaction.guild.id)
+            stored = next((r for r in rules if int(r["role_id"]) == picked.id), None)
+        await interaction.response.send_modal(RolePolicyModal(resolved, stored))
 
 
 class RolePolicySelectView(discord.ui.View):

@@ -299,9 +299,11 @@ class _XpRangeModal(discord.ui.Modal, title="Set XP Range"):  # type: ignore[cal
         max_length=4,
     )
 
-    def __init__(self, view: XpConfigView):
+    def __init__(self, view: XpConfigView, stored: tuple[int, int] | None = None):
         super().__init__()
         self.view = view
+        if stored is not None:
+            self.xp_min.default, self.xp_max.default = map(str, stored)
 
     async def on_submit(self, interaction: discord.Interaction):
         try:
@@ -337,9 +339,11 @@ class _XpCooldownModal(discord.ui.Modal, title="Set XP Cooldown"):  # type: igno
         max_length=5,
     )
 
-    def __init__(self, view: XpConfigView):
+    def __init__(self, view: XpConfigView, stored: int | None = None):
         super().__init__()
         self.view = view
+        if stored is not None:
+            self.seconds.default = str(stored)
 
     async def on_submit(self, interaction: discord.Interaction):
         try:
@@ -364,9 +368,10 @@ class _XpChannelModal(discord.ui.Modal, title="Level-up Announcement Channel"): 
         max_length=25,
     )
 
-    def __init__(self, view: XpConfigView):
+    def __init__(self, view: XpConfigView, stored: str | None = None):
         super().__init__()
         self.view = view
+        self.channel_id.default = stored
 
     async def on_submit(self, interaction: discord.Interaction):
         # P0-3: the announce channel is a binding now (the scalar

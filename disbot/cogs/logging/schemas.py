@@ -121,7 +121,8 @@ LOGGING_SETTINGS: tuple[SettingSpec, ...] = (
         hint=(
             "Master switch for server-logging.  When off, "
             "moderation/cleanup events are not posted to the configured "
-            "log channel."
+            "log channel.  The public moderation log has its own channel "
+            "setting under Moderation and keeps posting."
         ),
         validator=_validate_bool,
     ),
@@ -192,7 +193,8 @@ LOGGING_SETTINGS: tuple[SettingSpec, ...] = (
             "Log moderation actions from the Discord audit log — bans, unbans, "
             "kicks, timeouts, prunes, and voice disconnects/moves — taken by "
             "anyone (native UI, another bot, or SuperBot), with the actor "
-            "named.  Requires the bot's **View Audit Log** permission."
+            "named.  Requires the bot's **View Audit Log** permission.  When "
+            "off, SuperBot's own actions still get their own log card."
         ),
         validator=_validate_bool,
     ),

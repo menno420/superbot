@@ -254,8 +254,17 @@ async def test_stage_threshold_does_not_apply():
 # ---------------------------------------------------------------------------
 
 
+@pytest.fixture
+def stored_rule(monkeypatch):
+    """The picked role already has a rule."""
+    monkeypatch.setattr(
+        "services.role_automation.stored_threshold",
+        AsyncMock(return_value={"days_required": 14, "level_required": 8}),
+    )
+
+
 @pytest.mark.asyncio
-async def test_time_role_select_opens_time_modal():
+async def test_time_role_select_opens_time_modal(stored_rule):
     select = roles._TimeRoleSelect()
     select._values = [SimpleNamespace(id=555, name="Veteran")]
     interaction = _interaction()
@@ -265,10 +274,11 @@ async def test_time_role_select_opens_time_modal():
     assert isinstance(modal, roles._TimeDaysModal)
     assert modal._role_id == 555
     assert modal._role_name == "Veteran"
+    assert modal.days.default == "14"  # what the server has now
 
 
 @pytest.mark.asyncio
-async def test_xp_role_select_opens_xp_modal():
+async def test_xp_role_select_opens_xp_modal(stored_rule):
     select = roles._XpRoleSelect()
     select._values = [SimpleNamespace(id=777, name="Pro")]
     interaction = _interaction()
@@ -277,6 +287,7 @@ async def test_xp_role_select_opens_xp_modal():
     modal = interaction.response.send_modal.await_args.args[0]
     assert isinstance(modal, roles._XpLevelModal)
     assert modal._role_id == 777
+    assert modal.level.default == "8"
 
 
 # ---------------------------------------------------------------------------

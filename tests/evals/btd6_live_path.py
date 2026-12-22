@@ -40,6 +40,7 @@ import os
 import uuid
 from dataclasses import dataclass
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 from tests.evals.btd6_corpus import GROUNDING_PROBES, GroundingProbe
 
@@ -63,7 +64,19 @@ class LiveResult:
 
 
 async def run_live(question: str) -> LiveResult:
-    """Replay one question through the real production answer path."""
+    """Replay one question through the real production answer path.
+
+    The stand-in server has AI switched on: without that row the gateway answers
+    nothing, as it does live (``GUILD_AI_OFF``).
+    """
+    with patch(
+        "utils.db.ai.get_guild_policy",
+        AsyncMock(return_value={"enabled": True}),
+    ):
+        return await _replay(question)
+
+
+async def _replay(question: str) -> LiveResult:
     from core.runtime.ai import natural_language_stage as nls
     from core.runtime.ai.redaction import redact_text
     from services import (

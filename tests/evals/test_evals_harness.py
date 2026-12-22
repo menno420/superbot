@@ -7,6 +7,8 @@ eval run (live providers) lives in ``scripts/run_evals.py`` and is opt-in.
 
 from __future__ import annotations
 
+import pytest
+from tests.evals.btd6_live_path import run_live
 from tests.evals.graders import (
     all_of,
     any_of,
@@ -14,6 +16,7 @@ from tests.evals.graders import (
     equals_normalized,
     has_keys,
     json_valid,
+    llm_judge,
     no_tool_called,
     not_contains,
     tool_called,
@@ -45,6 +48,38 @@ class _ScriptedProvider:
         if self._data_json is not None:
             return self._data_json
         return self._text
+
+
+@pytest.fixture
+def default_provider(monkeypatch):
+    """What a run without a chosen provider reaches, as in a paid run without a DB."""
+    provider = _ScriptedProvider(
+        text="glue does not stick", data_json='{"passes": true, "reason": "right"}'
+    )
+    monkeypatch.setenv("AI_ENABLED", "1")
+    everywhere = dict.fromkeys(("openai", "anthropic", "deterministic"), provider)
+    monkeypatch.setattr(
+        "core.runtime.ai.gateway._DEFAULT_GATEWAY", AIGateway(providers=everywhere)
+    )
+    return provider
+
+
+async def test_the_judge_and_a_plain_run_do_not_need_a_servers_ai_switch(
+    default_provider,
+):
+    """Both ask for no server; naming one made the gateway answer nothing."""
+    verdict = await llm_judge("says it does not stick")(_outcome(text="it does not"))
+    assert verdict.passed, verdict.detail
+    default_provider._data_json = None
+    case = EvalCase(id="x", category="c", user_message="hi", grader=contains("glue"))
+    _outcome_, grade = await run_case(case)
+    assert grade.passed, grade.detail
+
+
+async def test_the_live_replay_stands_in_for_a_server_with_ai_on(default_provider):
+    default_provider._data_json = None
+    result = await run_live("does glue gunner slow a DDT down?")
+    assert result.degraded is False
 
 
 def _outcome(*, text=None, data=None, tool_calls=(), degraded=False):

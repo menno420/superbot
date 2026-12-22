@@ -78,11 +78,16 @@ async def _write_channel_value(
         return
 
     if new_value:
-        await interaction.response.send_message(
+        from views.settings.edit_binding import public_channel_warning
+
+        message = (
             f"✅ **{setting_label(setting_name)}** → <#{new_value}> "
-            f"(was `{result.old_value!r}`).",
-            ephemeral=True,
+            f"(was {plain_value(result.old_value, 'channel')})."
         )
+        warning = public_channel_warning(guild, subsystem, setting_name, int(new_value))
+        if warning:
+            message += "\n" + warning
+        await interaction.response.send_message(message, ephemeral=True)
     else:
         await interaction.response.send_message(
             f"✅ **{setting_label(setting_name)}** is no longer set "

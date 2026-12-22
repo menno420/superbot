@@ -21,6 +21,7 @@ from discord.ext import commands
 from core.runtime import resources
 from core.runtime.permission_checks import perms_or_owner
 from services import starboard_service
+from utils.channel_privacy import content_may_flow
 
 logger = logging.getLogger("bot.cogs.starboard")
 
@@ -102,6 +103,12 @@ class StarboardCog(commands.Cog):
             return
         board = self.bot.get_channel(outcome.channel_id)
         if not isinstance(board, discord.abc.Messageable):
+            return
+        # The board quotes the message: never show it to someone who could not
+        # read it where it was written (a ticket, a staff channel).
+        if outcome.action != starboard_service.DELETE and not content_may_flow(
+            message.channel, board
+        ):
             return
 
         if outcome.action == starboard_service.POST:
@@ -188,7 +195,8 @@ class StarboardCog(commands.Cog):
             actor_id=ctx.author.id,
         )
         await ctx.send(
-            f"✅ Starboard set: ⭐ **{stored}**+ stars → {channel.mention}.",
+            f"✅ Starboard set: ⭐ **{stored}**+ stars → {channel.mention}. "
+            f"{starboard_service.AUDIENCE_NOTE}",
         )
 
     @starboard_group.command(name="off")  # type: ignore[arg-type]

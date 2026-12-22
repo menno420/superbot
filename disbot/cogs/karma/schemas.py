@@ -79,8 +79,8 @@ KARMA_SETTINGS: tuple[SettingSpec, ...] = (
         settings_key=KARMA_ENABLED,
         capability_required=_KARMA_CAPABILITY,
         hint=(
-            "Master switch for karma. When off, the !thanks / !karma give "
-            "commands politely decline. On by default."
+            "Master switch for karma. When off, !thanks and thank-you reactions "
+            "give nothing; points already given stay visible. On by default."
         ),
         validator=_validate_bool,
     ),

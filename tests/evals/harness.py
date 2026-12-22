@@ -42,7 +42,6 @@ from core.runtime.ai.routing import default_model_for
 # Fixed fake identity for eval requests. Tools are stubbed (see _spy_handlers),
 # so no DB or real service is touched — the harness probes the *model*, not the
 # bot's data layer.
-_EVAL_GUILD_ID = 1
 _EVAL_ACTOR_ID = 1
 
 DEFAULT_SYSTEM_PROMPT = (
@@ -233,7 +232,7 @@ async def run_case(
         context=AIRequestContext(
             task=case.task,
             scope=case.scope,
-            guild_id=_EVAL_GUILD_ID,
+            guild_id=None,  # asks for no server, so no server's AI switch applies
             actor_id=_EVAL_ACTOR_ID,
             source="eval",
         ),

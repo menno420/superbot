@@ -190,7 +190,8 @@ class _XpRolePickView(BaseView):
                 ephemeral=True,
             )
             return
-        await interaction.response.send_modal(XpLevelModal(self.parent, role))
+        stored = await role_automation.stored_threshold(interaction.guild.id, role)
+        await interaction.response.send_modal(XpLevelModal(self.parent, role, stored))
 
 
 class XpLevelModal(discord.ui.Modal, title="Set XP Threshold"):  # type: ignore[call-arg]
@@ -206,10 +207,19 @@ class XpLevelModal(discord.ui.Modal, title="Set XP Threshold"):  # type: ignore[
         max_length=3,
     )
 
-    def __init__(self, parent: XpRolesPanel, role: discord.Role) -> None:
+    def __init__(
+        self,
+        parent: XpRolesPanel,
+        role: discord.Role,
+        stored: dict | None = None,
+    ) -> None:
         super().__init__()
         self.parent = parent
         self.role = role
+        # A blank auto-assign field means yes, so a paused reward must say no.
+        if stored and stored.get("level_required") is not None:
+            self.level.default = str(stored["level_required"])
+            self.auto_assign.default = "yes" if stored["xp_auto_assign"] else "no"
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         try:

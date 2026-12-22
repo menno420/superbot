@@ -108,6 +108,7 @@ class _TitleModal(discord.ui.Modal, title="Home title"):  # type: ignore[call-ar
     def __init__(self, view: HomeMessageBuilderView):
         super().__init__()
         self.builder = view
+        self.title_input.default = view.staged_title
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         raw = self.title_input.value.strip()
@@ -126,6 +127,7 @@ class _BodyModal(discord.ui.Modal, title="Home body"):  # type: ignore[call-arg]
     def __init__(self, view: HomeMessageBuilderView):
         super().__init__()
         self.builder = view
+        self.body_input.default = view.staged_body
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         raw = self.body_input.value.strip()

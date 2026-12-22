@@ -14,6 +14,8 @@ Gate stack (all must be true to call the gateway):
 1. Caller passes ``augment_with_ai=True``.
 2. The AI platform itself is enabled (``AI_ENABLED``) and the
    ``HELP_ANSWER`` task is allowed.
+3. The server has AI switched on (the gateway checks it for every
+   request that names a server).
 
 The legacy ``BTD6_AI_ENABLED`` env var was retired in M5;
 ``btd6_ai_enabled()`` is now a ``return True`` shim and the task /

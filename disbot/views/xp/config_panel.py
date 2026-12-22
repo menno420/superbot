@@ -74,7 +74,8 @@ class XpConfigView(BaseView):
     ):
         from views.xp.modals import _XpRangeModal
 
-        await interaction.response.send_modal(_XpRangeModal(self))
+        xp_min, xp_max, _cooldown = await _guild_xp_settings(self.ctx.guild.id)
+        await interaction.response.send_modal(_XpRangeModal(self, (xp_min, xp_max)))
 
     @discord.ui.button(label="Cooldown", style=discord.ButtonStyle.blurple, row=0)
     async def btn_cooldown(
@@ -84,7 +85,8 @@ class XpConfigView(BaseView):
     ):
         from views.xp.modals import _XpCooldownModal
 
-        await interaction.response.send_modal(_XpCooldownModal(self))
+        _min, _max, cooldown = await _guild_xp_settings(self.ctx.guild.id)
+        await interaction.response.send_modal(_XpCooldownModal(self, cooldown))
 
     @discord.ui.button(
         label="Level-up Channel",
@@ -94,7 +96,9 @@ class XpConfigView(BaseView):
     async def btn_channel(self, interaction: discord.Interaction, _: discord.ui.Button):
         from views.xp.modals import _XpChannelModal
 
-        await interaction.response.send_modal(_XpChannelModal(self))
+        stored = await get_xp_announce_channel(self.ctx.guild.id)
+        channel_id = str(stored.value) if stored.value else None
+        await interaction.response.send_modal(_XpChannelModal(self, channel_id))
 
     @discord.ui.button(
         label="📥 Import from another bot",

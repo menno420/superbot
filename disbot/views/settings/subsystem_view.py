@@ -80,6 +80,7 @@ def _unset_text(spec: Any) -> str:
 async def _resolve_settings_block(
     guild_id: int | None,
     subsystem: str,
+    guild: discord.Guild | None = None,
 ) -> list[str]:
     """Return one owner-facing line per declared SettingSpec.
 
@@ -129,24 +130,31 @@ async def _resolve_settings_block(
             line += " *(default)*"
         if not resolution.valid:
             line += " ⚠️ invalid — pick a new value"
+        elif (
+            guild is not None
+            and spec.input_hint == "channel"
+            and str(resolution.value or "").isdigit()
+            and _is_public_log(guild, subsystem, spec.name, int(resolution.value))
+        ):
+            line += PUBLIC_MARK
         lines.append(line)
     return lines
+
+
+PUBLIC_MARK = " ⚠️ **everyone can read this**"
 
 
 def _is_public_log(
     guild: discord.Guild,
     subsystem: str,
-    spec: object,
+    name: str,
     target_id: int,
 ) -> bool:
-    """A log/transcript channel slot that @everyone can read (re-test 2026-12-21)."""
+    """A staff-only channel slot that @everyone can read (re-test 2026-12-21)."""
     from core.runtime import resources
-    from core.runtime.subsystem_schema import BindingKind
     from utils.channel_privacy import is_log_destination, is_visible_to_everyone
 
-    if getattr(spec, "kind", None) is not BindingKind.CHANNEL:
-        return False
-    if not is_log_destination(subsystem, str(getattr(spec, "name", ""))):
+    if not is_log_destination(subsystem, name):
         return False
     channel = resources.resolve_channel(guild, channel_id=target_id)
     return channel is not None and is_visible_to_everyone(channel)
@@ -163,7 +171,7 @@ async def _bindings_block(
     binding read — no cache), so the page shows what is set right now, not
     just the declared slot shape.
     """
-    from core.runtime.subsystem_schema import get_schema
+    from core.runtime.subsystem_schema import BindingKind, get_schema
     from views.settings.edit_binding import humanize, mention_for
 
     schema = get_schema(subsystem)
@@ -181,10 +189,14 @@ async def _bindings_block(
                 value = await get_binding(guild_id, subsystem, spec.name)
                 if value.target_id is not None:
                     target = mention_for(spec.kind, int(value.target_id))
-                    if guild is not None and _is_public_log(
-                        guild, subsystem, spec, int(value.target_id)
+                    if (
+                        guild is not None
+                        and spec.kind is BindingKind.CHANNEL
+                        and _is_public_log(
+                            guild, subsystem, spec.name, int(value.target_id)
+                        )
                     ):
-                        target += " ⚠️ **everyone can read this**"
+                        target += PUBLIC_MARK
             except Exception as exc:  # noqa: BLE001 — fail-soft per line
                 logger.debug(
                     "settings page: binding %s.%s read failed: %s",
@@ -258,7 +270,9 @@ async def build_subsystem_embed(
         color=discord.Color.blurple(),
     )
 
-    setting_lines = await _resolve_settings_block(guild_id, subsystem)
+    setting_lines = await _resolve_settings_block(
+        guild_id, subsystem, getattr(interaction, "guild", None)
+    )
     if setting_lines:
         embed.add_field(
             name="Settings",

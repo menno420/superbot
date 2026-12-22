@@ -200,6 +200,8 @@ class EditRoleModal(discord.ui.Modal, title="Edit Role"):  # type: ignore[call-a
         # The role is already chosen (no "find by name" field): show which one
         # in the modal title so the operator has confirmation.
         self.title = f"Edit Role: {role.name}"[:45]
+        self.new_name.placeholder = role.name
+        self.new_color.placeholder = str(role.color)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         # Resolve id-first so a rename between picking and submitting is caught.

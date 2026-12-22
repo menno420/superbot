@@ -25,6 +25,7 @@ from discord.ext import commands
 from core.runtime import resources
 from core.runtime.permission_checks import perms_or_owner
 from services import security_config
+from utils.channel_privacy import is_visible_to_everyone
 from utils.ui_constants import GENERAL_COLOR
 from views.settings.open_settings import settings_entry_view, settings_footer
 
@@ -71,6 +72,8 @@ class SecurityCog(commands.Cog):
             else None
         )
         alert_str = alert_channel.mention if alert_channel else "*(unset)*"
+        if alert_channel is not None and is_visible_to_everyone(alert_channel):
+            alert_str += " ⚠️ **everyone can read this**"
 
         lines = [
             f"**Master:** {_flag(policy.enabled)}",
