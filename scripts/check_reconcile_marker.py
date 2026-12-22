@@ -59,7 +59,7 @@ STEP = 30
 
 # The marker, e.g.:
 #   > **Last reconciliation pass:** PR #1470 (2026-06-26, twenty-sixth Q-0107 cadence pass,
-#     band-#1470 — [the pass record + next-band queue](planning/reconciliation-pass-2026-06-26-band1470.md);
+#     band-#1470 — [the pass record + next-band queue](archive/planning/reconciliation-pass-2026-06-26-band1470.md);
 #     marker reset to the latest merged PR **#1470**). ...
 # In ``current-state.md`` it is a multi-line blockquote paragraph, so the clauses (band, doc link,
 # reset target) live on *different physical lines* than the leading ``PR #N`` — we must normalise the
@@ -74,7 +74,7 @@ _RESET_TARGET_RE = re.compile(
 )
 # The band label "band-#M".
 _BAND_LABEL_RE = re.compile(r"band-#(\d+)", re.IGNORECASE)
-# A linked reconciliation-pass record path, e.g. (planning/reconciliation-pass-2026-06-26-band1470.md).
+# A linked reconciliation-pass record path, e.g. (archive/planning/reconciliation-pass-2026-06-26-band1470.md).
 # The captured path forbids inner parens/whitespace so it can only match the markdown link target,
 # never the outer ``(2026-06-26, …)`` paren that also wraps the marker sentence.
 _PASS_DOC_RE = re.compile(

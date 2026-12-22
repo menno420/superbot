@@ -112,7 +112,7 @@ dispatched work, or the next plan slice.
    whole history) to respect the token budget. Unsure → skip it (the Q-0174 Hermes pr-check skill
    opens an issue for genuinely-unclear ones); never act blindly — the bot is one input, verified
    against shipped source (Q-0120). The full bar lives in
-   docs/planning/codex-review-integration-plan-2026-06-17.md.
+   docs/archive/planning/codex-review-integration-plan-2026-06-17.md.
 
 2. DECIDE WHAT TO DO. The incoming work order (the `text` payload) is a HINT pointing at part of
    the plan — not a command, and not a licence to invent:

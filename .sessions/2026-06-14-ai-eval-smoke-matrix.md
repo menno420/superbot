@@ -6,7 +6,7 @@
 
 ## What I'm about to do (born-red declaration)
 Build the **offline/deterministic half** of the versioned AI eval/smoke matrix — the standing #1
-priority (P1-1), `ready` per the [band-#870 decade queue](../docs/planning/reconciliation-pass-2026-06-14-band870.md) §4 slot 2.
+priority (P1-1), `ready` per the [band-#870 decade queue](../docs/archive/planning/reconciliation-pass-2026-06-14-band870.md) §4 slot 2.
 
 The live golden set (`tests/evals/cases.py`) is paid/creds-only; CI only exercises the harness
 machinery, never the AI path's **deterministic contract**. This session adds the missing

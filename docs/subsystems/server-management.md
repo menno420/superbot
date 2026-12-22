@@ -86,7 +86,7 @@ cleanup policy, setup, and the future unified hub. Inspect first:
 
 ## Rules & approved structures (binding — link, don't restate)
 
-- `docs/planning/server-management-status-2026-06-05.md` is authoritative for
+- `docs/archive/planning/server-management-status-2026-06-05.md` is authoritative for
   shipped/queued status. Its body supersedes old PR ordering in the roadmap.
 - The roadmap defines target architecture and settled decisions; the implementation
   plan defines dependency/scoping detail. Neither overrides source or the tracker.
@@ -224,10 +224,10 @@ reusable so a web companion is *possible* later, but do not start web work now.
 
 ## Related docs
 
-`docs/planning/server-management-status-2026-06-05.md`,
-`docs/planning/server-management-roadmap-2026-06-05.md`,
+`docs/archive/planning/server-management-status-2026-06-05.md`,
+`docs/archive/planning/server-management-roadmap-2026-06-05.md`,
 `docs/planning/server-management-implementation-plan-2026-06-05.md`,
-`docs/planning/server-management-pr14-hub-plan.md` (PR14 hub plan),
+`docs/archive/planning/server-management-pr14-hub-plan.md` (PR14 hub plan),
 `docs/planning/production-readiness/server-management-production-readiness-map-2026-06-12.md` (dated production-readiness audit),
 `docs/analysis/server-management-audit-2026-07-08.md` (dated contract-vs-code audit — 6 LOW findings, 0 RISKY),
 `docs/setup-platform/resource-provisioning-overview.md`, `docs/capability-authority.md`,

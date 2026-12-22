@@ -58,7 +58,7 @@ dangling "some future session"):
 6. **Mint the @codex review-relay playbook rule (owner directive Q-0258, 2026-07-10):**
    any lane session with a review-worthy-but-not-owner-only question posts it as a PR
    comment mentioning @codex (one specific question, on the final head; template in
-   superbot docs/planning/codex-review-integration-plan-2026-06-17.md Part C) instead of
+   superbot docs/archive/planning/codex-review-integration-plan-2026-06-17.md Part C) instead of
    parking it in the owner-queue. Codex is the named standing drainer of the post-merge
    review convention; Q-0120 governs the return path (verify, never obey). The owner is
    enabling the Codex GitHub integration across the valuable repos.

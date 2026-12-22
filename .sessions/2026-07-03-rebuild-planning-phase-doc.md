@@ -16,7 +16,7 @@ directed the next phase and asked me to document it so the next session lands ru
    file designed from line one to handle its **entire eventual surface** (bounded by the corpus,
    not open-ended). The same "declare completely once" bet as the manifest grammar.
 
-Wrote [`docs/planning/rebuild-planning-phase-2026-07-03.md`](../docs/planning/rebuild-planning-phase-2026-07-03.md):
+Wrote [`docs/archive/planning/rebuild-planning-phase-2026-07-03.md`](../docs/archive/planning/rebuild-planning-phase-2026-07-03.md):
 the three-phase sequence (Content review → Per-step planning → Build), Phase A as the explicit
 next-session goal with a 7-topic seed agenda, the Phase-B process design (fixed plan template,
 hard completeness test = "a fresh agent could build it with zero further decisions",

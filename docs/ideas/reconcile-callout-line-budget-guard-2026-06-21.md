@@ -40,4 +40,4 @@ that let the wall reach 40 KB.
 ## Disposition
 
 `ready` (a dispatch run — it adds a `scripts/` file + a `tests/unit/scripts/` regression, so not a docs-only
-pass). Tracked as slice D2-adjacent in the [band-#1230 next-band queue](../planning/reconciliation-pass-2026-06-21-band1230.md).
+pass). Tracked as slice D2-adjacent in the [band-#1230 next-band queue](../archive/planning/reconciliation-pass-2026-06-21-band1230.md).

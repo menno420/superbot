@@ -4,7 +4,7 @@
 > ChatGPT strategy + 2× next-batch design, from the [dispatch
 > kit](../owner/dispatch-prompts-2026-07-11.md) Sol prompts, run in regular + deep-research
 > mode). Captures the **convergent** signal, the **new** framings beyond the internal [fleet
-> review](fleet-review-2026-07-11.md), the next-batch shortlist, and the decisions surfaced.
+> review](../archive/planning/fleet-review-2026-07-11.md), the next-batch shortlist, and the decisions surfaced.
 > External-review caveat (Q-0120): the memos browsed status docs and carry some **stale
 > facts** (see §5) — treat specifics as leads.
 
@@ -69,7 +69,7 @@ SDK or marketplace before **2** real external plugins run · no new standalone g
 payments/crypto in games · no native mobile app · no multi-tenant hosted fleet platform yet ·
 fleet-manager must **not** directly rewrite lane-internal docs (raise ORDERs instead).
 
-## 4. Centralization — the external "sharpest version" (a rider to the [plan](fleet-centralization-plan-2026-07-11.md))
+## 4. Centralization — the external "sharpest version" (a rider to the [plan](../archive/planning/fleet-centralization-plan-2026-07-11.md))
 
 Both design memos **independently endorse custodian-primary** (the owner's Option A) and add a
 concrete sharpening the internal plan should adopt:

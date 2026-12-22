@@ -14,7 +14,7 @@
 > `fd5e9fe`**, kit v1.1.0 (oldest fleet pin), predecessor 4-hourly wake
 > `trig_01Mvn5xRmqGmZJNRHgjqyLpN` (session-bound, F-1 watch item).
 > Companions: [`round3-dispatch-runbook-2026-07-10.md`](round3-dispatch-runbook-2026-07-10.md)
-> · [`round3-founding-package-simulator-2026-07-10.md`](round3-founding-package-simulator-2026-07-10.md)
+> · [`round3-founding-package-simulator-2026-07-10.md`](../archive/planning/round3-founding-package-simulator-2026-07-10.md)
 > (the §0–§4 shape this follows) · the repo's own `founding-plan.md` +
 > `docs/p5-holdout-protocol.md` (binding, pre-registered).
 >

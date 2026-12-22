@@ -116,7 +116,7 @@ website shows **~280**. **Not a bug — they count different things:**
 
 So the bot's number is an *operational* count; the website's is a *catalogue* count. They're both
 right. The plan to make them line up on the site (show the same `prefix · slash` breakdown) is in the
-[React-migration plan §9](../planning/botsite-react-spa-migration-plan-2026-06-20.md); the one real
+[React-migration plan §9](../archive/planning/botsite-react-spa-migration-plan-2026-06-20.md); the one real
 gap (the site under-lists *slash* commands) is tracked as `BUG-0023` in the
 [bug book](../health/bug-book.md).
 

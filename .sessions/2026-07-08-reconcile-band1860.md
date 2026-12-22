@@ -7,7 +7,7 @@
 ## What this pass did
 
 Docs-only Q-0107 reconciliation + planning pass over **band #1831–#1861** — full record:
-[`docs/planning/reconciliation-pass-2026-07-08-band1860.md`](../docs/planning/reconciliation-pass-2026-07-08-band1860.md).
+[`docs/archive/planning/reconciliation-pass-2026-07-08-band1860.md`](../docs/archive/planning/reconciliation-pass-2026-07-08-band1860.md).
 
 - **Ledger:** added the band as **six grouped Recently-shipped entries** (the band is entirely
   docs/tooling, zero `disbot/` runtime — verified by `git diff … | grep '^disbot/'`): the

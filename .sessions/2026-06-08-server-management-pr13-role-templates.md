@@ -32,12 +32,12 @@ SetupCog/section register, DB CHECK verified live to accept both new kinds, 0 ER
 
 **Gates / next:** PR13 **AI generation layer** (reuses the deterministic validation as its
 safety filter + the `create_managed_role` staging path), then **PR14** (Server Management Hub).
-Authoritative queue: `docs/planning/server-management-status-2026-06-05.md`.
+Authoritative queue: `docs/archive/planning/server-management-status-2026-06-05.md`.
 
 **Second deliverable — PR14 implementation plan.** Rather than rush the capstone hub
 (persistent views + restoration aren't cleanly live-testable in the sandbox), researched the
 existing hub infra (Explore agent) and wrote a source-grounded, executable
-**[PR14 hub plan](../docs/planning/server-management-pr14-hub-plan.md)**: reuse each manager's
+**[PR14 hub plan](../docs/archive/planning/server-management-pr14-hub-plan.md)**: reuse each manager's
 `build_help_menu_view()` factory, compose read-only health badges from
 `resource_health`/`setup_diagnostics`/`setup_readiness`/feasibility, mirror `views/games/hub.py`
 + `ModPanelView` for the persistent nav + ADR-005 re-checks. Wired into the roadmap, folio, and

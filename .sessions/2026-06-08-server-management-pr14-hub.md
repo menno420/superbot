@@ -39,7 +39,7 @@ the **gated PR13 AI generation layer** ("Generate with AI" role templates; behin
 AI-expansion gate + not live-testable here without provider keys). Restart-restoration +
 a real operator click-through remain for the maintainer's bot. With the lane otherwise done,
 the next session should pick the next lane from `docs/roadmap.md` or groom `docs/ideas/`.
-Authoritative queue: `docs/planning/server-management-status-2026-06-05.md` (PR14 subsection).
+Authoritative queue: `docs/archive/planning/server-management-status-2026-06-05.md` (PR14 subsection).
 
 ## Context delta
 - **Needed but not pointed to — the "add an operator hub" wiring is an 8-place contract.**

@@ -4,7 +4,7 @@
 
 ## Shipped
 
-- **`docs/planning/night-queue-2026-06-16.md`** — 5 ordered + 2 buffer slices,
+- **`docs/archive/planning/night-queue-2026-06-16.md`** — 5 ordered + 2 buffer slices,
   each a read-only deterministic BTD6 floor builder (AI §7.5/§7.6 lane,
   data-complete today, Q-0048, closes the BUG-0009 class). Turn-key per slice:
   question shape · data field · service fn · test file · dispatch-shadowing note.
@@ -74,7 +74,7 @@ one. Worth promoting the *pattern* (a kept-fed buildable queue for empty fires) 
 - **Shipped:** #997 — night queue doc + ▶ Next action repoint + claim (docs-only, auto-merge armed)
 - **⚑ Owner decisions needed:** `none`
 - **⚑ Owner manual steps:** `none` — auto-merges on green; the scheduled dispatch fires pick it up from `main` automatically (no console/Railway change). *(If you want it live before 00:00 UTC, just confirm #997 merged.)*
-- **↪ Next:** the scheduled dispatch fires advance the [night queue](../docs/planning/night-queue-2026-06-16.md) — topmost `TODO` first (hero cost comparison), one PR each, re-pointing ▶ Next action as they go.
+- **↪ Next:** the scheduled dispatch fires advance the [night queue](../docs/archive/planning/night-queue-2026-06-16.md) — topmost `TODO` first (hero cost comparison), one PR each, re-pointing ▶ Next action as they go.
 
 ## 📊 Telemetry
 
@@ -91,7 +91,7 @@ one. Worth promoting the *pattern* (a kept-fed buildable queue for empty fires) 
 "including that from 12am") advance genuinely useful **bot-section (`disbot/`
 runtime)** work instead of stalling on the thinned `ready` queue.
 
-**What I'm about to do:** land a turn-key [night queue](../docs/planning/night-queue-2026-06-16.md)
+**What I'm about to do:** land a turn-key [night queue](../docs/archive/planning/night-queue-2026-06-16.md)
 of independent, read-only deterministic BTD6 floor builders (the proven
 #946/#950/#955/#962/#975 lane) + repoint `current-state.md` ▶ Next action at it, so
 each scheduled fire (which `git reset --hard origin/main` then reads ▶ Next action)

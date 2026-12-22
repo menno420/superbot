@@ -16,7 +16,7 @@
    refreshed operating prompt + bounded-work guidance, the sector map, the triage). Minor still-loose:
    the model identity (StepFun Step 3.7 Flash, 256K window — the *why* behind the bounded-work rule)
    and Hermes' self-assessment 2/2 (never sent). Q-0137 Threads 1 & 2 remain open in the router.
-3. **Prepared the next session** — `docs/planning/next-session-sector-roadmap-mapping-2026-06-14.md`
+3. **Prepared the next session** — `docs/archive/planning/next-session-sector-roadmap-mapping-2026-06-14.md`
    (the owner's suggested focus: map every roadmap/plan onto S1–S5; restructure roadmap.md by sector;
    surface the under-planned S4/S5). Wired both new docs into current-state's ▶ Next-action pointer.
 

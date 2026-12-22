@@ -68,7 +68,7 @@ owner decision (routed, not built — see the idea doc's ▶ Update / the run re
   ("cross-allowlist drift guard") → build with no dispatch/owner ask (Q-0172). Contained, reversible,
   test-only.
 - **↪ Next:** ungated self-merge depth is now thin. Prefer a **substantial `needs-hermes-review`
-  lane** — consistency-linter AI-nav PR 1 (`planning/ai-panel-inplace-navigation-plan-2026-06-19.md`,
+  lane** — consistency-linter AI-nav PR 1 (`archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md`,
   needs a runtime/Q-0086 live-walk) or procedures→skills Batch 2 (edits CLAUDE.md → hermes-review) —
   or **promote a fresh `docs/ideas/` idea → plan → build (Q-0172)**, over manufacturing a marginal
   guard. Bot-feature lanes (Explore-hub PR 2, fishing, feedback-board PR 1) stay owner/runtime-gated.

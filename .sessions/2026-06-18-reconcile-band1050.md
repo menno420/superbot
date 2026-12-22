@@ -25,7 +25,7 @@ consecutive live proof the loop self-fires / `ROUTINE_PAT` is set).
 - **Marker:** reset #1020 → **#1050**; re-badged the band-#1020 pass `historical`; sharpened ▶ Next
   action.
 
-**Plan (band-#1050 §4):** wrote [`planning/reconciliation-pass-2026-06-18-band1050.md`](../docs/planning/reconciliation-pass-2026-06-18-band1050.md).
+**Plan (band-#1050 §4):** wrote [`archive/planning/reconciliation-pass-2026-06-18-band1050.md`](../docs/archive/planning/reconciliation-pass-2026-06-18-band1050.md).
 The honest read (§3): the **bot-product sectors (S1/S2) are correctly gated/exhausted** (BTD6 floors
 complete · fishing owner-design-gated Q-0175 · image-mod #941 + security #929 `needs-hermes-review` ·
 dashboard write owner-paced), so the next band's ungated depth lives in S3/S4/S5 — the consistency-

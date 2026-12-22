@@ -84,7 +84,7 @@ Pipeline: idea-engine (even :00) → sim-lab (odd :00) → manager (:30) → lan
    (chatgpt.com/codex settings — gates its review loop). Copilot: **seed it via §3
    below**, de-stale the package §2 boot steps after seeding (both prior packages
    needed this), then owner pastes §1/§2 of
-   [`round3-founding-package-simulator-2026-07-10.md`](round3-founding-package-simulator-2026-07-10.md).
+   [`round3-founding-package-simulator-2026-07-10.md`](../archive/planning/round3-founding-package-simulator-2026-07-10.md).
    First-wake verification: it must pull idea-engine's **PROPOSAL 001** (waiting since
    18:05Z) — that pull is the end-to-end proof of the Q-0264 pipeline.
 4. **Open verifications** (part-2 handoff + part-3 leftovers): kit + manager wake

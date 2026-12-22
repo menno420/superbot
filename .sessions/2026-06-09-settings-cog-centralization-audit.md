@@ -6,7 +6,7 @@ Completed a documentation-only, source-grounded audit of the existing Settings M
 scalar registry/resolution/mutation/audit stack, setup overlap, separate configuration
 domains, subsystem coverage, display behavior, and structured editability. The durable
 audit and phased roadmap lives at
-`docs/planning/settings-cog-centralization-audit-2026-06-09.md`. Added two owner questions
+`docs/archive/planning/settings-cog-centralization-audit-2026-06-09.md`. Added two owner questions
 for AI partial-projection ownership and BTD6 command-only pointer classification.
 
 ## Files read
@@ -24,7 +24,7 @@ for AI partial-projection ownership and BTD6 command-only pointer classification
 
 ## Files changed
 
-- `docs/planning/settings-cog-centralization-audit-2026-06-09.md` — new durable audit and roadmap.
+- `docs/archive/planning/settings-cog-centralization-audit-2026-06-09.md` — new durable audit and roadmap.
 - `docs/owner/maintainer-question-router.md` — Q-0063 and Q-0064.
 - `.sessions/2026-06-09-settings-cog-centralization-audit.md` — this journal.
 

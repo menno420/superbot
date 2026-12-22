@@ -8,7 +8,7 @@
 ## Context
 
 Owner-approved (PR #745) implementation session: execute
-[`games-wager-money-safety-plan-2026-06-12.md`](../docs/planning/games-wager-money-safety-plan-2026-06-12.md)
+[`games-wager-money-safety-plan-2026-06-12.md`](../docs/archive/planning/games-wager-money-safety-plan-2026-06-12.md)
 — hardening track **P0-1**. D1 escrow-at-accept the approved default. One risky-runtime PR.
 
 ## What shipped (PR #748)
@@ -93,7 +93,7 @@ not an archaeology dig — and would double as the fence's human-readable compan
 ## Notes for next session
 
 - Next hardening track: **P0-2** (Media/YouTube data-minimization, Q-0099 answered) —
-  see the [decade queue](../docs/planning/reconciliation-pass-2026-06-12.md).
+  see the [decade queue](../docs/archive/planning/reconciliation-pass-2026-06-12.md).
 - Next reconciliation pass is due at **PR #750** (Q-0107).
 - `deduct_fees` is gone; `_save_tournament_entry` / `_clear_tournament_entry` remain as
   row primitives (still unit-tested) but are no longer on the production path — the money

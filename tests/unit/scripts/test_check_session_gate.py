@@ -282,3 +282,78 @@ def test_telemetry_rows_added_real_git(tmp_path):
     with unittest.mock.patch.object(gate, "REPO_ROOT", tmp_path):
         assert gate.telemetry_rows_added(base, head) is True
         assert gate.telemetry_rows_added(base, base) is False
+
+
+# --- a moved file rewrites links in old cards (2026-12-22) ------------------
+
+_OLD_CARD = (
+    "# old\n\n> **Status:** `audit`\n\n"
+    "- [plan](../docs/planning/a.md) and `docs/planning/a.md`\n"
+)
+
+
+def test_is_path_move_only_when_nothing_but_a_folder_changed():
+    moved = _OLD_CARD.replace("docs/planning/", "docs/archive/planning/")
+    assert gate.is_path_move(_OLD_CARD, moved)
+    assert not gate.is_path_move(_OLD_CARD, _OLD_CARD)
+    # Another file, another word, a status, a line more or fewer: all inspected.
+    assert not gate.is_path_move(_OLD_CARD, moved.replace("a.md", "b.md"))
+    assert not gate.is_path_move(_OLD_CARD, moved.replace("[plan]", "[the plan]"))
+    assert not gate.is_path_move(_OLD_CARD, moved.replace("audit", "in-progress"))
+    assert not gate.is_path_move(_OLD_CARD, moved + "- more\n")
+    assert not gate.is_path_move(_OLD_CARD, moved.rsplit("\n", 2)[0] + "\n")
+
+
+def test_gate_skips_moved_links_but_not_a_reused_or_new_card(
+    monkeypatch, capsys, tmp_path
+):
+    """Against real git: the case that held a docs move, and the case BUG-0027 fixed."""
+    import subprocess
+
+    def git(*args):
+        done = subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+            cwd=tmp_path,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return done.stdout.strip()
+
+    def commit():
+        git("add", "-A")
+        git("commit", "-qm", "x")
+        return git("rev-parse", "HEAD")
+
+    monkeypatch.setattr(gate, "REPO_ROOT", tmp_path)
+    old = tmp_path / ".sessions" / "2026-06-01-old.md"
+    old.parent.mkdir()
+    old.write_text(_OLD_CARD, encoding="utf-8")
+    git("init", "-q")
+    base = commit()
+
+    old.write_text(_OLD_CARD.replace("planning/", "archive/planning/"))
+    head = commit()
+    assert gate.gate_session_cards(base, head) == [old]
+    assert gate.main(["--base", base, "--head", head]) == 0
+
+    # An old card that still says it is in progress holds, moved links or not.
+    open_card = _OLD_CARD.replace("audit", "in-progress")
+    old.write_text(open_card, encoding="utf-8")
+    open_base = commit()
+    old.write_text(open_card.replace("planning/", "archive/planning/"))
+    assert gate.main(["--base", open_base, "--head", commit()]) == 1
+
+    # The same slug taken by a new session is still held.
+    old.write_text("# new work\n\n> **Status:** `in-progress`\n", encoding="utf-8")
+    assert gate.main(["--base", base, "--head", commit()]) == 1
+    assert "2026-06-01-old.md" in capsys.readouterr().out
+
+    # So is a new card beside a moved link.
+    old.write_text(_OLD_CARD.replace("planning/", "archive/planning/"))
+    new = old.with_name("2026-06-02-new.md")
+    new.write_text("# mine\n\n> **Status:** `in-progress`\n", encoding="utf-8")
+    assert gate.main(["--base", base, "--head", commit()]) == 1
+    out = capsys.readouterr().out
+    assert "2026-06-02-new.md" in out
+    assert "2026-06-01-old.md" not in out

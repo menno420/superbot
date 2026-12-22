@@ -30,7 +30,7 @@ The Q-0107 docs-only review + planning pass triggered by `reconcile` issue **#21
   Project program; superbot-local S1/S2 sector items startable). **No `PLAN-BACKLOG-THIN` flag.**
 - **Dashboard export refreshed** (Q-0167) — `export_dashboard_data.py`; `--drift` clean pre-run,
   regenerated `dashboard/data/dashboard.json` + `botsite/data/{site,console}.json`.
-- **Pass record:** [`../docs/planning/reconciliation-pass-2026-07-17-band2130.md`](../docs/planning/reconciliation-pass-2026-07-17-band2130.md).
+- **Pass record:** [`../docs/archive/planning/reconciliation-pass-2026-07-17-band2130.md`](../docs/archive/planning/reconciliation-pass-2026-07-17-band2130.md).
 
 ## Runtime bugs noticed (Q-0107 step 3)
 

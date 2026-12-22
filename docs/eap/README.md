@@ -38,7 +38,7 @@
 
 ## Closeout (2026-07-14 — EAP final day)
 
-- [`../eap-closeout-walkthrough-2026-07-14.md`](../eap-closeout-walkthrough-2026-07-14.md) —
+- [`eap-closeout-walkthrough-2026-07-14.md`](eap-closeout-walkthrough-2026-07-14.md) —
   **the seat closeout walkthrough** (ORDER 006 b): what the hub did during the EAP, current
   state + exact verify commands, the OWNER ACTIONS checklist (every pending click with a
   bolded recommendation + VERIFY step), a 5-minute tour, and the handoff batons.

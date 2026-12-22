@@ -25,7 +25,7 @@ triggered by auto-opened issue **#1951**.
 - Updated the top narrative block, the marker line (#1920 → #1950, next at #1980), the S4 sector-table row,
   and the S4-docs sector file (42nd-pass entry + next-recon line #1950 → #1980).
 - Verified **Q-0258 / Q-0259 already recorded in the question router** (router §9319 / §9347).
-- Wrote the pass record: [`planning/reconciliation-pass-2026-07-10-band1950.md`](../docs/planning/reconciliation-pass-2026-07-10-band1950.md).
+- Wrote the pass record: [`archive/planning/reconciliation-pass-2026-07-10-band1950.md`](../docs/archive/planning/reconciliation-pass-2026-07-10-band1950.md).
 - Refreshed the dashboard export (`export_dashboard_data.py` — only `dashboard.json` changed; drift check clean).
 
 **Control-plane (Q-0135):** `check_loop_health.py` = SKIP (no `gh`/token in container). Manual fallback:

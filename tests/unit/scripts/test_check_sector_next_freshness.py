@@ -95,6 +95,17 @@ def test_flags_next_pointer_to_historical_plan(tmp_path, monkeypatch):
     assert all("done-plan.md" not in f for f in findings)
 
 
+def test_flags_next_pointer_into_the_archive(tmp_path, monkeypatch):
+    """A finished plan moves to the archive; a ▶ Next that followed it is still stale."""
+    moved = _SECTOR.replace("../planning/live-plan.md", "../archive/planning/live-plan.md")
+    moved = moved.replace("../planning/done-plan.md", "../archive/planning/done-plan.md")
+    assert moved.count("../archive/planning/") == 2
+    _write_fixture(tmp_path, monkeypatch, moved, {})
+    findings = csf.run()
+    assert len(findings) == 1
+    assert "live-plan.md" in findings[0]
+
+
 def test_does_not_flag_buildable_plan(tmp_path, monkeypatch):
     _write_fixture(tmp_path, monkeypatch, _SECTOR, {"live-plan.md": "plan"})
     assert csf.run() == []

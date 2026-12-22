@@ -133,7 +133,7 @@ provider-parity, caching/source-health, or behavior/config gates.
   status sequence needs source reconciliation.
 - `docs/planning/server-management-implementation-plan-2026-06-05.md`: shipped banner
   lagged PR8+PR9 and incorrectly said the remaining queue began at PR8.
-- `docs/planning/server-management-status-2026-06-05.md`: PR7 heading still said “this
+- `docs/archive/planning/server-management-status-2026-06-05.md`: PR7 heading still said “this
   PR” after later work shipped.
 - Raw 2026-06-05 audits and old superbot planning routers are already bannered
   superseded/historical and remain context only.

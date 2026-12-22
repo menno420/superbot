@@ -19,7 +19,7 @@ self-merge on green CI.
   #1920). `check_current_state_ledger --strict` green.
 - **S4 sector** (`current-state/S4-docs.md`): 40th-pass Recently-shipped entry + ▶ next-recon
   #1860 → #1920.
-- **Pass record**: [`planning/reconciliation-pass-2026-07-09-band1890.md`](../docs/planning/reconciliation-pass-2026-07-09-band1890.md)
+- **Pass record**: [`archive/planning/reconciliation-pass-2026-07-09-band1890.md`](../docs/archive/planning/reconciliation-pass-2026-07-09-band1890.md)
   (new, `historical`).
 - **Drift fixed on sight (Q-0166):** `planning/README.md` § Reconciliation-pass snapshots pointer was
   stale at band-#1110 (~30 bands behind) → repointed to band-#1890.

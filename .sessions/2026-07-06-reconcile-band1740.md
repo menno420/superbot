@@ -22,7 +22,7 @@ claimed the lane, opened the born-red session card + PR **#1742** as the first a
 - **Marker** #1710 → **#1740**; "Last updated" narrative, S4 sector table row, and both "next recon
   at #1770" lines updated.
 - **S4-docs.md** got the 35th-pass Recently-shipped entry + the #1770 due-line.
-- **Pass record:** `planning/reconciliation-pass-2026-07-06-band1740.md`.
+- **Pass record:** `archive/planning/reconciliation-pass-2026-07-06-band1740.md`.
 - **Open PRs:** **0 open** at pass start — nothing to disposition (cleanest since band-#870).
 - **Control-plane:** `check_loop_health.py` SKIP (no `gh`); fallback confirms ROUTINE_PAT set / loop
   self-fires (#1741 by `menno420`).

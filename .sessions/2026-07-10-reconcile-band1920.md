@@ -7,7 +7,7 @@
 ## What this pass did
 
 Docs-only Q-0107 reconciliation + planning pass over **band #1891–#1920**. Full record:
-[`docs/planning/reconciliation-pass-2026-07-10-band1920.md`](../docs/planning/reconciliation-pass-2026-07-10-band1920.md).
+[`docs/archive/planning/reconciliation-pass-2026-07-10-band1920.md`](../docs/archive/planning/reconciliation-pass-2026-07-10-band1920.md).
 
 - **Ledger:** added band #1891–#1920 as **4 grouped Recently-shipped entries** (the gen-1 EAP fleet
   wind-down → gen-2 doctrine arc #1892…#1915; the GPT-5.6 Sol research brief + Codex eval suite #1916;

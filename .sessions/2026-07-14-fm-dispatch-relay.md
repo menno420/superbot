@@ -16,8 +16,8 @@ the inbox append, no code, no doc edits beyond the ceremony files.
 - **`control/inbox.md` — ORDER 005 (append-only, next free number):** directs the
   next hub-touching session to add supersession pointers to three superseded docs —
   `docs/owner/trigger-health-order-2026-07-12.md` → fm `docs/trigger-health-spec.md`,
-  and `docs/planning/fleet-centralization-plan-2026-07-11.md` +
-  `docs/planning/fleet-review-2026-07-11.md` → fm
+  and `docs/archive/planning/fleet-centralization-plan-2026-07-11.md` +
+  `docs/archive/planning/fleet-review-2026-07-11.md` → fm
   `docs/planning/2026-07-14-central-docs-plan.md`. Provenance: relayed by the Fleet
   Manager seat, coordinator dispatch 2026-07-14, fm docs/dispatch-log.md @ 780c81b.
   Premise-checked (Q-0120): none of the three files carries the pointer yet, and no

@@ -770,7 +770,7 @@ set_role_threshold op-kind) this session. Defer the Governance section.
 **Routing result**
 
 ```text
-Destination: docs/planning/server-management-status-2026-06-05.md (Remaining queue) +
+Destination: docs/archive/planning/server-management-status-2026-06-05.md (Remaining queue) +
   the server-management folio + docs/current-state.md (▶ Next action).
 Moved/copied on: 2026-06-07 — built: views/setup/sections/moderation.py (set_setting
   drafts for dm_on_action / require_reason / warn_escalation_action / moderator_role) and
@@ -869,7 +869,7 @@ responds in).
 **Routing result**
 
 ```text
-Destination: docs/planning/server-management-status-2026-06-05.md (PR11 "Remaining" note).
+Destination: docs/archive/planning/server-management-status-2026-06-05.md (PR11 "Remaining" note).
 Moved/copied on: 2026-06-07 — scope recorded: capability_execution_overrides (governance) +
   command_access_service, staged through Final Review like other sections, likely via new
   set_capability_override / set_command_access op-kinds (mirroring set_cog_routing). Not
@@ -1070,7 +1070,7 @@ Notes: rule 1 explicitly REPLACES the earlier "unmonitored-mode / self-approval"
 **Type:** Architecture / Product surface
 **Priority:** Medium
 **Status:** Answered in chat (2026-06-08) — **Routed**
-**Suggested destination after answer:** `docs/planning/server-management-status-2026-06-05.md`
+**Suggested destination after answer:** `docs/archive/planning/server-management-status-2026-06-05.md`
 (PR14 subsection) + `docs/subsystems/server-management.md` + this file.
 
 **Question:** PR14's hub was built as a registered `PersistentView`, but a persistent view
@@ -2417,7 +2417,7 @@ Per-lane drafts in multi-lane sessions follow the same rule. The companion
 
 **Routed to:** `.claude/CLAUDE.md` (SESSION_WORKFLOW block — edited with this explicit
 approval per the Q-0035 propose-first rule), `.session-journal.md`, and
-`docs/planning/multi-lane-execution-plan-2026-06-09.md`.
+`docs/archive/planning/multi-lane-execution-plan-2026-06-09.md`.
 
 ## 24. Fun & ease brainstorm batch — answered 2026-06-09
 
@@ -2512,7 +2512,7 @@ change security/policy ownership and could make hidden commands unexpectedly unu
 separate explicit command-access/routing/governance action and confirmation.
 
 **Suggested destination after answer:**
-`docs/planning/help-cog-customization-audit-2026-06-09.md` §6/§9 and the future Help overlay mutation contract.
+`docs/archive/planning/help-cog-customization-audit-2026-06-09.md` §6/§9 and the future Help overlay mutation contract.
 
 ### Q-0056 — Where should custom cog/subsystem names appear?
 
@@ -2754,7 +2754,7 @@ its eventual retirement. AI UI changes also remain per-exposure gated.
 projected keys or new AI UI; surface the hybrid/effective source in plans and diagnostics.
 
 **Suggested destination after answer:**
-`docs/planning/settings-cog-centralization-audit-2026-06-09.md`,
+`docs/archive/planning/settings-cog-centralization-audit-2026-06-09.md`,
 `docs/ai-config-ownership.md`, AI subsystem docs, and the Phase 0 target-test plan.
 
 ### Q-0064 — Should BTD6 CT-team and announcement pointers become first-class configuration?
@@ -2811,7 +2811,7 @@ change Lane 7/8 scope, and the owner can still pull Lane 7 forward later with a 
 scoreboard edit.
 
 **Question:** The 2026-06-09 end-of-day consolidation
-(`docs/planning/consolidated-productive-session-plan-2026-06-09.md`) appended two
+(`docs/archive/planning/consolidated-productive-session-plan-2026-06-09.md`) appended two
 audit-sourced lanes to the multi-lane scoreboard after your owner-ordered Lanes 1–6:
 **Lane 7** — settings audit Phases 0+1 (Settings hub lists only *actionable* groups +
 every group reachable past Discord's 25-option select cap; today all 28 non-internal
@@ -2835,8 +2835,8 @@ own judgment.
 order.
 
 **Suggested destination after answer:** the scoreboard lane order
-(`docs/planning/multi-lane-execution-plan-2026-06-09.md`) + one line in
-`docs/planning/consolidated-productive-session-plan-2026-06-09.md` §7.
+(`docs/archive/planning/multi-lane-execution-plan-2026-06-09.md`) + one line in
+`docs/archive/planning/consolidated-productive-session-plan-2026-06-09.md` §7.
 
 ## 29. BTD6 cutover decisions — answered 2026-06-09 (data-mapping continuation session)
 
@@ -2960,7 +2960,7 @@ only after Phase 4 ships its preset infrastructure.
 > *blocking-grade* questions from that work; the maps' remaining question candidates
 > (Q-A02 · Q-A03 · Q-B02/Q-DT03) are **held at their map-recommended / no-change
 > defaults** — nothing is blocked on them (dispositions:
-> [`../planning/consolidated-implementation-plan-2026-06-10.md`](../planning/consolidated-implementation-plan-2026-06-10.md) §7,
+> [`../archive/planning/consolidated-implementation-plan-2026-06-10.md`](../archive/planning/consolidated-implementation-plan-2026-06-10.md) §7,
 > mapping standard §7.1).
 
 ### Q-0071 — Who owns a workflow that atomically spans coins + a domain inventory?
@@ -5372,7 +5372,7 @@ slot-sequence framing so the misleading artifact is gone at the source.
 
 **Home:** `docs/operations/hermes-skills/dispatch.md` (STEP 1b + the PLAN-NUMBERS-ARE-DATED rule;
 artifact regenerated via `build_skills.py`), `docs/operations/hermes-operating-prompt.md` ("pick by
-description, not PR number"), `docs/planning/reconciliation-pass-2026-06-14-band840.md` §4 heading.
+description, not PR number"), `docs/archive/planning/reconciliation-pass-2026-06-14-band840.md` §4 heading.
 **Re-paste the operating prompt + `superbot-dispatch` skill into Hermes' config on the VPS for this
 to take effect.**
 
@@ -6398,7 +6398,7 @@ amazed a *code* reviewer spotted *docs* drift — evidence the repo is genuinely
 also produces **born-red false positives** (it reviews the card-first commit before the code lands) and
 can run "make changes" tasks, so the loop needs a bar + a budget-aware consumer.
 
-**Decision (plan: `planning/codex-review-integration-plan-2026-06-17.md`):**
+**Decision (plan: `archive/planning/codex-review-integration-plan-2026-06-17.md`):**
 1. **Routines check Codex first** — every routine's first priority: scan recent PRs for unresolved
    Codex/bot flags, **verify against source**, fix the real ones first; never blindly (Q-0120).
 2. **The "real bug" bar** — verified-against-current-source · a genuine defect/contradiction (correctness
@@ -6417,7 +6417,7 @@ Codex's proposed edits in its *comment*, not in a phantom branch/PR** (plan Part
 live"). Still open — the `@codex review`-on-**final-head** tweak (codex idea doc) to land its *code*
 reviews on the complete diff, not the born-red opener.
 
-**Home:** [`planning/codex-review-integration-plan-2026-06-17.md`](../planning/codex-review-integration-plan-2026-06-17.md)
+**Home:** [`archive/planning/codex-review-integration-plan-2026-06-17.md`](../archive/planning/codex-review-integration-plan-2026-06-17.md)
 · [`codex-automated-pr-review-2026-06-17.md`](../ideas/codex-automated-pr-review-2026-06-17.md) · this
 Q-block. Related: Q-0171 (Codex live), Q-0120 (verify bot output vs source), Q-0117 (Hermes review-merge gate).
 
@@ -6556,7 +6556,7 @@ Q-0105 (disposable-tooling discipline), gap-analysis §6 (toolchain-rot watch �
 > the owner directed splitting the single developer dashboard into **two audience-targeted sites** and
 > asked for the required planning output for the next session. The product/privacy/topology choices below
 > were made by the owner via `AskUserQuestion`; they are the binding constraints the next planning session
-> must honor. Full brief: [`docs/planning/website-two-site-split-planning-brief-2026-06-19.md`](../planning/website-two-site-split-planning-brief-2026-06-19.md).
+> must honor. Full brief: [`docs/archive/planning/website-two-site-split-planning-brief-2026-06-19.md`](../archive/planning/website-two-site-split-planning-brief-2026-06-19.md).
 
 **Decisions (the four choices):**
 
@@ -6578,7 +6578,7 @@ public-exposure security review (the public site never reads the private control
 store — **a separate, dashboard-owned Postgres** (INSERT-only role for the public site). The per-server
 control-panel placement fork is **Q-0179** (decided: → bot site). Defaults + rationale live in plan §7.
 
-**Home:** the [planning brief](../planning/website-two-site-split-planning-brief-2026-06-19.md) + this
+**Home:** the [planning brief](../archive/planning/website-two-site-split-planning-brief-2026-06-19.md) + this
 Q-block; idea capture [`website-two-site-split-2026-06-19.md`](../ideas/website-two-site-split-2026-06-19.md).
 Related: the developer-dashboard initiative + Q-0155/Q-0156 (dashboard auth/live-editor lane).
 
@@ -9339,7 +9339,7 @@ Consequences:
 3. **Q-0120 still governs the return path:** Codex's reply is input to verify against
    source, never an order — the receiving session re-verifies before acting.
 4. Relay comment convention (template in
-   `docs/planning/codex-review-integration-plan-2026-06-17.md`): context in 2–3 lines +
+   `docs/archive/planning/codex-review-integration-plan-2026-06-17.md`): context in 2–3 lines +
    the *specific* question + "reply with findings; a follow-up session verifies per Q-0120".
 
 **Routing.** This entry (provenance) + the codex-review-integration plan (mechanics) +
@@ -9568,8 +9568,8 @@ Builder founding package §3 (field removed) + future founding packages inherit 
    "seat-6 hub executor" fork is superseded by directive 5.
 
 **Routing.** This entry (provenance) + the rewritten
-`planning/round3-founding-package-idea-engine-2026-07-10.md` (v2, own-repo) + the new
-`planning/round3-founding-package-simulator-2026-07-10.md` (seat 6) + runbook §3
+`archive/planning/round3-founding-package-idea-engine-2026-07-10.md` (v2, own-repo) + the new
+`archive/planning/round3-founding-package-simulator-2026-07-10.md` (seat 6) + runbook §3
 reorder (seat-6 swap, new owner clicks) — all this session.
 
 ### Q-0265 — continuous mode for ALL six core seats: the routine is a failsafe, not the pacemaker (owner directive, 2026-07-10)

@@ -10,7 +10,7 @@ Ultracode fleet worker **U1**. Branch `claude/u1-ai-inplace-nav` off clean `orig
 
 ## What I'm about to do
 Drive the 17 `edit_in_place` consistency findings in `disbot/views/ai/` to 0, following
-`docs/planning/ai-panel-inplace-navigation-plan-2026-06-19.md` **PR 1 + PR 2 only**:
+`docs/archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md` **PR 1 + PR 2 only**:
 
 - **PR 1 scope:** `AIPanelView.policy_btn`/`behavior_btn`/`tools_btn` (panel.py:215/239/263) —
   convert from `send_message`-ing a new ephemeral chooser to `interaction.response.edit_message(...)`

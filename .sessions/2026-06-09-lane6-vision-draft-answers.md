@@ -2,7 +2,7 @@
 
 ## Summary
 
-Executed Lane 6 of `docs/planning/multi-lane-execution-plan-2026-06-09.md` (the
+Executed Lane 6 of `docs/archive/planning/multi-lane-execution-plan-2026-06-09.md` (the
 Q-0051 route): drafted one concrete proposed answer per open product-vision question —
 Q-0038 clans identity · Q-0039 VIP fairness · Q-0040 AI dungeon-master posture ·
 Q-0041 integrations/voice privacy · Q-0042 web dashboard — and appended each under its
@@ -41,7 +41,7 @@ gate-lifting-interview pattern with prose to react to.
 - `docs/owner/maintainer-question-router.md` — five draft-answer blocks appended under
   Q-0038–Q-0042 (+ their `Status:` lines now say a draft awaits markup). Question text,
   safe defaults, and Q-0051 handling notes preserved verbatim.
-- `docs/planning/multi-lane-execution-plan-2026-06-09.md` — Lane 6 scoreboard row
+- `docs/archive/planning/multi-lane-execution-plan-2026-06-09.md` — Lane 6 scoreboard row
   ticked with PR #631.
 - `docs/current-state.md` — one-phrase update on the existing Q-0051 cross-cutting
   line (drafts exist, awaiting markup; nothing routed as accepted truth).

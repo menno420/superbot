@@ -4,7 +4,7 @@
 
 ## Outcome
 
-- Produced `docs/planning/platform-mapping-a-user-surface.md` for the 17 user-facing subsystems and the five split BTD6 cog command surfaces.
+- Produced `docs/archive/planning/platform-mapping-a-user-surface.md` for the 17 user-facing subsystems and the five split BTD6 cog command surfaces.
 - Added the binding standard from live PR #641 because it was absent in the checkout, and converted Agent A's pre-allocated output path to a reachable markdown link.
 - Live GitHub API verification: #638 open; #639 merged; #640, #641, and #642 open.
 - No runtime, test, registry, roadmap, current-state, folio, or router files changed.

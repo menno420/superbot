@@ -18,7 +18,7 @@ re-synced against post-merge main where it mattered.
   characterization net for the five Help render paths. No behavior changes.
 
 Per-lane detail: the scoreboard's executor notes
-(`docs/planning/multi-lane-execution-plan-2026-06-09.md`) + each PR body.
+(`docs/archive/planning/multi-lane-execution-plan-2026-06-09.md`) + each PR body.
 
 **Decisions made alone (ratify if wrong):**
 

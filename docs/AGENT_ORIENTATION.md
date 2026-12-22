@@ -135,7 +135,7 @@ read **`docs/helper-policy.md`** first.
 ### Touching server management
 
 1. `docs/subsystems/server-management.md` — canonical area entry point.
-2. `docs/planning/server-management-status-2026-06-05.md` — authoritative shipped/remaining tracker; trust its body over older ordering.
+2. `docs/archive/planning/server-management-status-2026-06-05.md` — authoritative shipped/remaining tracker; trust its body over older ordering.
 3. `docs/setup-platform/resource-provisioning-overview.md` — resource-creation ownership and confirmation rules.
 4. `docs/capability-authority.md` — operator authority and callback re-check rules.
 
@@ -365,7 +365,7 @@ top before trusting the contents.
   surfaces. The Codex map `docs/health/bot-awareness-diagnostics-plan.md` is context only.
 - `docs/setup-platform/settings-customization-command-map.md`
 - `docs/setup-platform/operator-settings-presets.md`
-- `docs/planning/server-management-status-2026-06-05.md` — live status tracker for
+- `docs/archive/planning/server-management-status-2026-06-05.md` — live status tracker for
   the server-management initiative. Authoritative on *what is done* + the remaining
   queue; **trust the tracker's "Shipped" / "Remaining queue" sections over any summary
   here** — don't restate its PR numbers (they drift). Start here before the roadmap/plan.
@@ -418,7 +418,7 @@ exists today. Do not implement against them as if they were specs —
 cross-check the source and the consistency ledger first.
 
 - `docs/setup-platform/roadmap_setup_platform.md`
-- `docs/planning/loose-ends-audit-roadmap.md`
+- `docs/archive/planning/loose-ends-audit-roadmap.md`
 - `docs/archive/phase_2b_bindings_plan.md`
 - `docs/building-roadmap/interface-completion-roadmap.md`
 - `docs/building-roadmap/command-expansion-backlog.md`
@@ -426,7 +426,7 @@ cross-check the source and the consistency ledger first.
 - `docs/ai/ai-readiness-plan.md`
 - `docs/ai/ai-readiness-pr-notes.md`
 - `docs/ai/ai-service-integration-map.md`
-- `docs/planning/server-management-roadmap-2026-06-05.md` — target architecture +
+- `docs/archive/planning/server-management-roadmap-2026-06-05.md` — target architecture +
   maintainer decisions. **PR ordering superseded after #523** — read the status
   tracker / implementation plan for sequence.
 - `docs/planning/server-management-implementation-plan-2026-06-05.md` — per-PR scope

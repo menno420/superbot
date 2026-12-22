@@ -11,7 +11,7 @@ starting the new repo soon** — reviewing the memory substrate-kit, the bot cod
 simulators, the ways to test the bot, and designing a per-function test-guild. Used my judgment on Fable
 5 + Ultracode to shape it.
 
-**Shipped (PR #TBD):** `docs/planning/rebuild-newrepo-start-fable5-ultracode-brief-2026-07-06.md` — a
+**Shipped (PR #TBD):** `docs/archive/planning/rebuild-newrepo-start-fable5-ultracode-brief-2026-07-06.md` — a
 paste-ready launch brief, homed in the plan index.
 
 **Grounding:** loaded authoritative Fable 5 facts (claude-api skill) + a 3-lane research fan-out

@@ -13,7 +13,7 @@
   pointer. `check_current_state_ledger.py --strict` and `check_docs.py --strict` both green.
 - **Docs:** refreshed the sector table (S1/S2 one-liners for the band; S4 → 31st pass, next recon #1650),
   the `Last updated` + `Last reconciliation pass` stamps, and the S4-docs sector file. Wrote the pass
-  record [`planning/reconciliation-pass-2026-07-01-band1620.md`](../docs/planning/reconciliation-pass-2026-07-01-band1620.md).
+  record [`archive/planning/reconciliation-pass-2026-07-01-band1620.md`](../docs/archive/planning/reconciliation-pass-2026-07-01-band1620.md).
 - **Dashboard export (Q-0167):** regenerated `dashboard/data/dashboard.json` (+ `botsite/data/site.json`,
   `botsite/site/data.js`); `check_dashboard_data.py --drift` OK (0 warnings, 58 cogs).
 - **Open-PR disposition (Q-0125):** 8 open — **#1621** in flight (born-red, blocked by the merge gate) ·

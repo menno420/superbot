@@ -33,7 +33,7 @@ band in four where the autonomous fleet drove a queue lane rather than riding an
 - **Re-badged** the band-#1440 pass record `historical` → exactly one `plan`-badged pass record exists.
 - **Dashboard export** regenerated (Q-0167 cadence half): `dashboard/data/dashboard.json` (+ botsite mirrors;
   `--drift` reported 0 warnings, 57 cogs validated).
-- **Next band planned** ([pass record §4](../docs/planning/reconciliation-pass-2026-06-26-band1470.md)):
+- **Next band planned** ([pass record §4](../docs/archive/planning/reconciliation-pass-2026-06-26-band1470.md)):
   depth well over the 30-slice cadence — **no `PLAN-BACKLOG-THIN` flag**. Carried the band-#1440 queue
   (Project Moon A1/A2 advanced; rest intact), refreshed A1/A2 to the post-#1470 seam-extraction stage.
 - **STEP 3 runtime bugs:** none noticed (docs-only review; BUG-0025 was already fixed at root in-band by

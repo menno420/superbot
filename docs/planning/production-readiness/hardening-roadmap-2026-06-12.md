@@ -40,7 +40,7 @@ session". Tracks needing an owner decision name the routed Q-block.
 **Done:** `services/game_wager_workflow.py` (D1 escrow-at-accept; atomic + idempotent settle/
 refund/payout; `enter_tournament` debit+row in one txn), all four call sites migrated, AST
 fence `test_game_wager_write_boundary`, failure-injection / terminal-matrix / idempotency
-tests. Record: [games-wager-money-safety-plan](../games-wager-money-safety-plan-2026-06-12.md).
+tests. Record: [games-wager-money-safety-plan](../../archive/planning/games-wager-money-safety-plan-2026-06-12.md).
 
 **Evidence (original):** [games map](games-production-readiness-map-2026-06-12.md) — RPS/blackjack PvP
 settle with sequential winner-credit + overdraft loser-debit (a crash between calls **mints
@@ -202,9 +202,9 @@ against source before editing:
 **Net effect (updated 2026-06-12 evening):** **every gating owner decision is answered** —
 P0-2/P0-3/P0-4 (Q-0098–Q-0100) and now P1-2 (Q-0097 = operator-managed). No hardening track
 waits on a decision; sequencing lives in the
-[reconciliation-pass decade queue](../reconciliation-pass-2026-06-12.md). **P0-1 is
+[reconciliation-pass decade queue](../../archive/planning/reconciliation-pass-2026-06-12.md). **P0-1 is
 owner-picked as the next implementation session — design pinned:**
-[games-wager-money-safety-plan](../games-wager-money-safety-plan-2026-06-12.md).
+[games-wager-money-safety-plan](../../archive/planning/games-wager-money-safety-plan-2026-06-12.md).
 
 ## Recommended first three sessions
 

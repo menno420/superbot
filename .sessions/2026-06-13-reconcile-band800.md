@@ -9,7 +9,7 @@ second real cadence fire of the autonomous issue-trigger (after #781).
 
 ## What this pass did
 
-- **Scored band #781–#800** ([new pass record](../docs/planning/reconciliation-pass-2026-06-13-band800.md)):
+- **Scored band #781–#800** ([new pass record](../docs/archive/planning/reconciliation-pass-2026-06-13-band800.md)):
   **2 of 10 planned P0-spine slots executed** (#781 the pass, #794 P0-3 arc PR 2). The band
   was consumed by the owner's strategic refocus onto the **portable substrate-kit** OSS arc
   (PR 1a+1b, #788–#796/#798) + the **native auto-merge migration** (#786/#787, Q-0123). Both

@@ -14,7 +14,7 @@ navigation, governance visibility, access projection, settings/customization, se
 
 ## Files changed
 
-- `docs/planning/help-cog-customization-audit-2026-06-09.md` — new durable audit/roadmap.
+- `docs/archive/planning/help-cog-customization-audit-2026-06-09.md` — new durable audit/roadmap.
 - `docs/owner/maintainer-question-router.md` — Q-0055 through Q-0059.
 - `docs/roadmap.md` — Later/decisions-first route to the plan.
 - `docs/subsystems/settings-bindings-provisioning.md` — folio link to the plan.

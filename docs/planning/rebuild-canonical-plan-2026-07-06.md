@@ -4,7 +4,7 @@
 > scattered rebuild corpus into one comprehensive, correctly-layered, internally-consistent plan:
 > the corrected foundational-layer taxonomy (§2), the one canonical phase arc (§3), the canonical
 > gate list (§4), and the ordered start sequence (§5). Produced by the Fable-5 consolidation
-> session ([brief §3](rebuild-newrepo-start-fable5-ultracode-brief-2026-07-06.md), PR #1770) under
+> session ([brief §3](../archive/planning/rebuild-newrepo-start-fable5-ultracode-brief-2026-07-06.md), PR #1770) under
 > the **decide-and-flag** model (owner directive **Q-0240**,
 > [`../owner/agent-decision-authority.md`](../owner/agent-decision-authority.md)): every call here
 > is **decided, with rationale**, in §8's decisions log; the high-stakes calls are flagged in §1
@@ -393,16 +393,16 @@ tail ① (§5 step 1). Pass bar + verdict acceptance = flag F-5.
 
 | Doc | Disposition |
 |---|---|
-| [`rebuild-planning-phase-2026-07-03.md`](rebuild-planning-phase-2026-07-03.md) | **Superseded by this plan** (§3 arc + §4 gates absorb it; its Phase-B template rules carry forward unchanged) |
+| [`rebuild-planning-phase-2026-07-03.md`](../archive/planning/rebuild-planning-phase-2026-07-03.md) | **Superseded by this plan** (§3 arc + §4 gates absorb it; its Phase-B template rules carry forward unchanged) |
 | [`fresh-rebuild-strategy-2026-07-02.md`](fresh-rebuild-strategy-2026-07-02.md) | **§3 arc + §3.1 model table superseded** (this §3); §1 verified baseline, §4 design principles, §5 kit-improvement notes, §6 external findings stay reference |
-| [`rebuild-parallel-execution-plan-2026-07-02.md`](rebuild-parallel-execution-plan-2026-07-02.md) | **Superseded** (gate vocabulary → §4; concurrency claim corrected by D-19); §1 velocity baseline stays citable data |
+| [`rebuild-parallel-execution-plan-2026-07-02.md`](../archive/planning/rebuild-parallel-execution-plan-2026-07-02.md) | **Superseded** (gate vocabulary → §4; concurrency claim corrected by D-19); §1 velocity baseline stays citable data |
 | [`rebuild-design-spec-2026-07-02.md`](rebuild-design-spec-2026-07-02.md) | **Keep-live with supersede-in-part stamps:** §9.1's K9/K10 + §9.2's port order → this §2.1/§2.3 + S0–S15 + Sequence C; §2's grammar → **the Gate-0 frozen grammar + 14 specs win where they differ** (the two-frozen-grammar-homes hazard, closed); §10.2 ratification list stays the G1 payload as amended by F-3 |
 | `NEW-BOT-BUILD-PLAN.md` + `FINAL-REVIEW.md` | **Frozen reference** (never edited; overlaid by Sequence C + P-6 reclassifications) |
 | Gate-0 packet + S0–S15 build order + `frozen-l0-grammar.md` | **Keep-live** (the L0 source of truth; F-3.4's landing-step widenings are the one delta) |
 | [`railway-setup-plan-2026-07-02.md`](railway-setup-plan-2026-07-02.md) | **Keep-live** (the P5/Migration Railway arm, referenced by §5 steps 8/15–17) |
 | [`GATE-V-SYNTHESIS.md`](../analysis/rebuild-discovery/gate-v/GATE-V-SYNTHESIS.md) + corrections doc | **Frozen evidence** (P-1…P-9 absorbed into §5; O-1…O-8: O-3/O-5/O-6 resolve inside the Phase-B plans named there, O-1/O-2 inside the P-1 contract, O-4 inside spec 08, O-7 stays a router DISCUSS, O-8 = G1/G2) |
-| [`rebuild-newrepo-start-fable5-ultracode-brief-2026-07-06.md`](rebuild-newrepo-start-fable5-ultracode-brief-2026-07-06.md) | **Executed** (this doc + companions are its output) |
-| [`next-session-priority-2026-07-05.md`](next-session-priority-2026-07-05.md) | **Superseded by §5 steps 1–4** (same recommendation, now sequenced) |
+| [`rebuild-newrepo-start-fable5-ultracode-brief-2026-07-06.md`](../archive/planning/rebuild-newrepo-start-fable5-ultracode-brief-2026-07-06.md) | **Executed** (this doc + companions are its output) |
+| [`next-session-priority-2026-07-05.md`](../archive/planning/next-session-priority-2026-07-05.md) | **Superseded by §5 steps 1–4** (same recommendation, now sequenced) |
 | [`wire-level-live-bot-loop-2026-07-02.md`](../ideas/wire-level-live-bot-loop-2026-07-02.md) (idea) | **Contradicted-in-part by source** (F-4): keep as idea history; do not build as written |
 
 ## 10. Evidence base

@@ -40,6 +40,11 @@ reconciliation PR that re-badges an *old* log to a terminal token
 ``_TERMINAL_OK_STATUSES``. (The Codex ``--require-ready-card`` trigger keeps its
 added-only semantics — it asks "did this PR *add* a card that just went ready?".)
 
+An old card in which only the FOLDER of a named file changed is not inspected
+(2026-12-22): moving a file rewrites the links to it, and those edits neither open a
+session nor overwrite one. Any other change to the card, a file name included, still
+counts. See ``is_path_move``.
+
 Pure stdlib (runs in CI's `code-quality` job before any setup) and unit-tested.
 
 Usage:
@@ -183,6 +188,57 @@ def gate_session_cards(base: str | None, head: str | None) -> list[Path]:
     return _diff_session_cards(base, head, "AM")
 
 
+# The folder part of a named file: ``../docs/planning/`` in ``../docs/planning/x.md``.
+_FOLDER_RE = re.compile(r"(?:[\w.\-]+/)+(?=[\w\-][\w.\-]*\.\w+)")
+
+
+def is_path_move(old: str, new: str) -> bool:
+    """True when ``new`` is ``old`` with nothing but folders of named files changed."""
+    return old != new and _FOLDER_RE.sub("", old) == _FOLDER_RE.sub("", new)
+
+
+def _git_text(*args: str) -> str | None:
+    try:
+        result = subprocess.run(
+            ["git", *args],
+            capture_output=True,
+            text=True,
+            cwd=REPO_ROOT,
+        )
+    except OSError:
+        return None
+    return result.stdout if result.returncode == 0 else None
+
+
+def without_path_moves(
+    cards: list[Path],
+    base: str | None,
+    head: str | None,
+) -> list[Path]:
+    """``cards`` minus the old ones in which only the folder of a named file changed.
+
+    A card git cannot show at the base (a new one, or an unreadable ref) is kept, and
+    so is one that still says it is in progress: the gate inspects both.
+    """
+    if not (base and head):
+        base = (_git_text("merge-base", "origin/main", "HEAD") or "").strip()
+        head = None
+    kept: list[Path] = []
+    for card in cards:
+        rel = card.relative_to(REPO_ROOT) if card.is_relative_to(REPO_ROOT) else card
+        old = _git_text("show", f"{base}:{rel}") if base else None
+        if old is not None:
+            if head:
+                new = _git_text("show", f"{head}:{rel}")
+            else:
+                new = card.read_text(encoding="utf-8") if card.exists() else None
+            if new is not None and is_path_move(old, new):
+                if "progress" not in (parse_status(new) or ""):
+                    continue
+        kept.append(card)
+    return kept
+
+
 def _card_date(card: Path) -> str | None:
     """ISO date from a `.sessions/YYYY-MM-DD-<slug>.md` filename, or None."""
     m = _CARD_DATE_RE.match(card.name)
@@ -309,7 +365,11 @@ def main(argv: list[str] | None = None) -> int:
 
     # Merge gate: ADDED **or MODIFIED** cards count (BUG-0027) — a born-red card that
     # collided with an existing slug lands as a modification, and must still hold.
-    cards = gate_session_cards(args.base, args.head)
+    cards = without_path_moves(
+        gate_session_cards(args.base, args.head),
+        args.base,
+        args.head,
+    )
     if not cards:
         print(
             "check_session_gate: no new/modified session card in this PR — not gated. ✓",

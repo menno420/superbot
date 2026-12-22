@@ -36,6 +36,7 @@ Provenance / reliability header (per CLAUDE.md Q-0105 adopt-with-kill-switch):
 What it checks (read-only; exits 1 on a collision, 0 when clean):
 - Find the ``.sessions/*.md`` cards this PR touches (added or modified vs ``origin/main``, plus
   not-yet-committed staged/untracked cards so a pre-push run reflects what the PR will contain).
+  A card in which only the folder of a named file changed is left out (``is_path_move``).
 - For each, ask git whether that exact path **already exists in ``origin/main``** (``git cat-file -e``).
 - A card that exists in ``main`` is a reused slug. If its (HEAD) status is a terminal re-badge token
   it is an allowed reconciliation modification; otherwise it is a collision → FAIL with a rename hint.
@@ -62,6 +63,7 @@ from check_session_gate import (  # noqa: E402
     REPO_ROOT,
     gate_session_cards,
     parse_status,
+    without_path_moves,
 )
 
 # A session-card slug that is the *base* against which a collision is measured: a card already in
@@ -98,7 +100,7 @@ def collisions(base: str | None, head: str | None) -> list[tuple[Path, str]]:
     *which* cards a PR touches.
     """
     found: list[tuple[Path, str]] = []
-    for card in gate_session_cards(base, head):
+    for card in without_path_moves(gate_session_cards(base, head), base, head):
         try:
             rel = card.relative_to(REPO_ROOT).as_posix()
         except ValueError:

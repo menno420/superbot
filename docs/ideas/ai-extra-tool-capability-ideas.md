@@ -792,4 +792,4 @@ Recommended next step: convert one of these into a dedicated planning doc that p
 
 ## Routing update — 2026-06-08
 
-All tool families are routed as existing-plan or blocked-gate items in [`../planning/idea-roadmap-inventory-2026-06-08.md`](../planning/idea-roadmap-inventory-2026-06-08.md) and [`../ai/ai-product-extension-routing-2026-06-08.md`](../ai/ai-product-extension-routing-2026-06-08.md). The authoritative AI roadmap and orchestration/action gates still control sequencing.
+All tool families are routed as existing-plan or blocked-gate items in [`../archive/planning/idea-roadmap-inventory-2026-06-08.md`](../archive/planning/idea-roadmap-inventory-2026-06-08.md) and [`../ai/ai-product-extension-routing-2026-06-08.md`](../ai/ai-product-extension-routing-2026-06-08.md). The authoritative AI roadmap and orchestration/action gates still control sequencing.

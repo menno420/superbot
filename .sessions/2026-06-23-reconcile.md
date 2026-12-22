@@ -7,7 +7,7 @@
 ## What this pass did
 
 The twenty-second Q-0107 cadence pass — the band that crossed **#1350**. Full record:
-[`docs/planning/reconciliation-pass-2026-06-23-band1350.md`](../docs/planning/reconciliation-pass-2026-06-23-band1350.md).
+[`docs/archive/planning/reconciliation-pass-2026-06-23-band1350.md`](../docs/archive/planning/reconciliation-pass-2026-06-23-band1350.md).
 
 - **Ledger reconciled.** Added the band #1322–#1352 (30 merged PRs) as **eight grouped Recently-shipped
   entries** in `current-state.md`, then ran `trim_recently_shipped.py --apply` to move the oldest 8 bullets

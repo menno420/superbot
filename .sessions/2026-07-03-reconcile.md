@@ -25,13 +25,13 @@
   by `menno420` ⇒ **ROUTINE_PAT set / loop self-fires**, matches the canonical table.
 - **Dashboard export (Q-0167):** `--drift` clean (0 warnings / 58 cogs); ran `export_dashboard_data.py`
   for on-cadence freshness.
-- **Pass record:** [`planning/reconciliation-pass-2026-07-03-band1680.md`](../docs/planning/reconciliation-pass-2026-07-03-band1680.md).
+- **Pass record:** [`archive/planning/reconciliation-pass-2026-07-03-band1680.md`](../docs/archive/planning/reconciliation-pass-2026-07-03-band1680.md).
 
 ## Next band (#1680 → #1710)
 
 **No PLAN-BACKLOG-THIN flag** — the forward queue is deep, dominated by the **S3 rebuild review-then-plan
 phase** now actively in motion: **▶ Stage 2 (the per-subsystem walk)** over the frozen BUILD-PLAN
-(process doc `planning/rebuild-planning-phase-2026-07-03.md`), backed by the strategy /
+(process doc `archive/planning/rebuild-planning-phase-2026-07-03.md`), backed by the strategy /
 parallel-execution / retention plans. Standing per-sector queues stay startable (S1 P1-1 eval matrix +
 `/myprofile` PR A; S2 BTD6 decode item 3; S4 orientation-cost-reduction B0–B3). No idea→plan promotion
 needed.

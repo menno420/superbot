@@ -13,7 +13,7 @@ homepage** (owner-paced website rollout); **BUG-0009** newest-towers is **data-g
 Slice A item 1 needs a **network datamine + runtime verification**, Slice B is a **runtime-verification-
 needing BTD6 refactor**; fishing Phase 2 is **owner-design-gated**. The cleanest genuinely-useful
 offline slice was the **§6 follow-up tail** of the shipped games-economy faucet/sink diagnostic
-([plan](../planning/games-economy-faucet-sink-diagnostic-plan-2026-06-15.md), shipped #1044): the
+([plan](../docs/archive/planning/games-economy-faucet-sink-diagnostic-plan-2026-06-15.md), shipped #1044): the
 all-time + windowed *aggregate* view + verdict shipped, but the per-day **trend** was explicitly
 "capture, don't build here". Read-only, content-free, extends shipped work, serves the owner's stated
 need (watch whether the mining economy is inflating *over time*).

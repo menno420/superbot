@@ -14,7 +14,7 @@ complaint and unblocks rule 1's graduation.
 
 ## Shipped (#1060)
 
-- New plan: [`planning/ai-panel-inplace-navigation-plan-2026-06-19.md`](../planning/ai-panel-inplace-navigation-plan-2026-06-19.md)
+- New plan: [`archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md`](../docs/archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md)
   — re-verified the source scope (18 `views/ai/` classes, all raw `discord.ui.View` except the
   `AIPanelView` `PersistentView`; the blanket `canonical_helpers.yaml` exemption makes the debt
   ratchet-invisible), the target in-place HubView pattern, and a **2–3 PR build order**: PR 1 (AI anchor
@@ -72,14 +72,14 @@ input) — this is about the *graduation* metadata. Worth having; captured, not 
 
 - **Did:** promoted the owner-requested AI-panel in-place-navigation idea into an executable 2–3 PR plan
   (the blocker for graduating consistency rule 1); updated the idea index + roadmap. · **Outcome:** shipped
-- **Shipped:** #1060 — `planning/ai-panel-inplace-navigation-plan-2026-06-19.md` + ideas-README + roadmap
+- **Shipped:** #1060 — `archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md` + ideas-README + roadmap
   promotion entries.
 - **Run type:** `routine · dispatch`
 - **⚑ Owner decisions needed:** `none` (the redesign direction is already owner-approved; the plan's
   settings-centralization shape is a design proposal for the executing session, not an owner gate).
 - **⚑ Owner manual steps:** `none`
 - **⚑ Self-initiated:** **YES** — promoted [`ideas/ai-panel-inplace-navigation-2026-06-11.md`](../ideas/ai-panel-inplace-navigation-2026-06-11.md)
-  → [`planning/ai-panel-inplace-navigation-plan-2026-06-19.md`](../planning/ai-panel-inplace-navigation-plan-2026-06-19.md)
+  → [`archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md`](../docs/archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md)
   under Q-0172 (no dispatched order named it; it was surfaced by #1058's triage as rule 1's blocker).
   Docs-only; the build itself stays `needs-hermes-review` + live-walk.
 - **↪ Next:** graduation prep for rules 2/3/4 (all at 0); execute the AI-nav plan PR 1 in a runtime

@@ -101,7 +101,7 @@ subsystems:
       - docs/runtime_contracts.md
       - docs/capability-authority.md
     reference_docs:
-      - docs/planning/server-management-status-2026-06-05.md
+      - docs/archive/planning/server-management-status-2026-06-05.md
       - docs/setup-platform/resource-provisioning-overview.md
     source_roots:
       - disbot/cogs/channel_cog.py

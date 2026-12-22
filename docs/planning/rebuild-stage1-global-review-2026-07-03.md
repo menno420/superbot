@@ -1,7 +1,7 @@
 # Rebuild Phase A · Stage 1 — the global review: decisions log (2026-07-03)
 
 > **Status:** `plan` — **Phase-A companion decisions log #1** (the vehicle
-> [`rebuild-planning-phase-2026-07-03.md`](rebuild-planning-phase-2026-07-03.md) names for Phase-A
+> [`rebuild-planning-phase-2026-07-03.md`](../archive/planning/rebuild-planning-phase-2026-07-03.md) names for Phase-A
 > output). Records the owner-live **Stage-1 global review** of the frozen
 > [`NEW-BOT-BUILD-PLAN.md`](../analysis/rebuild-discovery/new-bot-capability-audit/findings/NEW-BOT-BUILD-PLAN.md):
 > the decided standards, the dependency-order audit, the plan deltas Gate-0 must fold, the state
@@ -279,7 +279,7 @@ Unchanged from the phase doc's seed agenda, minus what Stage 1 closed, plus what
 
 ## 7. Pointers
 
-- Process + gates: [`rebuild-planning-phase-2026-07-03.md`](rebuild-planning-phase-2026-07-03.md)
+- Process + gates: [`rebuild-planning-phase-2026-07-03.md`](../archive/planning/rebuild-planning-phase-2026-07-03.md)
   (Phase A → B → C; this log is Phase-A output #1)
 - Frozen reference:
   [`NEW-BOT-BUILD-PLAN.md`](../analysis/rebuild-discovery/new-bot-capability-audit/findings/NEW-BOT-BUILD-PLAN.md)

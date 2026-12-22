@@ -13,7 +13,7 @@ landscape and wrote the scoping brief** so that session starts on the redesign, 
 
 ## Shipped (PR #1736, docs-only)
 
-- **[`docs/planning/ci-setup-redesign-brief-2026-07-05.md`](../docs/planning/ci-setup-redesign-brief-2026-07-05.md)**
+- **[`docs/archive/planning/ci-setup-redesign-brief-2026-07-05.md`](../docs/archive/planning/ci-setup-redesign-brief-2026-07-05.md)**
   — the brief: mission + owner aiming decisions; a full inventory (17 Actions workflows by role · the
   `code-quality` merge-gating bundle · the 40 `check_*.py` by run-context · the hooks); the reliability
   pain points (CodeQL race, dropped-`synchronize` stalls + their compensators, cancellation/born-red
@@ -93,7 +93,7 @@ work-item, not a product decision — Q-0238 already carries the one embedded de
 - **⚑ Owner manual steps:** none.
 - **⚑ Self-initiated:** none (owner-directed).
 - **↪ Next:** the dedicated **CI-setup redesign** session — start from
-  `docs/planning/ci-setup-redesign-brief-2026-07-05.md` (build the what-runs-where matrix, then the
+  `docs/archive/planning/ci-setup-redesign-brief-2026-07-05.md` (build the what-runs-where matrix, then the
   target-state design + phased owner-gated migration).
 
 ## 📊 Telemetry

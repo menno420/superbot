@@ -4,7 +4,7 @@
 
 **PR:** #775 (`claude/wonderful-fermat-ud5hwi`) — opened ready at first push, merged
 in-turn on CI green.
-**Band:** the second Q-0107 [band queue](../docs/planning/reconciliation-pass-2026-06-12-night.md)
+**Band:** the second Q-0107 [band queue](../docs/archive/planning/reconciliation-pass-2026-06-12-night.md)
 slot 6 — the **final slice of the safety/community lane** (slots 4–6 now complete).
 
 ## Context

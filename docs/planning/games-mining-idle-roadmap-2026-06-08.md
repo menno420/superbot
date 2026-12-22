@@ -28,7 +28,7 @@ Redis, cross-process game state, restart-safe sessions/checkpointing, a standalo
 
 ## Current state and seams to reuse
 
-Games use `game_state_service`, game-specific engines/cogs/views, `economy_service`, and game DB helpers. Mining has shipped exploration, item, reward, and recipe modules; `docs/planning/mining-wire-exploration-plan.md` already owns the safe wiring slice.
+Games use `game_state_service`, game-specific engines/cogs/views, `economy_service`, and game DB helpers. Mining has shipped exploration, item, reward, and recipe modules; `docs/archive/planning/mining-wire-exploration-plan.md` already owns the safe wiring slice.
 
 Likely roots: `disbot/services/game_state_service.py`, `disbot/services/blackjack_engine.py`, `disbot/services/economy_service.py`, `disbot/cogs/blackjack/`, `disbot/cogs/mining/`, `disbot/cogs/mining_cog.py`, `disbot/views/games/`, `disbot/views/mining/`, and `disbot/utils/db/games/`.
 

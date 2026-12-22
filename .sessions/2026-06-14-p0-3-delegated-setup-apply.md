@@ -2,7 +2,7 @@
 
 **PR:** [#817](https://github.com/menno420/superbot/pull/817) (ready, native auto-merge armed) ·
 **Plan:** [settings pointer-lane convergence](../docs/planning/settings-pointer-lane-convergence-plan-2026-06-13.md) §4 ·
-**Queue:** [band-#800 decade queue](../docs/planning/reconciliation-pass-2026-06-13-band800.md) §4 slot 2 ·
+**Queue:** [band-#800 decade queue](../docs/archive/planning/reconciliation-pass-2026-06-13-band800.md) §4 slot 2 ·
 **Authoritative state:** `docs/current-state.md` (stamp + Recently-shipped #817).
 
 ## Arc

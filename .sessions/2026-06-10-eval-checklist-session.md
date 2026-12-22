@@ -76,7 +76,7 @@ armed. This session stays live as the ride-along fixer for eval findings.
 #673 merged within minutes; while the maintainer walks the checklist, the
 session took the queue's next non-colliding item — the **Help overlay
 editor UI (plan-first)** — and produced
-`docs/planning/help-overlay-editor-ui-plan-2026-06-10.md`.
+`docs/archive/planning/help-overlay-editor-ui-plan-2026-06-10.md`.
 
 **Why this item:** all owner decisions answered (Q-0055/56/58/59), zero
 overlap with the surfaces under eval (the editor *writes* through the

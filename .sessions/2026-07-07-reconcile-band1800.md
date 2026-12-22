@@ -7,7 +7,7 @@
 ## What this pass did
 
 Docs-only Q-0107 reconciliation + planning pass over **band #1771–#1800**. Full record:
-[`docs/planning/reconciliation-pass-2026-07-07-band1800.md`](../docs/planning/reconciliation-pass-2026-07-07-band1800.md).
+[`docs/archive/planning/reconciliation-pass-2026-07-07-band1800.md`](../docs/archive/planning/reconciliation-pass-2026-07-07-band1800.md).
 
 - **Ledger:** added band #1771–#1800 as **7 grouped Recently-shipped entries** (S3 rebuild
   final-review → plan-review → idea-consolidation → multi-repo program founding arc #1775…#1798,

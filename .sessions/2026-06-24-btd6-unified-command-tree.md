@@ -65,7 +65,7 @@ this big re-sync is the strongest case yet for building it.)
 ## Follow-up (natural PR-2, docs-only — flagged, not orphaned)
 The reference/command-map docs still describe the old 5-group layout:
 `docs/setup-platform/settings-customization-command-map.md` (lines ~102-109,
-~1750-1827), `docs/planning/platform-mapping-a-user-surface.md` (~1064-1122),
+~1750-1827), `docs/archive/planning/platform-mapping-a-user-surface.md` (~1064-1122),
 `docs/agent/index.yml` (add `_unified.py` as a source root + rebuild the pack),
 `docs/subsystems/btd6.md`. A focused docs PR should sweep these.
 

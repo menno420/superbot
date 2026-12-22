@@ -2,7 +2,7 @@
 
 > **Status:** `complete`
 > **Branch:** `claude/superbot-rebuild-phase-2.5-qk07s7` · **PR:** #1770
-> **Brief:** `docs/planning/rebuild-newrepo-start-fable5-ultracode-brief-2026-07-06.md` §3 (now stamped ✅ EXECUTED)
+> **Brief:** `docs/archive/planning/rebuild-newrepo-start-fable5-ultracode-brief-2026-07-06.md` §3 (now stamped ✅ EXECUTED)
 > **Decision model:** decide-and-flag (Q-0240, `docs/owner/agent-decision-authority.md`)
 
 ## What happened

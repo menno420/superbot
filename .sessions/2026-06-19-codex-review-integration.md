@@ -5,7 +5,7 @@
 ## Arc
 
 Lane B5 of the ultracode fleet (owner-directed, **Q-0174**). Shipped the two unbuilt parts of
-`docs/planning/codex-review-integration-plan-2026-06-17.md` — the routine-side "check Codex first,
+`docs/archive/planning/codex-review-integration-plan-2026-06-17.md` — the routine-side "check Codex first,
 verified" fix-first step and the additive, issue-only Hermes 6H PR-check skill.
 
 ## Shipped (PR #1132)

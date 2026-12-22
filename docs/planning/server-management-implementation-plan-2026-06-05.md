@@ -3,7 +3,7 @@
 > **Status:** `historical`
 > **Superseded 2026-06-19 (was active):** Shipped through PR14 #584 (only the gated PR13 AI tail remains); authoritative record = server-management-status-2026-06-05. Do not act on this — current map: [planning/README](README.md).
 
-> Converts `docs/planning/server-management-roadmap-2026-06-05.md` into a
+> Converts `docs/archive/planning/server-management-roadmap-2026-06-05.md` into a
 > dependency-ordered, repo-grounded, highest-value-first implementation sequence.
 >
 > ---
@@ -13,7 +13,7 @@
 > 2026-06-10; it previously stopped at "PR1–PR9 shipped")*. This document is the
 > **scope reference** for the PR sequence; for *what has actually landed and what
 > is next*, read the status tracker:
-> **`docs/planning/server-management-status-2026-06-05.md`**.
+> **`docs/archive/planning/server-management-status-2026-06-05.md`**.
 > Shipped: **PR1** moderation convergence (#521), **PR2** role feasibility +
 > `MultiRoleSelector` (#522, selectors-only slice), **PR3 + PR4** lifecycle contract +
 > `ChannelLifecycleService` channel rename/move/delete (#523, the `.delete`/`.edit`
@@ -69,7 +69,7 @@ cog/view → service convergence pattern that every later lifecycle PR mirrors.
   operator kill-switches (`core/runtime/feature_flags`), per-surface fail-open posture
   (ADR-004), cleanup-registry ownership (RC-7), thread cleanup-scope rejection (RC-5),
   visibility cache keyed by thread (RC-2).
-- **Roadmap source:** `docs/planning/server-management-roadmap-2026-06-05.md` (741 lines).
+- **Roadmap source:** `docs/archive/planning/server-management-roadmap-2026-06-05.md` (741 lines).
   *(The roadmap's own header says path `docs/roadmaps/…`; the file actually lives under
   `docs/planning/…`. Minor doc-path drift, not a content issue.)*
 - **Repo-state notes:**
@@ -646,7 +646,7 @@ choices are decidable by the implementer at PR time (defaults noted; not blocker
 
 > **Task:** Implement PR1 — Moderation Service Convergence — on branch
 > `claude/busy-darwin-zyPD2` in `menno420/superbot`. Planning-only context lives in this file and
-> `docs/planning/server-management-roadmap-2026-06-05.md`.
+> `docs/archive/planning/server-management-roadmap-2026-06-05.md`.
 >
 > **Goal:** Route every *manual* moderation action through `services/moderation_service.py` and add
 > the best-effort `audit.action_recorded` companion, with **zero operator-visible behavior change** and

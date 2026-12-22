@@ -21,7 +21,7 @@ Docs-only reconciliation + planning pass, triggered by `reconcile` issue **#1321
   redundant opens to close.
 - **Dashboard export regenerated** (Q-0167 cadence half): `dashboard/data/dashboard.json`,
   `botsite/data/site.json`, `botsite/site/data.js`.
-- **Pass record:** [`reconciliation-pass-2026-06-22-band1320.md`](../docs/planning/reconciliation-pass-2026-06-22-band1320.md);
+- **Pass record:** [`reconciliation-pass-2026-06-22-band1320.md`](../docs/archive/planning/reconciliation-pass-2026-06-22-band1320.md);
   re-badged the band-#1290 pass `historical`.
 - **No new runtime bugs noticed** → nothing appended to the bug book (stayed docs-only).
 

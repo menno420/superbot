@@ -15,7 +15,7 @@ annotate-and-leave-paused.
 
 - **Supersession banners** on the three docs whose living successors moved to fleet-manager
   `projects/superbot-next/`: `docs/owner/trigger-health-order-2026-07-12.md`,
-  `docs/planning/fleet-centralization-plan-2026-07-11.md`, `docs/planning/fleet-review-2026-07-11.md`.
+  `docs/archive/planning/fleet-centralization-plan-2026-07-11.md`, `docs/archive/planning/fleet-review-2026-07-11.md`.
 - **Stale-reference annotations** in `docs/operations/autonomous-routines.md` — the owner-paused
   dispatch/night-executor triggers are annotated as paused instead of reading as live schedules.
 - Orders: ORDER 003 rider (control/inbox.md L30–36 at 6be93a01dae) + ORDER 005 (L79–85 at

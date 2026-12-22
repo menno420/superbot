@@ -20,7 +20,7 @@ dashboard export, reset the marker #1263 → #1291, add one idea, and close issu
   then ran `trim_recently_shipped.py --apply` to move the 6 oldest bands to the archive and recompute the
   floor pointer. `--strict` green; list back at the 20 ratchet.
 - **Docs:** `check_docs --strict` green throughout (no reachability/badge/staleness issues).
-- **Pass record:** [`reconciliation-pass-2026-06-22-band1290.md`](../docs/planning/reconciliation-pass-2026-06-22-band1290.md);
+- **Pass record:** [`reconciliation-pass-2026-06-22-band1290.md`](../docs/archive/planning/reconciliation-pass-2026-06-22-band1290.md);
   re-badged the band-#1260 pass `historical`.
 - **Markers:** `Last reconciliation pass` #1263 → **#1291**; dated header + S4 sector line → 20th pass,
   next recon at **#1320**.

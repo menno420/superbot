@@ -42,7 +42,7 @@
   already owns the main governance write; capability-override/command-access is a separate
   feature). Next committed lane: **PR12** (setup diagnostics & repair).
 - **State:** `docs/current-state.md` + the server-management
-  [status tracker](../docs/planning/server-management-status-2026-06-05.md) PR11 subsection.
+  [status tracker](../docs/archive/planning/server-management-status-2026-06-05.md) PR11 subsection.
 
 ## Continued (same session) — workflow tooling, PR review, ecosystem docs
 

@@ -24,14 +24,14 @@ runtime, migrations, or tests touched.
   self-fires. `check_loop_health.py` SKIPped (`gh` unavailable in sandbox), so I did the Q-0135 read
   via the GitHub MCP (`issue_read` author). Rewrote the bullet to "LIVE and self-firing".
 - **Band scored + next band planned.** Wrote
-  [`planning/reconciliation-pass-2026-06-15-band930.md`](../docs/planning/reconciliation-pass-2026-06-15-band930.md):
+  [`archive/planning/reconciliation-pass-2026-06-15-band930.md`](../docs/archive/planning/reconciliation-pass-2026-06-15-band930.md):
   the band-#900 queue was **nearly fully executed** (Forge #905 · P1-3 #917/#918 · log-triage #906 ·
   Home/respec/titles #910/#912 · BUG-0009 3/4 #924/#926 · welcome #920; security tiers in flight
   #929) — highest plan-execution ratio of any band. Re-badged the band-#900 pass `historical`.
 - **Idea → plan promotion (keep-the-plans-fed, Q-0144).** The `ready` queue has thinned, so promoted
   the now-ungated **games-economy faucet/sink diagnostic** idea (gate cleared by respec #912 +
   structures #905/#910) into a fully executable plan
-  [`planning/games-economy-faucet-sink-diagnostic-plan-2026-06-15.md`](../docs/planning/games-economy-faucet-sink-diagnostic-plan-2026-06-15.md)
+  [`archive/planning/games-economy-faucet-sink-diagnostic-plan-2026-06-15.md`](../docs/archive/planning/games-economy-faucet-sink-diagnostic-plan-2026-06-15.md)
   — corrected the idea's house-style misplacement (it is an **async DB read model** in a domain
   service, NOT a sync `diagnostics_service` provider — that registry is I/O-free). Idea re-badged
   `historical`; README annotated.

@@ -257,7 +257,7 @@ tests.
 **Recommendation: GO — proceed to the Phase-3 K0–K10 build as specified, with the §3 table's
 amendments folded into the design spec first (a half-day docs pass, no re-design).**
 
-*(Schedule context: the same-day [parallel-execution plan](rebuild-parallel-execution-plan-2026-07-02.md)
+*(Schedule context: the same-day [parallel-execution plan](../archive/planning/rebuild-parallel-execution-plan-2026-07-02.md)
 models ~2 weeks active build with these two numbers as its throttles — both measured strong here, so its
 center estimate stands rather than its stretch case.)*
 

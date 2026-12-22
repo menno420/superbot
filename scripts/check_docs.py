@@ -171,6 +171,8 @@ _REACHABILITY_ALLOWLIST: frozenset[str] = frozenset()
 # ranked next-task ledger alongside current-state.md / roadmap.md / bot-changelog.md, linked from
 # current-state.md as a docs-reachability root). Not a plan/audit/historical snapshot (those still
 # belong in subdirs); relocating it would break the current-state.md link + the reachability root.
+# 2026-12-22: stays 23 — the EAP closeout walkthrough moved to docs/eap/, as the 2026-07-14 note
+# above foresaw, and docs/README.md (the folder's front page) took its place.
 _TOP_LEVEL_DOCS_BUDGET = 23
 
 # Soft cap on `current-state.md` § Recently shipped (newest-first merged-PR bullets).

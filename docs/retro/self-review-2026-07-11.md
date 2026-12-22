@@ -70,7 +70,7 @@
    publish" owner-tail line** (recorded in the 4k card's ⟲ review); (c) the 43rd recon
    pass found **10 supersede-banner drift findings, fixed 5** (the other 5 are honest
    cross-repo supersessions the in-repo checker can't model —
-   `docs/planning/reconciliation-pass-2026-07-11-band1980.md`); (d) **two stale claim
+   `docs/archive/planning/reconciliation-pass-2026-07-11-band1980.md`); (d) **two stale claim
    files** from an already-complete same-day session (branch
    `claude/multi-project-review-dispatch-myegbp`, cards `complete`, zero open PRs)
    were still in `docs/owner/claims/` at HEAD `050ba69` — removed by this session's

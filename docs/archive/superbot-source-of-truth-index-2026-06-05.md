@@ -23,7 +23,7 @@
 
 1. `.claude/CLAUDE.md` — session workflow + CI parity + CodeGraph + arch invariants.
 2. `docs/AGENT_ORIENTATION.md` — binding "reading order by task".
-3. **`docs/planning/superbot-audit-consolidation-2026-06-05.md`** — the verified
+3. **`docs/archive/planning/superbot-audit-consolidation-2026-06-05.md`** — the verified
    findings (RC-1 … RC-15) with file:line evidence. Trust this over the raw
    audit docs.
 4. **`docs/archive/superbot-architecture-priority-map-2026-06-05.md`** — what to
@@ -58,7 +58,7 @@ converged moderation onto `services.moderation_service` (three-signal audit;
 rename/move/delete) and the `channel.lifecycle_changed` event. The roadmap's PR
 ordering is **superseded** by the implementation plan's sequence (which is what
 shipped). The live record is the new
-**`docs/planning/server-management-status-2026-06-05.md`** tracker — start there for
+**`docs/archive/planning/server-management-status-2026-06-05.md`** tracker — start there for
 server-management state and the remaining queue (PR5+).
 
 ---
@@ -71,14 +71,14 @@ server-management state and the remaining queue (PR5+).
 
 | Doc | Trust | Note |
 |---|---|---|
-| `docs/planning/superbot-audit-consolidation-2026-06-05.md` | ✅ current | Supersedes the five raw audit docs' confidence claims where source disagreed. |
+| `docs/archive/planning/superbot-audit-consolidation-2026-06-05.md` | ✅ current | Supersedes the five raw audit docs' confidence claims where source disagreed. |
 | `docs/archive/superbot-architecture-priority-map-2026-06-05.md` | ✅ current | Priority + dependency ordering. |
 | `docs/archive/superbot-next-session-roadmap-2026-06-05.md` | ✅ current | PR/session plan. |
 | `docs/archive/superbot-source-of-truth-index-2026-06-05.md` | ✅ current | This file. |
 | `docs/planning/superbot-ideas-lab-2026-06-05.md` | ✅ current (advisory) | Brainstorm backlog. §2 (operating decisions) + §6 (rejection ledger) are binding; the rest is gated suggestions — re-verify against source before building. |
-| `docs/planning/server-management-status-2026-06-05.md` | ✅ current | **Live status tracker** for the server-management initiative — what shipped (#520–#523) and the remaining queue (PR5+). Authoritative on *what is done*. |
+| `docs/archive/planning/server-management-status-2026-06-05.md` | ✅ current | **Live status tracker** for the server-management initiative — what shipped (#520–#523) and the remaining queue (PR5+). Authoritative on *what is done*. |
 | `docs/planning/server-management-implementation-plan-2026-06-05.md` | ✅ current (scope) | Per-PR scope/tests/risks for PR1→PR14. PR1–PR4 shipped; see Rev 3 note for the `clearwarnings` correction. Use with the status tracker. |
-| `docs/planning/server-management-roadmap-2026-06-05.md` | ✅ current (target arch) | Target architecture + maintainer decisions. **PR ordering superseded after #523** — use the implementation plan / status tracker for sequence. |
+| `docs/archive/planning/server-management-roadmap-2026-06-05.md` | ✅ current (target arch) | Target architecture + maintainer decisions. **PR ordering superseded after #523** — use the implementation plan / status tracker for sequence. |
 
 ---
 
@@ -144,7 +144,7 @@ context only". The audit consolidation adds the reconciliation column.
 | `docs/archive/repo-cartography-2026-06-04.md` (Codex) | neutral inventory, branch `work`, no `main`/remote | Map is sound; its "unknowns" (YouTube, runtime-AI, cleanup ownership) became RC-12/RC-11/RC-5. |
 | `docs/audits/repo-wide-audit-2026-05-29.md` | **older** audit (base `5609fe8`), has a remediation table updated post-#414 | **Check its remediation table before re-fixing** — some boundary items are already closed. The A/B/C/D audits did not cross-reference it. |
 | `docs/audits/mutation_boundary_audit.md` | snapshot (2026-05-24) | Companion to `ownership.md`; consult for mutation-boundary history. |
-| `docs/planning/loose-ends-audit-roadmap.md` | plan (read for context) | Findings 2/3/5 overlap RC-14; PR L1–L6 predate this plan — reconcile, don't duplicate. |
+| `docs/archive/planning/loose-ends-audit-roadmap.md` | plan (read for context) | Findings 2/3/5 overlap RC-14; PR L1–L6 predate this plan — reconcile, don't duplicate. |
 | `docs/setup-platform/roadmap_setup_platform.md`, `docs/setup-platform/setup_wizard_finalization_plan.md` | plans | Setup is mostly durable-anchor based now (Agent B SETUP-1); some legacy paths drift (B SETUP-2/3/4). |
 | `docs/archive/phase_2b_bindings_plan.md`, `docs/archive/phase-2-completion-readiness.md` | phase plans/ledgers | Bindings pipeline shipped; cache invalidation is a safe no-op today (ledger §1). |
 | `docs/archive/games-actionability-roadmap.md` | **complete — historical** (per orientation) | Do not treat as active backlog. |

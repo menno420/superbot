@@ -6,7 +6,7 @@
 The docs-only Q-0107 reconciliation + planning pass for the band that crossed **#1260** (cadence 30,
 `#1260 = 30 × 42`). Triggered by the auto-opened `reconcile` issue **#1264** (authored by `menno420` →
 ROUTINE_PAT set, loop self-fires — seventeenth consecutive cadence fire). Pass record:
-[`planning/reconciliation-pass-2026-06-21-band1260.md`](../docs/planning/reconciliation-pass-2026-06-21-band1260.md).
+[`archive/planning/reconciliation-pass-2026-06-21-band1260.md`](../docs/archive/planning/reconciliation-pass-2026-06-21-band1260.md).
 
 ## What changed
 - **Ledger:** recorded the band #1234–#1263 (25 PRs of benign-lag) as **six grouped Recently-shipped

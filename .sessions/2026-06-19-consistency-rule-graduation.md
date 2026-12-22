@@ -43,7 +43,7 @@ passed** · `check_architecture --mode strict` → exit 0 · `check_consistency.
 ## Continuation (the handoff)
 
 Next ungated startable on this lane (per current-state ▶ Next action):
-1. **AI-nav plan PR 1** ([plan](../planning/ai-panel-inplace-navigation-plan-2026-06-19.md)) to
+1. **AI-nav plan PR 1** ([plan](../docs/archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md)) to
    start clearing rule 1's 17 `views/ai/` findings — needs a runtime/Q-0086 live-walk session,
    `needs-hermes-review`. Once `edit_in_place` reaches 0, **graduate it** the same way (flip
    `severity` → `"error"`; the CI/local wiring already runs strict, so no further wiring needed).

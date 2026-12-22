@@ -1,7 +1,7 @@
 # Website two-site split — implementation plan + ultracode decomposition
 
 > **Status:** `plan` — the implementation plan executing the **brief**
-> ([`website-two-site-split-planning-brief-2026-06-19.md`](website-two-site-split-planning-brief-2026-06-19.md))
+> ([`website-two-site-split-planning-brief-2026-06-19.md`](../archive/planning/website-two-site-split-planning-brief-2026-06-19.md))
 > and the owner decisions in router **Q-0178** + **Q-0179**. Owner-directed 2026-06-19. Source code +
 > merged PRs win over this document. The next step after this plan is an **ultracode build run** on the
 > disjoint back-half units in §5.
@@ -652,7 +652,7 @@ architecture sections deliberately left open; the build run may refine them.
 
 ## 9. Builds on / references (don't duplicate)
 
-- [`website-two-site-split-planning-brief-2026-06-19.md`](website-two-site-split-planning-brief-2026-06-19.md)
+- [`website-two-site-split-planning-brief-2026-06-19.md`](../archive/planning/website-two-site-split-planning-brief-2026-06-19.md)
   — the brief this plan executes; router **Q-0178** — the owner decisions.
 - [`developer-dashboard-plan.md`](developer-dashboard-plan.md) — the current dashboard's design + the
   already-envisioned public bug form + GitHub-issue mirror (Phase 2).

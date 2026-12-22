@@ -29,7 +29,7 @@ Owner-directed close-out of the save-fixes arc, three parts:
   born-red merge hold (branch-protection required check, or `check_session_gate` querying open alerts)
   so the guard is *enforced*, not exhorted — owner-gated (touches executable config).
 
-**Priority assessment:** [`docs/planning/next-session-priority-2026-07-05.md`](../docs/planning/next-session-priority-2026-07-05.md)
+**Priority assessment:** [`docs/archive/planning/next-session-priority-2026-07-05.md`](../docs/archive/planning/next-session-priority-2026-07-05.md)
 — evidence-backed (grounded reads + a delegated candidate map), then a decision-tree recommendation.
 
 ## The substrate-kit answer (the owner's question)

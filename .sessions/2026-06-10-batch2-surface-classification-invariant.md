@@ -1,7 +1,7 @@
 # 2026-06-10 — Batch 2: surface-classification completeness invariant (DT04)
 
 **PR:** #651 (draft → ready same session). **Queue:** consolidated plan
-(`docs/planning/consolidated-implementation-plan-2026-06-10.md`) §5 Batch 2,
+(`docs/archive/planning/consolidated-implementation-plan-2026-06-10.md`) §5 Batch 2,
 executed as one of **two parallel sessions** — the sibling ran Batch 1
 (runtime truth/clarity). Per the §9 parallel-lane convention: Batch 1's six
 files untouched, grooming pass skipped, `docs/current-state.md` deliberately

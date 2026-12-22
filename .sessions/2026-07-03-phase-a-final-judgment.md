@@ -3,7 +3,7 @@
 > **Status:** `complete`
 
 **Run type:** owner-directed (the Fable-5 capstone prompt from
-`docs/planning/rebuild-phase-a-final-review-fable5-brief-2026-07-03.md`). **PR #1701.** Docs-only.
+`docs/archive/planning/rebuild-phase-a-final-review-fable5-brief-2026-07-03.md`). **PR #1701.** Docs-only.
 
 **Did:** sat as the final independent judge over everything 2026-07-03 produced — the Phase-A
 freeze (Q-0219…Q-0236), foundations audits A (#1690) + B (#1691), the two prod fixes (#1693), and

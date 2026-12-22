@@ -159,7 +159,7 @@ STEP 1b — CHECK CODEX FIRST (first priority, before the reconcile pass — Q-0
   (the recent PRs, not the whole history). Unsure → skip it (the Q-0174 Hermes pr-check skill opens
   an issue for genuinely-unclear ones); never act blindly — the bot is one input, verified against
   shipped source (Q-0120). The full bar lives in
-  docs/planning/codex-review-integration-plan-2026-06-17.md.
+  docs/archive/planning/codex-review-integration-plan-2026-06-17.md.
 
 STEP 2 — RECONCILE (the Q-0107 pass):
   - Ledger: run `python3.10 scripts/check_current_state_ledger.py --strict`; fix all drift (add

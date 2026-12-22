@@ -9,7 +9,7 @@ design #755 → build #758/#760/#762 → pass #763 → this sweep)
 ## Context
 
 The owner's "continue" advanced the band queue
-([night pass §4](../docs/planning/reconciliation-pass-2026-06-12-night.md)):
+([night pass §4](../docs/archive/planning/reconciliation-pass-2026-06-12-night.md)):
 slot 2 = the hardening roadmap's P2 table — five known doc-drift fixes, cheap,
 no gate. Each claim re-verified against source before editing (the readiness
 maps are dated audits; verify-then-edit is the rule).

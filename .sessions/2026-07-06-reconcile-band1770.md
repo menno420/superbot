@@ -37,7 +37,7 @@ claimed the lane, opened the born-red session card + PR as the first action.
   = ROUTINE_PAT set / loop self-fires. ✓
 - **Plan-band depth:** deep (canonical rebuild plan #1770 defines all of Phase-B) → no THIN flag.
 - **Dashboard export (Q-0167):** refreshed.
-- **Pass record:** `docs/planning/reconciliation-pass-2026-07-06-band1770.md`.
+- **Pass record:** `docs/archive/planning/reconciliation-pass-2026-07-06-band1770.md`.
 
 ## 💡 Session idea (Q-0089)
 

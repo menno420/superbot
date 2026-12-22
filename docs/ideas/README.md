@@ -1039,7 +1039,7 @@ Current broad captures:
   `gh`-absent fallback (read the newest `reconcile` issue's author via the GitHub REST API, the same read
   the agent does by hand) so the control-plane ROUTINE_PAT row is verifiable *by the script*, not only by a
   manual MCP read no checker can see. Disposable (Q-0105). **PROMOTED → plan (band-#1170 pass, 2026-06-20,
-  Q-0172):** [`planning/loop-health-gh-fallback-plan-2026-06-20`](../planning/loop-health-gh-fallback-plan-2026-06-20.md).
+  Q-0172):** [`planning/loop-health-gh-fallback-plan-2026-06-20`](../archive/planning/loop-health-gh-fallback-plan-2026-06-20.md).
   → relates `scripts/check_loop_health.py` · `operations/autonomous-routines.md` § "Control-plane state".
 - [`reconcile-pass-tail-trim-actuator-2026-06-20.md`](./reconcile-pass-tail-trim-actuator-2026-06-20.md) —
   **session idea (2026-06-20, Q-0089, from the band-#1200 reconciliation pass):** the `current-state.md`
@@ -1099,7 +1099,7 @@ Current broad captures:
   command reference, changelog, public bug/suggestion form → DB → owner-approve → mirror to GitHub) and a
   **dev/repo site** (the current dashboard, all pages public read-only, owner-gated edits); 2 Railway
   services. Structured into the required-output brief
-  [`planning/website-two-site-split-planning-brief-2026-06-19.md`](../planning/website-two-site-split-planning-brief-2026-06-19.md)
+  [`archive/planning/website-two-site-split-planning-brief-2026-06-19.md`](../archive/planning/website-two-site-split-planning-brief-2026-06-19.md)
   for the next planning session. → relates `dashboard/` · `scripts/export_dashboard_data.py`.
 - [`public-data-contract-field-snapshot-2026-06-19.md`](./public-data-contract-field-snapshot-2026-06-19.md) —
   **session idea (2026-06-19, Q-0089, from the website two-site-split foundation build #1109):** S1
@@ -1343,7 +1343,7 @@ Current broad captures:
   (warn/timeout/kick/…) on the `!settings` → Moderation surface, riding the audited `moderation_service`
   seam (off by default, fail-open). → relates `services/moderation_service.py` · the settings surface.
   **✅ PROMOTED TO A PLAN (2026-06-17, band-#1020 Q-0107 pass, Q-0144 idea→plan):**
-  [`planning/moderation-dm-config-plan-2026-06-17.md`](../planning/moderation-dm-config-plan-2026-06-17.md)
+  [`archive/planning/moderation-dm-config-plan-2026-06-17.md`](../archive/planning/moderation-dm-config-plan-2026-06-17.md)
   — scouting the seam found the DM machinery already exists (`_notify_target` + `ModerationPolicy.dm_on_action`
   + `render_dm_message`), so the plan *extends* it (master `dm_on_action` + a `dm_actions` csv mirroring
   `public_log_actions`), not a new subsystem. Turn-key, one PR, no migration. **This is the next ungated ▶ slice.**
@@ -1386,7 +1386,7 @@ Current broad captures:
   model that sums the economy audit ledger (`mining:sell_ore` faucet vs. `buy`/`repair`/`respec`/
   `build`/`vault_upgrade` sinks) into a per-guild net-coin-flow view — *observe* the self-balancing
   loop live. The gate (a sink-heavy slice landing) was cleared by respec #912 + structures #905/#910;
-  now [`planning/games-economy-faucet-sink-diagnostic-plan-2026-06-15.md`](../planning/games-economy-faucet-sink-diagnostic-plan-2026-06-15.md)
+  now [`archive/planning/games-economy-faucet-sink-diagnostic-plan-2026-06-15.md`](../archive/planning/games-economy-faucet-sink-diagnostic-plan-2026-06-15.md)
   (turn-key, read-only).
 - [`routine-dispatch-and-staged-reconciliation-2026-06-14.md`](./routine-dispatch-and-staged-reconciliation-2026-06-14.md) —
   **owner design conversation (2026-06-14, → Q-0137 DISCUSS):** three linked threads — (1) dispatch every
@@ -1663,7 +1663,7 @@ Current broad captures:
   debt). Migrate it to the rest-of-bot in-place HubView pattern (V-02 navigation
   doctrine); source-confirmed diagnosis + scope sketch in the file.
   **→ PROMOTED to an executable plan (2026-06-19, Q-0172):**
-  [`planning/ai-panel-inplace-navigation-plan-2026-06-19.md`](../planning/ai-panel-inplace-navigation-plan-2026-06-19.md)
+  [`archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md`](../archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md)
   (2–3 PRs; also the blocker for graduating the consistency linter's `edit_in_place` rule, whose 17
   remaining findings are exactly this family).
 - [`gap-analysis-2026-06-11.md`](./gap-analysis-2026-06-11.md) — six
@@ -1897,5 +1897,5 @@ at `raw`/`captured` with no destination — that is the no-orphan guarantee, mad
 ## Routed planning pass — 2026-06-08
 
 The current cross-source lifecycle outcomes are recorded in
-[`../planning/idea-roadmap-inventory-2026-06-08.md`](../planning/idea-roadmap-inventory-2026-06-08.md).
+[`../archive/planning/idea-roadmap-inventory-2026-06-08.md`](../archive/planning/idea-roadmap-inventory-2026-06-08.md).
 That ledger groups ideas by canonical subsystem/platform seam and links the resulting roadmap drafts; it does not approve implementation or replace the preserved capture docs above.

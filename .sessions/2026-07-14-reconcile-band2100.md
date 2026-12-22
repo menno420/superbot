@@ -30,7 +30,7 @@ The Q-0107 docs-only review + planning pass triggered by `reconcile` issue **#21
 - **Plan band (Q-0164)** — forward queue still deep (rebuild live in superbot-next + the live 8-seat
   Project program). **No `PLAN-BACKLOG-THIN` flag.**
 - **Dashboard export refreshed** (Q-0167) — `export_dashboard_data.py`; `--drift` was clean pre-run.
-- **Pass record:** [`../docs/planning/reconciliation-pass-2026-07-14-band2100.md`](../docs/planning/reconciliation-pass-2026-07-14-band2100.md).
+- **Pass record:** [`../docs/archive/planning/reconciliation-pass-2026-07-14-band2100.md`](../docs/archive/planning/reconciliation-pass-2026-07-14-band2100.md).
 
 ## Runtime bugs noticed (Q-0107 step 3)
 

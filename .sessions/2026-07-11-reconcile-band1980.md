@@ -8,7 +8,7 @@
 ## What this pass did
 
 Reconciled band **#1951–#1980** (marker #1950 → #1980) — full record:
-[`../docs/planning/reconciliation-pass-2026-07-11-band1980.md`](../docs/planning/reconciliation-pass-2026-07-11-band1980.md).
+[`../docs/archive/planning/reconciliation-pass-2026-07-11-band1980.md`](../docs/archive/planning/reconciliation-pass-2026-07-11-band1980.md).
 
 - **Ledger:** added four grouped Recently-shipped entries for the band (round-3 dispatch program
   → CAPSTONE + games program founded #1953…#1978 · dashboard refreshes · fleet-manifest ORDER-002

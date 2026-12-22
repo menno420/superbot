@@ -10,7 +10,7 @@
 > question panel + follow-up conversation (see
 > [`rebuild-direction-handoff-2026-07-08.md`](rebuild-direction-handoff-2026-07-08.md)
 > for that session's role).
-> **Supersedes:** [`rebuild-status-site-project-kickoff-2026-07-08.md`](rebuild-status-site-project-kickoff-2026-07-08.md)
+> **Supersedes:** [`rebuild-status-site-project-kickoff-2026-07-08.md`](../archive/planning/rebuild-status-site-project-kickoff-2026-07-08.md)
 > (rebadged historical) — that doc scoped a narrower single-site test; the owner
 > subsequently decided the target repo should be the **permanent consolidated home
 > for all websites**, not a one-off.
@@ -236,7 +236,7 @@ note your choices as you go. Send a status report at each real milestone.
 
 ## What "success" looks like
 
-Same frame as [`rebuild-status-site-project-kickoff-2026-07-08.md`](rebuild-status-site-project-kickoff-2026-07-08.md)
+Same frame as [`rebuild-status-site-project-kickoff-2026-07-08.md`](../archive/planning/rebuild-status-site-project-kickoff-2026-07-08.md)
 laid out (directing quality / self-correctness / infra capability) — unchanged by
 this doc superseding it; re-read that doc's final section if you need the full
 three-axis scoring rubric when reviewing this Project's status reports.

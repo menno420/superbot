@@ -24,11 +24,11 @@ self-fires). Cadence boundary #1410 crossed (every 30th PR, Q-0134). The go-sign
   `botsite/data/site.json` + SPA data layer; `--drift` reported OK (54 cogs validated).
 - **Next band** — depth well over cadence, **no `PLAN-BACKLOG-THIN` flag**. This 4-PR micro-band
   consumed ~none of the band-#1380 queue (planned hours earlier), so that queue is **carried forward**
-  in the [pass record §4](../docs/planning/reconciliation-pass-2026-06-24-band1410.md), refreshed for
+  in the [pass record §4](../docs/archive/planning/reconciliation-pass-2026-06-24-band1410.md), refreshed for
   the now-merged ticket subsystem + a new E3 slice (build the band-#1380 hit-rate idea).
 - **Runtime bugs (STEP 3)** — none noticed in a docs-only review of a 4-PR band.
 
-Pass record: [`docs/planning/reconciliation-pass-2026-06-24-band1410.md`](../docs/planning/reconciliation-pass-2026-06-24-band1410.md).
+Pass record: [`docs/archive/planning/reconciliation-pass-2026-06-24-band1410.md`](../docs/archive/planning/reconciliation-pass-2026-06-24-band1410.md).
 
 ## 💡 Session idea (Q-0089)
 

@@ -839,7 +839,7 @@ citations are inline throughout §3–§9):**
   service,karma_service,treasury_service}.py` (full), `disbot/utils/db/{karma,xp}.py`, `disbot/
   cogs/{inventory_cog,community_cog,community_spotlight_cog,leaderboard_cog}.py`,
   `disbot/services/rank_providers.py` (full, 708 lines), `disbot/views/profile/{profile_view,
-  editor}.py`, migrations 002/017/092, `docs/planning/reconciliation-pass-2026-06-29-band1560.md`.
+  editor}.py`, migrations 002/017/092, `docs/archive/planning/reconciliation-pass-2026-06-29-band1560.md`.
 - *Lens D (L4/L5):* `disbot/services/{ai_gateway,ai_task_router,ai_tool_catalogue,ai_tools}.py`,
   6-cog btd6 split + `btd6_ai_service.py`, `disbot/cogs/project_moon_cog.py`, `disbot/cogs/media_
   maintenance_cog.py` + 4 youtube services, `disbot/cogs/{utility_cog,general_cog}.py`, `disbot/

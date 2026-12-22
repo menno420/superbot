@@ -4,7 +4,7 @@
 > **Superseded 2026-06-19 (was active):** 2026-06-05 audit burst; reconciled into superbot-audit-consolidation (also historical). Do not act on this — current map: [planning/README](../planning/README.md).
 
 > **Superseded (2026-06-05):** reconciled into
-> [`../planning/superbot-audit-consolidation-2026-06-05.md`](../planning/superbot-audit-consolidation-2026-06-05.md)
+> [`../archive/planning/superbot-audit-consolidation-2026-06-05.md`](../archive/planning/superbot-audit-consolidation-2026-06-05.md)
 > (verified, RC-n IDs). Read that first; this raw audit is historical context.
 
 > **Scope:** docs-only Agent A audit of the platform foundation: startup/runtime lifecycle, task supervision, health/readiness, database/migrations/runtime lock, event bus/catalogue, session/panel/anchor infrastructure, resource provisioning foundation, architecture-rule coverage, and relevant tests.
