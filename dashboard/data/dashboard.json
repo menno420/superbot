@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T10:59:21Z",
+    "generated_at": "2026-12-22T11:28:30Z",
     "build": {
-      "commit": "755de6ca",
-      "subject": "feat(giveaways): start one, or turn them on, from the list",
-      "committed_at": "2026-12-22T10:59:21Z"
+      "commit": "28d31799",
+      "subject": "fix(roles,settings): Back works on the self-roles page, and settings say what they switch",
+      "committed_at": "2026-12-22T11:28:30Z"
     },
     "schema_version": 1,
     "counts": {
@@ -6127,6 +6127,20 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-live-ux-setup-speech",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

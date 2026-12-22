@@ -1,7 +1,7 @@
 # 2026-12-22 — a first-time owner's setup, Help that finds things, better speech styles
 
 > **Status:** `complete`
-> **Run type:** owner-directed live test and improvement (local only: nothing pushed)
+> **Run type:** owner-directed live test and improvement (merged on the owner's word, then checked live)
 
 - **📊 Model:** claude · opus-5 · high · code
 - **📍 Venue:** owner laptop (Windows), two owner accounts in Discord
@@ -107,9 +107,9 @@ question matters as much: "does turning it on start the feature, for the person 
 ## 📤 Run report
 
 - **Did:** live test as a new owner, then setup, search, settings, speech, AI and giveaway fixes · **Outcome:** partial
-- **Shipped:** no PR: local commits only, by the owner's instruction
+- **Shipped:** #2508 (the owner approved the merge on 2026-12-22)
 - **Run type:** manual
-- **⚑ Owner decisions needed:** publish this branch, or not
-- **⚑ Owner manual steps:** a separate test bot, if the new screens should be clicked before publishing
+- **⚑ Owner decisions needed:** none
+- **⚑ Owner manual steps:** none
 - **⚑ Self-initiated:** none
 - **↪ Next:** look at the new screens in Discord; per-channel feature switch
