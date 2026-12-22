@@ -22,6 +22,7 @@ from collections.abc import Sequence
 
 from utils.card_render import get_theme, initials, new_canvas
 
+# Discord shows the 900 px card at about 400 px, so text under 30 px is unreadable.
 # Card geometry.  Fixed width; the height grows with the number of stat rows so
 # a two-row ("both") card and a one-row ("coins") card both read cleanly.
 _WIDTH = 900
@@ -30,10 +31,10 @@ _MARGIN = 28
 _COLS = 3
 _COL_GAP = 18
 _ROW_GAP = 16
-_PANEL_H = 100
+_PANEL_H = 134
 _GRID_TOP_PAD = 24
-_PROG_H = 92
-_FOOTER_H = 44
+_PROG_H = 118
+_BOTTOM_PAD = 28
 
 
 def render_rank_card(
@@ -43,7 +44,6 @@ def render_rank_card(
     stats: Sequence[tuple[str, str]],
     progress: tuple[str, float] | None = None,
     theme: str | None = None,
-    footer: str = "SuperBot",
     avatar_png: bytes | None = None,
 ) -> bytes | None:
     """Render the single-user rank card.
@@ -62,8 +62,6 @@ def render_rank_card(
         clamped to ``[0, 1]`` by the engine.
     theme:
         A :data:`utils.card_render.THEMES` key; unknown/None → default skin.
-    footer:
-        Subtle bottom-left caption.
     avatar_png:
         The member's avatar as PNG/JPEG bytes.  When given and decodable it is
         composited into the identity disc (the real-avatar look); otherwise the
@@ -79,7 +77,7 @@ def render_rank_card(
     grid_top = _HEADER_H + _GRID_TOP_PAD
     grid_h = rows * _PANEL_H + max(0, rows - 1) * _ROW_GAP
     prog_h = _PROG_H if progress is not None else 0
-    height = grid_top + grid_h + prog_h + _FOOTER_H
+    height = grid_top + grid_h + prog_h + _BOTTOM_PAD
 
     t = get_theme(theme)
     canvas = new_canvas(_WIDTH, height, t)
@@ -106,16 +104,16 @@ def render_rank_card(
     text_x = disc_cx + disc_r + 32
     text_max = _WIDTH - text_x - _MARGIN
     canvas.text(
-        (text_x, 42),
+        (text_x, 28),
         display_name,
-        size=46,
+        size=54,
         bold=True,
         max_width=text_max,
     )
     canvas.text(
-        (text_x, 98),
+        (text_x, 94),
         subtitle,
-        size=24,
+        size=32,
         color=t.subtle,
         max_width=text_max,
     )
@@ -132,15 +130,15 @@ def render_rank_card(
             canvas.panel((px0, py0, px0 + pw, py0 + _PANEL_H), radius=16)
             canvas.text(
                 (px0 + 18, py0 + 16),
-                label.upper(),
-                size=18,
+                label,
+                size=32,
                 color=t.subtle,
                 max_width=pw - 36,
             )
             canvas.text(
-                (px0 + 18, py0 + 44),
+                (px0 + 18, py0 + 60),
                 value,
-                size=38,
+                size=54 if len(value) < 7 else 44 if len(value) < 9 else 34,
                 bold=True,
                 color=t.text,
                 max_width=pw - 36,
@@ -152,30 +150,22 @@ def render_rank_card(
     if progress is not None:
         label, fraction = progress
         clamped = 0.0 if fraction < 0 else 1.0 if fraction > 1 else fraction
-        by = height - _FOOTER_H - 38
-        canvas.text((_MARGIN, by - 30), label, size=20, color=t.subtle)
+        by = height - _BOTTOM_PAD - 34
+        canvas.text((_MARGIN, by - 48), label, size=32, color=t.subtle)
         canvas.text(
-            (_WIDTH - _MARGIN, by - 30),
+            (_WIDTH - _MARGIN, by - 48),
             f"{int(round(clamped * 100))}%",
-            size=22,
+            size=32,
             bold=True,
             color=t.accent_alt,
             anchor="ra",
         )
         canvas.progress_bar(
-            (_MARGIN, by, _WIDTH - _MARGIN, by + 26),
+            (_MARGIN, by, _WIDTH - _MARGIN, by + 34),
             fraction,
             track=t.panel,
             fill=t.accent_alt,
         )
-
-    # Footer.
-    canvas.text(
-        (_MARGIN, height - 32),
-        footer,
-        size=18,
-        color=t.subtle,
-    )
 
     return canvas.to_png()
 

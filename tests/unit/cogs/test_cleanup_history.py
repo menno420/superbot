@@ -24,6 +24,14 @@ def _stub_mod_action_log(monkeypatch):
     monkeypatch.setattr(moderation_service.db, "log_mod_action", AsyncMock())
 
 
+@pytest.fixture(autouse=True)
+def _default_spam_window(monkeypatch):
+    """No database here, whichever test registered the cleanup settings before."""
+    monkeypatch.setattr(
+        "services.settings_resolution.resolve_value", AsyncMock(return_value=15)
+    )
+
+
 def _msg(content: str):
     m = MagicMock()
     m.content = content

@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 import pytest
+from tests.support.acks import one_answer
 
 from governance.models import VisibilityResult
 from utils.subsystem_registry import SUBSYSTEMS
@@ -82,7 +83,7 @@ def _interaction() -> MagicMock:
     i.response = MagicMock()
     i.response.send_message = AsyncMock()
     i.response.edit_message = AsyncMock()
-    return i
+    return one_answer(i)
 
 
 @contextmanager
@@ -133,6 +134,20 @@ async def test_forwards_to_hook_and_attaches_back():
     interaction.response.edit_message.assert_awaited_once()
     assert interaction.response.edit_message.await_args.kwargs["embed"] is embed
     back.assert_called_once()  # the hub's Back attacher ran on the child view
+
+
+async def test_answers_before_building_the_child():
+    """Building can take longer than Discord waits; the press must not fail."""
+    interaction = _interaction()
+
+    async def slow(_interaction):
+        assert interaction.response.is_done()
+        return discord.Embed(title="G"), discord.ui.View()
+
+    cog = MagicMock(build_help_menu_view=slow)
+    with _all_visible(), patch("cogs.help_cog._cog_for_subsystem", return_value=cog):
+        await _button().callback(interaction)
+    interaction.response.edit_message.assert_awaited_once()
 
 
 async def test_forwards_help_nav_card_as_attachment():

@@ -184,36 +184,27 @@ PROFILES: dict[str, CogRoutingProfile] = {
         slug="games_in_game_channels",
         display_name="Games → game channels only",
         description=(
-            "Disable the games cog at guild scope and re-enable it on "
-            "each detected `likely_game` channel."
+            "Games work only in channels whose name looks like a game channel."
         ),
         builder=_build_games_in_game_channels,
     ),
     "economy_in_economy_channels": CogRoutingProfile(
         slug="economy_in_economy_channels",
         display_name="Economy → economy/game channels only",
-        description=(
-            "Disable the economy cog at guild scope and re-enable on "
-            "channels matching the game/mining classifiers."
-        ),
+        description=("Coins and shops work only in game and mining channels."),
         builder=_build_economy_in_economy_channels,
     ),
     "moderation_to_staff": CogRoutingProfile(
         slug="moderation_to_staff",
         display_name="Moderation → staff channels only",
-        description=(
-            "Disable the moderation cog at guild scope and re-enable "
-            "on detected mod / admin / staff channels."
-        ),
+        description=("Moderation commands work only in staff channels."),
         builder=_build_moderation_to_staff,
     ),
     "recommended_by_name": CogRoutingProfile(
         slug="recommended_by_name",
-        display_name="Recommended (all cogs by channel name)",
+        display_name="Recommended (by channel name)",
         description=(
-            "Apply games / economy / moderation routing in one pass — "
-            "each cog disabled at guild scope and re-enabled only in "
-            "channels whose name matches its intent."
+            "Games, coins and moderation, each only in the channels named for it."
         ),
         builder=_build_recommended_by_name,
     ),

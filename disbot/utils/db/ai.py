@@ -33,7 +33,7 @@ logger = logging.getLogger("bot.db.ai")
 async def get_guild_policy(guild_id: int) -> dict[str, Any] | None:
     row = await pool.get().fetchrow(
         """
-        SELECT guild_id, enabled, natural_language_enabled,
+        SELECT guild_id, enabled, natural_language_enabled, mention_only,
                default_provider, default_model, minimum_level_default,
                cooldown_seconds, fresh_user_mention_allowance,
                guild_instruction_profile_id, orchestration_profile,
@@ -93,6 +93,31 @@ async def upsert_guild_policy(
         cooldown_seconds,
         fresh_user_mention_allowance,
         guild_instruction_profile_id,
+        updated_by,
+    )
+    return int(row["generation"])
+
+
+async def set_guild_mention_only(
+    guild_id: int,
+    *,
+    mention_only: bool,
+    updated_by: int | None,
+) -> int:
+    """Set only the ``mention_only`` column; returns the new ``generation``."""
+    row = await pool.get().fetchrow(
+        """
+        INSERT INTO ai_guild_policy (guild_id, mention_only, generation, updated_by)
+        VALUES ($1, $2, 1, $3)
+        ON CONFLICT (guild_id) DO UPDATE SET
+            mention_only = EXCLUDED.mention_only,
+            generation   = ai_guild_policy.generation + 1,
+            updated_at   = NOW(),
+            updated_by   = EXCLUDED.updated_by
+        RETURNING generation
+        """,
+        guild_id,
+        mention_only,
         updated_by,
     )
     return int(row["generation"])

@@ -36,7 +36,7 @@ The hub depends on three S0–S4 catalogues:
 Each is read-only; the hub never mutates them. Build the hub with
 :meth:`SettingsHubView.create` where a guild id is available — it
 pre-reads per-guild availability (cog routing) so gated groups carry a
-"routed off" marker while staying reachable (an admin may configure a
+"off in this server" marker while staying reachable (an admin may configure a
 feature before enabling it; every edit callback still re-checks
 authority at execution time).
 """

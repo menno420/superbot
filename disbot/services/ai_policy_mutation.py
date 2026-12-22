@@ -183,6 +183,36 @@ async def set_guild_policy(
     )
 
 
+async def set_guild_mention_only(
+    guild_id: int,
+    *,
+    mention_only: bool,
+    actor: Any,
+) -> AIPolicyMutationResult:
+    """Whether replies everywhere need a mention (this one column only).
+
+    Typed-only on purpose: the settings projection takes no new keys (Q-0063),
+    and :func:`set_guild_policy` leaves this column alone.
+    """
+    actor_id = _check_admin(actor)
+    mutation_id = uuid.uuid4().hex
+    generation = await ai_db.set_guild_mention_only(
+        guild_id,
+        mention_only=mention_only,
+        updated_by=actor_id,
+    )
+    ai_natural_language_policy.invalidate(guild_id)
+    event_emitted = await _emit("ai.policy.guild_changed", guild_id, mutation_id)
+    return AIPolicyMutationResult(
+        mutation_id=mutation_id,
+        table="ai_guild_policy",
+        guild_id=guild_id,
+        target_id=None,
+        generation=generation,
+        event_emitted=event_emitted,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Channel / category / role policies
 # ---------------------------------------------------------------------------

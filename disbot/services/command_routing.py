@@ -1,9 +1,11 @@
-"""Command routing — per-channel cog enable/disable (read path + mutation owner).
+"""Command routing — per-channel feature on/off (decision + mutation owner).
 
-Reads ``command_routing_policy`` via the :mod:`utils.db.command_routing`
-primitives and walks the scope chain ``channel → category → guild →
-default-true`` so absence of any policy row leaves a cog enabled (the
-safe default).
+:func:`switched_off` is the one decision: it walks ``channel → category →
+guild → default-true``, so absence of any policy row leaves a feature on.
+Everything that honours the choice asks it: both command gates
+(``cogs.bootstrap_access_cog``), governance visibility (help, hub buttons,
+permanent buttons) and the message pipeline. Rows are cached per guild;
+:func:`set_policy` drops that cache.
 
 This module is also the **canonical mutation owner** for routing rows:
 :func:`set_policy` reads the old row, performs the write, emits the
@@ -18,14 +20,61 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
+import discord
+
 from services.audit_events import emit_audit_action
 from utils.db import command_routing as db
+from utils.guild_config_accessors import TypedAccessor
+from utils.subsystem_registry import (
+    COMMAND_TO_SUBSYSTEM,
+    SUBSYSTEMS,
+)
 
 logger = logging.getLogger("bot.services.command_routing")
+
+# Never switched off here: the way back must stay open, and the AI has its own
+# per-channel page, which has to stay true.
+ALWAYS_ON = frozenset({"help", "settings", "admin", "ai"})
+
+# Hubs that are only a menu over their children. Turning one off means its
+# children; economy and moderation are features themselves, so they are not here.
+GROUPS = frozenset({"games", "community", "utility"})
+
+# Message stages that belong to a feature. Protection (automod, image
+# moderation, cleanup) is left out on purpose: it keeps working everywhere.
+STAGE_FEATURES = {
+    "xp": "xp",
+    "uwulock": "uwulock",
+    "swearjar": "swearjar",
+    "counting": "counting",
+    "chain": "chain",
+    "four_twenty": "four_twenty",
+    "rps_tournament": "rps_tournament",
+    "btd6_assistant": "btd6",
+}
+
+# Cogs whose name does not start with the key of the feature they belong to.
+_COG_FEATURES = {
+    "ParagonCog": "btd6",
+    "RockPaperScissorsCog": "rps_tournament",
+    "StarboardCog": "community",
+}
+
+# (scope_type, scope_id) → feature → on?
+RoutingRules = dict[tuple[str, int | None], dict[str, bool]]
+
+
+@dataclass(frozen=True)
+class SwitchedOff:
+    """Which feature's choice, at which scope, turns something off."""
+
+    feature: str
+    scope: str
 
 
 @dataclass(frozen=True)
@@ -54,6 +103,121 @@ def _enabled_label(enabled: bool | None) -> str | None:
     return "enabled" if enabled else "disabled"
 
 
+def _feature_key(cog_name: str) -> str:
+    """What a row is about: a feature, or one cog of a feature split over several.
+
+    The setup page writes feature keys, the website writes cog class names.
+    """
+    if cog_name in SUBSYSTEMS:
+        return cog_name
+    from core.runtime.command_surface_ledger import cog_name_to_subsystem
+
+    return cog_name_to_subsystem(cog_name) or cog_name
+
+
+def _feature_of(cog_name: str) -> str | None:
+    """The feature a feature key or cog class name belongs to."""
+    if cog_name in SUBSYSTEMS:
+        return cog_name
+    from core.runtime.command_surface_ledger import cog_feature_key
+
+    return _COG_FEATURES.get(cog_name) or cog_feature_key(cog_name)
+
+
+def stays_on(cog_name: str) -> bool:
+    """Whether turning ``cog_name`` off would do nothing."""
+    feature = _feature_of(cog_name)
+    return feature is None or feature in ALWAYS_ON
+
+
+def _written_at(row: dict[str, Any]) -> float:
+    when = row.get("updated_at")
+    return when.timestamp() if when is not None else 0.0
+
+
+def _load_rules(guild_id: int) -> Callable[[], Awaitable[RoutingRules]]:
+    async def _load() -> RoutingRules:
+        rules: RoutingRules = {}
+        # Oldest first: where both names of a feature have a row, the last one counts.
+        for row in sorted(await db.list_for_guild(guild_id), key=_written_at):
+            at = (str(row["scope_type"]), row["scope_id"])
+            rules.setdefault(at, {})[_feature_key(str(row["cog_name"]))] = bool(
+                row["enabled"],
+            )
+        return rules
+
+    return _load
+
+
+_rules: TypedAccessor[RoutingRules] = TypedAccessor("command_routing", _load_rules)
+
+
+def switched_off(
+    rules: RoutingRules,
+    feature: str,
+    *,
+    channel_id: int | None,
+    category_id: int | None,
+    cog: str | None = None,
+) -> SwitchedOff | None:
+    """What turns ``feature`` off in this place, or ``None`` when it is on.
+
+    The most specific scope wins; within one scope the feature's own choice
+    beats its group's (and ``cog``, the one it is asked for, beats both). A feature is also off where one it cannot work without
+    is off.
+    """
+    if not rules or feature in ALWAYS_ON:
+        return None
+    meta = SUBSYSTEMS.get(feature) or {}
+    names = [cog, feature] if cog else [feature]
+    if meta.get("parent_hub") in GROUPS:
+        names.append(str(meta["parent_hub"]))
+    own: SwitchedOff | None = None
+    for scope, scope_id in (
+        ("channel", channel_id),
+        ("category", category_id),
+        ("guild", None),
+    ):
+        if scope != "guild" and scope_id is None:
+            continue
+        here = rules.get((scope, scope_id), {})
+        chosen = next((name for name in names if name in here), None)
+        if chosen is not None:
+            own = None if here[chosen] else SwitchedOff(chosen, scope)
+            break
+    if own is not None:
+        return own
+    for needed in meta.get("dependencies") or ():
+        blocked = switched_off(
+            rules,
+            needed,
+            channel_id=channel_id,
+            category_id=category_id,
+        )
+        if blocked is not None:
+            return blocked
+    return None
+
+
+async def get_rules(guild_id: int) -> RoutingRules:
+    """Every on/off choice of ``guild_id`` (cached). Raises when unreadable."""
+    return await _rules.get(guild_id)
+
+
+async def rules_or_empty(guild_id: int) -> RoutingRules:
+    """:func:`get_rules` for live paths: an unreadable choice restricts nothing."""
+    try:
+        return await get_rules(guild_id)
+    except Exception as exc:  # noqa: BLE001 — a failed read must not stop every command
+        logger.warning(
+            "command_routing: choices of guild %s could not be read; "
+            "treating every feature as on: %s",
+            guild_id,
+            exc,
+        )
+        return {}
+
+
 async def is_cog_enabled(
     *,
     guild_id: int,
@@ -61,28 +225,92 @@ async def is_cog_enabled(
     channel_id: int | None,
     category_id: int | None,
 ) -> bool:
-    """Return whether ``cog_name`` is enabled in the given scope.
+    """Return whether ``cog_name`` (a feature or a cog) is on in the given place."""
+    rules = await get_rules(guild_id)
+    return (
+        switched_off(
+            rules,
+            _feature_of(cog_name) or cog_name,
+            channel_id=channel_id,
+            category_id=category_id,
+            cog=_feature_key(cog_name),
+        )
+        is None
+    )
 
-    Walks channel → category → guild → default-true.  The first scope
-    that has a policy row wins.  Default-true means a fresh guild
-    (no policy rows) gets all cogs enabled; routing only restricts.
 
-    The function reads sequentially because PostgreSQL evaluation of
-    three indexed lookups is sub-millisecond and we want the early
-    exit on a channel-scope hit.
+def place_of(channel: Any) -> tuple[int | None, int | None]:
+    """``(channel_id, category_id)`` of a channel; a thread counts as its parent."""
+    if isinstance(channel, discord.Thread):
+        return channel.parent_id, getattr(channel.parent, "category_id", None)
+    return getattr(channel, "id", None), getattr(channel, "category_id", None)
+
+
+def _cog_of_command(command: Any) -> str | None:
+    cog = getattr(command, "cog", None) or getattr(command, "binding", None)
+    return type(cog).__name__ if cog is not None else None
+
+
+def feature_of_command(command: Any) -> str | None:
+    """The feature a prefix or slash command belongs to, or ``None``.
+
+    Subcommands belong where their first word does; a command the registry does
+    not list belongs to its cog's feature.
     """
-    if channel_id is not None:
-        row = await db.get_one(guild_id, "channel", channel_id, cog_name)
-        if row is not None:
-            return bool(row["enabled"])
-    if category_id is not None:
-        row = await db.get_one(guild_id, "category", category_id, cog_name)
-        if row is not None:
-            return bool(row["enabled"])
-    row = await db.get_one(guild_id, "guild", None, cog_name)
-    if row is not None:
-        return bool(row["enabled"])
-    return True
+    words = str(getattr(command, "qualified_name", "") or "").split()
+    if words and words[0] in COMMAND_TO_SUBSYSTEM:
+        return str(COMMAND_TO_SUBSYSTEM[words[0]])
+    name = _cog_of_command(command)
+    return _feature_of(name) if name else None
+
+
+async def command_refusal(command: Any, channel: Any, member: Any) -> str | None:
+    """Why ``command`` may not run in ``channel``, in words; ``None`` when it may."""
+    guild = getattr(channel, "guild", None)
+    feature = feature_of_command(command) if guild is not None else None
+    if feature is None:
+        return None
+    rules = await rules_or_empty(guild.id)
+    cog = _cog_of_command(command)
+    channel_id, category_id = place_of(channel)
+    off = switched_off(
+        rules,
+        feature,
+        channel_id=channel_id,
+        category_id=category_id,
+        cog=cog,
+    )
+    if off is None:
+        return None
+    meta = SUBSYSTEMS.get(off.feature) or SUBSYSTEMS[feature]
+    label = meta["display_name"]
+    open_in = [
+        place
+        for place in (
+            guild.get_channel(scope_id)
+            for (scope, scope_id) in rules
+            if scope == "channel" and scope_id is not None
+        )
+        if place is not None
+        and place.permissions_for(member).view_channel
+        and switched_off(
+            rules,
+            feature,
+            channel_id=place.id,
+            category_id=getattr(place, "category_id", None),
+            cog=cog,
+        )
+        is None
+    ]
+    everywhere = off.scope == "guild" and not open_in
+    where = "in this server" if everywhere else "in this channel"
+    text = f"🔇 **{label}** is turned off {where}."
+    if open_in:
+        text += f" Try {', '.join(place.mention for place in open_in[:3])}."
+    perms = getattr(member, "guild_permissions", None)
+    if getattr(perms, "administrator", False):
+        text += " You can change this with `!setupadvanced` → **Features per channel**."
+    return text
 
 
 async def set_policy(
@@ -117,6 +345,11 @@ async def set_policy(
         enabled=enabled,
         actor_id=actor_id,
     )
+    # Help, hubs and permanent buttons read the choice through governance.
+    from governance.cache import invalidate_guild_cache
+
+    _rules.invalidate(guild_id)
+    invalidate_guild_cache(guild_id)
 
     mutation_id = str(uuid.uuid4())
     audit_emitted = await emit_audit_action(
@@ -152,8 +385,19 @@ async def list_for_guild(guild_id: int) -> list[dict[str, Any]]:
 
 
 __all__ = [
+    "ALWAYS_ON",
+    "GROUPS",
+    "STAGE_FEATURES",
     "RoutingMutationResult",
+    "SwitchedOff",
+    "command_refusal",
+    "feature_of_command",
+    "get_rules",
     "is_cog_enabled",
     "list_for_guild",
+    "place_of",
+    "rules_or_empty",
     "set_policy",
+    "stays_on",
+    "switched_off",
 ]

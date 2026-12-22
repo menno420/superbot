@@ -32,6 +32,26 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-22 — Turning a feature off in a channel now works (fix)
+
+`!setupadvanced` → **Features per channel** saved your choice, but commands kept working. Now a feature that is off somewhere says so, names the channels where it does work, and disappears from Help there. Help, Settings and automatic protection always keep working.
+
+## 2026-12-22 — The AI everywhere, but only when mentioned (feature)
+
+`!ai` → **Turn on or off** has a new choice: the bot answers in every channel, but only when someone mentions it.
+
+## 2026-12-22 — Old buttons tell you they expired (fix)
+
+Private pages stop working after a few minutes but kept their buttons, and pressing one only gave "interaction failed". The bot now says the page has expired and removes the dead buttons. Game hubs, the starboard page and duels also answer a press sooner.
+
+## 2026-12-22 — A rank picture you can read (improvement)
+
+`!rank` now shows large numbers in the picture, and no longer repeats all of them above it.
+
+## 2026-12-22 — Light speech styles show too (improvement)
+
+At **Light**, Pirate, Gangster and UwU left most sentences as typed. They now add a fitting opening or closing line and leave your own words easy to read.
+
 ## 2026-12-22 — Setup names your new Staff role (fix)
 
 The last page of `/setup` could say "Give your helpers the <@&None> role". It now shows the Staff role that was made for you.

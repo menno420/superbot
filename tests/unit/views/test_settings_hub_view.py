@@ -10,7 +10,7 @@ Lane 7 contract:
   are excluded;
 * every group is reachable past Discord's 25-option cap (page nav, no
   silent truncation);
-* per-guild availability ("routed off") renders as a label while the
+* per-guild availability ("off in this server") renders as a label while the
   group stays reachable;
 * discovery is read-only and deterministic — no mutation-service
   ownership moves into the hub (see also
@@ -356,9 +356,9 @@ def test_unavailable_group_renders_marker_but_stays_reachable():
     schema_mod.register(
         SubsystemSchema(subsystem="xp", settings=(_editable_spec(),)),
     )
-    view = SettingsHubView(_author(), availability={"xp": "routed off"})
+    view = SettingsHubView(_author(), availability={"xp": "off in this server"})
     option = next(o for o in _select(view).options if o.value == "xp")
-    assert "⛔ routed off" in (option.description or "")
+    assert "⛔ off in this server" in (option.description or "")
     # Reachable: the option exists; only the description is marked.
 
 
@@ -395,8 +395,8 @@ async def test_create_reads_guild_routing_for_labels(monkeypatch):
     select = _select(view)
     xp = next(o for o in select.options if o.value == "xp")
     cleanup = next(o for o in select.options if o.value == "cleanup")
-    assert "routed off" in (xp.description or "")
-    assert "routed off" not in (cleanup.description or "")
+    assert "off in this server" in (xp.description or "")
+    assert "off in this server" not in (cleanup.description or "")
 
 
 async def test_group_availability_degrades_on_routing_failure(monkeypatch):
@@ -414,7 +414,7 @@ async def test_create_without_guild_renders_plain_hub():
     )
     view = await SettingsHubView.create(_author(), guild_id=None)
     option = next(o for o in _select(view).options if o.value == "xp")
-    assert "routed off" not in (option.description or "")
+    assert "off in this server" not in (option.description or "")
 
 
 # ---------------------------------------------------------------------------

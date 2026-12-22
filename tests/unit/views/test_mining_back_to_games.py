@@ -22,6 +22,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 import pytest
+from tests.support.acks import one_answer
 
 from governance.models import VisibilityResult
 from utils.subsystem_registry import SUBSYSTEMS
@@ -88,6 +89,7 @@ async def test_games_hub_button_attaches_back_to_games_on_child(monkeypatch):
     interaction.user = _author()
     interaction.client = MagicMock()
     interaction.response.edit_message = AsyncMock()
+    one_answer(interaction)
 
     # The button re-resolves governance at click time. Stub it to return
     # every subsystem visible so the test exercises the routing path, not

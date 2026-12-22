@@ -25,6 +25,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 import pytest
+from tests.support.acks import one_answer
 
 _DISBOT = Path(__file__).parents[3] / "disbot"
 if str(_DISBOT) not in sys.path:
@@ -43,7 +44,7 @@ def _stub_interaction(user) -> MagicMock:
     interaction.response = MagicMock()
     interaction.response.edit_message = AsyncMock()
     interaction.response.send_message = AsyncMock()
-    return interaction
+    return one_answer(interaction)
 
 
 # ---------------------------------------------------------------------------

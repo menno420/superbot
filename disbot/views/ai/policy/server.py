@@ -1,8 +1,9 @@
 """AI for the whole server: off, only in chosen channels, or everywhere.
 
-Two stored switches decide this (``ai_enabled`` and
-``ai_natural_language_enabled``), and the second one makes the bot answer every
-message. This page shows the pair as the one choice an owner has in mind. What
+Three stored switches decide this: ``ai_enabled``,
+``ai_natural_language_enabled``, which makes the bot answer every message, and
+``mention_only``, which limits that to messages that mention it. This
+page shows them as the one choice an owner has in mind. What
 applies is read from the live resolver, like :mod:`views.ai.policy.where`.
 """
 
@@ -21,14 +22,17 @@ from views.ai.policy.where import server_decision
 from views.base import interaction_is_admin
 from views.scope_panel import Choice, InEffect, ScopedSetting, ScopeError
 
-OFF, CHOSEN, EVERYWHERE = "off", "chosen", "everywhere"
+OFF, CHOSEN, MENTIONED, EVERYWHERE = "off", "chosen", "mentioned", "everywhere"
 _AI_OFF = (
     PolicyDenialReason.AI_GLOBALLY_DISABLED,
     PolicyDenialReason.GUILD_NOT_CONFIGURED,
 )
+# A column of the AI rules themselves, not a setting.
+_MENTION_ONLY = "mention_only"
 _LABELS = {
     OFF: "Off",
     CHOSEN: "Only in channels I choose",
+    MENTIONED: "Everywhere, when mentioned",
     EVERYWHERE: "Everywhere, to every message",
 }
 
@@ -42,6 +46,7 @@ class ServerAI(ScopedSetting):
     choices = (
         Choice(OFF, _LABELS[OFF], "The bot never answers questions"),
         Choice(CHOSEN, _LABELS[CHOSEN], "Then press “This channel” to choose"),
+        Choice(MENTIONED, _LABELS[MENTIONED], "People type @ and its name"),
         Choice(EVERYWHERE, _LABELS[EVERYWHERE], "Uses the most AI credit"),
     )
 
@@ -58,6 +63,8 @@ class ServerAI(ScopedSetting):
             now = OFF
         elif decision.effective_mode == "disabled":
             now = CHOSEN
+        elif decision.effective_mode == "mention_only":
+            now = MENTIONED
         else:
             now = EVERYWHERE
         notes = []
@@ -81,15 +88,33 @@ class ServerAI(ScopedSetting):
 
     async def write(self, interaction: discord.Interaction, own: object | None) -> None:
         switches: tuple[tuple[str, bool], ...] = (("ai_enabled", False),)
-        if own in (CHOSEN, EVERYWHERE):
-            # The master switch last, so the bot never answers more than asked.
+        # In this order the bot never answers more than asked, not even between.
+        if own == CHOSEN:
+            switches = (("ai_natural_language_enabled", False), ("ai_enabled", True))
+        elif own == MENTIONED:
             switches = (
-                ("ai_natural_language_enabled", own == EVERYWHERE),
+                (_MENTION_ONLY, True),
+                ("ai_natural_language_enabled", True),
                 ("ai_enabled", True),
             )
+        elif own == EVERYWHERE:
+            switches = (
+                ("ai_natural_language_enabled", True),
+                ("ai_enabled", True),
+                (_MENTION_ONLY, False),
+            )
+        from services import ai_policy_mutation as mutation
+
         pipeline = SettingsMutationPipeline()
         try:
             for name, value in switches:
+                if name == _MENTION_ONLY:
+                    await mutation.set_guild_mention_only(
+                        interaction.guild_id,  # type: ignore[arg-type]
+                        mention_only=value,
+                        actor=interaction.user,
+                    )
+                    continue
                 result = await pipeline.set_value(
                     interaction.guild,
                     "ai",
@@ -102,9 +127,12 @@ class ServerAI(ScopedSetting):
                         "The bot has not taken this over yet, so nothing changed "
                         "in how it answers. Please choose it again.",
                     )
-        except UnauthorizedSettingsMutationError as exc:
+        except (
+            UnauthorizedSettingsMutationError,
+            mutation.UnauthorizedAIPolicyMutationError,
+        ) as exc:
             raise ScopeError("Only server admins can change this.") from exc
-        except SettingsMutationError as exc:
+        except (SettingsMutationError, mutation.AIPolicyMutationError) as exc:
             raise ScopeError("That could not be saved. Please try again.") from exc
 
     def extras(self) -> list[discord.ui.Item]:
@@ -131,4 +159,4 @@ class OpenButton(discord.ui.Button):  # type: ignore[type-arg]
         await safe_edit(interaction, embed=embed, view=view)
 
 
-__all__ = ["CHOSEN", "EVERYWHERE", "OFF", "OpenButton", "ServerAI"]
+__all__ = ["CHOSEN", "EVERYWHERE", "MENTIONED", "OFF", "OpenButton", "ServerAI"]

@@ -188,12 +188,27 @@ EVERYDAY = (
 
 
 @EVERY
+@pytest.mark.parametrize("strength", ["light", "standard"])
 @pytest.mark.parametrize("text", EVERYDAY)
-def test_a_locked_member_always_sounds_locked(style, text):
+def test_a_locked_member_always_sounds_locked(style, text, strength):
     """Live on 2026-12-22: under a gangster lock most messages came out as typed."""
-    out, score = rewrite_scored(style, text)
+    out, score = rewrite_scored(style, text, strength)
     assert out != text and score
     assert out.count("?") - out.endswith(", see?") == text.count("?")
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("idk maybe later", "I've not a clue, maybe later"),
+        ("idk why", "I've not a clue why"),
+        ("idk", "I've not a clue"),
+        ("idk, maybe", "I've not a clue, maybe"),
+        ("brb in 5", "back before the tide turns in 5"),
+    ],
+)
+def test_shorthand_is_a_sentence_of_its_own(text, said):
+    assert said in rewrite_scored("pirate", text)[0]
 
 
 @EVERY

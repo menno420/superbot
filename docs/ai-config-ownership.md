@@ -114,14 +114,15 @@ settings UI yet.
 | Subject | Mutation entry point |
 |---|---|
 | Guild AI policy (master switch, NL baseline, provider, model, level, cooldown, fresh-user, guild instruction profile binding) | `services.ai_policy_mutation.set_guild_policy` |
+| Guild "only when mentioned" (`ai_guild_policy.mention_only`, migration 110; typed-only, no scalar, per Q-0063) | `services.ai_policy_mutation.set_guild_mention_only` |
 | Channel / category / role overrides | `services.ai_policy_mutation.set_channel_policy` / `set_category_policy` / `set_role_policy` |
 | Tool-orchestration profile (guild / channel / category) | `services.ai_orchestration_mutation.set_guild_orchestration` / `set_channel_orchestration` / `set_category_orchestration` (Phase 3) |
 | Instruction profile body (typed table) | `services.ai_instruction_mutation.upsert_profile` |
 | Decision audit rows | `services.ai_decision_audit_service.record` (called once per pipeline-stage invocation) |
 | Settings → typed projection | `services.ai_policy_mutation.project_from_legacy_settings` (called by the settings mutation pipeline post-write) |
 
-The projection's seven-key set is **frozen** (owner decision **Q-0063**, 2026-06-09):
-no new projected keys; the hybrid stays visibly diagnosed, and typed policy/profile
+The projection's seven-key set takes no new keys by default (**Q-0063**, 2026-06-09; no longer
+a hard freeze, **Q-0276**): a new choice belongs in the typed policy, not in both places; the hybrid stays visibly diagnosed, and typed policy/profile
 panel **convergence is planned at settings-audit Phase 3** (memory settings remain
 their own scalar family).
 

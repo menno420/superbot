@@ -1,4 +1,4 @@
-"""Cog routing section — drafts per-scope per-cog enable/disable overrides.
+"""Features per channel — where each feature may be used.
 
 Stages ``SetupOperation(kind="set_cog_routing", ...)`` drafts.  The
 runtime resolver :func:`services.command_routing.is_cog_enabled`
@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 import discord
 
 from services import setup_draft, setup_session
+from services.command_routing import ALWAYS_ON
 from services.setup_operations import SetupOperation
 from services.setup_sections import REGISTRY, SetupSection
 from utils.subsystem_registry import SUBSYSTEMS
@@ -37,21 +38,21 @@ SLUG = "cog_routing"
 
 SCOPE_OPTIONS: list[discord.SelectOption] = [
     discord.SelectOption(
-        label="Server default",
+        label="Whole server",
         value="guild",
-        description="Enable / disable a cog server-wide.",
+        description="Turn a feature on or off everywhere.",
         emoji="🌐",
     ),
     discord.SelectOption(
-        label="Category override",
+        label="One category",
         value="category",
-        description="Override one category; channels inherit unless overridden.",
+        description="All its channels, except those with their own choice.",
         emoji="📁",
     ),
     discord.SelectOption(
-        label="Channel override",
+        label="One channel",
         value="channel",
-        description="Override one specific channel.",
+        description="Only this channel; it wins over the other two.",
         emoji="📡",
     ),
 ]
@@ -63,7 +64,7 @@ _COG_PAGE_SIZE = 25
 
 
 def _operator_visible_cogs() -> list[str]:
-    """Return every SUBSYSTEMS key whose visibility is not internal.
+    """Return every feature that can be turned off per channel.
 
     The full sorted list — once this crossed Discord's 25-option select limit
     the previous ``[:25]`` truncation silently dropped routable cogs
@@ -74,7 +75,7 @@ def _operator_visible_cogs() -> list[str]:
     visible = [
         name
         for name, meta in SUBSYSTEMS.items()
-        if meta.get("visibility_mode", "normal") != "internal"
+        if meta.get("visibility_mode", "normal") != "internal" and name not in ALWAYS_ON
     ]
     visible.sort()
     return visible
@@ -98,6 +99,24 @@ def _cog_options(cog_names: list[str]) -> list[discord.SelectOption]:
     return options
 
 
+def _name(cog_name: str) -> str:
+    return str(SUBSYSTEMS.get(cog_name, {}).get("display_name", cog_name))
+
+
+def _place(scope_kind: str, scope_name: str) -> str:
+    if scope_kind == "guild":
+        return "in the whole server"
+    if scope_kind == "category":
+        return f"in the category {scope_name}"
+    return f"in #{scope_name}"
+
+
+def _label(cog_name: str, scope_kind: str, scope_name: str, *, enabled: bool) -> str:
+    """What one choice does, as the review list shows it."""
+    state = "on" if enabled else "off"
+    return f"{_name(cog_name)}: {state} {_place(scope_kind, scope_name)}"
+
+
 # ---------------------------------------------------------------------------
 # Embed
 # ---------------------------------------------------------------------------
@@ -105,27 +124,29 @@ def _cog_options(cog_names: list[str]) -> list[discord.SelectOption]:
 
 def build_cog_routing_embed() -> discord.Embed:
     embed = discord.Embed(
-        title="🧭 Cog routing",
+        title="🧭 Features per channel",
         description=(
-            "Enable or disable cogs per scope.  The resolver walks "
-            "**channel → category → server → default-true** — a fresh "
-            "server has every cog enabled and routing only restricts.  "
-            "Each pick stages a `set_cog_routing` operation; nothing "
-            "applies until Final review."
+            "Choose where each feature may be used. By default everything is "
+            "on everywhere. A choice for one channel wins over its category, "
+            "and that wins over the whole server.\n\n"
+            "Where a feature is off, its commands and buttons say so and it "
+            "disappears from Help. Turning off **Games**, **Community** or "
+            "**Utility** covers everything in that group. Automatic protection "
+            "against bad messages keeps working everywhere.\n\n"
+            "Nothing changes until you confirm in Final review."
         ),
         color=discord.Color.blurple(),
     )
     embed.add_field(
         name="How to use",
         value=(
-            "1. Pick a scope.\n"
-            "2. (Category / channel scopes) pick the target.\n"
-            "3. Pick the cog.\n"
-            "4. Pick Enable or Disable."
+            "1. Pick the whole server, a category or a channel.\n"
+            "2. Pick the feature.\n"
+            "3. Turn it on or off."
         ),
         inline=False,
     )
-    embed.set_footer(text="Cogs default to enabled; this section creates exceptions.")
+    embed.set_footer(text="Help, Settings and Administration always stay on.")
     return embed
 
 
@@ -146,12 +167,12 @@ class _EnableDisableSelect(discord.ui.Select):
         cog_name: str,
     ) -> None:
         super().__init__(
-            placeholder=f"Enable or disable {cog_name}…",
+            placeholder=f"{_name(cog_name)}: on or off?",
             min_values=1,
             max_values=1,
             options=[
-                discord.SelectOption(label="Enable", value="enable", emoji="✅"),
-                discord.SelectOption(label="Disable", value="disable", emoji="🚫"),
+                discord.SelectOption(label="On", value="enable", emoji="✅"),
+                discord.SelectOption(label="Off", value="disable", emoji="🚫"),
             ],
         )
         self._scope_kind = scope_kind
@@ -194,7 +215,7 @@ def _build_cog_pick_view(
     ) -> None:
         if not values:
             await interaction.response.send_message(
-                "No visible subsystems registered.",
+                "There is nothing to choose here.",
                 ephemeral=True,
             )
             return
@@ -209,7 +230,7 @@ def _build_cog_pick_view(
             ),
         )
         await interaction.response.send_message(
-            f"Enable or disable `{cog}` in {scope_kind} `{scope_name}`?",
+            f"**{_name(cog)}** {_place(scope_kind, scope_name)}: on or off?",
             view=view,
             ephemeral=True,
         )
@@ -218,7 +239,7 @@ def _build_cog_pick_view(
         user,
         options,
         _on_cog_picked,
-        placeholder=f"Pick a cog for {scope_kind} scope…",
+        placeholder="Pick a feature…",
         page_size=_COG_PAGE_SIZE,
         timeout=120,
     )
@@ -247,7 +268,7 @@ class _CategoryPickSelect(discord.ui.ChannelSelect):
             scope_name=picked.name,
         )
         await interaction.response.send_message(
-            f"Pick a cog to override in category **{picked.name}**:",
+            f"Pick a feature for the category **{picked.name}**:",
             view=view,
             ephemeral=True,
         )
@@ -271,7 +292,7 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
             scope_name=picked.name,
         )
         await interaction.response.send_message(
-            f"Pick a cog to override in #{picked.name}:",
+            f"Pick a feature for #{picked.name}:",
             view=view,
             ephemeral=True,
         )
@@ -280,7 +301,7 @@ class _ChannelPickSelect(discord.ui.ChannelSelect):
 class _ScopeSelect(discord.ui.Select):
     def __init__(self) -> None:
         super().__init__(
-            placeholder="Pick a scope…",
+            placeholder="Where?",
             min_values=1,
             max_values=1,
             options=SCOPE_OPTIONS,
@@ -296,7 +317,7 @@ class _ScopeSelect(discord.ui.Select):
                 scope_name="guild",
             )
             await interaction.response.send_message(
-                "Pick a cog to set the server default for:",
+                "Pick a feature for the whole server:",
                 view=view,
                 ephemeral=True,
             )
@@ -343,7 +364,7 @@ class _RoutingProfileSelect(discord.ui.Select):
             for profile in PROFILES.values()
         ]
         super().__init__(
-            placeholder="Apply a routing profile (batch action)…",
+            placeholder="Or use a ready-made choice…",
             min_values=1,
             max_values=1,
             options=options,
@@ -364,7 +385,7 @@ class _RoutingProfileSelect(discord.ui.Select):
         profile = get_profile(slug)
         if profile is None:
             await interaction.response.send_message(
-                f"Unknown cog routing profile `{slug}`.",
+                "That choice no longer exists. Please pick another one.",
                 ephemeral=True,
             )
             return
@@ -376,27 +397,24 @@ class _RoutingProfileSelect(discord.ui.Select):
                 slug,
             )
             await interaction.response.send_message(
-                "Could not build the routing profile — see logs.",
+                "That did not work. Please try again.",
                 ephemeral=True,
             )
             return
         if not ops:
             await interaction.response.send_message(
-                f"Profile `{slug}` produced no operations.",
+                "That choice would change nothing here.",
                 ephemeral=True,
             )
             return
 
         staged = 0
         for op in ops:
-            enabled_str = (
-                "enabled"
-                if (op.metadata or {}).get("enabled") == "true"
-                else "disabled"
-            )
-            label = (
-                f"[profile:{slug}] cog_routing.{op.target_kind}"
-                f"({op.target_name}).{op.value} = {enabled_str}"
+            label = _label(
+                str(op.value),
+                op.target_kind or "guild",
+                op.target_name or "",
+                enabled=(op.metadata or {}).get("enabled") == "true",
             )
             try:
                 await setup_draft.append(
@@ -434,10 +452,10 @@ class _RoutingProfileSelect(discord.ui.Select):
             logger.exception("cog_routing: setup_draft.count failed (profile)")
             pending = 0
 
-        word = "operation" if staged == 1 else "operations"
+        word = "change" if staged == 1 else "changes"
         await interaction.response.send_message(
-            f"✅ Staged **{staged} {word}** for profile "
-            f"`{profile.display_name}`. Pending operations: **{pending}**.",
+            f"✅ **{profile.display_name}**: {staged} {word} ready. "
+            f"Confirm in Final review ({pending} waiting).",
             ephemeral=True,
         )
 
@@ -502,10 +520,7 @@ async def _stage_cog_routing(
             "enabled": "true" if enabled else "false",
         },
     )
-    label = (
-        f"cog_routing.{scope_kind}({scope_name}).{cog_name} = "
-        f"{'enabled' if enabled else 'disabled'}"
-    )
+    label = _label(cog_name, scope_kind, scope_name, enabled=enabled)
     try:
         await setup_draft.append(
             op,
@@ -516,7 +531,7 @@ async def _stage_cog_routing(
     except Exception:
         logger.exception("cog_routing: setup_draft.append failed")
         await interaction.response.send_message(
-            "Could not stage the routing policy — see logs.",
+            "That could not be saved. Please try again.",
             ephemeral=True,
         )
         return
@@ -533,7 +548,7 @@ async def _stage_cog_routing(
         pending = 0
 
     await interaction.response.send_message(
-        (f"✅ Staged for Final review: `{label}`.  Pending operations: **{pending}**."),
+        f"✅ {label}. Confirm in Final review ({pending} waiting).",
         ephemeral=True,
     )
 
@@ -577,9 +592,8 @@ async def run(interaction: discord.Interaction, hub: SetupHubView) -> None:
     from views.setup.section_card import show
 
     detected = (
-        "Cogs are enabled in every channel by default. "
-        "Click Customize to apply a routing profile (e.g. games-only-in-game-channels) "
-        "or set a per-scope override."
+        "Every feature works in every channel unless you turned it off. "
+        "Press Customize to choose, for example games only in game channels."
     )
     await show(
         interaction,
@@ -617,16 +631,15 @@ def _build_detail_view(
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
-        label="Cog routing",
+        label="Features per channel",
         style=discord.ButtonStyle.secondary,
         run=run,
         emoji="🧭",
         order=70,
         op_kinds=frozenset({"set_cog_routing"}),
         description_if_skipped=(
-            "All loaded cogs stay enabled in every channel per the current "
-            "default policy. You can tighten per-channel/category routing "
-            "later in `!settings`."
+            "Every feature keeps working in every channel. You can change this "
+            "later with `!setupadvanced`."
         ),
         depths=frozenset({"advanced"}),
         customize=_customize_run,

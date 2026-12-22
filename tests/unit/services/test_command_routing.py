@@ -7,136 +7,228 @@ themselves are mocked so the tests stay asyncpg-free.
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
+from datetime import datetime
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import discord
 import pytest
 
+from core.runtime import guild_config
 from services import command_routing
 
 # ---------------------------------------------------------------------------
-# is_cog_enabled — scope chain
+# The decision
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.asyncio
-async def test_is_cog_enabled_returns_true_when_no_policy_rows():
-    """A fresh guild with no policy rows defaults to enabled for every cog."""
-    with patch(
-        "services.command_routing.db.get_one",
-        new=AsyncMock(return_value=None),
-    ) as get_mock:
-        result = await command_routing.is_cog_enabled(
+@pytest.fixture(autouse=True)
+def _fresh_cache():
+    guild_config._reset_for_tests()
+    yield
+    guild_config._reset_for_tests()
+
+
+def _rows(*rows):
+    """``(scope, scope_id, feature, enabled)`` → what the database returns."""
+    keys = ("scope_type", "scope_id", "cog_name", "enabled", "updated_at")
+    return AsyncMock(return_value=[dict(zip(keys, row)) for row in rows])
+
+
+async def _on(feature, *rows, channel_id=999, category_id=42):
+    guild_config._reset_for_tests()
+    with patch("services.command_routing.db.list_for_guild", new=_rows(*rows)):
+        return await command_routing.is_cog_enabled(
             guild_id=1,
-            cog_name="games",
-            channel_id=999,
-            category_id=42,
+            cog_name=feature,
+            channel_id=channel_id,
+            category_id=category_id,
         )
-    assert result is True
-    # Three lookups: channel, category, guild.
-    assert get_mock.await_count == 3
+
+
+OFF_EVERYWHERE = ("guild", None, "games", False)
 
 
 @pytest.mark.asyncio
-async def test_is_cog_enabled_returns_channel_override_when_present():
-    """Channel scope wins over category and guild."""
-    async def fake_get(guild_id, scope, scope_id, cog):
-        if scope == "channel" and scope_id == 999:
-            return {"enabled": False}
-        return None
-
-    with patch("services.command_routing.db.get_one", new=fake_get):
-        result = await command_routing.is_cog_enabled(
-            guild_id=1,
-            cog_name="games",
-            channel_id=999,
-            category_id=42,
-        )
-    assert result is False
-
-
-@pytest.mark.asyncio
-async def test_is_cog_enabled_walks_to_category_when_channel_unset():
-    async def fake_get(guild_id, scope, scope_id, cog):
-        if scope == "channel":
-            return None
-        if scope == "category" and scope_id == 42:
-            return {"enabled": True}
-        return None
-
-    with patch("services.command_routing.db.get_one", new=fake_get):
-        result = await command_routing.is_cog_enabled(
-            guild_id=1,
-            cog_name="games",
-            channel_id=999,
-            category_id=42,
-        )
-    assert result is True
+@pytest.mark.parametrize(
+    ("rows", "place", "on"),
+    [
+        ((), {}, True),
+        ((OFF_EVERYWHERE,), {}, False),
+        ((OFF_EVERYWHERE, ("category", 42, "games", True)), {}, True),
+        (
+            (("category", 42, "games", True), ("channel", 999, "games", False)),
+            {},
+            False,
+        ),
+        ((("channel", 5, "games", False),), {}, True),
+        ((("channel", 999, "games", False),), {"channel_id": None}, True),
+        ((("category", 42, "games", False),), {"category_id": None}, True),
+    ],
+)
+async def test_the_most_specific_choice_wins(rows, place, on):
+    assert await _on("games", *rows, **place) is on
 
 
 @pytest.mark.asyncio
-async def test_is_cog_enabled_walks_to_guild_when_channel_and_category_unset():
-    async def fake_get(guild_id, scope, scope_id, cog):
-        if scope == "guild" and scope_id is None:
-            return {"enabled": False}
-        return None
-
-    with patch("services.command_routing.db.get_one", new=fake_get):
-        result = await command_routing.is_cog_enabled(
-            guild_id=1,
-            cog_name="games",
-            channel_id=999,
-            category_id=42,
-        )
-    assert result is False
+async def test_a_group_takes_its_features_along_unless_one_has_its_own_choice():
+    assert not await _on("blackjack", OFF_EVERYWHERE)
+    own = ("guild", None, "blackjack", True)
+    assert await _on("blackjack", OFF_EVERYWHERE, own)
+    assert await _on("blackjack", OFF_EVERYWHERE, ("channel", 999, "games", True))
+    # Moderation is a feature itself: its automatic protection is not a child.
+    assert await _on("automod", ("guild", None, "moderation", False))
 
 
 @pytest.mark.asyncio
-async def test_is_cog_enabled_skips_channel_lookup_when_channel_id_none():
-    """DM-like context (no channel) skips the channel-scope query."""
-    with patch(
-        "services.command_routing.db.get_one",
-        new=AsyncMock(return_value=None),
-    ) as get_mock:
-        await command_routing.is_cog_enabled(
-            guild_id=1,
-            cog_name="games",
-            channel_id=None,
-            category_id=42,
-        )
-    # Two lookups: category, guild.
-    assert get_mock.await_count == 2
+async def test_a_choice_from_the_website_counts_too():
+    """It writes cog class names, one row per cog."""
+    assert not await _on("mining", ("guild", None, "MiningCog", False))
+    one_part = ("guild", None, "BTD6OpsCog", False)
+    assert not await _on("BTD6OpsCog", one_part)
+    assert await _on("btd6", one_part)
+    assert await _on("BTD6ReferenceCog", one_part)
+    early, late = datetime(2026, 1, 1), datetime(2026, 1, 2)
+    for first, second, on in ((False, True, True), (True, False, False)):
+        rows = [
+            ("guild", None, "mining", second, late),
+            ("guild", None, "MiningCog", first, early),
+        ]
+        assert await _on("mining", *rows) is on
+
+
+@pytest.mark.parametrize(
+    ("name", "stays"),
+    [("SettingsCog", True), ("SetupCog", True), ("help", True), ("StarboardCog", False),
+     ("MiningCog", False), ("games", False)],
+)
+def test_what_cannot_be_turned_off(name, stays):
+    assert command_routing.stays_on(name) is stays
 
 
 @pytest.mark.asyncio
-async def test_is_cog_enabled_skips_category_lookup_when_category_id_none():
-    with patch(
-        "services.command_routing.db.get_one",
-        new=AsyncMock(return_value=None),
-    ) as get_mock:
-        await command_routing.is_cog_enabled(
-            guild_id=1,
-            cog_name="games",
-            channel_id=999,
-            category_id=None,
-        )
-    # Two lookups: channel, guild.
-    assert get_mock.await_count == 2
+async def test_a_feature_is_off_where_one_it_needs_is_off():
+    assert not await _on("mining", ("guild", None, "economy", False))
 
 
 @pytest.mark.asyncio
-async def test_is_cog_enabled_default_true_when_only_guild_lookup_runs():
-    """No channel + no category + no guild policy row → still enabled."""
-    with patch(
-        "services.command_routing.db.get_one",
-        new=AsyncMock(return_value=None),
+@pytest.mark.parametrize("feature", sorted(command_routing.ALWAYS_ON))
+async def test_the_way_back_can_never_be_switched_off(feature):
+    assert await _on(feature, ("guild", None, feature, False))
+
+
+@pytest.mark.asyncio
+async def test_a_new_choice_counts_at_once_everywhere():
+    """The rules and the visibility built on them are both cached."""
+    from governance import cache
+
+    rows = _rows()
+    version = cache._cache_ver(1)
+    with (
+        patch("services.command_routing.db.list_for_guild", new=rows),
+        patch("services.command_routing.db.get_one", AsyncMock(return_value=None)),
+        patch("services.command_routing.db.set_one", AsyncMock()),
+        patch("services.command_routing.emit_audit_action", AsyncMock()),
     ):
-        result = await command_routing.is_cog_enabled(
+        assert await command_routing.get_rules(1) == {}
+        rows.return_value = _rows(OFF_EVERYWHERE).return_value
+        assert await command_routing.get_rules(1) == {}  # cached
+        await command_routing.set_policy(
             guild_id=1,
+            scope_type="guild",
+            scope_id=None,
             cog_name="games",
-            channel_id=None,
-            category_id=None,
+            enabled=False,
+            actor_id=9,
         )
-    assert result is True
+        assert await command_routing.get_rules(1) == {("guild", None): {"games": False}}
+    assert cache._cache_ver(1) != version
+
+
+@pytest.mark.asyncio
+async def test_an_unreadable_choice_stops_nothing():
+    broken = AsyncMock(side_effect=RuntimeError("down"))
+    with patch("services.command_routing.db.list_for_guild", new=broken):
+        assert await command_routing.rules_or_empty(1) == {}
+
+
+# ---------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------
+
+
+def _command(name, cog=None):
+    return SimpleNamespace(
+        qualified_name=name,
+        cog=type(cog, (), {})() if cog else None,
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "cog", "feature"),
+    [
+        ("blackjack", None, "blackjack"),
+        ("uwulock add", None, "uwulock"),
+        ("tower", "BTD6ReferenceCog", "btd6"),
+        ("paragon", "ParagonCog", "btd6"),
+        ("rpsstart", "RockPaperScissorsCog", "rps_tournament"),
+        ("temprole", "RoleGrantsCog", "role"),
+        ("setup", "QuickSetupCog", None),
+        ("setupadvanced", "SetupCog", None),
+        ("force", None, None),
+    ],
+)
+def test_every_command_finds_its_feature(name, cog, feature):
+    assert command_routing.feature_of_command(_command(name, cog)) == feature
+
+
+def _server(*channels, admin=False):
+    guild = MagicMock(id=1)
+    made = {}
+    for channel_id, name, visible in channels:
+        channel = MagicMock(id=channel_id, category_id=None, guild=guild, mention=name)
+        channel.permissions_for.return_value = SimpleNamespace(view_channel=visible)
+        made[channel_id] = channel
+    guild.get_channel = made.get
+    member = SimpleNamespace(guild_permissions=SimpleNamespace(administrator=admin))
+    return made, member
+
+
+async def _refusal(channel, member, *rows):
+    with patch("services.command_routing.db.list_for_guild", new=_rows(*rows)):
+        return await command_routing.command_refusal(
+            _command("blackjack"), channel, member
+        )
+
+
+@pytest.mark.asyncio
+async def test_the_refusal_says_where_it_does_work():
+    channels, member = _server((1, "#chat", True), (2, "#games", True), (3, "#vip", False))
+    text = await _refusal(
+        channels[1],
+        member,
+        OFF_EVERYWHERE,
+        ("channel", 2, "games", True),
+        ("channel", 3, "games", True),
+    )
+    assert text == "🔇 **Games** is turned off in this channel. Try #games."
+    guild_config._reset_for_tests()
+    on = (OFF_EVERYWHERE, ("channel", 2, "games", True))
+    assert await _refusal(channels[2], member, *on) is None
+
+
+@pytest.mark.asyncio
+async def test_an_admin_is_told_how_to_change_it():
+    channels, member = _server((1, "#chat", True), admin=True)
+    text = await _refusal(channels[1], member, OFF_EVERYWHERE)
+    assert "turned off in this server" in text
+    assert "Features per channel" in text
+
+
+def test_a_thread_counts_as_its_channel():
+    thread = MagicMock(spec=discord.Thread, id=7, parent_id=5)
+    thread.parent = SimpleNamespace(category_id=6)
+    assert command_routing.place_of(thread) == (5, 6)
 
 
 # ---------------------------------------------------------------------------

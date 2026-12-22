@@ -26,6 +26,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 import pytest
+from tests.support.acks import one_answer
 
 from governance.models import VisibilityResult
 from utils.hub_registry import get_hub
@@ -50,7 +51,7 @@ def _interaction() -> MagicMock:
     interaction.response = MagicMock()
     interaction.response.send_message = AsyncMock()
     interaction.response.edit_message = AsyncMock()
-    return interaction
+    return one_answer(interaction)
 
 
 @contextmanager
@@ -579,7 +580,7 @@ async def test_button_fails_closed_when_subsystem_invisible():
     interaction.response.send_message.assert_awaited_once()
     args, kwargs = interaction.response.send_message.call_args
     message = args[0] if args else kwargs.get("content", "")
-    assert "no longer available" in message
+    assert "turned off in this channel" in message
     assert kwargs.get("ephemeral") is True
     cog_lookup.assert_not_called()
     interaction.response.edit_message.assert_not_called()

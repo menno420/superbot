@@ -65,8 +65,8 @@ def test_embed_lists_usage_steps():
     embed = cog_routing.build_cog_routing_embed()
     how = next((f for f in embed.fields if "How to use" in f.name), None)
     assert how is not None
-    assert "scope" in how.value.lower()
-    assert "cog" in how.value.lower()
+    assert "whole server, a category or a channel" in how.value
+    assert "on or off" in how.value
 
 
 # ---------------------------------------------------------------------------
@@ -107,7 +107,9 @@ def test_cog_pick_view_paginates_without_dropping_any_cog():
 
     # Every operator-visible cog is reachable on some page — nothing truncated.
     assert visible <= seen
-    assert {"moderation", "role", "settings", "xp"} <= seen
+    assert {"moderation", "role", "xp"} <= seen
+    # The way back stays open, and the AI has its own page.
+    assert not seen & {"help", "settings", "admin", "ai"}
 
 
 def test_cog_pick_view_shows_nav_when_over_one_page():
@@ -426,7 +428,7 @@ async def test_customize_run_sends_routing_picker_in_guild():
     kwargs = interaction.response.send_message.await_args.kwargs
     assert kwargs.get("ephemeral") is True
     assert isinstance(kwargs["view"], cog_routing.CogRoutingSectionView)
-    assert "Cog routing" in kwargs["embed"].title
+    assert "Features per channel" in kwargs["embed"].title
 
 
 # ---------------------------------------------------------------------------

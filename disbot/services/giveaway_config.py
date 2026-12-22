@@ -2,7 +2,7 @@
 
 Giveaways belong to the ``proof_channel`` subsystem: the prize channel is
 where winners claim their prize, so the giveaway settings sit next to it in
-``!settings`` → Proof Channel. Canonical defaults and bounds live here and are
+``!settings`` → Giveaways & Prizes. Canonical defaults and bounds live here and are
 shared with the :class:`SettingSpec` declarations in
 ``cogs/proof_channel/schemas.py`` so a spec default and a policy default can
 never drift. Top-level imports are stdlib only.

@@ -24,6 +24,7 @@ from contextlib import contextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
+from tests.support.acks import one_answer
 
 from cogs.utility_cog import (
     _UtilityChildButton,
@@ -50,7 +51,7 @@ def _interaction() -> MagicMock:
     interaction.response = MagicMock()
     interaction.response.send_message = AsyncMock()
     interaction.response.edit_message = AsyncMock()
-    return interaction
+    return one_answer(interaction)
 
 
 @contextmanager

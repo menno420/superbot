@@ -9965,3 +9965,18 @@ second venue. Worth the owner's own look, independent of the labels question.
 legitimate merge-on-green mechanism and document the policy transparently — not erase language
 so a safety layer can't see the boundary. Route that as guidance to the fleet-manager, not as a
 repo-by-repo scrub order.
+
+### Q-0276 — DIRECTED: "frozen" is no reason to leave something unimproved (2026-12-22)
+
+**Status:** Answered (owner, in chat).
+
+**Owner, verbatim:** "I believe everything that is marked frozen was because of the plan to
+recreate the bot on a new repo, which I have deffered for now. so nothing is really frozen if it
+can be improved"
+
+**What it means here.** A "frozen" label in this repo no longer blocks an improvement. Read why it
+was put there, decide on merit, and update the label. Q-0063 had its own reason (one AI choice
+should not live in two places), so its direction stays the default, not a prohibition.
+
+**Not covered.** The answer is about design freezes. It does not mention the ask-first brake on
+deleting or restoring live data (Q-0213), which stands.

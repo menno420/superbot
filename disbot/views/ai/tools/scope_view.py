@@ -18,6 +18,7 @@ import logging
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import ai_orchestration_presets
 
 logger = logging.getLogger("bot.views.ai.tools.scope_view")
@@ -78,6 +79,9 @@ class _ProfileSelect(discord.ui.Select):
             )
             return
 
+        if not await safe_defer(interaction):
+            return
+
         chosen = self.values[0]
         profile_key: str | None = None if chosen == _CLEAR_VALUE else chosen
 
@@ -103,7 +107,8 @@ class _ProfileSelect(discord.ui.Select):
                     actor=interaction.user,
                 )
         except mut.AIOrchestrationMutationError as exc:
-            await interaction.response.send_message(
+            await safe_followup(
+                interaction,
                 f"❌ {type(exc).__name__}: {exc}",
                 ephemeral=True,
             )
@@ -114,7 +119,8 @@ class _ProfileSelect(discord.ui.Select):
                 self._scope,
                 self._target_id,
             )
-            await interaction.response.send_message(
+            await safe_followup(
+                interaction,
                 f"❌ Unexpected error: {type(exc).__name__}: {exc}",
                 ephemeral=True,
             )
@@ -127,9 +133,10 @@ class _ProfileSelect(discord.ui.Select):
                 f"Set **{profile_key}** as the orchestration profile for "
                 f"{self._target_label}"
             )
-        await interaction.response.edit_message(
+        await safe_edit(
+            interaction,
             content=f"✅ {verb} (generation {result.generation}).",
-            view=None,
+            view=discord.ui.View(),  # an empty view takes the menu away
         )
 
 

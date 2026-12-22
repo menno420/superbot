@@ -23,7 +23,7 @@ from views.base import BaseView, HubView, member_is_admin
 COLOR = discord.Color.from_rgb(255, 143, 199)
 SAMPLE = "Hello everyone! Wait for me, I'll be there in 5 minutes with my friends."
 STRENGTH_LABELS = {
-    "light": "Light: a few words",
+    "light": "Light: easiest to read",
     "standard": "Standard",
     "strong": "Strong: the full act",
 }

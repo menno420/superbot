@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T11:59:20Z",
+    "generated_at": "2026-12-22T12:42:17Z",
     "build": {
-      "commit": "029d9bc8",
-      "subject": "Merge pull request #2508 from menno420/claude/live-ux-setup-speech",
-      "committed_at": "2026-12-22T11:59:20Z"
+      "commit": "6083a85b",
+      "subject": "Merge pull request #2509 from menno420/claude/speech-styles-stronger",
+      "committed_at": "2026-12-22T12:42:17Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 117,
       "visible_subsystems": 45,
       "synonyms": 87,
-      "bot_changelog": 12
+      "bot_changelog": 17
     }
   },
   "catalogue": [
@@ -866,6 +866,37 @@
       ]
     },
     {
+      "key": "proof_channel",
+      "display_name": "Giveaways & Prizes",
+      "description": "Proof submission, exclusive access sessions and giveaways",
+      "emoji": "📋",
+      "visibility_tier": "staff",
+      "visibility_mode": "normal",
+      "category": "moderation",
+      "tags": [
+        "proof",
+        "events",
+        "access",
+        "giveaway"
+      ],
+      "entry_points": [
+        "prizemenu",
+        "prizestatus",
+        "timedprize",
+        "giveaway"
+      ],
+      "related_subsystems": [
+        "moderation"
+      ],
+      "capabilities": [
+        "proof_channel.access.grant",
+        "proof_channel.access.revoke",
+        "proof_channel.access.timed",
+        "proof_channel.giveaway.host",
+        "proof_channel.settings.configure"
+      ]
+    },
+    {
       "key": "image_moderation",
       "display_name": "Image moderation",
       "description": "Scan uploaded images for sexual, violent, harassment, or hate content",
@@ -925,37 +956,6 @@
         "moderation.ban.remove",
         "moderation.log.view",
         "moderation.settings.configure"
-      ]
-    },
-    {
-      "key": "proof_channel",
-      "display_name": "Proof Channel",
-      "description": "Proof submission, exclusive access sessions and giveaways",
-      "emoji": "📋",
-      "visibility_tier": "staff",
-      "visibility_mode": "normal",
-      "category": "moderation",
-      "tags": [
-        "proof",
-        "events",
-        "access",
-        "giveaway"
-      ],
-      "entry_points": [
-        "prizemenu",
-        "prizestatus",
-        "timedprize",
-        "giveaway"
-      ],
-      "related_subsystems": [
-        "moderation"
-      ],
-      "capabilities": [
-        "proof_channel.access.grant",
-        "proof_channel.access.revoke",
-        "proof_channel.access.timed",
-        "proof_channel.giveaway.host",
-        "proof_channel.settings.configure"
       ]
     },
     {
@@ -2092,7 +2092,7 @@
     {
       "file": "cog-routing-enforcement-gap-2026-06-27.md",
       "title": "Wire `cog_routing` to runtime enforcement (per-feature, per-channel commands)",
-      "status": "ideas",
+      "status": "historical",
       "date": "2026-06-27",
       "summary": "The bot has a **per-feature, per-channel command toggle** system — `cog_routing` /",
       "subsystems": null
@@ -3577,6 +3577,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-22-known-problems.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — the known problems from the live test",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-22-front-doors.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — a front page, and the end of \"frozen\"",
@@ -4015,17 +4023,39 @@
       "status": "complete",
       "run_type": "routine",
       "self_initiated": true
-    },
-    {
-      "file": "2026-07-13-websites-data-plane-design.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Websites fleet-data-plane design (owner ask)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-22",
+      "title": "Turning a feature off in a channel now works",
+      "kind": "fix",
+      "summary": "!setupadvanced → Features per channel saved your choice, but commands kept working. Now a feature that is off somewhere says so, names the channels where it does work, and disappears from Help there. Help, Settings and automatic protection always keep working."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "The AI everywhere, but only when mentioned",
+      "kind": "feature",
+      "summary": "!ai → Turn on or off has a new choice: the bot answers in every channel, but only when someone mentions it."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "Old buttons tell you they expired",
+      "kind": "fix",
+      "summary": "Private pages stop working after a few minutes but kept their buttons, and pressing one only gave \"interaction failed\". The bot now says the page has expired and removes the dead buttons. Game hubs, the starboard page and duels also answer a press sooner."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "A rank picture you can read",
+      "kind": "improvement",
+      "summary": "!rank now shows large numbers in the picture, and no longer repeats all of them above it."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "Light speech styles show too",
+      "kind": "improvement",
+      "summary": "At Light, Pirate, Gangster and UwU left most sentences as typed. They now add a fitting opening or closing line and leave your own words easy to read."
+    },
     {
       "date": "2026-12-22",
       "title": "Setup names your new Staff role",
@@ -6160,6 +6190,20 @@
     },
     {
       "session": "2026-12-22-speech-styles-stronger",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-known-problems",
       "date": "2026-12-22",
       "model": "claude",
       "effort": "high",
@@ -14616,7 +14660,7 @@
         "subsystems": [
           {
             "key": "proof_channel",
-            "display_name": "Proof Channel",
+            "display_name": "Giveaways & Prizes",
             "category": "moderation",
             "emoji": "📋"
           }

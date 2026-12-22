@@ -55,7 +55,7 @@ _DEPTH_DESCRIPTIONS: dict[str, tuple[str, str]] = {
     ),
     "advanced": (
         "🔬 Advanced",
-        "Every section — identity, smart suggestions, cog routing, "
+        "Every section — identity, smart suggestions, features per channel, "
         "cleanup, channels, presets. Best for owners who want control.",
     ),
 }

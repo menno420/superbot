@@ -304,7 +304,10 @@ async def dispatch(bot: commands.Bot, message: discord.Message) -> None:
         return
 
     ctx = MessagePipelineContext(bot=bot, message=message)
+    resting = await _stages_turned_off(message)
     for stage in _STAGES:
+        if stage.name in resting:
+            continue
         t0 = time.perf_counter()
         result: StageResult | None = None
         try:
@@ -329,6 +332,27 @@ async def dispatch(bot: commands.Bot, message: discord.Message) -> None:
 
         if result.short_circuit:
             return
+
+
+async def _stages_turned_off(message: discord.Message) -> frozenset[str]:
+    """Stages whose feature is turned off in this channel."""
+    from services import command_routing
+
+    guild = message.guild
+    rules = await command_routing.rules_or_empty(guild.id) if guild else {}
+    if not rules:
+        return frozenset()
+    channel_id, category_id = command_routing.place_of(message.channel)
+    return frozenset(
+        stage
+        for stage, feature in command_routing.STAGE_FEATURES.items()
+        if command_routing.switched_off(
+            rules,
+            feature,
+            channel_id=channel_id,
+            category_id=category_id,
+        )
+    )
 
 
 async def _route_moderation_action(

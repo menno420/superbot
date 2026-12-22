@@ -264,6 +264,25 @@ _CAMEL_HEAD_RE = re.compile(r"(.)([A-Z][a-z]+)")
 _CAMEL_TAIL_RE = re.compile(r"([a-z0-9])([A-Z])")
 
 
+def _snake(cog_name: str) -> str:
+    stripped = _COG_SUFFIX_RE.sub("", cog_name)
+    snaked = _CAMEL_HEAD_RE.sub(r"\1_\2", stripped)
+    return _CAMEL_TAIL_RE.sub(r"\1_\2", snaked).lower()
+
+
+def cog_feature_key(cog_name: str) -> str | None:
+    """The feature a cog belongs to, for one split over several cogs too.
+
+    ``CreatureBattleCog`` → ``creature``: the longest leading part of the name
+    that is a registered subsystem.
+    """
+    from utils.subsystem_registry import SUBSYSTEMS
+
+    words = _snake(cog_name).split("_")
+    leading = ("_".join(words[:n]) for n in range(len(words), 0, -1))
+    return next((key for key in leading if key in SUBSYSTEMS), None)
+
+
 def cog_name_to_subsystem(cog_name: str) -> str | None:
     """Normalise a cog class name to a SUBSYSTEMS key, or None on miss.
 
@@ -276,11 +295,7 @@ def cog_name_to_subsystem(cog_name: str) -> str | None:
     registered-subsystem round-trip identity test).  Returns ``None``
     when the resulting key is not a registered subsystem.
     """
-    if not cog_name:
-        return None
-    stripped = _COG_SUFFIX_RE.sub("", cog_name)
-    snaked = _CAMEL_HEAD_RE.sub(r"\1_\2", stripped)
-    snaked = _CAMEL_TAIL_RE.sub(r"\1_\2", snaked).lower()
+    snaked = _snake(cog_name)
     # Function-local: utils.subsystem_registry transitively touches
     # core.runtime, so we keep this import inside the function to
     # match the cycle-sensitive discipline used by other runtime

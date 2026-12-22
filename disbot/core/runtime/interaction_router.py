@@ -128,6 +128,9 @@ async def dispatch(interaction: discord.Interaction) -> None:
                 "removed cog.",
                 prefix,
             )
+        from core.runtime.expired_panels import answer_if_expired
+
+        await answer_if_expired(interaction, custom_id)
         return
 
     request_id = str(uuid.uuid4())

@@ -729,6 +729,20 @@ async def test_routing_happy_path_guild_scope(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_routing_refuses_to_turn_off_the_way_back(monkeypatch):
+    monkeypatch.setenv("CONTROL_API_TOKEN", TOKEN)
+    bot, _g, _m = _bot_with_member(administrator=True)
+    fake = AsyncMock()
+    monkeypatch.setattr("services.command_routing.set_policy", fake)
+    body = {"guild_id": 111, "user_id": 222, "cog_name": "SettingsCog", "enabled": False}
+    resp = await control_api._routing_set_handler(
+        _request(headers=_auth(), body=body, bot=bot),
+    )
+    assert resp.status == 400
+    fake.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_routing_rejects_bad_scope(monkeypatch):
     monkeypatch.setenv("CONTROL_API_TOKEN", TOKEN)
     bot, _g, _m = _bot_with_member(administrator=True)

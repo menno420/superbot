@@ -6,6 +6,7 @@ import discord
 from discord.ext import commands
 from discord.ext.commands import BucketType, cooldown
 
+from core.runtime.interaction_helpers import safe_defer, safe_edit
 from services import mining_workflow
 from utils import db, equipment
 from utils.mining import workshop as mining_workshop
@@ -241,8 +242,10 @@ class _DuelView(SettleOnceMixin, discord.ui.View):
             # move must not consume the claim), before any await, so a
             # finishing-blow double-click or a racing timeout short-circuits.
             if not self.claim_settlement():
+                await safe_defer(interaction)
                 return
             duel.is_over = True
+            await safe_defer(interaction)
             self.cog.active_duels.pop(self.duel_key, None)
             await self.cog.update_leaderboard(
                 winner_id=winner.id,
@@ -274,7 +277,8 @@ class _DuelView(SettleOnceMixin, discord.ui.View):
             # previously applied only to the bot path via _BotDuelResultView).
             from views.games.deathmatch_panel import _PvpDuelResultView
 
-            await interaction.response.edit_message(
+            await safe_edit(
+                interaction,
                 embed=embed,
                 view=_PvpDuelResultView(self.cog, duel.player1, duel.player2),
             )
@@ -347,9 +351,11 @@ class _ChallengeView(discord.ui.View):
 
     @discord.ui.button(label="✅ Accept", style=discord.ButtonStyle.green)
     async def btn_accept(self, interaction: discord.Interaction, _: discord.ui.Button):
+        if self._resolved:  # a second press while the duel is being set up
+            await safe_defer(interaction)
+            return
         self._resolved = True
-        for item in self.children:
-            item.disabled = True  # type: ignore[attr-defined]
+        await safe_defer(interaction)
         # Both fighters bring their equipped combat gear (guild-scoped) into the
         # duel via the shared EffectiveStats seam.
         gid = interaction.guild_id or 0
@@ -390,7 +396,8 @@ class _ChallengeView(discord.ui.View):
             # (which would AttributeError on resolve).
             guild_id=gid,
         )
-        await interaction.response.edit_message(
+        await safe_edit(
+            interaction,
             embed=duel_view.build_embed(),
             view=duel_view,
         )

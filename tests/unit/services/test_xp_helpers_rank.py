@@ -118,17 +118,9 @@ async def test_build_rank_response_attaches_card_and_points_embed_at_it():
     assert isinstance(card, discord.File)
     assert card.filename == xp_helpers.RANK_CARD_FILENAME
     assert embed.image.url == f"attachment://{xp_helpers.RANK_CARD_FILENAME}"
-    # Embed parity: the "both" view carries every field the historical builder did.
-    field_names = [f.name for f in embed.fields]
-    assert field_names == [
-        "XP Rank",
-        "Level",
-        "Total XP",
-        "Progress",
-        "Messages",
-        "Coin Rank",
-        "🪙 Coins",
-    ]
+    # The numbers are shown once, and a screen reader gets them too.
+    assert not embed.fields and embed.thumbnail.url is None
+    assert "Level" in card.description and "Coin Rank #5" in card.description
 
 
 @pytest.mark.asyncio
@@ -146,6 +138,15 @@ async def test_build_rank_response_falls_back_to_embed_only_without_pillow():
 
     assert card is None
     assert embed.image.url is None  # no attachment image set on the fallback
+    assert [f.name for f in embed.fields] == [
+        "XP Rank",
+        "Level",
+        "Total XP",
+        "Progress",
+        "Messages",
+        "Coin Rank",
+        "🪙 Coins",
+    ]
 
 
 @pytest.mark.asyncio

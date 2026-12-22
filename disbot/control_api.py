@@ -516,7 +516,13 @@ async def _routing_set_handler(request: web.Request) -> web.Response:
             status=400,
         )
 
-    from services.command_routing import set_policy
+    from services.command_routing import set_policy, stays_on
+
+    if not enabled and stays_on(cog_name):
+        return _json_response(
+            {"error": f"{cog_name} always stays on"},
+            status=400,
+        )
 
     try:
         result = await set_policy(

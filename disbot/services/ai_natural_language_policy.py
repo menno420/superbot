@@ -287,9 +287,9 @@ async def resolve(
 
     # ---- Phase B: select effective policy (most-specific-wins for mode) ----
     nl_enabled = bool(policy.get("natural_language_enabled"))
-    baseline_mode: Literal["always_reply", "disabled"] = (
-        "always_reply" if nl_enabled else "disabled"
-    )
+    baseline_mode: Literal["always_reply", "mention_only", "disabled"] = "disabled"
+    if nl_enabled:
+        baseline_mode = "mention_only" if policy.get("mention_only") else "always_reply"
     if trace is not None:
         trace.append(
             f"guild_baseline: natural_language_enabled={nl_enabled} → "
