@@ -127,6 +127,10 @@ async def _open_hub(
         from views.ai.policy.server import ServerAI
 
         return await open_scope(interaction, ServerAI())
+    if name == "ai_pictures":
+        from views.ai.policy.pictures import SeesPictures
+
+        return await open_scope(interaction, SeesPictures())
     if name == "ai_here":
         from views.ai.policy.where import AIReplies
 

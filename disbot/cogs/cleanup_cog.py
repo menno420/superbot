@@ -15,7 +15,12 @@ from core.runtime.message_pipeline import (
     StageResult,
 )
 from core.runtime.permission_checks import admin_or_owner, perms_or_owner
-from services import governance_service, moderation_service, prohibited_words_service
+from services import (
+    command_routing,
+    governance_service,
+    moderation_service,
+    prohibited_words_service,
+)
 from services.governance_service import GovernanceContext
 from services.history_cleanup import (
     HISTORY_CLEANUP_MODES,
@@ -221,9 +226,7 @@ class Cleanup(commands.Cog):
         """Delete message if it is a command in a governed channel or contains prohibited content.
 
         Deletions route through :func:`moderation_service.auto_delete` so the
-        ``mod_logs`` audit table and ``EVT_MOD_ACTION`` event bus see every
-        auto-mod removal — closing the gap §2.2 of the plan called out
-        (CleanupCog deletes were previously invisible to moderation audit).
+        ``mod_logs`` audit table and ``EVT_MOD_ACTION`` event bus see them all.
         """
         if message.author.bot:
             return False
@@ -234,10 +237,8 @@ class Cleanup(commands.Cog):
                 self.command_prefixes,
             )
             if message.guild and command_name:
-                # Command Access: if this guild opted in to deleting blocked
-                # commands, and Command Access denies this command in this
-                # channel, delete it on sight (restores the old-bot behaviour:
-                # "instantly delete commands where commands aren't allowed").
+                # Opt-in per guild: delete commands on sight where Command
+                # Access does not allow them.
                 if await self._delete_if_command_blocked(message, command_name):
                     return True
                 # Route through governance_service for policy-driven decision
@@ -253,7 +254,11 @@ class Cleanup(commands.Cog):
                             reason=f"Blocked command: {command_name}",
                             rule="cleanup.command_policy",
                         )
-                    if policy.feedback:
+                    if policy.feedback and not await command_routing.command_refusal(
+                        self.bot.get_command(command_name),
+                        message.channel,
+                        message.author,
+                    ):  # A turned-off feature is already explained by the command gate.
                         try:
                             warn = await message.channel.send(policy.feedback)
                             await warn.delete(
@@ -263,11 +268,8 @@ class Cleanup(commands.Cog):
                             self.logger.error("Cleanup feedback error: %s", e)
                     return True
                 return False
-            # No guild context or an unparseable command name → we can't make a
-            # governance-policy decision, so we don't auto-delete.  (Cleanup is
-            # policy-driven: the old hardcoded channel whitelist that used to
-            # delete command-style messages here was removed — exempt a channel
-            # by setting its cleanup policy to Off instead.)
+            # No guild or an unparseable command name: no policy decision, so no
+            # auto-delete. Exempt a channel by setting its cleanup policy to Off.
             return False
 
         return await self._check_prohibited(message)

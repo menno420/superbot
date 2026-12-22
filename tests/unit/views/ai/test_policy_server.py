@@ -148,3 +148,33 @@ async def test_a_half_finished_save_never_claims_to_be_off(switches, monkeypatch
         await ServerAI().write(_press(), OFF)
     assert (await ServerAI().read(_press())).picked == EVERYWHERE
     assert await _answers()
+
+
+@pytest.mark.asyncio
+async def test_pictures_are_off_until_an_admin_turns_them_on(monkeypatch):
+    from views.ai.policy.pictures import OFF as TEXT_ONLY
+    from views.ai.policy.pictures import ON, SeesPictures
+
+    row = {"enabled": True}
+
+    async def save(_guild_id, *, see_images, updated_by):
+        assert updated_by == 5
+        row["see_images"] = see_images
+        return 1
+
+    async def bundle(_guild_id):
+        return {"policy": row, "category": {}, "channel": {}, "role": {}}
+
+    monkeypatch.setattr(ai_db, "set_guild_see_images", save)
+    monkeypatch.setattr(nlp, "_load_bundle", bundle)
+    page = SeesPictures()
+    shown = await page.read(_press())
+    assert shown.picked == TEXT_ONLY
+    assert "sent to the AI company" in shown.notes[0]
+    for choice, now in ((ON, True), (None, False)):
+        await page.write(_press(), choice)
+        assert (await page.read(_press())).picked == (ON if now else TEXT_ONLY)
+    with pytest.raises(ScopeError):
+        page.check(_press(admin=False))
+    with pytest.raises(ScopeError):
+        await page.write(_press(admin=False), ON)

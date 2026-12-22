@@ -136,7 +136,10 @@ class ServerAI(ScopedSetting):
             raise ScopeError("That could not be saved. Please try again.") from exc
 
     def extras(self) -> list[discord.ui.Item]:
-        return [OpenButton("This channel", "#️⃣", "hub:ai_here")]
+        return [
+            OpenButton("This channel", "#️⃣", "hub:ai_here"),
+            OpenButton("Pictures", "🖼️", "hub:ai_pictures"),
+        ]
 
 
 class OpenButton(discord.ui.Button):  # type: ignore[type-arg]

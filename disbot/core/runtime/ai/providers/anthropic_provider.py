@@ -25,6 +25,7 @@ are short bot replies. Per-model thinking can be layered on later.
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import os
@@ -108,7 +109,7 @@ class AnthropicProvider:
         client = self._ensure_client()
         system = _system_blocks(request.system_prompt)
         messages: list[dict[str, Any]] = [
-            {"role": "user", "content": json.dumps(request.payload, default=str)},
+            {"role": "user", "content": _user_content(request)},
         ]
         output_config = _output_config(request)
         choice = request.tool_choice
@@ -178,6 +179,27 @@ class AnthropicProvider:
         # Unreachable: the final hop sets ``allow_tools=False`` and returns
         # above. Guard anyway so a contract change is loud.
         raise RuntimeError("anthropic: tool loop did not terminate")
+
+
+def _user_content(request: AIRequest) -> str | list[dict[str, Any]]:
+    """The payload as text, with the pictures in front when there are any."""
+    text = json.dumps(request.payload, default=str)
+    if not request.images:
+        return text
+    blocks: list[dict[str, Any]] = []
+    for image in request.images:
+        blocks.append({"type": "text", "text": f"{image.label}:"})
+        blocks.append(
+            {
+                "type": "image",
+                "source": {
+                    "type": "base64",
+                    "media_type": image.media_type,
+                    "data": base64.b64encode(image.data).decode("ascii"),
+                },
+            },
+        )
+    return [*blocks, {"type": "text", "text": text}]
 
 
 def _system_blocks(system_prompt: str) -> list[dict[str, Any]]:

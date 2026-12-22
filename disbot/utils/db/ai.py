@@ -34,6 +34,7 @@ async def get_guild_policy(guild_id: int) -> dict[str, Any] | None:
     row = await pool.get().fetchrow(
         """
         SELECT guild_id, enabled, natural_language_enabled, mention_only,
+               see_images,
                default_provider, default_model, minimum_level_default,
                cooldown_seconds, fresh_user_mention_allowance,
                guild_instruction_profile_id, orchestration_profile,
@@ -118,6 +119,31 @@ async def set_guild_mention_only(
         """,
         guild_id,
         mention_only,
+        updated_by,
+    )
+    return int(row["generation"])
+
+
+async def set_guild_see_images(
+    guild_id: int,
+    *,
+    see_images: bool,
+    updated_by: int | None,
+) -> int:
+    """Set only the ``see_images`` column; returns the new ``generation``."""
+    row = await pool.get().fetchrow(
+        """
+        INSERT INTO ai_guild_policy (guild_id, see_images, generation, updated_by)
+        VALUES ($1, $2, 1, $3)
+        ON CONFLICT (guild_id) DO UPDATE SET
+            see_images = EXCLUDED.see_images,
+            generation   = ai_guild_policy.generation + 1,
+            updated_at   = NOW(),
+            updated_by   = EXCLUDED.updated_by
+        RETURNING generation
+        """,
+        guild_id,
+        see_images,
         updated_by,
     )
     return int(row["generation"])

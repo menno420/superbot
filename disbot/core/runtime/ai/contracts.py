@@ -283,6 +283,16 @@ class AIAnswerWithEvidence:
 
 
 @dataclass(frozen=True)
+class AIImage:
+    """One still picture for the model, already made small."""
+
+    data: bytes = field(repr=False)  # never in a log line
+    label: str
+    media_type: str = "image/jpeg"
+    detailed: bool = True  # False: one of several stills, seen coarsely
+
+
+@dataclass(frozen=True)
 class AIRequest:
     """Provider-neutral request passed to a future AI gateway."""
 
@@ -300,6 +310,9 @@ class AIRequest:
     # widen, what the scope-filtered ``tools`` already permit.
     tool_choice: AIToolChoice = AIToolChoice()
     tool_budget: AIToolBudget = AIToolBudget()
+    # Pictures the model looks at along with ``payload``. Text redaction can not
+    # reach what is drawn in them; the server switch says so.
+    images: tuple[AIImage, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -195,12 +195,39 @@ async def set_guild_mention_only(
     and :func:`set_guild_policy` leaves this column alone.
     """
     actor_id = _check_admin(actor)
-    mutation_id = uuid.uuid4().hex
     generation = await ai_db.set_guild_mention_only(
         guild_id,
         mention_only=mention_only,
         updated_by=actor_id,
     )
+    return await _typed_switch_saved(guild_id, generation)
+
+
+async def set_guild_see_images(
+    guild_id: int,
+    *,
+    see_images: bool,
+    actor: Any,
+) -> AIPolicyMutationResult:
+    """Whether answers may look at pictures (this one column only).
+
+    On sends members' pictures to the AI provider. Typed-only, like
+    :func:`set_guild_mention_only`.
+    """
+    actor_id = _check_admin(actor)
+    generation = await ai_db.set_guild_see_images(
+        guild_id,
+        see_images=see_images,
+        updated_by=actor_id,
+    )
+    return await _typed_switch_saved(guild_id, generation)
+
+
+async def _typed_switch_saved(
+    guild_id: int,
+    generation: int,
+) -> AIPolicyMutationResult:
+    mutation_id = uuid.uuid4().hex
     ai_natural_language_policy.invalidate(guild_id)
     event_emitted = await _emit("ai.policy.guild_changed", guild_id, mutation_id)
     return AIPolicyMutationResult(

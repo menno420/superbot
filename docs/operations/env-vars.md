@@ -30,7 +30,7 @@ only — never a value**; the values live in Railway service variables
 | `AI_DEFAULT_PROVIDER` | config, core | `disbot/config.py:238` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:66` *(default)* |
 | `AI_ENABLED` | config | `disbot/config.py:237` *(default)* |
 | `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:128` *(default)* |
-| `ANTHROPIC_API_KEY` | config, core | `disbot/config.py:221` *(default)*<br>`disbot/core/runtime/ai/providers/anthropic_provider.py:93` *(default)* |
+| `ANTHROPIC_API_KEY` | config, core | `disbot/config.py:221` *(default)*<br>`disbot/core/runtime/ai/providers/anthropic_provider.py:94` *(default)* |
 | `AUTOMATION_SCHEDULER_ENABLED` | services | `disbot/services/automation_scheduler.py:396` *(default)* |
 | `AUTO_SYNC_COMMANDS` | config | `disbot/config.py:284` *(default)* |
 | `BOT_OWNER_USER_ID` | config | `disbot/config.py:40` *(default)* |
@@ -57,7 +57,7 @@ only — never a value**; the values live in Railway service variables
 | `HEALTH_PORT` | healthserver | `disbot/healthserver.py:64` *(default)* |
 | `IDENTITY_CONTRACT_STRICT` | bot1 | `disbot/bot1.py:198` *(default)* |
 | `LOG_LEVEL` | config | `disbot/config.py:184` *(default)* |
-| `OPENAI_API_KEY` | config, core, services | `disbot/config.py:220` *(default)*<br>`disbot/core/runtime/ai/providers/openai_moderation.py:68` *(default)*<br>`disbot/core/runtime/ai/providers/openai_provider.py:74` *(default)*<br>`disbot/services/setup_ai_advisor.py:206` *(default)*<br>`disbot/services/setup_ai_advisor.py:490` *(default)* |
+| `OPENAI_API_KEY` | config, core, services | `disbot/config.py:220` *(default)*<br>`disbot/core/runtime/ai/providers/openai_moderation.py:68` *(default)*<br>`disbot/core/runtime/ai/providers/openai_provider.py:75` *(default)*<br>`disbot/services/setup_ai_advisor.py:206` *(default)*<br>`disbot/services/setup_ai_advisor.py:490` *(default)* |
 | `PARAGON_API_BASE_URL` | config, services | `disbot/config.py:247` *(default)*<br>`disbot/services/paragon_service.py:49` *(default)* |
 | `PARAGON_API_KEY` | config, services | `disbot/config.py:251` *(default)*<br>`disbot/services/paragon_service.py:50` *(default)* |
 | `RAILWAY_GIT_COMMIT_SHA` | core | `disbot/core/runtime/command_manifest.py:243` *(default)* |

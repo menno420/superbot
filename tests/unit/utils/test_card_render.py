@@ -179,3 +179,20 @@ def test_new_canvas_returns_none_without_pillow(monkeypatch):
 
     monkeypatch.setattr(builtins, "__import__", _fail_pil)
     assert card_render.new_canvas(10, 10, card_render.get_theme(None)) is None
+
+
+def test_the_font_ships_with_the_bot_and_knows_accents():
+    theme = card_render.get_theme(None)
+    for candidates in (theme.font_bold, theme.font_regular):
+        font = card_render.load_font(candidates, 30)
+        assert font.getname()[0] == "DejaVu Sans"
+        box = font.getmask("\uffff").getbbox(), bytes(font.getmask("\uffff"))
+        for letter in "éëŁЖ":
+            mask = font.getmask(letter)
+            assert (mask.getbbox(), bytes(mask)) != box
+
+
+def test_text_keeps_its_size_on_a_host_without_the_font():
+    """Live on 2026-12-22: every card had ten-pixel text on the server."""
+    small, big = (card_render.load_font(("/nowhere.ttf",), size) for size in (10, 50))
+    assert big.getlength("Level 12") > 4 * small.getlength("Level 12")
