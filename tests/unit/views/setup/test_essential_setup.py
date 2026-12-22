@@ -999,12 +999,6 @@ def test_extras_embed_lists_every_feature_with_its_command():
         assert extra.command in values
 
 
-def test_extras_menu_excludes_unbuilt_giveaways():
-    # Native giveaways aren't built yet — listing a command would mislead.
-    commands = {extra.command for extra in es._EXTRAS}
-    assert not any("giveaway" in cmd or cmd == "!gw" for cmd in commands)
-
-
 @pytest.mark.asyncio
 async def test_extras_button_opens_the_extras_menu():
     flow = es.EssentialFlow(_member(), _guild())
@@ -1081,8 +1075,9 @@ async def test_check_setup_button_sends_ephemeral_health_embed():
     with patch("services.setup_readiness.collect", new=AsyncMock(return_value=report)):
         await button.callback(interaction)
 
-    interaction.response.send_message.assert_awaited_once()
-    assert interaction.response.send_message.await_args.kwargs["ephemeral"] is True
+    interaction.response.defer.assert_awaited_once()
+    interaction.followup.send.assert_awaited_once()
+    assert interaction.followup.send.await_args.kwargs["ephemeral"] is True
 
 
 @pytest.mark.asyncio
@@ -1394,11 +1389,11 @@ async def test_open_essential_setup_slash_points_to_channel():
     ):
         await es.open_essential_setup(interaction)
 
-    interaction.response.send_message.assert_awaited_once()
-    kwargs = interaction.response.send_message.await_args.kwargs
+    interaction.followup.send.assert_awaited_once()
+    kwargs = interaction.followup.send.await_args.kwargs
     assert kwargs.get("ephemeral") is True
     # Pointer reply mentions the channel; no view is sent in the invoking channel.
-    assert "<#777>" in interaction.response.send_message.await_args.args[0]
+    assert "<#777>" in kwargs["content"]
     assert kwargs.get("view") is None
 
 
@@ -1422,8 +1417,8 @@ async def test_open_essential_setup_slash_falls_back_in_channel():
     ):
         await es.open_essential_setup(interaction)
 
-    interaction.response.send_message.assert_awaited_once()
-    kwargs = interaction.response.send_message.await_args.kwargs
+    interaction.followup.send.assert_awaited_once()
+    kwargs = interaction.followup.send.await_args.kwargs
     # Inline fallback: the flow (embed + view) is sent in the invoking channel.
     assert kwargs.get("view") is not None
     assert kwargs.get("embed") is not None

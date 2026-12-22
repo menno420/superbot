@@ -49,6 +49,7 @@ from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
 from services import setup_access, setup_session
 from views.setup.essential_setup import EssentialSetupResumeView, revive_essential_flows
 from views.setup.launcher import (
+    CARD_BUTTONS,
     SetupLauncherView,
     pick_launcher_channel,
     post_launcher,
@@ -669,7 +670,7 @@ class SetupCog(commands.Cog):
             return channel.id, existing_session.setup_message_id
 
         embed = _build_launcher_embed(None)
-        view = SetupLauncherView()
+        view = SetupLauncherView(shown=CARD_BUTTONS)
         owner_mention = guild.owner.mention if guild.owner is not None else ""
         content = (
             f"{owner_mention} SuperBot just joined! I'll use this private "
@@ -752,7 +753,10 @@ class SetupCog(commands.Cog):
             )
             return False
 
-        view = SetupLauncherView(status=session.setup_status)
+        view = SetupLauncherView(
+            status=session.setup_status,
+            shown=CARD_BUTTONS,
+        )
         embed = _build_launcher_embed(session)
         try:
             await message.edit(embed=embed, view=view)

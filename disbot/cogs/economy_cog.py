@@ -104,14 +104,14 @@ class EconomyCog(commands.Cog):
 
     @commands.Cog.listener()
     async def on_ready(self):
-        """Ensure every guild the bot is in has an economy-log channel."""
+        """Pick up an existing #economy-log in servers that never chose one."""
         for guild in self.bot.guilds:
-            await self._ensure_log_channel(guild)
+            await self._adopt_log_channel(guild)
 
     @commands.Cog.listener()
     async def on_guild_join(self, guild: discord.Guild):
-        """Auto-create an economy-log channel when the bot joins a new guild."""
-        await self._ensure_log_channel(guild)
+        """Pick up an #economy-log the server already has (never makes one)."""
+        await self._adopt_log_channel(guild)
 
     async def _record_log_channel(
         self,
@@ -126,7 +126,7 @@ class EconomyCog(commands.Cog):
         P0-3 arc PR 2 retired the ``economy_log_channel`` scalar
         ``SettingSpec``; the log channel now lives in the binding lane
         (``economy.log_channel``) so there is one canonical pointer owner.
-        Used by both the system-triggered ``_ensure_log_channel`` path
+        Used by both the system-triggered ``_adopt_log_channel`` path
         (``on_ready`` / ``on_guild_join``, ``actor_type='system'``,
         ``actor=None``) and the admin ``!setlogchannel`` command
         (``actor_type='user'``, ``actor`` is the invoking member).  The
@@ -147,14 +147,20 @@ class EconomyCog(commands.Cog):
             actor_type=actor_type,
         )
 
-    async def _ensure_log_channel(self, guild: discord.Guild) -> None:
-        """Create #economy-log for *guild* if it doesn't already exist."""
+    async def _adopt_log_channel(self, guild: discord.Guild) -> None:
+        """Use a channel named #economy-log as the log when none is set.
+
+        It used to *make* that channel, public and unasked, in every server the
+        bot joined, and again after each restart when an owner had deleted it
+        (live test 2026-12-22). Without one, level-ups are announced in the chat
+        they happen in; owners add a log with ``!setlogchannel`` or Settings.
+        """
         from core.runtime.config_arbitration import get_economy_log_channel
 
         # Binding-first read (the economy_log_channel scalar was retired
         # in P0-3): a guild that already has the channel bound — or a
-        # pre-migration legacy value — is left alone; only a truly
-        # unconfigured guild gets one auto-created.
+        # pre-migration legacy value — is left alone; only an
+        # unconfigured guild is looked at further.
         configured = await get_economy_log_channel(guild.id)
         if (
             configured.value is not None
@@ -171,50 +177,6 @@ class EconomyCog(commands.Cog):
                 actor_type="system",
             )
             return
-
-        try:
-            cat = resources.resolve_channel(
-                guild,
-                name="Bot",
-                kind="category",
-            ) or resources.resolve_channel(guild, name="General", kind="category")
-            overwrites = {
-                guild.default_role: discord.PermissionOverwrite(
-                    read_messages=True,
-                    send_messages=False,
-                ),
-                guild.me: discord.PermissionOverwrite(
-                    read_messages=True,
-                    send_messages=True,
-                ),
-            }
-            ch = await guild.create_text_channel(
-                "economy-log",
-                overwrites=overwrites,  # type: ignore[arg-type]
-                category=cat,
-                topic="Live feed of XP level-ups, daily rewards, work earnings, and shop purchases.",
-            )
-            await self._record_log_channel(
-                guild,
-                str(ch.id),
-                actor=None,
-                actor_type="system",
-            )
-            embed = discord.Embed(
-                title="📊 Economy Log",
-                description=(
-                    "This channel will automatically log:\n"
-                    "🏆 Level-ups  •  🎁 Daily rewards  •  💼 Work earnings  •  🛒 Shop purchases\n\n"
-                    "Admins can move it with `!setlogchannel #channel`."
-                ),
-                color=ECONOMY_COLOR,
-            )
-            await ch.send(embed=embed)
-            logger.info("Created economy-log channel in %s", guild.name)
-        except discord.Forbidden:
-            pass
-        except Exception as e:
-            logger.error("economy-log creation failed in %s: %s", guild.name, e)
 
     # ------------------------------------------------------------------ !daily
 

@@ -1,0 +1,107 @@
+"""Open the one panel where a thing is configured or used, by its short name.
+
+Setup's "More to set up" list and the plain-language finder both have to land
+people on a panel. This is the single place that turns a destination into that
+panel, so the same task ends in the same place wherever it was started:
+
+* ``settings:<feature>``: the feature's editable ``!settings`` page (admins).
+* ``config:<name>``: one of the setup panels in
+  :mod:`views.settings.domain_openers` (admins).
+* ``panel:<feature>``: the feature's own panel, the one Help opens.
+
+Opening is navigation only. The panel that opens re-checks authority on every
+click, as it does when it is opened by its command.
+"""
+
+from __future__ import annotations
+
+import logging
+
+import discord
+
+from views.base import interaction_is_admin
+
+logger = logging.getLogger("bot.views.settings.destinations")
+
+_CONFIG_OPENERS: dict[str, str] = {
+    "help_desk": "open_ticket_config",
+    "starboard": "open_starboard_config",
+    "blocked_words": "open_prohibited_words",
+    "xp": "open_xp_config",
+    "help_appearance": "open_help_editor",
+}
+
+_ADMIN_KINDS = frozenset({"settings", "config"})
+
+
+class DestinationError(Exception):
+    """The panel cannot be opened; ``str(exc)`` is safe to show the person."""
+
+
+def needs_admin(destination: str) -> bool:
+    """True when only server admins can open ``destination``."""
+    return destination.partition(":")[0] in _ADMIN_KINDS
+
+
+async def open_destination(
+    interaction: discord.Interaction,
+    destination: str,
+) -> tuple[discord.Embed, discord.ui.View]:
+    """Build the ``(embed, view)`` of ``destination`` for the clicking person.
+
+    Raises :class:`DestinationError` when they may not open it or it
+    could not be built. Permission is read now, not when the list was drawn.
+    """
+    kind, _, name = destination.partition(":")
+    if interaction.guild is None:
+        raise DestinationError("This only works inside a server.")
+    if needs_admin(destination) and not interaction_is_admin(interaction):
+        raise DestinationError("Only server admins can open that.")
+    try:
+        if kind == "settings":
+            return await _open_settings(interaction, name)
+        if kind == "config":
+            from views.settings import domain_openers
+
+            build = getattr(domain_openers, _CONFIG_OPENERS[name])
+            return await build(interaction)  # type: ignore[no-any-return]
+        if kind == "panel":
+            return await _open_panel(interaction, name)
+    except DestinationError:
+        raise
+    except Exception as exc:
+        logger.warning("could not open %r", destination, exc_info=True)
+        raise DestinationError(
+            "That panel could not be opened just now. Please try again.",
+        ) from exc
+    raise DestinationError("That panel no longer exists.")
+
+
+async def _open_settings(
+    interaction: discord.Interaction,
+    subsystem: str,
+) -> tuple[discord.Embed, discord.ui.View]:
+    from views.settings.open_settings import (
+        build_settings_page,
+        settings_manager_enabled,
+    )
+
+    if not await settings_manager_enabled(interaction.guild_id or 0):
+        raise DestinationError("Settings are turned off for this server.")
+    return await build_settings_page(interaction, subsystem)
+
+
+async def _open_panel(
+    interaction: discord.Interaction,
+    subsystem: str,
+) -> tuple[discord.Embed, discord.ui.View]:
+    from views.settings.subsystem_view import _resolve_cog_for_subsystem
+
+    cog = _resolve_cog_for_subsystem(interaction.client, subsystem)
+    hook = getattr(cog, "build_help_menu_view", None) if cog else None
+    if not callable(hook):
+        raise DestinationError("That feature has no panel right now.")
+    return await hook(interaction)  # type: ignore[no-any-return]
+
+
+__all__ = ["DestinationError", "needs_admin", "open_destination"]

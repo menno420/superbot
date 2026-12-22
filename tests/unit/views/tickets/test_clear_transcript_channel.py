@@ -46,6 +46,7 @@ def _guild(gid: int = 1) -> SimpleNamespace:
 def _interaction(guild) -> MagicMock:
     i = MagicMock()
     i.user, i.guild = AUTHOR, guild
+    i.response.defer = AsyncMock()
     i.response.send_message = AsyncMock()
     i.response.edit_message = AsyncMock()
     i.response.is_done = MagicMock(return_value=False)

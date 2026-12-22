@@ -7,12 +7,12 @@ then **retired that scalar** and moved the channel into the binding lane
 (``economy.log_channel``).  ``cogs/economy_cog.py`` now writes it via
 ``services.binding_mutation.BindingMutationPipeline`` from three sites:
 
-* ``on_ready`` listener (``_ensure_log_channel`` → existing channel found)
-* ``on_guild_join`` listener (``_ensure_log_channel`` → newly created)
+* ``on_ready`` listener (``_adopt_log_channel`` → existing channel found)
+* ``on_guild_join`` listener (``_adopt_log_channel`` → newly created)
 * ``!setlogchannel`` admin command
 
 System-triggered paths pass ``actor=None`` + ``actor_type='system'``; the
-admin command passes the invoking member.  ``_ensure_log_channel``'s
+admin command passes the invoking member.  ``_adopt_log_channel``'s
 "already configured?" check reads binding-first via
 ``config_arbitration.get_economy_log_channel``.
 
@@ -108,7 +108,7 @@ async def test_record_log_channel_binds_for_admin_writes():
 @pytest.mark.asyncio
 async def test_record_log_channel_uses_system_actor_type_for_listeners():
     """The listener-triggered paths (on_ready / on_guild_join via
-    ``_ensure_log_channel``) call ``_record_log_channel`` with
+    ``_adopt_log_channel``) call ``_record_log_channel`` with
     ``actor=None`` + ``actor_type='system'`` so the binding pipeline's
     capability check is bypassed via the system bucket.
     """
@@ -144,16 +144,16 @@ async def test_record_log_channel_uses_system_actor_type_for_listeners():
 
 
 # ---------------------------------------------------------------------------
-# Listener path: _ensure_log_channel reads binding-first, then routes an
+# Listener path: _adopt_log_channel reads binding-first, then routes an
 # existing-channel pickup through the binding pipeline
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
-async def test_ensure_log_channel_existing_routes_through_binding():
+async def test_adopt_log_channel_existing_routes_through_binding():
     """When the guild has no configured log channel (binding-first read
     returns nothing) but a #economy-log already exists,
-    ``_ensure_log_channel`` binds its id via the pipeline (system actor).
+    ``_adopt_log_channel`` binds its id via the pipeline (system actor).
     """
     from cogs import economy_cog
 
@@ -178,7 +178,7 @@ async def test_ensure_log_channel_existing_routes_through_binding():
         "services.binding_mutation.BindingMutationPipeline",
         return_value=pipeline,
     ):
-        await cog._ensure_log_channel(guild)
+        await cog._adopt_log_channel(guild)
 
     pipeline.set_binding.assert_awaited_once()
     call = pipeline.set_binding.await_args
@@ -187,7 +187,7 @@ async def test_ensure_log_channel_existing_routes_through_binding():
 
 
 @pytest.mark.asyncio
-async def test_ensure_log_channel_skips_when_already_bound():
+async def test_adopt_log_channel_skips_when_already_bound():
     """A guild that already has the channel bound (and present) is left
     alone — no re-create, no re-bind.
     """
@@ -211,7 +211,7 @@ async def test_ensure_log_channel_skips_when_already_bound():
         "services.binding_mutation.BindingMutationPipeline",
         return_value=pipeline,
     ):
-        await cog._ensure_log_channel(guild)
+        await cog._adopt_log_channel(guild)
 
     guild.get_channel.assert_called_once_with(98765)
     resolve_channel.assert_not_called()
@@ -234,3 +234,22 @@ def test_economy_log_channel_settingspec_retired():
         "channel lives in the binding lane now (P0-3)."
     )
     assert "log_channel" in {b.name for b in ECONOMY_BINDINGS}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("event", ["on_ready", "on_guild_join"])
+async def test_no_channel_is_made_unasked(event):
+    """The bot made a public #economy-log in every server it joined, and again
+    after a restart once an owner had deleted it (live test 2026-12-22)."""
+    from cogs import economy_cog
+
+    guild = MagicMock(spec=discord.Guild)
+    guild.id = 42
+    guild.create_text_channel = AsyncMock()
+    cog = economy_cog.EconomyCog(MagicMock(guilds=[guild]))
+    with patch(
+        "core.runtime.config_arbitration.get_economy_log_channel",
+        new=AsyncMock(return_value=SimpleNamespace(value=None)),
+    ), patch.object(economy_cog.resources, "resolve_channel", return_value=None):
+        await (cog.on_ready() if event == "on_ready" else cog.on_guild_join(guild))
+    guild.create_text_channel.assert_not_called()
