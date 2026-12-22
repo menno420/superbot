@@ -46,7 +46,7 @@
   {% set cog_display = sys.display_name if sys and sys.display_name else cog.cog %}
   {% set cog_emoji = sys.emoji if sys and sys.emoji else "🧩" %}
   <section class="cog mb-6 rounded-xl border border-slate-800 bg-slate-900/40">
-    <div class="flex items-center gap-2 px-4 py-3 border-b border-slate-800">
+    <div class="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-slate-800">
       <span class="text-xl">{{ cog_emoji }}</span>
       <span class="font-semibold">{{ cog_display }}</span>
       <span class="text-xs text-slate-500">{{ cog.cog }}</span>

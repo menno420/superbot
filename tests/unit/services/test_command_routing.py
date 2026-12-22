@@ -366,3 +366,16 @@ async def test_list_for_guild_passes_through_to_db_layer():
     ):
         result = await command_routing.list_for_guild(1)
     assert result == rows
+
+
+@pytest.mark.asyncio
+async def test_the_website_sees_what_is_off_and_through_what():
+    command_routing._rules.invalidate(1)
+    rows = _rows(OFF_EVERYWHERE, ("guild", None, "BTD6OpsCog", False))
+    with patch("services.command_routing.db.list_for_guild", new=rows):
+        off = await command_routing.off_for_server(1)
+        parts = await command_routing.parts_off_for_server(1)
+    command_routing._rules.invalidate(1)
+    assert off["blackjack"] == off["games"] == "games"
+    assert "btd6" not in off
+    assert parts == ["BTD6OpsCog"]

@@ -4,47 +4,104 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{% block title %}SuperBot Dashboard{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      // SuperBot's own colours under Tailwind's names: slate is the navy ground,
+      // sky the brand green. Every page follows from here.
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              display: ['"Bricolage Grotesque"', "ui-sans-serif", "system-ui", "sans-serif"],
+              mono: ['"JetBrains Mono"', "ui-monospace", "Menlo", "Consolas", "monospace"],
+            },
+            colors: {
+              slate: {
+                100: "#eef3fb", 200: "#d7e0ee", 300: "#b4c1d6", 400: "#94a4bd", 500: "#8493ad",
+                600: "#4a5a75", 700: "#26334b", 800: "#17223a", 900: "#0a1020", 950: "#04060e",
+              },
+              sky: {
+                200: "#bbf7d0", 300: "#86efac", 400: "#4ade80", 500: "#16a34a", 600: "#15803d",
+                700: "#166534", 800: "#14532d", 900: "#0f3d22", 950: "#052e16",
+              },
+            },
+          },
+        },
+      };
+    </script>
     <style>
-      html { scroll-behavior: smooth; }
-      code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      h1, h2, .brand { font-family: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.02em; }
+      main { overflow-wrap: anywhere; }
+      code { font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; }
+      body { background-image: radial-gradient(900px 420px at 50% -160px, rgba(34, 197, 94, 0.13), transparent); background-repeat: no-repeat; }
+      a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #4ade80; outline-offset: 2px; }
+      summary { list-style: none; }
+      summary::-webkit-details-marker { display: none; }
     </style>
   </head>
   <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
-    <header class="border-b border-slate-800 bg-slate-900/70 backdrop-blur sticky top-0 z-10">
-      <nav class="mx-auto max-w-5xl px-4 py-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <a href="/" class="font-bold text-lg mr-2">🤖 SuperBot</a>
-        {% set nav_items = [('status', 'Status'), ('functions', 'Functions'), ('games', 'Games'), ('commands', 'Commands'), ('aliases', 'Aliases'), ('settings', 'Settings'), ('access', 'Access'), ('ideas', 'Ideas'), ('bugs', 'Bugs'), ('updates', 'Updates'), ('env', 'Env map')] %}
-        {% for key, label in nav_items %}
-          <a
-            href="/{{ key }}"
-            class="text-sm hover:text-sky-300 {{ 'text-sky-400 font-semibold' if page == key else 'text-slate-300' }}"
-          >{{ label }}</a>
-        {% endfor %}
-        <div class="ml-auto flex items-center gap-3">
-          {% if current_user %}
-            <a href="/me" class="text-sm hover:text-sky-300 {{ 'text-sky-400 font-semibold' if page == 'me' else 'text-slate-300' }}">My overview</a>
-            <a href="/admin" class="text-sm hover:text-sky-300 {{ 'text-sky-400 font-semibold' if page == 'admin' else 'text-slate-300' }}">Control panel</a>
-            {% if is_bot_owner %}
-              <a href="/admin/moderation" class="text-sm hover:text-sky-300 {{ 'text-sky-400 font-semibold' if page == 'moderation' else 'text-slate-300' }}">Moderation</a>
-            {% endif %}
-            <span class="text-xs text-slate-400">{{ current_user.global_name or current_user.username }}</span>
-            <a href="/auth/logout" class="text-sm rounded bg-slate-700 hover:bg-slate-600 px-3 py-1">Sign out</a>
-          {% elif login_enabled %}
-            <a href="/auth/login" class="text-sm rounded bg-indigo-600 hover:bg-indigo-500 px-3 py-1 font-medium">Sign in with Discord</a>
-          {% else %}
-            <a href="/admin" class="text-sm hover:text-sky-300 {{ 'text-sky-400 font-semibold' if page == 'admin' else 'text-slate-300' }}">Control panel</a>
-          {% endif %}
-          <a href="/bugs#report" class="text-sm rounded bg-sky-600 hover:bg-sky-500 px-3 py-1 font-medium">Report a bug</a>
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:m-2 focus:rounded focus:bg-sky-600 focus:px-3 focus:py-2">Skip to content</a>
+    {% set main_nav = [('functions', 'Features'), ('commands', 'Commands'), ('games', 'Games'), ('settings', 'Settings'), ('updates', 'Updates')] %}
+    {% set more_nav = [('status', 'Status'), ('bugs', 'Bugs'), ('ideas', 'Ideas'), ('aliases', 'Suggest an alias'), ('access', 'Who sees what'), ('env', 'Environment')] %}
+    {% macro link(key, label, href=none) %}
+      <a href="{{ href or '/' ~ key }}" {% if page == key %}aria-current="page"{% endif %}
+        class="block rounded-lg px-3 py-2 text-sm hover:bg-slate-800 hover:text-slate-100 {{ 'bg-slate-800 text-sky-300 font-semibold' if page == key else 'text-slate-300' }}">{{ label }}</a>
+    {% endmacro %}
+    {% macro account() %}
+      {% if current_user %}
+        {{ link('me', 'My servers') }}
+        {% if is_bot_owner %}{{ link('moderation', 'Moderation', '/admin/moderation') }}{% endif %}
+        <a href="/auth/logout" class="block rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">Sign out <span class="text-slate-500">({{ current_user.global_name or current_user.username }})</span></a>
+      {% elif login_enabled %}
+        <a href="/auth/login" class="block rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium hover:bg-indigo-500">Sign in with Discord</a>
+      {% endif %}
+    {% endmacro %}
+    <header class="sticky top-0 z-10 border-b border-slate-800 bg-slate-950/85 backdrop-blur">
+      <nav aria-label="Main" class="mx-auto flex max-w-6xl items-center gap-1 px-4 py-2.5">
+        <a href="/" class="brand mr-3 flex items-center gap-2 text-lg font-bold">
+          <span class="grid h-8 w-8 place-items-center rounded-lg bg-sky-950 ring-1 ring-sky-700">🤖</span>SuperBot
+        </a>
+        <div class="hidden items-center gap-1 lg:flex">
+          {% for key, label in main_nav %}{{ link(key, label) }}{% endfor %}
+          <details class="relative" data-menu>
+            <summary class="cursor-pointer rounded-lg px-3 py-2 text-sm hover:bg-slate-800 {{ 'text-sky-300 font-semibold' if page in more_nav|map(attribute=0) else 'text-slate-300' }}">More ▾</summary>
+            <div class="absolute left-0 mt-2 w-52 rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-2xl">
+              {% for key, label in more_nav %}{{ link(key, label) }}{% endfor %}
+            </div>
+          </details>
         </div>
+        <div class="ml-auto hidden items-center gap-1 lg:flex">
+          {{ account() }}
+          <a href="/admin" {% if page == 'admin' %}aria-current="page"{% endif %} class="ml-1 rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold hover:bg-sky-500">Control panel</a>
+        </div>
+        <details class="relative ml-auto lg:hidden" data-menu>
+          <summary class="cursor-pointer rounded-lg border border-slate-700 px-3 py-2 text-sm">☰ Menu</summary>
+          <div class="absolute right-0 mt-2 max-h-[80vh] w-64 overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-2 shadow-2xl">
+            {{ link('admin', 'Control panel') }}
+            {{ account() }}
+            <hr class="my-2 border-slate-800" />
+            {% for key, label in main_nav + more_nav %}{{ link(key, label) }}{% endfor %}
+          </div>
+        </details>
       </nav>
     </header>
-    <main class="mx-auto max-w-5xl w-full px-4 py-8 flex-1">
+    <main id="main" class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
       {% block content %}{% endblock %}
     </main>
-    <footer class="border-t border-slate-800 mx-auto max-w-5xl w-full px-4 py-6 text-xs text-slate-500">
-      Read-only MVP · data generated {{ data.meta.generated_at or "n/a" }} ·
-      <a class="underline hover:text-slate-300" href="https://github.com/menno420/superbot">source</a>
+    <footer class="mx-auto flex w-full max-w-6xl flex-wrap gap-x-4 gap-y-1 border-t border-slate-800 px-4 py-6 text-xs text-slate-500">
+      <span>Bot information from {{ (data.meta.generated_at or "an unknown date")[:10] }}</span>
+      <a class="underline hover:text-slate-300" href="/bugs#report">Report a bug</a>
+      <a class="underline hover:text-slate-300" href="https://github.com/menno420/superbot">Source code</a>
     </footer>
+    <script>
+      // One open menu at a time; a click elsewhere or Escape closes it.
+      const menus = document.querySelectorAll("details[data-menu]");
+      const closeMenus = (except) => menus.forEach((m) => { if (m !== except) m.open = false; });
+      document.addEventListener("click", (e) => closeMenus(e.target.closest("details[data-menu]")));
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenus(); });
+    </script>
   </body>
 </html>

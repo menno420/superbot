@@ -1,0 +1,3 @@
+{% if flash %}
+  <div role="status" class="sticky top-20 z-[5] mb-5 rounded-xl border px-4 py-3 text-sm {{ 'border-emerald-900/60 bg-emerald-950 text-emerald-200' if flash.ok else 'border-rose-900/60 bg-rose-950 text-rose-200' }}">{{ flash.message }}</div>
+{% endif %}
