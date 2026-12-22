@@ -254,7 +254,7 @@ async def test_a_download_stops_at_the_limit(monkeypatch, status, size):
         await ai_pictures._download(PROXY)
 
 
-def test_remembered_words_say_their_picture_is_gone():
+def test_remembered_words_say_a_picture_came_with_them():
     marked = ai_pictures.words_with_mark(_message(_attachment()), "what is this?")
-    assert marked.startswith("what is this? [posted with a picture")
+    assert marked.startswith("what is this? [a picture came")
     assert ai_pictures.words_with_mark(_message(), "hello") == "hello"
