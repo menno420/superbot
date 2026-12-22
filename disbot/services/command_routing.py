@@ -384,6 +384,16 @@ async def list_for_guild(guild_id: int) -> list[dict[str, Any]]:
     return await db.list_for_guild(guild_id)
 
 
+async def off_for_server(guild_id: int) -> dict[str, str]:
+    """Every feature that is off for the whole server → the feature whose choice did it."""
+    rules = await get_rules(guild_id)
+    off = {
+        key: switched_off(rules, key, channel_id=None, category_id=None)
+        for key in SUBSYSTEMS
+    }
+    return {key: why.feature for key, why in off.items() if why is not None}
+
+
 __all__ = [
     "ALWAYS_ON",
     "GROUPS",

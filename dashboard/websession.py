@@ -20,6 +20,7 @@ import hmac
 import json
 import os
 import secrets
+import zlib
 from typing import Any
 
 COOKIE_NAME = "sb_session"
@@ -37,7 +38,8 @@ def _sign(payload: bytes) -> str:
 
 def encode(data: dict[str, Any]) -> str:
     """Serialise ``data`` to a signed cookie value."""
-    raw = base64.urlsafe_b64encode(json.dumps(data, separators=(",", ":")).encode())
+    plain = json.dumps(data, separators=(",", ":")).encode()
+    raw = base64.urlsafe_b64encode(zlib.compress(plain, 9))
     return f"{raw.decode()}.{_sign(raw)}"
 
 
@@ -50,8 +52,8 @@ def decode(cookie: str | None) -> dict[str, Any]:
     if not hmac.compare_digest(signature, _sign(raw)):
         return {}
     try:
-        data = json.loads(base64.urlsafe_b64decode(raw))
-    except (ValueError, json.JSONDecodeError):
+        data = json.loads(zlib.decompress(base64.urlsafe_b64decode(raw)))
+    except (ValueError, zlib.error):
         return {}
     return data if isinstance(data, dict) else {}
 

@@ -1,7 +1,7 @@
 # SuperBot developer dashboard
 
 A personal website + developer dashboard for SuperBot, deployed as a **second Railway
-service** alongside the bot. **Phase 1 (this directory) is the read-only MVP**; the
+service** alongside the bot. **Phase 1 (this directory) is the read-only site**; the
 **Phase 3 env-var usage map** (`/env`, read-only) has also shipped. Full design, phases,
 and the secrets model live in
 [`docs/planning/developer-dashboard-plan.md`](../docs/planning/developer-dashboard-plan.md).
@@ -40,7 +40,8 @@ the values; managed value editing (behind owner login, masked) is a later Phase 
 
 Beyond the read-only pages, the dashboard is a **free, multi-user control panel** (`/admin`): sign in
 with Discord, pick a server you administer, and edit its **settings**, **help appearance**, and
-**cog enable/disable** — applied live. Every write goes to the **bot's control API**
+**feature switches** — applied live. The switches show what the bot itself works out: a feature that is off
+because its menu is off says so. Every write goes to the **bot's control API**
 (`disbot/control_api.py`) over Railway's private network, and the **bot** resolves the live member and
 writes through its existing **audited seam** (settings/help/routing). The website never writes the DB
 and never decides permissions — the browser's identity claim is re-checked by the bot on every edit.

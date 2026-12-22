@@ -1018,9 +1018,12 @@ async def test_routing_get_happy_path(monkeypatch):
         },
     ]
     monkeypatch.setattr(
-        "services.command_routing.list_for_guild",
+        "utils.db.command_routing.list_for_guild",
         AsyncMock(return_value=rows),
     )
+    from services import command_routing
+
+    command_routing._rules.invalidate(111)
     resp = await control_api._routing_get_handler(
         _request(headers=_auth(), query={"guild_id": "111", "user_id": "222"}, bot=bot),
     )
@@ -1031,6 +1034,9 @@ async def test_routing_get_happy_path(monkeypatch):
     assert row["enabled"] is False
     # datetime is serialised to an ISO string (JSON-safe).
     assert row["updated_at"] == updated.isoformat()
+    assert body["off"]["mining"] == "mining"
+    assert "settings" in body["always_on"]
+    assert "games" in body["groups"]
 
 
 @pytest.mark.asyncio

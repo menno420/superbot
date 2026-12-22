@@ -1,0 +1,18 @@
+<h2 class="mb-3 text-lg font-semibold">Servers you administer <span class="text-sm font-normal text-slate-500">· {{ guilds|length }}</span></h2>
+{% if guilds %}
+  <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {% for g in guilds %}
+      <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+        <div class="truncate font-semibold">{{ g.name }}</div>
+        <div class="mt-1 text-xs text-slate-500">{{ 'Owner' if g.owner else 'Administrator' }}</div>
+        <div class="mt-4 flex gap-2 text-sm">
+          <a href="/admin/{{ g.id }}" class="rounded-lg bg-sky-600 px-4 py-2 font-medium hover:bg-sky-500">Manage</a>
+          <a href="/admin/{{ g.id }}/overview" class="rounded-lg border border-slate-700 px-4 py-2 hover:bg-slate-800">Overview</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  <p class="mt-4 text-xs text-slate-500">You see the servers you own or administer. If the bot is not in one, it says so when you open it.</p>
+{% else %}
+  <p class="text-slate-500">You are not an administrator of any server.</p>
+{% endif %}
