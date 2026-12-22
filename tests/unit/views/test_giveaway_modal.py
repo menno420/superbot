@@ -9,7 +9,11 @@ import discord
 import pytest
 
 from services.giveaway_service import GiveawayError
-from views.proof_channel import GiveawayModal
+from services.settings_mutation import (
+    SettingsMutationPipeline,
+    UnauthorizedSettingsMutationError,
+)
+from views.proof_channel import GiveawayListView, GiveawayModal
 
 
 def _interaction(*, allowed: bool = True) -> MagicMock:
@@ -67,3 +71,33 @@ async def test_a_refusal_is_shown():
     i = _interaction()
     await _modal(start=AsyncMock(side_effect=GiveawayError("off here"))).on_submit(i)
     assert "off here" in i.followup.send.await_args.kwargs["content"]
+
+
+def _list(*, enabled):
+    fresh = (discord.Embed(title="fresh"), SimpleNamespace(message=None))
+    cog = SimpleNamespace(_giveaway_list=AsyncMock(return_value=fresh))
+    return GiveawayListView(SimpleNamespace(id=5), cog, enabled=enabled)
+
+
+def _labels(view):
+    return [getattr(c, "label", None) for c in view.children]
+
+
+def test_the_list_offers_only_the_button_that_works_now():
+    assert _labels(_list(enabled=True)) == ["Start a giveaway"]
+    assert _labels(_list(enabled=False)) == ["Turn giveaways on"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("allowed", [True, False])
+async def test_turning_giveaways_on_goes_through_the_checked_save(monkeypatch, allowed):
+    save = AsyncMock(side_effect=None if allowed else UnauthorizedSettingsMutationError)
+    monkeypatch.setattr(SettingsMutationPipeline, "set_value", save)
+    view, i = _list(enabled=False), _interaction()
+    i.followup.edit_message = AsyncMock()
+    await view.turn_on.callback(i)
+    assert save.await_args.args[1:4] == ("proof_channel", "giveaways_enabled", True)
+    assert view.cog._giveaway_list.await_count == int(allowed)
+    assert i.followup.edit_message.await_count == int(allowed)
+    if not allowed:
+        assert "Only server admins" in i.followup.send.await_args.kwargs["content"]

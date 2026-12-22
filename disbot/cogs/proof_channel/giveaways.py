@@ -44,6 +44,7 @@ from views.giveaways import (
     ended_embed,
     running_embed,
 )
+from views.proof_channel import GiveawayListView
 
 logger = logging.getLogger("bot.cogs.proof_channel.giveaways")
 
@@ -496,14 +497,19 @@ class GiveawayCommandsMixin(_MixinBase):
             raise GiveawayError(f"There is no giveaway #{giveaway_id} in this server.")
         return giveaway
 
-    async def _giveaway_list_embed(self, guild: discord.Guild) -> discord.Embed:
+    async def _giveaway_list(
+        self,
+        guild: discord.Guild,
+        member: discord.Member | discord.User,
+    ) -> tuple[discord.Embed, GiveawayListView]:
         running = await giveaway_service.running_for_guild(guild.id)
         embed = discord.Embed(
             title=f"{GIVEAWAY_EMOJI} Running giveaways", color=ECONOMY_COLOR
         )
         if not running:
             embed.description = (
-                "No giveaways are running. Start one with `/giveaway start`."
+                "No giveaways are running. Press the button below, or type "
+                "`/giveaway start`."
             )
         else:
             rows = []
@@ -516,17 +522,15 @@ class GiveawayCommandsMixin(_MixinBase):
                 )
                 rows.append(
                     f"**#{g.id}** [{g.prize[:60]}]({link}) — ends "
-                    f"<t:{int(g.ends_at.timestamp())}:R> · {count:,} entries"
+                    f"<t:{int(g.ends_at.timestamp())}:R> · entries: {count:,}"
                     if link
-                    else f"**#{g.id}** {g.prize[:60]} — {count:,} entries",
+                    else f"**#{g.id}** {g.prize[:60]} — entries: {count:,}",
                 )
             embed.description = "\n".join(rows)
         policy = await load_policy(guild.id)
         if not policy.enabled:
-            embed.set_footer(
-                text="Giveaways are off here. Turn them on in !settings → Proof Channel.",
-            )
-        return embed
+            embed.set_footer(text="Giveaways are off in this server.")
+        return embed, GiveawayListView(member, self, enabled=policy.enabled)
 
     # ------------------------------------------------------------ slash
 
@@ -642,10 +646,8 @@ class GiveawayCommandsMixin(_MixinBase):
     async def giveaway_list_slash(self, interaction: discord.Interaction) -> None:
         if interaction.guild is None:
             return
-        await interaction.response.send_message(
-            embed=await self._giveaway_list_embed(interaction.guild),
-            ephemeral=True,
-        )
+        embed, view = await self._giveaway_list(interaction.guild, interaction.user)
+        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
     async def _end_text(
         self,
@@ -704,7 +706,7 @@ class GiveawayCommandsMixin(_MixinBase):
     @perms_or_owner(manage_channels=True)
     async def giveaway(self, ctx: commands.Context) -> None:
         """Running giveaways, and how to start one: ``!giveaway``."""
-        embed = await self._giveaway_list_embed(ctx.guild)
+        embed, view = await self._giveaway_list(ctx.guild, ctx.author)
         embed.add_field(
             name="Commands",
             value=(
@@ -715,7 +717,11 @@ class GiveawayCommandsMixin(_MixinBase):
             ),
             inline=False,
         )
-        await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+        view.message = await ctx.send(
+            embed=embed,
+            view=view,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
 
     @giveaway.command(name="start")  # type: ignore[arg-type]
     @perms_or_owner(manage_channels=True)
@@ -782,7 +788,9 @@ class GiveawayCommandsMixin(_MixinBase):
     @perms_or_owner(manage_channels=True)
     async def giveaway_list(self, ctx: commands.Context) -> None:
         """The running giveaways: ``!giveaway list``."""
-        await ctx.send(
-            embed=await self._giveaway_list_embed(ctx.guild),
+        embed, view = await self._giveaway_list(ctx.guild, ctx.author)
+        view.message = await ctx.send(
+            embed=embed,
+            view=view,
             allowed_mentions=discord.AllowedMentions.none(),
         )

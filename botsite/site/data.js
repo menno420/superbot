@@ -7936,7 +7936,19 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "fbecd349",
+    "build": "28bd096e",
+    "title": "Start a giveaway from !giveaway",
+    "changes": [
+      {
+        "type": "improved",
+        "text": "The list of running giveaways now has a Start a giveaway button. If giveaways are still off in your server, admins can turn them on right there."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "28bd096e",
     "title": "One switch for the AI, and an answer for the owner",
     "changes": [
       {
@@ -7948,7 +7960,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "fbecd349",
+    "build": "28bd096e",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -7960,7 +7972,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "fbecd349",
+    "build": "28bd096e",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -7972,7 +7984,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "fbecd349",
+    "build": "28bd096e",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -7984,7 +7996,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "fbecd349",
+    "build": "28bd096e",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -7996,7 +8008,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "fbecd349",
+    "build": "28bd096e",
     "title": "New public bot website",
     "changes": [
       {
@@ -8008,7 +8020,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "fbecd349",
+    "build": "28bd096e",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -8020,7 +8032,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "fbecd349",
+    "build": "28bd096e",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9434,9 +9446,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "fbecd349",
-  "subject": "feat(speech): phrases that keep the meaning, a private preview, safer reposts",
-  "committed_at": "2026-12-22T10:40:59Z"
+  "commit": "28bd096e",
+  "subject": "fix(ai,tickets): one AI switch that says what it does, and no form you can't send",
+  "committed_at": "2026-12-22T10:53:42Z"
 };
 
 const COUNTS = {

@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-22 — Start a giveaway from `!giveaway` (improvement)
+
+The list of running giveaways now has a **Start a giveaway** button. If giveaways are still off in your server, admins can turn them on right there.
+
 ## 2026-12-22 — One switch for the AI, and an answer for the owner (fix)
 
 `!ai` now has **Turn on or off**: off, only in channels you choose, or everywhere. Server admins get an answer right away, without reaching a level first.

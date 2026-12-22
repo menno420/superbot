@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T10:40:59Z",
+    "generated_at": "2026-12-22T10:53:42Z",
     "build": {
-      "commit": "fbecd349",
-      "subject": "feat(speech): phrases that keep the meaning, a private preview, safer reposts",
-      "committed_at": "2026-12-22T10:40:59Z"
+      "commit": "28bd096e",
+      "subject": "fix(ai,tickets): one AI switch that says what it does, and no form you can't send",
+      "committed_at": "2026-12-22T10:53:42Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 117,
       "visible_subsystems": 45,
       "synonyms": 87,
-      "bot_changelog": 8
+      "bot_changelog": 9
     }
   },
   "catalogue": [
@@ -4026,6 +4026,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-22",
+      "title": "Start a giveaway from !giveaway",
+      "kind": "improvement",
+      "summary": "The list of running giveaways now has a Start a giveaway button. If giveaways are still off in your server, admins can turn them on right there."
+    },
     {
       "date": "2026-12-22",
       "title": "One switch for the AI, and an answer for the owner",
@@ -10329,8 +10335,8 @@
           "aliases": [],
           "brief": "Running giveaways, and how to start one: ``!giveaway``.",
           "classification": "",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         },
         {
           "name": "cancel",
@@ -10384,8 +10390,8 @@
           "aliases": [],
           "brief": "Show the running giveaways.",
           "classification": "",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         },
         {
           "name": "list",
@@ -10395,8 +10401,8 @@
           "aliases": [],
           "brief": "The running giveaways: ``!giveaway list``.",
           "classification": "",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         },
         {
           "name": "reroll",
