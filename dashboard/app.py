@@ -368,7 +368,11 @@ def status(request: Request):
     """Live status & health — deployed build, inventory counts, bug & access health."""
     data = load_data()
     bugs = data.get("bugs", [])
-    open_bugs = [b for b in bugs if (b.get("status") or "").upper() == "OPEN"]
+    open_bugs = [
+        b
+        for b in bugs
+        if (b.get("status") or "").upper() in {"OPEN", "PARTIALLY FIXED"}
+    ]
     health = {
         "bugs_total": len(bugs),
         "bugs_open": len(open_bugs),

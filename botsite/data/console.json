@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T13:56:14Z",
+    "generated_at": "2026-12-22T14:07:58Z",
     "build": {
-      "commit": "05a6afe8",
-      "subject": "Let the AI see pictures and GIFs; ship a font with the bot",
-      "committed_at": "2026-12-22T13:56:14Z"
+      "commit": "814f12a7",
+      "subject": "Answer once when a feature is off in a channel",
+      "committed_at": "2026-12-22T14:07:58Z"
     },
     "schema_version": 1
   },
@@ -502,17 +502,16 @@
     "total": 31,
     "by_status": {
       "expected": 1,
-      "fixed": 18,
+      "fixed": 27,
       "open": 1,
-      "partial": 2,
-      "unknown": 9
+      "partially fixed": 2
     },
-    "open_count": 12,
+    "open_count": 3,
     "open": [
       {
         "id": "BUG-0019",
         "title": "AI replies to messages aimed at *other* bots and claims \"you've just pinged me\" — PARTIALLY FIXED (mechanism #2 hardened; #1 awaits one owner behavior decision)",
-        "status": "partial"
+        "status": "partially fixed"
       },
       {
         "id": "BUG-0011",
@@ -520,44 +519,9 @@
         "status": "open"
       },
       {
-        "id": "BUG-0010",
-        "title": "the \"in ABR\" qualifier is ignored by auto-grounding and the round-cash workflow",
-        "status": "unknown"
-      },
-      {
         "id": "BUG-0009",
         "title": "grounded facts, wrong assembly: lists mislabeled / badly grouped (the claim-assembly class) — PARTIALLY FIXED (MK-related family)",
-        "status": "partial"
-      },
-      {
-        "id": "BUG-0008",
-        "title": "\"420 farm\" income freelanced on the general path (keyword gap)",
-        "status": "unknown"
-      },
-      {
-        "id": "BUG-0007",
-        "title": "conversation-meta question answered with the BTD6 data refusal",
-        "status": "unknown"
-      },
-      {
-        "id": "BUG-0006",
-        "title": "conversation carryover unreachable: pronoun follow-ups never route BTD6",
-        "status": "unknown"
-      },
-      {
-        "id": "BUG-0005",
-        "title": "BUG-0003 recurrence in the model loop: the tool laundered a misread quantity ($120,743,025)",
-        "status": "unknown"
-      },
-      {
-        "id": "BUG-0004",
-        "title": "r-shorthand round projection answered with the wrong total (cumulative-from-round-1 mislabel)",
-        "status": "unknown"
-      },
-      {
-        "id": "BUG-0003",
-        "title": "\"despos\" hallucinated as Plasma Monkey Fan Club (unguarded general path)",
-        "status": "unknown"
+        "status": "partially fixed"
       }
     ]
   },

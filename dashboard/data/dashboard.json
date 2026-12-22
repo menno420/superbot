@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T13:56:14Z",
+    "generated_at": "2026-12-22T14:07:58Z",
     "build": {
-      "commit": "05a6afe8",
-      "subject": "Let the AI see pictures and GIFs; ship a font with the bot",
-      "committed_at": "2026-12-22T13:56:14Z"
+      "commit": "814f12a7",
+      "subject": "Answer once when a feature is off in a channel",
+      "committed_at": "2026-12-22T14:07:58Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3358,55 +3358,55 @@
     {
       "id": "BUG-0031",
       "title": "building a Boathouse raises KeyError: 'boathouse' (structure never added to the build-reason map) — FIXED (root)",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "invoking !boathouse and pressing Build — or any build of the Boathouse structure — raises KeyError: 'boathouse' inside services.mining_workflow.build_structure before the transaction, so the build never happens and the panel would surface an error. Shipped live in #1605 (the Boa…"
     },
     {
       "id": "BUG-0030",
       "title": "!dock structure command collides with !sail's dock alias → fishing cog fails to load → boot crash loop — FIXED (root)",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "after PR #1599 (fishing Dock structure) merged and auto-deployed, the worker entered a boot crash loop — restart every ~30s, never reaching the gateway. cogs.fishing_cog failed to load with CommandRegistrationError: The command dock is already an existing command or alias, so th…"
     },
     {
       "id": "BUG-0029",
       "title": "XP level-up role grants bypass the audited role seam (no audit.action_recorded, no shared hierarchy preflight) — FIXED (root)",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "Symptom (found 2026-06-28 by a dispatch run during the XP feature-completion assessment — code inspection, not a live report, but a real audit gap): when a member levels up and earns an XP-threshold role, the grant/removal was performed by a direct member.add_roles() / member.re…"
     },
     {
       "id": "BUG-0028",
       "title": "panel-initiated PvP deathmatch crashes on resolve (ctx=None → self.ctx.guild.id AttributeError) — FIXED (root)",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "Symptom (found 2026-06-28 by a dispatch run via code inspection during the Deathmatch completion-cert dead-end fix — not a live report, but a real latent crash): a PvP duel started from the panel (👤 Challenge Player → opponent select, not the !deathmatch @user command) would rai…"
     },
     {
       "id": "BUG-0027",
       "title": "born-red merge-gate silently fails open on a session-card slug collision (a partial PR auto-merged and clobbered a prior session log) — FIXED (root)",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "an empty-fire dispatch session opened its born-red PR (#1523) with an in-progress session card, per the Q-0133 flow — and GitHub auto-merged it immediately, while the card still said in-progress and before any real work landed. The born-red gate (check_session_gate.py, the whole…"
     },
     {
       "id": "BUG-0026",
       "title": "EffectiveStats.light_radius and .luck are dead stats (gear grants them, no game reads them) — FIXED (wired — owner decision Q-0208)",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "Symptom (found 2026-06-27 by code inspection while building the Q-0089 EffectiveStats knob-coverage guard, PR #1505 — not a live report, but a real latent gap): two fields on the cross-game utils/equipment.EffectiveStats block are defined, summed (__add__), and labelled (STAT_LA…"
     },
     {
       "id": "BUG-0025",
       "title": "hero-card image stranded/lost when navigating into an image-less sub-panel (profile + XP hub) — FIXED (root)",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "Symptom (found 2026-06-25 by code inspection during the visual card-engine H3 adoption audit; not a live report, but a visible defect on the showpiece image cards): navigating from an image-card hub into an image-less sub-panel strands or drops the rendered hero card. Profile: o…"
     },
     {
       "id": "BUG-0024",
       "title": "test_generated_at_is_deterministic_not_wall_clock flaky under pytest -n auto (real-clock dependent) — FIXED (root)",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "Symptom (observed 2026-06-22, in a full check_quality.py --full run during the Q-0195 state-file-restructure session): tests/unit/scripts/test_export_dashboard_data.py:: test_generated_at_is_deterministic_not_wall_clock fails intermittently in the parallel (-n auto) suite, but p…"
     },
     {
       "id": "BUG-0023",
       "title": "public command counts differ between the bot status embed and the website (354 = 283 prefix · 71 slash vs ~280) — EXPECTED (documented); slash under-coverage = FIXED (root)",
-      "status": "unknown",
+      "status": "EXPECTED",
       "summary": "the bot's Bot Online embed shows Commands 354 (283 prefix · 71 slash), the public website shows ~280, and site.json says 308 — \"completely different numbers,\" with \"a lot of / commands that are mostly duplicates of the prefix ones.\""
     },
     {
@@ -3430,13 +3430,13 @@
     {
       "id": "BUG-0019",
       "title": "AI replies to messages aimed at *other* bots and claims \"you've just pinged me\" — PARTIALLY FIXED (mechanism #2 hardened; #1 awaits one owner behavior decision)",
-      "status": "unknown",
+      "status": "PARTIALLY FIXED",
       "summary": "a user pinged another bot — @Carl-bot (?) — in a channel, and SuperBot replied anyway: *\"Hey! You've just pinged me. What can I help you with? … feel free to ask me anything…\"*. The owner's words: *\"the AI is responding to mentions of other bots.\"* Context: the report user cited…"
     },
     {
       "id": "BUG-0018",
       "title": "committed botsite/data/site.json drifts red whenever idea docs change (hard equality test over a high-churn derived field) — FIXED (root)",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "tests/unit/scripts/test_export_dashboard_data.py::test_committed_site_json_matches_a_fresh_build failed on main — commands drifted — re-export. The committed site.json's commands[].linked_ideas no longer matched a fresh build."
     },
     {
@@ -3484,61 +3484,61 @@
     {
       "id": "BUG-0010",
       "title": "the \"in ABR\" qualifier is ignored by auto-grounding and the round-cash workflow",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": ""
     },
     {
       "id": "BUG-0009",
       "title": "grounded facts, wrong assembly: lists mislabeled / badly grouped (the claim-assembly class) — PARTIALLY FIXED (MK-related family)",
-      "status": "unknown",
+      "status": "PARTIALLY FIXED",
       "summary": ""
     },
     {
       "id": "BUG-0008",
       "title": "\"420 farm\" income freelanced on the general path (keyword gap)",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "\"how much money does a 420 farm make\" → invented economy ($45 bunches, \"$1,725/round\", invented build costs). No router keyword matched (\"farm\" is dropped from the entity matcher as ≤4 chars; \"banana\" absent; \"420\" can't route — FourTwenty owns it), so the model freelanced on th…"
     },
     {
       "id": "BUG-0007",
       "title": "conversation-meta question answered with the BTD6 data refusal",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "\"what is the last message you can see\" → \"I don't have verified BTD6 data… (55.1)\". The reply legitimately quoted the prior Desperado turns; the guard treated those names as ungrounded and the floor copy is a non-sequitur for a non-BTD6 question."
     },
     {
       "id": "BUG-0006",
       "title": "conversation carryover unreachable: pronoun follow-ups never route BTD6",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "\"does the navarch of seas paragon make coin\" answered correctly, then \"does it make coins at the end of the round?\" refused. Same shape: \"which of those items can damage lead\" after the Geraldo list."
     },
     {
       "id": "BUG-0005",
       "title": "BUG-0003 recurrence in the model loop: the tool laundered a misread quantity ($120,743,025)",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "\"how much do 10 041 despos cost on impop\" → \"$120,743,025\" (= 10,041 × $12,025) despite the grounding line carrying the correct \"×10 towers → Impoppable $120,250\"."
     },
     {
       "id": "BUG-0004",
       "title": "r-shorthand round projection answered with the wrong total (cumulative-from-round-1 mislabel)",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "\"How much do I have on r70 if I had 26932 at the end of r53\" → \"At the end of round 70, you would have a total of $71,315.20\" (plus a correct $29,386.70 rounds-54-70 breakdown). $71,315.20 is the cumulative from round 1 through 70 — not the user's scenario. Truth: 26,932 + 29,38…"
     },
     {
       "id": "BUG-0003",
       "title": "\"despos\" hallucinated as Plasma Monkey Fan Club (unguarded general path)",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "\"@SuperBot how much do 10 041 despos cost on impop\" → \"A single Plasma Monkey Fan Club (Despo) costs $54,000 on Impoppable. For 10,041 Despos: 10,041 × $54,000 = $542,214,000 (542.2 million).\""
     },
     {
       "id": "BUG-0002",
       "title": "Elite boss HP answered with the Standard table labeled \"Elite\"",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "\"@SuperBot what is the hp of elite lych per tier\" → \"Elite Lych health per tier: Tier 1: 14,000 … Tier 5: 2,100,000\" — those are the Standard Lych figures. Elite Lych is 30,000 / 180,000 / 1,100,000 / 4,800,000 / 24,000,000 (2-11× higher)."
     },
     {
       "id": "BUG-0001",
       "title": "Round-cash question misrouted to the no-data denial",
-      "status": "unknown",
+      "status": "FIXED",
       "summary": "user asked \"@SuperBot lets say i have 8094$ at round 60, what is the cash that i will get by going to round 68\" → bot replied \"I don't have verified BTD6 data to answer that for the current game version (55.1). I won't state names or numbers I can't ground in my data — try askin…"
     }
   ],
