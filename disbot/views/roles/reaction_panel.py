@@ -23,7 +23,7 @@ from core.runtime.permission_checks import member_has_perms_or_owner
 from utils.emoji_tokens import parse_emotes
 from utils.ui_constants import ROLE_COLOR
 from views.base import BaseView
-from views.navigation import attach_back_button
+from views.navigation import attach_back_button, back_to
 from views.paginated_select import PaginatedSelectView
 from views.selectors import attach_role_select
 
@@ -55,17 +55,11 @@ class ReactionRolesPanel(BaseView):
         self.parent = parent
 
         if parent is not None:
-
-            async def _build_parent(
-                _interaction: discord.Interaction,
-            ) -> tuple[discord.Embed, discord.ui.View]:
-                return parent.build_embed(), parent
-
             attach_back_button(
                 self,
                 label="↩ Back",
                 custom_id="role:reaction:back",
-                parent_builder=_build_parent,
+                parent_builder=back_to(parent),
                 row=2,
             )
 

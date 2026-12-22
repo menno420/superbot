@@ -8,10 +8,19 @@ two helpers so an owner reads "Total channel — not set", never the storage for
 
 from __future__ import annotations
 
+_ABBREVIATIONS = {"ai": "AI", "dm": "DM", "xp": "XP"}
+
 
 def setting_label(name: str) -> str:
-    """``announce_channel`` → ``Announce channel``."""
-    text = str(name or "").replace("_", " ").strip()
+    """``announce_channel`` → ``Announce channel``; ``ai_enabled`` → ``AI enabled``.
+
+    A feature's own switch is stored as just ``enabled``; "Enabled is now on"
+    does not say what was switched, so it reads "This feature".
+    """
+    if name == "enabled":
+        return "This feature"
+    words = str(name or "").replace("_", " ").replace(".", " ").split()
+    text = " ".join(_ABBREVIATIONS.get(word, word) for word in words)
     return text[:1].upper() + text[1:] if text else "Setting"
 
 

@@ -162,7 +162,7 @@ class ServerManagementHubView(PersistentView):
                 exc_info=True,
             )
             await interaction.response.send_message(
-                f"Couldn't open the {label} manager — see bot logs.",
+                f"Couldn't open the {label} manager. Please try again.",
                 ephemeral=True,
             )
             return

@@ -189,7 +189,7 @@ async def test_invalid_settings_flags_uncoerced_kv_row(_isolated_state):
     field_names = [f.name for f in embed.fields]
     invalid_field = next(n for n in field_names if "Invalid settings" in n)
     block = next(f.value for f in embed.fields if f.name == invalid_field)
-    assert "Xp min" in block
+    assert "XP min" in block
     assert "garbage" in block
 
 

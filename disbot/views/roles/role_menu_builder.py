@@ -23,7 +23,7 @@ from core.runtime.permission_checks import member_has_perms_or_owner
 from utils import role_feasibility
 from utils import role_menu_presentation as presentation
 from views.base import BaseView
-from views.navigation import attach_back_button
+from views.navigation import attach_back_button, back_to
 from views.paginated_select import PaginatedSelectView
 from views.roles._helpers import _COLOR_OPTIONS, _parse_color
 from views.roles.role_menu_view import (
@@ -109,17 +109,11 @@ class RoleMenuListView(BaseView):
         # ephemeral message, so its refresh must route through the interaction too.
         self._panel_interaction: discord.Interaction | None = None
         if parent is not None:
-
-            async def _build_parent(
-                _interaction: discord.Interaction,
-            ) -> tuple[discord.Embed, discord.ui.View]:
-                return await parent.build_embed(), parent  # type: ignore[attr-defined]
-
             attach_back_button(
                 self,
                 label="↩ Back",
                 custom_id="role:menus:back",
-                parent_builder=_build_parent,
+                parent_builder=back_to(parent),
                 row=1,
             )
 
@@ -483,17 +477,11 @@ class RoleMenuBuilder(BaseView):
         self.role_ids: list[int] = []
 
         if parent is not None:
-
-            async def _build_parent(
-                _interaction: discord.Interaction,
-            ) -> tuple[discord.Embed, discord.ui.View]:
-                return await parent.build_embed(), parent  # type: ignore[attr-defined]
-
             attach_back_button(
                 self,
                 label="↩ Back",
                 custom_id="role:builder:back",
-                parent_builder=_build_parent,
+                parent_builder=back_to(parent),
                 row=1,
             )
 

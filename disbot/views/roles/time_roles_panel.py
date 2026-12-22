@@ -10,7 +10,7 @@ from utils import db
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.ui_constants import ROLE_COLOR
 from views.base import BaseView
-from views.navigation import attach_back_button
+from views.navigation import attach_back_button, back_to
 from views.paginated_select import PaginatedSelectView
 from views.selectors import attach_role_select
 
@@ -51,17 +51,11 @@ class TimeRolesPanel(BaseView):
         self.parent = parent
 
         if parent is not None:
-
-            async def _build_parent(
-                _interaction: discord.Interaction,
-            ) -> tuple[discord.Embed, discord.ui.View]:
-                return parent.build_embed(), parent
-
             attach_back_button(
                 self,
                 label="↩ Back",
                 custom_id="role:time:back",
-                parent_builder=_build_parent,
+                parent_builder=back_to(parent),
                 row=1,
             )
 
@@ -261,16 +255,11 @@ class _TempRolesView(BaseView):
         super().__init__(parent.ctx.author, timeout=300)
         self.parent = parent
 
-        async def _build_parent(
-            _interaction: discord.Interaction,
-        ) -> tuple[discord.Embed, discord.ui.View]:
-            return await parent.build_embed(), parent
-
         attach_back_button(
             self,
             label="↩ Back",
             custom_id="role:temproles:back",
-            parent_builder=_build_parent,
+            parent_builder=back_to(parent),
             row=0,
         )
 

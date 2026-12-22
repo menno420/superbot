@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-22 — Back works on the self-roles page (fix)
+
+**Back** on the self-roles page of the Role Hub always failed. It now returns to the Role Hub, like the other role pages. Settings also say "AI", "XP" and "DM" properly, and "This feature is now on" instead of "Enabled is now on".
+
 ## 2026-12-22 — Start a giveaway from `!giveaway` (improvement)
 
 The list of running giveaways now has a **Start a giveaway** button. If giveaways are still off in your server, admins can turn them on right there.

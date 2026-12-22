@@ -201,7 +201,7 @@ class HubChildButton(discord.ui.Button):
             )
             await self._no_panel(
                 interaction,
-                f"Could not open the {self._subsystem!r} panel — see bot logs.",
+                f"Could not open the {self._subsystem!r} panel. Please try again.",
             )
             return
 

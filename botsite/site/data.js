@@ -7936,7 +7936,19 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "28bd096e",
+    "build": "755de6ca",
+    "title": "Back works on the self-roles page",
+    "changes": [
+      {
+        "type": "fixed",
+        "text": "Back works on the self-roles page"
+      }
+    ]
+  },
+  {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "755de6ca",
     "title": "Start a giveaway from !giveaway",
     "changes": [
       {
@@ -7948,7 +7960,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "28bd096e",
+    "build": "755de6ca",
     "title": "One switch for the AI, and an answer for the owner",
     "changes": [
       {
@@ -7960,7 +7972,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "28bd096e",
+    "build": "755de6ca",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -7972,7 +7984,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "28bd096e",
+    "build": "755de6ca",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -7984,7 +7996,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "28bd096e",
+    "build": "755de6ca",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -7996,7 +8008,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "28bd096e",
+    "build": "755de6ca",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -8008,7 +8020,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "28bd096e",
+    "build": "755de6ca",
     "title": "New public bot website",
     "changes": [
       {
@@ -8020,7 +8032,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "28bd096e",
+    "build": "755de6ca",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -8032,7 +8044,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "28bd096e",
+    "build": "755de6ca",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9446,9 +9458,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "28bd096e",
-  "subject": "fix(ai,tickets): one AI switch that says what it does, and no form you can't send",
-  "committed_at": "2026-12-22T10:53:42Z"
+  "commit": "755de6ca",
+  "subject": "feat(giveaways): start one, or turn them on, from the list",
+  "committed_at": "2026-12-22T10:59:21Z"
 };
 
 const COUNTS = {

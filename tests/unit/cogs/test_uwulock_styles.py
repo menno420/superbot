@@ -243,6 +243,10 @@ async def test_stage_relays_in_the_locks_style():
             new=AsyncMock(return_value=("Hey pal", 4)),
         ) as relay,
         patch.object(uwulock_service, "record_relay", new=AsyncMock()),
+        patch(
+            "cogs.uwulock.stage.load_strength",
+            new=AsyncMock(return_value="standard"),
+        ),
     ):
         result = await stage.process(ctx)
     assert result.short_circuit

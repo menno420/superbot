@@ -16,7 +16,7 @@ from core.runtime import resources
 from utils import db
 from utils.ui_constants import ROLE_COLOR
 from views.base import BaseView
-from views.navigation import attach_back_button
+from views.navigation import attach_back_button, back_to
 from views.selectors import attach_multi_role_select
 
 
@@ -42,17 +42,11 @@ class RoleExemptionsPanel(BaseView):
         )
 
         if parent is not None:
-
-            async def _build_parent(
-                _interaction: discord.Interaction,
-            ) -> tuple[discord.Embed, discord.ui.View]:
-                return parent.build_embed(), parent
-
             attach_back_button(
                 self,
                 label="↩ Back",
                 custom_id="role:exemptions:back",
-                parent_builder=_build_parent,
+                parent_builder=back_to(parent),
                 row=4,
             )
 

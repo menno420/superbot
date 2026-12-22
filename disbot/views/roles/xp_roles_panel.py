@@ -12,7 +12,7 @@ from utils import db
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.ui_constants import ECONOMY_COLOR
 from views.base import BaseView
-from views.navigation import attach_back_button
+from views.navigation import attach_back_button, back_to
 from views.paginated_select import PaginatedSelectView
 from views.roles.time_roles_panel import _row_is_stale
 from views.selectors import attach_role_select
@@ -37,17 +37,11 @@ class XpRolesPanel(BaseView):
         self.parent = parent
 
         if parent is not None:
-
-            async def _build_parent(
-                _interaction: discord.Interaction,
-            ) -> tuple[discord.Embed, discord.ui.View]:
-                return parent.build_embed(), parent
-
             attach_back_button(
                 self,
                 label="↩ Back",
                 custom_id="role:xp:back",
-                parent_builder=_build_parent,
+                parent_builder=back_to(parent),
                 row=1,
             )
 
