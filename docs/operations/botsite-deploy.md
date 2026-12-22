@@ -6,27 +6,30 @@
 > Railway config win over this file. Written 2026-06-19 for the website two-site-split
 > ([plan](../planning/website-two-site-split-plan-2026-06-19.md) §6 / §2.1 / §4.4).
 
-## ▶ Live status — STOOD UP DARK (2026-06-19)
+## ▶ Live status: both sites online (2026-12-22)
 
-The bot site is **deployed dark** (rollout step 2 below — Railway-generated URL only, no marketing
-domain, intake dormant). Provisioned in an owner-delegated session against the production Railway
-project (`reliable-grace`) via the public GraphQL API, mirroring the `dashboard` service's proven shape:
+| | Public site | Control panel |
+|---|---|---|
+| **Address** | https://superbot-site-production.up.railway.app | https://superbot-panel-production.up.railway.app |
+| Railway service, project `superbot-production` | `superbot-site` (`012b1027-c88b-4d1d-93f8-492821d16675`) | `superbot-panel` (`8a22e1ac-2c78-4ff5-8fbe-dd57f954ab85`) |
+| Root Directory / watch path | `/botsite`, `/botsite/**` | `/dashboard`, `/dashboard/**` |
+| Branch, health check, memory limit | `main`, `/healthz`, 1 GB | the same |
+| Variables set | `DASHBOARD_URL` (the panel's address) | `BOTSITE_URL` (the site's address) |
+| Still off | the `/submit` form (no `SUBMISSIONS_DB_DSN`); it points to GitHub issues | the Discord login; `/demo` works without it |
 
-| Fact | Value |
-|---|---|
-| Railway service | `botsite` (`e5bbedfc-8438-49c2-b543-5ed95617e2ef`), same project, `production` env |
-| Source / branch | `menno420/superbot` @ **`main`** — auto-redeploys on push (like `dashboard` / `worker`) |
-| Build scope | **Root Directory = `botsite`** · start = `botsite/Procfile` (`uvicorn app:app …`) · `RAILPACK_PYTHON_VERSION` unset (repo `.python-version` `3.13.13` is the single source) |
-| **Public URL** | **https://superbot-app.up.railway.app** |
-| Secrets | **none** — only Railway's auto-injected `RAILWAY_*`. No `SUBMISSIONS_DB_DSN`, no OAuth, no tokens (the §4.4 public posture, by construction) |
-| Verified live | `/` · `/commands` · `/features` · `/changelog` · `/status` · `/submit` · `/healthz` all return **HTTP 200**; `/submit` shows the **dormant** "temporarily unavailable" state (no DSN) — dormant-by-default confirmed in prod |
+A merge to `main` rebuilds a site only when its own folder changed, and never restarts the bot.
 
-**Still the owner's to do (rollout steps 3–4 — deliberately NOT done unattended, since they create a
-least-privilege DB role + put a secret on a service):** provision the dashboard-owned submissions
-Postgres, apply `botsite/migrations/001_submissions.sql`, grant the **INSERT-only** role + set
-`SUBMISSIONS_DB_DSN` (this is what lights up `/submit`), then point a marketing domain at the service.
-Until then the site is fully functional **except** intake, which fails safe. **Rollback:** pause/delete
-the `botsite` service — the dev site and the bot are wholly untouched (additive split).
+**To switch the login on (owner only, these are secrets):** set `DISCORD_OAUTH_CLIENT_ID`,
+`DISCORD_OAUTH_CLIENT_SECRET`, `DASHBOARD_SESSION_SECRET` (a long random text) and `CONTROL_API_TOKEN`
+(the same value the `worker` already has) on `superbot-panel`, plus `DISCORD_OAUTH_REDIRECT_URI` =
+`https://superbot-panel-production.up.railway.app/auth/callback`. Add that same address under
+OAuth2 → Redirects of the Discord application.
+
+**Checking the live site:** `tools/web_ux/check_web_ux.py --url <address>`.
+**Rollback:** remove the service's deployment in Railway; the bot does not notice.
+
+The services `botsite`, `dashboard` and `control-plane` in the project `superbot-websites` are older sites
+from the `websites` repo and are switched off. `superbot-app.up.railway.app` belongs to one of those.
 
 The website two-site-split runs the public bot site as its **own Railway service**, deployed the
 same proven way as `dashboard/`: a service whose **Root Directory** is the app's own folder, so
