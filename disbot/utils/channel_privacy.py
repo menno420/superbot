@@ -66,6 +66,18 @@ def is_visible_to_everyone(channel: Any) -> bool:
         return False
 
 
+def _has_left(guild: Any, target: Any) -> bool:
+    """True when an overwrite is for someone who is no longer in the server.
+
+    Discord keeps such overwrites. Once every member is cached (``chunked``), a
+    member overwrite with no member behind it can only be one of those.
+    """
+    return (
+        getattr(target, "type", None) in (discord.User, discord.Member)
+        and getattr(guild, "chunked", False) is True
+    )
+
+
 def content_may_flow(source: Any, destination: Any) -> bool:
     """True when copying content from *source* into *destination* exposes it
     to nobody new.
@@ -119,6 +131,8 @@ def content_may_flow(source: Any, destination: Any) -> bool:
                             members[id(member)] = member
                     continue
                 if not isinstance(target, discord.Member):
+                    if _has_left(guild, target):
+                        continue
                     return False  # uncached member overwrite — cannot verify
                 members[id(target)] = target
         for member in members.values():
