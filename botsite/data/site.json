@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T07:24:54Z",
+    "generated_at": "2026-12-22T10:28:02Z",
     "build": {
-      "commit": "d269b13f",
-      "subject": "fix(tickets): a transcript channel can be set back to none",
-      "committed_at": "2026-12-22T07:24:54Z"
+      "commit": "09e2bc64",
+      "subject": "feat(settings): show what applies here, why, and how to undo it",
+      "committed_at": "2026-12-22T10:28:02Z"
     }
   },
   "counts": {
@@ -718,6 +718,26 @@
       "is_game": false
     },
     {
+      "key": "uwulock",
+      "display_name": "Speech styles",
+      "description": "Talk like a pirate, a gangster or in uwu (uwulock)",
+      "emoji": "🗣️",
+      "category": "utility",
+      "tags": [
+        "uwulock",
+        "speech",
+        "pirate",
+        "gangster",
+        "uwu",
+        "fun",
+        "lock"
+      ],
+      "badges": [
+        "utility"
+      ],
+      "is_game": false
+    },
+    {
       "key": "swearjar",
       "display_name": "Swear jar",
       "description": "Count the server's swearing, per member",
@@ -745,24 +765,6 @@
         "utility",
         "tools",
         "general"
-      ],
-      "badges": [
-        "utility"
-      ],
-      "is_game": false
-    },
-    {
-      "key": "uwulock",
-      "display_name": "Uwulock",
-      "description": "Make a member talk in uwu speak for a while",
-      "emoji": "🔒",
-      "category": "utility",
-      "tags": [
-        "uwulock",
-        "uwu",
-        "fun",
-        "lock",
-        "moderation"
       ],
       "badges": [
         "utility"
@@ -13471,7 +13473,7 @@
       "category": "utility",
       "cooldown": null,
       "permissions": "user",
-      "usage": "Uwulock a member: ``!uwulock add @member [minutes] [style]``.",
+      "usage": "Lock a member into a style: ``!uwulock add @member 10 pirate``.",
       "description": null,
       "use_cases": null,
       "examples": [],
@@ -13593,8 +13595,8 @@
       "category": "utility",
       "cooldown": null,
       "permissions": "user",
-      "usage": "Shows available commands. Pass a category name for details.",
-      "description": "Shows available commands. Pass a category name for details.",
+      "usage": "Shows what the bot can do. Add what you want, like: block a word.",
+      "description": "Shows what the bot can do. Add what you want, like: block a word.",
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -13608,7 +13610,7 @@
       "cooldown": null,
       "permissions": "user",
       "usage": "Show available commands (optionally narrow to one category).",
-      "description": "Shows available commands. Pass a category name for details.",
+      "description": "Shows what the bot can do. Add what you want, like: block a word.",
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -13850,10 +13852,10 @@
       "cooldown": null,
       "permissions": "user",
       "usage": "Lock the whole server into a speech style.",
-      "description": "Lock the whole server: !uwulock server [minutes] [style].",
+      "description": "Lock the whole server into a style: !uwulock server 10 pirate.",
       "use_cases": null,
       "examples": [
-        "!uwulock server [minutes] [style]"
+        "!uwulock server 10 pirate"
       ],
       "status": "finished",
       "linked_ideas": [],
@@ -13865,11 +13867,11 @@
       "category": "utility",
       "cooldown": null,
       "permissions": "user",
-      "usage": "Lock the whole server: ``!uwulock server [minutes] [style]``.",
-      "description": "Lock the whole server: !uwulock server [minutes] [style].",
+      "usage": "Lock the whole server into a style: ``!uwulock server 10 pirate``.",
+      "description": "Lock the whole server into a style: !uwulock server 10 pirate.",
       "use_cases": null,
       "examples": [
-        "!uwulock server [minutes] [style]"
+        "!uwulock server 10 pirate"
       ],
       "status": "finished",
       "linked_ideas": [],
@@ -14040,10 +14042,10 @@
       "cooldown": null,
       "permissions": "user",
       "usage": "Make a member talk in uwu speak for a while.",
-      "description": "Who is uwulocked right now: !uwulock.",
+      "description": "Try a speech style, or see who is locked into one: !speech.",
       "use_cases": null,
       "examples": [
-        "!uwulock"
+        "!speech"
       ],
       "status": "finished",
       "linked_ideas": [],
@@ -14051,15 +14053,18 @@
     },
     {
       "name": "uwulock",
-      "aliases": [],
+      "aliases": [
+        "speech",
+        "speechstyles"
+      ],
       "category": "utility",
       "cooldown": null,
       "permissions": "user",
-      "usage": "Who is uwulocked right now: ``!uwulock``.",
-      "description": "Who is uwulocked right now: !uwulock.",
+      "usage": "Try a speech style, or see who is locked into one: ``!speech``.",
+      "description": "Try a speech style, or see who is locked into one: !speech.",
       "use_cases": null,
       "examples": [
-        "!uwulock"
+        "!speech"
       ],
       "status": "finished",
       "linked_ideas": [],
@@ -14067,6 +14072,30 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-22",
+      "title": "Speech styles that sound like someone",
+      "kind": "improvement",
+      "summary": "Pirate, Gangster and UwU now change whole phrases and keep your meaning, names and numbers. Type !speech and press Try a style to see how you would sound; only you see it."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "Find anything in your own words",
+      "kind": "feature",
+      "summary": "Type !help followed by what you want, like !help block a word, or press 🔎 in Help or Settings, and go straight to the right page."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "See which setting counts where you are",
+      "kind": "feature",
+      "summary": "Settings that differ per channel or per person now say what applies here, why, and offer an undo."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "Setup without dead ends",
+      "kind": "fix",
+      "summary": "Start Setup answers right away, asks each thing once and no longer makes a channel you did not ask for."
+    },
     {
       "date": "2026-06-19",
       "title": "New public bot website",

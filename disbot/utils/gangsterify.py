@@ -1,98 +1,196 @@
-"""Gangster speech for the uwulock subsystem — pure, stdlib-only.
+"""Gangster: a quick-witted 1930s caper film.
 
-``gangsterify(text)`` rewrites prose in the 1930s movie-mobster register
-("see?", "the big cheese", "dough", "coppers", "capisce?"): stock film slang,
-written in plain spelling. It deliberately does **not** imitate any real
-accent or dialect (no respelled pronunciation) — the joke is the slang, not
-a group of people. Links, code, mentions, emoji and timestamps are left
-untouched; the protected-span handling, the crc32-seeded randomness and the
-2000-character rule are shared with :mod:`utils.uwuify`.
+Stock film slang in plain spelling. It never imitates how a real group of people
+talks: no respelled accent, no borrowed language, no dropped letters. Only the
+words live here; :mod:`utils.speech_engine` keeps the meaning.
 """
 
 from __future__ import annotations
 
 import random
-import re
 
-from utils.uwuify import rewrite_protected, swap_words
+from utils.speech_engine import DEFAULT_STRENGTH, Voice, speak
 
-WORDS: dict[str, str] = {
-    "hello": "hey",
-    "hi": "hey",
-    "yes": "yeah",
-    "money": "dough",
-    "cash": "dough",
-    "dollars": "clams",
-    "coins": "clams",
-    "police": "the coppers",
-    "cops": "coppers",
-    "cop": "copper",
-    "friend": "pal",
-    "friends": "pals",
-    "buddy": "pal",
-    "dude": "pal",
-    "guys": "fellas",
-    "everyone": "the whole gang",
-    "boss": "big cheese",
-    "leader": "big cheese",
-    "admin": "boss",
-    "admins": "bosses",
-    "mods": "the muscle",
-    "jail": "the big house",
-    "prison": "the big house",
-    "snitch": "rat",
-    "snitched": "ratted",
-    "leave": "scram",
-    "trouble": "a jam",
-    "problem": "a jam",
-    "car": "set of wheels",
-    "idiot": "wise guy",
-    "nothing": "nothin'",
-    "something": "somethin'",
-    "nice": "swell",
-    "cool": "swell",
-    "great": "swell",
-    "awesome": "the bee's knees",
-    "thanks": "much obliged",
-    "lol": "heh, see",
-    "steal": "pinch",
-    "stole": "pinched",
-}
-
-_ING = re.compile(r"\b([A-Za-z]{3,})ing\b")
-
-TAGS: tuple[str, ...] = (
-    "See?",
-    "Nyeah, see?",
-    "Capisce?",
-    "Get it, wise guy?",
-    "And that's the way it is, see.",
-    "Ya hear me?",
+GANGSTER = Voice(
+    replies={
+        "ok": ("sure thing", "you got it"),
+        "okay": ("sure thing", "you got it"),
+        "k": "sure thing",
+        "yes": ("you bet", "sure thing"),
+        "yeah": "you bet",
+        "yep": "you bet",
+        "sure": "you got it, pal",
+        "no": ("no dice", "nothing doing"),
+        "nope": "no dice",
+        "why": ("why's that, pal", "what's the angle"),
+        "what": "how's that, pal",
+        "gg": ("swell game", "you played it smooth"),
+        "ggs": "swell game, everybody",
+        "nice": ("swell", "slick"),
+        "cool": "slick",
+        "awesome": "the bee's knees",
+        "same": "same here, pal",
+        "lol": "heh, that's rich",
+        "hi": ("hey there", "well, look who it is"),
+        "hello": ("hey there", "well, look who it is"),
+        "hey": "hey there",
+        "thanks": ("much obliged", "I owe you one"),
+        "thank you": ("much obliged", "I owe you one"),
+        "ty": "much obliged",
+        "bye": "so long",
+        "good night": "so long, and sleep tight",
+        "sorry": "my mistake, pal",
+    },
+    light={
+        "hello": "hey there",
+        "hi": "hey there",
+        "hey guys": "hey there, pals",
+        "hi guys": "hey there, pals",
+        "hello guys": "hey there, pals",
+        "hey everyone": "hey there, the whole gang",
+        "hi everyone": "hey there, the whole gang",
+        "hello everyone": "hey there, the whole gang",
+        "^yes": "you bet",
+        "^yeah": "you bet",
+        "^yep": "you bet",
+        "^no": "no dice",
+        "^nope": "no dice",
+        "friend": "pal",
+        "friends": "pals",
+        "buddy": "pal",
+        "dude": "pal",
+        "money": "dough",
+        "cash": "dough",
+        "dollars": "clams",
+        "the police": "the coppers",
+        "police": "coppers",
+        "cops": "coppers",
+        "cop": "copper",
+        "wow": "holy smokes",
+        "omg": "holy smokes",
+        "oh my god": "holy smokes",
+        "lol": "heh",
+        "lmao": "what a riot",
+        "goodbye": "so long",
+        "^bye": "so long",
+        "wait for me": "hold up for me",
+        "wait for me,": "hold up, pals.",
+        "wait for me!": "hold up, pals!",
+        "^wait": "hold up",
+        "^stop": "cut it out",
+        "let's go": ("let's breeze", "let's hit the road"),
+        "lets go": ("let's breeze", "let's hit the road"),
+    },
+    standard={
+        "thank you": "much obliged",
+        "thank you so much": "I owe you a big one",
+        "thanks": "much obliged",
+        "thanks for": "much obliged for",
+        "^no thanks": "no dice, but much obliged",
+        "^no problem": "no sweat",
+        "no way": "get out of town",
+        "don't worry": "don't sweat it",
+        "dont worry": "don't sweat it",
+        "i think": "I figure",
+        "i guess": "I figure",
+        "^i don't know": "beats me",
+        "^i dont know": "beats me",
+        "idk": "beats me",
+        "i'm back": "I'm back in business",
+        "brb": "back in a jiffy",
+        "gtg": "time I took a powder",
+        "i have to go": "I have to breeze",
+        "i gotta go": "I gotta breeze",
+        "good morning": "top of the morning, pal",
+        "good night": "so long, and good night",
+        "good luck": "knock 'em dead",
+        "good job": ("slick work", "smooth work"),
+        "well done": ("slick work", "smooth work"),
+        "good game": "swell game",
+        "gg": "swell game",
+        "congratulations": "hats off to you",
+        "congrats": "hats off to you",
+        "hurry up": "make it snappy",
+        "look at": "get a load of",
+        "of course": "sure thing",
+        "what's up": "what's the word",
+        "whats up": "what's the word",
+        "how are you": "how's tricks",
+        "trust me": "take it from me",
+        "be quiet": "pipe down",
+        "shut up": "pipe down",
+        "don't tell anyone": "keep it under your hat",
+        "go away": "scram",
+        "get out": "scram",
+        "in trouble": "in hot water",
+        "a lot of": "a whole heap of",
+        "lots of": "a whole heap of",
+        "very": "real",
+        "very much": "very much",
+        "food": "chow",
+        "coffee": "joe",
+        "car": "jalopy",
+        "problem": "jam",
+        "problems": "jams",
+        "boss": "big cheese",
+        "leader": "big cheese",
+        "the plan": "the caper",
+        "team": "outfit",
+        "group": "outfit",
+        "idiot": "wise guy",
+        "idiots": "wise guys",
+        "snitch": "canary",
+        "snitched": "sang",
+        "in jail": "in the slammer",
+        "to jail": "to the slammer",
+        "in prison": "in the slammer",
+        "to prison": "to the slammer",
+        "steal": "pinch",
+        "stole": "pinched",
+        "stolen": "pinched",
+        "stealing": "pinching",
+        "fake": "phony",
+        "great": "swell",
+        "nice": "swell",
+        "awesome": "swell",
+        "amazing": "swell",
+        "good luck with": "here's luck with",
+        "that's cool": "that's slick",
+        "so cool": "so slick",
+        "damn": "blast it",
+    },
+    strong={
+        "everyone": "the whole gang",
+        "everybody": "the whole gang",
+        "good": "swell",
+        "fight": "rumble",
+        "clothes": "glad rags",
+        "shoes": "kicks",
+        "i know": "I'm wise to it",
+        "listen": "listen here",
+        "my house": "my joint",
+        "restaurant": "joint",
+        "party": "shindig",
+    },
+    openers=("Listen here:", "Get this:", "Say,"),
+    closers=(
+        ", see?",
+        ", see?",
+        ", and that's the straight dope.",
+        ", if you catch my drift.",
+        "You didn't hear it from me.",
+    ),
 )
-TAG_CHANCE = 0.5
-
-
-def _prose(segment: str, rng: random.Random) -> tuple[str, int]:
-    segment, changes = swap_words(segment, WORDS)
-    segment, n = _ING.subn(r"\1in'", segment)
-    return segment, changes + n
-
-
-def _finish(text: str, score: int, rng: random.Random) -> tuple[str, int]:
-    if score and rng.random() < TAG_CHANCE:
-        return f"{text.rstrip()} {rng.choice(TAGS)}", score + 3
-    return text, score
 
 
 def gangsterify_scored(
-    text: str, *, rng: random.Random | None = None
+    text: str,
+    strength: str = DEFAULT_STRENGTH,
+    *,
+    rng: random.Random | None = None,
 ) -> tuple[str, int]:
-    """Rewrite ``text`` in movie-mobster slang; return ``(rewritten, score)``."""
-    return rewrite_protected(text, _prose, finish=_finish, rng=rng)
+    """Rewrite ``text`` in caper-film slang; return ``(rewritten, score)``."""
+    return speak(text, GANGSTER, strength, rng=rng)
 
 
-def gangsterify(text: str, *, rng: random.Random | None = None) -> str:
-    return gangsterify_scored(text, rng=rng)[0]
-
-
-__all__ = ["gangsterify", "gangsterify_scored"]
+__all__ = ["GANGSTER", "gangsterify_scored"]

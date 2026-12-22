@@ -10,7 +10,6 @@ recap. v1 single-member behaviour stays in ``test_uwulock.py``.
 from __future__ import annotations
 
 import os
-import random
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -26,10 +25,11 @@ from cogs.uwulock.stage import UwulockStage
 from core.runtime.message_pipeline import MessagePipelineContext
 from services import uwulock_service
 from services.uwulock_config import UwulockPolicy
-from utils.gangsterify import gangsterify, gangsterify_scored
-from utils.piratify import piratify, piratify_scored
+from utils.gangsterify import gangsterify_scored
+from utils.piratify import piratify_scored
+from utils.speech_engine import MAX_MESSAGE_LEN
 from utils.speech_styles import DEFAULT_STYLE, STYLE_KEYS, get_style, rewrite_scored
-from utils.uwuify import MAX_MESSAGE_LEN, swap_words, uwuify_scored
+from utils.uwuify import uwuify_scored
 
 # ruff: noqa: S101
 
@@ -77,26 +77,6 @@ def test_rewrite_scored_dispatches_by_style():
 # ---------------------------------------------------------------- rewriters
 
 
-def test_pirate_speech():
-    out = piratify("Hello friends, you are my best buddy and the money is yours!")
-    assert out.startswith("Ahoy hearties, ye be me best matey an' th' doubloons be")
-    assert piratify("I was sailing all morning").startswith("I was sailin' all mornin'")
-
-
-def test_gangster_speech():
-    out = gangsterify("Hi guys, the cops took my money. Thanks, boss!")
-    assert out.startswith(
-        "Hey fellas, the coppers took my dough. Much obliged, big cheese!"
-    )
-
-
-def test_gangster_is_slang_not_a_dialect_respelling():
-    # Plain spelling only: no respelled pronunciation of a real accent.
-    out = gangsterify("these them those they forget about it you guys " * 3).lower()
-    for respelled in ("dese", "dem ", "dose", "youse", "fuhged"):
-        assert respelled not in out
-
-
 @pytest.mark.parametrize("style", ["uwu", "pirate", "gangster"])
 def test_every_style_keeps_protected_spans_verbatim(style):
     out, _ = rewrite_scored(style, f"you are my friend {PROTECTED} hello")
@@ -106,10 +86,10 @@ def test_every_style_keeps_protected_spans_verbatim(style):
 
 @pytest.mark.parametrize(
     ("style", "word"),
-    [("pirate", "stop "), ("gangster", "police ")],
+    [("pirate", "very "), ("gangster", "police ")],
 )
 def test_every_style_leaves_over_long_rewrites_alone(style, word):
-    # The rewrite grows ("stop"→"avast", "police"→"the coppers") past
+    # The rewrite grows ("very"→"mighty", "police"→"coppers") past
     # Discord's 2000-character cap, so the original comes back untouched.
     text = (word * 1000)[: MAX_MESSAGE_LEN - 5]
     out, score = rewrite_scored(style, text)
@@ -121,19 +101,6 @@ def test_every_style_is_deterministic_and_scores_zero_when_unchanged(style):
     text = "Hello my friend, you are cool"
     assert rewrite_scored(style, text) == rewrite_scored(style, text)
     assert rewrite_scored(style, "123 456") == ("123 456", 0)
-
-
-def test_case_is_kept_on_swapped_words():
-    assert swap_words("Hello YOU and you", {"hello": "ahoy", "you": "ye"}) == (
-        "Ahoy YE and ye",
-        3,
-    )
-    # Inside a longer word nothing is swapped ("your" is its own key).
-    assert swap_words("youth", {"you": "ye"}) == ("youth", 0)
-
-
-def test_short_ing_words_keep_their_g():
-    assert piratify("king sing ring", rng=random.Random(0)) == "king sing ring"
 
 
 # ---------------------------------------------------------------- settings

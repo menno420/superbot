@@ -24,14 +24,14 @@
       v1 rows read as uwu.
 - [x] **Whole-server lock (v2, 2026-12-21)** — `/uwulock server start|stop`, `!uwulock server [stop]`
       (Manage Server + Manage Messages); staff and bots exempt; a member's own lock wins; per-channel burst budget.
-- [ ] **Every best-in-class sub-option exists** — deferred: random "roulette" mode, intensity levels,
+- [ ] **Every best-in-class sub-option exists** — strength levels shipped 2026-12-22; deferred: random "roulette" mode,
       re-uploading attachments on locked messages, relaying edits.
 - [x] **Failure modes honest** — disabled server, limit reached, bad length, bot target, self-unlock and
       missing channel permissions each give a plain message; a failed webhook send keeps the original.
 - [x] **Restart-safe** — persisted deadline + boot reconcile (ends overdue locks with the recap).
 
 ### B. Reachability & UI
-- [ ] **A command panel exists** — list embed only (no interactive panel).
+- [x] **A command panel exists** — `views/uwulock/panel.py` (try a style privately, end a lock, settings).
 - [x] **Reachable every natural way** — slash, prefix, member right-click, Help hook, Community hub child.
 
 ### D. Authority & safety
@@ -43,7 +43,7 @@
 
 ### E. Configuration
 - [x] `UWULOCK_CONFIG_SCHEMA` — `enabled` (off), `default_minutes` (1–1440, 10), `max_locked` (1–25, 10),
-      `default_style` (uwu / pirate / gangster, uwu).
+      `default_style` (uwu / pirate / gangster, uwu), `strength` (light / standard / strong, standard).
 
 ### G. Tests & evidence
 - [x] **Behavior tests** — `tests/unit/cogs/test_uwulock.py` (rewrite, service rules, relay order and
@@ -59,4 +59,4 @@
 
 ## Punch-list
 1. Live walkthrough in a test server (lock → messages relayed → recap on expiry and on remove).
-2. Owner sign-off; decide on roulette mode / intensity / attachment re-upload.
+2. Owner sign-off; decide on roulette mode / attachment re-upload.

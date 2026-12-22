@@ -23,7 +23,8 @@ from cogs.uwulock_cog import UwulockCog
 from core.runtime.message_pipeline import MessagePipelineContext
 from services import uwulock_service
 from services.uwulock_config import UwulockPolicy
-from utils.uwuify import MAX_MESSAGE_LEN, uwuify, uwuify_scored
+from utils.speech_engine import MAX_MESSAGE_LEN
+from utils.uwuify import uwuify_scored
 
 # ruff: noqa: S101
 
@@ -37,6 +38,9 @@ def _clean_state():
     with (
         patch("cogs.uwulock.stage.is_enabled", new=AsyncMock(return_value=True)),
         patch("services.uwulock_service.is_enabled", new=AsyncMock(return_value=True)),
+        patch(
+            "cogs.uwulock.stage.load_strength", new=AsyncMock(return_value="standard")
+        ),
     ):
         yield
     uwulock_service._reset_for_tests()
@@ -59,6 +63,12 @@ def _row(**over):
 
 
 # ---------------------------------------------------------------- rewrite
+# Strong is the original uwu speak; the readable strengths and the other styles
+# are covered in tests/unit/utils/test_speech_corpus.py.
+
+
+def uwuify(text, rng=None):
+    return uwuify_scored(text, "strong", rng=rng)[0]
 
 
 def test_uwuify_rewrites_prose():
@@ -91,7 +101,7 @@ def test_uwuify_keeps_links_code_mentions_and_emoji_verbatim():
 
 def test_uwuify_unchanged_text_scores_zero():
     for text in ("ok", "123", "https://x.com/really", "", "   "):
-        _, score = uwuify_scored(text)
+        _, score = uwuify_scored(text, "strong")
         assert score == 0
 
 
@@ -105,7 +115,7 @@ def test_uwuify_leaves_text_whose_rewrite_would_be_too_long():
     # relay deleted the full original. Too long → unchanged, score 0.
     text = "na " * 650 + "https://example.com/important"
     assert len(text) <= MAX_MESSAGE_LEN
-    out, score = uwuify_scored(text)
+    out, score = uwuify_scored(text, "strong")
     assert out == text and score == 0
 
 
@@ -560,7 +570,7 @@ async def test_lock_rejects_bots_and_reports_disabled():
         new=AsyncMock(side_effect=uwulock_service.UwulockDisabledError("off")),
     ):
         text, error = await cog._do_lock(guild, SimpleNamespace(id=4), actor, member, None)
-    assert text is None and "off on this server" in error.description
+    assert text is None and "off in this server" in error.description
 
 
 @pytest.mark.asyncio

@@ -212,6 +212,7 @@ async def safe_followup(
     view: discord.ui.View | None = None,
     file: discord.File | None = None,
     ephemeral: bool = False,
+    allowed_mentions: discord.AllowedMentions | None = None,
 ) -> discord.Message | None:
     """Send a response message regardless of deferred state.
 
@@ -236,6 +237,8 @@ async def safe_followup(
         kwargs["file"] = file
     if ephemeral:
         kwargs["ephemeral"] = True
+    if allowed_mentions is not None:
+        kwargs["allowed_mentions"] = allowed_mentions
 
     try:
         if interaction.response.is_done():

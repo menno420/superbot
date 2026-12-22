@@ -449,6 +449,11 @@ def mark_relayed(message_id: int) -> None:
         _relayed.popitem(last=False)
 
 
+def forget_relayed(message_id: int) -> None:
+    """The relay did not delete this message after all."""
+    _relayed.pop(message_id, None)
+
+
 def was_relayed(message_id: int) -> bool:
     """True when the uwulock relay itself deleted ``message_id``."""
     return message_id in _relayed

@@ -30,6 +30,7 @@ from cogs.uwulock.stage import (
 from cogs.uwulock_cog import UwulockCog
 from core.runtime.message_pipeline import MessagePipelineContext
 from services import uwulock_service
+from views.uwulock.panel import build_speech_embed
 from services.uwulock_config import UwulockPolicy
 
 # ruff: noqa: S101
@@ -45,6 +46,9 @@ def _clean_state():
     with (
         patch("cogs.uwulock.stage.is_enabled", new=AsyncMock(return_value=True)),
         patch("services.uwulock_service.is_enabled", new=AsyncMock(return_value=True)),
+        patch(
+            "cogs.uwulock.stage.load_strength", new=AsyncMock(return_value="standard")
+        ),
     ):
         yield
     uwulock_service._reset_for_tests()
@@ -355,17 +359,17 @@ async def test_start_and_stop_messages():
     ):
         text, error = await cog._do_server_lock(guild, channel, actor, None, None)
     assert text is None
-    assert "off on this server" in error.description
+    assert "off in this server" in error.description
 
 
 def test_list_shows_the_server_lock_first():
-    _index(message_count=7)
-    _index(user_id=2, style="uwu")
-    embed = UwulockCog(MagicMock())._list_embed(SimpleNamespace(id=1))
-    first, second = embed.description.splitlines()
-    assert first.startswith("🌐 **Whole server**")
-    assert "7 rewritten" in first
-    assert "<@2>" in second
+    server = _index(message_count=7)
+    member = _index(user_id=2, style="uwu")
+    embed = build_speech_embed(enabled=True, server=server, locks=[member])
+    running = embed.fields[0].value
+    assert running.startswith("🌐 **The whole server**")
+    assert "7 changed so far" in running
+    assert running.index("whole server") < running.index("<@2>")
 
 
 @pytest.mark.asyncio

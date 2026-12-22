@@ -32,6 +32,22 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-22 — Speech styles that sound like someone (improvement)
+
+Pirate, Gangster and UwU now change whole phrases and keep your meaning, names and numbers. Type `!speech` and press **Try a style** to see how you would sound; only you see it.
+
+## 2026-12-22 — Find anything in your own words (feature)
+
+Type `!help` followed by what you want, like `!help block a word`, or press 🔎 in Help or Settings, and go straight to the right page.
+
+## 2026-12-22 — See which setting counts where you are (feature)
+
+Settings that differ per channel or per person now say what applies here, why, and offer an undo.
+
+## 2026-12-22 — Setup without dead ends (fix)
+
+Start Setup answers right away, asks each thing once and no longer makes a channel you did not ask for.
+
 ## 2026-06-19 — New public bot website (improvement)
 
 A brand-new public website for the bot is taking shape — a marketing + reference site

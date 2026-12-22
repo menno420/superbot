@@ -1,17 +1,15 @@
 """Speech styles for the uwulock subsystem — the one registry of styles.
 
-A lock rewrites a member's messages in one **style**. Each style is a pure,
-stdlib-only rewriter next to this module, and all of them share
-:func:`utils.uwuify.rewrite_protected` (links, code, mentions, emoji and
-timestamps stay byte-for-byte; crc32-seeded randomness; a rewrite over 2000
-characters leaves the message as written):
+A lock rewrites a member's messages in one **style**. A style is a table of words
+next to this module, spoken by :mod:`utils.speech_engine`, which keeps links,
+code, mentions, names, numbers and negations as written:
 
-* ``uwu``      — :mod:`utils.uwuify` (the v1 style and the default);
-* ``pirate``   — :mod:`utils.piratify`;
-* ``gangster`` — :mod:`utils.gangsterify` (1930s movie-mobster slang, plain
-  spelling — never an imitation of a real accent or dialect).
+* ``uwu``      : :mod:`utils.uwuify` (the default);
+* ``pirate``   : :mod:`utils.piratify`, a playful storybook crew;
+* ``gangster`` : :mod:`utils.gangsterify`, a 1930s caper film in plain spelling,
+  never an imitation of a real accent or dialect.
 
-Add a style by writing its rewriter and one :class:`SpeechStyle` entry here;
+Add a style by writing its words and one :class:`SpeechStyle` entry here;
 the setting's choices, the slash option and the relay all read this table.
 """
 
@@ -22,6 +20,7 @@ from dataclasses import dataclass
 
 from utils.gangsterify import gangsterify_scored
 from utils.piratify import piratify_scored
+from utils.speech_engine import DEFAULT_STRENGTH
 from utils.uwuify import uwuify_scored
 
 
@@ -69,9 +68,19 @@ def get_style(key: str | None) -> SpeechStyle:
     return STYLES.get((key or "").strip().lower(), STYLES[DEFAULT_STYLE])
 
 
-def rewrite_scored(style: str | None, text: str) -> tuple[str, int]:
+def find_style(typed: str) -> str | None:
+    """The style key a person means by ``typed``, or ``None``."""
+    word = typed.strip().lower()
+    return next((k for k, s in STYLES.items() if word in (k, s.label.lower())), None)
+
+
+def rewrite_scored(
+    style: str | None,
+    text: str,
+    strength: str = DEFAULT_STRENGTH,
+) -> tuple[str, int]:
     """Rewrite ``text`` in ``style``; return ``(rewritten, change_score)``."""
-    return get_style(style).rewrite(text)
+    return get_style(style).rewrite(text, strength)
 
 
 __all__ = [
@@ -79,6 +88,7 @@ __all__ = [
     "STYLES",
     "STYLE_KEYS",
     "SpeechStyle",
+    "find_style",
     "get_style",
     "rewrite_scored",
 ]

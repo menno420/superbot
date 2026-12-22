@@ -24,6 +24,9 @@ MAX_MINUTES = 1440  # one day
 # `/uwulock add` without `style`). Keys come from utils/speech_styles.py.
 DEFAULT_STYLE = "uwu"
 
+# How far a style goes: light, standard or strong (utils/speech_engine.py).
+DEFAULT_STRENGTH = "standard"
+
 # How many members one server may have locked at once.
 DEFAULT_MAX_LOCKED = 10
 MIN_MAX_LOCKED = 1
@@ -45,6 +48,13 @@ async def is_enabled(guild_id: int) -> bool:
     from services.settings_resolution import resolve_value
 
     return bool(await resolve_value(guild_id, SUBSYSTEM, "enabled", DEFAULT_ENABLED))
+
+
+async def load_strength(guild_id: int) -> str:
+    """How far the styles go in this server."""
+    from services.settings_resolution import resolve_value
+
+    return str(await resolve_value(guild_id, SUBSYSTEM, "strength", DEFAULT_STRENGTH))
 
 
 async def load_policy(guild_id: int) -> UwulockPolicy:

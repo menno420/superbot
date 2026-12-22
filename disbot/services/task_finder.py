@@ -264,7 +264,7 @@ TASKS: tuple[Entry, ...] = (
         "Change the look of the rank card",
         "member:xp.rank_embed_style",
         "xp",
-        "rank card picture image text compact style look my rank",
+        "rank card picture image text compact style look",
         "Only changes what you see.",
         "👤",
     ),
@@ -278,7 +278,7 @@ TASKS: tuple[Entry, ...] = (
     ),
     # --- fun
     _task(
-        "Speech styles: pirate, gangster, UwU",
+        "Try the speech styles",
         "panel:uwulock",
         "uwulock",
         "talk like a pirate speak speech style styles gangster uwu uwulock accent funny voice translate",
@@ -420,6 +420,8 @@ _STOP = frozenset(
         "with",
         "you",
         "your",
+        "see",
+        "show",
         "server",
         "set",
         "up",

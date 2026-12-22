@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T07:24:54Z",
+    "generated_at": "2026-12-22T10:28:02Z",
     "build": {
-      "commit": "d269b13f",
-      "subject": "fix(tickets): a transcript channel can be set back to none",
-      "committed_at": "2026-12-22T07:24:54Z"
+      "commit": "09e2bc64",
+      "subject": "feat(settings): show what applies here, why, and how to undo it",
+      "committed_at": "2026-12-22T10:28:02Z"
     },
     "schema_version": 1,
     "counts": {
@@ -17,12 +17,12 @@
       "env_vars": 40,
       "cogs": 57,
       "commands": 516,
-      "setting_keys": 136,
+      "setting_keys": 137,
       "setting_domains": 20,
-      "typed_settings": 116,
+      "typed_settings": 117,
       "visible_subsystems": 45,
       "synonyms": 87,
-      "bot_changelog": 3
+      "bot_changelog": 7
     }
   },
   "catalogue": [
@@ -1138,6 +1138,35 @@
       ]
     },
     {
+      "key": "uwulock",
+      "display_name": "Speech styles",
+      "description": "Talk like a pirate, a gangster or in uwu (uwulock)",
+      "emoji": "🗣️",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "utility",
+      "tags": [
+        "uwulock",
+        "speech",
+        "pirate",
+        "gangster",
+        "uwu",
+        "fun",
+        "lock"
+      ],
+      "entry_points": [
+        "uwulock"
+      ],
+      "related_subsystems": [
+        "moderation"
+      ],
+      "capabilities": [
+        "uwulock.list.view",
+        "uwulock.lock.manage",
+        "uwulock.settings.configure"
+      ]
+    },
+    {
       "key": "swearjar",
       "display_name": "Swear jar",
       "description": "Count the server's swearing, per member",
@@ -1192,33 +1221,6 @@
         "utility.info.server",
         "utility.info.user",
         "utility.tool.ping"
-      ]
-    },
-    {
-      "key": "uwulock",
-      "display_name": "Uwulock",
-      "description": "Make a member talk in uwu speak for a while",
-      "emoji": "🔒",
-      "visibility_tier": "user",
-      "visibility_mode": "normal",
-      "category": "utility",
-      "tags": [
-        "uwulock",
-        "uwu",
-        "fun",
-        "lock",
-        "moderation"
-      ],
-      "entry_points": [
-        "uwulock"
-      ],
-      "related_subsystems": [
-        "moderation"
-      ],
-      "capabilities": [
-        "uwulock.list.view",
-        "uwulock.lock.manage",
-        "uwulock.settings.configure"
       ]
     }
   ],
@@ -3551,6 +3553,38 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-22-switches-privacy-stored-values.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — switches that switch off, private text that stays private, forms that show what is stored",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-22-live-ux-setup-speech.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — a first-time owner's setup, Help that finds things, better speech styles",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-22-front-doors.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — a front page, and the end of \"frozen\"",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-22-finished-plans-to-the-archive.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — finished plans to the archive, and folders that say what they are for",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-21-xp-levelup-once.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — level-up messages post once, in the economy log by default",
@@ -3989,41 +4023,33 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-reconcile-band2070.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Forty-sixth Q-0107 reconciliation pass (band-#2070)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-owner-live-review-and-cross-repo-merge.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Owner-live hub session: reviews, doctrine, cross-repo merge sweep",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-multi-repo-orientation-review.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Multi-repo orientation fleet review (owner-live)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-mining-command-breakage.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Fix `!mine` breakage: str user_id passed to a BIGINT-keyed read",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-22",
+      "title": "Speech styles that sound like someone",
+      "kind": "improvement",
+      "summary": "Pirate, Gangster and UwU now change whole phrases and keep your meaning, names and numbers. Type !speech and press Try a style to see how you would sound; only you see it."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "Find anything in your own words",
+      "kind": "feature",
+      "summary": "Type !help followed by what you want, like !help block a word, or press 🔎 in Help or Settings, and go straight to the right page."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "See which setting counts where you are",
+      "kind": "feature",
+      "summary": "Settings that differ per channel or per person now say what applies here, why, and offer an undo."
+    },
+    {
+      "date": "2026-12-22",
+      "title": "Setup without dead ends",
+      "kind": "fix",
+      "summary": "Start Setup answers right away, asks each thing once and no longer makes a channel you did not ask for."
+    },
     {
       "date": "2026-06-19",
       "title": "New public bot website",
@@ -6045,6 +6071,48 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-22-front-doors",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-finished-plans-to-the-archive",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "mechanical refactor",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-switches-privacy-stored-values",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -6626,13 +6694,13 @@
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 205,
+          "line": 206,
           "layer": "services",
           "has_default": true
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 485,
+          "line": 490,
           "layer": "services",
           "has_default": true
         }
@@ -6717,7 +6785,7 @@
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 203,
+          "line": 204,
           "layer": "services",
           "has_default": true
         }
@@ -6747,7 +6815,7 @@
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 472,
+          "line": 477,
           "layer": "services",
           "has_default": true
         }
@@ -10384,7 +10452,7 @@
           "aliases": [
             "hilfe"
           ],
-          "brief": "Shows available commands. Pass a category name for details.",
+          "brief": "Shows what the bot can do. Add what you want, like: block a word.",
           "classification": "",
           "has_panel": true,
           "button_backed": true
@@ -12965,11 +13033,14 @@
           "type": "prefix",
           "is_group": true,
           "parent": null,
-          "aliases": [],
-          "brief": "Who is uwulocked right now: ``!uwulock``.",
+          "aliases": [
+            "speech",
+            "speechstyles"
+          ],
+          "brief": "Try a speech style, or see who is locked into one: ``!speech``.",
           "classification": "",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         },
         {
           "name": "start",
@@ -13021,7 +13092,7 @@
           "is_group": false,
           "parent": "uwulock",
           "aliases": [],
-          "brief": "Uwulock a member: ``!uwulock add @member [minutes] [style]``.",
+          "brief": "Lock a member into a style: ``!uwulock add @member 10 pirate``.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -13034,8 +13105,8 @@
           "aliases": [],
           "brief": "Who is uwulocked right now.",
           "classification": "",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         },
         {
           "name": "remove",
@@ -13076,7 +13147,7 @@
           "is_group": true,
           "parent": "uwulock",
           "aliases": [],
-          "brief": "Lock the whole server: ``!uwulock server [minutes] [style]``.",
+          "brief": "Lock the whole server into a style: ``!uwulock server 10 pirate``.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -13218,7 +13289,7 @@
           "constant": "AI_ENABLED",
           "key": "ai_enabled",
           "type": "bool",
-          "hint": "Master switch for the AI Platform. When false, no AI feature runs for this guild — including BTD6 AI augmentation and the central natural-language stage.",
+          "hint": "Master switch for the AI Platform. When false, no AI feature runs for this guild — including BTD6 AI augmentation and the central natural-language stage. Setup suggestions then come from the built-in rules.",
           "allowed_values": [],
           "default": false
         },
@@ -13226,7 +13297,7 @@
           "constant": "AI_NATURAL_LANGUAGE_ENABLED",
           "key": "ai_natural_language_enabled",
           "type": "bool",
-          "hint": "Whether the bot may reply to natural-language messages (channel- and role-policy still apply). Independent of ai.enabled so admins can keep AI features available without enabling passive replies.",
+          "hint": "Whether the bot replies to ordinary messages. A channel or category with its own AI mode keeps that mode when this is off; only the AI master switch stops every reply. Role and level rules still apply.",
           "allowed_values": [],
           "default": false
         },
@@ -13488,7 +13559,7 @@
           "constant": "COUNTERS_ENABLED",
           "key": "counters_enabled",
           "type": "bool",
-          "hint": "Master switch for server counters.  When off, no channel is renamed regardless of the bindings.  Off by default — a fresh server is unaffected.",
+          "hint": "Master switch for server counters.  When off, no channel is renamed regardless of the bindings; each keeps the last count it showed.  Off by default — a fresh server is unaffected.",
           "allowed_values": [],
           "default": false
         },
@@ -13690,7 +13761,7 @@
           "constant": "KARMA_ENABLED",
           "key": "karma_enabled",
           "type": "bool",
-          "hint": "Master switch for karma. When off, the !thanks / !karma give commands politely decline. On by default.",
+          "hint": "Master switch for karma. When off, !thanks and thank-you reactions give nothing; points already given stay visible. On by default.",
           "allowed_values": [],
           "default": true
         },
@@ -13986,7 +14057,7 @@
           "constant": "SECURITY_ENABLED",
           "key": "security_enabled",
           "type": "bool",
-          "hint": "Master switch for server security (raid detection + account-age filter). When off, neither tier runs regardless of its own toggle. Off by default — a fresh server is unaffected.",
+          "hint": "Master switch for server security (raid detection + account-age filter). When off, neither tier runs regardless of its own toggle; a raid slowmode already set still lifts on time. Off by default — a fresh server is unaffected.",
           "allowed_values": [],
           "default": false
         },
@@ -14125,7 +14196,7 @@
           "constant": "UWULOCK_ENABLED",
           "key": "uwulock_enabled",
           "type": "bool",
-          "hint": "Lets staff uwulock a member with /uwulock add: for a set time the bot deletes that member's messages and reposts them in uwu speak under their name. Off by default; turning it off ends every running lock. The bot needs Manage Messages and Manage Webhooks in the channel.",
+          "hint": "Lets staff lock a member into a speech style (uwu, pirate or gangster) with /uwulock add: for a set time the bot deletes that member's messages and reposts them in the style, under their name. Off by default; turning it off ends every running lock. The bot needs Manage Messages and Manage Webhooks in the channel.",
           "allowed_values": [],
           "default": false
         },
@@ -14152,6 +14223,14 @@
           "hint": "",
           "allowed_values": [],
           "default": "uwu"
+        },
+        {
+          "constant": "UWULOCK_STRENGTH",
+          "key": "uwulock_strength",
+          "type": "str",
+          "hint": "How far the styles go: light changes a few words, standard reads easily, strong is the full act. Works at once, also for running locks.",
+          "allowed_values": [],
+          "default": "standard"
         }
       ]
     },
@@ -14449,6 +14528,12 @@
             "emoji": "📚"
           },
           {
+            "key": "uwulock",
+            "display_name": "Speech styles",
+            "category": "utility",
+            "emoji": "🗣️"
+          },
+          {
             "key": "swearjar",
             "display_name": "Swear jar",
             "category": "utility",
@@ -14459,12 +14544,6 @@
             "display_name": "Utility",
             "category": "utility",
             "emoji": "🔧"
-          },
-          {
-            "key": "uwulock",
-            "display_name": "Uwulock",
-            "category": "utility",
-            "emoji": "🔒"
           }
         ]
       },

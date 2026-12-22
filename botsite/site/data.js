@@ -133,8 +133,8 @@ const AREAS = [
       "420",
       "General",
       "Help",
-      "Swear jar",
-      "Utility"
+      "Speech styles",
+      "Swear jar"
     ]
   },
   {
@@ -3166,8 +3166,8 @@ const COMMANDS = [
     "name": "help",
     "area": "utility",
     "status": "finished",
-    "summary": "Shows available commands. Pass a category name for details.",
-    "description": "Shows available commands. Pass a category name for details.",
+    "summary": "Shows what the bot can do. Add what you want, like: block a word.",
+    "description": "Shows what the bot can do. Add what you want, like: block a word.",
     "usage": "!help",
     "aliases": [
       "hilfe"
@@ -5615,13 +5615,13 @@ const COMMANDS = [
     "area": "utility",
     "status": "finished",
     "summary": "Lock the whole server into a speech style.",
-    "description": "Lock the whole server: !uwulock server [minutes] [style].",
+    "description": "Lock the whole server into a style: !uwulock server 10 pirate.",
     "usage": "!server",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
     "examples": [
-      "!uwulock server [minutes] [style]"
+      "!uwulock server 10 pirate"
     ],
     "planned": []
   },
@@ -7389,13 +7389,13 @@ const COMMANDS = [
     "area": "utility",
     "status": "finished",
     "summary": "Make a member talk in uwu speak for a while.",
-    "description": "Who is uwulocked right now: !uwulock.",
+    "description": "Try a speech style, or see who is locked into one: !speech.",
     "usage": "!uwulock",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
     "examples": [
-      "!uwulock"
+      "!speech"
     ],
     "planned": []
   },
@@ -7934,9 +7934,57 @@ const GAMES = [
 
 const CHANGELOG = [
   {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "09e2bc64",
+    "title": "Speech styles that sound like someone",
+    "changes": [
+      {
+        "type": "improved",
+        "text": "Pirate, Gangster and UwU now change whole phrases and keep your meaning, names and numbers. Type !speech and press Try a style to see how you would sound; only you see it."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "09e2bc64",
+    "title": "Find anything in your own words",
+    "changes": [
+      {
+        "type": "added",
+        "text": "Type !help followed by what you want, like !help block a word, or press 🔎 in Help or Settings, and go straight to the right page."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "09e2bc64",
+    "title": "See which setting counts where you are",
+    "changes": [
+      {
+        "type": "added",
+        "text": "Settings that differ per channel or per person now say what applies here, why, and offer an undo."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "09e2bc64",
+    "title": "Setup without dead ends",
+    "changes": [
+      {
+        "type": "fixed",
+        "text": "Start Setup answers right away, asks each thing once and no longer makes a channel you did not ask for."
+      }
+    ]
+  },
+  {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "d269b13f",
+    "build": "09e2bc64",
     "title": "New public bot website",
     "changes": [
       {
@@ -7948,7 +7996,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "d269b13f",
+    "build": "09e2bc64",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7960,7 +8008,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "d269b13f",
+    "build": "09e2bc64",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9327,6 +9375,23 @@ const FEATURES = [
     "is_game": false
   },
   {
+    "key": "uwulock",
+    "name": "Speech styles",
+    "emoji": "🗣️",
+    "area": "utility",
+    "description": "Talk like a pirate, a gangster or in uwu (uwulock)",
+    "tags": [
+      "uwulock",
+      "speech",
+      "pirate",
+      "gangster",
+      "uwu",
+      "fun",
+      "lock"
+    ],
+    "is_game": false
+  },
+  {
     "key": "swearjar",
     "name": "Swear jar",
     "emoji": "🫙",
@@ -9353,28 +9418,13 @@ const FEATURES = [
       "general"
     ],
     "is_game": false
-  },
-  {
-    "key": "uwulock",
-    "name": "Uwulock",
-    "emoji": "🔒",
-    "area": "utility",
-    "description": "Make a member talk in uwu speak for a while",
-    "tags": [
-      "uwulock",
-      "uwu",
-      "fun",
-      "lock",
-      "moderation"
-    ],
-    "is_game": false
   }
 ];
 
 const BUILD = {
-  "commit": "d269b13f",
-  "subject": "fix(tickets): a transcript channel can be set back to none",
-  "committed_at": "2026-12-22T07:24:54Z"
+  "commit": "09e2bc64",
+  "subject": "feat(settings): show what applies here, why, and how to undo it",
+  "committed_at": "2026-12-22T10:28:02Z"
 };
 
 const COUNTS = {

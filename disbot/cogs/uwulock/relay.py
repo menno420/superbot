@@ -4,13 +4,20 @@ Bots cannot edit another member's message, so the relay **reposts** the
 rewrite through a channel webhook that borrows the member's display name
 and avatar (Discord shows such messages with an APP tag), then deletes the
 original. The order is deliberate: send first, delete second, so a failed
-send never loses what the member wrote.
+send never loses what the member wrote. When the original can't be deleted, or
+its author deleted it in the meantime, the repost is taken back: never two
+copies, and never one the author removed.
+
+A reply keeps its place: the repost starts with a small link to the message it
+answers.
 
 What is left alone (the relay returns ``None`` and the message stays):
 
 * messages with attachments, stickers or a poll — only plain text is
   rewritten;
-* messages the rewrite would not change (``"ok"``, ``"123"``, links, code);
+* forwarded messages (someone else's words);
+* messages the rewrite would not change (``"123"``, links, code), and ones that
+  would no longer fit in one message;
 * channels where the bot lacks Manage Webhooks or Manage Messages, or that
   cannot host a webhook.
 
@@ -26,6 +33,7 @@ import re
 import discord
 
 from services import uwulock_service
+from utils.speech_engine import DEFAULT_STRENGTH, MAX_MESSAGE_LEN
 from utils.speech_styles import rewrite_scored
 
 logger = logging.getLogger("bot.cogs.uwulock")
@@ -43,9 +51,24 @@ def safe_webhook_name(display_name: str) -> str:
     return name or "uwulocked member"
 
 
+def _reply_line(message: discord.Message) -> str:
+    """``-# ↪ Ann`` with a link, for a reply; empty otherwise."""
+    reference = getattr(message, "reference", None)
+    if reference is None or reference.message_id is None:
+        return ""
+    answered = reference.resolved
+    if isinstance(answered, discord.Message):
+        name = re.sub(r"[\\\[\]()\n]", "", answered.author.display_name)[:40]
+        name = discord.utils.escape_markdown(name) or "a message"
+    else:
+        name = "a message"
+    return f"-# ↪ [{name}]({reference.jump_url})\n"
+
+
 def relay_text(
     message: discord.Message,
     style: str = "uwu",
+    strength: str = DEFAULT_STRENGTH,
 ) -> tuple[str, int] | None:
     """The rewrite of ``message`` in ``style`` and its change score, or ``None``."""
     content = message.content or ""
@@ -53,7 +76,9 @@ def relay_text(
         return None
     if message.attachments or message.stickers or getattr(message, "poll", None):
         return None
-    text, score = rewrite_scored(style, content)
+    if getattr(message, "message_snapshots", None):
+        return None
+    text, score = rewrite_scored(style, content, strength)
     if score == 0 or text == content:
         return None
     return text, score
@@ -125,13 +150,14 @@ async def relay_message(
     cache: WebhookCache,
     bot_user_id: int,
     style: str = "uwu",
+    strength: str = DEFAULT_STRENGTH,
 ) -> tuple[str, int] | None:
     """Repost ``message`` in ``style`` and delete the original.
 
     Returns ``(rewritten_text, change_score)`` when the message was relayed,
     ``None`` when it was left untouched.
     """
-    rewrite = relay_text(message, style)
+    rewrite = relay_text(message, style, strength)
     if rewrite is None:
         return None
     parent, thread = _webhook_home(message.channel)
@@ -142,12 +168,16 @@ async def relay_message(
         return None
 
     text, score = rewrite
+    posted = _reply_line(message) + text
+    if len(posted) > MAX_MESSAGE_LEN:
+        return None
     author = message.author
     kwargs: dict = {
-        "content": text,
+        "content": posted,
         "username": safe_webhook_name(author.display_name),
         "avatar_url": author.display_avatar.url,
         "allowed_mentions": discord.AllowedMentions.none(),
+        "wait": True,  # the repost, so it can be taken back
     }
     if thread is not None:
         kwargs["thread"] = thread
@@ -157,7 +187,7 @@ async def relay_message(
         if hook is None:
             return None
         try:
-            await hook.send(**kwargs)
+            repost = await hook.send(**kwargs)
             break
         except discord.NotFound:
             # Someone deleted the relay webhook — make a fresh one once.
@@ -171,10 +201,16 @@ async def relay_message(
     uwulock_service.mark_relayed(message.id)
     try:
         await message.delete()
-    except discord.NotFound:
-        pass
     except discord.HTTPException:
-        logger.info("uwulock: could not delete original message %s", message.id)
+        # Still there, or already deleted by its author. Either way the repost
+        # has no business here.
+        uwulock_service.forget_relayed(message.id)
+        logger.info("uwulock: original %s was not ours to replace", message.id)
+        try:
+            await repost.delete()
+        except discord.HTTPException:
+            logger.warning("uwulock: could not take back repost %s", repost.id)
+        return None
     return text, score
 
 

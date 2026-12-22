@@ -1,10 +1,8 @@
-"""Pirate speech for the uwulock subsystem — pure, stdlib-only.
+"""Pirate: a playful storybook crew.
 
-``piratify(text)`` rewrites prose the way a storybook pirate talks ("ahoy",
-"ye", "me hearties", dropped g's, the odd "Arrr!") and leaves links, code,
-mentions, emoji and timestamps untouched — the protected-span handling, the
-crc32-seeded randomness and the 2000-character rule are shared with
-:mod:`utils.uwuify` (:func:`utils.uwuify.rewrite_protected`).
+Only the words live here; :mod:`utils.speech_engine` does the talking and keeps
+the meaning. Nautical swaps that say something else ("left" → "port",
+"bathroom" → "head") are deliberately absent.
 """
 
 from __future__ import annotations
@@ -12,99 +10,213 @@ from __future__ import annotations
 import random
 import re
 
-from utils.uwuify import rewrite_protected, swap_words
+from utils.speech_engine import DEFAULT_STRENGTH, Voice, speak
 
-# Whole-word swaps (case is kept: "Hello" → "Ahoy", "YOU" → "YE").
-WORDS: dict[str, str] = {
-    "hello": "ahoy",
-    "hi": "ahoy",
-    "hey": "ahoy",
-    "yes": "aye",
-    "yeah": "aye",
-    "yep": "aye",
-    "no": "nay",
-    "nope": "nay",
-    "my": "me",
-    "you": "ye",
-    "your": "yer",
-    "you're": "ye be",
-    "youre": "ye be",
-    "is": "be",
-    "are": "be",
-    "am": "be",
-    "the": "th'",
-    "of": "o'",
-    "and": "an'",
-    "for": "fer",
-    "friend": "matey",
-    "friends": "hearties",
-    "buddy": "matey",
-    "dude": "matey",
-    "guys": "me hearties",
-    "everyone": "all hands",
-    "money": "doubloons",
-    "cash": "doubloons",
-    "coins": "pieces o' eight",
-    "stop": "avast",
-    "wait": "avast",
-    "wow": "blimey",
-    "omg": "shiver me timbers",
-    "lol": "har har",
-    "lmao": "yo ho ho",
-    "food": "grub",
-    "drink": "grog",
-    "boss": "cap'n",
-    "captain": "cap'n",
-    "bathroom": "head",
-    "toilet": "head",
-    "left": "port",
-    "right": "starboard",
-    "house": "ship",
-    "home": "ship",
-    "steal": "plunder",
-    "stole": "plundered",
-    "treasure": "booty",
-    "cool": "shipshape",
-    "awesome": "shipshape",
-    "nice": "fine as a fair wind",
-    "idiot": "bilge rat",
-    "kid": "cabin boy",
-    "talk": "parley",
-}
+# No vowel before -ing ("string"), or a word that only looks like a verb.
+_KEEP_G = frozenset({"during", "ceiling", "sibling", "wedding", "building"})
+_ING = re.compile(r"(?=[a-z]*[aeiouy][a-z]*ing$)[a-z]{3,}ing", re.IGNORECASE)
 
-# Dropped g: "sailing" → "sailin'" (3+ letters before -ing, so "king"/"sing" stay).
-_ING = re.compile(r"\b([A-Za-z]{3,})ing\b")
 
-TAGS: tuple[str, ...] = (
-    "Arrr!",
-    "Yo ho ho!",
-    "Shiver me timbers!",
-    "Arrr, matey!",
-    "Savvy?",
-    "Yarrr!",
+def _drop_g(word: str) -> str:
+    if word.lower() in _KEEP_G or word.isupper() or not _ING.fullmatch(word):
+        return word
+    return f"{word[:-1]}'"
+
+
+PIRATE = Voice(
+    replies={
+        "ok": ("aye", "aye aye"),
+        "okay": ("aye", "aye aye"),
+        "k": "aye",
+        "yes": ("aye", "aye, matey"),
+        "yeah": "aye",
+        "yep": "aye",
+        "sure": "aye, gladly",
+        "no": "nay",
+        "nope": "nay",
+        "why": ("why be that", "an' why be that"),
+        "what": "what be that",
+        "gg": ("well fought", "a fine battle"),
+        "ggs": "well fought, all",
+        "nice": ("fine as a fair wind", "shipshape"),
+        "cool": "shipshape",
+        "awesome": "a treasure, that is",
+        "same": "same here, matey",
+        "lol": "har har",
+        "hi": ("ahoy", "ahoy there"),
+        "hello": ("ahoy", "ahoy there"),
+        "hey": "ahoy",
+        "thanks": ("much obliged, matey", "ye have me thanks"),
+        "thank you": ("much obliged, matey", "ye have me thanks"),
+        "ty": "much obliged",
+        "bye": "fair winds to ye",
+        "good night": "fair winds, an' a calm night",
+        "sorry": "beggin' yer pardon",
+    },
+    light={
+        "hello": "ahoy",
+        "hi": "ahoy",
+        "^hey": "ahoy",
+        "hey guys": "ahoy, me hearties",
+        "hi guys": "ahoy, me hearties",
+        "hello guys": "ahoy, me hearties",
+        "hey everyone": "ahoy, all hands",
+        "hi everyone": "ahoy, all hands",
+        "hello everyone": "ahoy, all hands",
+        "^yes": "aye",
+        "^yeah": "aye",
+        "^yep": "aye",
+        "^no": "nay",
+        "^nope": "nay",
+        "my friend": "me matey",
+        "my friends": "me hearties",
+        "friend": "matey",
+        "friends": "mateys",
+        "buddy": "matey",
+        "dude": "matey",
+        "wow": "blimey",
+        "omg": "shiver me timbers",
+        "oh my god": "shiver me timbers",
+        "lol": "har har",
+        "lmao": "yo ho ho",
+        "goodbye": "fair winds",
+        "^bye": "fair winds",
+        "wait for me": "hold fast for me",
+        "wait for me,": "hold fast, mateys!",
+        "wait for me!": "hold fast, mateys!",
+        "^wait": "hold fast",
+        "^stop": "avast",
+        "let's go": ("anchors aweigh", "all hands on deck"),
+        "lets go": ("anchors aweigh", "all hands on deck"),
+        "treasure": "booty",
+        "captain": "cap'n",
+    },
+    standard={
+        "you": "ye",
+        "your": "yer",
+        "yours": "yers",
+        "you're": "ye're",
+        "you'll": "ye'll",
+        "you've": "ye've",
+        "you'd": "ye'd",
+        "yourself": "yerself",
+        "thank you": "I thank ye",
+        "thank you so much": "a thousand thanks to ye",
+        "thanks": "much obliged",
+        "thanks for": "I thank ye for",
+        "my": "me",
+        "myself": "meself",
+        "my bad": "me own blunder",
+        "it's": "'tis",
+        "it is": "'tis",
+        "^no thanks": "nay, but I thank ye",
+        "^no problem": "'twas no trouble",
+        "no way": ("blow me down", "not on me ship"),
+        "don't worry": "fear not",
+        "dont worry": "fear not",
+        "i think": "I reckon",
+        "i guess": "I reckon",
+        "i don't know": "I've not a clue",
+        "i dont know": "I've not a clue",
+        "idk": "I've not a clue",
+        "i'll be there": "I'll be aboard",
+        "i'm here": "I'm aboard",
+        "i'm back": "I'm back on deck",
+        "brb": "back before the tide turns",
+        "gtg": "I must set sail",
+        "i have to go": "I must set sail",
+        "i gotta go": "I must set sail",
+        "good morning": "a fair mornin' to ye",
+        "good night": "fair winds an' good night",
+        "good luck": "fair winds to ye",
+        "good job": ("fine work, sailor", "well sailed"),
+        "well done": ("fine work, sailor", "well sailed"),
+        "good game": "a battle well fought",
+        "gg": "well fought",
+        "congratulations": "three cheers for ye",
+        "congrats": "three cheers for ye",
+        "hurry up": "make haste",
+        "look at": "clap yer eyes on",
+        "of course": "aye, of course",
+        "what's up": "what news",
+        "whats up": "what news",
+        "how are you": ("how fare ye", "how be the seas treatin' ye"),
+        "are you ready": "be ye ready",
+        "come here": "come aboard",
+        "going home": "headin' back to port",
+        "go home": "head back to port",
+        "a lot of": "a shipload of",
+        "lots of": "a shipload of",
+        "very": "mighty",
+        "very much": "very much",
+        "tired": "weary",
+        "food": "grub",
+        "dinner": "supper",
+        "beer": "grog",
+        "money": "gold",
+        "cash": "gold",
+        "coins": "doubloons",
+        "prize": "bounty",
+        "boss": "cap'n",
+        "team": "crew",
+        "my team": "me crew",
+        "idiot": "bilge rat",
+        "idiots": "bilge rats",
+        "liar": "scallywag",
+        "steal": "plunder",
+        "stole": "plundered",
+        "stolen": "plundered",
+        "stealing": "plunderin'",
+        "awesome": "grand",
+        "amazing": "grand",
+        "that's cool": "that's shipshape",
+        "so cool": "so grand",
+        "over there": "yonder",
+        "before": "afore",
+        "between": "betwixt",
+        "damn": "blast",
+    },
+    strong={
+        "the": "th'",
+        "of": "o'",
+        "and": "an'",
+        "for": "fer",
+        "is": "be",
+        "are": "be",
+        "i am": "I be",
+        "i'm": "I be",
+        "you are": "ye be",
+        "you're": "ye be",
+        "are you": "be ye",
+        "we are": "we be",
+        "we're": "we be",
+        "they are": "they be",
+        "old": "ol'",
+        "them": "'em",
+        "always": "alway",
+        "yesterday": "yestereve",
+    },
+    openers=("Arrr,", "By the seven seas,", "Mark me words:"),
+    closers=(
+        "Arrr!",
+        "Yo ho ho!",
+        "Yarrr!",
+        ", by Neptune's beard!",
+        ", or I'll walk the plank!",
+        ", says I!",
+    ),
+    word=_drop_g,
 )
-TAG_CHANCE = 0.5
 
 
-def _prose(segment: str, rng: random.Random) -> tuple[str, int]:
-    segment, changes = swap_words(segment, WORDS)
-    segment, n = _ING.subn(r"\1in'", segment)
-    return segment, changes + n
-
-
-def _finish(text: str, score: int, rng: random.Random) -> tuple[str, int]:
-    if score and rng.random() < TAG_CHANCE:
-        return f"{text.rstrip()} {rng.choice(TAGS)}", score + 3
-    return text, score
-
-
-def piratify_scored(text: str, *, rng: random.Random | None = None) -> tuple[str, int]:
+def piratify_scored(
+    text: str,
+    strength: str = DEFAULT_STRENGTH,
+    *,
+    rng: random.Random | None = None,
+) -> tuple[str, int]:
     """Rewrite ``text`` as pirate speech; return ``(rewritten, change_score)``."""
-    return rewrite_protected(text, _prose, finish=_finish, rng=rng)
+    return speak(text, PIRATE, strength, rng=rng)
 
 
-def piratify(text: str, *, rng: random.Random | None = None) -> str:
-    return piratify_scored(text, rng=rng)[0]
-
-
-__all__ = ["piratify", "piratify_scored"]
+__all__ = ["PIRATE", "piratify_scored"]

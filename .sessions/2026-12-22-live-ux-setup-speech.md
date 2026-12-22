@@ -16,9 +16,9 @@ and speech styles so easy that someone who never used a bot is done in a couple 
 - [x] Clean baseline on `09bb8bb9`
 - [x] Test server A set up as a first-time owner (deployed bot)
 - [x] Checks and tests run on Windows
-- [ ] Setup: acknowledge first, wording, dead ends
-- [ ] Find by plain words in Help and Settings
-- [ ] Settings explained per server, channel and member
-- [ ] Speech styles and private preview
+- [x] Setup: acknowledge first, wording, dead ends
+- [x] Find by plain words in Help and Settings
+- [x] Settings explained per server, channel and member
+- [x] Speech styles and private preview
 - [ ] Recheck of #2501–#2504
 - [ ] Full checks, handoff

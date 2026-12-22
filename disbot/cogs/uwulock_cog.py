@@ -12,7 +12,8 @@ Commands (Manage Messages, or the bot owner):
     ``!uwulock add @member [minutes] [style]`` — style is uwu, pirate or
     gangster (``utils/speech_styles.py``); the server's default otherwise
   - ``/uwulock remove <member>``        · ``!uwulock remove @member``
-  - ``/uwulock list``                   · ``!uwulock``
+  - ``/uwulock list`` · ``!uwulock`` / ``!speech``: the panel, where any member
+    can privately try a style (``views/uwulock/panel.py``)
   - member right-click menu → **Uwulock** (the server's default length)
 
 Whole-server lock (Manage Server **and** Manage Messages, or the bot owner —
@@ -24,7 +25,7 @@ with Manage Messages):
     staff (Manage Messages) and bots are exempt; a member's own lock wins
   - ``/uwulock server stop``            · ``!uwulock server stop``
 
-Off by default — a server turns it on in ``!settings`` → Uwulock. All rules
+Off by default; a server turns it on in ``!settings`` → Speech styles. All rules
 and every write live in :mod:`services.uwulock_service`; this cog resolves
 Discord objects, runs the expiry timers and the boot reconcile sweep, and
 renders replies.
@@ -42,6 +43,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from cogs.uwulock.lock_words import read_lock_words
 from cogs.uwulock.recap import recap_text
 from cogs.uwulock.relay import WebhookCache
 from cogs.uwulock.stage import (
@@ -52,6 +54,7 @@ from cogs.uwulock.stage import (
 )
 from core.events import bus
 from core.runtime import tasks
+from core.runtime.guild_resources import resolve_member
 from core.runtime.message_pipeline import register as register_stage
 from core.runtime.message_pipeline import unregister as unregister_stage
 from core.runtime.permission_checks import (
@@ -61,7 +64,7 @@ from core.runtime.permission_checks import (
 )
 from services import uwulock_service
 from services.settings_mutation import EVT_SETTINGS_CHANGED
-from services.uwulock_config import MAX_MINUTES, MIN_MINUTES, SUBSYSTEM
+from services.uwulock_config import MAX_MINUTES, MIN_MINUTES, SUBSYSTEM, is_enabled
 from services.uwulock_service import (
     SelfUnlockError,
     UwuLock,
@@ -74,10 +77,10 @@ from services.uwulock_service import (
 from utils import embeds as em
 from utils.db.settings import GLOBAL_GUILD_ID
 from utils.speech_styles import STYLE_KEYS, STYLES, get_style
+from views.uwulock.panel import SpeechPanelView, build_speech_embed
 
 logger = logging.getLogger("bot.cogs.uwulock")
 
-_COLOR = discord.Color.from_rgb(255, 143, 199)
 _TIMER_PREFIX = "uwulock:"
 # One constant task name: it is also a metrics label, so no per-member ids.
 _TIMER_NAME = "uwulock:expiry"
@@ -98,8 +101,8 @@ def _ping_only(user_id: int) -> discord.AllowedMentions:
 
 
 _DISABLED_TEXT = (
-    "Uwulock is off on this server. An admin can turn it on in "
-    "`!settings` → **Uwulock**."
+    "Locks are off in this server. An admin can turn them on: "
+    "`!speech`, then **Settings**."
 )
 
 
@@ -366,7 +369,7 @@ class UwulockCog(commands.Cog):
         except UwulockLimitError as exc:
             return None, em.error(
                 f"This server already has {exc.limit} members uwulocked — "
-                "remove one first, or raise the limit in `!settings` → **Uwulock**.",
+                "end one first, or raise the limit: `!speech`, then **Settings**.",
             )
         except UwulockDurationError:
             return None, em.error(
@@ -401,7 +404,7 @@ class UwulockCog(commands.Cog):
         guild: discord.Guild,
         channel: object,
         actor: discord.abc.User,
-        member: discord.Member,
+        member: discord.Member | discord.Object,
     ) -> tuple[str | None, discord.Embed | None]:
         """Lift ``member``'s lock; return (recap for ``channel``, error embed)."""
         try:
@@ -418,7 +421,7 @@ class UwulockCog(commands.Cog):
                 "I couldn't remove that uwulock just now — it is still active. Try again.",
             )
         if record is None:
-            return None, em.error(f"{member.display_name} isn't uwulocked.")
+            return None, em.error("That member isn't locked any more.")
         return recap_text(
             record,
             ended_by=actor,
@@ -496,53 +499,48 @@ class UwulockCog(commands.Cog):
             quote_line=getattr(channel, "id", None) == record.channel_id,
         ), None
 
-    def _list_embed(self, guild: discord.Guild) -> discord.Embed:
-        locks = uwulock_service.active_for_guild(guild.id)
+    async def _panel(
+        self,
+        guild: discord.Guild,
+        member: discord.Member | discord.User,
+    ) -> tuple[discord.Embed, SpeechPanelView]:
+        """The speech styles panel, for what ``member`` may do."""
         server = uwulock_service.get_server_lock(guild.id)
-        embed = discord.Embed(title="🔒 Uwulock", color=_COLOR)
-        lines = []
-        if server is not None:
-            lines.append(
-                f"🌐 **Whole server** — {get_style(server.style).emoji} "
-                f"{server.style}, ends <t:{int(server.unlock_at.timestamp())}:R> · "
-                f"{server.message_count} rewritten",
-            )
-        lines.extend(
-            f"{get_style(lock.style).emoji} <@{lock.user_id}> — ends "
-            f"<t:{int(lock.unlock_at.timestamp())}:R> · "
-            f"{lock.message_count} rewritten"
-            for lock in locks
+        locks = uwulock_service.active_for_guild(guild.id)
+        embed = build_speech_embed(
+            enabled=await is_enabled(guild.id),
+            server=server,
+            locks=locks,
         )
-        embed.description = "\n".join(lines) or "Nobody is uwulocked right now."
-        embed.add_field(
-            name="How it works",
-            value=(
-                "`/uwulock add @member [minutes] [style]` (or right-click a "
-                "member → **Uwulock**) makes the bot repost their messages in "
-                "a speech style until the lock ends: "
-                + ", ".join(f"{s.emoji} {s.key}" for s in STYLES.values())
-                + ". They can't remove it themselves. "
-                "`/uwulock remove @member` ends it early. "
-                "`/uwulock server start` locks everyone but staff "
-                "(Manage Server + Manage Messages)."
-            ),
-            inline=False,
+        running = [server, *locks] if server is not None else locks
+        return embed, SpeechPanelView(
+            member, guild, running, self._stop_from_panel, self.build_help_menu_view
         )
-        return embed
+
+    async def _stop_from_panel(
+        self,
+        interaction: discord.Interaction,
+        user_id: int,
+    ) -> tuple[str | None, discord.Embed | None]:
+        """End one lock for the panel, by the same rules as the commands."""
+        guild: discord.Guild = interaction.guild  # type: ignore[assignment]
+        channel, actor = interaction.channel, interaction.user
+        if user_id == uwulock_service.SERVER_USER_ID:
+            return await self._do_server_unlock(guild, channel, actor)
+        member = resolve_member(guild, user_id) or discord.Object(user_id)
+        return await self._do_unlock(guild, channel, actor, member)
 
     async def build_help_menu_view(
         self,
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
-        """Help-menu / Community-hub navigation hook — who is locked now."""
-        from views.base import HubView
-
+        """Help-menu / Community-hub navigation hook: the speech styles panel."""
         if interaction.guild is None:
             return (
-                discord.Embed(description="Uwulock is only available in a server."),
+                discord.Embed(description="Speech styles only work in a server."),
                 discord.ui.View(),
             )
-        return self._list_embed(interaction.guild), HubView(interaction.user)
+        return await self._panel(interaction.guild, interaction.user)
 
     # ------------------------------------------------------------ slash
 
@@ -616,10 +614,8 @@ class UwulockCog(commands.Cog):
     async def list_slash(self, interaction: discord.Interaction) -> None:
         if interaction.guild is None:
             return
-        await interaction.response.send_message(
-            embed=self._list_embed(interaction.guild),
-            ephemeral=True,
-        )
+        embed, view = await self._panel(interaction.guild, interaction.user)
+        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
     server_app = app_commands.Group(
         name="server",
@@ -704,10 +700,15 @@ class UwulockCog(commands.Cog):
     # ------------------------------------------------------------ prefix
 
     @commands.guild_only()
-    @commands.group(name="uwulock", invoke_without_command=True)
+    @commands.group(
+        name="uwulock",
+        aliases=["speech", "speechstyles"],
+        invoke_without_command=True,
+    )
     async def uwulock(self, ctx: commands.Context) -> None:
-        """Who is uwulocked right now: ``!uwulock``."""
-        await ctx.send(embed=self._list_embed(ctx.guild))
+        """Try a speech style, or see who is locked into one: ``!speech``."""
+        embed, view = await self._panel(ctx.guild, ctx.author)
+        view.message = await ctx.send(embed=embed, view=view)
 
     @uwulock.command(name="add")  # type: ignore[arg-type]
     @perms_or_owner(manage_messages=True)
@@ -715,10 +716,17 @@ class UwulockCog(commands.Cog):
         self,
         ctx: commands.Context,
         member: discord.Member,
-        minutes: int | None = None,
-        style: str | None = None,
+        *words: str,
     ) -> None:
-        """Uwulock a member: ``!uwulock add @member [minutes] [style]``."""
+        """Lock a member into a style: ``!uwulock add @member 10 pirate``."""
+        try:
+            minutes, style = read_lock_words(words)
+        except ValueError as exc:
+            await ctx.send(
+                embed=em.error(f"{exc} Example: `!uwulock add @Ann 10 pirate`."),
+                delete_after=20,
+            )
+            return
         text, error = await self._do_lock(
             ctx.guild, ctx.channel, ctx.author, member, minutes, style
         )
@@ -744,10 +752,20 @@ class UwulockCog(commands.Cog):
     async def uwulock_server(
         self,
         ctx: commands.Context,
-        minutes: int | None = None,
-        style: str | None = None,
+        *words: str,
     ) -> None:
-        """Lock the whole server: ``!uwulock server [minutes] [style]``."""
+        """Lock the whole server into a style: ``!uwulock server 10 pirate``."""
+        try:
+            # "start" is what the slash command is called.
+            minutes, style = read_lock_words(
+                words[1:] if words[:1] == ("start",) else words,
+            )
+        except ValueError as exc:
+            await ctx.send(
+                embed=em.error(f"{exc} Example: `!uwulock server 10 pirate`."),
+                delete_after=20,
+            )
+            return
         text, error = await self._do_server_lock(
             ctx.guild, ctx.channel, ctx.author, minutes, style
         )
