@@ -50,7 +50,7 @@ superbot/
 └── Procfile                 # process declaration (deployment)
 ```
 
-There is intentionally **no top-level README** — `docs/` is the
+The top-level [`README.md`](../README.md) only points; `docs/` is the
 documentation surface. There is intentionally **no `__init__.py`
 content in `disbot/` itself** — `core/`, `services/`, and `views/`
 have empty package inits; `cogs/__init__.py` carries the canonical

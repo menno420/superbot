@@ -1,10 +1,46 @@
-# SuperBot — Next tasks (fresh-start, 2026-07-17)
+# SuperBot — next tasks
 
-> **Status:** `reference` — the short ranked next-task set for the re-created Project.
-> **Not binding — source code + merged PRs win.** superbot is **frozen as the behavioral
-> oracle** for the `superbot-next` rebuild; the forward queue here is docs / oracle
-> maintenance and a small number of owner-gated product/deploy calls, **not** new feature
-> churn. Full live status: [`current-state.md`](current-state.md).
+> **Status:** `living-ledger` — what comes next for the live bot, in order. True as of **2026-12-22**.
+> **Not binding — source code + merged PRs win.** What is true right now:
+> [`current-state.md`](current-state.md). What each session did: [`../.sessions/`](../.sessions/README.md).
+
+The bot is live and actively improved. The owner's question list lives in one place, the estate's
+[owner queue](https://github.com/menno420/fleet-manager/blob/main/docs/owner-queue.md); this page
+names the entry instead of copying it.
+
+## Next, in order
+
+1. **The next feature is the owner's pick.** AFK, birthdays or autoresponders are ranked and not
+   started: `OQ-SUPERBOT-LIVE-PICKS` (A). New features ship **off** per server. Until he picks,
+   nothing new is built.
+2. **Re-test the last fixes in Discord.** The screens changed in #2501, #2502, #2503 and #2504 are
+   covered by tests and have not been clicked through. What an ordinary member can see and do needs
+   a second account that is not staff.
+3. **Turn each kind of bug the live tests found into a test over the whole bot**, so the next one of
+   that kind fails in CI: a switch that is read only when something is created, private text posted in
+   a channel everyone can read, a settings screen that does not show what is stored.
+4. **Finish features before adding more.** Each feature's page in
+   [`subsystems/`](subsystems/README.md) lists its own next candidates; the buildable plans are in
+   [`planning/README.md`](planning/README.md).
+
+## Waiting on the owner
+
+- `OQ-SUPERBOT-LIVE-PICKS`: small choices about the live bot. Each has a default already in effect.
+- `OQ-SUPERBOT-SUCCESSOR-SCOPE`: whether the successor is for one server or for many. Its design
+  waits on this; the live bot does not.
+
+## Parked
+
+- The dependabot pull requests: left open on purpose, not abandoned work.
+- Image moderation: left off at the owner's request.
+
+---
+
+## History: the 2026-07-17 list
+
+*Kept as it was written, when the repo was frozen as a reference for the `superbot-next` rebuild.
+That freeze is over and the rebuild is parked. Do not work from this list; item 1's web-write
+endpoint is still an owner decision if it ever comes back.*
 
 Context: the Claude Code Projects EAP goes **read-only Tue 2026-07-21**; the owner is
 **winding down** the autonomous coordinator→worker apparatus and will **recreate the Projects**
@@ -12,7 +48,7 @@ with better coordination. (The mid-July "permission-classifier freeze" belief di
 agents merge their own green PRs normally; see `current-state.md`.) These are the highest-value
 next steps to pick up in the re-created project.
 
-## Ranked next steps
+### Ranked next steps (2026-07-17)
 
 1. **(Owner call — mineverse FLAG 2, the HMAC-signed mining WRITE endpoint.)** The prior
    attempt **PR #2061 was closed unmerged on 2026-07-17** (it carried a real merge conflict with
