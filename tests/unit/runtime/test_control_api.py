@@ -51,6 +51,8 @@ def _guild(guild_id, owner_id, *, name="Guild", members=None):
     g.owner_id = owner_id
     g.name = name
     g.get_member = lambda uid: members.get(uid)
+    g.by_category = list
+    g.roles = []
     return g
 
 
@@ -1047,3 +1049,30 @@ async def test_routing_get_requires_admin(monkeypatch):
         _request(headers=_auth(), query={"guild_id": "111", "user_id": "222"}, bot=bot),
     )
     assert resp.status == 403
+
+
+def test_guild_choices_are_what_an_administrator_can_pick():
+    from types import SimpleNamespace as Obj
+
+    def role(role_id, name, *, default=False, managed=False):
+        return Obj(id=role_id, name=name, managed=managed, is_default=lambda: default)
+
+    big = 1403818430758654132  # a browser would round this as a number
+    guild = Obj(
+        by_category=lambda: [
+            (None, [Obj(id=big, name="general", type="text")]),
+            ("cat", [Obj(id=2, name="Lounge", type="voice"), Obj(id=3, name="help", type="forum")]),
+        ],
+        roles=[
+            role(1, "@everyone", default=True),
+            role(5, "Member"),
+            role(6, "SuperBot", managed=True),
+            role(7, "Admin"),
+        ],
+    )
+    choices = control_api._guild_choices(guild)
+    assert choices["channels"] == [
+        {"id": str(big), "name": "general", "kind": "text"},
+        {"id": "2", "name": "Lounge", "kind": "voice"},
+    ]
+    assert [r["name"] for r in choices["roles"]] == ["Admin", "Member"]

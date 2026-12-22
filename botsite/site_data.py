@@ -36,6 +36,7 @@ footer), ``COUNTS`` (the public counts block), and the ``byFeature`` /
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -43,6 +44,9 @@ from typing import Any
 BASE_DIR = Path(__file__).resolve().parent
 SITE_JSON = BASE_DIR / "data" / "site.json"
 DATA_JS = BASE_DIR / "site" / "data.js"
+GUIDE_JSON = BASE_DIR / "data" / "guide.json"
+# Recorded from the bot's own code by scripts/export_site_preview.py.
+PREVIEW_JSON = BASE_DIR / "data" / "preview.json"
 
 # The bot's public install link — the Discord "Add App" / OAuth2 authorize URL.
 # Single-sourced HERE (stdlib module) so both the Jinja chrome (``chrome.py``
@@ -172,24 +176,99 @@ _AREA_COPY: dict[str, dict[str, str]] = {
     },
 }
 
-# Human-readable permission labels (site.json carries the raw tier).
+# Who may run a command, in words. ``permissions`` in site.json is either the
+# command's own check, a Discord permission name, or its feature's tier.
 _PERMS: dict[str, str] = {
     "": "anyone",
     "user": "anyone",
     "staff": "Staff",
-    "moderator": "Moderator",
-    "administrator": "Administrator",
+    "moderator": "Moderators",
+    "administrator": "Administrators",
+    "manage_guild": "Members with Manage Server",
+    "manage_channels": "Members with Manage Channels",
+    "manage_roles": "Members with Manage Roles",
+    "manage_messages": "Members with Manage Messages",
+    "create_instant_invite": "Members who may make invites",
 }
 
-# Game catalogue keys whose play command has a different name than the key.
-# Each target must be a real command name; a safety net below falls back to the
-# "games" hub if an override ever goes stale, so the cross-ref rule can't break.
-_GAME_COMMAND: dict[str, str] = {
-    "counting": "count_info",
-    "deathmatch": "dm_challenge",
-    "fishing": "fish",
-    "rps_tournament": "rps",
-}
+# Commands for the people who run the bot itself, not for a server: maintenance,
+# diagnostics, and older spellings of a command that is already listed.
+_BOT_MAINTENANCE = frozenset(
+    {
+        "aimenu",
+        "aireview",
+        "btd6events",
+        "btd6menu",
+        "btd6ops",
+        "btd6ref",
+        "btd6strat",
+        "bugreport",
+        "cog",
+        "coglist",
+        "debugroles",
+        "dispatch",
+        "force",
+        "loadall",
+        "loglevel",
+        "platform",
+        "refreshmembers",
+        "restart",
+        "slashes",
+        "syncslash",
+        "unloadall",
+        "uxlab",
+    },
+)
+_BOT_MAINTENANCE_PATHS = frozenset(
+    {
+        "ai diagnostics",
+        "ai providers",
+        "ai readiness",
+        "ai routing",
+        "ai support-report",
+        "btd6 diagnostics",
+        "btd6 events grounding",
+        "btd6 events latest-data",
+        "btd6 events refresh-source",
+        "btd6 events source-health",
+        "btd6 events sources",
+        "btd6 ops",
+        "btd6 strat strategy-audit",
+        "btd6 strat why-no-response",
+        "btd6 test-intent",
+    },
+)
+
+# "Clone a channel. Usage: !clone <name|id> <new_name>" holds two facts.
+_USAGE_RE = re.compile(
+    r"\s*(?:Usage:\s*|: ?`+(?=!)|(?<=[.!?]) (?=!))`*([!/+-]?\w[^`]*?)`*\.?$"
+)
+# Notes to other builders: "(PR-D)", "(S7d)", "(Phase 2b)".
+_BUILDER_NOTE_RE = re.compile(r"\s*\((?:PR|IL|S\d|Phase)[^)]*\)")
+
+
+def _is_maintenance(command: dict[str, Any], path: str) -> bool:
+    return (
+        command.get("permissions") == "owner"
+        or command.get("feature") == "diagnostic"
+        or path.split(" ", 1)[0] in _BOT_MAINTENANCE
+        or any(path == p or path.startswith(p + " ") for p in _BOT_MAINTENANCE_PATHS)
+    )
+
+
+def _summary_and_usage(brief: str, typed: str) -> tuple[str, str]:
+    """Split a command's one-line text into what it does and how to type it."""
+    text = _BUILDER_NOTE_RE.sub("", " ".join((brief or "").split()))
+    usage = typed
+    found = _USAGE_RE.search(text)
+    if found and typed.split()[0].lstrip("!/") in found.group(1):
+        text = text[: found.start()]
+        usage = found.group(1).strip()
+        if usage[0] not in "!/+-":
+            usage = "!" + usage
+    text = text.replace("``", "").replace("`", "").strip()
+    return (text + "." if text and text[-1] not in ".!?…)" else text), usage
+
 
 # bot_changelog ``kind`` → contract change ``type``.
 _CHANGE_TYPE: dict[str, str] = {
@@ -256,6 +335,16 @@ def _points_for(area_id: str, catalogue: list[dict]) -> list[str]:
     )
 
 
+def _load_json(path: Path) -> dict[str, Any]:
+    loaded: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return loaded
+
+
+def load_guide() -> dict[str, Any]:
+    """The hand-written visitor guide: jobs, examples, how to play (``guide.json``)."""
+    return _load_json(GUIDE_JSON)
+
+
 def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
     """Transform the public ``site.json`` subset into the SPA's SBDATA shape.
 
@@ -267,6 +356,7 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
     * every ``games[].command`` is a ``commands[].name``;
     * every ``icon`` is a key in ``ICONS``; every ``color`` is a real CSS var.
     """
+    guide = load_guide()
     catalogue = site.get("catalogue", []) or []
     raw_commands = site.get("commands", []) or []
     build = (site.get("meta", {}) or {}).get("build", {}) or {}
@@ -274,38 +364,33 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
 
     # --- COMMANDS (dedupe by name — the SPA keys detail pages on name; site.json
     #     legitimately repeats a name across cogs, e.g. "status"/"settings"). ---
+    # The name is the whole thing somebody types: `ticket add`, never `add`. A command
+    # that exists both ways is listed once, as the `!` one.
     commands: list[dict] = []
     seen: set[str] = set()
-    for c in sorted(raw_commands, key=lambda x: x.get("name") or ""):
-        name = c.get("name")
-        if not name or name in seen:
+
+    def order(c: dict[str, Any]) -> tuple[str, str, bool]:
+        return (c.get("parent") or "", c.get("name") or "", c.get("type") == "slash")
+
+    for c in sorted(raw_commands, key=order):
+        name = " ".join(x for x in (c.get("parent"), c.get("name")) if x)
+        if not c.get("name") or name in seen or _is_maintenance(c, name):
             continue
         seen.add(name)
-        planned = [
-            {
-                "status": (
-                    "idea"
-                    if (li.get("status") == "ideas")
-                    else (li.get("status") or "planned")
-                ),
-                "title": _clip(li.get("title"), 70),
-            }
-            for li in (c.get("linked_ideas") or [])
-        ][:4]
-        summary = (
-            _clip(c.get("usage") or c.get("description"), 120) or f"The {name} command."
-        )
-        description = " ".join(
-            (c.get("description") or c.get("usage") or summary).split(),
-        )
+        prefix = "/" if c.get("type") == "slash" else "!"
+        typed = name if name[0] in "+-" else prefix + name
+        summary, usage = _summary_and_usage(c.get("usage") or "", typed)
+        if not summary:
+            summary = _clip(c.get("description"), 120) or f"The {name} command."
         commands.append(
             {
                 "name": name,
                 "area": c.get("category") or "other",
+                "feature": c.get("feature") or "",
                 "status": _status(c.get("status")),
                 "summary": summary,
-                "description": description,
-                "usage": f"!{name}",
+                "description": summary,
+                "usage": usage,
                 "aliases": list(c.get("aliases") or []),
                 "permissions": _PERMS.get(
                     str(c.get("permissions") or ""),
@@ -313,9 +398,10 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
                 ),
                 "cooldown": _cooldown(c.get("cooldown")),
                 "examples": list(c.get("examples") or []),
-                "planned": planned,
+                "planned": [],
             },
         )
+    commands.sort(key=lambda c: c["name"])
     command_names = {c["name"] for c in commands}
 
     # --- AREAS (one per command category present; ensure every area used by a
@@ -354,15 +440,14 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
     game_entries = [c for c in catalogue if c.get("is_game")]
     for i, g in enumerate(game_entries):
         key = g.get("key") or ""
-        command = _GAME_COMMAND.get(key, key)
+        play = guide["games"].get(key, {})
+        command = play.get("command", key)
         if command not in command_names:
             command = (
                 "games"
                 if "games" in command_names
                 else (next(iter(command_names), command))
             )
-        cmd = next((c for c in commands if c["name"] == command), None)
-        beta = bool(cmd and cmd["status"] == "in-progress")
         desc = (
             " ".join((g.get("description") or "").split())
             or f"Play {g.get('display_name') or key} in chat."
@@ -375,14 +460,8 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
             "command": command,
             "tagline": _clip(desc, 90),
             "description": desc,
-            "howTo": [
-                f"Run !{command} to get started.",
-                "Follow the prompts and buttons in the channel.",
-                "Wins and progress feed into XP and the leaderboards.",
-            ],
+            "howTo": list(play.get("how_to") or [f"Type !{command} to start."]),
         }
-        if beta:
-            entry["beta"] = True
         games.append(entry)
 
     # --- FEATURES (the full public catalogue — additive; v1 ignores it). Every
@@ -492,6 +571,8 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
         },
         "counts": dict(site.get("counts") or {}),
         "add_url": ADD_TO_DISCORD_URL,
+        "guide": guide,
+        "preview": _load_json(PREVIEW_JSON),
     }
 
 
@@ -519,12 +600,16 @@ const featuresInArea = (id) => FEATURES.filter((f) => f.area === id);
 
 window.SBDATA = { ICONS, AREAS, COMMANDS, GAMES, CHANGELOG, STATUS, byCommand, byArea, byGame, commandsInArea };
 /* additive v2 families — v1's frozen app.js ignores these */
-Object.assign(window.SBDATA, { FEATURES, BUILD, COUNTS, ADD_URL, byFeature, featuresInArea });
+Object.assign(window.SBDATA, { FEATURES, BUILD, COUNTS, ADD_URL, GUIDE, PREVIEW, MANAGE_URL, byFeature, featuresInArea });
 """
 
 
-def render_data_js(proto: dict[str, Any]) -> str:
-    """Render the ``data.js`` text from a :func:`build_prototype_data` result."""
+def render_data_js(proto: dict[str, Any], manage_url: str = "") -> str:
+    """Render the ``data.js`` text from a :func:`build_prototype_data` result.
+
+    ``manage_url`` is the address of the control panel. Empty means there is none
+    online, and the site then explains how to manage the bot inside Discord.
+    """
 
     def block(name: str, value: Any) -> str:
         return (
@@ -560,13 +645,19 @@ def render_data_js(proto: dict[str, Any]) -> str:
         + block("COUNTS", proto["counts"])
         + "\n"
         + block("ADD_URL", proto["add_url"])
+        + "\n"
+        + block("GUIDE", proto["guide"])
+        + "\n"
+        + block("PREVIEW", proto["preview"])
+        + "\n"
+        + block("MANAGE_URL", manage_url)
         + _JS_TAIL
     )
 
 
-def render_from_site(site: dict[str, Any]) -> str:
+def render_from_site(site: dict[str, Any], manage_url: str = "") -> str:
     """Convenience: ``site.json`` dict → ``data.js`` text."""
-    return render_data_js(build_prototype_data(site))
+    return render_data_js(build_prototype_data(site), manage_url)
 
 
 # ---------------------------------------------------------------------------

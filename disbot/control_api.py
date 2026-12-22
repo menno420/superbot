@@ -626,6 +626,7 @@ async def _resolve_guild_settings(guild_id: int) -> dict[str, list[dict[str, Any
                     ),
                     "hint": getattr(spec, "hint", "") or "",
                     "allowed_values": list(getattr(spec, "allowed_values", ()) or ()),
+                    "input_hint": getattr(spec, "input_hint", "") or "",
                     "capability_required": getattr(spec, "capability_required", "")
                     or "",
                 },
@@ -635,14 +636,35 @@ async def _resolve_guild_settings(guild_id: int) -> dict[str, list[dict[str, Any
     return grouped
 
 
+def _guild_choices(guild: Any) -> dict[str, list[dict[str, str]]]:
+    """The channels and roles an administrator can pick, in Discord's own order.
+
+    Ids are strings: a browser rounds numbers this large.
+    """
+    kinds = {"text": "text", "news": "text", "voice": "voice", "stage_voice": "voice"}
+    channels = [
+        {"id": str(c.id), "name": c.name, "kind": kinds[str(c.type)]}
+        for _category, members in guild.by_category()
+        for c in members
+        if str(c.type) in kinds
+    ]
+    roles = [
+        {"id": str(r.id), "name": r.name}
+        for r in reversed(guild.roles)
+        if not r.is_default() and not r.managed
+    ]
+    return {"channels": channels, "roles": roles}
+
+
 async def _settings_current_handler(request: web.Request) -> web.Response:
     """``GET /control/settings/current?guild_id=&user_id=`` → current values.
 
     Administrator-gated (the editor surface). Returns every subsystem's resolved
-    current scalar settings so the editor shows current-vs-default, not a blank box.
+    current scalar settings so the editor shows current-vs-default, not a blank box,
+    and the server's channels and roles so it can offer them by name.
     """
     try:
-        _guild, member = await _authed_read_context(request)
+        guild, member = await _authed_read_context(request)
     except _ControlError as err:
         return _json_response({"error": err.message}, status=err.status)
     if not _is_admin(member):
@@ -655,7 +677,14 @@ async def _settings_current_handler(request: web.Request) -> web.Response:
         subsystems = await _resolve_guild_settings(guild_id)
     except Exception as exc:  # noqa: BLE001 - never 500 the whole read on one bad spec
         return _seam_error_or_500(exc, "settings_current")
-    return _json_response({"ok": True, "guild_id": guild_id, "subsystems": subsystems})
+    return _json_response(
+        {
+            "ok": True,
+            "guild_id": guild_id,
+            "subsystems": subsystems,
+            **_guild_choices(guild),
+        },
+    )
 
 
 async def _help_overlay_get_handler(request: web.Request) -> web.Response:

@@ -171,12 +171,13 @@ const COMMANDS = [
   {
     "name": "+prize",
     "area": "moderation",
+    "feature": "proof_channel",
     "status": "finished",
-    "summary": "Grant a winner exclusive access to #proof. Usage: +prize @winner",
-    "description": "Grant a winner exclusive access to #proof. Usage: +prize @winner",
-    "usage": "!+prize",
+    "summary": "Grant a winner exclusive access to #proof.",
+    "description": "Grant a winner exclusive access to #proof.",
+    "usage": "+prize @winner",
     "aliases": [],
-    "permissions": "Staff",
+    "permissions": "Members with Manage Channels",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -184,12 +185,13 @@ const COMMANDS = [
   {
     "name": "-prize",
     "area": "moderation",
+    "feature": "proof_channel",
     "status": "finished",
-    "summary": "End the prize session and put #proof's permissions back. Usage: -prize",
-    "description": "End the prize session and put #proof's permissions back. Usage: -prize",
-    "usage": "!-prize",
+    "summary": "End the prize session and put #proof's permissions back.",
+    "description": "End the prize session and put #proof's permissions back.",
+    "usage": "-prize",
     "aliases": [],
-    "permissions": "Staff",
+    "permissions": "Members with Manage Channels",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -197,9 +199,10 @@ const COMMANDS = [
   {
     "name": "420",
     "area": "utility",
+    "feature": "four_twenty",
     "status": "finished",
     "summary": "Open the 🍃 420 panel — rotating wisdom and number trivia.",
-    "description": "Entry-point command for the 420 subsystem panel.",
+    "description": "Open the 🍃 420 panel — rotating wisdom and number trivia.",
     "usage": "!420",
     "aliases": [
       "fourtwenty",
@@ -211,195 +214,121 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "access",
+    "name": "admin",
     "area": "admin",
+    "feature": "admin",
     "status": "in-progress",
-    "summary": "Open the read-only access-policy explorer.",
-    "description": "Open AccessExplorerView for the invoker.",
-    "usage": "!access",
+    "summary": "Open the Admin control panel (administrator only).",
+    "description": "Open the Admin control panel (administrator only).",
+    "usage": "/admin",
     "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [
-      "!settings"
-    ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Settings presets everywhere + AI template advisor — idea capture…"
-      }
-    ]
-  },
-  {
-    "name": "add",
-    "area": "community",
-    "status": "finished",
-    "summary": "Add a member to this ticket (staff).",
-    "description": "Add a member to this ticket (staff).",
-    "usage": "!add",
-    "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
   },
   {
-    "name": "admin",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "Open the Admin control panel (administrator only).",
-    "description": "Slash front door for the Admin hub — ephemeral, admin-only.",
-    "usage": "!admin",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      }
-    ]
-  },
-  {
     "name": "adminmenu",
     "area": "admin",
+    "feature": "admin",
     "status": "in-progress",
     "summary": "Open the interactive admin control panel.",
     "description": "Open the interactive admin control panel.",
     "usage": "!adminmenu",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "ai",
     "area": "admin",
+    "feature": "ai",
     "status": "in-progress",
-    "summary": "AI Platform diagnostics (administrator only).",
+    "summary": "Open the AI Platform panel.",
     "description": "Open the AI Platform panel.",
     "usage": "!ai",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Frequency-driven preset suggestions from the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Session follow-up ideas — visual engine + AI-setup wedge arc…"
-      },
-      {
-        "status": "idea",
-        "title": "AI self-curated memory notebook — a write-back learning seam for the…"
-      }
-    ]
+    "planned": []
   },
   {
-    "name": "aimenu",
+    "name": "ai forget",
     "area": "admin",
+    "feature": "ai",
     "status": "in-progress",
-    "summary": "Open the AI Platform panel (alias for ``!ai``).",
-    "description": "Open the AI Platform panel (alias for !ai).",
-    "usage": "!aimenu",
+    "summary": "Flush the chat-memory cache for THIS channel.",
+    "description": "Flush the chat-memory cache for THIS channel.",
+    "usage": "!ai forget",
     "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [
-      "!ai"
-    ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Frequency-driven preset suggestions from the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Session follow-up ideas — visual engine + AI-setup wedge arc…"
-      },
-      {
-        "status": "idea",
-        "title": "AI self-curated memory notebook — a write-back learning seam for the…"
-      }
-    ]
-  },
-  {
-    "name": "aireview",
-    "area": "other",
-    "status": "finished",
-    "summary": "Show the AI review-log status (channel + unreviewed backlog).",
-    "description": "Show the AI review-log status (channel + unreviewed backlog).",
-    "usage": "!aireview",
-    "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
   },
   {
-    "name": "anchors",
-    "area": "other",
-    "status": "finished",
-    "summary": "Show last restoration outcome and active anchor counts per subsystem.",
-    "description": "Show last restoration outcome and active anchor counts per subsystem.",
-    "usage": "!anchors",
+    "name": "ai policy",
+    "area": "admin",
+    "feature": "ai",
+    "status": "in-progress",
+    "summary": "Show the effective AI policy for a channel (dry-run resolver).",
+    "description": "Show the effective AI policy for a channel (dry-run resolver).",
+    "usage": "!ai policy",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
   },
   {
-    "name": "announcechannel",
-    "area": "games",
+    "name": "ai settings",
+    "area": "admin",
+    "feature": "ai",
     "status": "in-progress",
-    "summary": "Set/clear the BTD6 new-version announcement channel (admin).",
-    "description": "Set/clear the BTD6 new-version announcement channel (admin).",
-    "usage": "!announcechannel",
+    "summary": "Open the AI Platform settings panel directly.",
+    "description": "Open the AI Platform settings panel directly.",
+    "usage": "!ai settings",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
+    "planned": []
+  },
+  {
+    "name": "ai status",
+    "area": "admin",
+    "feature": "ai",
+    "status": "in-progress",
+    "summary": "The ai status command.",
+    "description": "The ai status command.",
+    "usage": "!ai status",
+    "aliases": [],
+    "permissions": "Administrators",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "ai why-no-response",
+    "area": "admin",
+    "feature": "ai",
+    "status": "in-progress",
+    "summary": "Show the most recent denials / skips for this guild.",
+    "description": "Show the most recent denials / skips for this guild.",
+    "usage": "!ai why-no-response",
+    "aliases": [],
+    "permissions": "Administrators",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
   },
   {
     "name": "ascend",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Climb one mining band back toward the surface.",
     "description": "Climb one mining band back toward the surface.",
@@ -408,86 +337,18 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
-  },
-  {
-    "name": "ask",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Ask a BTD6 question.",
-    "description": "Ask a BTD6 question.",
-    "usage": "!ask",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "assignroles",
     "area": "management",
+    "feature": "role",
     "status": "in-progress",
     "summary": "Manually run time-based role assignment for all members.",
     "description": "Manually run time-based role assignment for all members.",
     "usage": "!assignroles",
     "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — the off-Discord websites: rebuild disposition, cutover role…"
-      },
-      {
-        "status": "idea",
-        "title": "Channel-deployed component-menu primitive (role menus · starboard ·…"
-      }
-    ]
-  },
-  {
-    "name": "automation",
-    "area": "other",
-    "status": "finished",
-    "summary": "Open the automation management + diagnostics panel.",
-    "description": "Open the automation management + diagnostics panel.",
-    "usage": "!automation",
-    "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -495,28 +356,21 @@ const COMMANDS = [
   {
     "name": "automod",
     "area": "moderation",
+    "feature": "automod",
     "status": "in-progress",
     "summary": "Show the current automod policy for this server.",
-    "description": "Render the effective automod policy (admin/manage-guild only).",
+    "description": "Show the current automod policy for this server.",
     "usage": "!automod",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Members with Manage Server",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      },
-      {
-        "status": "idea",
-        "title": "Server safety, automod, logging, and image moderation (2026-06-12)"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "avatar",
     "area": "utility",
+    "feature": "utility",
     "status": "finished",
     "summary": "Display a user's avatar.",
     "description": "Display a user's avatar.",
@@ -528,21 +382,9 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "backfill",
-    "area": "other",
-    "status": "finished",
-    "summary": "Dry-run (default) or `apply` the legacy-pointer → binding backfill.",
-    "description": "Dry-run (default) or apply the legacy-pointer → binding backfill.",
-    "usage": "!backfill",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
     "name": "bait",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Load fishing bait — a consumable that pulls catches toward bigger fish.",
     "description": "Load fishing bait — a consumable that pulls catches toward bigger fish.",
@@ -554,16 +396,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "balance",
     "area": "economy",
+    "feature": "economy",
     "status": "in-progress",
     "summary": "Show your (or another user's) current coin balance.",
     "description": "Show your (or another user's) current coin balance.",
@@ -575,52 +413,18 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Wager / money-flow map — generated trace of game coin paths"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "ban",
     "area": "moderation",
+    "feature": "moderation",
     "status": "in-progress",
     "summary": "Ban a member from the server.",
     "description": "Ban a member from the server.",
     "usage": "!ban",
     "aliases": [],
-    "permissions": "Moderator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Moderation feature gaps versus competitor bots (researched, most…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — server-owner-configurable moderation/warning DMs"
-      },
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      },
-      {
-        "status": "idea",
-        "title": "Server safety, automod, logging, and image moderation (2026-06-12)"
-      }
-    ]
-  },
-  {
-    "name": "bindings",
-    "area": "other",
-    "status": "finished",
-    "summary": "Subsystem bindings (Phase 2b) — taxonomy + per-guild histograms.",
-    "description": "Subsystem bindings (Phase 2b) — taxonomy + per-guild histograms.",
-    "usage": "!bindings",
-    "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Moderators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -628,12 +432,13 @@ const COMMANDS = [
   {
     "name": "bjstart",
     "area": "games",
+    "feature": "blackjack",
     "status": "finished",
     "summary": "Manually start a pending Blackjack tournament early.",
     "description": "Manually start a pending Blackjack tournament early.",
     "usage": "!bjstart",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -641,6 +446,7 @@ const COMMANDS = [
   {
     "name": "bjstatus",
     "area": "games",
+    "feature": "blackjack",
     "status": "finished",
     "summary": "Show the current tournament status.",
     "description": "Show the current tournament status.",
@@ -654,14 +460,15 @@ const COMMANDS = [
   {
     "name": "bjtournament",
     "area": "games",
+    "feature": "blackjack",
     "status": "finished",
-    "summary": "Start a Blackjack tournament. !bjtournament [entry_fee] [rounds] [mins]",
-    "description": "Start a Blackjack tournament. !bjtournament [entry_fee] [rounds] [mins]",
-    "usage": "!bjtournament",
+    "summary": "Start a Blackjack tournament.",
+    "description": "Start a Blackjack tournament.",
+    "usage": "!bjtournament [entry_fee] [rounds] [mins]",
     "aliases": [
       "bjtourn"
     ],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -669,9 +476,10 @@ const COMMANDS = [
   {
     "name": "blackjack",
     "area": "games",
+    "feature": "blackjack",
     "status": "finished",
-    "summary": "Play blackjack. !bj [bet] or !bj @player [bet]",
-    "description": "Play blackjack. !bj [bet] or !bj @player [bet]",
+    "summary": "Play blackjack. !bj [bet] or !bj @player [bet].",
+    "description": "Play blackjack. !bj [bet] or !bj @player [bet].",
     "usage": "!blackjack",
     "aliases": [
       "bj"
@@ -684,6 +492,7 @@ const COMMANDS = [
   {
     "name": "boathouse",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Build a Boathouse — the coral+wood structure that refills energy faster.",
     "description": "Build a Boathouse — the coral+wood structure that refills energy faster.",
@@ -699,16 +508,12 @@ const COMMANDS = [
       "!tidepool",
       "!dock"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "botinfo",
     "area": "utility",
+    "feature": "utility",
     "status": "finished",
     "summary": "Show information about the bot — servers, uptime, latency, version.",
     "description": "Show information about the bot — servers, uptime, latency, version.",
@@ -722,232 +527,321 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "browse",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Browse published BTD6 strategies.",
-    "description": "Browse published BTD6 strategies.",
-    "usage": "!browse",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
     "name": "btd6",
     "area": "games",
+    "feature": "btd6",
     "status": "in-progress",
-    "summary": "BTD6 Assistant — lookups, strategy, live events, and ops.",
+    "summary": "BTD6 Assistant — open the panel, or run a subcommand (income/round/…).",
     "description": "BTD6 Assistant — open the panel, or run a subcommand (income/round/…).",
     "usage": "!btd6",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
+    "planned": []
   },
   {
-    "name": "btd6events",
+    "name": "btd6 ask",
     "area": "games",
+    "feature": "btd6",
     "status": "in-progress",
-    "summary": "BTD6 live events — hidden alias of `!btd6 events`.",
-    "description": "BTD6 live events — hidden alias of !btd6 events.",
-    "usage": "!btd6events",
+    "summary": "Deterministic Q&A (with optional AI augmentation).",
+    "description": "Deterministic Q&A (with optional AI augmentation).",
+    "usage": "!btd6 ask",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
-    "examples": [
-      "!btd6 events"
-    ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
+    "examples": [],
+    "planned": []
   },
   {
-    "name": "btd6menu",
+    "name": "btd6 ct",
     "area": "games",
+    "feature": "btd6",
     "status": "in-progress",
-    "summary": "Open the BTD6 panel (alias for ``!btd6``).",
-    "description": "Open the BTD6 panel (alias for !btd6).",
-    "usage": "!btd6menu",
+    "summary": "Browse active Contested Territory events and their relic tiles.",
+    "description": "Browse active Contested Territory events and their relic tiles.",
+    "usage": "!btd6 ct",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
-    "examples": [
-      "!btd6"
-    ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
+    "examples": [],
+    "planned": []
   },
   {
-    "name": "btd6ops",
+    "name": "btd6 ctteam",
     "area": "games",
+    "feature": "btd6",
     "status": "in-progress",
-    "summary": "BTD6 ingestion operations — hidden alias of `!btd6 ops`.",
-    "description": "BTD6 ingestion operations — hidden alias of !btd6 ops.",
-    "usage": "!btd6ops",
+    "summary": "View or set this server's CT team (paste the bracket group id / URL).",
+    "description": "View or set this server's CT team (paste the bracket group id / URL).",
+    "usage": "!btd6 ctteam",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
-    "examples": [
-      "!btd6 ops"
-    ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
+    "examples": [],
+    "planned": []
   },
   {
-    "name": "btd6ref",
+    "name": "btd6 estimate",
     "area": "games",
+    "feature": "btd6",
     "status": "in-progress",
-    "summary": "BTD6 reference lookups — hidden alias of `!btd6` (towers/heroes/rounds/…).",
-    "description": "BTD6 reference lookups — hidden alias of !btd6 (towers/heroes/rounds/…).",
-    "usage": "!btd6ref",
+    "summary": "Estimate a boss fight: <tower> vs <boss> [tier], or counters <boss>.",
+    "description": "Estimate a boss fight: <tower> vs <boss> [tier], or counters <boss>.",
+    "usage": "!btd6 estimate",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
-    "examples": [
-      "!btd6"
-    ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
+    "examples": [],
+    "planned": []
   },
   {
-    "name": "btd6strat",
+    "name": "btd6 events",
     "area": "games",
+    "feature": "btd6",
     "status": "in-progress",
-    "summary": "BTD6 strategy memory — hidden alias of `!btd6 strat`.",
-    "description": "BTD6 strategy memory — hidden alias of !btd6 strat.",
-    "usage": "!btd6strat",
+    "summary": "BTD6 live events, leaderboards, and data-source diagnostics.",
+    "description": "BTD6 live events, leaderboards, and data-source diagnostics.",
+    "usage": "!btd6 events",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
-    "examples": [
-      "!btd6 strat"
-    ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
+    "examples": [],
+    "planned": []
   },
   {
-    "name": "bugreport",
-    "area": "other",
-    "status": "finished",
-    "summary": "Report a bug — Hermes dispatches a Claude Code session to fix it automatically.",
-    "description": "Submit a bug report that fires an autonomous fix session.",
-    "usage": "!bugreport",
+    "name": "btd6 events event",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "Show one specific BTD6 event with its tower restrictions.",
+    "description": "Show one specific BTD6 event with its tower restrictions.",
+    "usage": "!btd6 events event",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 events leaderboard",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "Top-N race or boss leaderboard. No event_id = newest active.",
+    "description": "Top-N race or boss leaderboard. No event_id = newest active.",
+    "usage": "!btd6 events leaderboard",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 events live",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "Show recent live events for kind (race / boss / ct / odyssey / event).",
+    "description": "Show recent live events for kind (race / boss / ct / odyssey / event).",
+    "usage": "!btd6 events live",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 hero",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "The btd6 hero command.",
+    "description": "The btd6 hero command.",
+    "usage": "!btd6 hero",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 income",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "Verified cash per round — single round or an inclusive range.",
+    "description": "Verified cash per round — single round or an inclusive range.",
+    "usage": "!btd6 income",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 rbe",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "RBE per round (base + freeplay-scaled) — single round or a range.",
+    "description": "RBE per round (base + freeplay-scaled) — single round or a range.",
+    "usage": "!btd6 rbe",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 relic",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "CT relic effect + current tile (by name / abbrev e.g. SMS / alias).",
+    "description": "CT relic effect + current tile (by name / abbrev e.g. SMS / alias).",
+    "usage": "!btd6 relic",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 round",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "A single round's detail, or a values table across a round range.",
+    "description": "A single round's detail, or a values table across a round range.",
+    "usage": "!btd6 round",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 status",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "The btd6 status command.",
+    "description": "The btd6 status command.",
+    "usage": "!btd6 status",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 strat",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "BTD6 strategy memory (browse / submit / review).",
+    "description": "BTD6 strategy memory (browse / submit / review).",
+    "usage": "!btd6 strat",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 strat browse",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "Browse published BTD6 strategies.",
+    "description": "Browse published BTD6 strategies.",
+    "usage": "!btd6 strat browse",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 strat mine",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "List my own strategy submissions in this guild.",
+    "description": "List my own strategy submissions in this guild.",
+    "usage": "!btd6 strat mine",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 strat pending",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "List pending strategy submissions with review buttons (staff-only).",
+    "description": "List pending strategy submissions with review buttons (staff-only).",
+    "usage": "!btd6 strat pending",
+    "aliases": [],
+    "permissions": "Members with Manage Server",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 strat strategies",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "List strategy memory entries available in this guild.",
+    "description": "List strategy memory entries available in this guild.",
+    "usage": "!btd6 strat strategies",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 strat strategy",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "Show one strategy in detail.",
+    "description": "Show one strategy in detail.",
+    "usage": "!btd6 strat strategy",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 strat submit",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "Open a strategy submission modal (slash-only on Discord).",
+    "description": "Open a strategy submission modal (slash-only on Discord).",
+    "usage": "!btd6 strat submit",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "btd6 tower",
+    "area": "games",
+    "feature": "btd6",
+    "status": "in-progress",
+    "summary": "The btd6 tower command.",
+    "description": "The btd6 tower command.",
+    "usage": "!btd6 tower",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
@@ -957,6 +851,7 @@ const COMMANDS = [
   {
     "name": "build",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Build / craft an item from recipes (one shared, atomic implementation).",
     "description": "Build / craft an item from recipes (one shared, atomic implementation).",
@@ -967,24 +862,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "buildable",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Lists only what the user can currently build based on their inventory.",
     "description": "Lists only what the user can currently build based on their inventory.",
@@ -993,24 +876,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "buildlist",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Shows all craftable structures from recipes.json.",
     "description": "Shows all craftable structures from recipes.json.",
@@ -1019,62 +890,42 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "bulkcreate",
     "area": "management",
+    "feature": "channel",
     "status": "in-progress",
-    "summary": "Create multiple channels. Usage: !bulkcreate <ch1> [ch2...] [category]",
-    "description": "Create multiple channels. Usage: !bulkcreate <ch1> [ch2...] [category]",
-    "usage": "!bulkcreate",
+    "summary": "Create multiple channels.",
+    "description": "Create multiple channels.",
+    "usage": "!bulkcreate <ch1> [ch2...] [category]",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "bulkdelete",
     "area": "management",
+    "feature": "channel",
     "status": "in-progress",
-    "summary": "Delete multiple channels. Usage: !bulkdelete <name|id> [name|id...] or <keyword>",
-    "description": "Delete multiple channels. Usage: !bulkdelete <name|id> [name|id...] or <keyword>",
-    "usage": "!bulkdelete",
+    "summary": "Delete multiple channels.",
+    "description": "Delete multiple channels.",
+    "usage": "!bulkdelete <name|id> [name|id...] or <keyword>",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "buy",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
-    "summary": "Buy gear with coins (e.g. `!buy iron sword`).",
+    "summary": "Buy gear with coins (e.g. !buy iron sword).",
     "description": "Buy gear with coins (e.g. !buy iron sword).",
     "usage": "!buy",
     "aliases": [],
@@ -1083,50 +934,12 @@ const COMMANDS = [
     "examples": [
       "!buy iron sword"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
-  },
-  {
-    "name": "caches",
-    "area": "other",
-    "status": "finished",
-    "summary": "Cache state: F-1 guild_config + governance.cache.",
-    "description": "Cache state: F-1 guild_config + governance.cache.",
-    "usage": "!caches",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "cancel",
-    "area": "other",
-    "status": "finished",
-    "summary": "Cancel a giveaway — nobody wins.",
-    "description": "Cancel a giveaway — nobody wins.",
-    "usage": "!cancel",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
     "planned": []
   },
   {
     "name": "casino",
     "area": "games",
+    "feature": "casino",
     "status": "finished",
     "summary": "Open the Casino hub — group card games like poker.",
     "description": "Open the Casino hub — group card games like poker.",
@@ -1140,6 +953,7 @@ const COMMANDS = [
   {
     "name": "catch",
     "area": "games",
+    "feature": "creature",
     "status": "in-progress",
     "summary": "Head into the wild to find and catch a creature.",
     "description": "Head into the wild to find and catch a creature.",
@@ -1150,20 +964,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Creature PvP — rematch button on the outcome embed"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — a parity guard tying the creature sim to the runtime battle…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "cbattle",
     "area": "other",
+    "feature": "creature_battle",
     "status": "finished",
     "summary": "Challenge another member to a level-normalized creature PvP battle.",
     "description": "Challenge another member to a level-normalized creature PvP battle.",
@@ -1179,6 +985,7 @@ const COMMANDS = [
   {
     "name": "cbattletop",
     "area": "other",
+    "feature": "creature_battle",
     "status": "finished",
     "summary": "Show this server's top creature-PvP trainers by wins.",
     "description": "Show this server's top creature-PvP trainers by wins.",
@@ -1195,6 +1002,7 @@ const COMMANDS = [
   {
     "name": "cbrecord",
     "area": "other",
+    "feature": "creature_battle",
     "status": "finished",
     "summary": "Show your (or another trainer's) creature PvP win/loss record.",
     "description": "Show your (or another trainer's) creature PvP win/loss record.",
@@ -1210,6 +1018,7 @@ const COMMANDS = [
   {
     "name": "chain",
     "area": "games",
+    "feature": "chain",
     "status": "finished",
     "summary": "Manage message chains and word limits in your server.",
     "description": "Manage message chains and word limits in your server.",
@@ -1221,8 +1030,89 @@ const COMMANDS = [
     "planned": []
   },
   {
+    "name": "chain create",
+    "area": "games",
+    "feature": "chain",
+    "status": "finished",
+    "summary": "Create a chain in a specified channel or the current channel if none is provided.",
+    "description": "Create a chain in a specified channel or the current channel if none is provided.",
+    "usage": "!chain create",
+    "aliases": [],
+    "permissions": "Administrators",
+    "cooldown": null,
+    "examples": [
+      "!chain create [channel] <word>"
+    ],
+    "planned": []
+  },
+  {
+    "name": "chain delete",
+    "area": "games",
+    "feature": "chain",
+    "status": "finished",
+    "summary": "Delete a chain from a specified channel or the current channel if none is provided.",
+    "description": "Delete a chain from a specified channel or the current channel if none is provided.",
+    "usage": "!chain delete",
+    "aliases": [],
+    "permissions": "Administrators",
+    "cooldown": null,
+    "examples": [
+      "!chain delete [channel]"
+    ],
+    "planned": []
+  },
+  {
+    "name": "chain list",
+    "area": "games",
+    "feature": "chain",
+    "status": "finished",
+    "summary": "List all active chains and word limits in the server.",
+    "description": "List all active chains and word limits in the server.",
+    "usage": "!chain list",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [
+      "!chain list"
+    ],
+    "planned": []
+  },
+  {
+    "name": "chain removelimit",
+    "area": "games",
+    "feature": "chain",
+    "status": "finished",
+    "summary": "Remove the word limit from a specified channel or the current channel if none is provided.",
+    "description": "Remove the word limit from a specified channel or the current channel if none is provided.",
+    "usage": "!chain removelimit",
+    "aliases": [],
+    "permissions": "Administrators",
+    "cooldown": null,
+    "examples": [
+      "!chain removelimit [channel]"
+    ],
+    "planned": []
+  },
+  {
+    "name": "chain setlimit",
+    "area": "games",
+    "feature": "chain",
+    "status": "finished",
+    "summary": "Set a word limit in a specified channel or the current channel if none is provided.",
+    "description": "Set a word limit in a specified channel or the current channel if none is provided.",
+    "usage": "!chain setlimit",
+    "aliases": [],
+    "permissions": "Administrators",
+    "cooldown": null,
+    "examples": [
+      "!chain setlimit [channel] <number>"
+    ],
+    "planned": []
+  },
+  {
     "name": "chainmenu",
     "area": "games",
+    "feature": "chain",
     "status": "finished",
     "summary": "Open the interactive chain management panel.",
     "description": "Open the interactive chain management panel.",
@@ -1230,65 +1120,43 @@ const COMMANDS = [
     "aliases": [
       "wordchain"
     ],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": []
-  },
-  {
-    "name": "channel",
-    "area": "other",
-    "status": "finished",
-    "summary": "Set the review channel: ``!aireview channel #chan``.",
-    "description": "Set the review channel: !aireview channel #chan.",
-    "usage": "!channel",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!aireview channel #chan"
-    ],
     "planned": []
   },
   {
     "name": "channelinfo",
     "area": "management",
+    "feature": "channel",
     "status": "in-progress",
-    "summary": "Channel details. Usage: !channelinfo <name|id>",
-    "description": "Channel details. Usage: !channelinfo <name|id>",
-    "usage": "!channelinfo",
+    "summary": "Channel details.",
+    "description": "Channel details.",
+    "usage": "!channelinfo <name|id>",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "channelmenu",
     "area": "management",
+    "feature": "channel",
     "status": "in-progress",
     "summary": "Open the interactive channel management panel.",
     "description": "Open the interactive channel management panel.",
     "usage": "!channelmenu",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "character",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Show your full mining character — the paper-doll, location, stats, wealth.",
     "description": "Show your full mining character — the paper-doll, location, stats, wealth.",
@@ -1300,69 +1168,16 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
-  },
-  {
-    "name": "check_database",
-    "area": "admin",
-    "status": "finished",
-    "summary": "Verify that all expected PostgreSQL tables exist.",
-    "description": "Verify that all expected PostgreSQL tables exist.",
-    "usage": "!check_database",
-    "aliases": [
-      "checkdb"
-    ],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
     "planned": []
   },
   {
     "name": "chop",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Chop wood. If you have an 'axe', you'll collect double.",
     "description": "Chop wood. If you have an 'axe', you'll collect double.",
     "usage": "!chop",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
-  },
-  {
-    "name": "claim",
-    "area": "community",
-    "status": "finished",
-    "summary": "Claim the ticket in this channel (staff).",
-    "description": "Claim the ticket in this channel (staff).",
-    "usage": "!claim",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
@@ -1372,28 +1187,13 @@ const COMMANDS = [
   {
     "name": "cleanup",
     "area": "moderation",
+    "feature": "cleanup",
     "status": "finished",
     "summary": "Open the Cleanup hub panel — overview + routing to subviews.",
     "description": "Open the Cleanup hub panel — overview + routing to subviews.",
     "usage": "!cleanup",
     "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "cleanup-preview",
-    "area": "other",
-    "status": "finished",
-    "summary": "Dry-run preview of the cleanup policy resolved for a location (IL-2).",
-    "description": "Dry-run preview of the cleanup policy resolved for a location (IL-2).",
-    "usage": "!cleanup-preview",
-    "aliases": [
-      "cleanuppreview",
-      "cleanup-policy"
-    ],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -1401,12 +1201,13 @@ const COMMANDS = [
   {
     "name": "cleanuphistory",
     "area": "moderation",
+    "feature": "cleanup",
     "status": "finished",
     "summary": "Clean channel history by keyword, commands, prohibited words, spam, embeds, links, or attachments.",
     "description": "Clean channel history by keyword, commands, prohibited words, spam, embeds, links, or attachments.",
     "usage": "!cleanuphistory",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Members with Manage Messages",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -1414,6 +1215,7 @@ const COMMANDS = [
   {
     "name": "clear",
     "area": "utility",
+    "feature": "utility",
     "status": "finished",
     "summary": "Purge messages. Max 100.",
     "description": "Purge messages. Max 100.",
@@ -1421,7 +1223,7 @@ const COMMANDS = [
     "aliases": [
       "purge"
     ],
-    "permissions": "anyone",
+    "permissions": "Members with Manage Messages",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -1429,126 +1231,35 @@ const COMMANDS = [
   {
     "name": "clearwarnings",
     "area": "moderation",
+    "feature": "moderation",
     "status": "in-progress",
     "summary": "Clear all warnings for a member.",
     "description": "Clear all warnings for a member.",
     "usage": "!clearwarnings",
     "aliases": [],
-    "permissions": "Moderator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Moderation feature gaps versus competitor bots (researched, most…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — server-owner-configurable moderation/warning DMs"
-      },
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      },
-      {
-        "status": "idea",
-        "title": "Server safety, automod, logging, and image moderation (2026-06-12)"
-      }
-    ]
-  },
-  {
-    "name": "clone",
-    "area": "management",
-    "status": "in-progress",
-    "summary": "Clone a channel. Usage: !clone <name|id> <new_name>",
-    "description": "Clone a channel. Usage: !clone <name|id> <new_name>",
-    "usage": "!clone",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      }
-    ]
-  },
-  {
-    "name": "close",
-    "area": "community",
-    "status": "finished",
-    "summary": "Close the ticket in this channel (staff or the opener).",
-    "description": "Close the ticket in this channel (staff or the opener).",
-    "usage": "!close",
-    "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Moderators",
     "cooldown": null,
     "examples": [],
     "planned": []
   },
   {
-    "name": "cog",
-    "area": "admin",
+    "name": "clone",
+    "area": "management",
+    "feature": "channel",
     "status": "in-progress",
-    "summary": "Load, unload, or reload a cog by name (underscores and _cog suffix optional).",
-    "description": "Load, unload, or reload a cog by name (underscores and _cog suffix optional).",
-    "usage": "!cog",
+    "summary": "Clone a channel.",
+    "description": "Clone a channel.",
+    "usage": "!clone <name|id> <new_name>",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      }
-    ]
-  },
-  {
-    "name": "coglist",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "Open the interactive cog manager — the panel's 📋 Cog List button.",
-    "description": "Open the interactive cog manager — the panel's 📋 Cog List button.",
-    "usage": "!coglist",
-    "aliases": [
-      "cogs",
-      "listcogs",
-      "cogslist"
-    ],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [
-      "!cog"
-    ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      }
-    ]
-  },
-  {
-    "name": "command-access",
-    "area": "other",
-    "status": "finished",
-    "summary": "Show the live command-access decision for a channel.",
-    "description": "Show the live command-access decision for a channel.",
-    "usage": "!command-access",
-    "aliases": [
-      "commandaccess"
-    ],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!bj"
-    ],
     "planned": []
   },
   {
     "name": "community",
     "area": "community",
+    "feature": "community",
     "status": "in-progress",
     "summary": "Open the Community hub — XP, Roles, and community activities.",
     "description": "Open the Community hub — XP, Roles, and community activities.",
@@ -1557,49 +1268,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Giveaway competitive teardown — GiveawayBot vs. SuperBot (2026-06-23)"
-      },
-      {
-        "status": "idea",
-        "title": "Community platform features — welcome, feeds, events, counters…"
-      }
-    ]
-  },
-  {
-    "name": "consistency",
-    "area": "other",
-    "status": "finished",
-    "summary": "Unified platform readiness diagnostic — read-only (Phase 2 PR-10).",
-    "description": "Unified platform readiness diagnostic — read-only (Phase 2 PR-10).",
-    "usage": "!consistency",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "contribute",
-    "area": "economy",
-    "status": "finished",
-    "summary": "Donate *amount* of your own coins into the server treasury.",
-    "description": "Donate *amount* of your own coins into the server treasury.",
-    "usage": "!contribute",
-    "aliases": [
-      "donate",
-      "deposit"
-    ],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
     "planned": []
   },
   {
     "name": "cook",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Cook a caught fish into food at your campfire (refills mining energy).",
     "description": "Cook a caught fish into food at your campfire (refills mining energy).",
@@ -1612,24 +1286,12 @@ const COMMANDS = [
       "!cook <amount> <fish>",
       "!cook 3 minnow"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "count_info",
     "area": "games",
+    "feature": "counting",
     "status": "finished",
     "summary": "Displays the current count and configuration.",
     "description": "Displays the current count and configuration.",
@@ -1645,6 +1307,7 @@ const COMMANDS = [
   {
     "name": "count_refresh",
     "area": "games",
+    "feature": "counting",
     "status": "finished",
     "summary": "Reset EVERY counting channel here and rename each to match its mode.",
     "description": "Reset EVERY counting channel here and rename each to match its mode.",
@@ -1653,7 +1316,7 @@ const COMMANDS = [
       "reset_all_counts",
       "crf"
     ],
-    "permissions": "anyone",
+    "permissions": "Staff",
     "cooldown": null,
     "examples": [
       "!start_match"
@@ -1663,6 +1326,7 @@ const COMMANDS = [
   {
     "name": "count_rules",
     "area": "games",
+    "feature": "counting",
     "status": "finished",
     "summary": "Displays the counting game rules.",
     "description": "Displays the counting game rules.",
@@ -1678,60 +1342,29 @@ const COMMANDS = [
   {
     "name": "counterpreset",
     "area": "community",
+    "feature": "counters",
     "status": "in-progress",
     "summary": "Apply a curated counter name-template preset (sets all three templates at once). Run without a name to list the presets.",
-    "description": "Apply one of the curated template presets through the audited seam.",
+    "description": "Apply a curated counter name-template preset (sets all three templates at once). Run without a name to list the presets.",
     "usage": "!counterpreset",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Members with Manage Server",
     "cooldown": null,
     "examples": [
       "!settings"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      },
-      {
-        "status": "idea",
-        "title": "Community platform features — welcome, feeds, events, counters…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "counters",
     "area": "community",
+    "feature": "counters",
     "status": "in-progress",
     "summary": "Show the current server-counter channels for this server.",
-    "description": "Render the effective counter policy (admin/manage-guild only).",
+    "description": "Show the current server-counter channels for this server.",
     "usage": "!counters",
     "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      },
-      {
-        "status": "idea",
-        "title": "Community platform features — welcome, feeds, events, counters…"
-      }
-    ]
-  },
-  {
-    "name": "counting-health",
-    "area": "other",
-    "status": "finished",
-    "summary": "Surface counting persistence health from task_outcome_total (IL-3).",
-    "description": "Surface counting persistence health from task_outcome_total (IL-3).",
-    "usage": "!counting-health",
-    "aliases": [
-      "countinghealth"
-    ],
-    "permissions": "anyone",
+    "permissions": "Members with Manage Server",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -1739,6 +1372,7 @@ const COMMANDS = [
   {
     "name": "countingmenu",
     "area": "games",
+    "feature": "counting",
     "status": "finished",
     "summary": "Open the interactive counting game management panel.",
     "description": "Open the interactive counting game management panel.",
@@ -1747,7 +1381,7 @@ const COMMANDS = [
       "cm",
       "counting"
     ],
-    "permissions": "anyone",
+    "permissions": "Staff",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -1755,6 +1389,7 @@ const COMMANDS = [
   {
     "name": "counttop",
     "area": "games",
+    "feature": "counting",
     "status": "finished",
     "summary": "Show the counting leaderboard — who has landed the most correct counts.",
     "description": "Show the counting leaderboard — who has landed the most correct counts.",
@@ -1771,6 +1406,7 @@ const COMMANDS = [
   {
     "name": "craftbait",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Craft bait from small caught fish — closes the catch→bait loop.",
     "description": "Craft bait from small caught fish — closes the catch→bait loop.",
@@ -1783,16 +1419,12 @@ const COMMANDS = [
     "examples": [
       "!craftbait worm"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "craftcharm",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Craft a fishing charm from caught fish — the non-coin earn path.",
     "description": "Craft a fishing charm from caught fish — the non-coin earn path.",
@@ -1806,16 +1438,12 @@ const COMMANDS = [
       "!craftcharm fishing charm",
       "!gear"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "craftcurio",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Carve a cosmetic curio from coral — the deepwater rare-material sink.",
     "description": "Carve a cosmetic curio from coral — the deepwater rare-material sink.",
@@ -1831,16 +1459,12 @@ const COMMANDS = [
       "!craftcurio coral idol",
       "!curios"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "craftpearl",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Spend pearls to craft the premium bait — the rare-material sink.",
     "description": "Spend pearls to craft the premium bait — the rare-material sink.",
@@ -1854,16 +1478,12 @@ const COMMANDS = [
       "!craftpearl feast",
       "!bait"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "craftrod",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Craft the next rod up the ladder from caught fish — the non-coin path.",
     "description": "Craft the next rod up the ladder from caught fish — the non-coin path.",
@@ -1877,64 +1497,40 @@ const COMMANDS = [
       "!craftcharm",
       "!rod"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "create",
-    "area": "admin",
+    "area": "management",
+    "feature": "channel",
     "status": "in-progress",
-    "summary": "Preview + create a new log channel for any registered route.",
-    "description": "Preview + create a new log channel for any registered route.",
-    "usage": "!create",
+    "summary": "Create a channel with role access.",
+    "description": "Create a channel with role access.",
+    "usage": "!create <name> <@role> <True/False> [category]",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      },
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "createrole",
     "area": "management",
+    "feature": "role",
     "status": "in-progress",
     "summary": "Create a role (use !roles → Create instead).",
     "description": "Create a role (use !roles → Create instead).",
     "usage": "!createrole",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Members with Manage Roles",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — the off-Discord websites: rebuild disposition, cutover role…"
-      },
-      {
-        "status": "idea",
-        "title": "Channel-deployed component-menu primitive (role menus · starboard ·…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "creatures",
     "area": "games",
+    "feature": "creature",
     "status": "in-progress",
     "summary": "Open the interactive Creatures panel — catch, browse your dex, battle.",
     "description": "Open the interactive Creatures panel — catch, browse your dex, battle.",
@@ -1946,80 +1542,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Creature PvP — rematch button on the outcome embed"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — a parity guard tying the creature sim to the runtime battle…"
-      }
-    ]
-  },
-  {
-    "name": "ct",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Browse active Contested Territory events and relic tiles.",
-    "description": "Browse active Contested Territory events and relic tiles.",
-    "usage": "!ct",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "ctteam",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "View or set this server's CT team (paste the bracket group id / URL).",
-    "description": "View or set this server's CT team (paste the bracket group id / URL).",
-    "usage": "!ctteam",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "curios",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Show the coral-carving collection + your coral and craft progress.",
     "description": "Show the coral-carving collection + your coral and craft progress.",
@@ -2034,29 +1562,12 @@ const COMMANDS = [
       "!sail",
       "!craftcurio <name>"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
-  },
-  {
-    "name": "customization",
-    "area": "other",
-    "status": "finished",
-    "summary": "Customization catalogue across subsystems (S2).",
-    "description": "Customization catalogue across subsystems (S2).",
-    "usage": "!customization",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
     "planned": []
   },
   {
     "name": "daily",
     "area": "economy",
+    "feature": "economy",
     "status": "in-progress",
     "summary": "Claim your daily reward. Higher streaks unlock better odds!",
     "description": "Claim your daily reward. Higher streaks unlock better odds!",
@@ -2065,121 +1576,40 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Wager / money-flow map — generated trace of game coin paths"
-      }
-    ]
-  },
-  {
-    "name": "damage",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Look up a damage type (Slash / Pierce / Blunt) (or list them all).",
-    "description": "Look up a damage type (Slash / Pierce / Blunt) (or list them all).",
-    "usage": "!damage",
-    "aliases": [
-      "damagetype"
-    ],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Project Moon wiki as a bot knowledge domain — feasibility (2026-06-21)"
-      }
-    ]
-  },
-  {
-    "name": "debugroles",
-    "area": "management",
-    "status": "in-progress",
-    "summary": "Print all role names for verification.",
-    "description": "Print all role names for verification.",
-    "usage": "!debugroles",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — the off-Discord websites: rebuild disposition, cutover role…"
-      },
-      {
-        "status": "idea",
-        "title": "Channel-deployed component-menu primitive (role menus · starboard ·…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "del",
     "area": "management",
+    "feature": "channel",
     "status": "in-progress",
-    "summary": "Delete a specific channel. Usage: !del <name|id>",
-    "description": "Delete a specific channel. Usage: !del <name|id>",
-    "usage": "!del",
+    "summary": "Delete a specific channel.",
+    "description": "Delete a specific channel.",
+    "usage": "!del <name|id>",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      }
-    ]
-  },
-  {
-    "name": "delete",
-    "area": "games",
-    "status": "finished",
-    "summary": "Delete a chain from a specified channel or the current channel if none is provided.",
-    "description": "Delete a chain from a specified channel or the current channel if none is provided.",
-    "usage": "!delete",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!chain delete [channel]"
-    ],
     "planned": []
   },
   {
     "name": "deleterole",
     "area": "management",
+    "feature": "role",
     "status": "in-progress",
     "summary": "Delete a role by name or mention.",
     "description": "Delete a role by name or mention.",
     "usage": "!deleterole",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Members with Manage Roles",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — the off-Discord websites: rebuild disposition, cutover role…"
-      },
-      {
-        "status": "idea",
-        "title": "Channel-deployed component-menu primitive (role menus · starboard ·…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "descend",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Descend one mining band deeper (gated by your equipped light).",
     "description": "Descend one mining band deeper (gated by your equipped light).",
@@ -2188,24 +1618,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "dex",
     "area": "games",
+    "feature": "creature",
     "status": "in-progress",
     "summary": "Show your creature collection — every creature you've caught.",
     "description": "Show your creature collection — every creature you've caught.",
@@ -2216,20 +1634,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Creature PvP — rematch button on the outcome embed"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — a parity guard tying the creature sim to the runtime battle…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "dextop",
     "area": "games",
+    "feature": "creature",
     "status": "in-progress",
     "summary": "Show this server's top collectors by total creatures caught.",
     "description": "Show this server's top collectors by total creatures caught.",
@@ -2240,78 +1650,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Creature PvP — rematch button on the outcome embed"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — a parity guard tying the creature sim to the runtime battle…"
-      }
-    ]
-  },
-  {
-    "name": "diagnostic_bot_status",
-    "area": "admin",
-    "status": "finished",
-    "summary": "Display bot health and performance metrics.",
-    "description": "Display bot health and performance metrics.",
-    "usage": "!diagnostic_bot_status",
-    "aliases": [
-      "diag_status"
-    ],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "diagnostics",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "The diagnostics command.",
-    "description": "The diagnostics command.",
-    "usage": "!diagnostics",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Frequency-driven preset suggestions from the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Session follow-up ideas — visual engine + AI-setup wedge arc…"
-      },
-      {
-        "status": "idea",
-        "title": "AI self-curated memory notebook — a write-back learning seam for the…"
-      }
-    ]
-  },
-  {
-    "name": "dispatch",
-    "area": "other",
-    "status": "finished",
-    "summary": "Send a raw Hermes work order to the Claude Code Routine (owner only).",
-    "description": "Fire an arbitrary work order at the Claude Code Routine.",
-    "usage": "!dispatch",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
     "planned": []
   },
   {
     "name": "dm_challenge",
     "area": "games",
+    "feature": "deathmatch",
     "status": "finished",
     "summary": "Challenge another user to a deathmatch duel (no user: open the panel).",
     "description": "Challenge another user to a deathmatch duel (no user: open the panel).",
@@ -2329,6 +1673,7 @@ const COMMANDS = [
   {
     "name": "dm_help",
     "area": "games",
+    "feature": "deathmatch",
     "status": "finished",
     "summary": "Display help information for Deathmatch commands.",
     "description": "Display help information for Deathmatch commands.",
@@ -2344,6 +1689,7 @@ const COMMANDS = [
   {
     "name": "dock",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Build a Dock — the cheap coral+wood structure that makes fish bite faster.",
     "description": "Build a Dock — the cheap coral+wood structure that makes fish bite faster.",
@@ -2358,34 +1704,26 @@ const COMMANDS = [
       "!sail",
       "!tidepool"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "economy",
     "area": "economy",
+    "feature": "economy",
     "status": "in-progress",
     "summary": "Open the Economy hub (daily, work, shop, balance).",
-    "description": "Slash front door for the Economy hub — ephemeral.",
-    "usage": "!economy",
+    "description": "Open the Economy hub (daily, work, shop, balance).",
+    "usage": "/economy",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Wager / money-flow map — generated trace of game coin paths"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "economymenu",
     "area": "economy",
+    "feature": "economy",
     "status": "in-progress",
     "summary": "Open the interactive economy control panel.",
     "description": "Open the interactive economy control panel.",
@@ -2396,53 +1734,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Wager / money-flow map — generated trace of game coin paths"
-      }
-    ]
-  },
-  {
-    "name": "economytrend",
-    "area": "other",
-    "status": "finished",
-    "summary": "Per-day coin-flow trend (`!platform economytrend [days]`): the daily",
-    "description": "Per-day coin-flow trend (!platform economytrend [days]): the daily minted/drained/net series + a net sparkline + a rising/falling read, so you can see whether the economy is inflating *over time*, not just at one snapshot. Window N days or omit for all-time. Read-only, content-free.",
-    "usage": "!economytrend",
-    "aliases": [
-      "coinflowtrend"
-    ],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!platform economytrend [days]"
-    ],
     "planned": []
-  },
-  {
-    "name": "ego",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Look up an E.G.O grade (ZAYIN…ALEPH) (or list them all).",
-    "description": "Look up an E.G.O grade (ZAYIN…ALEPH) (or list them all).",
-    "usage": "!ego",
-    "aliases": [
-      "grade"
-    ],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Project Moon wiki as a bot knowledge domain — feasibility (2026-06-21)"
-      }
-    ]
   },
   {
     "name": "eightball",
     "area": "utility",
+    "feature": "general",
     "status": "finished",
     "summary": "Ask the Magic 8-Ball a yes/no question.",
     "description": "Ask the Magic 8-Ball a yes/no question.",
@@ -2456,21 +1753,9 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "end",
-    "area": "other",
-    "status": "finished",
-    "summary": "End a giveaway now and draw.",
-    "description": "End a giveaway now and draw.",
-    "usage": "!end",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
     "name": "end_match",
     "area": "games",
+    "feature": "counting",
     "status": "finished",
     "summary": "Ends the counting match in the specified channel and deletes the channel.",
     "description": "Ends the counting match in the specified channel and deletes the channel.",
@@ -2478,7 +1763,7 @@ const COMMANDS = [
     "aliases": [
       "em"
     ],
-    "permissions": "anyone",
+    "permissions": "Staff",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -2486,6 +1771,7 @@ const COMMANDS = [
   {
     "name": "equip",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Equip a tool, light, or charm so its stats apply to your character.",
     "description": "Equip a tool, light, or charm so its stats apply to your character.",
@@ -2494,132 +1780,26 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
-  },
-  {
-    "name": "estimate",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Estimate a boss fight from HP/DPS/cost (tower vs boss, or counters).",
-    "description": "Estimate a boss fight from HP/DPS/cost (tower vs boss, or counters).",
-    "usage": "!estimate",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "event",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Show one specific BTD6 event with tower restrictions.",
-    "description": "Show one specific BTD6 event with tower restrictions.",
-    "usage": "!event",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "events",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "BTD6 live events, leaderboards, and data sources.",
-    "description": "BTD6 live events, leaderboards, and data-source diagnostics.",
-    "usage": "!events",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "evt",
     "area": "management",
+    "feature": "channel",
     "status": "in-progress",
-    "summary": "Create or delete an event channel. Usage: !evt <name|id> <create/delete>",
-    "description": "Create or delete an event channel. Usage: !evt <name|id> <create/delete>",
-    "usage": "!evt",
+    "summary": "Create or delete an event channel.",
+    "description": "Create or delete an event channel.",
+    "usage": "!evt <name|id> <create/delete>",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "explore",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Discover random events or items (driven by your gear and depth).",
     "description": "Discover random events or items (driven by your gear and depth).",
@@ -2628,41 +1808,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
-  },
-  {
-    "name": "export",
-    "area": "other",
-    "status": "finished",
-    "summary": "Dump the backlog as a JSON file for triage.",
-    "description": "Dump the backlog as a JSON file for triage.",
-    "usage": "!export",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!aireview export",
-      "!aireview export unknown",
-      "!aireview export all"
-    ],
     "planned": []
   },
   {
     "name": "fact",
     "area": "utility",
+    "feature": "general",
     "status": "finished",
     "summary": "Sends a random interesting fact.",
     "description": "Sends a random interesting fact.",
@@ -2676,6 +1827,7 @@ const COMMANDS = [
   {
     "name": "farm",
     "area": "games",
+    "feature": "farm",
     "status": "finished",
     "summary": "Open your idle chicken farm — collect eggs, grow your flock and coop.",
     "description": "Open your idle chicken farm — collect eggs, grow your flock and coop.",
@@ -2692,6 +1844,7 @@ const COMMANDS = [
   {
     "name": "fastmine",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "One quick mining swing — no buttons (the old !fastmine, reborn).",
     "description": "One quick mining swing — no buttons (the old !fastmine, reborn).",
@@ -2700,69 +1853,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
-  },
-  {
-    "name": "find_command",
-    "area": "admin",
-    "status": "finished",
-    "summary": "Search for commands by keyword in their name or description.",
-    "description": "Search for commands by keyword in their name or description.",
-    "usage": "!find_command",
-    "aliases": [
-      "findcmd"
-    ],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "finding",
-    "area": "other",
-    "status": "finished",
-    "summary": "Transition a persistent finding: `resolve` / `ignore` / `reopen` <fingerprint>.",
-    "description": "Transition a persistent finding: resolve / ignore / reopen <fingerprint>.",
-    "usage": "!finding",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!platform findings"
-    ],
-    "planned": []
-  },
-  {
-    "name": "findings",
-    "area": "other",
-    "status": "finished",
-    "summary": "Persistent operational-health findings (open / resolved / ignored / all).",
-    "description": "Persistent operational-health findings (open / resolved / ignored / all).",
-    "usage": "!findings",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!platform health"
-    ],
     "planned": []
   },
   {
     "name": "fish",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Cast a line — wait for the bite, then reel it in before it gets away.",
     "description": "Cast a line — wait for the bite, then reel it in before it gets away.",
@@ -2771,16 +1867,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "fishery",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Build a Fishery — the coral+wood structure that lands more double catches.",
     "description": "Build a Fishery — the coral+wood structure that lands more double catches.",
@@ -2797,16 +1889,12 @@ const COMMANDS = [
       "!dock",
       "!boathouse"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "fishing",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Open the interactive fishing menu — cast, upgrade your rod, browse the dex.",
     "description": "Open the interactive fishing menu — cast, upgrade your rod, browse the dex.",
@@ -2817,16 +1905,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "fishlog",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Show your fishing collection — every species you've caught.",
     "description": "Show your fishing collection — every species you've caught.",
@@ -2837,16 +1921,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "fishtop",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Show this server's top anglers by total fish caught.",
     "description": "Show this server's top anglers by total fish caught.",
@@ -2857,55 +1937,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
-  },
-  {
-    "name": "flag",
-    "area": "other",
-    "status": "finished",
-    "summary": "Open the editable per-guild flag manager (Phase 6.5a).",
-    "description": "Open the editable per-guild flag manager (Phase 6.5a).",
-    "usage": "!flag",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "flags",
-    "area": "other",
-    "status": "finished",
-    "summary": "Feature flags: declarations + Phase 2d evaluator state per flag.",
-    "description": "Feature flags: declarations + Phase 2d evaluator state per flag.",
-    "usage": "!flags",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "force",
-    "area": "other",
-    "status": "finished",
-    "summary": "Overrides channel restrictions and runs a command (admins only).",
-    "description": "Overrides channel restrictions and runs a command (admins only).",
-    "usage": "!force",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
     "planned": []
   },
   {
     "name": "forecast",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Show today's fishing forecast — the date-seeded weather everyone shares.",
     "description": "Show today's fishing forecast — the date-seeded weather everyone shares.",
@@ -2917,16 +1954,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "forge",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Open the Forge — build it to unlock higher-tier gear crafting.",
     "description": "Open the Forge — build it to unlock higher-tier gear crafting.",
@@ -2935,69 +1968,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
-  },
-  {
-    "name": "forget",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "Flush the chat-memory cache for THIS channel.",
-    "description": "Flush the chat-memory cache for THIS channel.",
-    "usage": "!forget",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Frequency-driven preset suggestions from the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Session follow-up ideas — visual engine + AI-setup wedge arc…"
-      },
-      {
-        "status": "idea",
-        "title": "AI self-curated memory notebook — a write-back learning seam for the…"
-      }
-    ]
-  },
-  {
-    "name": "from",
-    "area": "other",
-    "status": "finished",
-    "summary": "Author a preset from a logged question: ``!aireview preset from <id> <answer>``.",
-    "description": "Author a preset from a logged question: !aireview preset from <id> <answer>.",
-    "usage": "!from",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!aireview preset from <id> <answer>"
-    ],
     "planned": []
   },
   {
     "name": "games",
     "area": "games",
+    "feature": "games",
     "status": "in-progress",
     "summary": "Open the Games hub — competitive games and channel activities.",
     "description": "Open the Games hub — competitive games and channel activities.",
@@ -3006,24 +1982,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Games program: theme-engine architecture + website-first provisioning"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Wager / money-flow map — generated trace of game coin paths"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "gear",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Show your equipped gear, its condition, and the stats it grants.",
     "description": "Show your equipped gear, its condition, and the stats it grants.",
@@ -3032,27 +1996,15 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "generalmenu",
     "area": "utility",
+    "feature": "general",
     "status": "finished",
     "summary": "Open the interactive General panel.",
-    "description": "Entry-point command for the General subsystem panel.",
+    "description": "Open the interactive General panel.",
     "usage": "!generalmenu",
     "aliases": [
       "gmenu"
@@ -3065,12 +2017,13 @@ const COMMANDS = [
   {
     "name": "giveaway",
     "area": "other",
+    "feature": "giveaway_commands_mixin",
     "status": "finished",
-    "summary": "Run giveaways — winners get the prize channel.",
-    "description": "Running giveaways, and how to start one: !giveaway.",
+    "summary": "Running giveaways, and how to start one.",
+    "description": "Running giveaways, and how to start one.",
     "usage": "!giveaway",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Members with Manage Channels",
     "cooldown": null,
     "examples": [
       "!giveaway"
@@ -3078,30 +2031,85 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "givexp",
-    "area": "progression",
+    "name": "giveaway cancel",
+    "area": "other",
+    "feature": "giveaway_commands_mixin",
     "status": "finished",
-    "summary": "Give XP to a user (admin only).",
-    "description": "Give XP to a user (admin only).",
-    "usage": "!givexp",
+    "summary": "Cancel a giveaway — nobody wins.",
+    "description": "Cancel a giveaway — nobody wins.",
+    "usage": "!giveaway cancel <id>",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Members with Manage Channels",
     "cooldown": null,
     "examples": [],
     "planned": []
   },
   {
-    "name": "grant",
-    "area": "economy",
+    "name": "giveaway end",
+    "area": "other",
+    "feature": "giveaway_commands_mixin",
     "status": "finished",
-    "summary": "Disburse *amount* from the treasury to *member* (managers only).",
-    "description": "Disburse *amount* from the treasury to *member* (managers only).",
-    "usage": "!grant",
-    "aliases": [
-      "disburse",
-      "payout"
-    ],
-    "permissions": "anyone",
+    "summary": "End a giveaway now and draw.",
+    "description": "End a giveaway now and draw.",
+    "usage": "!giveaway end <id>",
+    "aliases": [],
+    "permissions": "Members with Manage Channels",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "giveaway list",
+    "area": "other",
+    "feature": "giveaway_commands_mixin",
+    "status": "finished",
+    "summary": "The running giveaways.",
+    "description": "The running giveaways.",
+    "usage": "!giveaway list",
+    "aliases": [],
+    "permissions": "Members with Manage Channels",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "giveaway reroll",
+    "area": "other",
+    "feature": "giveaway_commands_mixin",
+    "status": "finished",
+    "summary": "Draw new winners.",
+    "description": "Draw new winners.",
+    "usage": "!giveaway reroll <id> [winners]",
+    "aliases": [],
+    "permissions": "Members with Manage Channels",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "giveaway start",
+    "area": "other",
+    "feature": "giveaway_commands_mixin",
+    "status": "finished",
+    "summary": "Start a giveaway here.",
+    "description": "Start a giveaway here.",
+    "usage": "!giveaway start <duration> [winners] <prize>",
+    "aliases": [],
+    "permissions": "Members with Manage Channels",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "givexp",
+    "area": "progression",
+    "feature": "xp",
+    "status": "finished",
+    "summary": "Give XP to a user (admin only).",
+    "description": "Give XP to a user (admin only).",
+    "usage": "!givexp",
+    "aliases": [],
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -3109,6 +2117,7 @@ const COMMANDS = [
   {
     "name": "greet",
     "area": "utility",
+    "feature": "general",
     "status": "finished",
     "summary": "Greets you with a random greeting.",
     "description": "Greets you with a random greeting.",
@@ -3120,51 +2129,9 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "grounding",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Grounding facts that fed an AI response.",
-    "description": "Grounding facts that fed an AI response.",
-    "usage": "!grounding",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "health",
-    "area": "other",
-    "status": "finished",
-    "summary": "Deterministic operational health snapshot (admin-gated, redacted).",
-    "description": "Deterministic operational health snapshot (admin-gated, redacted).",
-    "usage": "!health",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
     "name": "help",
     "area": "utility",
+    "feature": "help",
     "status": "finished",
     "summary": "Shows what the bot can do. Add what you want, like: block a word.",
     "description": "Shows what the bot can do. Add what you want, like: block a word.",
@@ -3178,81 +2145,13 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "hero",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Look up a hero.",
-    "description": "Look up a hero.",
-    "usage": "!hero",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
     "name": "home",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Open the Home — build it to personalize your Character card.",
     "description": "Open the Home — build it to personalize your Character card.",
     "usage": "!home",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
-  },
-  {
-    "name": "identity",
-    "area": "other",
-    "status": "finished",
-    "summary": "Run the identity-contract validator and show findings.",
-    "description": "Run the identity-contract validator and show findings.",
-    "usage": "!identity",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "ignore",
-    "area": "other",
-    "status": "finished",
-    "summary": "Exclude a channel — its messages never enter the board.",
-    "description": "Exclude a channel — its messages never enter the board.",
-    "usage": "!ignore",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
@@ -3262,62 +2161,25 @@ const COMMANDS = [
   {
     "name": "imagemod",
     "area": "moderation",
+    "feature": "image_moderation",
     "status": "in-progress",
     "summary": "Show the current image-moderation policy for this server.",
-    "description": "Render the effective image-moderation policy (manage-guild only).",
+    "description": "Show the current image-moderation policy for this server.",
     "usage": "!imagemod",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Members with Manage Server",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Meter image moderation under the Q-0082 AI spend ceiling (2026-06-16)"
-      },
-      {
-        "status": "idea",
-        "title": "Server safety, automod, logging, and image moderation (2026-06-12)"
-      }
-    ]
-  },
-  {
-    "name": "income",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Verified cash earned per round (single round or a range).",
-    "description": "Verified cash earned per round (single round or a range).",
-    "usage": "!income",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "info",
     "area": "utility",
+    "feature": "utility",
     "status": "finished",
-    "summary": "Show server or user info. !info [server|user] [@mention]",
-    "description": "Show server or user info. !info [server|user] [@mention]",
-    "usage": "!info",
+    "summary": "Show server or user info.",
+    "description": "Show server or user info.",
+    "usage": "!info [server|user] [@mention]",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
@@ -3327,6 +2189,7 @@ const COMMANDS = [
   {
     "name": "inventory",
     "area": "economy",
+    "feature": "inventory",
     "status": "in-progress",
     "summary": "Show your (or another user's) unified inventory hub.",
     "description": "Show your (or another user's) unified inventory hub.",
@@ -3337,22 +2200,18 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Idea — a `check_subsystem_inventory_homed` guard (close the…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "invite",
     "area": "utility",
+    "feature": "utility",
     "status": "finished",
     "summary": "Generate a one-use server invite.",
     "description": "Generate a one-use server invite.",
     "usage": "!invite",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Members who may make invites",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -3360,6 +2219,7 @@ const COMMANDS = [
   {
     "name": "joblist",
     "area": "economy",
+    "feature": "economy",
     "status": "in-progress",
     "summary": "Show all jobs, requirements, and your mastery for each.",
     "description": "Show all jobs, requirements, and your mastery for each.",
@@ -3370,16 +2230,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Wager / money-flow map — generated trace of game coin paths"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "joke",
     "area": "utility",
+    "feature": "general",
     "status": "finished",
     "summary": "Sends a random joke.",
     "description": "Sends a random joke.",
@@ -3393,173 +2249,89 @@ const COMMANDS = [
   {
     "name": "karma",
     "area": "progression",
+    "feature": "karma",
     "status": "in-progress",
-    "summary": "Show a member's karma standing: ``!karma [@user]``.",
-    "description": "Show a member's karma standing: !karma [@user].",
-    "usage": "!karma",
+    "summary": "Show a member's karma standing.",
+    "description": "Show a member's karma standing.",
+    "usage": "!karma [@user]",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "karma add",
+    "area": "progression",
+    "feature": "karma",
+    "status": "in-progress",
+    "summary": "Give a karma point.",
+    "description": "Give a karma point.",
+    "usage": "!karma add @user [reason]",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
     "examples": [
-      "!karma [@user]"
+      "!karma add @user [reason]"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Idea — Karma (thanks/upvote reputation) system"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "kick",
     "area": "moderation",
+    "feature": "moderation",
     "status": "in-progress",
     "summary": "Kick a member from the server.",
     "description": "Kick a member from the server.",
     "usage": "!kick",
     "aliases": [],
-    "permissions": "Moderator",
+    "permissions": "Moderators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Moderation feature gaps versus competitor bots (researched, most…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — server-owner-configurable moderation/warning DMs"
-      },
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      },
-      {
-        "status": "idea",
-        "title": "Server safety, automod, logging, and image moderation (2026-06-12)"
-      }
-    ]
-  },
-  {
-    "name": "latency",
-    "area": "admin",
-    "status": "finished",
-    "summary": "Report the bot's WebSocket latency (admin detail view).",
-    "description": "Report the bot's WebSocket latency (admin detail view).",
-    "usage": "!latency",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [
-      "!ping"
-    ],
     "planned": []
   },
   {
-    "name": "latest-data",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Newest fact envelope per entity_kind.",
-    "description": "Newest fact envelope per entity_kind.",
-    "usage": "!latest-data",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
     "name": "leaderboard",
-    "area": "games",
+    "area": "progression",
+    "feature": "leaderboard",
     "status": "in-progress",
-    "summary": "Show race / boss leaderboard.",
-    "description": "Show race / boss leaderboard.",
-    "usage": "!leaderboard",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "lifecycle",
-    "area": "admin",
-    "status": "finished",
-    "summary": "Lifecycle state (phase, pending request, recent events).",
-    "description": "Lifecycle state (phase, pending request, recent events).",
-    "usage": "!lifecycle",
+    "summary": "Show a leaderboard.",
+    "description": "Show a leaderboard.",
+    "usage": "!leaderboard [xp|coins|mining|fishing|farm|deathmatch|rps|counting]",
     "aliases": [
-      "lc"
+      "lb",
+      "rankings",
+      "minelb",
+      "miningleaderboard",
+      "fishlb",
+      "dm_leaderboard",
+      "dm_lb",
+      "rpslb",
+      "farmlb",
+      "countlb",
+      "counting_leaderboard"
     ],
-    "permissions": "Administrator",
+    "permissions": "anyone",
     "cooldown": null,
     "examples": [
-      "!platform lifecycle",
-      "!diag",
-      "!diagnostics"
+      "!minelb",
+      "!dm_lb",
+      "!rpslb",
+      "!farmlb",
+      "!countlb"
     ],
     "planned": []
   },
   {
     "name": "list",
-    "area": "games",
-    "status": "finished",
-    "summary": "List all active chains and word limits in the server.",
-    "description": "List all active chains and word limits in the server.",
+    "area": "management",
+    "feature": "channel",
+    "status": "in-progress",
+    "summary": "List all categories and channels, including uncategorized.",
+    "description": "List all categories and channels, including uncategorized.",
     "usage": "!list",
     "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!chain list"
-    ],
-    "planned": []
-  },
-  {
-    "name": "list_commands_detailed",
-    "area": "admin",
-    "status": "finished",
-    "summary": "List all registered commands with details, paginated by cog.",
-    "description": "List all registered commands with details, paginated by cog.",
-    "usage": "!list_commands_detailed",
-    "aliases": [
-      "listcmds"
-    ],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -3567,80 +2339,21 @@ const COMMANDS = [
   {
     "name": "listreactroles",
     "area": "management",
+    "feature": "role",
     "status": "in-progress",
     "summary": "List all active reaction roles in this server.",
     "description": "List all active reaction roles in this server.",
     "usage": "!listreactroles",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Members with Manage Roles",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — the off-Discord websites: rebuild disposition, cutover role…"
-      },
-      {
-        "status": "idea",
-        "title": "Channel-deployed component-menu primitive (role menus · starboard ·…"
-      }
-    ]
-  },
-  {
-    "name": "live",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Show recent live events (race/boss/ct/odyssey/event).",
-    "description": "Show recent live events (race/boss/ct/odyssey/event).",
-    "usage": "!live",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "loadall",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "Load all unloaded cogs, skipping already-loaded ones.",
-    "description": "Load all unloaded cogs, skipping already-loaded ones.",
-    "usage": "!loadall",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "loadout",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Save / swap named gear loadouts (e.g. mining, combat, fishing).",
     "description": "Save / swap named gear loadouts (e.g. mining, combat, fishing).",
@@ -3657,48 +2370,18 @@ const COMMANDS = [
       "!loadout list",
       "!loadout delete <name>"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "lock",
     "area": "management",
+    "feature": "channel",
     "status": "in-progress",
-    "summary": "Lock a channel. Usage: !lock <name|id>",
-    "description": "Lock a channel. Usage: !lock <name|id>",
-    "usage": "!lock",
+    "summary": "Lock a channel.",
+    "description": "Lock a channel.",
+    "usage": "!lock <name|id>",
     "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      }
-    ]
-  },
-  {
-    "name": "locks",
-    "area": "other",
-    "status": "finished",
-    "summary": "scope_locks snapshot; pass a prefix to filter (e.g. `counting`).",
-    "description": "scope_locks snapshot; pass a prefix to filter (e.g. counting).",
-    "usage": "!locks",
-    "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -3706,118 +2389,95 @@ const COMMANDS = [
   {
     "name": "logging",
     "area": "admin",
+    "feature": "logging",
     "status": "in-progress",
-    "summary": "Open the logging admin panel (S7d).",
-    "description": "Open the logging admin panel (S7d).",
+    "summary": "Open the logging admin panel.",
+    "description": "Open the logging admin panel.",
     "usage": "!logging",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      },
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      }
-    ]
+    "planned": []
   },
   {
-    "name": "loglevel",
+    "name": "logging create",
     "area": "admin",
+    "feature": "logging",
     "status": "in-progress",
-    "summary": "Change the bot log level (DEBUG/INFO/WARNING/ERROR/CRITICAL).",
-    "description": "Change the bot log level (DEBUG/INFO/WARNING/ERROR/CRITICAL).",
-    "usage": "!loglevel",
+    "summary": "Preview + create a new log channel for any registered route.",
+    "description": "Preview + create a new log channel for any registered route.",
+    "usage": "!logging create",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      }
-    ]
+    "planned": []
   },
   {
-    "name": "lookup",
-    "area": "games",
+    "name": "logging routes",
+    "area": "admin",
+    "feature": "logging",
     "status": "in-progress",
-    "summary": "Resolve any Limbus name/term across every category.",
-    "description": "Resolve any Limbus name/term across every category.",
-    "usage": "!lookup",
-    "aliases": [
-      "search",
-      "what"
-    ],
-    "permissions": "anyone",
+    "summary": "Open the Phase 9b Routes subpage directly.",
+    "description": "Open the Phase 9b Routes subpage directly.",
+    "usage": "!logging routes",
+    "aliases": [],
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Project Moon wiki as a bot knowledge domain — feasibility (2026-06-21)"
-      }
-    ]
+    "planned": []
+  },
+  {
+    "name": "logging set",
+    "area": "admin",
+    "feature": "logging",
+    "status": "in-progress",
+    "summary": "Open the channel-select view for mod or cleanup binding.",
+    "description": "Open the channel-select view for mod or cleanup binding.",
+    "usage": "!logging set",
+    "aliases": [],
+    "permissions": "Administrators",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "logging status",
+    "area": "admin",
+    "feature": "logging",
+    "status": "in-progress",
+    "summary": "Show this guild's server-logging configuration + counters.",
+    "description": "Show this guild's server-logging configuration + counters.",
+    "usage": "!logging status",
+    "aliases": [],
+    "permissions": "Administrators",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "logging test",
+    "area": "admin",
+    "feature": "logging",
+    "status": "in-progress",
+    "summary": "Send a synthetic warn embed to the configured log channel.",
+    "description": "Send a synthetic warn embed to the configured log channel.",
+    "usage": "!logging test",
+    "aliases": [],
+    "permissions": "Administrators",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
   },
   {
     "name": "market",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Show the mining market — sellable resources + the gear shop.",
     "description": "Show the mining market — sellable resources + the gear shop.",
     "usage": "!market",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
-  },
-  {
-    "name": "mechanic",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Look up a combat mechanic (Clash / Speed / Sanity / …) (or list them all).",
-    "description": "Look up a combat mechanic (Clash / Speed / Sanity / …) (or list them all).",
-    "usage": "!mechanic",
-    "aliases": [
-      "mechanics",
-      "combat"
-    ],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Project Moon wiki as a bot knowledge domain — feasibility (2026-06-21)"
-      }
-    ]
-  },
-  {
-    "name": "media",
-    "area": "other",
-    "status": "finished",
-    "summary": "Content-free media (YouTube) diagnostics.",
-    "description": "Content-free media (YouTube) diagnostics.",
-    "usage": "!media",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
@@ -3827,6 +2487,7 @@ const COMMANDS = [
   {
     "name": "membercount",
     "area": "utility",
+    "feature": "utility",
     "status": "finished",
     "summary": "Show this server's member count — humans, bots, and total.",
     "description": "Show this server's member count — humans, bots, and total.",
@@ -3840,21 +2501,9 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "migrations",
-    "area": "other",
-    "status": "finished",
-    "summary": "Platform migration checkpoints (Phase 2 PR-5) — status + summary.",
-    "description": "Platform migration checkpoints (Phase 2 PR-5) — status + summary.",
-    "usage": "!migrations",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
     "name": "mine",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Open the grid Mine navigator — roam the world and dig.",
     "description": "Open the grid Mine navigator — roam the world and dig.",
@@ -3863,24 +2512,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "mineinv",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Show your unified inventory (compatibility alias for !inventory).",
     "description": "Show your unified inventory (compatibility alias for !inventory).",
@@ -3891,24 +2528,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "minemenu",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Open the mining hub panel.",
     "description": "Open the mining hub panel.",
@@ -3917,24 +2542,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "minestats",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Shows your total mining items and number of unique items.",
     "description": "Shows your total mining items and number of unique items.",
@@ -3943,26 +2556,14 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "mineworld",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
-    "summary": "Show this server's mining world seed; admins reseed (`!mineworld 12345`).",
+    "summary": "Show this server's mining world seed; admins reseed (!mineworld 12345).",
     "description": "Show this server's mining world seed; admins reseed (!mineworld 12345).",
     "usage": "!mineworld",
     "aliases": [],
@@ -3971,116 +2572,56 @@ const COMMANDS = [
     "examples": [
       "!mineworld 12345"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "moderation",
     "area": "moderation",
+    "feature": "moderation",
     "status": "in-progress",
     "summary": "Open the Moderation hub (moderator only).",
-    "description": "Slash front door for the Moderation hub — ephemeral, mod-only.",
-    "usage": "!moderation",
+    "description": "Open the Moderation hub (moderator only).",
+    "usage": "/moderation",
     "aliases": [],
-    "permissions": "Moderator",
+    "permissions": "Moderators",
     "cooldown": null,
     "examples": [
       "!modmenu"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Moderation feature gaps versus competitor bots (researched, most…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — server-owner-configurable moderation/warning DMs"
-      },
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      },
-      {
-        "status": "idea",
-        "title": "Server safety, automod, logging, and image moderation (2026-06-12)"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "modlogs",
     "area": "moderation",
+    "feature": "moderation",
     "status": "in-progress",
     "summary": "Show moderation log history for a member.",
     "description": "Show moderation log history for a member.",
     "usage": "!modlogs",
     "aliases": [],
-    "permissions": "Moderator",
+    "permissions": "Moderators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Moderation feature gaps versus competitor bots (researched, most…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — server-owner-configurable moderation/warning DMs"
-      },
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      },
-      {
-        "status": "idea",
-        "title": "Server safety, automod, logging, and image moderation (2026-06-12)"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "modmenu",
     "area": "moderation",
+    "feature": "moderation",
     "status": "in-progress",
     "summary": "Show the interactive moderation action panel.",
     "description": "Show the interactive moderation action panel.",
     "usage": "!modmenu",
     "aliases": [],
-    "permissions": "Moderator",
+    "permissions": "Moderators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Moderation feature gaps versus competitor bots (researched, most…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — server-owner-configurable moderation/warning DMs"
-      },
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      },
-      {
-        "status": "idea",
-        "title": "Server safety, automod, logging, and image moderation (2026-06-12)"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "motivate",
     "area": "utility",
+    "feature": "general",
     "status": "finished",
     "summary": "Sends a motivational message.",
     "description": "Sends a motivational message.",
@@ -4094,24 +2635,21 @@ const COMMANDS = [
   {
     "name": "move",
     "area": "management",
+    "feature": "channel",
     "status": "in-progress",
-    "summary": "Move a channel to a category. Usage: !move <channel name|id> <category name|id>",
-    "description": "Move a channel to a category. Usage: !move <channel name|id> <category name|id>",
-    "usage": "!move",
+    "summary": "Move a channel to a category.",
+    "description": "Move a channel to a category.",
+    "usage": "!move <channel name|id> <category name|id>",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "myprofile",
     "area": "utility",
+    "feature": "utility",
     "status": "finished",
     "summary": "View your per-server profile card.",
     "description": "View your per-server profile card.",
@@ -4123,103 +2661,9 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "new",
-    "area": "community",
-    "status": "finished",
-    "summary": "Open a ticket directly: ``!ticket new <subject>``.",
-    "description": "Open a ticket directly: !ticket new <subject>.",
-    "usage": "!new",
-    "aliases": [
-      "open",
-      "create"
-    ],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!ticket new <subject>"
-    ],
-    "planned": []
-  },
-  {
-    "name": "off",
-    "area": "other",
-    "status": "finished",
-    "summary": "Clear the review channel (entries are still recorded + queryable).",
-    "description": "Clear the review channel (entries are still recorded + queryable).",
-    "usage": "!off",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "ops",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "BTD6 ingestion operations (staff readable; toggles are admin).",
-    "description": "BTD6 ingestion operations (staff readable; toggles are admin).",
-    "usage": "!ops",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "origins",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Show every Sinner ↔ the literary work it is drawn from.",
-    "description": "Show every Sinner ↔ the literary work it is drawn from.",
-    "usage": "!origins",
-    "aliases": [
-      "origin",
-      "literary"
-    ],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Project Moon wiki as a bot knowledge domain — feasibility (2026-06-21)"
-      }
-    ]
-  },
-  {
-    "name": "panel",
-    "area": "other",
-    "status": "finished",
-    "summary": "Open the interactive starboard config panel.",
-    "description": "Open the interactive starboard config panel.",
-    "usage": "!panel",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
     "name": "paragon",
     "area": "other",
+    "feature": "paragon",
     "status": "finished",
     "summary": "Open the BTD6 Paragon degree calculator.",
     "description": "Open the BTD6 Paragon degree calculator.",
@@ -4231,89 +2675,39 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "participation-schemas",
-    "area": "other",
-    "status": "finished",
-    "summary": "Registered ParticipationSchema instances (Phase 1b).",
-    "description": "Registered ParticipationSchema instances (Phase 1b).",
-    "usage": "!participation-schemas",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
     "name": "pay",
     "area": "economy",
+    "feature": "economy",
     "status": "in-progress",
-    "summary": "Send coins to another member. Usage: !pay @user <amount>",
-    "description": "Send coins to another member. Usage: !pay @user <amount>",
-    "usage": "!pay",
+    "summary": "Send coins to another member.",
+    "description": "Send coins to another member.",
+    "usage": "!pay @user <amount>",
     "aliases": [
       "transfer"
     ],
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Wager / money-flow map — generated trace of game coin paths"
-      }
-    ]
-  },
-  {
-    "name": "pending",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "List pending strategy submissions (staff-only).",
-    "description": "List pending strategy submissions (staff-only).",
-    "usage": "!pending",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "permissions",
     "area": "management",
+    "feature": "channel",
     "status": "in-progress",
-    "summary": "Modify channel permissions. Usage: !permissions <name|id> <@role> <allow/deny>",
-    "description": "Modify channel permissions. Usage: !permissions <name|id> <@role> <allow/deny>",
-    "usage": "!permissions",
+    "summary": "Modify channel permissions.",
+    "description": "Modify channel permissions.",
+    "usage": "!permissions <name|id> <@role> <allow/deny>",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "ping",
     "area": "utility",
+    "feature": "utility",
     "status": "finished",
     "summary": "Check the bot's responsiveness — gateway + message round-trip.",
     "description": "Check the bot's responsiveness — gateway + message round-trip.",
@@ -4327,23 +2721,9 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "platform",
-    "area": "admin",
-    "status": "finished",
-    "summary": "Open the Platform / Diagnostics hub (administrator only).",
-    "description": "Slash front door for the Platform hub — ephemeral, admin-only.",
-    "usage": "!platform",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [
-      "!platform"
-    ],
-    "planned": []
-  },
-  {
     "name": "pm",
     "area": "games",
+    "feature": "project_moon",
     "status": "in-progress",
     "summary": "Open the Project Moon (Limbus) browse panel.",
     "description": "Open the Project Moon (Limbus) browse panel.",
@@ -4355,16 +2735,159 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Project Moon wiki as a bot knowledge domain — feasibility (2026-06-21)"
-      }
-    ]
+    "planned": []
+  },
+  {
+    "name": "pm damage",
+    "area": "games",
+    "feature": "project_moon",
+    "status": "in-progress",
+    "summary": "Look up a damage type (Slash / Pierce / Blunt) (or list them all).",
+    "description": "Look up a damage type (Slash / Pierce / Blunt) (or list them all).",
+    "usage": "!pm damage",
+    "aliases": [
+      "damagetype"
+    ],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "pm ego",
+    "area": "games",
+    "feature": "project_moon",
+    "status": "in-progress",
+    "summary": "Look up an E.G.O grade (ZAYIN…ALEPH) (or list them all).",
+    "description": "Look up an E.G.O grade (ZAYIN…ALEPH) (or list them all).",
+    "usage": "!pm ego",
+    "aliases": [
+      "grade"
+    ],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "pm list",
+    "area": "games",
+    "feature": "project_moon",
+    "status": "in-progress",
+    "summary": "List a whole category (sinners / sins / damage / ego / statuses).",
+    "description": "List a whole category (sinners / sins / damage / ego / statuses).",
+    "usage": "!pm list",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "pm lookup",
+    "area": "games",
+    "feature": "project_moon",
+    "status": "in-progress",
+    "summary": "Resolve any Limbus name/term across every category.",
+    "description": "Resolve any Limbus name/term across every category.",
+    "usage": "!pm lookup",
+    "aliases": [
+      "search",
+      "what"
+    ],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "pm mechanic",
+    "area": "games",
+    "feature": "project_moon",
+    "status": "in-progress",
+    "summary": "Look up a combat mechanic (Clash / Speed / Sanity / …) (or list them all).",
+    "description": "Look up a combat mechanic (Clash / Speed / Sanity / …) (or list them all).",
+    "usage": "!pm mechanic",
+    "aliases": [
+      "mechanics",
+      "combat"
+    ],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "pm origins",
+    "area": "games",
+    "feature": "project_moon",
+    "status": "in-progress",
+    "summary": "Show every Sinner ↔ the literary work it is drawn from.",
+    "description": "Show every Sinner ↔ the literary work it is drawn from.",
+    "usage": "!pm origins",
+    "aliases": [
+      "origin",
+      "literary"
+    ],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "pm sin",
+    "area": "games",
+    "feature": "project_moon",
+    "status": "in-progress",
+    "summary": "Look up one of the 7 Sin affinities (or list them all).",
+    "description": "Look up one of the 7 Sin affinities (or list them all).",
+    "usage": "!pm sin",
+    "aliases": [
+      "sins",
+      "affinity"
+    ],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "pm sinner",
+    "area": "games",
+    "feature": "project_moon",
+    "status": "in-progress",
+    "summary": "Look up one of the 12 Sinners (or list them all).",
+    "description": "Look up one of the 12 Sinners (or list them all).",
+    "usage": "!pm sinner",
+    "aliases": [
+      "sinners"
+    ],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "pm status",
+    "area": "games",
+    "feature": "project_moon",
+    "status": "in-progress",
+    "summary": "Look up a status keyword like Burn / Bleed / Sinking (or list them all).",
+    "description": "Look up a status keyword like Burn / Bleed / Sinking (or list them all).",
+    "usage": "!pm status",
+    "aliases": [
+      "statuses",
+      "keyword"
+    ],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
   },
   {
     "name": "poker",
     "area": "games",
+    "feature": "casino",
     "status": "finished",
     "summary": "Open a multiplayer Texas Hold'em table in this channel.",
     "description": "Open a multiplayer Texas Hold'em table in this channel.",
@@ -4378,38 +2901,9 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "policy",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "Show the effective AI policy for a channel (dry-run resolver).",
-    "description": "Show the effective AI policy for a channel (dry-run resolver).",
-    "usage": "!policy",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Frequency-driven preset suggestions from the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Session follow-up ideas — visual engine + AI-setup wedge arc…"
-      },
-      {
-        "status": "idea",
-        "title": "AI self-curated memory notebook — a write-back learning seam for the…"
-      }
-    ]
-  },
-  {
     "name": "poll",
     "area": "utility",
+    "feature": "utility",
     "status": "finished",
     "summary": "Create a simple reaction poll.",
     "description": "Create a simple reaction poll.",
@@ -4421,27 +2915,15 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "preset",
-    "area": "other",
-    "status": "finished",
-    "summary": "Manage vetted answer presets (served with zero model call).",
-    "description": "Manage vetted answer presets (served with zero model call).",
-    "usage": "!preset",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
     "name": "prizemenu",
     "area": "moderation",
+    "feature": "proof_channel",
     "status": "finished",
     "summary": "Open the interactive prize channel management panel.",
     "description": "Open the interactive prize channel management panel.",
     "usage": "!prizemenu",
     "aliases": [],
-    "permissions": "Staff",
+    "permissions": "Members with Manage Channels",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -4449,70 +2931,13 @@ const COMMANDS = [
   {
     "name": "prizestatus",
     "area": "moderation",
+    "feature": "proof_channel",
     "status": "finished",
     "summary": "Show current #proof channel permissions.",
     "description": "Show current #proof channel permissions.",
     "usage": "!prizestatus",
     "aliases": [],
-    "permissions": "Staff",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "providers",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "The providers command.",
-    "description": "The providers command.",
-    "usage": "!providers",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Frequency-driven preset suggestions from the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Session follow-up ideas — visual engine + AI-setup wedge arc…"
-      },
-      {
-        "status": "idea",
-        "title": "AI self-curated memory notebook — a write-back learning seam for the…"
-      }
-    ]
-  },
-  {
-    "name": "provisioning",
-    "area": "other",
-    "status": "finished",
-    "summary": "Cross-linked ResourceRequirement × BindingSpec catalogue (S2.5).",
-    "description": "Cross-linked ResourceRequirement × BindingSpec catalogue (S2.5).",
-    "usage": "!provisioning",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "query_logs",
-    "area": "admin",
-    "status": "finished",
-    "summary": "Query recent logs from the logs table. !query_logs [INFO|ERROR|...] [limit]",
-    "description": "Query recent logs from the logs table. !query_logs [INFO|ERROR|...] [limit]",
-    "usage": "!query_logs",
-    "aliases": [
-      "querylogs"
-    ],
-    "permissions": "Administrator",
+    "permissions": "Members with Manage Channels",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -4520,6 +2945,7 @@ const COMMANDS = [
   {
     "name": "quickcraft",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Re-craft the last gear item that broke and equip it.",
     "description": "Re-craft the last gear item that broke and equip it.",
@@ -4528,24 +2954,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "quote",
     "area": "utility",
+    "feature": "general",
     "status": "finished",
     "summary": "Sends a random famous quote.",
     "description": "Sends a random famous quote.",
@@ -4559,6 +2973,7 @@ const COMMANDS = [
   {
     "name": "rank",
     "area": "progression",
+    "feature": "xp",
     "status": "finished",
     "summary": "Show rank in a category.",
     "description": "Show rank in a category.",
@@ -4576,285 +2991,70 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "rbe",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "RBE per round — base + freeplay-scaled (single round or a range).",
-    "description": "RBE per round — base + freeplay-scaled (single round or a range).",
-    "usage": "!rbe",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
     "name": "reactroles",
     "area": "management",
+    "feature": "role",
     "status": "in-progress",
-    "summary": "Attach a reaction role. Usage: !reactroles <message_id> <emoji> <@role> (alone: menus)",
-    "description": "Attach a reaction role. Usage: !reactroles <message_id> <emoji> <@role> (alone: menus)",
-    "usage": "!reactroles",
+    "summary": "Attach a reaction role.",
+    "description": "Attach a reaction role.",
+    "usage": "!reactroles <message_id> <emoji> <@role> (alone: menus)",
     "aliases": [
       "reactionroles",
       "reaktionsrollen"
     ],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — the off-Discord websites: rebuild disposition, cutover role…"
-      },
-      {
-        "status": "idea",
-        "title": "Channel-deployed component-menu primitive (role menus · starboard ·…"
-      }
-    ]
-  },
-  {
-    "name": "readiness",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "Run the full AI readiness chain check.",
-    "description": "Run the full AI readiness chain check.",
-    "usage": "!readiness",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Frequency-driven preset suggestions from the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Session follow-up ideas — visual engine + AI-setup wedge arc…"
-      },
-      {
-        "status": "idea",
-        "title": "AI self-curated memory notebook — a write-back learning seam for the…"
-      }
-    ]
-  },
-  {
-    "name": "recent_errors",
-    "area": "admin",
-    "status": "finished",
-    "summary": "Retrieve the most recent ERROR-level log entries.",
-    "description": "Retrieve the most recent ERROR-level log entries.",
-    "usage": "!recent_errors",
-    "aliases": [
-      "errors"
-    ],
-    "permissions": "Administrator",
+    "permissions": "Members with Manage Roles",
     "cooldown": null,
     "examples": [],
     "planned": []
-  },
-  {
-    "name": "refresh-source",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Manually refresh one Ninja Kiwi source (staff-only).",
-    "description": "Manually refresh one Ninja Kiwi source (staff-only).",
-    "usage": "!refresh-source",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "refreshmembers",
-    "area": "management",
-    "status": "in-progress",
-    "summary": "Force-fetch all members from Discord.",
-    "description": "Force-fetch all members from Discord.",
-    "usage": "!refreshmembers",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — the off-Discord websites: rebuild disposition, cutover role…"
-      },
-      {
-        "status": "idea",
-        "title": "Channel-deployed component-menu primitive (role menus · starboard ·…"
-      }
-    ]
-  },
-  {
-    "name": "relic",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Look up a Contested Territory relic's effect and tile.",
-    "description": "Look up a Contested Territory relic's effect and tile.",
-    "usage": "!relic",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
   },
   {
     "name": "remind",
     "area": "utility",
+    "feature": "utility",
     "status": "finished",
-    "summary": "Set a reminder. !remind <minutes> <message>",
-    "description": "Set a reminder. !remind <minutes> <message>",
-    "usage": "!remind",
+    "summary": "Set a reminder.",
+    "description": "Set a reminder.",
+    "usage": "!remind <minutes> <message>",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": []
-  },
-  {
-    "name": "remove",
-    "area": "community",
-    "status": "finished",
-    "summary": "Remove a member from this ticket (staff).",
-    "description": "Remove a member from this ticket (staff).",
-    "usage": "!remove",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "removelimit",
-    "area": "games",
-    "status": "finished",
-    "summary": "Remove the word limit from a specified channel or the current channel if none is provided.",
-    "description": "Remove the word limit from a specified channel or the current channel if none is provided.",
-    "usage": "!removelimit",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!chain removelimit [channel]"
-    ],
     "planned": []
   },
   {
     "name": "removereactrole",
     "area": "management",
+    "feature": "role",
     "status": "in-progress",
-    "summary": "Remove a reaction role binding. Usage: !removereactrole <message_id> <emoji>",
-    "description": "Remove a reaction role binding. Usage: !removereactrole <message_id> <emoji>",
-    "usage": "!removereactrole",
+    "summary": "Remove a reaction role binding.",
+    "description": "Remove a reaction role binding.",
+    "usage": "!removereactrole <message_id> <emoji>",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Members with Manage Roles",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — the off-Discord websites: rebuild disposition, cutover role…"
-      },
-      {
-        "status": "idea",
-        "title": "Channel-deployed component-menu primitive (role menus · starboard ·…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "rename",
     "area": "management",
+    "feature": "channel",
     "status": "in-progress",
-    "summary": "Rename a channel. Usage: !rename <old name|id> <new_name>",
-    "description": "Rename a channel. Usage: !rename <old name|id> <new_name>",
-    "usage": "!rename",
+    "summary": "Rename a channel.",
+    "description": "Rename a channel.",
+    "usage": "!rename <old name|id> <new_name>",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "repair",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
-    "summary": "Repair a worn gear item for coins (e.g. `!repair pickaxe`).",
+    "summary": "Repair a worn gear item for coins (e.g. !repair pickaxe).",
     "description": "Repair a worn gear item for coins (e.g. !repair pickaxe).",
     "usage": "!repair",
     "aliases": [],
@@ -4863,50 +3063,12 @@ const COMMANDS = [
     "examples": [
       "!repair pickaxe"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
-  },
-  {
-    "name": "reroll",
-    "area": "other",
-    "status": "finished",
-    "summary": "Draw new winners for an ended giveaway.",
-    "description": "Draw new winners for an ended giveaway.",
-    "usage": "!reroll",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "reset",
-    "area": "utility",
-    "status": "finished",
-    "summary": "Empty the jar, or one member's tally.",
-    "description": "Empty the jar, or one member's tally.",
-    "usage": "!reset",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
     "planned": []
   },
   {
     "name": "reset_count",
     "area": "games",
+    "feature": "counting",
     "status": "finished",
     "summary": "Resets the count to the starting value.",
     "description": "Resets the count to the starting value.",
@@ -4914,7 +3076,7 @@ const COMMANDS = [
     "aliases": [
       "rc"
     ],
-    "permissions": "anyone",
+    "permissions": "Staff",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -4922,106 +3084,35 @@ const COMMANDS = [
   {
     "name": "reset_inventory",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
-    "summary": "Admin-only: reset a user's inventory in THIS guild (PR M3 — guild-scoped).",
-    "description": "Admin-only: reset a user's inventory in THIS guild (PR M3 — guild-scoped).",
+    "summary": "Admin-only: reset a user's inventory in THIS guild.",
+    "description": "Admin-only: reset a user's inventory in THIS guild.",
     "usage": "!reset_inventory",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Staff",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "resetxp",
     "area": "progression",
+    "feature": "xp",
     "status": "finished",
     "summary": "Reset a user's XP to zero (admin only).",
     "description": "Reset a user's XP to zero (admin only).",
     "usage": "!resetxp",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
-  },
-  {
-    "name": "resolve",
-    "area": "other",
-    "status": "finished",
-    "summary": "Mark one review entry reviewed: ``!aireview resolve <id>``.",
-    "description": "Mark one review entry reviewed: !aireview resolve <id>.",
-    "usage": "!resolve",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!aireview resolve <id>"
-    ],
-    "planned": []
-  },
-  {
-    "name": "resource-requirements",
-    "area": "other",
-    "status": "finished",
-    "summary": "Declared ResourceRequirement entries across subsystems (Phase 1c).",
-    "description": "Declared ResourceRequirement entries across subsystems (Phase 1c).",
-    "usage": "!resource-requirements",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "resources",
-    "area": "other",
-    "status": "finished",
-    "summary": "Resource runtime (Phase 2a) — taxonomy + cached status histogram.",
-    "description": "Resource runtime (Phase 2a) — taxonomy + cached status histogram.",
-    "usage": "!resources",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "restart",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "Request a graceful restart through the lifecycle service.",
-    "description": "Request a graceful restart through the lifecycle service.",
-    "usage": "!restart",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [
-      "!restart"
-    ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      }
-    ]
   },
   {
     "name": "rod",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "View your fishing rod and upgrade it for coins.",
     "description": "View your fishing rod and upgrade it for coins.",
@@ -5033,16 +3124,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "rodrecipes",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Browse every fish→rod recipe and your live progress toward each tier.",
     "description": "Browse every fish→rod recipe and your live progress toward each tier.",
@@ -5054,70 +3141,42 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "rolecreator",
     "area": "management",
+    "feature": "role",
     "status": "in-progress",
     "summary": "Open the role hub (use !roles instead).",
     "description": "Open the role hub (use !roles instead).",
     "usage": "!rolecreator",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Members with Manage Roles",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — the off-Discord websites: rebuild disposition, cutover role…"
-      },
-      {
-        "status": "idea",
-        "title": "Channel-deployed component-menu primitive (role menus · starboard ·…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "roleinfo",
     "area": "management",
+    "feature": "role",
     "status": "in-progress",
-    "summary": "Show a role's details. Usage: !roleinfo <@role|name|id>",
-    "description": "Read-only role detail card — the role sibling of !channelinfo / !info user.",
-    "usage": "!roleinfo",
+    "summary": "Show a role's details.",
+    "description": "Show a role's details.",
+    "usage": "!roleinfo <@role|name|id>",
     "aliases": [
       "ri"
     ],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — the off-Discord websites: rebuild disposition, cutover role…"
-      },
-      {
-        "status": "idea",
-        "title": "Channel-deployed component-menu primitive (role menus · starboard ·…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "rolemenu",
     "area": "management",
+    "feature": "role",
     "status": "in-progress",
     "summary": "Build a self-assign role menu (dropdown or buttons) for members.",
     "description": "Build a self-assign role menu (dropdown or buttons) for members.",
@@ -5125,179 +3184,57 @@ const COMMANDS = [
     "aliases": [
       "selfroles"
     ],
-    "permissions": "Administrator",
+    "permissions": "Members with Manage Roles",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — the off-Discord websites: rebuild disposition, cutover role…"
-      },
-      {
-        "status": "idea",
-        "title": "Channel-deployed component-menu primitive (role menus · starboard ·…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "roles",
     "area": "management",
+    "feature": "role",
     "status": "in-progress",
     "summary": "Open the role management hub.",
     "description": "Open the role management hub.",
     "usage": "!roles",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — the off-Discord websites: rebuild disposition, cutover role…"
-      },
-      {
-        "status": "idea",
-        "title": "Channel-deployed component-menu primitive (role menus · starboard ·…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "rolesettings",
     "area": "management",
+    "feature": "role",
     "status": "in-progress",
     "summary": "Open the role management hub (alias for !roles).",
     "description": "Open the role management hub (alias for !roles).",
     "usage": "!rolesettings",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — the off-Discord websites: rebuild disposition, cutover role…"
-      },
-      {
-        "status": "idea",
-        "title": "Channel-deployed component-menu primitive (role menus · starboard ·…"
-      }
-    ]
-  },
-  {
-    "name": "round",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Look up a round, or a values table across a range of rounds.",
-    "description": "Look up a round, or a values table across a range of rounds.",
-    "usage": "!round",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "routes",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "Open the Phase 9b Routes subpage directly.",
-    "description": "Open the Phase 9b Routes subpage directly.",
-    "usage": "!routes",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      },
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      }
-    ]
-  },
-  {
-    "name": "routing",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "The routing command.",
-    "description": "The routing command.",
-    "usage": "!routing",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Frequency-driven preset suggestions from the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Session follow-up ideas — visual engine + AI-setup wedge arc…"
-      },
-      {
-        "status": "idea",
-        "title": "AI self-curated memory notebook — a write-back learning seam for the…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "rps",
     "area": "games",
+    "feature": "rps_tournament",
     "status": "in-progress",
-    "summary": "Quick RPS. !rps [bet] or !rps @player [bet]",
-    "description": "Quick RPS. !rps [bet] or !rps @player [bet]",
-    "usage": "!rps",
+    "summary": "Quick RPS.",
+    "description": "Quick RPS.",
+    "usage": "!rps [bet] or !rps @player [bet]",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Idea — refactor RPS tournament orchestration out of the cog"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "rpsbot",
     "area": "games",
+    "feature": "rps_tournament",
     "status": "in-progress",
     "summary": "Starts matches against the bot. Delegator — see _bot_matches.",
     "description": "Starts matches against the bot. Delegator — see _bot_matches.",
@@ -5306,16 +3243,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Idea — refactor RPS tournament orchestration out of the cog"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "rpshelp",
     "area": "games",
+    "feature": "rps_tournament",
     "status": "in-progress",
     "summary": "Displays help information for RPS tournament commands.",
     "description": "Displays help information for RPS tournament commands.",
@@ -5324,128 +3257,64 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Idea — refactor RPS tournament orchestration out of the cog"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "rpsmatchup",
     "area": "games",
+    "feature": "rps_tournament",
     "status": "in-progress",
     "summary": "Manually creates a match between two specific members.",
     "description": "Manually creates a match between two specific members.",
     "usage": "!rpsmatchup",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Idea — refactor RPS tournament orchestration out of the cog"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "rpsregister",
     "area": "games",
+    "feature": "rps_tournament",
     "status": "in-progress",
-    "summary": "Starts the registration period with a reaction role message. !rpsregister [@role] [entry_fee]",
-    "description": "Starts the registration period with a reaction role message. !rpsregister [@role] [entry_fee]",
-    "usage": "!rpsregister",
+    "summary": "Starts the registration period with a reaction role message.",
+    "description": "Starts the registration period with a reaction role message.",
+    "usage": "!rpsregister [@role] [entry_fee]",
     "aliases": [
       "rpsreg"
     ],
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Idea — refactor RPS tournament orchestration out of the cog"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "rpssettings",
     "area": "games",
+    "feature": "rps_tournament",
     "status": "in-progress",
     "summary": "Updates bot settings.",
     "description": "Updates bot settings.",
     "usage": "!rpssettings",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Idea — refactor RPS tournament orchestration out of the cog"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "rpsstart",
     "area": "games",
+    "feature": "rps_tournament",
     "status": "in-progress",
-    "summary": "Starts the RPS tournament. Usage: !rps_start [mode] [best_of]",
-    "description": "Starts the RPS tournament. Usage: !rps_start [mode] [best_of]",
+    "summary": "Starts the RPS tournament. Usage: !rps_start [mode] [best_of].",
+    "description": "Starts the RPS tournament. Usage: !rps_start [mode] [best_of].",
     "usage": "!rpsstart",
     "aliases": [
       "rpsbegin"
     ],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Idea — refactor RPS tournament orchestration out of the cog"
-      }
-    ]
-  },
-  {
-    "name": "runs",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Show recent BTD6 ingestion runs.",
-    "description": "Show recent BTD6 ingestion runs.",
-    "usage": "!runs",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "runtime",
-    "area": "other",
-    "status": "finished",
-    "summary": "High-level runtime snapshot: every registered diagnostic provider.",
-    "description": "High-level runtime snapshot: every registered diagnostic provider.",
-    "usage": "!runtime",
-    "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -5453,6 +3322,7 @@ const COMMANDS = [
   {
     "name": "sail",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Set sail for deepwater (or return to shore) — toggles your fishing venue.",
     "description": "Set sail for deepwater (or return to shore) — toggles your fishing venue.",
@@ -5465,102 +3335,28 @@ const COMMANDS = [
     "examples": [
       "!fish"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
-  },
-  {
-    "name": "schemas",
-    "area": "other",
-    "status": "finished",
-    "summary": "Registered SubsystemSchema instances (Phase 1a).",
-    "description": "Registered SubsystemSchema instances (Phase 1a).",
-    "usage": "!schemas",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
     "planned": []
   },
   {
     "name": "security",
     "area": "moderation",
+    "feature": "security",
     "status": "in-progress",
     "summary": "Show the current server-security policy (raid + account-age).",
-    "description": "Render the effective security policy (admin/manage-guild only).",
+    "description": "Show the current server-security policy (raid + account-age).",
     "usage": "!security",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Members with Manage Server",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Moderation feature gaps versus competitor bots (researched, most…"
-      },
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      },
-      {
-        "status": "idea",
-        "title": "Server safety, automod, logging, and image moderation (2026-06-12)"
-      }
-    ]
-  },
-  {
-    "name": "seed-data",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Seed the Postgres data store from the bundled files (admin).",
-    "description": "Seed the Postgres data store from the bundled files (admin).",
-    "usage": "!seed-data",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "selfstar",
-    "area": "other",
-    "status": "finished",
-    "summary": "Count the author's own ⭐? ``!starboard selfstar on|off`` (default off).",
-    "description": "Count the author's own ⭐? !starboard selfstar on|off (default off).",
-    "usage": "!selfstar",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!starboard selfstar on|off"
-    ],
     "planned": []
   },
   {
     "name": "sell",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
-    "summary": "Sell raw resources for coins (e.g. `!sell diamond 5`).",
+    "summary": "Sell raw resources for coins (e.g. !sell diamond 5).",
     "description": "Sell raw resources for coins (e.g. !sell diamond 5).",
     "usage": "!sell",
     "aliases": [],
@@ -5569,24 +3365,12 @@ const COMMANDS = [
     "examples": [
       "!sell diamond 5"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "sellall",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Sell every raw resource in your inventory for coins.",
     "description": "Sell every raw resource in your inventory for coins.",
@@ -5595,45 +3379,18 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
-  },
-  {
-    "name": "server",
-    "area": "utility",
-    "status": "finished",
-    "summary": "Lock the whole server into a speech style.",
-    "description": "Lock the whole server into a style: !uwulock server 10 pirate.",
-    "usage": "!server",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!uwulock server 10 pirate"
-    ],
     "planned": []
   },
   {
     "name": "server-management",
     "area": "admin",
+    "feature": "server_management",
     "status": "finished",
     "summary": "Open the Server Management hub (moderation, channels, roles, cleanup, setup).",
-    "description": "Ephemeral slash front door for the Server Management hub.",
-    "usage": "!server-management",
+    "description": "Open the Server Management hub (moderation, channels, roles, cleanup, setup).",
+    "usage": "/server-management",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -5641,6 +3398,7 @@ const COMMANDS = [
   {
     "name": "serverinfo",
     "area": "utility",
+    "feature": "utility",
     "status": "finished",
     "summary": "Alias for !info server.",
     "description": "Alias for !info server.",
@@ -5654,6 +3412,7 @@ const COMMANDS = [
   {
     "name": "servermanagement",
     "area": "admin",
+    "feature": "server_management",
     "status": "finished",
     "summary": "Open the unified Server Management hub.",
     "description": "Open the unified Server Management hub.",
@@ -5662,7 +3421,7 @@ const COMMANDS = [
       "servermenu",
       "guildmenu"
     ],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -5670,59 +3429,35 @@ const COMMANDS = [
   {
     "name": "serverstats",
     "area": "admin",
+    "feature": "admin",
     "status": "in-progress",
     "summary": "Display server statistics.",
     "description": "Display server statistics.",
     "usage": "!serverstats",
     "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      }
-    ]
-  },
-  {
-    "name": "sessions",
-    "area": "other",
-    "status": "finished",
-    "summary": "Active session counts (DB-backed); optionally filtered by subsystem.",
-    "description": "Active session counts (DB-backed); optionally filtered by subsystem.",
-    "usage": "!sessions",
-    "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
   },
   {
     "name": "set",
-    "area": "admin",
+    "area": "management",
+    "feature": "channel",
     "status": "in-progress",
-    "summary": "Open the channel-select view for ``mod`` or ``cleanup`` binding.",
-    "description": "Open the channel-select view for mod or cleanup binding.",
-    "usage": "!set",
+    "summary": "Set access for a channel/category.",
+    "description": "Set access for a channel/category.",
+    "usage": "!set <name|id> <@role> <True/False>",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      },
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "set_skip_numbers",
     "area": "games",
+    "feature": "counting",
     "status": "finished",
     "summary": "Set the jump N for a 'skip' match (N, 2N, 3N, …).",
     "description": "Set the jump N for a 'skip' match (N, 2N, 3N, …).",
@@ -5730,131 +3465,73 @@ const COMMANDS = [
     "aliases": [
       "ssn"
     ],
-    "permissions": "anyone",
+    "permissions": "Staff",
     "cooldown": null,
     "examples": [],
-    "planned": []
-  },
-  {
-    "name": "setlimit",
-    "area": "games",
-    "status": "finished",
-    "summary": "Set a word limit in a specified channel or the current channel if none is provided.",
-    "description": "Set a word limit in a specified channel or the current channel if none is provided.",
-    "usage": "!setlimit",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!chain setlimit [channel] <number>"
-    ],
     "planned": []
   },
   {
     "name": "setlogchannel",
     "area": "economy",
+    "feature": "economy",
     "status": "in-progress",
-    "summary": "Set the economy log channel. Usage: !setlogchannel #channel",
-    "description": "Set the economy log channel. Usage: !setlogchannel #channel",
-    "usage": "!setlogchannel",
+    "summary": "Set the economy log channel.",
+    "description": "Set the economy log channel.",
+    "usage": "!setlogchannel #channel",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Wager / money-flow map — generated trace of game coin paths"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "setrole",
     "area": "management",
+    "feature": "role",
     "status": "in-progress",
     "summary": "Add or update a time-based role threshold.",
     "description": "Add or update a time-based role threshold.",
     "usage": "!setrole",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — the off-Discord websites: rebuild disposition, cutover role…"
-      },
-      {
-        "status": "idea",
-        "title": "Channel-deployed component-menu primitive (role menus · starboard ·…"
-      }
-    ]
-  },
-  {
-    "name": "setting",
-    "area": "other",
-    "status": "finished",
-    "summary": "Explain one scalar setting for this guild.",
-    "description": "Explain one scalar setting for this guild.",
-    "usage": "!setting",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [
-      "!platform flag"
-    ],
     "planned": []
   },
   {
     "name": "settings",
     "area": "admin",
+    "feature": "settings",
     "status": "in-progress",
-    "summary": "Open the AI Platform settings panel directly.",
-    "description": "Open the AI Platform settings panel directly.",
+    "summary": "Open the Settings Manager hub (browse + edit/reset scalars).",
+    "description": "Open the Settings Manager hub (browse + edit/reset scalars).",
     "usage": "!settings",
     "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Frequency-driven preset suggestions from the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Session follow-up ideas — visual engine + AI-setup wedge arc…"
-      },
-      {
-        "status": "idea",
-        "title": "AI self-curated memory notebook — a write-back learning seam for the…"
-      }
-    ]
-  },
-  {
-    "name": "settings-registry",
-    "area": "other",
-    "status": "finished",
-    "summary": "Declared SettingSpec catalogue + this guild's current values (S1).",
-    "description": "Declared SettingSpec catalogue + this guild's current values (S1).",
-    "usage": "!settings-registry",
-    "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
   },
   {
+    "name": "settings access",
+    "area": "admin",
+    "feature": "settings",
+    "status": "in-progress",
+    "summary": "Open the read-only access-policy explorer.",
+    "description": "Open the read-only access-policy explorer.",
+    "usage": "!settings access",
+    "aliases": [],
+    "permissions": "Administrators",
+    "cooldown": null,
+    "examples": [
+      "!settings"
+    ],
+    "planned": []
+  },
+  {
     "name": "setup",
     "area": "other",
+    "feature": "quick_setup",
     "status": "finished",
     "summary": "Open Essential Setup — a few simple steps, each saved instantly.",
     "description": "Open Essential Setup — a few simple steps, each saved instantly.",
@@ -5863,7 +3540,7 @@ const COMMANDS = [
       "quicksetup",
       "essentialsetup"
     ],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -5871,12 +3548,13 @@ const COMMANDS = [
   {
     "name": "setup-advanced",
     "area": "other",
+    "feature": "setup",
     "status": "finished",
     "summary": "Open the advanced setup wizard (power users; /setup is the quick one).",
-    "description": "Ephemeral slash front door for the advanced (linear) setup wizard.",
-    "usage": "!setup-advanced",
+    "description": "Open the advanced setup wizard (power users; /setup is the quick one).",
+    "usage": "/setup-advanced",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -5884,12 +3562,13 @@ const COMMANDS = [
   {
     "name": "setup-delegate",
     "area": "other",
+    "feature": "setup",
     "status": "finished",
     "summary": "Grant a member delegated setup-admin authority (owner only).",
-    "description": "Add member to the guild's delegated_admins set.",
-    "usage": "!setup-delegate",
+    "description": "Grant a member delegated setup-admin authority (owner only).",
+    "usage": "/setup-delegate",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -5897,12 +3576,13 @@ const COMMANDS = [
   {
     "name": "setup-depth",
     "area": "other",
+    "feature": "setup",
     "status": "finished",
     "summary": "Pick the wizard depth (owner/delegated admin only).",
-    "description": "Set the persisted wizard depth without opening the hub.",
-    "usage": "!setup-depth",
+    "description": "Pick the wizard depth (owner/delegated admin only).",
+    "usage": "/setup-depth",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -5910,12 +3590,13 @@ const COMMANDS = [
   {
     "name": "setup-describe",
     "area": "other",
+    "feature": "setup",
     "status": "finished",
     "summary": "Describe your server; the AI proposes a setup plan to review.",
-    "description": "Ephemeral natural-language setup proposal (admin-gated).",
-    "usage": "!setup-describe",
+    "description": "Describe your server; the AI proposes a setup plan to review.",
+    "usage": "/setup-describe",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -5923,28 +3604,13 @@ const COMMANDS = [
   {
     "name": "setup-hub",
     "area": "other",
+    "feature": "setup",
     "status": "finished",
     "summary": "Open the legacy section-list hub (compat).",
-    "description": "Legacy section-list hub.",
-    "usage": "!setup-hub",
+    "description": "Open the legacy section-list hub (compat).",
+    "usage": "/setup-hub",
     "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "setup-readiness",
-    "area": "other",
-    "status": "finished",
-    "summary": "Per-guild setup-readiness inventory (PR H).",
-    "description": "Per-guild setup-readiness inventory (PR H).",
-    "usage": "!setup-readiness",
-    "aliases": [
-      "readiness",
-      "ready"
-    ],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -5952,12 +3618,13 @@ const COMMANDS = [
   {
     "name": "setup-reset",
     "area": "other",
+    "feature": "setup",
     "status": "finished",
     "summary": "Clear all staged setup operations (owner/delegated admin only).",
-    "description": "Clear the per-guild setup draft without dismissing the session.",
-    "usage": "!setup-reset",
+    "description": "Clear all staged setup operations (owner/delegated admin only).",
+    "usage": "/setup-reset",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -5965,12 +3632,13 @@ const COMMANDS = [
   {
     "name": "setup-skip",
     "area": "other",
+    "feature": "setup",
     "status": "finished",
     "summary": "Mark a setup section as skipped (owner/delegated admin only).",
-    "description": "Add section to the session's skipped_sections set.",
-    "usage": "!setup-skip",
+    "description": "Mark a setup section as skipped (owner/delegated admin only).",
+    "usage": "/setup-skip",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -5978,12 +3646,13 @@ const COMMANDS = [
   {
     "name": "setup-status",
     "area": "other",
+    "feature": "setup",
     "status": "finished",
     "summary": "Quick at-a-glance setup state (read-only).",
-    "description": "Ephemeral read-only status view.",
-    "usage": "!setup-status",
+    "description": "Quick at-a-glance setup state (read-only).",
+    "usage": "/setup-status",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -5991,12 +3660,13 @@ const COMMANDS = [
   {
     "name": "setup-undelegate",
     "area": "other",
+    "feature": "setup",
     "status": "finished",
     "summary": "Revoke delegated setup-admin authority (owner only).",
-    "description": "Drop member from the guild's delegated_admins set.",
-    "usage": "!setup-undelegate",
+    "description": "Revoke delegated setup-admin authority (owner only).",
+    "usage": "/setup-undelegate",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -6004,12 +3674,13 @@ const COMMANDS = [
   {
     "name": "setup-unskip",
     "area": "other",
+    "feature": "setup",
     "status": "finished",
     "summary": "Remove a section from the skipped set (owner/delegated admin only).",
-    "description": "Drop section from the session's skipped_sections set.",
-    "usage": "!setup-unskip",
+    "description": "Remove a section from the skipped set (owner/delegated admin only).",
+    "usage": "/setup-unskip",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -6017,6 +3688,7 @@ const COMMANDS = [
   {
     "name": "setupadvanced",
     "area": "other",
+    "feature": "setup",
     "status": "finished",
     "summary": "Open or resume the advanced (linear) setup wizard.",
     "description": "Open or resume the advanced (linear) setup wizard.",
@@ -6034,6 +3706,7 @@ const COMMANDS = [
   {
     "name": "setupdescribe",
     "area": "other",
+    "feature": "setup",
     "status": "finished",
     "summary": "Describe your server in words; propose how to wire it to the bot.",
     "description": "Describe your server in words; propose how to wire it to the bot.",
@@ -6041,7 +3714,7 @@ const COMMANDS = [
     "aliases": [
       "describesetup"
     ],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -6049,15 +3722,16 @@ const COMMANDS = [
   {
     "name": "setupstatus",
     "area": "other",
+    "feature": "setup",
     "status": "finished",
-    "summary": "Quick at-a-glance setup state — prefix twin of ``/setup-status``.",
+    "summary": "Quick at-a-glance setup state — prefix twin of /setup-status.",
     "description": "Quick at-a-glance setup state — prefix twin of /setup-status.",
     "usage": "!setupstatus",
     "aliases": [
       "setup-status",
       "setup_status"
     ],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [
       "!setup-status"
@@ -6067,6 +3741,7 @@ const COMMANDS = [
   {
     "name": "shop",
     "area": "economy",
+    "feature": "economy",
     "status": "in-progress",
     "summary": "Browse and buy items from the shop.",
     "description": "Browse and buy items from the shop.",
@@ -6075,72 +3750,14 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Wager / money-flow map — generated trace of game coin paths"
-      }
-    ]
-  },
-  {
-    "name": "show",
-    "area": "utility",
-    "status": "finished",
-    "summary": "Show the swear jar.",
-    "description": "Show the swear jar.",
-    "usage": "!show",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
     "planned": []
-  },
-  {
-    "name": "sin",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Look up one of the 7 Sin affinities (or list them all).",
-    "description": "Look up one of the 7 Sin affinities (or list them all).",
-    "usage": "!sin",
-    "aliases": [
-      "sins",
-      "affinity"
-    ],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Project Moon wiki as a bot knowledge domain — feasibility (2026-06-21)"
-      }
-    ]
-  },
-  {
-    "name": "sinner",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Look up one of the 12 Sinners (or list them all).",
-    "description": "Look up one of the 12 Sinners (or list them all).",
-    "usage": "!sinner",
-    "aliases": [
-      "sinners"
-    ],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Project Moon wiki as a bot knowledge domain — feasibility (2026-06-21)"
-      }
-    ]
   },
   {
     "name": "skill",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
-    "summary": "Spend a skill point into a branch (e.g. `!skill mining`).",
+    "summary": "Spend a skill point into a branch (e.g. !skill mining).",
     "description": "Spend a skill point into a branch (e.g. !skill mining).",
     "usage": "!skill",
     "aliases": [],
@@ -6149,74 +3766,16 @@ const COMMANDS = [
     "examples": [
       "!skill mining"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "skills",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Open your skill tree — spend points to specialize your character.",
     "description": "Open your skill tree — spend points to specialize your character.",
     "usage": "!skills",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
-  },
-  {
-    "name": "slashes",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "List currently-registered slash commands (admin only).",
-    "description": "List currently-registered slash commands (admin only).",
-    "usage": "!slashes",
-    "aliases": [
-      "slashlist"
-    ],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      }
-    ]
-  },
-  {
-    "name": "slow",
-    "area": "other",
-    "status": "finished",
-    "summary": "Show the most recent slow-path entries (S3.2 ring buffer).",
-    "description": "Show the most recent slow-path entries (S3.2 ring buffer).",
-    "usage": "!slow",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
@@ -6226,146 +3785,23 @@ const COMMANDS = [
   {
     "name": "slowmode",
     "area": "management",
+    "feature": "channel",
     "status": "in-progress",
-    "summary": "Set a channel's slowmode. Usage: !slowmode <name|id> <seconds> (0 disables; max 21600 = 6h)",
-    "description": "Set a channel's slowmode. Usage: !slowmode <name|id> <seconds> (0 disables; max 21600 = 6h)",
-    "usage": "!slowmode",
+    "summary": "Set a channel's slowmode.",
+    "description": "Set a channel's slowmode.",
+    "usage": "!slowmode <name|id> <seconds> (0 disables; max 21600 = 6h)",
     "aliases": [
       "slow"
     ],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      }
-    ]
-  },
-  {
-    "name": "source-health",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "BTD6 source registry freshness overview.",
-    "description": "BTD6 source registry freshness overview.",
-    "usage": "!source-health",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "source_disable",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Disable a BTD6 ingestion source (administrator only).",
-    "description": "Disable a BTD6 ingestion source (administrator only).",
-    "usage": "!source_disable",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "source_enable",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Enable a BTD6 ingestion source (administrator only).",
-    "description": "Enable a BTD6 ingestion source (administrator only).",
-    "usage": "!source_enable",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "sources",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "List BTD6 source registry rows.",
-    "description": "List BTD6 source registry rows.",
-    "usage": "!sources",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "spotlight",
     "area": "community",
+    "feature": "community_spotlight",
     "status": "finished",
     "summary": "Show the Community Spotlight — live XP, coins, games, and level-ups.",
     "description": "Show the Community Spotlight — live XP, coins, games, and level-ups.",
@@ -6381,12 +3817,13 @@ const COMMANDS = [
   {
     "name": "starboard",
     "area": "other",
+    "feature": "starboard",
     "status": "finished",
     "summary": "Show or set the hall-of-fame channel + star threshold.",
     "description": "Show or set the hall-of-fame channel + star threshold.",
     "usage": "!starboard",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Members with Manage Server",
     "cooldown": null,
     "examples": [
       "!starboard",
@@ -6396,14 +3833,73 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "start",
+    "name": "starboard ignore",
     "area": "other",
+    "feature": "starboard",
     "status": "finished",
-    "summary": "Start a giveaway.",
-    "description": "Start a giveaway.",
-    "usage": "!start",
+    "summary": "Exclude a channel — its messages never enter the board.",
+    "description": "Exclude a channel — its messages never enter the board.",
+    "usage": "!starboard ignore",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Members with Manage Server",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "starboard off",
+    "area": "other",
+    "feature": "starboard",
+    "status": "finished",
+    "summary": "Disable the starboard (config is preserved).",
+    "description": "Disable the starboard (config is preserved).",
+    "usage": "!starboard off",
+    "aliases": [],
+    "permissions": "Members with Manage Server",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "starboard panel",
+    "area": "other",
+    "feature": "starboard",
+    "status": "finished",
+    "summary": "Open the interactive starboard config panel.",
+    "description": "Open the interactive starboard config panel.",
+    "usage": "!starboard panel",
+    "aliases": [],
+    "permissions": "Members with Manage Server",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "starboard selfstar",
+    "area": "other",
+    "feature": "starboard",
+    "status": "finished",
+    "summary": "Count the author's own ⭐? !starboard selfstar on|off (default off).",
+    "description": "Count the author's own ⭐? !starboard selfstar on|off (default off).",
+    "usage": "!starboard selfstar",
+    "aliases": [],
+    "permissions": "Members with Manage Server",
+    "cooldown": null,
+    "examples": [
+      "!starboard selfstar on|off"
+    ],
+    "planned": []
+  },
+  {
+    "name": "starboard unignore",
+    "area": "other",
+    "feature": "starboard",
+    "status": "finished",
+    "summary": "Stop ignoring a channel (messages there can enter the board again).",
+    "description": "Stop ignoring a channel (messages there can enter the board again).",
+    "usage": "!starboard unignore",
+    "aliases": [],
+    "permissions": "Members with Manage Server",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -6411,6 +3907,7 @@ const COMMANDS = [
   {
     "name": "start_match",
     "area": "games",
+    "feature": "counting",
     "status": "finished",
     "summary": "Starts a new counting match with the specified mode.",
     "description": "Starts a new counting match with the specified mode.",
@@ -6418,7 +3915,7 @@ const COMMANDS = [
     "aliases": [
       "sm"
     ],
-    "permissions": "anyone",
+    "permissions": "Staff",
     "cooldown": null,
     "examples": [
       "!start_match skip 5"
@@ -6426,23 +3923,11 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "startup",
-    "area": "other",
-    "status": "finished",
-    "summary": "Settled-startup health report (extension load, gateway, DB, …).",
-    "description": "Settled-startup health report (extension load, gateway, DB, …).",
-    "usage": "!startup",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
     "name": "stash",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
-    "summary": "Deposit an item into your vault (e.g. `!stash diamond 5`).",
+    "summary": "Deposit an item into your vault (e.g. !stash diamond 5).",
     "description": "Deposit an item into your vault (e.g. !stash diamond 5).",
     "usage": "!stash",
     "aliases": [],
@@ -6451,251 +3936,16 @@ const COMMANDS = [
     "examples": [
       "!stash diamond 5"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
-  },
-  {
-    "name": "status",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "The status command.",
-    "description": "The status command.",
-    "usage": "!status",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Frequency-driven preset suggestions from the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Session follow-up ideas — visual engine + AI-setup wedge arc…"
-      },
-      {
-        "status": "idea",
-        "title": "AI self-curated memory notebook — a write-back learning seam for the…"
-      }
-    ]
-  },
-  {
-    "name": "stop",
-    "area": "utility",
-    "status": "finished",
-    "summary": "End the whole-server lock.",
-    "description": "End the whole-server lock.",
-    "usage": "!stop",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
     "planned": []
-  },
-  {
-    "name": "strat",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "BTD6 strategy memory — browse, submit, review.",
-    "description": "BTD6 strategy memory (browse / submit / review).",
-    "usage": "!strat",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "strategies",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "List strategy memory entries available in this guild.",
-    "description": "List strategy memory entries available in this guild.",
-    "usage": "!strategies",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "strategy",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Show one strategy in detail.",
-    "description": "Show one strategy in detail.",
-    "usage": "!strategy",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "strategy-audit",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Per-strategy audit log.",
-    "description": "Per-strategy audit log.",
-    "usage": "!strategy-audit",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "submit",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Submit a BTD6 strategy.",
-    "description": "Submit a BTD6 strategy.",
-    "usage": "!submit",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "support-report",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "Render a copy-pasteable support report from recent audit (PR-H).",
-    "description": "Render a copy-pasteable support report from recent audit (PR-H).",
-    "usage": "!support-report",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Frequency-driven preset suggestions from the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Session follow-up ideas — visual engine + AI-setup wedge arc…"
-      },
-      {
-        "status": "idea",
-        "title": "AI self-curated memory notebook — a write-back learning seam for the…"
-      }
-    ]
   },
   {
     "name": "swearjar",
     "area": "utility",
+    "feature": "swearjar",
     "status": "finished",
-    "summary": "The server's swear jar.",
-    "description": "The swear jar: !swearjar [@member].",
-    "usage": "!swearjar",
+    "summary": "The swear jar.",
+    "description": "The swear jar.",
+    "usage": "!swearjar [@member]",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
@@ -6705,47 +3955,27 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "syncslash",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "Sync the app-command tree for slash commands (owner only).",
-    "description": "Sync the app-command tree for slash commands (owner only).",
-    "usage": "!syncslash",
-    "aliases": [
-      "syncs"
-    ],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      }
-    ]
-  },
-  {
-    "name": "system_info",
-    "area": "admin",
+    "name": "swearjar reset",
+    "area": "utility",
+    "feature": "swearjar",
     "status": "finished",
-    "summary": "Display system-level stats.",
-    "description": "Display system-level stats.",
-    "usage": "!system_info",
-    "aliases": [
-      "sysinfo"
-    ],
-    "permissions": "Administrator",
+    "summary": "Empty the jar or one tally.",
+    "description": "Empty the jar or one tally.",
+    "usage": "!swearjar reset [@member]",
+    "aliases": [],
+    "permissions": "Members with Manage Server",
     "cooldown": null,
     "examples": [],
     "planned": []
   },
   {
-    "name": "tasks",
-    "area": "other",
+    "name": "swearjar show",
+    "area": "utility",
+    "feature": "swearjar",
     "status": "finished",
-    "summary": "Managed background-task snapshot (core.runtime.tasks).",
-    "description": "Managed background-task snapshot (core.runtime.tasks).",
-    "usage": "!tasks",
+    "summary": "Show the swear jar.",
+    "description": "Show the swear jar.",
+    "usage": "/swearjar show",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
@@ -6755,12 +3985,13 @@ const COMMANDS = [
   {
     "name": "temprole",
     "area": "other",
+    "feature": "role_grants",
     "status": "finished",
-    "summary": "Give a member a role for a limited time. Usage: !temprole @member 2h @role",
-    "description": "Give a member a role for a limited time. Usage: !temprole @member 2h @role",
-    "usage": "!temprole",
+    "summary": "Give a member a role for a limited time.",
+    "description": "Give a member a role for a limited time.",
+    "usage": "!temprole @member 2h @role",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Members with Manage Roles",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -6768,79 +3999,13 @@ const COMMANDS = [
   {
     "name": "temproles",
     "area": "other",
+    "feature": "role_grants",
     "status": "finished",
-    "summary": "List active temporary roles. Usage: !temproles (yours) or !temproles @member (staff).",
-    "description": "List active temporary roles. Usage: !temproles (yours) or !temproles @member (staff).",
-    "usage": "!temproles",
+    "summary": "List active temporary roles.",
+    "description": "List active temporary roles.",
+    "usage": "!temproles (yours) or !temproles @member (staff)",
     "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": []
-  },
-  {
-    "name": "test",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "Send a synthetic warn embed to the configured log channel.",
-    "description": "Send a synthetic warn embed to the configured log channel.",
-    "usage": "!test",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      },
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      }
-    ]
-  },
-  {
-    "name": "test-intent",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Show what the resolver extracted from a message.",
-    "description": "Show what the resolver extracted from a message.",
-    "usage": "!test-intent",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
-  },
-  {
-    "name": "test_notification",
-    "area": "admin",
-    "status": "finished",
-    "summary": "Send a test notification via the webhook reporter.",
-    "description": "Send a test notification via the webhook reporter.",
-    "usage": "!test_notification",
-    "aliases": [
-      "testnotify"
-    ],
-    "permissions": "Administrator",
+    "permissions": "Staff",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -6848,10 +4013,11 @@ const COMMANDS = [
   {
     "name": "thanks",
     "area": "progression",
+    "feature": "karma",
     "status": "in-progress",
-    "summary": "Give a karma point to a helpful member: ``!thanks @user [reason]``.",
-    "description": "Give a karma point to a helpful member: !thanks @user [reason].",
-    "usage": "!thanks",
+    "summary": "Give a karma point to a helpful member.",
+    "description": "Give a karma point to a helpful member.",
+    "usage": "!thanks @user [reason]",
     "aliases": [
       "rep",
       "thank"
@@ -6861,16 +4027,12 @@ const COMMANDS = [
     "examples": [
       "!thanks @user [reason]"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Idea — Karma (thanks/upvote reputation) system"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "ticket",
     "area": "community",
+    "feature": "ticket",
     "status": "finished",
     "summary": "Open the ticket hub — open a ticket or view your open tickets.",
     "description": "Open the ticket hub — open a ticket or view your open tickets.",
@@ -6882,14 +4044,90 @@ const COMMANDS = [
     "planned": []
   },
   {
+    "name": "ticket add",
+    "area": "community",
+    "feature": "ticket",
+    "status": "finished",
+    "summary": "Add a member to this ticket (staff).",
+    "description": "Add a member to this ticket (staff).",
+    "usage": "!ticket add",
+    "aliases": [],
+    "permissions": "Staff",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "ticket claim",
+    "area": "community",
+    "feature": "ticket",
+    "status": "finished",
+    "summary": "Claim the ticket in this channel (staff).",
+    "description": "Claim the ticket in this channel (staff).",
+    "usage": "!ticket claim",
+    "aliases": [],
+    "permissions": "Staff",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "ticket close",
+    "area": "community",
+    "feature": "ticket",
+    "status": "finished",
+    "summary": "Close the ticket in this channel (staff or the opener).",
+    "description": "Close the ticket in this channel (staff or the opener).",
+    "usage": "!ticket close",
+    "aliases": [],
+    "permissions": "Staff",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "ticket new",
+    "area": "community",
+    "feature": "ticket",
+    "status": "finished",
+    "summary": "Open a ticket directly.",
+    "description": "Open a ticket directly.",
+    "usage": "!ticket new <subject>",
+    "aliases": [
+      "open",
+      "create"
+    ],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [
+      "!ticket new <subject>"
+    ],
+    "planned": []
+  },
+  {
+    "name": "ticket remove",
+    "area": "community",
+    "feature": "ticket",
+    "status": "finished",
+    "summary": "Remove a member from this ticket (staff).",
+    "description": "Remove a member from this ticket (staff).",
+    "usage": "!ticket remove",
+    "aliases": [],
+    "permissions": "Staff",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
     "name": "ticketblacklist",
     "area": "community",
+    "feature": "ticket",
     "status": "finished",
-    "summary": "Manage who may open tickets: ``!ticketblacklist add|remove @user``.",
-    "description": "Manage who may open tickets: !ticketblacklist add|remove @user.",
-    "usage": "!ticketblacklist",
+    "summary": "Manage who may open tickets.",
+    "description": "Manage who may open tickets.",
+    "usage": "!ticketblacklist add|remove @user",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Members with Manage Server",
     "cooldown": null,
     "examples": [
       "!ticketblacklist add|remove @user"
@@ -6897,14 +4135,43 @@ const COMMANDS = [
     "planned": []
   },
   {
+    "name": "ticketblacklist add",
+    "area": "community",
+    "feature": "ticket",
+    "status": "finished",
+    "summary": "The ticketblacklist add command.",
+    "description": "The ticketblacklist add command.",
+    "usage": "!ticketblacklist add",
+    "aliases": [],
+    "permissions": "Members with Manage Server",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "ticketblacklist remove",
+    "area": "community",
+    "feature": "ticket",
+    "status": "finished",
+    "summary": "The ticketblacklist remove command.",
+    "description": "The ticketblacklist remove command.",
+    "usage": "!ticketblacklist remove",
+    "aliases": [],
+    "permissions": "Members with Manage Server",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
     "name": "ticketlimit",
     "area": "community",
+    "feature": "ticket",
     "status": "finished",
     "summary": "Set the max simultaneously-open tickets per member (managers).",
     "description": "Set the max simultaneously-open tickets per member (managers).",
     "usage": "!ticketlimit",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Members with Manage Server",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -6912,12 +4179,13 @@ const COMMANDS = [
   {
     "name": "ticketpanel",
     "area": "community",
+    "feature": "ticket",
     "status": "finished",
     "summary": "Post the public ticket launcher panel in this channel (managers).",
     "description": "Post the public ticket launcher panel in this channel (managers).",
     "usage": "!ticketpanel",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Members with Manage Server",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -6925,12 +4193,13 @@ const COMMANDS = [
   {
     "name": "ticketsetup",
     "area": "community",
+    "feature": "ticket",
     "status": "finished",
     "summary": "Configure tickets — opens a button/dropdown panel (managers).",
     "description": "Configure tickets — opens a button/dropdown panel (managers).",
     "usage": "!ticketsetup",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Members with Manage Server",
     "cooldown": null,
     "examples": [
       "!ticketsetup @StaffRole [#log-channel | none]"
@@ -6940,6 +4209,7 @@ const COMMANDS = [
   {
     "name": "tidepool",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Build a Tide Pool — the deepwater-coral structure that pulls rarer catches.",
     "description": "Build a Tide Pool — the deepwater-coral structure that pulls rarer catches.",
@@ -6954,22 +4224,18 @@ const COMMANDS = [
       "!sail",
       "!curios"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "timedprize",
     "area": "moderation",
+    "feature": "proof_channel",
     "status": "finished",
-    "summary": "Grant timed access to #proof; auto-unlocks after duration minutes. Usage: timedprize @winner <minutes>",
-    "description": "Grant timed access to #proof; auto-unlocks after duration minutes. Usage: timedprize @winner <minutes>",
-    "usage": "!timedprize",
+    "summary": "Grant timed access to #proof; auto-unlocks after duration minutes.",
+    "description": "Grant timed access to #proof; auto-unlocks after duration minutes.",
+    "usage": "!timedprize @winner <minutes>",
     "aliases": [],
-    "permissions": "Staff",
+    "permissions": "Members with Manage Channels",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -6977,36 +4243,21 @@ const COMMANDS = [
   {
     "name": "timeout",
     "area": "moderation",
+    "feature": "moderation",
     "status": "in-progress",
     "summary": "Timeout a member for a given number of minutes.",
     "description": "Timeout a member for a given number of minutes.",
     "usage": "!timeout",
     "aliases": [],
-    "permissions": "Moderator",
+    "permissions": "Moderators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Moderation feature gaps versus competitor bots (researched, most…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — server-owner-configurable moderation/warning DMs"
-      },
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      },
-      {
-        "status": "idea",
-        "title": "Server safety, automod, logging, and image moderation (2026-06-12)"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "titles",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Open your titles — equip an earned title on your Character card.",
     "description": "Open your titles — equip an earned title on your Character card.",
@@ -7015,24 +4266,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "toggle_reset_on_wrong_count",
     "area": "games",
+    "feature": "counting",
     "status": "finished",
     "summary": "Toggles the 'reset on wrong count' feature.",
     "description": "Toggles the 'reset on wrong count' feature.",
@@ -7040,7 +4279,7 @@ const COMMANDS = [
     "aliases": [
       "trwc"
     ],
-    "permissions": "anyone",
+    "permissions": "Staff",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -7048,6 +4287,7 @@ const COMMANDS = [
   {
     "name": "toggle_turns",
     "area": "games",
+    "feature": "counting",
     "status": "finished",
     "summary": "Toggles the 'taking turns' mode.",
     "description": "Toggles the 'taking turns' mode.",
@@ -7055,7 +4295,7 @@ const COMMANDS = [
     "aliases": [
       "tt"
     ],
-    "permissions": "anyone",
+    "permissions": "Staff",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -7063,56 +4303,23 @@ const COMMANDS = [
   {
     "name": "topic",
     "area": "management",
+    "feature": "channel",
     "status": "in-progress",
-    "summary": "Set a channel's topic. Usage: !topic <name|id> <text> (omit text to clear)",
-    "description": "Set a channel's topic. Usage: !topic <name|id> <text> (omit text to clear)",
-    "usage": "!topic",
+    "summary": "Set a channel's topic.",
+    "description": "Set a channel's topic.",
+    "usage": "!topic <name|id> <text> (omit text to clear)",
     "aliases": [
       "settopic"
     ],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      }
-    ]
-  },
-  {
-    "name": "tower",
-    "area": "games",
-    "status": "in-progress",
-    "summary": "Look up a tower.",
-    "description": "Look up a tower.",
-    "usage": "!tower",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 runtime/simulation mechanics — extract straight from the game"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — enrich the BTD6 CT event detail with relics + the hex map"
-      },
-      {
-        "status": "idea",
-        "title": "BTD6 community-shorthand corpus eval (router-class regression guard)"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "treasury",
     "area": "economy",
+    "feature": "treasury",
     "status": "finished",
     "summary": "Open the server treasury — view the pool and contribute coins.",
     "description": "Open the server treasury — view the pool and contribute coins.",
@@ -7127,8 +4334,43 @@ const COMMANDS = [
     "planned": []
   },
   {
+    "name": "treasury contribute",
+    "area": "economy",
+    "feature": "treasury",
+    "status": "finished",
+    "summary": "Donate *amount* of your own coins into the server treasury.",
+    "description": "Donate *amount* of your own coins into the server treasury.",
+    "usage": "!treasury contribute",
+    "aliases": [
+      "donate",
+      "deposit"
+    ],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "treasury grant",
+    "area": "economy",
+    "feature": "treasury",
+    "status": "finished",
+    "summary": "Disburse *amount* from the treasury to *member* (managers only).",
+    "description": "Disburse *amount* from the treasury to *member* (managers only).",
+    "usage": "!treasury grant",
+    "aliases": [
+      "disburse",
+      "payout"
+    ],
+    "permissions": "Members with Manage Server",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
     "name": "trivia",
     "area": "utility",
+    "feature": "general",
     "status": "finished",
     "summary": "Asks a trivia question with a reveal button.",
     "description": "Asks a trivia question with a reveal button.",
@@ -7142,6 +4384,7 @@ const COMMANDS = [
   {
     "name": "trophies",
     "area": "games",
+    "feature": "fishing",
     "status": "in-progress",
     "summary": "Show this server's heaviest catches — the biggest-fish hall of fame.",
     "description": "Show this server's heaviest catches — the biggest-fish hall of fame.",
@@ -7153,46 +4396,26 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "unban",
     "area": "moderation",
+    "feature": "moderation",
     "status": "in-progress",
     "summary": "Unban a user by their Discord user ID.",
     "description": "Unban a user by their Discord user ID.",
     "usage": "!unban",
     "aliases": [],
-    "permissions": "Moderator",
+    "permissions": "Moderators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Moderation feature gaps versus competitor bots (researched, most…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — server-owner-configurable moderation/warning DMs"
-      },
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      },
-      {
-        "status": "idea",
-        "title": "Server safety, automod, logging, and image moderation (2026-06-12)"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "unequip",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Clear an equipment slot (tool, light, charm, or a combat piece).",
     "description": "Clear an equipment slot (tool, light, charm, or a combat piece).",
@@ -7201,101 +4424,42 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
-    "name": "unignore",
-    "area": "other",
-    "status": "finished",
-    "summary": "Stop ignoring a channel (messages there can enter the board again).",
-    "description": "Stop ignoring a channel (messages there can enter the board again).",
-    "usage": "!unignore",
+    "name": "unlock",
+    "area": "management",
+    "feature": "channel",
+    "status": "in-progress",
+    "summary": "Unlock a channel.",
+    "description": "Unlock a channel.",
+    "usage": "!unlock <name|id>",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
   },
   {
-    "name": "unloadall",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "Unload all loaded cogs except this one.",
-    "description": "Unload all loaded cogs except this one.",
-    "usage": "!unloadall",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Central admin guild + central logging guild — the bot's HQ…"
-      }
-    ]
-  },
-  {
-    "name": "unlock",
-    "area": "management",
-    "status": "in-progress",
-    "summary": "Unlock a channel. Usage: !unlock <name|id>",
-    "description": "Unlock a channel. Usage: !unlock <name|id>",
-    "usage": "!unlock",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      }
-    ]
-  },
-  {
     "name": "unsetrole",
     "area": "management",
+    "feature": "role",
     "status": "in-progress",
     "summary": "Remove a role from time-based assignment.",
     "description": "Remove a role from time-based assignment.",
     "usage": "!unsetrole",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Channel-level, role-scoped access is missing — live bot AND the…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — the off-Discord websites: rebuild disposition, cutover role…"
-      },
-      {
-        "status": "idea",
-        "title": "Channel-deployed component-menu primitive (role menus · starboard ·…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "unstash",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
-    "summary": "Withdraw an item from your vault (e.g. `!unstash diamond 5`).",
+    "summary": "Withdraw an item from your vault (e.g. !unstash diamond 5).",
     "description": "Withdraw an item from your vault (e.g. !unstash diamond 5).",
     "usage": "!unstash",
     "aliases": [],
@@ -7304,24 +4468,12 @@ const COMMANDS = [
     "examples": [
       "!unstash diamond 5"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "use",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Use a special item from your inventory (e.g., torch, dynamite).",
     "description": "Use a special item from your inventory (e.g., torch, dynamite).",
@@ -7330,24 +4482,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "userinfo",
     "area": "utility",
+    "feature": "utility",
     "status": "finished",
     "summary": "Alias for !info user [@member].",
     "description": "Alias for !info user [@member].",
@@ -7361,10 +4501,11 @@ const COMMANDS = [
   {
     "name": "utility",
     "area": "utility",
+    "feature": "utility",
     "status": "finished",
     "summary": "Open the Utility hub (server info, polls, reminders).",
-    "description": "Slash front door for the Utility hub — ephemeral.",
-    "usage": "!utility",
+    "description": "Open the Utility hub (server info, polls, reminders).",
+    "usage": "/utility",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
@@ -7374,6 +4515,7 @@ const COMMANDS = [
   {
     "name": "utilitymenu",
     "area": "utility",
+    "feature": "utility",
     "status": "finished",
     "summary": "Open the interactive utility panel.",
     "description": "Open the interactive utility panel.",
@@ -7387,11 +4529,15 @@ const COMMANDS = [
   {
     "name": "uwulock",
     "area": "utility",
+    "feature": "uwulock",
     "status": "finished",
-    "summary": "Make a member talk in uwu speak for a while.",
+    "summary": "Try a speech style, or see who is locked into one: !speech.",
     "description": "Try a speech style, or see who is locked into one: !speech.",
     "usage": "!uwulock",
-    "aliases": [],
+    "aliases": [
+      "speech",
+      "speechstyles"
+    ],
     "permissions": "anyone",
     "cooldown": null,
     "examples": [
@@ -7400,36 +4546,87 @@ const COMMANDS = [
     "planned": []
   },
   {
-    "name": "uxlab",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "Open the UX Lab — the interface gallery + limit probe bench.",
-    "description": "Open the UX Lab — the interface gallery + limit probe bench.",
-    "usage": "!uxlab",
-    "aliases": [
-      "interfacelab"
-    ],
-    "permissions": "Administrator",
+    "name": "uwulock add",
+    "area": "utility",
+    "feature": "uwulock",
+    "status": "finished",
+    "summary": "Lock a member into a style.",
+    "description": "Lock a member into a style.",
+    "usage": "!uwulock add @member 10 pirate",
+    "aliases": [],
+    "permissions": "Members with Manage Messages",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "UX Lab / Interface Gallery — a living Discord-UX sandbox cog"
-      }
-    ]
+    "planned": []
   },
   {
-    "name": "validate_json_files",
-    "area": "admin",
+    "name": "uwulock list",
+    "area": "utility",
+    "feature": "uwulock",
     "status": "finished",
-    "summary": "Validate the structure of all JSON files in the data directory.",
-    "description": "Validate the structure of all JSON files in the data directory.",
-    "usage": "!validate_json_files",
-    "aliases": [
-      "validatejson"
+    "summary": "Who is uwulocked right now.",
+    "description": "Who is uwulocked right now.",
+    "usage": "/uwulock list",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "uwulock remove",
+    "area": "utility",
+    "feature": "uwulock",
+    "status": "finished",
+    "summary": "End a member's uwulock early.",
+    "description": "End a member's uwulock early.",
+    "usage": "!uwulock remove @member",
+    "aliases": [],
+    "permissions": "Members with Manage Messages",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "uwulock server",
+    "area": "utility",
+    "feature": "uwulock",
+    "status": "finished",
+    "summary": "Lock the whole server into a style.",
+    "description": "Lock the whole server into a style.",
+    "usage": "!uwulock server 10 pirate",
+    "aliases": [],
+    "permissions": "Members with Manage Server",
+    "cooldown": null,
+    "examples": [
+      "!uwulock server 10 pirate"
     ],
-    "permissions": "Administrator",
+    "planned": []
+  },
+  {
+    "name": "uwulock server start",
+    "area": "utility",
+    "feature": "uwulock",
+    "status": "finished",
+    "summary": "Make everyone talk in a style.",
+    "description": "Make everyone talk in a style.",
+    "usage": "/uwulock server start",
+    "aliases": [],
+    "permissions": "Members with Manage Server",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "uwulock server stop",
+    "area": "utility",
+    "feature": "uwulock",
+    "status": "finished",
+    "summary": "End the whole-server lock.",
+    "description": "End the whole-server lock.",
+    "usage": "!uwulock server stop",
+    "aliases": [],
+    "permissions": "Members with Manage Server",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -7437,6 +4634,7 @@ const COMMANDS = [
   {
     "name": "vault",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Open your vault — a safe stash separate from your mining pack.",
     "description": "Open your vault — a safe stash separate from your mining pack.",
@@ -7445,54 +4643,16 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "vaultupgrade",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Buy one vault-capacity tier with coins (e.g. more room to stash).",
     "description": "Buy one vault-capacity tier with coins (e.g. more room to stash).",
     "usage": "!vaultupgrade",
-    "aliases": [],
-    "permissions": "anyone",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
-  },
-  {
-    "name": "views",
-    "area": "other",
-    "status": "finished",
-    "summary": "Registered PersistentView classes (by subsystem).",
-    "description": "Registered PersistentView classes (by subsystem).",
-    "usage": "!views",
     "aliases": [],
     "permissions": "anyone",
     "cooldown": null,
@@ -7502,94 +4662,83 @@ const COMMANDS = [
   {
     "name": "warn",
     "area": "moderation",
+    "feature": "moderation",
     "status": "in-progress",
     "summary": "Warn a user. Escalates at the configured threshold (default: timeout).",
     "description": "Warn a user. Escalates at the configured threshold (default: timeout).",
     "usage": "!warn",
     "aliases": [],
-    "permissions": "Moderator",
+    "permissions": "Moderators",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Moderation feature gaps versus competitor bots (researched, most…"
-      },
-      {
-        "status": "idea",
-        "title": "Idea — server-owner-configurable moderation/warning DMs"
-      },
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      },
-      {
-        "status": "idea",
-        "title": "Server safety, automod, logging, and image moderation (2026-06-12)"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "welcome",
     "area": "community",
+    "feature": "welcome",
     "status": "in-progress",
     "summary": "Show the current welcome (greeting) policy for this server.",
-    "description": "Render the effective welcome policy (admin/manage-guild only).",
+    "description": "Show the current welcome (greeting) policy for this server.",
     "usage": "!welcome",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Members with Manage Server",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Safety & Community — one operator landing"
-      },
-      {
-        "status": "idea",
-        "title": "Community platform features — welcome, feeds, events, counters…"
-      }
-    ]
-  },
-  {
-    "name": "why-no-response",
-    "area": "admin",
-    "status": "in-progress",
-    "summary": "Show the most recent denials / skips for this guild.",
-    "description": "Show the most recent denials / skips for this guild.",
-    "usage": "!why-no-response",
-    "aliases": [],
-    "permissions": "Administrator",
-    "cooldown": null,
-    "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "\"Compute, don't refuse\" — a capability sweep over the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Frequency-driven preset suggestions from the review log"
-      },
-      {
-        "status": "idea",
-        "title": "Session follow-up ideas — visual engine + AI-setup wedge arc…"
-      },
-      {
-        "status": "idea",
-        "title": "AI self-curated memory notebook — a write-back learning seam for the…"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "word",
     "area": "moderation",
+    "feature": "cleanup",
     "status": "finished",
     "summary": "Manage prohibited words. Subcommands: add, remove, list.",
     "description": "Manage prohibited words. Subcommands: add, remove, list.",
     "usage": "!word",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "word add",
+    "area": "moderation",
+    "feature": "cleanup",
+    "status": "finished",
+    "summary": "Adds a word to the prohibited words list (end it with * to also match longer forms: fuck* → fucking).",
+    "description": "Adds a word to the prohibited words list (end it with * to also match longer forms: fuck* → fucking).",
+    "usage": "!word add",
+    "aliases": [],
+    "permissions": "Administrators",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "word list",
+    "area": "moderation",
+    "feature": "cleanup",
+    "status": "finished",
+    "summary": "Shows all prohibited words.",
+    "description": "Shows all prohibited words.",
+    "usage": "!word list",
+    "aliases": [],
+    "permissions": "Administrators",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "word remove",
+    "area": "moderation",
+    "feature": "cleanup",
+    "status": "finished",
+    "summary": "Removes a word from the prohibited words list.",
+    "description": "Removes a word from the prohibited words list.",
+    "usage": "!word remove",
+    "aliases": [],
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -7597,12 +4746,13 @@ const COMMANDS = [
   {
     "name": "wordmenu",
     "area": "moderation",
+    "feature": "cleanup",
     "status": "finished",
     "summary": "Open the interactive prohibited words management panel.",
     "description": "Open the interactive prohibited words management panel.",
     "usage": "!wordmenu",
     "aliases": [],
-    "permissions": "Administrator",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -7610,6 +4760,7 @@ const COMMANDS = [
   {
     "name": "work",
     "area": "economy",
+    "feature": "economy",
     "status": "in-progress",
     "summary": "Open the job selector and earn coins + XP (1 h cooldown).",
     "description": "Open the job selector and earn coins + XP (1 h cooldown).",
@@ -7618,16 +4769,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Wager / money-flow map — generated trace of game coin paths"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "workshop",
     "area": "economy",
+    "feature": "mining",
     "status": "in-progress",
     "summary": "Open the workshop — repair worn gear, craft replacements.",
     "description": "Open the workshop — repair worn gear, craft replacements.",
@@ -7636,24 +4783,12 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Mining & Exploration — Brainstorm & Roadmap"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "world",
     "area": "games",
+    "feature": "games",
     "status": "in-progress",
     "summary": "Open the Explore world hub — the open-world town square (Mine · Fish).",
     "description": "Open the Explore world hub — the open-world town square (Mine · Fish).",
@@ -7665,24 +4800,12 @@ const COMMANDS = [
       "!explore",
       "!world"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Games program: theme-engine architecture + website-first provisioning"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Wager / money-flow map — generated trace of game coin paths"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "worldcard",
     "area": "games",
+    "feature": "games",
     "status": "in-progress",
     "summary": "Show your cross-game world card — global level + per-game standing.",
     "description": "Show your cross-game world card — global level + per-game standing.",
@@ -7695,30 +4818,18 @@ const COMMANDS = [
     "examples": [
       "!world"
     ],
-    "planned": [
-      {
-        "status": "idea",
-        "title": "Games program: theme-engine architecture + website-first provisioning"
-      },
-      {
-        "status": "idea",
-        "title": "The Explore hub — a federated open world (one world, each subsystem…"
-      },
-      {
-        "status": "idea",
-        "title": "Wager / money-flow map — generated trace of game coin paths"
-      }
-    ]
+    "planned": []
   },
   {
     "name": "xpconfig",
     "area": "progression",
+    "feature": "xp",
     "status": "finished",
     "summary": "Open the XP configuration panel (admin only).",
     "description": "Open the XP configuration panel (admin only).",
     "usage": "!xpconfig",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -7726,12 +4837,13 @@ const COMMANDS = [
   {
     "name": "xpimport",
     "area": "progression",
+    "feature": "xp",
     "status": "finished",
     "summary": "Import XP/levels from another bot by reading its level-up channel.",
     "description": "Import XP/levels from another bot by reading its level-up channel.",
     "usage": "!xpimport",
     "aliases": [],
-    "permissions": "anyone",
+    "permissions": "Administrators",
     "cooldown": null,
     "examples": [
       "!xpconfig",
@@ -7743,6 +4855,7 @@ const COMMANDS = [
   {
     "name": "xpmenu",
     "area": "progression",
+    "feature": "xp",
     "status": "finished",
     "summary": "Open the XP panel showing your rank and quick admin actions.",
     "description": "Open the XP panel showing your rank and quick admin actions.",
@@ -7765,11 +4878,10 @@ const GAMES = [
     "tagline": "Deterministic Bloons Tower Defense 6 assistant — tower/hero/map lookups, round threat…",
     "description": "Deterministic Bloons Tower Defense 6 assistant — tower/hero/map lookups, round threat summaries, and CHIMPS-mode guidance. Built on validated fixtures; consumes the AI gateway only when explicitly enabled (Module 5).",
     "howTo": [
-      "Run !btd6 to get started.",
-      "Follow the prompts and buttons in the channel.",
-      "Wins and progress feed into XP and the leaderboards."
-    ],
-    "beta": true
+      "Type !btd6 to open the menu.",
+      "Pick a tower, a hero or a round.",
+      "Or ask directly: !btd6 tower dart monkey."
+    ]
   },
   {
     "id": "blackjack",
@@ -7780,9 +4892,9 @@ const GAMES = [
     "tagline": "Blackjack card game",
     "description": "Blackjack card game",
     "howTo": [
-      "Run !blackjack to get started.",
-      "Follow the prompts and buttons in the channel.",
-      "Wins and progress feed into XP and the leaderboards."
+      "Type !blackjack 50 to bet 50 coins, or !blackjack @Robin to play a member.",
+      "Press Hit for a card, Stand to stop.",
+      "Closest to 21 wins. Over 21 loses."
     ]
   },
   {
@@ -7790,13 +4902,13 @@ const GAMES = [
     "name": "Casino",
     "icon": "gamepad",
     "color": "var(--g-bright)",
-    "command": "casino",
+    "command": "poker",
     "tagline": "Group card games like multiplayer poker",
     "description": "Group card games like multiplayer poker",
     "howTo": [
-      "Run !casino to get started.",
-      "Follow the prompts and buttons in the channel.",
-      "Wins and progress feed into XP and the leaderboards."
+      "Type !poker to open a table in the channel.",
+      "Others press Join to take a seat.",
+      "The bot deals, and everyone sees their own cards privately."
     ]
   },
   {
@@ -7808,9 +4920,9 @@ const GAMES = [
     "tagline": "Idle egg farm — hens lay eggs over time; collect, sell, grow",
     "description": "Idle egg farm — hens lay eggs over time; collect, sell, grow",
     "howTo": [
-      "Run !farm to get started.",
-      "Follow the prompts and buttons in the channel.",
-      "Wins and progress feed into XP and the leaderboards."
+      "Type !farm to see your farm.",
+      "Come back later: hens lay eggs while you are away.",
+      "Sell the eggs and buy more hens."
     ]
   },
   {
@@ -7818,13 +4930,13 @@ const GAMES = [
     "name": "Counting",
     "icon": "gamepad",
     "color": "var(--amber)",
-    "command": "count_info",
+    "command": "count_rules",
     "tagline": "Collaborative counting game",
     "description": "Collaborative counting game",
     "howTo": [
-      "Run !count_info to get started.",
-      "Follow the prompts and buttons in the channel.",
-      "Wins and progress feed into XP and the leaderboards."
+      "Staff start a match, for example !start_match normal.",
+      "Members count up in that channel, one number at a time.",
+      "Type !count_rules in that channel to see how it is played."
     ]
   },
   {
@@ -7832,15 +4944,14 @@ const GAMES = [
     "name": "Creatures",
     "icon": "gamepad",
     "color": "var(--indigo)",
-    "command": "games",
+    "command": "catch",
     "tagline": "Catch original creatures and build your collection dex",
     "description": "Catch original creatures and build your collection dex",
     "howTo": [
-      "Run !games to get started.",
-      "Follow the prompts and buttons in the channel.",
-      "Wins and progress feed into XP and the leaderboards."
-    ],
-    "beta": true
+      "Type !catch to go looking.",
+      "Press the button to try to catch what you find.",
+      "See your collection with !dex."
+    ]
   },
   {
     "id": "deathmatch",
@@ -7851,9 +4962,9 @@ const GAMES = [
     "tagline": "1v1 duel battles",
     "description": "1v1 duel battles",
     "howTo": [
-      "Run !dm_challenge to get started.",
-      "Follow the prompts and buttons in the channel.",
-      "Wins and progress feed into XP and the leaderboards."
+      "Type !dm_challenge @Robin.",
+      "Robin accepts with a button.",
+      "Take turns until one of you is out."
     ]
   },
   {
@@ -7865,11 +4976,10 @@ const GAMES = [
     "tagline": "Fishing minigame — cast a line, build your collection",
     "description": "Fishing minigame — cast a line, build your collection",
     "howTo": [
-      "Run !fish to get started.",
-      "Follow the prompts and buttons in the channel.",
-      "Wins and progress feed into XP and the leaderboards."
-    ],
-    "beta": true
+      "Type !fish to cast your line.",
+      "Wait. When it bites, press the button quickly.",
+      "See everything you caught with !fishlog."
+    ]
   },
   {
     "id": "games",
@@ -7880,26 +4990,22 @@ const GAMES = [
     "tagline": "Competitive games and channel activities",
     "description": "Competitive games and channel activities",
     "howTo": [
-      "Run !games to get started.",
-      "Follow the prompts and buttons in the channel.",
-      "Wins and progress feed into XP and the leaderboards."
-    ],
-    "beta": true
+      "Type !games.",
+      "Pick a game from the menu."
+    ]
   },
   {
     "id": "project_moon",
     "name": "Project Moon",
     "icon": "gamepad",
     "color": "var(--pink)",
-    "command": "games",
+    "command": "pm",
     "tagline": "Browsable Limbus Company knowledge — the 12 Sinners, the 7 Sins, status keywords, damage…",
     "description": "Browsable Limbus Company knowledge — the 12 Sinners, the 7 Sins, status keywords, damage types, and E.G.O grades. Read-only, deterministic reference built on committed structural facts.",
     "howTo": [
-      "Run !games to get started.",
-      "Follow the prompts and buttons in the channel.",
-      "Wins and progress feed into XP and the leaderboards."
-    ],
-    "beta": true
+      "Type !pm to open the menu.",
+      "Or look something up: !pm lookup burn."
+    ]
   },
   {
     "id": "rps_tournament",
@@ -7910,24 +5016,23 @@ const GAMES = [
     "tagline": "Rock Paper Scissors: quick play, PvP, bot matches, tournaments",
     "description": "Rock Paper Scissors: quick play, PvP, bot matches, tournaments",
     "howTo": [
-      "Run !rps to get started.",
-      "Follow the prompts and buttons in the channel.",
-      "Wins and progress feed into XP and the leaderboards."
-    ],
-    "beta": true
+      "Type !rps to play the bot, or !rps @Robin for a member.",
+      "Pick rock, paper or scissors.",
+      "For a whole group, staff start a tournament with !rpsregister."
+    ]
   },
   {
     "id": "chain",
     "name": "Word Chain",
     "icon": "gamepad",
     "color": "var(--indigo)",
-    "command": "chain",
+    "command": "chain create",
     "tagline": "Word-chaining game",
     "description": "Word-chaining game",
     "howTo": [
-      "Run !chain to get started.",
-      "Follow the prompts and buttons in the channel.",
-      "Wins and progress feed into XP and the leaderboards."
+      "An administrator starts it with a channel and a word: !chain create #hug hug.",
+      "In that channel only that word is allowed.",
+      "The bot removes everything else, so the chain never breaks."
     ]
   }
 ];
@@ -7936,7 +5041,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "The AI remembers 10 messages",
     "changes": [
       {
@@ -7948,7 +5053,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "The AI can look at pictures and GIFs",
     "changes": [
       {
@@ -7960,7 +5065,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "One answer when a feature is off",
     "changes": [
       {
@@ -7972,7 +5077,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "Readable text in every picture",
     "changes": [
       {
@@ -7984,7 +5089,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "Turning a feature off in a channel now works",
     "changes": [
       {
@@ -7996,7 +5101,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "The AI everywhere, but only when mentioned",
     "changes": [
       {
@@ -8008,7 +5113,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "Old buttons tell you they expired",
     "changes": [
       {
@@ -8020,7 +5125,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "A rank picture you can read",
     "changes": [
       {
@@ -8032,7 +5137,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "Light speech styles show too",
     "changes": [
       {
@@ -8044,7 +5149,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "Setup names your new Staff role",
     "changes": [
       {
@@ -8056,7 +5161,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "A speech lock always shows",
     "changes": [
       {
@@ -8068,7 +5173,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "Back works on the self-roles page",
     "changes": [
       {
@@ -8080,7 +5185,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "Start a giveaway from !giveaway",
     "changes": [
       {
@@ -8092,7 +5197,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "One switch for the AI, and an answer for the owner",
     "changes": [
       {
@@ -8104,7 +5209,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -8116,7 +5221,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -8128,7 +5233,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -8140,7 +5245,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -8152,7 +5257,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "New public bot website",
     "changes": [
       {
@@ -8164,7 +5269,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -8176,7 +5281,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "d67dc4b",
+    "build": "a0f015e7",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9590,9 +6695,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "d67dc4b",
-  "subject": "Merge pull request #2518 from menno420/claude/changelog-honest-ai",
-  "committed_at": "2026-12-22T17:38:58Z"
+  "commit": "a0f015e7",
+  "subject": "Merge pull request #2519 from menno420/claude/stop-public-backups",
+  "committed_at": "2026-12-22T20:17:20Z"
 };
 
 const COUNTS = {
@@ -9602,6 +6707,924 @@ const COUNTS = {
 };
 
 const ADD_URL = "https://discord.com/oauth2/authorize?client_id=1403818430758654132";
+
+const GUIDE = {
+  "goals": [
+    {
+      "id": "start",
+      "emoji": "🚀",
+      "title": "Set the bot up",
+      "blurb": "The first ten minutes in a new server.",
+      "commands": [
+        {
+          "command": "setup",
+          "does": "Walks you through the useful parts one step at a time: welcome, spam filter, logs, a reward role and tickets.",
+          "example": "!setup",
+          "see": "A few short steps with buttons. Every step is saved straight away, and you can skip any of them.",
+          "words": "start begin install configure first new server wizard"
+        },
+        {
+          "command": "settings",
+          "does": "Shows every setting, grouped by feature, and lets you change it.",
+          "example": "!settings",
+          "see": "A menu of features. Pick one to see what it is set to now.",
+          "words": "change options configure customise customize preferences switch"
+        },
+        {
+          "command": "help",
+          "does": "Finds the right command. Add what you want to do, in your own words.",
+          "example": "!help block a word",
+          "see": "A menu of everything the bot can do for you in this server, or the best matches for what you typed.",
+          "words": "find command list what can you do menu guide",
+          "scene": "help"
+        }
+      ]
+    },
+    {
+      "id": "welcome",
+      "emoji": "👋",
+      "title": "Welcome new people",
+      "blurb": "Greet people and give them their first role.",
+      "commands": [
+        {
+          "command": "welcome",
+          "does": "Shows how new members are greeted now, and what is switched off.",
+          "example": "!welcome",
+          "see": "The welcome channel, the message, and whether the picture card is on.",
+          "words": "greeting greet hello join joined newcomers new members message card goodbye leave farewell auto role",
+          "scene": "welcome"
+        },
+        {
+          "command": "rolemenu",
+          "does": "Makes a menu where members pick their own roles.",
+          "example": "!rolemenu",
+          "see": "A small builder. The result is one message with buttons or a dropdown.",
+          "words": "self roles pick choose colour color pronouns role buttons dropdown reaction"
+        },
+        {
+          "command": "temprole",
+          "does": "Gives someone a role for a limited time.",
+          "example": "!temprole @Sam 2h @Event",
+          "see": "Sam has the role for two hours, then the bot takes it back.",
+          "words": "temporary role limited time expire hour hours minutes day days while"
+        },
+        {
+          "command": "setrole",
+          "does": "Gives a role to everyone who has been in the server for some days.",
+          "example": "!setrole 30 Regular",
+          "see": "Members get the Regular role after 30 days.",
+          "words": "time role tenure days automatic veteran loyal"
+        },
+        {
+          "command": "roles",
+          "does": "Opens everything about roles in one place.",
+          "example": "!roles",
+          "words": "role manage create"
+        }
+      ]
+    },
+    {
+      "id": "moderation",
+      "emoji": "🛡️",
+      "title": "Keep order",
+      "blurb": "Warnings, timeouts, filters and a record of what happened.",
+      "commands": [
+        {
+          "command": "warn",
+          "does": "Warns a member. After a number of warnings you choose, the bot acts by itself.",
+          "example": "!warn @Sam posting ads",
+          "see": "The warning is counted: 1 of 3. At 3, Sam gets a ten-minute timeout.",
+          "words": "warning punish rule rules strike mute",
+          "scene": "warn"
+        },
+        {
+          "command": "timeout",
+          "does": "Stops a member from talking for a number of minutes.",
+          "example": "!timeout @Sam 10",
+          "see": "Sam can read along, but cannot write for ten minutes.",
+          "words": "mute silence quiet shut"
+        },
+        {
+          "command": "clear",
+          "does": "Deletes the latest messages in a channel, up to 100.",
+          "example": "!clear 20",
+          "see": "The last 20 messages are gone.",
+          "words": "purge delete messages remove clean wipe bulk"
+        },
+        {
+          "command": "kick",
+          "does": "Removes a member, who can come back with a new invite.",
+          "example": "!kick @Sam spam",
+          "words": "remove throw out"
+        },
+        {
+          "command": "ban",
+          "does": "Removes a member and keeps them out.",
+          "example": "!ban @Sam scam links",
+          "words": "block remove forever"
+        },
+        {
+          "command": "modlogs",
+          "does": "Shows what a member was warned or punished for before.",
+          "example": "!modlogs @Sam",
+          "words": "history record warnings past case"
+        },
+        {
+          "command": "automod",
+          "does": "Shows which filters are on: spam, invite links, capitals, mass pings.",
+          "example": "!automod",
+          "see": "A list of filters with their limits. You change them in !settings.",
+          "words": "spam ads advertising links invite caps shouting flood ping filter automatic stop"
+        },
+        {
+          "command": "word add",
+          "does": "Blocks a word. Messages with it are removed.",
+          "example": "!word add badword",
+          "words": "block ban word swear swearing profanity blacklist filter bad words slur"
+        },
+        {
+          "command": "security",
+          "does": "Shows the protection against raids and brand-new accounts.",
+          "example": "!security",
+          "words": "raid attack bots young accounts lockdown protection"
+        },
+        {
+          "command": "logging",
+          "does": "Chooses where the bot writes down what happens in the server.",
+          "example": "!logging",
+          "see": "A panel with a channel for moderation, and one for edited and deleted messages, joins and roles.",
+          "words": "log deleted messages edited who audit record history joined left"
+        },
+        {
+          "command": "lock",
+          "does": "Closes a channel so members cannot write in it.",
+          "example": "!lock general",
+          "words": "close channel stop writing unlock"
+        },
+        {
+          "command": "slowmode",
+          "does": "Makes members wait between messages.",
+          "example": "!slowmode general 10",
+          "see": "Everyone waits ten seconds between messages in #general.",
+          "words": "slow down calm wait seconds"
+        }
+      ]
+    },
+    {
+      "id": "help-desk",
+      "emoji": "🎫",
+      "title": "Help your members",
+      "blurb": "Private tickets for questions and reports.",
+      "commands": [
+        {
+          "command": "ticket",
+          "does": "Opens a private channel between a member and your staff.",
+          "example": "!ticket",
+          "see": "A new channel only you and the staff can see.",
+          "words": "support help question report contact staff mods modmail private problem"
+        },
+        {
+          "command": "ticketpanel",
+          "does": "Posts a message with a button that opens a ticket.",
+          "example": "!ticketpanel",
+          "see": "A message in the channel. Members press the button when they need you.",
+          "words": "ticket button support desk"
+        },
+        {
+          "command": "ticketsetup",
+          "does": "Chooses who answers tickets and where they are kept.",
+          "example": "!ticketsetup",
+          "words": "ticket configure staff role transcript"
+        }
+      ]
+    },
+    {
+      "id": "levels",
+      "emoji": "⭐",
+      "title": "Reward activity",
+      "blurb": "Levels, thanks and leaderboards.",
+      "commands": [
+        {
+          "command": "rank",
+          "does": "Shows your level, XP and place in the server.",
+          "example": "!rank",
+          "see": "A picture card with your level and how far the next one is.",
+          "words": "xp level experience points progress card stats",
+          "scene": "rank"
+        },
+        {
+          "command": "leaderboard",
+          "does": "Shows who is on top: XP, coins or games.",
+          "example": "!leaderboard",
+          "words": "top ranking best most active highest"
+        },
+        {
+          "command": "thanks",
+          "does": "Thanks somebody who helped you.",
+          "example": "!thanks @Robin for the tip",
+          "see": "Robin gets a karma point.",
+          "words": "karma rep reputation helpful thank points"
+        },
+        {
+          "command": "starboard",
+          "does": "Collects the messages your members liked best.",
+          "example": "!starboard #best-of 3",
+          "see": "A message with three stars is copied to #best-of.",
+          "words": "star best messages hall of fame popular favourite pin"
+        },
+        {
+          "command": "spotlight",
+          "does": "Shows who was active lately.",
+          "example": "!spotlight",
+          "words": "activity active members week"
+        }
+      ]
+    },
+    {
+      "id": "games",
+      "emoji": "🎮",
+      "title": "Play something",
+      "blurb": "Games in the chat, alone or against each other.",
+      "commands": [
+        {
+          "command": "blackjack",
+          "does": "Play blackjack against the bot, or challenge someone.",
+          "example": "!blackjack 50",
+          "see": "Your cards, with buttons to hit or stand.",
+          "words": "cards casino bet gamble 21 bj",
+          "scene": "blackjack"
+        },
+        {
+          "command": "fish",
+          "does": "Cast a line and reel in when it bites.",
+          "example": "!fish",
+          "see": "A short wait, a bite, and one button to press in time.",
+          "words": "fishing catch rod sea relax",
+          "scene": "fish"
+        },
+        {
+          "command": "mine",
+          "does": "Dig for ore, step by step.",
+          "example": "!mine",
+          "words": "mining dig cave ore pickaxe"
+        },
+        {
+          "command": "catch",
+          "does": "Find a creature and catch it for your collection.",
+          "example": "!catch",
+          "words": "creatures pets collect monster hunt"
+        },
+        {
+          "command": "rps",
+          "does": "Rock paper scissors, against the bot or a member.",
+          "example": "!rps @Robin",
+          "words": "rock paper scissors duel"
+        },
+        {
+          "command": "poker",
+          "does": "Opens a poker table in the channel.",
+          "example": "!poker",
+          "words": "cards texas holdem casino group"
+        },
+        {
+          "command": "dm_challenge",
+          "does": "Challenges a member to a duel, turn by turn.",
+          "example": "!dm_challenge @Robin",
+          "words": "deathmatch fight battle duel 1v1"
+        },
+        {
+          "command": "farm",
+          "does": "Your own chicken farm: collect eggs and grow.",
+          "example": "!farm",
+          "words": "chicken eggs idle"
+        },
+        {
+          "command": "trivia",
+          "does": "Asks a question, with a button for the answer.",
+          "example": "!trivia",
+          "words": "quiz question fun"
+        },
+        {
+          "command": "games",
+          "does": "Shows every game in one menu.",
+          "example": "!games",
+          "words": "play bored fun something minigame list"
+        }
+      ]
+    },
+    {
+      "id": "coins",
+      "emoji": "🪙",
+      "title": "Run a small economy",
+      "blurb": "Coins to earn, spend and give away.",
+      "commands": [
+        {
+          "command": "daily",
+          "does": "Collects your coins for today.",
+          "example": "!daily",
+          "words": "money coins free claim streak every day"
+        },
+        {
+          "command": "work",
+          "does": "Choose a job and earn coins, once an hour.",
+          "example": "!work",
+          "words": "job money earn"
+        },
+        {
+          "command": "balance",
+          "does": "Shows how many coins you have.",
+          "example": "!balance",
+          "words": "money wallet bank coins how much"
+        },
+        {
+          "command": "pay",
+          "does": "Gives coins to someone else.",
+          "example": "!pay @Robin 100",
+          "words": "give send transfer money"
+        },
+        {
+          "command": "shop",
+          "does": "Shows what you can buy.",
+          "example": "!shop",
+          "words": "buy store items spend"
+        }
+      ]
+    },
+    {
+      "id": "events",
+      "emoji": "🎉",
+      "title": "Organise something",
+      "blurb": "Giveaways, polls and reminders.",
+      "commands": [
+        {
+          "command": "giveaway start",
+          "does": "Starts a giveaway. The bot draws the winner.",
+          "example": "!giveaway start 2h 1 Steam gift card",
+          "see": "A message with a button to enter. After two hours the bot picks one winner. Switch giveaways on first in !settings.",
+          "words": "raffle prize win winner draw contest",
+          "scene": "giveaway"
+        },
+        {
+          "command": "poll",
+          "does": "Asks the channel to vote.",
+          "example": "!poll \"Movie night?\" Friday Saturday",
+          "see": "A message where people vote with a number.",
+          "words": "vote question choose survey"
+        },
+        {
+          "command": "remind",
+          "does": "Reminds you after a number of minutes.",
+          "example": "!remind 30 pizza out of the oven",
+          "see": "After 30 minutes the bot pings you.",
+          "words": "reminder timer alarm later"
+        },
+        {
+          "command": "counters",
+          "does": "Shows member counts in the channel list.",
+          "example": "!counters",
+          "words": "member count number statistics channel name"
+        },
+        {
+          "command": "uwulock add",
+          "does": "Makes someone talk like a pirate, a gangster or in uwu for a while.",
+          "example": "!uwulock add @Robin 10 pirate",
+          "words": "speech funny voice pirate uwu gangster joke style"
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "emoji": "🤖",
+      "title": "Talk to it",
+      "blurb": "Optional AI answers. Off until you switch them on.",
+      "commands": [
+        {
+          "command": "ai",
+          "does": "Turns AI answers on or off and shows where the bot may answer.",
+          "example": "!ai",
+          "see": "A panel for administrators. AI can be wrong, and in a busy channel it can mix up who said what.",
+          "words": "chat gpt chatgpt artificial intelligence answer talk conversation reply bot"
+        }
+      ]
+    }
+  ],
+  "games": {
+    "btd6": {
+      "command": "btd6",
+      "how_to": [
+        "Type !btd6 to open the menu.",
+        "Pick a tower, a hero or a round.",
+        "Or ask directly: !btd6 tower dart monkey."
+      ]
+    },
+    "blackjack": {
+      "command": "blackjack",
+      "how_to": [
+        "Type !blackjack 50 to bet 50 coins, or !blackjack @Robin to play a member.",
+        "Press Hit for a card, Stand to stop.",
+        "Closest to 21 wins. Over 21 loses."
+      ]
+    },
+    "casino": {
+      "command": "poker",
+      "how_to": [
+        "Type !poker to open a table in the channel.",
+        "Others press Join to take a seat.",
+        "The bot deals, and everyone sees their own cards privately."
+      ]
+    },
+    "farm": {
+      "command": "farm",
+      "how_to": [
+        "Type !farm to see your farm.",
+        "Come back later: hens lay eggs while you are away.",
+        "Sell the eggs and buy more hens."
+      ]
+    },
+    "counting": {
+      "command": "count_rules",
+      "how_to": [
+        "Staff start a match, for example !start_match normal.",
+        "Members count up in that channel, one number at a time.",
+        "Type !count_rules in that channel to see how it is played."
+      ]
+    },
+    "creature": {
+      "command": "catch",
+      "how_to": [
+        "Type !catch to go looking.",
+        "Press the button to try to catch what you find.",
+        "See your collection with !dex."
+      ]
+    },
+    "deathmatch": {
+      "command": "dm_challenge",
+      "how_to": [
+        "Type !dm_challenge @Robin.",
+        "Robin accepts with a button.",
+        "Take turns until one of you is out."
+      ]
+    },
+    "fishing": {
+      "command": "fish",
+      "how_to": [
+        "Type !fish to cast your line.",
+        "Wait. When it bites, press the button quickly.",
+        "See everything you caught with !fishlog."
+      ]
+    },
+    "games": {
+      "command": "games",
+      "how_to": [
+        "Type !games.",
+        "Pick a game from the menu."
+      ]
+    },
+    "project_moon": {
+      "command": "pm",
+      "how_to": [
+        "Type !pm to open the menu.",
+        "Or look something up: !pm lookup burn."
+      ]
+    },
+    "rps_tournament": {
+      "command": "rps",
+      "how_to": [
+        "Type !rps to play the bot, or !rps @Robin for a member.",
+        "Pick rock, paper or scissors.",
+        "For a whole group, staff start a tournament with !rpsregister."
+      ]
+    },
+    "chain": {
+      "command": "chain create",
+      "how_to": [
+        "An administrator starts it with a channel and a word: !chain create #hug hug.",
+        "In that channel only that word is allowed.",
+        "The bot removes everything else, so the chain never breaks."
+      ]
+    }
+  },
+  "problems": [
+    {
+      "goal": "welcome",
+      "emoji": "👋",
+      "problem": "New people join and nobody says hello",
+      "answer": "The bot greets everyone by name, with a picture card, and can give them their first role."
+    },
+    {
+      "goal": "moderation",
+      "emoji": "🛡️",
+      "problem": "Spam and ads when you are not looking",
+      "answer": "Filters remove spam, invite links and blocked words. Warnings add up, and the bot acts at the number you choose."
+    },
+    {
+      "goal": "help-desk",
+      "emoji": "🎫",
+      "problem": "Questions disappear in the chat",
+      "answer": "One button opens a private ticket with your staff. Nothing gets lost."
+    },
+    {
+      "goal": "games",
+      "emoji": "🎮",
+      "problem": "The server has gone quiet",
+      "answer": "Blackjack, fishing, duels, poker and more, right in the chat."
+    },
+    {
+      "goal": "levels",
+      "emoji": "⭐",
+      "problem": "Regulars get nothing back",
+      "answer": "Members earn levels by taking part, and can earn a role for it."
+    },
+    {
+      "goal": "events",
+      "emoji": "🎉",
+      "problem": "Giveaways are a chore",
+      "answer": "Members press Enter. The bot keeps the list and draws the winner."
+    }
+  ],
+  "scenes": [
+    {
+      "scene": "welcome",
+      "say": "",
+      "label": "Someone joins",
+      "note": "Robin just joined the server"
+    },
+    {
+      "scene": "rank",
+      "say": "!rank",
+      "label": "!rank",
+      "as": "Robin"
+    },
+    {
+      "scene": "blackjack",
+      "say": "!blackjack 50",
+      "label": "!blackjack 50"
+    },
+    {
+      "scene": "fish",
+      "say": "!fish",
+      "label": "!fish"
+    },
+    {
+      "scene": "warn",
+      "say": "!warn @Sam posting ads",
+      "label": "!warn @Sam"
+    },
+    {
+      "scene": "giveaway",
+      "say": "!giveaway start 2h 1 Steam gift card",
+      "label": "!giveaway"
+    },
+    {
+      "scene": "help",
+      "say": "!help",
+      "label": "!help"
+    }
+  ]
+};
+
+const PREVIEW = {
+  "scenes": {
+    "blackjack": {
+      "bust": {
+        "buttons": [
+          {
+            "label": "🔁 Play again",
+            "next": "start",
+            "style": "secondary"
+          }
+        ],
+        "embed": {
+          "color": "#e74c3c",
+          "fields": [
+            {
+              "inline": false,
+              "name": "Dealer (17)",
+              "value": "10 ♦  7 ♣"
+            },
+            {
+              "inline": false,
+              "name": "Your hand (29)",
+              "value": "8 ♠  5 ♥  7 ♥  9 ♦"
+            },
+            {
+              "inline": true,
+              "name": "Bet",
+              "value": "**50** 🪙"
+            },
+            {
+              "inline": false,
+              "name": "💥 Bust — you lose!",
+              "value": "-50 🪙  |  Balance: **700** 🪙"
+            }
+          ],
+          "title": "🃏 Blackjack"
+        }
+      },
+      "hit": {
+        "buttons": [
+          {
+            "label": "👊 Hit",
+            "next": "bust",
+            "style": "success"
+          },
+          {
+            "label": "✋ Stand",
+            "next": "win",
+            "style": "secondary"
+          }
+        ],
+        "embed": {
+          "color": "#2ecc71",
+          "fields": [
+            {
+              "inline": false,
+              "name": "Dealer (10+?)",
+              "value": "10 ♦  ||?||"
+            },
+            {
+              "inline": false,
+              "name": "Your hand (20)",
+              "value": "8 ♠  5 ♥  7 ♥"
+            },
+            {
+              "inline": true,
+              "name": "Bet",
+              "value": "**50** 🪙"
+            }
+          ],
+          "title": "🃏 Blackjack"
+        }
+      },
+      "stand": {
+        "buttons": [
+          {
+            "label": "🔁 Play again",
+            "next": "start",
+            "style": "secondary"
+          }
+        ],
+        "embed": {
+          "color": "#e74c3c",
+          "fields": [
+            {
+              "inline": false,
+              "name": "Dealer (17)",
+              "value": "10 ♦  7 ♣"
+            },
+            {
+              "inline": false,
+              "name": "Your hand (13)",
+              "value": "8 ♠  5 ♥"
+            },
+            {
+              "inline": true,
+              "name": "Bet",
+              "value": "**50** 🪙"
+            },
+            {
+              "inline": false,
+              "name": "😞 Dealer wins.",
+              "value": "-50 🪙  |  Balance: **700** 🪙"
+            }
+          ],
+          "title": "🃏 Blackjack"
+        }
+      },
+      "start": {
+        "buttons": [
+          {
+            "label": "👊 Hit",
+            "next": "hit",
+            "style": "success"
+          },
+          {
+            "label": "✋ Stand",
+            "next": "stand",
+            "style": "secondary"
+          },
+          {
+            "label": "✌️ Double Down",
+            "next": "",
+            "style": "primary"
+          }
+        ],
+        "embed": {
+          "color": "#2ecc71",
+          "fields": [
+            {
+              "inline": false,
+              "name": "Dealer (10+?)",
+              "value": "10 ♦  ||?||"
+            },
+            {
+              "inline": false,
+              "name": "Your hand (13)",
+              "value": "8 ♠  5 ♥"
+            },
+            {
+              "inline": true,
+              "name": "Bet",
+              "value": "**50** 🪙"
+            }
+          ],
+          "title": "🃏 Blackjack"
+        }
+      },
+      "win": {
+        "buttons": [
+          {
+            "label": "🔁 Play again",
+            "next": "start",
+            "style": "secondary"
+          }
+        ],
+        "embed": {
+          "color": "#2ecc71",
+          "fields": [
+            {
+              "inline": false,
+              "name": "Dealer (17)",
+              "value": "10 ♦  7 ♣"
+            },
+            {
+              "inline": false,
+              "name": "Your hand (20)",
+              "value": "8 ♠  5 ♥  7 ♥"
+            },
+            {
+              "inline": true,
+              "name": "Bet",
+              "value": "**50** 🪙"
+            },
+            {
+              "inline": false,
+              "name": "🎉 You win!",
+              "value": "+50 🪙  |  Balance: **800** 🪙"
+            }
+          ],
+          "title": "🃏 Blackjack"
+        }
+      }
+    },
+    "fish": {
+      "bite": {
+        "buttons": [
+          {
+            "label": "Reel it in!",
+            "next": "caught",
+            "style": "success"
+          }
+        ],
+        "embed": {
+          "color": "#2ecc71",
+          "text": "🐟 **BITE!** Reel it in — quick!"
+        }
+      },
+      "caught": {
+        "buttons": [
+          {
+            "label": "🎣 Cast again",
+            "next": "start",
+            "style": "success"
+          }
+        ],
+        "embed": {
+          "color": "#2ecc71",
+          "footer": "🎣 Cast again · !fishlog for your collection",
+          "text": "You reeled in 🐟 a **Anchovy**!  (size #4 of 21 shore)\n⚖️ It weighs **1.4 kg**. 🏅 **New personal best!**",
+          "title": "🎣 Caught it!"
+        }
+      },
+      "start": {
+        "buttons": [
+          {
+            "label": "🎣 Waiting for a bite…",
+            "next": "",
+            "style": "secondary"
+          }
+        ],
+        "embed": {
+          "color": "#9b59b6",
+          "footer": "🏖️ Shore · ⚡ 9/60 [▰▰▱▱▱▱▱▱▱▱]",
+          "text": "You cast a line from the shoreline… 🏖️\n*Watch the water — hit **Reel** the moment it bites, but not before!*"
+        },
+        "then": "bite"
+      }
+    },
+    "giveaway": {
+      "entered": {
+        "buttons": [
+          {
+            "label": "🎉 Enter",
+            "next": "",
+            "style": "success"
+          }
+        ],
+        "embed": {
+          "color": "#eb459e",
+          "footer": "Giveaway #7",
+          "text": "**Steam gift card**\n\nClick **🎉 Enter** to join.\nEnds in 2 hours\nWinners: **1**\nHosted by @you\nEntries: **24**",
+          "title": "🎉 Giveaway"
+        }
+      },
+      "start": {
+        "buttons": [
+          {
+            "label": "🎉 Enter",
+            "next": "entered",
+            "style": "success"
+          }
+        ],
+        "embed": {
+          "color": "#eb459e",
+          "footer": "Giveaway #7",
+          "text": "**Steam gift card**\n\nClick **🎉 Enter** to join.\nEnds in 2 hours\nWinners: **1**\nHosted by @you\nEntries: **23**",
+          "title": "🎉 Giveaway"
+        }
+      }
+    },
+    "help": {
+      "start": {
+        "embed": {
+          "color": "#3498db",
+          "fields": [
+            {
+              "inline": false,
+              "name": "🎮 Games",
+              "value": "Game flows and tournaments.\n→ `!games`"
+            },
+            {
+              "inline": false,
+              "name": "🐵 BTD6 Assistant",
+              "value": "Bloons Tower Defense 6 assistant — lookups, strategy guidance, and round breakdowns.\n→ `!btd6`"
+            },
+            {
+              "inline": false,
+              "name": "🌑 Project Moon",
+              "value": "Limbus Company knowledge — Sinners, Sins, status keywords, damage types, and E.G.O grades.\n→ `!pm`"
+            },
+            {
+              "inline": false,
+              "name": "💰 Economy",
+              "value": "Currency, items, work, shop, and standings.\n→ `!economymenu`"
+            },
+            {
+              "inline": false,
+              "name": "🌱 Community",
+              "value": "Progression, roles, and community activities.\n→ `!community`"
+            },
+            {
+              "inline": false,
+              "name": "🧰 Utility",
+              "value": "Info, tools, and discovery commands.\n→ `!utilitymenu`"
+            }
+          ],
+          "text": "Pick a category from the dropdown below.",
+          "title": "📚 Help Menu"
+        }
+      }
+    },
+    "rank": {
+      "start": {
+        "embed": {
+          "alt": "Robin: XP Rank #3, Level 12, Total XP 9480, Messages 1312, Coin Rank #5, Coins 2750",
+          "color": "#3498db",
+          "image": "rank.png",
+          "title": "📊 Robin"
+        }
+      }
+    },
+    "warn": {
+      "limit": {
+        "text": "⚠️ @Sam warned (2/3). Reason: posting ads\n⚠️ @Sam warned (3/3). Reason: posting ads\n⏳ @Sam timed out for 10 minutes (3 warnings)."
+      },
+      "start": {
+        "buttons": [
+          {
+            "label": "Warn Sam twice more",
+            "next": "limit",
+            "style": "try"
+          }
+        ],
+        "text": "⚠️ @Sam warned (1/3). Reason: posting ads"
+      }
+    },
+    "welcome": {
+      "start": {
+        "embed": {
+          "alt": "Welcome card for Robin, member 128 of Treehouse",
+          "color": "#2ecc71",
+          "image": "welcome.jpg",
+          "text": "👋 Welcome @Robin to **Treehouse**! You're member #128."
+        }
+      }
+    }
+  },
+  "server": "Treehouse"
+};
+
+const MANAGE_URL = "";
 
 function mkHistory(seed, badDays) {
   const out = [];
@@ -9623,4 +7646,4 @@ const featuresInArea = (id) => FEATURES.filter((f) => f.area === id);
 
 window.SBDATA = { ICONS, AREAS, COMMANDS, GAMES, CHANGELOG, STATUS, byCommand, byArea, byGame, commandsInArea };
 /* additive v2 families — v1's frozen app.js ignores these */
-Object.assign(window.SBDATA, { FEATURES, BUILD, COUNTS, ADD_URL, byFeature, featuresInArea });
+Object.assign(window.SBDATA, { FEATURES, BUILD, COUNTS, ADD_URL, GUIDE, PREVIEW, MANAGE_URL, byFeature, featuresInArea });

@@ -1,172 +1,77 @@
-{% extends "base.html" %}
-{% block title %}Submit feedback — SuperBot{% endblock %}
-{% block description %}Report a bug or suggest a feature for SuperBot. Every submission is reviewed by a human.{% endblock %}
-{% block content %}
-
-<section class="max-w-2xl mx-auto">
-  <h1 class="text-3xl font-bold tracking-tight">Submit feedback</h1>
-  <p class="mt-3 text-slate-300">
-    Found a bug or have an idea? Tell us below. Every submission is
-    <strong>read by a human and reviewed</strong> — we can't promise every
-    suggestion ships, but each one genuinely helps shape the bot.
-  </p>
-
-  {# ── Thank-you state (post/redirect/get after a successful submit) ─────────── #}
-  {% if submitted %}
-    <div
-      role="status"
-      class="mt-6 rounded-xl border border-emerald-700/60 bg-emerald-900/20 p-5"
-    >
-      <div class="font-semibold text-emerald-300">Thanks — your feedback is queued for review.</div>
-      <p class="mt-1 text-sm text-slate-300">
-        We read everything that comes in. Not every suggestion will ship, but it's
-        all genuinely helpful. Want to send another?
-      </p>
-      <a href="/submit" class="mt-3 inline-block text-sm text-sky-400 hover:text-sky-300">
-        Submit something else →
-      </a>
-    </div>
-  {% else %}
-
-    {# ── Friendly error banner (never leaks internal/validation detail) ──────── #}
-    {% if error %}
-      <div
-        role="alert"
-        class="mt-6 rounded-lg border border-amber-700/60 bg-amber-900/20 px-4 py-3 text-sm text-amber-200"
-      >{{ error }}</div>
-    {% endif %}
-
-    {# ── Dormant notice — the store isn't configured yet (friendly, not an error) #}
-    {% if not available %}
-      <div
-        role="status"
-        class="mt-6 rounded-lg border border-slate-700 bg-slate-900/40 px-4 py-3 text-sm text-slate-300"
-      >
-        The feedback form isn't accepting submissions just yet — please check back soon.
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Report a problem — SuperBot</title>
+    <meta name="description" content="Something wrong with SuperBot, or an idea for it? Tell us here." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/ds/tokens.css" />
+    <link rel="stylesheet" href="/ds/components.css" />
+    <link rel="stylesheet" href="/v2/app.css" />
+    <script>
+      try { var t = localStorage.getItem("sb:theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <a class="sb-skip" href="#main">Skip to content</a>
+    <nav class="sb-nav" aria-label="Main">
+      <div class="sb-wrap sb-nav-in">
+        <a href="/" class="sb-brand"><span aria-hidden="true">🤖</span> SuperBot</a>
+        <span class="sb-nav-links">
+          <a href="/#/features" class="sb-nav-link">What it does</a>
+          <a href="/#/commands" class="sb-nav-link">Commands</a>
+          <a href="/#/start" class="sb-nav-link">Get started</a>
+        </span>
+        <span class="sb-nav-spacer"></span>
+        <a href="{{ add_url }}" class="sb-btn sb-btn-primary sb-btn-sm" rel="noopener">Add to Discord</a>
       </div>
-    {% endif %}
-
-    <form
-      method="post"
-      action="/submit"
-      class="mt-6 space-y-5 {{ 'opacity-60 pointer-events-none' if not available else '' }}"
-      {{ 'aria-disabled=true' if not available else '' }}
-    >
-      {# ── Honeypot: visually hidden + off the tab order; a human never fills it.
-         Any value → the POST is silently dropped (bots). aria-hidden so screen
-         readers skip it too. ───────────────────────────────────────────────── #}
-      <div aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;height:0;width:0;overflow:hidden;">
-        <label for="{{ honeypot_field }}">Leave this field empty</label>
-        <input
-          type="text"
-          id="{{ honeypot_field }}"
-          name="{{ honeypot_field }}"
-          tabindex="-1"
-          autocomplete="off"
-        />
-      </div>
-
-      {# ── Category (bug / suggestion) ───────────────────────────────────────── #}
-      <fieldset>
-        <legend class="text-sm font-medium text-slate-200">Category</legend>
-        <div class="mt-2 flex flex-wrap gap-3">
-          {% for k in kinds %}
-            <label class="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/40 px-3 py-2 text-sm cursor-pointer hover:border-sky-600">
-              <input
-                type="radio"
-                name="kind"
-                value="{{ k }}"
-                {{ 'checked' if (values.kind or 'bug') == k else '' }}
-              />
-              <span class="capitalize">{{ k }}</span>
-            </label>
-          {% endfor %}
+    </nav>
+    <main id="main" tabindex="-1">
+      <section class="sb-section sb-section-top"><div class="sb-wrap-narrow">
+        <div class="sb-page-hero"><h1>Tell us</h1>
+          <p class="sb-lead">Something wrong, or an idea? Everything is read and reviewed. Not every idea gets built.</p></div>
+        {% if error %}<div class="sb-error" role="alert">{{ error }}</div>{% endif %}
+        {% if submitted %}
+        <div class="sb-panel" role="status">
+          <h2>Thank you. Your message is queued for review.</h2>
+          <p><a class="sb-btn sb-btn-ghost" href="/submit">Send another</a> <a class="sb-btn sb-btn-ghost" href="/">Back to the site</a></p>
         </div>
-      </fieldset>
-
-      {# ── Title ─────────────────────────────────────────────────────────────── #}
-      <div>
-        <label for="title" class="block text-sm font-medium text-slate-200">Title</label>
-        <input
-          type="text"
-          id="title"
-          name="title"
-          required
-          maxlength="200"
-          value="{{ values.title or '' }}"
-          placeholder="A short summary"
-          class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
-        />
-      </div>
-
-      {# ── Description ───────────────────────────────────────────────────────── #}
-      <div>
-        <label for="body" class="block text-sm font-medium text-slate-200">Description</label>
-        <textarea
-          id="body"
-          name="body"
-          required
-          rows="6"
-          maxlength="8000"
-          placeholder="What happened, or what you'd like to see. For bugs, steps to reproduce help a lot."
-          class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
-        >{{ values.body or '' }}</textarea>
-      </div>
-
-      {# ── Surface (where it applies — maps to the bug issue-template dropdown) ── #}
-      <div>
-        <label for="surface" class="block text-sm font-medium text-slate-200">
-          Area <span class="text-slate-500">(optional)</span>
-        </label>
-        <select
-          id="surface"
-          name="surface"
-          class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
-        >
-          <option value="">— pick one (optional) —</option>
-          {% for s in surface_choices %}
-            <option value="{{ s }}" {{ 'selected' if values.surface == s else '' }}>{{ s }}</option>
-          {% endfor %}
-        </select>
-        <p class="mt-1 text-xs text-slate-500">Which part of SuperBot this is about. Most useful for bugs.</p>
-      </div>
-
-      {# ── Optional contact ──────────────────────────────────────────────────── #}
-      <div>
-        <label for="contact" class="block text-sm font-medium text-slate-200">
-          Contact <span class="text-slate-500">(optional)</span>
-        </label>
-        <input
-          type="text"
-          id="contact"
-          name="contact"
-          maxlength="200"
-          value="{{ values.contact or '' }}"
-          placeholder="Discord handle or email, if you'd like a reply"
-          class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900/60 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none"
-        />
-        <p class="mt-1 text-xs text-slate-500">Only used to follow up — never published.</p>
-      </div>
-
-      <div>
-        <button
-          type="submit"
-          {{ 'disabled' if not available else '' }}
-          class="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-6 py-2.5 font-semibold shadow disabled:opacity-50"
-        >Send feedback</button>
-      </div>
-    </form>
-
-    {# ── Accurate privacy note (plan layout note / §4.2). NOT "no personal data":
-       the optional contact + a salted IP hash are pseudonymous personal data —
-       state the abuse-prevention purpose plainly instead. ───────────────────── #}
-    <p class="mt-6 text-xs text-slate-500 border-t border-slate-800 pt-4">
-      <strong class="text-slate-400">Privacy.</strong>
-      This form collects only what you enter here. Your optional <em>contact</em> is
-      used solely to follow up and is never published. To prevent abuse we also store a
-      <em>salted, one-way hash</em> of your IP address (never the address itself). We
-      read no Discord or server data from this page.
-    </p>
-  {% endif %}
-</section>
-{% endblock %}
+        {% elif not available %}
+        <div class="sb-panel" role="status">
+          <h2>The form is not open yet</h2>
+          <p>You can tell us on GitHub, where the bot is made. You need a free GitHub account, and what you write there is public.</p>
+          <p><a class="sb-btn sb-btn-primary" href="https://github.com/menno420/superbot/issues/new/choose" rel="noopener">Write it on GitHub</a></p>
+        </div>
+        {% else %}
+        <form method="post" action="/submit" class="sb-panel v2-form">
+          {# Honeypot: hidden and off the tab order. Any value and the POST is dropped. #}
+          <div aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;height:0;width:0;overflow:hidden;">
+            <label for="{{ honeypot_field }}">Leave this field empty</label>
+            <input type="text" id="{{ honeypot_field }}" name="{{ honeypot_field }}" tabindex="-1" autocomplete="off" />
+          </div>
+          <fieldset><legend>What is it?</legend>
+            {% for k in kinds %}<label class="v2-radio"><input type="radio" name="kind" value="{{ k }}" {{ 'checked' if (values.kind or 'bug') == k else '' }} /> {{ 'Something is wrong' if k == 'bug' else 'An idea' if k == 'suggestion' else k }}</label>{% endfor %}
+          </fieldset>
+          <label for="title">In a few words</label>
+          <input class="sb-inp" type="text" id="title" name="title" required maxlength="200" value="{{ values.title or '' }}" />
+          <label for="body">What happened, or what would you like?</label>
+          <textarea class="sb-inp" id="body" name="body" required rows="6" maxlength="8000">{{ values.body or '' }}</textarea>
+          <label for="surface">Which part of the bot? (you can skip this)</label>
+          <select class="sb-inp" id="surface" name="surface">
+            <option value="">I don't know</option>
+            {% for s in surface_choices %}<option value="{{ s }}" {{ 'selected' if values.surface == s else '' }}>{{ s }}</option>{% endfor %}
+          </select>
+          <label for="contact">Your Discord name, if you want an answer (you can skip this)</label>
+          <input class="sb-inp" type="text" id="contact" name="contact" maxlength="200" value="{{ values.contact or '' }}" />
+          <button type="submit" class="sb-btn sb-btn-primary">Send</button>
+          {# The contact and the IP hash are personal data: say so, and say why. #}
+          <p class="v2-small">We keep what you write here. Your name is used only to answer you, and is never published. Against abuse we also store a salted one-way hash of your IP address, never the address itself.</p>
+        </form>
+        {% endif %}
+      </div></section>
+    </main>
+  </body>
+</html>

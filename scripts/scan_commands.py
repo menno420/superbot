@@ -258,6 +258,34 @@ def _find_attr_groups(
     return out
 
 
+#: Check decorator -> who may run the command; ``perms_or_owner`` names a permission.
+_ACCESS_CHECKS: dict[str, str] = {
+    "is_owner": "owner",
+    "admin_or_owner": "administrator",
+    "app_admin_or_owner": "administrator",
+    "is_admin_or_owner": "administrator",
+    "staff_or_owner": "staff",
+    "_require_mod": "moderator",
+    "_require_mod_slash": "moderator",
+}
+_PERMISSION_CHECKS = frozenset(
+    {"perms_or_owner", "app_perms_or_owner", "has_permissions", "default_permissions"},
+)
+
+
+def _access(method: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
+    """Who the command's own check lets in, or ``""`` when it declares none."""
+    for dec in method.decorator_list:
+        leaf = _decorator_path(dec).rsplit(".", 1)[-1]
+        if leaf in _ACCESS_CHECKS:
+            return _ACCESS_CHECKS[leaf]
+        if leaf in _PERMISSION_CHECKS and isinstance(dec, ast.Call):
+            named = [kw.arg for kw in dec.keywords if kw.arg]
+            if named:
+                return named[0]
+    return ""
+
+
 def _scan_method(
     method: ast.AST,
     source: str,
@@ -298,6 +326,7 @@ def _scan_method(
         "type": kind,
         "is_group": is_group,
         "parent": parent,
+        "access": _access(method),
         "aliases": (
             [a for a in aliases if isinstance(a, str)]
             if isinstance(aliases, list)
@@ -348,6 +377,7 @@ def _scan_body(
                 "type": kind,
                 "is_group": True,
                 "parent": parent_name,
+                "access": "",
                 "aliases": [],
                 "brief": _truncate(brief, 160),
                 "classification": "",

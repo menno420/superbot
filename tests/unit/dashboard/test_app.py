@@ -7,6 +7,7 @@ it locally after ``pip install -r dashboard/requirements.txt httpx``.
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -299,17 +300,18 @@ def test_admin_guild_see_then_change_renders_current_values(client, monkeypatch)
 
     resp = client.get("/admin/111", cookies=_login_cookie())
     assert resp.status_code == 200
-    assert "Warn threshold" in resp.text
+    # In a server owner's words, not the bot's.
+    assert "Warnings before the bot acts" in resp.text
+    assert "Warn threshold" not in resp.text
     assert 'action="/admin/111/help/overlay"' in resp.text
     # A switch per feature: off, on, and one that can not be switched off.
-    switches = resp.text.split('id="features"')[1].split('id="settings"')[0]
+    switches = resp.text.split('id="features"')[1].split('id="help"')[0]
     assert 'aria-checked="false" aria-label="Mining"' in " ".join(switches.split())
     assert 'aria-label="Settings"' not in switches
     assert "off because Games is off" in switches
     # One part switched off on its own has its own way back.
     assert 'value="BTD6OpsCog"' in switches
     assert "warn_threshold" in resp.text  # the live setting is rendered
-    assert "warnings before action" in resp.text  # its hint is shown
 
 
 def test_admin_guild_unknown_guild_redirects(client):
@@ -336,95 +338,18 @@ def test_me_overview_lists_servers_when_logged_in(client):
     assert resp.status_code == 200
     assert "Servers you administer" in resp.text
     assert "My Server" in resp.text
-    # Each server card links to both the overview and the editor.
-    assert "/admin/111/overview" in resp.text
     assert 'href="/admin/111"' in resp.text
 
 
-def test_overview_requires_login(client):
+def test_old_overview_address_leads_to_the_server_page(client):
     resp = client.get("/admin/111/overview", follow_redirects=False)
     assert resp.status_code in (302, 307)
-    assert resp.headers["location"] == "/admin"
+    assert resp.headers["location"] == "/admin/111"
 
 
-def test_overview_unknown_guild_redirects(client):
-    resp = client.get(
-        "/admin/999/overview",
-        cookies=_login_cookie(),
-        follow_redirects=False,
-    )
-    assert resp.status_code in (302, 307)
-    assert resp.headers["location"] == "/admin"
-
-
-def test_overview_renders_authority_preview_when_dormant(client):
-    # Logged in, control API dormant → the page renders with the authority preview
-    # and the "not connected" notice, never an error.
-    resp = client.get("/admin/111/overview", cookies=_login_cookie())
-    assert resp.status_code == 200
-    assert "not connected to the bot yet" in resp.text
-    assert "CONTROL_API_TOKEN" in resp.text
-
-
-def test_overview_shows_health_metrics_with_live_reads(client, monkeypatch):
-    # Configured + admin → the overview renders the live setup-health summary.
-    from unittest.mock import AsyncMock
-
-    import control_client
-
-    monkeypatch.setattr(control_client, "is_configured", lambda: True)
-    monkeypatch.setattr(
-        control_client,
-        "get_authority",
-        AsyncMock(
-            return_value={
-                "guild_found": True,
-                "member_found": True,
-                "is_admin": True,
-                "is_owner": False,
-                "tier": "administrator",
-            },
-        ),
-    )
-
-    async def fake_get(path, params=None):
-        if path == "/control/settings/current":
-            return 200, {
-                "ok": True,
-                "subsystems": {
-                    "moderation": [
-                        {"name": "warn_threshold", "value": 5, "provenance": "guild", "valid": True},
-                        {"name": "mute_role", "value": None, "provenance": "default", "valid": False},
-                    ],
-                },
-            }
-        if path == "/control/help/overlay":
-            return 200, {"ok": True, "rows": [{"entity_kind": "subsystem", "entity_key": "xp"}], "home": None}
-        if path == "/control/help/catalogue":
-            return 200, {"ok": True, "hubs": [], "subsystems": []}
-        if path == "/control/routing":
-            return 200, {
-                "ok": True,
-                "rows": [
-                    {"scope_type": "guild", "scope_id": None, "cog_name": "MiningCog", "enabled": False},
-                ],
-                "off": {"mining": "mining", "blackjack": "games"},
-            }
-        return 503, {"error": "unexpected path"}
-
-    monkeypatch.setattr(control_client, "get", fake_get)
-
-    resp = client.get("/admin/111/overview", cookies=_login_cookie())
-    assert resp.status_code == 200
-    # One customised, one invalid, one help override, one disabled cog.
-    assert "settings changed from the default" in resp.text
-    assert "mute role" in resp.text  # the invalid setting is named
-    assert "Switched off: Mining." in resp.text
-
-
-def test_overview_shows_unreachable_when_bot_down(client, monkeypatch):
+def test_server_page_says_so_when_bot_down(client, monkeypatch):
     # Configured, but the bot control API is unreachable (get_authority → None) →
-    # the overview shows an honest "unavailable" banner, never an error.
+    # the page shows an honest "unavailable" banner, never an error.
     from unittest.mock import AsyncMock
 
     import control_client
@@ -432,58 +357,9 @@ def test_overview_shows_unreachable_when_bot_down(client, monkeypatch):
     monkeypatch.setattr(control_client, "is_configured", lambda: True)
     monkeypatch.setattr(control_client, "get_authority", AsyncMock(return_value=None))
 
-    resp = client.get("/admin/111/overview", cookies=_login_cookie())
+    resp = client.get("/admin/111", cookies=_login_cookie())
     assert resp.status_code == 200
     assert "The bot does not answer right now" in resp.text
-
-
-def test_setup_health_projection(app_module):
-    current = {
-        "settings": {
-            "moderation": [
-                {"name": "a", "provenance": "guild", "valid": True},
-                {"name": "b", "provenance": "default", "valid": True},
-                {"name": "c", "provenance": "default", "valid": False},
-            ],
-        },
-        "help_overlay": {"rows": [{"x": 1}, {"x": 2}], "home": {"title": "t"}},
-        "routing": {"off": {"mining": "mining", "blackjack": "games"}},
-    }
-    health = app_module._setup_health(current)
-    assert health["total_settings"] == 3
-    assert health["customised"] == 1
-    assert health["invalid_count"] == 1
-    assert health["invalid"] == [{"subsystem": "moderation", "name": "c"}]
-    assert health["help_overrides"] == 2
-    assert health["home_customised"] is True
-    assert health["disabled"] == ["mining"]
-    assert health["healthy"] is False
-
-
-def test_setup_health_empty_is_healthy(app_module):
-    health = app_module._setup_health(app_module._blank_current())
-    assert health["total_settings"] == 0
-    assert health["invalid_count"] == 0
-    assert health["disabled"] == []
-    assert health["healthy"] is True
-
-
-def test_authority_preview_admin_vs_member(app_module):
-    admin = app_module._authority_preview(
-        {"member_found": True, "is_admin": True, "is_owner": False, "tier": "administrator"},
-    )
-    assert admin["may_read_config"] and admin["may_edit_settings"]
-    assert admin["may_edit_help"] and admin["may_edit_routing"]
-
-    member = app_module._authority_preview(
-        {"member_found": True, "is_admin": False, "is_owner": False, "tier": "member"},
-    )
-    assert not member["may_read_config"]
-    assert not member["may_edit_settings"]
-
-    none = app_module._authority_preview(None)
-    assert none["member_found"] is False
-    assert none["tier"] is None
 
 
 def test_admin_setting_post_when_logged_in_dormant_control(client):
@@ -603,3 +479,175 @@ def test_a_rename_leaves_a_hidden_help_entry_hidden(client, monkeypatch, visible
 def test_every_page_works_without_data(client, app_module, monkeypatch, path):
     monkeypatch.setattr(app_module, "load_data", lambda: dict(app_module._EMPTY))
     assert client.get(path).status_code == 200
+
+
+# ---------------------------------------------------------------------------
+# The settings in plain words, the demo server, and saving in place
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def demo():
+    path = Path(__file__).resolve().parents[3] / "dashboard" / "data" / "demo.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _live(monkeypatch, demo, posted=None):
+    """A bot that answers what the demo server would."""
+    import control_client
+
+    answers = {
+        "/control/settings/current": {
+            "subsystems": demo["settings"],
+            "channels": demo["channels"],
+            "roles": demo["roles"],
+        },
+        "/control/help/overlay": {"rows": [], "home": None},
+        "/control/help/catalogue": demo["help_catalogue"],
+        "/control/routing": demo["routing"],
+    }
+
+    async def get(path, params=None):
+        return 200, {"ok": True, **answers[path]}
+
+    async def authority(guild_id, user_id):
+        return {"guild_found": True, "member_found": True, "is_admin": True}
+
+    async def post(path, payload):
+        posted.append((path, payload))
+        return 200, {"ok": True}
+
+    monkeypatch.setattr(control_client, "is_configured", lambda: True)
+    monkeypatch.setattr(control_client, "get", get)
+    monkeypatch.setattr(control_client, "get_authority", authority)
+    monkeypatch.setattr(control_client, "post", post)
+
+
+def test_every_setting_of_the_bot_has_plain_words(app_module, demo):
+    ours = {
+        (key, name)
+        for key, group in app_module.plain.PLAIN.items()
+        for name in group["settings"]
+    }
+    bots = {(key, s["name"]) for key, items in demo["settings"].items() for s in items}
+    assert bots == ours, "keep dashboard/data/plain_settings.json in step with the bot"
+
+
+def test_plain_words_name_every_choice(app_module, demo):
+    # The AI's own names (providers) are names; every other choice gets a word.
+    for group in app_module.plain.setting_groups(demo):
+        for row in group["rows"]:
+            if row["kind"] == "choice" and group["key"] != "ai":
+                assert all(p["label"] != p["value"] for p in row["picks"]), row["id"]
+
+
+def test_channels_and_roles_are_picked_by_name(app_module, demo):
+    rows = {
+        r["id"]: r for g in app_module.plain.setting_groups(demo) for r in g["rows"]
+    }
+    welcome = rows["welcome-channel"]
+    assert [p["label"] for p in welcome["picks"] if p["chosen"]] == ["# welcome"]
+    assert not any("Member count" in p["label"] for p in welcome["picks"])
+    assert any("Member count" in p["label"] for p in rows["counters-total_channel"]["picks"])
+    assert rows["automod-exempt_roles"]["kind"] == "roles"
+
+
+def test_a_deleted_channel_stays_visible_until_changed(app_module):
+    current = {
+        "settings": {
+            "welcome": [
+                {"name": "channel", "value": "9", "input_hint": "channel", "value_type": "str"},
+            ],
+        },
+        "channels": [{"id": "1", "name": "general", "kind": "text"}],
+    }
+    (row,) = app_module.plain.setting_groups(current)[0]["rows"]
+    assert [p["label"] for p in row["picks"] if p["chosen"]] == ["No longer there (9)"]
+
+
+def test_attention_names_what_can_not_work(app_module, demo):
+    assert [a["id"] for a in app_module.plain.attention(demo)] == ["security-alert_channel"]
+    broken = {
+        "settings": {
+            "moderation": [{"name": "warn_threshold", "value": 3, "valid": False}],
+        },
+    }
+    (one,) = app_module.plain.attention(broken)
+    assert "Warnings before the bot acts" in one["text"]
+    assert app_module.plain.attention({}) == []
+
+
+def test_demo_server_needs_no_login_and_says_it_is_made_up(client, demo):
+    resp = client.get("/demo")
+    assert resp.status_code == 200
+    assert "made-up server" in resp.text
+    assert "data-demo" in resp.text
+    assert "Needs your attention" in resp.text
+    for name in ("Welcome channel", "Stop invite links", "Warnings before the bot acts"):
+        assert name in resp.text
+
+
+def test_visitors_are_not_sent_to_builder_pages(client):
+    for path in ("/", "/admin", "/demo"):
+        page = client.get(path).text
+        for hidden in ('href="/env"', 'href="/bugs"', 'href="/ideas"', 'href="/status"'):
+            assert hidden not in page, (path, hidden)
+
+
+def test_link_back_to_the_public_site(client, monkeypatch):
+    monkeypatch.setenv("BOTSITE_URL", "https://bot.example/")
+    page = client.get("/").text
+    assert 'href="https://bot.example"' in page
+    assert 'href="https://bot.example/#/commands"' in page
+
+
+def _csrf_of(client):
+    page = client.get("/admin/111", cookies=_login_cookie())
+    token = page.text.split('name="csrf_token" value="')[1].split('"')[0]
+    return token, {"sb_session": page.cookies["sb_session"]}
+
+
+def test_saving_answers_the_page_in_place(client, monkeypatch, demo):
+    posted = []
+    _live(monkeypatch, demo, posted)
+    token, cookies = _csrf_of(client)
+    resp = client.post(
+        "/admin/111/settings",
+        content=f"csrf_token={token}&subsystem=automod&name=exempt_roles"
+        "&picked=&picked=202&picked=203",
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Accept": "application/json",
+        },
+        cookies=cookies,
+        follow_redirects=False,
+    )
+    assert resp.status_code == 200
+    assert resp.json()["ok"] is True
+    ((path, payload),) = posted
+    assert path == "/control/settings"
+    assert payload["value"] == "202,203"  # several roles are one setting
+
+
+def test_a_stale_form_is_refused_in_place_too(client, monkeypatch, demo):
+    posted = []
+    _live(monkeypatch, demo, posted)
+    resp = client.post(
+        "/admin/111/settings",
+        content="csrf_token=wrong&subsystem=xp&name=xp_min&value=1",
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Accept": "application/json",
+        },
+        cookies=_login_cookie(),
+    )
+    assert resp.json()["ok"] is False
+    assert posted == []
+
+
+def test_stylesheet_is_built_from_todays_templates(client):
+    from scripts.build_dashboard_css import TARGET, fingerprint
+
+    first_line = TARGET.read_text(encoding="utf-8").splitlines()[0]
+    assert fingerprint() in first_line, "run python3.10 scripts/build_dashboard_css.py"
+    assert client.get("/assets/app.css").headers["content-type"].startswith("text/css")

@@ -170,9 +170,63 @@ TASKS: list[Task] = [
         ],
         expect=("hash", "#/commands"),
     ),
+    Task(
+        id="try-a-game-in-the-preview",
+        desc="On a phone, play a hand of blackjack in the home page's preview",
+        budget=2,
+        viewport="mobile",
+        actions=[
+            ("click", '[data-scene="blackjack"]'),
+            ("click", '[data-next="hit"]'),
+        ],
+        expect=("selector_text", "[data-reply]", "Your hand (20)"),
+    ),
+    Task(
+        id="how-do-i-get-it",
+        desc="From home, find out how to add and set up the bot",
+        budget=1,
+        actions=[("click", '[data-nav="start"]')],
+        expect=("selector_text", ".v2-steps", "!setup"),
+    ),
+    Task(
+        id="manage-my-server",
+        desc="From home, find out how to manage a server that has the bot",
+        budget=1,
+        actions=[("click", 'main a[href="#/manage"]')],
+        expect=("selector_text", "main", "!settings"),
+    ),
+    *(
+        Task(
+            id=f"own-words-{command.split()[0]}",
+            desc=f"Search “{words}” and see !{command} at the top",
+            budget=2,
+            actions=[("click", '[data-nav="commands"]'), ("fill", "[data-q]", words)],
+            expect=("first_command", command),
+        )
+        for words, command in (
+            ("say hello to new members", "welcome"),
+            ("delete messages", "clear"),
+            ("block a word", "word add"),
+            ("stop spam", "automod"),
+            ("give someone a role for an hour", "temprole"),
+            ("how many coins do I have", "balance"),
+            ("start a raffle", "giveaway start"),
+        )
+    ),
 ]
 
-A11Y_ROUTES = ["#/", "#/features", "#/commands", "#/games", "#/changelog", "#/status"]
+A11Y_ROUTES = [
+    "#/",
+    "#/features",
+    "#/do/moderation",
+    "#/commands",
+    "#/command/warn",
+    "#/games",
+    "#/start",
+    "#/manage",
+    "#/changelog",
+    "#/status",
+]
 
 A11Y_JS = """
 () => {
@@ -303,6 +357,9 @@ def run_task(browser, base_url: str, task: Task) -> tuple[bool, int, str]:
             # may pull external assets (CDN) that stall the full load event here.
             page.wait_for_url(f"**{args[0]}**", timeout=4000, wait_until="commit")
             ok = args[0] in page.url
+        elif kind == "first_command":
+            first = page.locator("[data-results] .sb-cmdrow code").first
+            ok = first.text_content(timeout=2000) == f"!{args[0]}"
         elif kind == "selector":
             ok = page.locator(args[0]).count() > 0
         elif kind == "selector_text":
@@ -330,6 +387,7 @@ def run_nav_coverage(browser, base_url: str) -> list[str]:
           areas: SBDATA.AREAS.map((a) => a.id),
           features: (SBDATA.FEATURES || []).map((f) => f.key),
           games: SBDATA.GAMES.map((g) => g.id),
+          goals: SBDATA.GUIDE.goals.map((g) => g.id),
           commands: SBDATA.COMMANDS.map((c) => c.name),
         })""",
     )
@@ -338,6 +396,7 @@ def run_nav_coverage(browser, base_url: str) -> list[str]:
         [f"#/area/{a}" for a in entities["areas"]]
         + [f"#/feature/{k}" for k in entities["features"]]
         + [f"#/game/{g}" for g in entities["games"]]
+        + [f"#/do/{g}" for g in entities["goals"]]
         + [f"#/command/{c}" for c in entities["commands"][::step]]
     )
     for route in routes:

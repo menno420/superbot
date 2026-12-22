@@ -1,27 +1,29 @@
 {% extends "base.html" %}
 {% block title %}Control panel — SuperBot{% endblock %}
 {% block content %}
-<h1 class="mb-1 text-3xl font-bold">Control panel</h1>
-<p class="mb-6 max-w-2xl text-slate-400">
-  Change the bot's settings, switch features on or off, and adjust the Help menu of the servers you
-  administer. The bot checks your permission again with every change.
-</p>
+<h1 class="mb-1 text-3xl font-bold">{{ 'Hi ' ~ (current_user.global_name or current_user.username) if current_user else 'Control panel' }}</h1>
+<p class="mb-6 max-w-2xl text-slate-300">{{ 'Which server do you want to look after?' if current_user else 'Change settings, switch features on or off, and see what still needs your attention.' }}</p>
 {% include "_flash.html" %}
 {% if current_user %}
   {% if not control_configured %}{% include "_not_connected.html" %}{% endif %}
   {% include "_servers.html" %}
 {% elif login_enabled %}
-  <a href="/auth/login" class="inline-block rounded-lg bg-indigo-600 px-5 py-3 font-medium hover:bg-indigo-500">Sign in with Discord →</a>
+  <a href="/auth/login" class="inline-block rounded-lg bg-indigo-600 px-5 py-3 font-medium hover:bg-indigo-500">Sign in with Discord</a>
+  <a href="/demo" class="ml-2 inline-block rounded-lg border border-slate-600 px-5 py-3 font-medium hover:bg-slate-800">Look around first</a>
+  <p class="mt-3 text-sm text-slate-400">Discord tells us your name and which servers you administer. Nothing else.</p>
 {% else %}
   <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
     <h2 class="mb-2 text-lg font-semibold">Login isn't set up yet</h2>
-    <p class="mb-3 text-sm text-slate-400">The other pages work without it. For the bot owner, these belong on this website's service:</p>
+    <p class="mb-4 text-slate-300">You can look around in the demo server. Until then, everything here can also be changed in Discord: type <code>!settings</code> in your server.</p>
+    <a href="/demo" class="mb-5 inline-block rounded-lg bg-sky-600 px-5 py-3 font-semibold hover:bg-sky-500">Open the demo server</a>
+    <details class="text-sm text-slate-400"><summary class="cursor-pointer py-1 underline">For the bot owner: how to switch it on</summary>
+    <p class="my-3">These belong on this website's service:</p>
     <ul class="space-y-1 text-sm text-slate-300">
       <li><code>DISCORD_OAUTH_CLIENT_ID</code> and <code>DISCORD_OAUTH_CLIENT_SECRET</code>: from the Discord application</li>
       <li><code>DISCORD_OAUTH_REDIRECT_URI</code>: this website's address, ending in <code>/auth/callback</code></li>
       <li><code>DASHBOARD_SESSION_SECRET</code>: a long random text</li>
       <li><code>CONTROL_API_TOKEN</code>: a long random text, the same one on the bot</li>
-    </ul>
+    </ul></details>
   </div>
 {% endif %}
 {% endblock %}

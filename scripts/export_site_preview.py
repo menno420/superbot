@@ -1,0 +1,467 @@
+#!/usr/bin/env python3.10
+"""Record what the bot really answers, for the website's preview and demo server.
+
+The public site shows a small Discord-like chat, and the control panel has a demo
+server to look around in. Both must show the bot as it is, so nothing here is typed
+over by hand: this script runs the bot's own reply builders, picture renderers and
+control API with made-up members and no Discord, database, network or AI.
+
+Writes::
+
+    botsite/data/preview.json          the chat scenes
+    botsite/site/v2/img/*              the pictures in them
+    dashboard/data/demo.json           the demo server, as the control API answers it
+
+Run it again after changing one of those replies::
+
+    python3.10 scripts/export_site_preview.py
+
+``tests/unit/scripts/test_export_site_preview.py`` fails when the committed files no
+longer match the bot. Unlike ``export_dashboard_data.py`` this one imports ``disbot``;
+the two websites still never do.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import importlib
+import json
+import os
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+from unittest.mock import AsyncMock, patch
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+PREVIEW_JSON = REPO_ROOT / "botsite" / "data" / "preview.json"
+IMAGE_DIR = REPO_ROOT / "botsite" / "site" / "v2" / "img"
+DEMO_JSON = REPO_ROOT / "dashboard" / "data" / "demo.json"
+
+SERVER = "Treehouse"
+GUILD_ID = 1
+YOU, ROBIN, SAM = 101, 102, 103
+NAMES = {YOU: "you", ROBIN: "Robin", SAM: "Sam"}
+
+
+def _use_bot() -> None:
+    """Make ``disbot`` importable; its config wants a token to exist, never uses it."""
+    os.environ.setdefault("DISCORD_BOT_TOKEN_PRODUCTION", "not-a-token")
+    path = str(REPO_ROOT / "disbot")
+    if path not in sys.path:
+        sys.path.insert(0, path)
+
+
+# --- turning a Discord message into something a web page can draw ------------
+
+
+def _plain(text: str | None) -> str:
+    """Names for mention codes and words for time codes; Discord does the same."""
+    out = str(text or "").replace("\u200b", "")
+    out = re.sub(r"<@!?(\d+)>", lambda m: "@" + NAMES.get(int(m[1]), "member"), out)
+    out = re.sub(r"<t:\d+:R>", "in 2 hours", out)
+    return re.sub(r" ?\(<t:\d+:\w>\)", "", out)
+
+
+def _embed(embed: Any, image: str | None = None) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "color": f"#{embed.color.value:06x}" if embed.color else "#5865f2",
+        "title": _plain(embed.title),
+        "text": _plain(embed.description),
+        "fields": [
+            {"name": _plain(f.name), "value": _plain(f.value), "inline": bool(f.inline)}
+            for f in embed.fields
+        ],
+        "footer": _plain(embed.footer.text),
+    }
+    if image:
+        out["image"] = image
+    return {k: v for k, v in out.items() if v}
+
+
+def _buttons(view: Any, goes_to: dict[str, str]) -> list[dict[str, str]]:
+    """The view's own buttons; the ones in ``goes_to`` work in the preview."""
+    return [
+        {
+            "label": " ".join(filter(None, [str(b.emoji or ""), b.label or ""])),
+            "style": b.style.name,
+            "next": goes_to.get(b.label or "", ""),
+        }
+        for b in view.children
+        if getattr(b, "label", None) and not b.disabled
+    ]
+
+
+def _member(user_id: int, name: str) -> Any:
+    guild = SimpleNamespace(id=GUILD_ID, name=SERVER)
+    return SimpleNamespace(
+        id=user_id,
+        display_name=name,
+        mention=f"<@{user_id}>",
+        guild=guild,
+        display_avatar=SimpleNamespace(url="https://example.invalid/avatar.png"),
+    )
+
+
+# --- the scenes --------------------------------------------------------------
+
+
+async def _rank(images: dict[str, bytes]) -> dict[str, Any]:
+    from services import xp_helpers
+
+    data = xp_helpers.RankCardData(
+        display_name="Robin",
+        avatar_url="https://example.invalid/avatar.png",
+        xp_rank=3,
+        co_rank=5,
+        level=12,
+        total_xp=9480,
+        messages=1312,
+        coins=2750,
+        current=640,
+        needed=1100,
+    )
+    member = _member(ROBIN, "Robin")
+    with (
+        patch.object(xp_helpers, "build_rank_card_data", AsyncMock(return_value=data)),
+        patch.object(xp_helpers, "fetch_avatar_png", AsyncMock(return_value=None)),
+    ):
+        embed, card = await xp_helpers.build_rank_response(member, member.guild, "both")
+    images["rank.png"] = card.fp.read()
+    shown = _embed(embed, "rank.png")
+    shown["alt"] = card.description
+    return {"start": {"embed": shown}}
+
+
+async def _welcome(images: dict[str, bytes]) -> dict[str, Any]:
+    from services import welcome_config, welcome_service
+
+    member = _member(ROBIN, "Robin")
+    policy = SimpleNamespace(join_message=welcome_config.DEFAULT_JOIN_MESSAGE)
+    embed = welcome_service.format_join_embed(member, policy, 128)
+    card = welcome_service.render_join_card(member, 128)
+    images["welcome.jpg"] = card.fp.read()
+    shown = _embed(embed, "welcome.jpg")
+    shown["alt"] = f"Welcome card for Robin, member 128 of {SERVER}"
+    return {"start": {"embed": shown}}
+
+
+async def _warn(_images: dict[str, bytes]) -> dict[str, Any]:
+    from services.moderation_helpers import render_warn_outcome_lines
+    from services.moderation_service import WarnOutcome
+
+    def said(outcome: Any) -> str:
+        lines = render_warn_outcome_lines(f"<@{SAM}>", "posting ads", outcome)
+        return _plain("\n".join(lines))
+
+    last = WarnOutcome(3, 3, True, "timeout", 10)
+    return {
+        "start": {
+            "text": said(WarnOutcome(1, 3)),
+            "buttons": [
+                {"label": "Warn Sam twice more", "style": "try", "next": "limit"},
+            ],
+        },
+        "limit": {"text": said(WarnOutcome(2, 3)) + "\n" + said(last)},
+    }
+
+
+async def _help(_images: dict[str, bytes]) -> dict[str, Any]:
+    from cogs.help_cog import build_categories_overview_embed
+
+    return {"start": {"embed": _embed(build_categories_overview_embed("user"))}}
+
+
+async def _blackjack(_images: dict[str, bytes]) -> dict[str, Any]:
+    from services.blackjack_state import _Game
+    from views.blackjack import solo_view
+    from views.blackjack.embeds import _game_embed
+
+    shown: list[Any] = []
+
+    async def edit(_interaction: Any, *, embed: Any, view: Any = None) -> bool:
+        shown.append((embed, view))
+        return True
+
+    you = SimpleNamespace(user=SimpleNamespace(id=YOU), message=None)
+
+    def deal() -> Any:
+        game = _Game(YOU, GUILD_ID, 50)
+        game.player, game.dealer = ["8 ♠", "5 ♥"], ["10 ♦", "7 ♣"]
+        game.deck = ["K ♣", "9 ♦", "7 ♥"]  # drawn from the end: a 7 makes 20
+        return solo_view.BlackjackView(game)
+
+    economy = SimpleNamespace(
+        credit=AsyncMock(return_value=800),
+        debit=AsyncMock(return_value=700),
+    )
+    with (
+        patch.object(solo_view, "safe_edit", edit),
+        patch.object(solo_view, "safe_defer", AsyncMock(return_value=True)),
+        patch.object(solo_view, "_save_game_state", AsyncMock()),
+        patch.object(solo_view, "_clear_solo_game", AsyncMock()),
+        patch.object(solo_view, "economy_service", economy),
+    ):
+        view = deal()
+        start = {
+            "embed": _embed(_game_embed(view.game)),
+            "buttons": _buttons(view, {"Hit": "hit", "Stand": "stand"}),
+        }
+        await view.stand_btn.callback(you)
+        stand = shown[-1]
+        view = deal()
+        await view.hit_btn.callback(you)
+        hit = _game_embed(view.game)
+        after_hit = _buttons(view, {"Hit": "bust", "Stand": "win"})
+        await view.stand_btn.callback(you)
+        win = shown[-1]
+        view = deal()
+        await view.hit_btn.callback(you)
+        await view.hit_btn.callback(you)
+        bust = shown[-1]
+    again = [{"label": "🔁 Play again", "style": "secondary", "next": "start"}]
+    return {
+        "start": start,
+        "hit": {"embed": _embed(hit), "buttons": after_hit},
+        "stand": {"embed": _embed(stand[0]), "buttons": again},
+        "win": {"embed": _embed(win[0]), "buttons": again},
+        "bust": {"embed": _embed(bust[0]), "buttons": again},
+    }
+
+
+async def _fish(_images: dict[str, bytes]) -> dict[str, Any]:
+    from services import fishing_workflow as workflow
+    from utils.fishing.fish import Catch, species_for_venue
+    from views.fishing import cast_view
+
+    shore = species_for_venue("shore")
+    catch = Catch(shore[3], 1.4)
+    begun = workflow.CastStart(
+        ok=True,
+        cast=workflow.Cast(catch=catch, level_before=4),
+        energy_current=9,
+    )
+    said: list[Any] = []
+
+    async def edit(_interaction: Any, *, embed: Any, view: Any = None) -> bool:
+        said.append(embed)
+        return True
+
+    with (
+        patch.object(cast_view, "safe_edit", edit),
+        patch.object(workflow, "begin_cast", AsyncMock(return_value=begun)),
+        patch.object(cast_view, "_FishingDoneView", lambda *_a: None),
+    ):
+        embed, view = await cast_view.prepare_cast(YOU, GUILD_ID)
+        waiting = view.children[0].label
+        await view._arm(
+            "🐟 **BITE!** Reel it in — quick!",
+            cast_view.SUCCESS_COLOR,
+            "Reel it in!",
+        )
+        reel = view.children[0].label
+        bite = view._embed(
+            "🐟 **BITE!** Reel it in — quick!",
+            cast_view.SUCCESS_COLOR,
+        )
+        await view._finish_caught(
+            SimpleNamespace(user=SimpleNamespace(id=YOU)),
+            workflow.FishResult(catch, 4, weight=1.4, new_personal_best=True),
+        )
+    return {
+        "start": {
+            "embed": _embed(embed),
+            "buttons": [{"label": waiting, "style": "secondary", "next": ""}],
+            "then": "bite",
+        },
+        "bite": {
+            "embed": _embed(bite),
+            "buttons": [{"label": reel, "style": "success", "next": "caught"}],
+        },
+        "caught": {
+            "embed": _embed(said[-1]),
+            "buttons": [
+                {"label": "🎣 Cast again", "style": "success", "next": "start"},
+            ],
+        },
+    }
+
+
+async def _giveaway(_images: dict[str, bytes]) -> dict[str, Any]:
+    from services.giveaway_service import STATUS_RUNNING, Giveaway
+    from views.giveaways import running_embed
+
+    giveaway = Giveaway(
+        id=7,
+        guild_id=GUILD_ID,
+        channel_id=1,
+        message_id=None,
+        host_id=YOU,
+        prize="Steam gift card",
+        winners_count=1,
+        required_role_id=None,
+        ends_at=datetime(2030, 1, 1, tzinfo=timezone.utc) + timedelta(hours=2),
+        status=STATUS_RUNNING,
+        winner_ids=(),
+    )
+    enter = {"label": "🎉 Enter", "style": "success"}
+    return {
+        "start": {
+            "embed": _embed(running_embed(giveaway, 23)),
+            "buttons": [{**enter, "next": "entered"}],
+        },
+        "entered": {
+            "embed": _embed(running_embed(giveaway, 24)),
+            "buttons": [{**enter, "next": ""}],
+        },
+    }
+
+
+SCENES = {
+    "welcome": _welcome,
+    "blackjack": _blackjack,
+    "rank": _rank,
+    "warn": _warn,
+    "giveaway": _giveaway,
+    "fish": _fish,
+    "help": _help,
+}
+
+
+async def build_preview() -> tuple[dict[str, Any], dict[str, bytes]]:
+    """Every scene, plus the pictures the bot drew for them."""
+    _use_bot()
+    images: dict[str, bytes] = {}
+    scenes = {name: await scene(images) for name, scene in SCENES.items()}
+    return {"server": SERVER, "scenes": scenes}, images
+
+
+# --- the demo server ---------------------------------------------------------
+
+# What the owner of the demo server has set up so far.
+_DEMO_VALUES: dict[tuple[str, str], str] = {
+    ("welcome", "enabled"): "true",
+    ("welcome", "channel"): "102",
+    ("welcome", "card_enabled"): "true",
+    ("automod", "enabled"): "true",
+    ("automod", "spam_enabled"): "true",
+    ("automod", "invites_enabled"): "true",
+    ("security", "enabled"): "true",
+    ("security", "raid_enabled"): "true",
+    ("moderation", "warn_threshold"): "4",
+}
+_DEMO_OFF = "farm"
+_DEMO_CHANNELS = (
+    ("rules", "text"),
+    ("general", "text"),
+    ("welcome", "text"),
+    ("memes", "text"),
+    ("staff-room", "text"),
+    ("Member count", "voice"),
+)
+_DEMO_ROLES = ("Member", "Regular", "Moderator", "Admin")
+
+
+async def build_demo() -> dict[str, Any]:
+    """The demo server's answers, shaped by the real control API."""
+    _use_bot()
+    for file in sorted((REPO_ROOT / "disbot" / "cogs").glob("*/schemas.py")):
+        module = importlib.import_module(f"cogs.{file.parent.name}.schemas")
+        if hasattr(module, "register_schemas"):
+            with contextlib.suppress(ValueError):  # already there in a test run
+                module.register_schemas()
+
+    import control_api
+    from core.runtime.subsystem_schema import all_schemas
+    from services import command_routing
+    from utils.db import settings as settings_db
+
+    stored = {
+        spec.settings_key: _DEMO_VALUES[(key, spec.name)]
+        for key, schema in all_schemas().items()
+        for spec in schema.settings
+        if (key, spec.name) in _DEMO_VALUES
+    }
+
+    async def get_setting(guild_id: int, key: str, default: str = "") -> str:
+        return stored.get(key, default) if guild_id == GUILD_ID else default
+
+    row = {
+        "scope_type": "guild",
+        "scope_id": None,
+        "cog_name": _DEMO_OFF,
+        "enabled": False,
+        "actor_id": YOU,
+        "updated_at": None,
+    }
+    owner = SimpleNamespace(
+        id=YOU,
+        guild_permissions=SimpleNamespace(administrator=True),
+    )
+    channels = [
+        SimpleNamespace(id=100 + n, name=name, type=kind)
+        for n, (name, kind) in enumerate(_DEMO_CHANNELS)
+    ]
+    roles = [
+        SimpleNamespace(id=200 + n, name=name, managed=False, is_default=lambda: False)
+        for n, name in enumerate(_DEMO_ROLES)
+    ]
+    guild = SimpleNamespace(
+        id=GUILD_ID,
+        name=SERVER,
+        owner_id=YOU,
+        by_category=lambda: [(None, channels)],
+        roles=roles,
+    )
+    from utils import db as db_package
+
+    command_routing_rules = AsyncMock(return_value=[row])
+    context = AsyncMock(return_value=(guild, owner))
+    with (
+        patch.object(settings_db, "get_setting", get_setting),
+        patch.object(db_package, "get_setting", get_setting),
+        patch.object(command_routing.db, "list_for_guild", command_routing_rules),
+        patch.object(control_api, "_authed_read_context", context),
+        patch.object(control_api, "is_authorized", lambda *_a: True),
+    ):
+        request: Any = SimpleNamespace(query={"guild_id": GUILD_ID}, headers={})
+
+        async def answer(handler: Any) -> dict[str, Any]:
+            return json.loads((await handler(request)).text)
+
+        settings = await answer(control_api._settings_current_handler)
+        routing = await answer(control_api._routing_get_handler)
+        catalogue = await answer(control_api._help_catalogue_handler)
+    return {
+        "guild": {"id": "demo", "name": SERVER, "owner": True},
+        "settings": settings["subsystems"],
+        "channels": settings["channels"],
+        "roles": settings["roles"],
+        "routing": {k: routing[k] for k in ("off", "parts_off", "always_on", "groups")},
+        "help_catalogue": {k: catalogue[k] for k in ("hubs", "subsystems")},
+    }
+
+
+def _write(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(data, indent=1, ensure_ascii=False, sort_keys=True)
+    path.write_text(text + "\n", encoding="utf-8", newline="\n")
+    print(f"wrote {path.relative_to(REPO_ROOT)}")
+
+
+def main() -> int:
+    preview, images = asyncio.run(build_preview())
+    _write(PREVIEW_JSON, preview)
+    IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+    for name, data in images.items():
+        (IMAGE_DIR / name).write_bytes(data)
+        print(f"wrote {name} ({len(data):,} bytes)")
+    _write(DEMO_JSON, asyncio.run(build_demo()))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

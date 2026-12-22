@@ -1,8 +1,9 @@
-"""FastAPI app for the SuperBot developer dashboard (read-only MVP).
+"""FastAPI app for SuperBot's control panel, plus the read-only developer pages.
 
-Decoupled from the bot: it reads only the generated
-``dashboard/data/dashboard.json`` (produced by
-``scripts/export_dashboard_data.py``) and never imports ``disbot``.
+Decoupled from the bot: it reads only generated files (``data/dashboard.json`` from
+``scripts/export_dashboard_data.py``, ``data/demo.json`` from
+``scripts/export_site_preview.py``), changes a server through the bot's control API,
+and never imports ``disbot``.
 
 Local run::
 
@@ -21,14 +22,22 @@ import secrets
 import sys
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, quote
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    RedirectResponse,
+    Response,
+)
 from fastapi.templating import Jinja2Templates
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_FILE = BASE_DIR / "data" / "dashboard.json"
+DEMO_FILE = BASE_DIR / "data" / "demo.json"
+CSS_FILE = BASE_DIR / "assets" / "app.css"
 
 # The dashboard runs both as a package (`dashboard.app`, local) and as a top-level
 # module (`app:app`, Railway Root Directory = dashboard) — and the test loads
@@ -40,6 +49,7 @@ if str(BASE_DIR) not in sys.path:
 import auth  # noqa: E402  - after the sys.path shim above
 import control_client  # noqa: E402  - after the sys.path shim above
 import github_mirror  # noqa: E402  - after the sys.path shim above
+import plain  # noqa: E402  - after the sys.path shim above
 import ratelimit  # noqa: E402  - after the sys.path shim above
 import submissions_db  # noqa: E402  - after the sys.path shim above
 import websession  # noqa: E402  - after the sys.path shim above
@@ -140,6 +150,9 @@ def session_context(request: Request) -> dict[str, Any]:
         "current_user": session.get("user"),
         "login_enabled": auth.is_configured(),
         "is_bot_owner": _is_bot_owner(session),
+        # The public site's address; without one the panel links to nothing there.
+        "site_url": os.environ.get("BOTSITE_URL", "").strip().rstrip("/"),
+        "css_version": int(CSS_FILE.stat().st_mtime) if CSS_FILE.exists() else 0,
     }
 
 
@@ -153,7 +166,10 @@ async def _form(request: Request) -> dict[str, str]:
     """Parse an ``application/x-www-form-urlencoded`` body (stdlib, no multipart)."""
     raw = (await request.body()).decode("utf-8", "replace")
     parsed = parse_qs(raw, keep_blank_values=True)
-    return {key: values[0] for key, values in parsed.items()}
+    form = {key: values[0] for key, values in parsed.items()}
+    if "picked" in parsed:  # several channels or roles are one setting
+        form["value"] = ",".join(v for v in parsed["picked"] if v)
+    return form
 
 
 def load_data() -> dict[str, Any]:
@@ -210,9 +226,19 @@ def healthz() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/assets/app.css")
+def stylesheet() -> FileResponse:
+    """The built stylesheet (``scripts/build_dashboard_css.py``)."""
+    return FileResponse(
+        CSS_FILE,
+        media_type="text/css",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request):
-    """Public showcase landing page."""
+    """The control panel's front door: sign in, or look around in the demo."""
     return templates.TemplateResponse(
         request,
         "index.html",
@@ -506,69 +532,35 @@ def _blank_current() -> dict[str, Any]:
         "help_overlay": None,
         "help_catalogue": None,
         "routing": {},
+        "channels": [],
+        "roles": [],
         "reads_ok": False,
     }
 
 
-def _setup_health(current: dict[str, Any]) -> dict[str, Any]:
-    """Summarize the live current-state read into a one-glance server-health card.
-
-    A pure projection of :func:`_fetch_current_state`'s result (no I/O) that drives
-    the read-only server overview: how many settings are invalid (→ falling back to
-    default), how many are customised away from the default, how many Help entities
-    are overridden (and whether the Home message is customised), and which cogs are
-    disabled for the guild.
-    """
-    invalid: list[dict[str, str]] = []
-    customised = 0
-    total_settings = 0
-    for subsystem, items in (current.get("settings") or {}).items():
-        for item in items:
-            total_settings += 1
-            if not item.get("valid", True):
-                invalid.append({"subsystem": subsystem, "name": item.get("name", "")})
-            elif item.get("provenance") and item["provenance"] != "default":
-                customised += 1
-
-    overlay = current.get("help_overlay") or {}
-    help_overrides = len(overlay.get("rows") or [])
-    home_customised = bool(overlay.get("home"))
-
-    # Only what somebody switched off, not everything that went along with it.
-    off = (current.get("routing") or {}).get("off") or {}
-    disabled = sorted(key for key, through in off.items() if key == through)
-
-    return {
-        "total_settings": total_settings,
-        "customised": customised,
-        "invalid": invalid,
-        "invalid_count": len(invalid),
-        "help_overrides": help_overrides,
-        "home_customised": home_customised,
-        "disabled": disabled,
-        "disabled_count": len(disabled),
-        "healthy": not invalid,
-    }
+#: Tools for the people who build the bot, not a choice for a server.
+_BOT_MAINTENANCE = frozenset({"diagnostic", "ux_lab"})
 
 
 def _feature_switches(
     data: dict[str, Any],
     current: dict[str, Any],
 ) -> list[dict[str, Any]]:
-    """One row per feature a member can use, menus first, then by name."""
+    """One row per feature that can be switched, menus first, then by name."""
     routing = current.get("routing") or {}
     off = dict(routing.get("off") or {})
     always_on, groups = (set(routing.get(k) or ()) for k in ("always_on", "groups"))
     names = {
-        e["key"]: e.get("display_name") or e["key"] for e in data.get("catalogue", [])
+        e["key"]: plain.feature_name(e["key"]) or e.get("display_name") or e["key"]
+        for e in data.get("catalogue", [])
     }
     rows = [
         {
             "key": entry["key"],
-            "name": entry.get("display_name") or entry["key"],
+            # The same words as above its settings, where it has any.
+            "name": names[entry["key"]],
             "emoji": entry.get("emoji") or "",
             "on": entry["key"] not in off,
-            "always_on": entry["key"] in always_on,
             "is_group": entry["key"] in groups,
             # Off through another feature. A menu's choice can be overruled for one
             # feature; a feature this one can not work without can not.
@@ -582,33 +574,10 @@ def _feature_switches(
         }
         for entry in data.get("catalogue", [])
         if entry.get("visibility_mode", "normal") != "internal"
+        and entry["key"] not in always_on
+        and entry["key"] not in _BOT_MAINTENANCE
     ]
     return sorted(rows, key=lambda r: (not r["is_group"], r["name"].lower()))
-
-
-def _authority_preview(authority: dict[str, Any] | None) -> dict[str, Any]:
-    """An honest "what you may read / change here" matrix from the authority bridge.
-
-    A pure projection — it sets expectations, it never grants anything: the bot
-    remains the only real authority and re-checks every write live. The current
-    read + write control-API surfaces are all administrator-gated, so an admin (or
-    the guild owner, who holds admin) may read current config and edit settings /
-    help / cog routing; a plain member may do none of it here. Env-value
-    management lives in the separate owner (platform) zone, not per-guild.
-    """
-    found = bool(authority and authority.get("member_found"))
-    is_admin = bool(authority and authority.get("is_admin"))
-    is_owner = bool(authority and authority.get("is_owner"))
-    return {
-        "member_found": found,
-        "tier": (authority or {}).get("tier"),
-        "is_admin": is_admin,
-        "is_owner": is_owner,
-        "may_read_config": is_admin,
-        "may_edit_settings": is_admin,
-        "may_edit_help": is_admin,
-        "may_edit_routing": is_admin,
-    }
 
 
 async def _fetch_current_state(guild_id: int, user_id: int) -> dict[str, Any]:
@@ -619,18 +588,14 @@ async def _fetch_current_state(guild_id: int, user_id: int) -> dict[str, Any]:
     falls back to its blind form rather than erroring the whole page.
     ``reads_ok`` is True only when the (gating) settings read succeeded.
     """
-    state: dict[str, Any] = {
-        "settings": {},
-        "help_overlay": None,
-        "help_catalogue": None,
-        "routing": {},
-        "reads_ok": False,
-    }
+    state = _blank_current()
     ids = {"guild_id": guild_id, "user_id": user_id}
 
     s_status, s_body = await control_client.get("/control/settings/current", ids)
     if s_status == 200 and s_body.get("ok"):
         state["settings"] = s_body.get("subsystems", {})
+        state["channels"] = s_body.get("channels") or []
+        state["roles"] = s_body.get("roles") or []
         state["reads_ok"] = True
 
     h_status, h_body = await control_client.get("/control/help/overlay", ids)
@@ -1002,40 +967,61 @@ async def post_moderation_reject(request: Request, submission_id: int):
     )
 
 
-@app.get("/admin/{guild_id}/overview", response_class=HTMLResponse)
-async def admin_guild_overview(request: Request, guild_id: str):
-    """Read-only per-server overview — authority + a setup-health summary.
+@app.get("/admin/{guild_id}/overview")
+def admin_guild_overview(guild_id: str) -> RedirectResponse:
+    """The overview is part of the server page now; old links still arrive."""
+    return RedirectResponse(f"/admin/{quote(guild_id, safe='')}", status_code=307)
 
-    The non-editing companion to ``/admin/{guild}``: a one-glance picture (invalid
-    settings, customisations, help overrides, disabled cogs) plus an honest
-    authority preview, all from the Phase E read endpoints. Never writes.
-    """
-    session = websession.read(request)
-    user = session.get("user")
-    if user is None:
-        return RedirectResponse("/admin", status_code=302)
-    guild = _find_admin_guild(session, guild_id)
-    if guild is None:
-        return RedirectResponse("/admin", status_code=302)
-    authority = None
-    current = _blank_current()
-    if control_client.is_configured():
-        authority = await control_client.get_authority(int(guild_id), int(user["id"]))
-        if authority and authority.get("is_admin"):
-            current = await _fetch_current_state(int(guild_id), int(user["id"]))
+
+def _guild_page(
+    request: Request,
+    *,
+    guild: dict[str, Any],
+    authority: dict[str, Any] | None,
+    current: dict[str, Any],
+    **extra: Any,
+) -> Response:
+    """The server page, the same for a real server and for the demo one."""
+    data = load_data()
+    groups = plain.setting_groups(current)
     return templates.TemplateResponse(
         request,
-        "admin_overview.html",
+        "admin_guild.html",
         {
-            "data": load_data(),
+            "data": data,
             "page": "admin",
             "guild": guild,
             "authority": authority,
-            "preview": _authority_preview(authority),
-            "health": _setup_health(current),
+            "catalogue": data.get("catalogue", []),
+            "features": _feature_switches(data, current),
+            "groups": groups,
+            "popular": plain.popular(groups),
+            "attention": plain.attention(current),
             "current": current,
-            "control_configured": control_client.is_configured(),
+            **extra,
         },
+    )
+
+
+@app.get("/demo", response_class=HTMLResponse)
+def demo_server(request: Request):
+    """A made-up server to look around in, without signing in.
+
+    The same page an owner gets, filled from ``data/demo.json`` (what the bot's own
+    control API answers for a pretend server). The page keeps changes to itself:
+    there is no server behind it and nothing is sent.
+    """
+    demo = json.loads(DEMO_FILE.read_text(encoding="utf-8"))
+    return _guild_page(
+        request,
+        guild=demo["guild"],
+        authority={"guild_found": True, "member_found": True, "is_admin": True},
+        current={**_blank_current(), **demo, "reads_ok": True},
+        control_configured=True,
+        csrf_token="",
+        flash=None,
+        demo=True,
+        page="demo",
     )
 
 
@@ -1057,24 +1043,15 @@ async def admin_guild(request: Request, guild_id: str):
         # admin here; otherwise the reads would 403 and the editors stay blind.
         if authority and authority.get("is_admin"):
             current = await _fetch_current_state(int(guild_id), int(user["id"]))
-    data = load_data()
     flash = session.pop("flash", None)
-    csrf_token = _ensure_csrf(session)
-    resp = templates.TemplateResponse(
+    resp = _guild_page(
         request,
-        "admin_guild.html",
-        {
-            "data": data,
-            "page": "admin",
-            "guild": guild,
-            "authority": authority,
-            "control_configured": control_client.is_configured(),
-            "catalogue": data.get("catalogue", []),
-            "features": _feature_switches(data, current),
-            "current": current,
-            "csrf_token": csrf_token,
-            "flash": flash,
-        },
+        guild=guild,
+        authority=authority,
+        current=current,
+        control_configured=control_client.is_configured(),
+        csrf_token=_ensure_csrf(session),
+        flash=flash,
     )
     # Always persist: the CSRF token (minted above) must survive to the POST, and
     # any popped flash is consumed here.
@@ -1089,33 +1066,32 @@ async def _edit(
     payload: dict[str, Any],
     csrf_token: str | None,
     part: str,
-) -> RedirectResponse:
-    """Shared editor POST: session admin + CSRF + rate limit → control API → flash."""
+) -> Response:
+    """Shared editor POST: session admin + CSRF + rate limit → control API → answer."""
     session = websession.read(request)
     if session.get("user") is None or _find_admin_guild(session, guild_id) is None:
         return RedirectResponse("/admin", status_code=303)
-    back = f"/admin/{int(guild_id)}#{part}"
+    actor_key = str((session.get("user") or {}).get("id") or _client_ip(request))
     if not _csrf_ok(session, csrf_token):
-        session["flash"] = {
+        flash = {
             "ok": False,
             "status": 400,
-            "message": "Your session expired or the form was stale — reload the page and try again.",
+            "message": "Your session expired or the form was stale. Reload the page and try again.",
         }
-        resp = RedirectResponse(back, status_code=303)
-        websession.write(resp, session)
-        return resp
-    actor_key = str((session.get("user") or {}).get("id") or _client_ip(request))
-    if not _EDIT_LIMITER.allow(actor_key):
-        session["flash"] = {
+    elif not _EDIT_LIMITER.allow(actor_key):
+        flash = {
             "ok": False,
             "status": 429,
-            "message": "Too many changes too quickly — slow down a moment.",
+            "message": "Too many changes too quickly. Slow down a moment.",
         }
-        resp = RedirectResponse(back, status_code=303)
-        websession.write(resp, session)
-        return resp
-    session["flash"] = await _control_flash(path, payload)
-    resp = RedirectResponse(back, status_code=303)
+    else:
+        flash = await _control_flash(path, payload)
+    # The page's own script asks for JSON and shows the answer next to the button, so
+    # nobody loses their place. Without script the form comes back with the message.
+    if "application/json" in request.headers.get("accept", ""):
+        return JSONResponse({"ok": flash["ok"], "message": flash["message"]})
+    session["flash"] = flash
+    resp = RedirectResponse(f"/admin/{int(guild_id)}#{part}", status_code=303)
     websession.write(resp, session)
     return resp
 

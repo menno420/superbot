@@ -1,0 +1,340 @@
+{
+ "scenes": {
+  "blackjack": {
+   "bust": {
+    "buttons": [
+     {
+      "label": "🔁 Play again",
+      "next": "start",
+      "style": "secondary"
+     }
+    ],
+    "embed": {
+     "color": "#e74c3c",
+     "fields": [
+      {
+       "inline": false,
+       "name": "Dealer (17)",
+       "value": "10 ♦  7 ♣"
+      },
+      {
+       "inline": false,
+       "name": "Your hand (29)",
+       "value": "8 ♠  5 ♥  7 ♥  9 ♦"
+      },
+      {
+       "inline": true,
+       "name": "Bet",
+       "value": "**50** 🪙"
+      },
+      {
+       "inline": false,
+       "name": "💥 Bust — you lose!",
+       "value": "-50 🪙  |  Balance: **700** 🪙"
+      }
+     ],
+     "title": "🃏 Blackjack"
+    }
+   },
+   "hit": {
+    "buttons": [
+     {
+      "label": "👊 Hit",
+      "next": "bust",
+      "style": "success"
+     },
+     {
+      "label": "✋ Stand",
+      "next": "win",
+      "style": "secondary"
+     }
+    ],
+    "embed": {
+     "color": "#2ecc71",
+     "fields": [
+      {
+       "inline": false,
+       "name": "Dealer (10+?)",
+       "value": "10 ♦  ||?||"
+      },
+      {
+       "inline": false,
+       "name": "Your hand (20)",
+       "value": "8 ♠  5 ♥  7 ♥"
+      },
+      {
+       "inline": true,
+       "name": "Bet",
+       "value": "**50** 🪙"
+      }
+     ],
+     "title": "🃏 Blackjack"
+    }
+   },
+   "stand": {
+    "buttons": [
+     {
+      "label": "🔁 Play again",
+      "next": "start",
+      "style": "secondary"
+     }
+    ],
+    "embed": {
+     "color": "#e74c3c",
+     "fields": [
+      {
+       "inline": false,
+       "name": "Dealer (17)",
+       "value": "10 ♦  7 ♣"
+      },
+      {
+       "inline": false,
+       "name": "Your hand (13)",
+       "value": "8 ♠  5 ♥"
+      },
+      {
+       "inline": true,
+       "name": "Bet",
+       "value": "**50** 🪙"
+      },
+      {
+       "inline": false,
+       "name": "😞 Dealer wins.",
+       "value": "-50 🪙  |  Balance: **700** 🪙"
+      }
+     ],
+     "title": "🃏 Blackjack"
+    }
+   },
+   "start": {
+    "buttons": [
+     {
+      "label": "👊 Hit",
+      "next": "hit",
+      "style": "success"
+     },
+     {
+      "label": "✋ Stand",
+      "next": "stand",
+      "style": "secondary"
+     },
+     {
+      "label": "✌️ Double Down",
+      "next": "",
+      "style": "primary"
+     }
+    ],
+    "embed": {
+     "color": "#2ecc71",
+     "fields": [
+      {
+       "inline": false,
+       "name": "Dealer (10+?)",
+       "value": "10 ♦  ||?||"
+      },
+      {
+       "inline": false,
+       "name": "Your hand (13)",
+       "value": "8 ♠  5 ♥"
+      },
+      {
+       "inline": true,
+       "name": "Bet",
+       "value": "**50** 🪙"
+      }
+     ],
+     "title": "🃏 Blackjack"
+    }
+   },
+   "win": {
+    "buttons": [
+     {
+      "label": "🔁 Play again",
+      "next": "start",
+      "style": "secondary"
+     }
+    ],
+    "embed": {
+     "color": "#2ecc71",
+     "fields": [
+      {
+       "inline": false,
+       "name": "Dealer (17)",
+       "value": "10 ♦  7 ♣"
+      },
+      {
+       "inline": false,
+       "name": "Your hand (20)",
+       "value": "8 ♠  5 ♥  7 ♥"
+      },
+      {
+       "inline": true,
+       "name": "Bet",
+       "value": "**50** 🪙"
+      },
+      {
+       "inline": false,
+       "name": "🎉 You win!",
+       "value": "+50 🪙  |  Balance: **800** 🪙"
+      }
+     ],
+     "title": "🃏 Blackjack"
+    }
+   }
+  },
+  "fish": {
+   "bite": {
+    "buttons": [
+     {
+      "label": "Reel it in!",
+      "next": "caught",
+      "style": "success"
+     }
+    ],
+    "embed": {
+     "color": "#2ecc71",
+     "text": "🐟 **BITE!** Reel it in — quick!"
+    }
+   },
+   "caught": {
+    "buttons": [
+     {
+      "label": "🎣 Cast again",
+      "next": "start",
+      "style": "success"
+     }
+    ],
+    "embed": {
+     "color": "#2ecc71",
+     "footer": "🎣 Cast again · !fishlog for your collection",
+     "text": "You reeled in 🐟 a **Anchovy**!  (size #4 of 21 shore)\n⚖️ It weighs **1.4 kg**. 🏅 **New personal best!**",
+     "title": "🎣 Caught it!"
+    }
+   },
+   "start": {
+    "buttons": [
+     {
+      "label": "🎣 Waiting for a bite…",
+      "next": "",
+      "style": "secondary"
+     }
+    ],
+    "embed": {
+     "color": "#9b59b6",
+     "footer": "🏖️ Shore · ⚡ 9/60 [▰▰▱▱▱▱▱▱▱▱]",
+     "text": "You cast a line from the shoreline… 🏖️\n*Watch the water — hit **Reel** the moment it bites, but not before!*"
+    },
+    "then": "bite"
+   }
+  },
+  "giveaway": {
+   "entered": {
+    "buttons": [
+     {
+      "label": "🎉 Enter",
+      "next": "",
+      "style": "success"
+     }
+    ],
+    "embed": {
+     "color": "#eb459e",
+     "footer": "Giveaway #7",
+     "text": "**Steam gift card**\n\nClick **🎉 Enter** to join.\nEnds in 2 hours\nWinners: **1**\nHosted by @you\nEntries: **24**",
+     "title": "🎉 Giveaway"
+    }
+   },
+   "start": {
+    "buttons": [
+     {
+      "label": "🎉 Enter",
+      "next": "entered",
+      "style": "success"
+     }
+    ],
+    "embed": {
+     "color": "#eb459e",
+     "footer": "Giveaway #7",
+     "text": "**Steam gift card**\n\nClick **🎉 Enter** to join.\nEnds in 2 hours\nWinners: **1**\nHosted by @you\nEntries: **23**",
+     "title": "🎉 Giveaway"
+    }
+   }
+  },
+  "help": {
+   "start": {
+    "embed": {
+     "color": "#3498db",
+     "fields": [
+      {
+       "inline": false,
+       "name": "🎮 Games",
+       "value": "Game flows and tournaments.\n→ `!games`"
+      },
+      {
+       "inline": false,
+       "name": "🐵 BTD6 Assistant",
+       "value": "Bloons Tower Defense 6 assistant — lookups, strategy guidance, and round breakdowns.\n→ `!btd6`"
+      },
+      {
+       "inline": false,
+       "name": "🌑 Project Moon",
+       "value": "Limbus Company knowledge — Sinners, Sins, status keywords, damage types, and E.G.O grades.\n→ `!pm`"
+      },
+      {
+       "inline": false,
+       "name": "💰 Economy",
+       "value": "Currency, items, work, shop, and standings.\n→ `!economymenu`"
+      },
+      {
+       "inline": false,
+       "name": "🌱 Community",
+       "value": "Progression, roles, and community activities.\n→ `!community`"
+      },
+      {
+       "inline": false,
+       "name": "🧰 Utility",
+       "value": "Info, tools, and discovery commands.\n→ `!utilitymenu`"
+      }
+     ],
+     "text": "Pick a category from the dropdown below.",
+     "title": "📚 Help Menu"
+    }
+   }
+  },
+  "rank": {
+   "start": {
+    "embed": {
+     "alt": "Robin: XP Rank #3, Level 12, Total XP 9480, Messages 1312, Coin Rank #5, Coins 2750",
+     "color": "#3498db",
+     "image": "rank.png",
+     "title": "📊 Robin"
+    }
+   }
+  },
+  "warn": {
+   "limit": {
+    "text": "⚠️ @Sam warned (2/3). Reason: posting ads\n⚠️ @Sam warned (3/3). Reason: posting ads\n⏳ @Sam timed out for 10 minutes (3 warnings)."
+   },
+   "start": {
+    "buttons": [
+     {
+      "label": "Warn Sam twice more",
+      "next": "limit",
+      "style": "try"
+     }
+    ],
+    "text": "⚠️ @Sam warned (1/3). Reason: posting ads"
+   }
+  },
+  "welcome": {
+   "start": {
+    "embed": {
+     "alt": "Welcome card for Robin, member 128 of Treehouse",
+     "color": "#2ecc71",
+     "image": "welcome.jpg",
+     "text": "👋 Welcome @Robin to **Treehouse**! You're member #128."
+    }
+   }
+  }
+ },
+ "server": "Treehouse"
+}
