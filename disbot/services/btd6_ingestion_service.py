@@ -23,7 +23,7 @@ import json
 import logging
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Literal
 
@@ -73,6 +73,8 @@ class IngestionResult:
     # admin refresh summary so operators don't have to grep the DB
     # to see why ``parse_exception`` fired.
     error_message: str | None = None
+    # When each written event starts and ends (ms), for the kinds that have it.
+    event_windows: dict[str, tuple[int, int]] = field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------
@@ -274,6 +276,7 @@ async def _run_ingestion(
     # route them through btd6_patch_service rather than the generic fact
     # store. The version strings double as written_entity_keys.
     source_kind = str(source_row.get("source_kind") or "")
+    windows: dict[str, tuple[int, int]] = {}
     try:
         if source_kind == "patch_notes":
             written_keys = tuple(
@@ -290,6 +293,7 @@ async def _run_ingestion(
             )
             fact_count = len(results)
             written_keys = tuple(r.entity_key for r in results)
+            windows = _event_windows(facts)
     except Exception as err:
         return await _fail("store_error", "store_exception", str(err))
 
@@ -315,7 +319,19 @@ async def _run_ingestion(
         error_code=None,
         run_id=run_id,
         written_entity_keys=written_keys,
+        event_windows=windows,
     )
+
+
+def _event_windows(facts: list[dict[str, Any]]) -> dict[str, tuple[int, int]]:
+    """Start and end of every fact that is an event with a known time."""
+    windows = {}
+    for fact in facts:
+        body = fact.get("body_json") or {}
+        start, end = body.get("start_ms"), body.get("end_ms")
+        if isinstance(start, int) and isinstance(end, int):
+            windows[str(fact["entity_key"])] = (start, end)
+    return windows
 
 
 # ---------------------------------------------------------------------------
@@ -332,6 +348,32 @@ class _DependencySpec:
     # bounded by the API itself (e.g. ``nk_btd6_maps`` always returns
     # 3 filter names).
     max_child_keys: int | None = None
+    # Leaderboards: an event that has not started has no scores to ask for.
+    started_only: bool = False
+
+
+def _child_keys(
+    spec: _DependencySpec,
+    parent: IngestionResult,
+    now_ms: float,
+) -> list[str]:
+    """Which of the parent's entries to expand, the most useful first.
+
+    The API lists events weeks ahead, newest first, so the plain first few are all
+    still to come. What runs now goes first, then what is closest to now. Entries
+    without a time (maps, challenges) keep the API's order.
+    """
+
+    def away(key: str) -> float:
+        start, end = parent.event_windows.get(key, (0, now_ms))
+        return max(start - now_ms, now_ms - end, 0)
+
+    keys = [
+        key
+        for key in parent.written_entity_keys
+        if not spec.started_only or parent.event_windows.get(key, (0, 0))[0] <= now_ms
+    ]
+    return sorted(keys, key=away)[: spec.max_child_keys]
 
 
 # Two-level chains (parent → filter → one) use one entry per hop;
@@ -391,6 +433,7 @@ _DEPENDENCY_CHAINS: dict[str, list[_DependencySpec]] = {
             child_source="nk_btd6_races_leaderboard",
             path_param_builder=lambda race_id: {"raceID": race_id},
             max_child_keys=3,
+            started_only=True,
         ),
     ],
     # Bosses: 1-level; difficulty hardcoded (see deferred list above).
@@ -414,6 +457,7 @@ _DEPENDENCY_CHAINS: dict[str, list[_DependencySpec]] = {
                 "teamSize": "1",
             },
             max_child_keys=3,
+            started_only=True,
         ),
     ],
     # Odyssey: 1-level; difficulty hardcoded.
@@ -479,10 +523,7 @@ async def refresh_with_dependencies(
         )
         return results
     for spec in _DEPENDENCY_CHAINS.get(source_key, []):
-        entity_keys = parent_result.written_entity_keys
-        if spec.max_child_keys is not None:
-            entity_keys = entity_keys[: spec.max_child_keys]
-        for entity_key in entity_keys:
+        for entity_key in _child_keys(spec, parent_result, time.time() * 1000):
             child_results = await refresh_with_dependencies(
                 spec.child_source,
                 path_params=spec.path_param_builder(entity_key),
