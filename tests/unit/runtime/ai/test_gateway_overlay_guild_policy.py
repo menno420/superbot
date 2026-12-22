@@ -403,16 +403,18 @@ async def test_gateway_execute_calls_no_provider_when_the_server_has_ai_off(
 
 
 @pytest.mark.asyncio
-async def test_gateway_execute_goes_on_when_the_switch_cannot_be_read(monkeypatch):
+async def test_gateway_execute_calls_no_provider_when_the_switch_cannot_be_read(
+    monkeypatch,
+):
     from utils.db import ai as ai_db
 
     monkeypatch.setattr(
         ai_db, "get_guild_policy", AsyncMock(side_effect=RuntimeError("db down"))
     )
     provider = _FakeProvider()
-    provider.name = "deterministic"
-    gateway = AIGateway(providers={"deterministic": provider})
+    gateway = AIGateway(providers={"openai": provider, "deterministic": provider})
 
     response = await gateway.execute(_request(guild_id=42))
 
-    assert not response.degraded
+    assert response.degraded
+    assert provider.received_model is None

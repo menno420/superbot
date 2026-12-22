@@ -116,8 +116,8 @@ async def _guild_ai_is_off(guild_id: int) -> bool:
     """True when this server has not switched AI on (``ai_guild_policy.enabled``).
 
     The one switch every AI caller shares, read here so a caller cannot forget it.
-    A server without a row never switched it on. A failed read answers False: the
-    caller goes on as it did before this check.
+    A server without a row never switched it on. A failed read counts as off: not
+    knowing is no reason to send a server's text to a provider.
     """
     try:
         policy = await ai_db.get_guild_policy(guild_id)
@@ -127,7 +127,7 @@ async def _guild_ai_is_off(guild_id: int) -> bool:
             guild_id,
             exc_info=True,
         )
-        return False
+        return True
     return not (policy or {}).get("enabled")
 
 
