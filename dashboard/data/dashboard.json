@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T16:11:02Z",
+    "generated_at": "2026-12-22T16:22:32Z",
     "build": {
-      "commit": "84a30d96",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/ai-remembers-more",
-      "committed_at": "2026-12-22T16:11:02Z"
+      "commit": "4d39e6b7",
+      "subject": "Merge pull request #2517 from menno420/claude/ai-remembers-more",
+      "committed_at": "2026-12-22T16:22:32Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3649,6 +3649,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-22-ai-mix-up-remeasured.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — the AI mix-up measured again with ten messages",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-21-xp-levelup-once.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — level-up messages post once, in the economy log by default",
@@ -4015,22 +4023,14 @@
       "status": "complete",
       "run_type": "routine",
       "self_initiated": false
-    },
-    {
-      "file": "2026-07-15-order-005-supersede-stubs.md",
-      "date": "2026-07-15",
-      "title": "2026-07-15 — ORDER 005 supersession stubs + ORDER 003 stale-Schedule annotations",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
     {
       "date": "2026-12-22",
-      "title": "The AI knows who said what",
+      "title": "The AI remembers 10 messages",
       "kind": "fix",
-      "summary": "In a longer conversation the AI could think that you had said what it had said itself. It now keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago."
+      "summary": "In a longer conversation the AI could think that you had said what it had said itself. That happens less now: it keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago. It ca…"
     },
     {
       "date": "2026-12-22",
@@ -6316,6 +6316,20 @@
       "model": "claude",
       "effort": "high",
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-ai-mix-up-remeasured",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "docs",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
