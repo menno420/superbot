@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T07:17:10Z",
+    "generated_at": "2026-12-22T07:24:54Z",
     "build": {
-      "commit": "3cc7c66f",
-      "subject": "fix(prizes): Timed Access asks for winner and minutes in one form",
-      "committed_at": "2026-12-22T07:17:10Z"
+      "commit": "d269b13f",
+      "subject": "fix(tickets): a transcript channel can be set back to none",
+      "committed_at": "2026-12-22T07:24:54Z"
     }
   },
   "counts": {
