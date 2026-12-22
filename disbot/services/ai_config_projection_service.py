@@ -92,7 +92,7 @@ class MemorySnapshot:
     ``window_minutes`` is the validated value from
     :func:`ai_memory_service.read_memory_settings` (clamped to the
     allowed set). ``min_floor_turns`` mirrors
-    :data:`ai_conversation_service.MIN_FLOOR_TURNS` so renderers can
+    :data:`ai_memory_service.PROMPT_FLOOR_TURNS` so renderers can
     explain the "Minimal" mode.
     """
 
@@ -338,7 +338,7 @@ async def _build_memory_snapshot(guild_id: int) -> MemorySnapshot:
         cached_total_turns=int(stats.total_turns),
         per_channel_cap=int(stats.per_channel_cap),
         channel_lru_cap=int(stats.channel_lru_cap),
-        min_floor_turns=int(ai_conversation_service.MIN_FLOOR_TURNS),
+        min_floor_turns=int(ai_memory_service.PROMPT_FLOOR_TURNS),
     )
 
 

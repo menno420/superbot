@@ -247,7 +247,7 @@ AI_SETTINGS: tuple[SettingSpec, ...] = (
         hint=(
             "How many minutes of recent channel messages the bot "
             "should keep in its in-process memory and include as "
-            "context on each AI reply. ``0`` keeps only the last 3 "
+            "context on each AI reply. ``0`` keeps only the last 10 "
             "messages per channel (the always-on minimum so basic "
             "conversational handles still work). Hard cap 120 "
             "minutes; the cache is in-process only and dropped on "
