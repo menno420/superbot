@@ -89,6 +89,7 @@ _MODAL_EXEMPT = frozenset(
         ("BTD6PanelView", "rounds_btn"),
         ("BTD6PanelView", "maps_btn"),
         ("BTD6PanelView", "strategy_btn"),
+        ("BTD6PanelView", "profile_btn"),
         ("BTD6PanelView", "status_btn"),
         # Admin does its own safe_defer before the admin-panel build.
         ("BTD6PanelView", "admin_btn"),

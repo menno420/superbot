@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T20:17:20Z",
+    "generated_at": "2026-12-22T22:32:58Z",
     "build": {
-      "commit": "a0f015e7",
-      "subject": "Merge pull request #2519 from menno420/claude/stop-public-backups",
-      "committed_at": "2026-12-22T20:17:20Z"
+      "commit": "116109a9",
+      "subject": "Merge main into the Bloons stats",
+      "committed_at": "2026-12-22T22:32:58Z"
     },
     "schema_version": 1
   },
@@ -13,6 +13,14 @@
       "file": "2026-12-22-who-said-what.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — the AI knows who said what, and bugs show their real status",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-22-website-live.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — the website is online",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -109,6 +117,22 @@
       "file": "2026-12-22-dashboard-finish.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — the dashboard is finished and works from click to stored value",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-22-bloons-player-stats.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — members can see their own Bloons stats",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-22-bloons-import.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — the Bloons import looks at the events people play now",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -463,30 +487,6 @@
       "title": "2026-07-25 — Fifty-first Q-0107 reconciliation pass (band-#2220)",
       "status": "complete",
       "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-21-reconcile.md",
-      "date": "2026-07-21",
-      "title": "2026-07-21 — Fiftieth Q-0107 reconciliation pass (band-#2190)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-19-reconcile.md",
-      "date": "2026-07-19",
-      "title": "2026-07-19 — Forty-ninth Q-0107 reconciliation pass (band-#2160)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-18-triggers-ender-eap.md",
-      "date": "2026-07-18",
-      "title": "2026-07-18 · hub session — routine cleanup, session-ender v3.8, EAP evidence",
-      "status": "complete",
-      "run_type": "",
       "self_initiated": false
     }
   ],
@@ -2844,6 +2844,62 @@
       "model": "claude",
       "effort": "high",
       "task_class": "docs",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-website-front-door",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "code",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": 2520,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-bloons-import",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "bug",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-website-live",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "docs",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-bloons-player-stats",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "feature",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

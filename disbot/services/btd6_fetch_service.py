@@ -249,6 +249,43 @@ async def fetch_url_bytes(url: str, *, timeout: float = 10.0) -> bytes:
         return data
 
 
+_PLAYER_BASE_URL = "https://data.ninjakiwi.com/btd6"
+_PLAYER_KINDS = frozenset({"save", "users"})
+_PLAYER_KEY = re.compile(r"oak_[A-Za-z0-9]{4,60}")
+
+
+def is_player_key(raw: str) -> bool:
+    """True when ``raw`` has the shape of an Open Access Key."""
+    return _PLAYER_KEY.fullmatch(raw) is not None
+
+
+async def fetch_player_document(kind: str, key: str, *, timeout: float = 10.0) -> str:
+    """Fetch one player's own document (``save`` or ``users``) with their key.
+
+    The third narrow chokepoint. It does not go through the source registry on
+    purpose: a registry fetch keeps the URL, the body and its hash, and here the
+    URL *is* the member's personal key. The host is fixed, the key's shape is
+    checked before it reaches the path, and no error raised here carries the
+    key, the URL or the original exception (aiohttp puts the URL in its texts).
+    """
+    source = f"player_{kind}"
+    if kind not in _PLAYER_KINDS or not is_player_key(key):
+        raise BTD6FetchRefusedError(source, "invalid_player_request")
+    status = 0
+    try:
+        text, status = await _http_get(
+            f"{_PLAYER_BASE_URL}/{kind}/{key}",
+            timeout=timeout,
+        )
+        return text
+    except BTD6FetchHTTPError as exc:
+        status = exc.status_code
+    except Exception:  # noqa: BLE001 - the text may hold the key; see below
+        status = 0
+    # Raised outside the handlers so no ``__context__`` keeps the original.
+    raise BTD6FetchHTTPError(source, status, "player request failed")
+
+
 __all__ = [
     "BTD6FetchHTTPError",
     "BTD6FetchRefusedError",
@@ -256,5 +293,7 @@ __all__ = [
     "FetchResult",
     "breaker_status",
     "fetch",
+    "fetch_player_document",
     "fetch_url_bytes",
+    "is_player_key",
 ]
