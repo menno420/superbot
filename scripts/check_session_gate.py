@@ -217,8 +217,8 @@ def without_path_moves(
 ) -> list[Path]:
     """``cards`` minus the old ones in which only the folder of a named file changed.
 
-    A card git cannot show at the base (a new one, or an unreadable ref) is kept, so
-    the gate still inspects it.
+    A card git cannot show at the base (a new one, or an unreadable ref) is kept, and
+    so is one that still says it is in progress: the gate inspects both.
     """
     if not (base and head):
         base = (_git_text("merge-base", "origin/main", "HEAD") or "").strip()
@@ -233,7 +233,8 @@ def without_path_moves(
             else:
                 new = card.read_text(encoding="utf-8") if card.exists() else None
             if new is not None and is_path_move(old, new):
-                continue
+                if "progress" not in (parse_status(new) or ""):
+                    continue
         kept.append(card)
     return kept
 

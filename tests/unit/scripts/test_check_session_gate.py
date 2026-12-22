@@ -337,6 +337,13 @@ def test_gate_skips_moved_links_but_not_a_reused_or_new_card(
     assert gate.gate_session_cards(base, head) == [old]
     assert gate.main(["--base", base, "--head", head]) == 0
 
+    # An old card that still says it is in progress holds, moved links or not.
+    open_card = _OLD_CARD.replace("audit", "in-progress")
+    old.write_text(open_card, encoding="utf-8")
+    open_base = commit()
+    old.write_text(open_card.replace("planning/", "archive/planning/"))
+    assert gate.main(["--base", open_base, "--head", commit()]) == 1
+
     # The same slug taken by a new session is still held.
     old.write_text("# new work\n\n> **Status:** `in-progress`\n", encoding="utf-8")
     assert gate.main(["--base", base, "--head", commit()]) == 1

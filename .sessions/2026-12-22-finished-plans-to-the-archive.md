@@ -1,6 +1,6 @@
 # 2026-12-22 — finished plans to the archive, and folders that say what they are for
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed docs
 
 - **📊 Model:** claude · high · mechanical refactor
@@ -27,7 +27,8 @@ fleet-manager's `docs/prompts/2026-12-22-superbot-and-repo-order-continuation.md
   links into `docs/planning/`. It now also flags a "Next" item that points into the archive.
 - **The session gate can tell a moved link from an overwritten log.** It held this PR because old session
   files changed. `check_session_gate.py` and `check_session_slug_unique.py` now skip a card in which only
-  the folder of a named file changed. Any other edit still counts, and a new card is always inspected.
+  the folder of a named file changed. Any other edit still counts, a new card is always inspected, and
+  one that says `in-progress` always holds (Codex found that last case).
 
 ## Verification
 
