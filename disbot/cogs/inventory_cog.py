@@ -537,7 +537,8 @@ class UnifiedInventoryView(BaseView):
                 lines.append(f"{cat_meta['emoji']} **{cat}** — {preview}")
             embed.description = "\n".join(lines)
 
-        embed.set_footer(text="Select a category below to view details.")
+        if self._grouped:
+            embed.set_footer(text="Select a category below to view details.")
         return embed
 
     async def _open_category(

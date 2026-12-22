@@ -336,7 +336,7 @@ TASKS: tuple[Entry, ...] = (
     ),
     _task(
         "Turn AI replies on or off",
-        "panel:ai",
+        "hub:ai_server",
         "ai",
         "ai chat bot replies answers talk chatgpt artificial intelligence channel stop talking mode",
         "",

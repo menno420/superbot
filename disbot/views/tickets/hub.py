@@ -12,7 +12,7 @@ import discord
 from core.runtime import guild_resources
 from services import ticket_service
 from views.base import HubView
-from views.tickets._shared import TicketOpenModal, is_ticket_staff
+from views.tickets._shared import is_ticket_staff, show_open_form
 from views.tickets.launcher import post_launcher
 
 
@@ -79,7 +79,7 @@ class TicketHubView(HubView):
         interaction: discord.Interaction,
         button: discord.ui.Button,  # type: ignore[type-arg]
     ) -> None:
-        await interaction.response.send_modal(TicketOpenModal(source="command"))
+        await show_open_form(interaction, source="command")
 
     @discord.ui.button(
         label="My open tickets",

@@ -7936,7 +7936,19 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "09e2bc64",
+    "build": "fbecd349",
+    "title": "One switch for the AI, and an answer for the owner",
+    "changes": [
+      {
+        "type": "fixed",
+        "text": "!ai now has Turn on or off: off, only in channels you choose, or everywhere. Server admins get an answer right away, without reaching a level first."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.22",
+    "date": "Dec 22, 2026",
+    "build": "fbecd349",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -7948,7 +7960,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "09e2bc64",
+    "build": "fbecd349",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -7960,7 +7972,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "09e2bc64",
+    "build": "fbecd349",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -7972,7 +7984,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "09e2bc64",
+    "build": "fbecd349",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -7984,7 +7996,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "09e2bc64",
+    "build": "fbecd349",
     "title": "New public bot website",
     "changes": [
       {
@@ -7996,7 +8008,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "09e2bc64",
+    "build": "fbecd349",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -8008,7 +8020,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "09e2bc64",
+    "build": "fbecd349",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9422,9 +9434,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "09e2bc64",
-  "subject": "feat(settings): show what applies here, why, and how to undo it",
-  "committed_at": "2026-12-22T10:28:02Z"
+  "commit": "fbecd349",
+  "subject": "feat(speech): phrases that keep the meaning, a private preview, safer reposts",
+  "committed_at": "2026-12-22T10:40:59Z"
 };
 
 const COUNTS = {

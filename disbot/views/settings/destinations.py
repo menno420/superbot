@@ -123,6 +123,10 @@ async def _open_hub(
 
         view = await SettingsHubView.create(interaction.user, guild_id)
         return SettingsHubView.build_embed(), view
+    if name == "ai_server":
+        from views.ai.policy.server import ServerAI
+
+        return await open_scope(interaction, ServerAI())
     if name == "ai_here":
         from views.ai.policy.where import AIReplies
 

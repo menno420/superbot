@@ -49,6 +49,11 @@ async def _decide(
     )
 
 
+async def server_decision(guild_id: int) -> nlp.PolicyDecision:
+    """What the live resolver decides where no channel has its own rule."""
+    return await _decide(guild_id, None, 0)
+
+
 def _says(decision: nlp.PolicyDecision) -> str:
     return _LABELS.get(decision.effective_mode, _OFF)
 
@@ -94,7 +99,7 @@ class AIReplies(ScopedSetting):
     async def read(self, interaction: discord.Interaction) -> InEffect:
         guild: discord.Guild = interaction.guild  # type: ignore[assignment]
         place = guild.get_channel(self.place.id) or self.place
-        server = await _decide(guild.id, None, 0)
+        server = await server_decision(guild.id)
         levels: list[tuple[str, str | None]] = [("The server", _says(server))]
         notes: list[str] = []
         if self.is_category:
@@ -123,7 +128,7 @@ class AIReplies(ScopedSetting):
         levels.append((self.here.capitalize(), _LABELS.get(mode or "")))
         notes.append(
             f"Members need level {now.effective_min_level} and wait "
-            f"{now.effective_cooldown} seconds between answers.",
+            f"{now.effective_cooldown} seconds between answers. Admins need no level.",
         )
         decided_by = {
             "channel": "this channel",
@@ -170,7 +175,9 @@ class AIReplies(ScopedSetting):
             raise ScopeError("That could not be saved. Please try again.") from exc
 
     def extras(self) -> list[discord.ui.Item]:
-        return [_LimitsButton()]
+        from views.ai.policy.server import OpenButton
+
+        return [_LimitsButton(), OpenButton("Whole server", "🌐", "hub:ai_server")]
 
 
 class _LimitsButton(discord.ui.Button):  # type: ignore[type-arg]

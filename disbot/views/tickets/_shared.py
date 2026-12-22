@@ -103,3 +103,30 @@ class TicketOpenModal(discord.ui.Modal, title="Open a support ticket"):
             source=self._source,
         )
         await interaction.followup.send(result.message, ephemeral=True)
+
+
+async def show_open_form(interaction: discord.Interaction, *, source: str) -> None:
+    """Open the ticket form, or say why not before anyone types their question.
+
+    Opening checks again on submit, so this is a courtesy: when it can't be read,
+    the form opens.
+    """
+    if interaction.guild is not None:
+        guild_id, user_id = interaction.guild.id, interaction.user.id
+        try:
+            may = await ticket_service.check_open_eligibility(guild_id, user_id)
+            mine = (
+                []
+                if may.allowed
+                else await ticket_service.list_user_open(guild_id, user_id)
+            )
+        except Exception:  # noqa: BLE001 - the submit decides
+            logger.exception("tickets: could not check before opening the form")
+        else:
+            if not may.allowed:
+                text = may.message
+                if places := " ".join(f"<#{t['channel_id']}>" for t in mine[:5]):
+                    text += f"\nYour open ticket: {places}"
+                await interaction.response.send_message(text, ephemeral=True)
+                return
+    await interaction.response.send_modal(TicketOpenModal(source=source))

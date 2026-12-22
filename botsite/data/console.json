@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T10:28:02Z",
+    "generated_at": "2026-12-22T10:40:59Z",
     "build": {
-      "commit": "09e2bc64",
-      "subject": "feat(settings): show what applies here, why, and how to undo it",
-      "committed_at": "2026-12-22T10:28:02Z"
+      "commit": "fbecd349",
+      "subject": "feat(speech): phrases that keep the meaning, a private preview, safer reposts",
+      "committed_at": "2026-12-22T10:40:59Z"
     },
     "schema_version": 1
   },
@@ -562,6 +562,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-22",
+      "title": "One switch for the AI, and an answer for the owner",
+      "kind": "fix",
+      "summary": "!ai now has Turn on or off: off, only in channels you choose, or everywhere. Server admins get an answer right away, without reaching a level first."
+    },
     {
       "date": "2026-12-22",
       "title": "Speech styles that sound like someone",

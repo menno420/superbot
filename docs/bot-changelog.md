@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-22 — One switch for the AI, and an answer for the owner (fix)
+
+`!ai` now has **Turn on or off**: off, only in channels you choose, or everywhere. Server admins get an answer right away, without reaching a level first.
+
 ## 2026-12-22 — Speech styles that sound like someone (improvement)
 
 Pirate, Gangster and UwU now change whole phrases and keep your meaning, names and numbers. Type `!speech` and press **Try a style** to see how you would sound; only you see it.
