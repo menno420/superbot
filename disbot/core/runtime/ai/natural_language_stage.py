@@ -264,7 +264,7 @@ def _record_user_turn_if_visible(
         channel_id,
         user_id=user_id,
         role="user",
-        text=text,
+        text=ai_pictures.words_with_mark(message, text),
         display_name=getattr(message.author, "display_name", None),
     )
     return True

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T14:07:58Z",
+    "generated_at": "2026-12-22T14:16:05Z",
     "build": {
-      "commit": "814f12a7",
-      "subject": "Answer once when a feature is off in a channel",
-      "committed_at": "2026-12-22T14:07:58Z"
+      "commit": "40224620",
+      "subject": "Show the real status of every bug on the dashboard",
+      "committed_at": "2026-12-22T14:16:05Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 117,
       "visible_subsystems": 45,
       "synonyms": 87,
-      "bot_changelog": 20
+      "bot_changelog": 21
     }
   },
   "catalogue": [
@@ -3545,6 +3545,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-22-who-said-what.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — the AI knows who said what, and bugs show their real status",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-22-timed-access-transcript-none.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — Timed Access works, and a transcript channel can be cleared",
@@ -4015,17 +4023,15 @@
       "status": "complete",
       "run_type": "routine",
       "self_initiated": false
-    },
-    {
-      "file": "2026-07-14-fleet-final-sweep.md",
-      "date": "2026-07-14",
-      "title": "2026-07-14 — Fleet final sweep (pre-archive cleanup, owner-live)",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-22",
+      "title": "The AI knows who said what",
+      "kind": "fix",
+      "summary": "In a longer conversation the AI could think that you had said what it had said itself. It now keeps its own answers and yours apart, also when you talk about several pictures."
+    },
     {
       "date": "2026-12-22",
       "title": "The AI can look at pictures and GIFs",
@@ -6240,6 +6246,20 @@
       "model": "claude",
       "effort": "high",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-who-said-what",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,

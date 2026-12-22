@@ -626,12 +626,12 @@ async def assemble(
             except (TypeError, ValueError):
                 turn_user_id_int = None
 
-            if turn_user_id_int is not None and turn_user_id_int in speaker_map:
-                label = speaker_map[turn_user_id_int]
-            elif _is_assistant_turn(turn, turn_user_id_int, bot_user_id):
+            # First, and never remembered: the bot's own replies carry the id of
+            # the member it answered, so they would swap names with that member.
+            if _is_assistant_turn(turn, turn_user_id_int, bot_user_id):
                 label = "assistant"
-                if turn_user_id_int is not None:
-                    speaker_map[turn_user_id_int] = label
+            elif turn_user_id_int is not None and turn_user_id_int in speaker_map:
+                label = speaker_map[turn_user_id_int]
             else:
                 # Prefer the sanitized Discord display name so the
                 # model can address users naturally. Fall back to the

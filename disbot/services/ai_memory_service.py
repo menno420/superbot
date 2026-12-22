@@ -24,7 +24,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from services import ai_conversation_service
+from services import ai_conversation_service, ai_pictures
 from utils.db.settings import get_setting
 from utils.settings_keys import (
     AI_MEMORY_CHANNEL_SCAN_ENABLED,
@@ -188,7 +188,7 @@ async def _seed_from_history(
             channel_id,
             user_id=author_id,
             role=role,
-            text=body,
+            text=ai_pictures.words_with_mark(msg, body) if role == "user" else body,
             ts=ts_value,
             display_name=display_name,
         )
