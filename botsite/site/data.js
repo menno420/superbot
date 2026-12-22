@@ -6933,7 +6933,7 @@ const COMMANDS = [
     "permissions": "anyone",
     "cooldown": null,
     "examples": [
-      "!ticketsetup @StaffRole [#log-channel]"
+      "!ticketsetup @StaffRole [#log-channel | none]"
     ],
     "planned": []
   },
@@ -7936,7 +7936,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "e7ee1db",
+    "build": "3cc7c66f",
     "title": "New public bot website",
     "changes": [
       {
@@ -7948,7 +7948,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "e7ee1db",
+    "build": "3cc7c66f",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -7960,7 +7960,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "e7ee1db",
+    "build": "3cc7c66f",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -9372,9 +9372,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "e7ee1db",
-  "subject": "fix(roles,chain,setup): screens show what is stored",
-  "committed_at": "2026-12-21T23:42:25Z"
+  "commit": "3cc7c66f",
+  "subject": "fix(prizes): Timed Access asks for winner and minutes in one form",
+  "committed_at": "2026-12-22T07:17:10Z"
 };
 
 const COUNTS = {

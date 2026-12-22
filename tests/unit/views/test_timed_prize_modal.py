@@ -8,6 +8,7 @@ that response type for a form submission, so the button could never finish.
 from __future__ import annotations
 
 import ast
+import inspect
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -35,7 +36,9 @@ def _interaction(*, manager: bool = True) -> MagicMock:
     i.response.is_done = MagicMock(return_value=False)
     i.response.send_message = AsyncMock()
     i.response.send_modal = AsyncMock()
-    i.response.defer = AsyncMock()
+    i.response.defer = AsyncMock(
+        side_effect=lambda **_: i.response.is_done.configure_mock(return_value=True)
+    )
     i.followup = MagicMock()
     i.followup.send = AsyncMock()
     return i
@@ -74,20 +77,20 @@ async def test_timed_access_grants_for_the_given_minutes_from_one_form():
     cog._grant_or_explain.assert_awaited_once_with(
         PROOF, WINNER, actor_id=7, minutes=15
     )
-    assert "15" in i.followup.send.await_args.args[0]
+    assert "15" in i.followup.send.await_args.kwargs["content"]
 
 
 @pytest.mark.asyncio
-async def test_plain_access_asks_for_no_minutes_and_sets_none():
+async def test_plain_access_asks_for_no_minutes_and_has_no_time_limit():
     cog = _cog()
     modal = await _open(cog, "btn_grant")
-    assert [c.label for c in modal.children] == ["Winner (mention, ID, or name)"]
+    assert not hasattr(modal, "duration_input")
     _fill(modal, winner_input="<@99>")
     i = _interaction()
     with patch.object(pc, "_parse_member", return_value=WINNER):
         await modal.on_submit(i)
     cog._grant_or_explain.assert_awaited_once_with(
-        PROOF, WINNER, actor_id=7, minutes=None
+        PROOF, WINNER, actor_id=7, minutes=0
     )
 
 
@@ -112,7 +115,34 @@ async def test_a_failed_grant_is_reported_instead_of_a_success():
     i = _interaction()
     with patch.object(pc, "_parse_member", return_value=WINNER):
         await modal.on_submit(i)
-    assert i.followup.send.await_args.args[0] == "❌ no"
+    assert i.followup.send.await_args.kwargs["content"] == "❌ no"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("button", "fields", "minutes"),
+    [
+        ("btn_grant", {"winner_input": "<@99>"}, 0),
+        ("btn_timed", {"winner_input": "<@99>", "duration_input": "15"}, 15),
+    ],
+)
+async def test_the_cog_accepts_what_the_form_sends(button, fields, minutes):
+    """Bind against the real grant method, so a renamed or retyped argument fails."""
+    from cogs.proof_channel_cog import ProofChannelCog
+
+    cog = MagicMock(spec=ProofChannelCog)
+    cog.get_proof_channel = AsyncMock(return_value=PROOF)
+    cog._grant = AsyncMock(spec=ProofChannelCog._grant)
+    cog._grant_or_explain = ProofChannelCog._grant_or_explain.__get__(cog)
+    modal = await _open(cog, button)
+    _fill(modal, **fields)
+    i = _interaction()
+    with patch.object(pc, "_parse_member", return_value=WINNER):
+        await modal.on_submit(i)
+    sent = cog._grant.await_args
+    bound = inspect.signature(ProofChannelCog._grant).bind(cog, *sent.args, **sent.kwargs)
+    assert bound.arguments["minutes"] == minutes
+    assert type(bound.arguments["minutes"]) is int  # it is compared with ``> 0``
 
 
 def _forms_opened_from_forms() -> tuple[int, list[str]]:

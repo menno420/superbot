@@ -33,6 +33,11 @@ from views.tickets.transcript_privacy import (
 logger = logging.getLogger("bot.views.tickets.config_panel")
 
 
+def _save_label(enabled: bool) -> str:
+    """The save button's name: picks only take effect once it is pressed."""
+    return "Save changes" if enabled else "Enable tickets"
+
+
 def build_ticket_config_embed(
     *,
     enabled: bool = False,
@@ -40,6 +45,7 @@ def build_ticket_config_embed(
     log_channel_id: int | None = None,
     max_open_per_user: int | None = None,
     guild: discord.Guild | None = None,
+    log_cleared: bool = False,
 ) -> discord.Embed:
     """Render the config panel, reflecting any pending / current state."""
     embed = discord.Embed(
@@ -49,10 +55,10 @@ def build_ticket_config_embed(
             "only they and your staff can see. They open one with `!ticket new`, "
             "a button panel, or by asking the AI.\n\n"
             "**1.** Pick a **staff role** below (required).\n"
-            "**2.** Pick a **transcript log** channel, or tap **Auto-create** to "
-            "make one.\n"
-            "**3.** Tap **Enable tickets** — then **Post panel** so members get a "
-            "button.\n\n"
+            "**2.** Pick a **transcript log** channel, tap **Auto-create** to "
+            "make one, or tap **No transcript log**.\n"
+            f"**3.** Tap **{_save_label(enabled)}** — then **Post panel** so "
+            "members get a button.\n\n"
             "_Ticket channels are created automatically under a “Tickets” category "
             "when a member opens one — nothing to set up there._"
         ),
@@ -66,7 +72,11 @@ def build_ticket_config_embed(
             else None
         )
         role_text = role.mention if role is not None else f"`{staff_role_id}`"
-    log_text = "_(none — tap Auto-create or pick one)_"
+    log_text = (
+        "**none** — transcripts are not saved to a channel"
+        if log_cleared
+        else "_(none — tap Auto-create or pick one)_"
+    )
     warning = None
     if log_channel_id:
         log = guild.get_channel(log_channel_id) if guild is not None else None
@@ -126,6 +136,7 @@ class _LogChannelSelect(discord.ui.ChannelSelect):
     async def callback(self, interaction: discord.Interaction) -> None:
         view: TicketConfigPanelView = self.view  # type: ignore[assignment]
         view.log_channel_id = self.values[0].id
+        view.log_cleared = False
         await interaction.response.edit_message(embed=view.render(), view=view)
 
 
@@ -151,7 +162,11 @@ class TicketConfigPanelView(BaseView):
         self._enabled = enabled
         self.staff_role_id = staff_role_id
         self.log_channel_id = log_channel_id
+        # Only an explicit "No transcript log" clears the stored channel, so a
+        # panel that failed to load the config can't wipe it by saving.
+        self.log_cleared = False
         self._max_open_per_user = max_open_per_user
+        self.enable.label = _save_label(enabled)
         self.add_item(_StaffRoleSelect())
         self.add_item(_LogChannelSelect())
 
@@ -162,6 +177,7 @@ class TicketConfigPanelView(BaseView):
             log_channel_id=self.log_channel_id,
             max_open_per_user=self._max_open_per_user,
             guild=self._guild,
+            log_cleared=self.log_cleared,
         )
 
     @discord.ui.button(
@@ -191,8 +207,25 @@ class TicketConfigPanelView(BaseView):
             await interaction.response.send_message(result.message, ephemeral=True)
             return
         self.log_channel_id = result.channel_id
+        self.log_cleared = False
         await interaction.response.edit_message(embed=self.render(), view=self)
         await interaction.followup.send(result.message, ephemeral=True)
+
+    @discord.ui.button(
+        label="No transcript log",
+        emoji="🚫",
+        style=discord.ButtonStyle.secondary,
+        row=2,
+    )
+    async def no_log(
+        self,
+        interaction: discord.Interaction,
+        button: discord.ui.Button,  # type: ignore[type-arg]
+    ) -> None:
+        """Choose "none"; like the pickers, it takes effect once saved."""
+        self.log_channel_id = None
+        self.log_cleared = True
+        await interaction.response.edit_message(embed=self.render(), view=self)
 
     @discord.ui.button(
         label="Enable tickets",
@@ -251,8 +284,10 @@ class TicketConfigPanelView(BaseView):
             enabled=True,
             staff_role_id=self.staff_role_id,
             log_channel_id=self.log_channel_id,
+            clear_log_channel=self.log_cleared,
         )
         self._enabled = True
+        self.enable.label = _save_label(True)
         embed = self.render()
         embed.color = discord.Color.green()
         embed.set_footer(

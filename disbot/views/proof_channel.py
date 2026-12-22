@@ -33,15 +33,15 @@ class PrizeWinnerModal(discord.ui.Modal, title="Grant Prize Access"):  # type: i
     async def on_submit(self, interaction: discord.Interaction):
         if not await reject_without_manage_channels(interaction):
             return
-        await self._grant(interaction, minutes=None)
+        await self._grant(interaction)
 
     async def _grant(
         self,
         interaction: discord.Interaction,
         *,
-        minutes: int | None,
+        minutes: int = 0,
     ) -> None:
-        """Give the named winner access, until it is ended or for *minutes*."""
+        """Give the named winner access for *minutes*; ``0`` is until ended."""
         member = _parse_member(interaction.guild, self.winner_input.value)
         if not member:
             await interaction.response.send_message(
@@ -65,17 +65,19 @@ class PrizeWinnerModal(discord.ui.Modal, title="Grant Prize Access"):  # type: i
             minutes=minutes,
         )
         done = (
-            f"✅ {member.mention} has been granted access to {ch.mention}!"
-            if minutes is None
-            else f"✅ {member.mention} has access to {ch.mention} "
+            f"✅ {member.mention} has access to {ch.mention} "
             f"for **{minutes}** minute(s)."
+            if minutes
+            else f"✅ {member.mention} has been granted access to {ch.mention}!"
         )
         await safe_followup(interaction, error or done, ephemeral=True)
 
 
 class TimedPrizeModal(PrizeWinnerModal, title="Timed Prize Access"):  # type: ignore[call-arg]
-    """The winner and the minutes in one form: Discord does not let a
-    submitted form be answered with a second one."""
+    """The winner and the minutes in one form.
+
+    Discord does not let a submitted form be answered with a second one.
+    """
 
     duration_input = discord.ui.TextInput(  # type: ignore[var-annotated]
         label="Duration (minutes)",

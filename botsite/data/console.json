@@ -1,14 +1,78 @@
 {
   "meta": {
-    "generated_at": "2026-12-21T04:46:15Z",
+    "generated_at": "2026-12-22T07:17:10Z",
     "build": {
-      "commit": "9b8186f",
-      "subject": "reaction roles: no message ID needed; transcript shows names, not raw mentions",
-      "committed_at": "2026-12-21T04:46:15Z"
+      "commit": "3cc7c66f",
+      "subject": "fix(prizes): Timed Access asks for winner and minutes in one form",
+      "committed_at": "2026-12-22T07:17:10Z"
     },
     "schema_version": 1
   },
   "sessions": [
+    {
+      "file": "2026-12-22-timed-access-transcript-none.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — Timed Access works, and a transcript channel can be cleared",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-xp-levelup-once.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — level-up messages post once, in the economy log by default",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-uwulock.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — uwulock: a timed uwu speech lock",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-uwulock-styles.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — uwulock v2: speech styles (uwu, pirate, gangster)",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-uwulock-server.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — uwulock v2: lock the whole server",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-tickets-imagemod-activation.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — tickets safe and easy; image moderation actually activates",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-swearjar.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — swear jar: count the server's swearing",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-swearjar-masks.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — swear jar: count censored spellings",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
     {
       "file": "2026-12-21-settings-reach-all.md",
       "date": "2026-12-21",
@@ -18,10 +82,82 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-21-routing-snowflake-fix.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — cog-routing lookups work with real channel IDs",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-retest-b4-small.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — re-test B4: counting, Word Chain and setup small fixes",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-retest-b3-ai.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — re-test B3: one AI provider answer; paragon degree questions get answered",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-retest-b2-settings.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — re-test B2: settings read plainly; public logs are flagged when saved",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-retest-b1-roles.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — re-test B1: a new server owner can manage roles",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-21-reaction-roles-entry.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — reaction roles without a message ID; transcript shows names",
-      "status": "in-progress",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-live-test-3-privacy.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — live test 3, batch 1: ticket transcripts and `#proof` permissions",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-live-test-3-off-switches.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — live test 3, batch 2: switches that do what they say",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-live-test-3-configuration.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — live test 3, batch 3: configuration that agrees with itself",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-21-giveaways.md",
+      "date": "2026-12-21",
+      "title": "2026-12-21 — giveaways for the prize channel",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
@@ -349,142 +485,6 @@
       "file": "2026-07-13-mining-command-breakage.md",
       "date": "2026-07-13",
       "title": "2026-07-13 — Fix `!mine` breakage: str user_id passed to a BIGINT-keyed read",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-mineverse-flag-1.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — mineverse FLAG 1: mining snapshot relay",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-i1b-disposition-relay.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — I1b frozen-trigger disposition relay (fleet-manager dispatch)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-hub-upkeep-codex-p2.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Hub upkeep follow-up: Codex P2 fixes from #2054",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-friend-onboarding-prompt.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Friend-onboarding prompt (webshop beginner)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-fleet-repo-audit-pr-cleanup.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Fleet-wide repo audit + PR cleanup (EAP final night)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-07-13-eap-night-order.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — EAP final-night ORDER delivery (fleet-manager dispatch)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-eap-email3-and-owner-batch.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — EAP email-3 send-ready + owner action/question batch",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-dashboard-conflict-recipe.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Durable mitigation for the generated-artifact merge-conflict class",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-13-control-plane-live-review.md",
-      "date": "2026-07-13",
-      "title": "2026-07-13 — Control-plane live centralization review (owner ask)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-reconcile-band2040.md",
-      "date": "2026-07-12",
-      "title": "Session — forty-fifth Q-0107 docs reconciliation pass (band-#2040)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-projects-overnight-review.md",
-      "date": "2026-07-12",
-      "title": "2026-07-12 — overnight fleet review → Anthropic email finalization (full-day owner-live session)",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-07-12-owner-queue-execution.md",
-      "date": "2026-07-12",
-      "title": "Session — 2026-07-12 — owner-queue execution + fleet workflow management",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-owner-live-part2-mineverse-signin.md",
-      "date": "2026-07-12",
-      "title": "Session — 2026-07-12 (part 2) — sign-in live, toggles verified, court-spam incident, fleet sweep",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-hub-upkeep.md",
-      "date": "2026-07-12",
-      "title": "2026-07-12 — Hub upkeep: stale rebuild pointers in current-state docs",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-fleet-rearm-pack.md",
-      "date": "2026-07-12",
-      "title": "Session — 2026-07-12 — fleet re-arm pack (autonomy doctrine + per-seat dispatch for tonight)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-fleet-drive-and-websites.md",
-      "date": "2026-07-12",
-      "title": "Session — 2026-07-12 — email finalization → fleet-drive → websites backlog",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-07-12-email-finalization-staged.md",
-      "date": "2026-07-12",
-      "title": "Session — 2026-07-12 — Anthropic email finalization (staged to Gmail)",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -2336,6 +2336,230 @@
       "session": "2026-12-21-reaction-roles-entry",
       "date": "2026-12-21",
       "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-tickets-imagemod-activation",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-retest-b1-roles",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-retest-b2-settings",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-retest-b3-ai",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-retest-b4-small",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-xp-levelup-once",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-uwulock",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "new subsystem",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-swearjar",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-uwulock-styles",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-uwulock-server",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-routing-snowflake-fix",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-giveaways",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-swearjar-masks",
+      "date": "2026-12-21",
+      "model": "opus-5",
+      "effort": "high",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-live-test-3-privacy",
+      "date": "2026-12-21",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-live-test-3-off-switches",
+      "date": "2026-12-21",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-21-live-test-3-configuration",
+      "date": "2026-12-21",
+      "model": "claude",
       "effort": "high",
       "task_class": "runtime bugfix",
       "tokens_out": null,
