@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T14:51:54Z",
+    "generated_at": "2026-12-22T15:21:26Z",
     "build": {
-      "commit": "7f4a8f33",
-      "subject": "Merge pull request #2513 from menno420/claude/earlier-pictures",
-      "committed_at": "2026-12-22T14:51:54Z"
+      "commit": "132619b9",
+      "subject": "Merge pull request #2514 from menno420/claude/stop-import-growth",
+      "committed_at": "2026-12-22T15:21:26Z"
     },
     "schema_version": 1
   },
@@ -85,6 +85,14 @@
       "file": "2026-12-22-earlier-pictures.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — the AI trusts what it saw in an earlier picture",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-22-dashboard-finish.md",
+      "date": "2026-12-22",
+      "title": "2026-12-22 — the dashboard is finished and works from click to stored value",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": true
-    },
-    {
-      "file": "2026-07-14-reconcile-band2100.md",
-      "date": "2026-07-14",
-      "title": "2026-07-14 — Forty-seventh Q-0107 reconciliation pass (band-#2100)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -2790,7 +2790,21 @@
       "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
-        "ci_green_first_push": false,
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-22-dashboard-finish",
+      "date": "2026-12-22",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

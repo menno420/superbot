@@ -784,8 +784,10 @@ async def _manifest_handler(request: web.Request) -> web.Response:
 async def _routing_get_handler(request: web.Request) -> web.Response:
     """``GET /control/routing?guild_id=&user_id=`` → current cog-routing rows.
 
-    Administrator-gated. Returns every routing row for the guild (scope-ordered)
-    so the editor shows which cogs are currently disabled and where.
+    Administrator-gated. Returns every routing row for the guild (scope-ordered),
+    and for the switches: which features are off for the whole server
+    (and through which feature), which can not
+    be switched off, and which are a menu that takes everything under it along.
     """
     try:
         guild, member = await _authed_read_context(request)
@@ -797,10 +799,16 @@ async def _routing_get_handler(request: web.Request) -> web.Response:
             status=403,
         )
 
-    from services.command_routing import list_for_guild
+    from services.command_routing import (
+        ALWAYS_ON,
+        GROUPS,
+        list_for_guild,
+        off_for_server,
+    )
 
     try:
         raw = await list_for_guild(guild.id)
+        off = await off_for_server(guild.id)
     except Exception as exc:  # noqa: BLE001
         return _seam_error_or_500(exc, "routing_read")
 
@@ -817,7 +825,16 @@ async def _routing_get_handler(request: web.Request) -> web.Response:
         }
         for r in raw
     ]
-    return _json_response({"ok": True, "guild_id": guild.id, "rows": rows})
+    return _json_response(
+        {
+            "ok": True,
+            "guild_id": guild.id,
+            "rows": rows,
+            "off": off,
+            "always_on": sorted(ALWAYS_ON),
+            "groups": sorted(GROUPS),
+        },
+    )
 
 
 # ---------------------------------------------------------------------------

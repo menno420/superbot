@@ -474,6 +474,15 @@ def _find_admin_guild(
     return None
 
 
+def _plain_error(status: int, error: str) -> str:
+    """What went wrong, for a member; the bot's own words where those are readable."""
+    if "coerce" in error:
+        return "Not saved: that value does not fit this setting."
+    if status >= 500 or not error:
+        return "Not saved: the bot could not do this right now. Try again in a minute."
+    return f"Not saved: {error}"
+
+
 async def _control_flash(path: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Call the control API; return a one-shot flash dict describing the outcome."""
     status, body = await control_client.post(path, payload)
@@ -482,9 +491,9 @@ async def _control_flash(path: str, payload: dict[str, Any]) -> dict[str, Any]:
         "ok": ok,
         "status": status,
         "message": (
-            "Saved — the bot applied it live."
+            "Saved. It works right away."
             if ok
-            else str(body.get("error") or f"Failed (HTTP {status}).")
+            else _plain_error(status, str(body.get("error") or ""))
         ),
     }
 
@@ -495,7 +504,7 @@ def _blank_current() -> dict[str, Any]:
         "settings": {},
         "help_overlay": None,
         "help_catalogue": None,
-        "routing_map": {},
+        "routing": {},
         "reads_ok": False,
     }
 
@@ -524,8 +533,9 @@ def _setup_health(current: dict[str, Any]) -> dict[str, Any]:
     help_overrides = len(overlay.get("rows") or [])
     home_customised = bool(overlay.get("home"))
 
-    routing = current.get("routing_map") or {}
-    disabled_cogs = sorted(name for name, enabled in routing.items() if not enabled)
+    # Only what somebody switched off, not everything that went along with it.
+    off = (current.get("routing") or {}).get("off") or {}
+    disabled = sorted(key for key, through in off.items() if key == through)
 
     return {
         "total_settings": total_settings,
@@ -534,10 +544,45 @@ def _setup_health(current: dict[str, Any]) -> dict[str, Any]:
         "invalid_count": len(invalid),
         "help_overrides": help_overrides,
         "home_customised": home_customised,
-        "disabled_cogs": disabled_cogs,
-        "disabled_count": len(disabled_cogs),
+        "disabled": disabled,
+        "disabled_count": len(disabled),
         "healthy": not invalid,
     }
+
+
+def _feature_switches(
+    data: dict[str, Any],
+    current: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """One row per feature a member can use, menus first, then by name."""
+    routing = current.get("routing") or {}
+    off = dict(routing.get("off") or {})
+    always_on, groups = (set(routing.get(k) or ()) for k in ("always_on", "groups"))
+    names = {
+        e["key"]: e.get("display_name") or e["key"] for e in data.get("catalogue", [])
+    }
+    rows = [
+        {
+            "key": entry["key"],
+            "name": entry.get("display_name") or entry["key"],
+            "emoji": entry.get("emoji") or "",
+            "on": entry["key"] not in off,
+            "always_on": entry["key"] in always_on,
+            "is_group": entry["key"] in groups,
+            # Off through another feature. A menu's choice can be overruled for one
+            # feature; a feature this one can not work without can not.
+            "off_through": (
+                names.get(off[entry["key"]], off[entry["key"]])
+                if off.get(entry["key"], entry["key"]) != entry["key"]
+                else None
+            ),
+            "locked": off.get(entry["key"], entry["key"])
+            not in groups | {entry["key"]},
+        }
+        for entry in data.get("catalogue", [])
+        if entry.get("visibility_mode", "normal") != "internal"
+    ]
+    return sorted(rows, key=lambda r: (not r["is_group"], r["name"].lower()))
 
 
 def _authority_preview(authority: dict[str, Any] | None) -> dict[str, Any]:
@@ -577,7 +622,7 @@ async def _fetch_current_state(guild_id: int, user_id: int) -> dict[str, Any]:
         "settings": {},
         "help_overlay": None,
         "help_catalogue": None,
-        "routing_map": {},
+        "routing": {},
         "reads_ok": False,
     }
     ids = {"guild_id": guild_id, "user_id": user_id}
@@ -597,12 +642,7 @@ async def _fetch_current_state(guild_id: int, user_id: int) -> dict[str, Any]:
 
     r_status, r_body = await control_client.get("/control/routing", ids)
     if r_status == 200 and r_body.get("ok"):
-        # Guild-scope rows drive the per-cog current state (default = enabled).
-        state["routing_map"] = {
-            row["cog_name"]: row["enabled"]
-            for row in r_body.get("rows", [])
-            if row.get("scope_type") == "guild" and row.get("cog_name")
-        }
+        state["routing"] = r_body
     return state
 
 
@@ -1028,9 +1068,8 @@ async def admin_guild(request: Request, guild_id: str):
             "guild": guild,
             "authority": authority,
             "control_configured": control_client.is_configured(),
-            "settings": data.get("settings", []),
-            "cogs": [c for c in data.get("cogs", []) if c.get("is_cog")],
             "catalogue": data.get("catalogue", []),
+            "features": _feature_switches(data, current),
             "current": current,
             "csrf_token": csrf_token,
             "flash": flash,
@@ -1048,18 +1087,20 @@ async def _edit(
     path: str,
     payload: dict[str, Any],
     csrf_token: str | None,
+    part: str,
 ) -> RedirectResponse:
     """Shared editor POST: session admin + CSRF + rate limit → control API → flash."""
     session = websession.read(request)
     if session.get("user") is None or _find_admin_guild(session, guild_id) is None:
         return RedirectResponse("/admin", status_code=303)
+    back = f"/admin/{int(guild_id)}#{part}"
     if not _csrf_ok(session, csrf_token):
         session["flash"] = {
             "ok": False,
             "status": 400,
             "message": "Your session expired or the form was stale — reload the page and try again.",
         }
-        resp = RedirectResponse(f"/admin/{guild_id}", status_code=303)
+        resp = RedirectResponse(back, status_code=303)
         websession.write(resp, session)
         return resp
     actor_key = str((session.get("user") or {}).get("id") or _client_ip(request))
@@ -1069,11 +1110,11 @@ async def _edit(
             "status": 429,
             "message": "Too many changes too quickly — slow down a moment.",
         }
-        resp = RedirectResponse(f"/admin/{guild_id}", status_code=303)
+        resp = RedirectResponse(back, status_code=303)
         websession.write(resp, session)
         return resp
     session["flash"] = await _control_flash(path, payload)
-    resp = RedirectResponse(f"/admin/{guild_id}", status_code=303)
+    resp = RedirectResponse(back, status_code=303)
     websession.write(resp, session)
     return resp
 
@@ -1103,6 +1144,7 @@ async def post_setting(request: Request, guild_id: str):
         "/control/settings",
         payload,
         form.get("csrf_token"),
+        "settings",
     )
 
 
@@ -1110,14 +1152,17 @@ async def post_setting(request: Request, guild_id: str):
 async def post_help_overlay(request: Request, guild_id: str):
     """Hide / rename / re-describe a Help entity → POST /control/help/overlay."""
     form = await _form(request)
+    kind, _, key = form.get("entity", "").partition(":")
     payload: dict[str, Any] = {
         "guild_id": int(guild_id),
         "user_id": _actor_id(request),
-        "entity_kind": form.get("entity_kind", "").strip(),
-        "entity_key": form.get("entity_key", "").strip(),
-        "display_hidden": form.get("display_hidden") == "on",
+        "entity_kind": kind.strip(),
+        "entity_key": key.strip(),
     }
-    # Only forward text overrides the user actually filled in (blank = untouched).
+    # Only forward what the user actually filled in (blank = untouched): a rename
+    # must not make a hidden entry visible again.
+    if form.get("visible") in ("show", "hide"):
+        payload["display_hidden"] = form["visible"] == "hide"
     if form.get("display_name", "").strip():
         payload["display_name"] = form["display_name"].strip()
     if form.get("description", "").strip():
@@ -1128,6 +1173,7 @@ async def post_help_overlay(request: Request, guild_id: str):
         "/control/help/overlay",
         payload,
         form.get("csrf_token"),
+        "help",
     )
 
 
@@ -1149,6 +1195,7 @@ async def post_help_home(request: Request, guild_id: str):
         "/control/help/home",
         payload,
         form.get("csrf_token"),
+        "help",
     )
 
 
@@ -1169,4 +1216,5 @@ async def post_routing(request: Request, guild_id: str):
         "/control/routing",
         payload,
         form.get("csrf_token"),
+        "features",
     )

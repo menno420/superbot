@@ -99,3 +99,27 @@ async def test_exchange_code_requires_configuration(monkeypatch):
         monkeypatch.delenv(var, raising=False)
     with pytest.raises(RuntimeError):
         await auth.exchange_code("any-code")
+
+
+def test_the_login_cookie_of_someone_with_many_servers_fits_in_a_browser():
+    """Over 4 KB the browser drops the cookie, and the member is never signed in."""
+    import hashlib
+
+    import websession
+
+    guilds = [
+        {
+            "id": str(10**18 + n * 7919),
+            "name": f"Server {hashlib.sha256(str(n).encode()).hexdigest()[:20]}",
+            "owner": n % 2 == 0,
+            "permissions": "8",
+            "icon": "a" * 32,
+            "features": ["COMMUNITY", "NEWS", "SOUNDBOARD"] * 8,
+        }
+        for n in range(50)
+    ]
+    session = {"user": {"id": "1", "username": "x"}, "guilds": auth.admin_guilds(guilds)}
+    cookie = websession.encode(session)
+    assert len(cookie) < 4000
+    assert websession.decode(cookie) == session
+    assert websession.decode(cookie[:-1] + "x") == {}

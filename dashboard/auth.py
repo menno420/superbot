@@ -116,7 +116,10 @@ async def fetch_identity(access_token: str) -> dict[str, Any]:
 
 
 def admin_guilds(guilds: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Filter ``guilds`` to those the user owns or holds ADMINISTRATOR in.
+    """The servers the user owns or holds ADMINISTRATOR in: id, name and owner.
+
+    Only those three, because the list lives in the login cookie and a browser drops
+    a cookie over 4 KB without a word. Discord sends about 1 KB per server.
 
     UX filter only — the editor offers these, but the bot re-checks authority on
     every write against the live member, so a stale/forged list cannot escalate.
@@ -130,5 +133,11 @@ def admin_guilds(guilds: list[dict[str, Any]]) -> list[dict[str, Any]]:
         except (TypeError, ValueError):
             perms = 0
         if guild.get("owner") or (perms & _PERM_ADMINISTRATOR):
-            out.append(guild)
+            out.append(
+                {
+                    "id": guild.get("id"),
+                    "name": guild.get("name"),
+                    "owner": bool(guild.get("owner")),
+                },
+            )
     return out

@@ -226,14 +226,8 @@ def test_admin_guild_editor_renders_all_sections(client):
     resp = client.get("/admin/111", cookies=_login_cookie())
     assert resp.status_code == 200
     assert "My Server" in resp.text
-    assert "⚙️ Settings" in resp.text
-    assert "📖 Help appearance" in resp.text
-    assert "Cogs (enable / disable)" in resp.text
-    # Forms target the per-guild POST endpoints.
-    assert 'action="/admin/111/settings"' in resp.text
-    assert 'action="/admin/111/help/overlay"' in resp.text
-    assert 'action="/admin/111/routing"' in resp.text
-    # Dormant control API → the "not connected" banner is shown, not an error.
+    # Not connected to the bot: it says so and offers nothing to change.
+    assert "<form" not in resp.text
     assert "CONTROL_API_TOKEN" in resp.text
 
 
@@ -294,6 +288,9 @@ def test_admin_guild_see_then_change_renders_current_values(client, monkeypatch)
                         "enabled": False,
                     },
                 ],
+                "off": {"mining": "mining", "blackjack": "games"},
+                "always_on": ["settings"],
+                "groups": ["games"],
             }
         return 503, {"error": "unexpected path"}
 
@@ -301,7 +298,13 @@ def test_admin_guild_see_then_change_renders_current_values(client, monkeypatch)
 
     resp = client.get("/admin/111", cookies=_login_cookie())
     assert resp.status_code == 200
-    assert "showing live current values" in resp.text
+    assert "Warn threshold" in resp.text
+    assert 'action="/admin/111/help/overlay"' in resp.text
+    # A switch per feature: off, on, and one that can not be switched off.
+    switches = resp.text.split('id="features"')[1].split('id="settings"')[0]
+    assert 'aria-checked="false" aria-label="Mining"' in " ".join(switches.split())
+    assert 'aria-label="Settings"' not in switches
+    assert "off because Games is off" in switches
     assert "warn_threshold" in resp.text  # the live setting is rendered
     assert "warnings before action" in resp.text  # its hint is shown
 
@@ -356,8 +359,7 @@ def test_overview_renders_authority_preview_when_dormant(client):
     # and the "not connected" notice, never an error.
     resp = client.get("/admin/111/overview", cookies=_login_cookie())
     assert resp.status_code == 200
-    assert "Your authority here" in resp.text
-    assert "Setup health" in resp.text
+    assert "not connected to the bot yet" in resp.text
     assert "CONTROL_API_TOKEN" in resp.text
 
 
@@ -403,6 +405,7 @@ def test_overview_shows_health_metrics_with_live_reads(client, monkeypatch):
                 "rows": [
                     {"scope_type": "guild", "scope_id": None, "cog_name": "MiningCog", "enabled": False},
                 ],
+                "off": {"mining": "mining", "blackjack": "games"},
             }
         return 503, {"error": "unexpected path"}
 
@@ -411,10 +414,9 @@ def test_overview_shows_health_metrics_with_live_reads(client, monkeypatch):
     resp = client.get("/admin/111/overview", cookies=_login_cookie())
     assert resp.status_code == 200
     # One customised, one invalid, one help override, one disabled cog.
-    assert "customised from default" in resp.text
-    assert "invalid → using default" in resp.text
-    assert "mute_role" in resp.text  # the invalid setting is named
-    assert "MiningCog" in resp.text  # the disabled cog is named
+    assert "settings changed from the default" in resp.text
+    assert "mute role" in resp.text  # the invalid setting is named
+    assert "Switched off: Mining." in resp.text
 
 
 def test_overview_shows_unreachable_when_bot_down(client, monkeypatch):
@@ -429,7 +431,7 @@ def test_overview_shows_unreachable_when_bot_down(client, monkeypatch):
 
     resp = client.get("/admin/111/overview", cookies=_login_cookie())
     assert resp.status_code == 200
-    assert "couldn't reach the bot's control API" in resp.text
+    assert "The bot does not answer right now" in resp.text
 
 
 def test_setup_health_projection(app_module):
@@ -442,7 +444,7 @@ def test_setup_health_projection(app_module):
             ],
         },
         "help_overlay": {"rows": [{"x": 1}, {"x": 2}], "home": {"title": "t"}},
-        "routing_map": {"AlphaCog": True, "BetaCog": False},
+        "routing": {"off": {"mining": "mining", "blackjack": "games"}},
     }
     health = app_module._setup_health(current)
     assert health["total_settings"] == 3
@@ -451,7 +453,7 @@ def test_setup_health_projection(app_module):
     assert health["invalid"] == [{"subsystem": "moderation", "name": "c"}]
     assert health["help_overrides"] == 2
     assert health["home_customised"] is True
-    assert health["disabled_cogs"] == ["BetaCog"]
+    assert health["disabled"] == ["mining"]
     assert health["healthy"] is False
 
 
@@ -459,7 +461,7 @@ def test_setup_health_empty_is_healthy(app_module):
     health = app_module._setup_health(app_module._blank_current())
     assert health["total_settings"] == 0
     assert health["invalid_count"] == 0
-    assert health["disabled_cogs"] == []
+    assert health["disabled"] == []
     assert health["healthy"] is True
 
 
@@ -496,7 +498,7 @@ def test_admin_setting_post_when_logged_in_dormant_control(client):
         follow_redirects=False,
     )
     assert resp.status_code == 303
-    assert resp.headers["location"] == "/admin/111"
+    assert resp.headers["location"] == "/admin/111#settings"
 
 
 # ---------------------------------------------------------------------------
@@ -554,3 +556,37 @@ def test_admin_edit_is_rate_limited(client, monkeypatch):
     assert second.status_code == 200
     assert "too many" in second.text.lower() or "slow down" in second.text.lower()
     appmod._EDIT_LIMITER.reset()
+
+
+@pytest.mark.parametrize(
+    ("visible", "expected"),
+    [("", {}), ("show", {"display_hidden": False}), ("hide", {"display_hidden": True})],
+)
+def test_a_rename_leaves_a_hidden_help_entry_hidden(client, monkeypatch, visible, expected):
+    from unittest.mock import AsyncMock
+
+    import control_client
+
+    post = AsyncMock(return_value=(200, {"ok": True}))
+    monkeypatch.setattr(control_client, "post", post)
+    client.post(
+        "/admin/111/help/overlay",
+        data={
+            "entity": "hub:games",
+            "display_name": "Play",
+            "visible": visible,
+            "csrf_token": _TEST_CSRF,
+        },
+        cookies=_login_cookie(),
+        follow_redirects=False,
+    )
+    path, payload = post.await_args.args
+    assert path == "/control/help/overlay"
+    payload.pop("user_id")
+    assert payload == {
+        "guild_id": 111,
+        "entity_kind": "hub",
+        "entity_key": "games",
+        "display_name": "Play",
+        **expected,
+    }
