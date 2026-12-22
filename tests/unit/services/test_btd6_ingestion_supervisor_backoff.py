@@ -92,6 +92,7 @@ async def test_store_error_logs_at_error_level(monkeypatch, caplog):
 
     btd6_ingestion_supervisor._stop_event.clear()
     btd6_ingestion_supervisor._backoff.clear()
+    btd6_ingestion_supervisor._next_due.clear()
 
     async def _stop_after_one_cycle():
         # Let the loop process the source then signal stop.
@@ -120,3 +121,57 @@ async def test_store_error_logs_at_error_level(monkeypatch, caplog):
         "store_error supervisor backoff must log at ERROR level. "
         f"Got records: {[(r.levelname, r.getMessage()) for r in caplog.records]}"
     )
+
+
+@pytest.mark.asyncio
+async def test_each_source_keeps_its_own_interval(monkeypatch):
+    """A daily source is not fetched again on the loop's next wake-up, also when
+    one of its children failed; a source that failed entirely is retried."""
+    import asyncio
+
+    from services import btd6_ingestion_service as service
+
+    calls: list[str] = []
+    outcomes = {
+        "hourly": ["ok"],
+        "daily": ["ok"],
+        "daily_one_child_failed": ["ok", "fetch_error"],
+        "daily_down": ["fetch_error"],
+    }
+
+    async def _fake_refresh(source_key, *, reason):
+        calls.append(source_key)
+        return [_FakeResult(status=status) for status in outcomes[source_key]]
+
+    sup = btd6_ingestion_supervisor
+    monkeypatch.setattr(service, "refresh_with_dependencies", _fake_refresh)
+    monkeypatch.setattr(
+        sup,
+        "_SOURCE_INTERVALS",
+        {
+            "hourly": 0,
+            "daily": 86400,
+            "daily_one_child_failed": 86400,
+            "daily_down": 86400,
+        },
+    )
+    monkeypatch.setattr(sup, "_STARTUP_DELAY_S", 0)
+    monkeypatch.setattr(sup, "_DEFAULT_INTERVAL_S", 0.02)
+    monkeypatch.setattr(sup, "_backoff", {})
+    monkeypatch.setattr(sup, "_next_due", {})
+    # A fresh one: an Event stays tied to the event loop that first waited on it.
+    monkeypatch.setattr(sup, "_stop_event", asyncio.Event())
+
+    async def _stop_after_five_cycles():
+        while calls.count("hourly") < 5:
+            await asyncio.sleep(0.01)
+        sup._stop_event.set()
+
+    await asyncio.wait_for(
+        asyncio.gather(sup._run_loop(), _stop_after_five_cycles()),
+        timeout=10,
+    )
+
+    assert calls.count("daily") == 1
+    assert calls.count("daily_one_child_failed") == 1
+    assert calls.count("daily_down") > 1

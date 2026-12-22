@@ -20,12 +20,15 @@ Providers may raise:
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol, runtime_checkable
 
 from core.runtime.ai.contracts import AIRequest, AIToolBudget
+
+logger = logging.getLogger("bot.runtime.ai.usage")
 
 #: A read-only tool handler: receives parsed arguments and returns a
 #: JSON-serialisable result (or a string). Handlers live in the
@@ -39,6 +42,43 @@ ToolHandler = Callable[[dict[str, Any]], Awaitable[Any]]
 #: context. It never raises — tool failures come back as a JSON error
 #: string so the loop can continue and the model can react.
 ToolDispatch = Callable[[str, dict[str, Any]], Awaitable[str]]
+
+
+def record_tokens(
+    request: AIRequest,
+    *,
+    provider: str,
+    model: str,
+    fresh: int,
+    cache_read: int,
+    cache_write: int,
+    output: int,
+) -> None:
+    """Log what one provider call used, so a bill can be explained.
+
+    Once per call, not per answer: every tool step is a paid call of its own, and
+    one that finished is paid for even when the answer later times out. The four
+    kinds are kept apart because each has its own price. Numbers only, no text.
+    """
+    logger.info(
+        "ai tokens task=%s provider=%s model=%s input=%d cache_read=%d "
+        "cache_write=%d output=%d images=%d guild=%s",
+        request.context.task.value,
+        provider,
+        model,
+        fresh,
+        cache_read,
+        cache_write,
+        output,
+        len(request.images),
+        request.context.guild_id,
+    )
+
+
+def token_count(usage: object, name: str) -> int:
+    """One number from an SDK usage object; 0 when it is missing."""
+    value = getattr(usage, name, None)
+    return value if isinstance(value, int) else 0
 
 
 def cap_tool_result(result: str, max_chars: int | None) -> str:

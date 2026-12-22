@@ -1,6 +1,6 @@
 """BTD6 ingestion orchestration service.
 
-Drives the fetch → snapshot → parse → store cycle for registered
+Drives the fetch → parse → store cycle for registered
 BTD6 data sources.  DB writes go through utils.db.btd6_sources;
 this module contains no raw SQL.
 
@@ -233,38 +233,41 @@ async def _run_ingestion(
     except Exception as err:
         return await _fail("fetch_error", "unexpected_fetch_error", str(err))
 
-    # 6. Write snapshot.
-    try:
-        await btd6_sources_db.insert_source_snapshot(
-            source_id=source_id,
-            status_code=fetch_result.status_code,
-            raw_body_hash=fetch_result.raw_body_hash,
-            raw_body=fetch_result.raw_body,
-        )
-    except Exception:
-        logger.warning(
-            "snapshot write failed for %s run %d",
-            source_key,
-            run_id,
-            exc_info=True,
-        )
+    # 6. Keep the raw page only when it could not be read: it is there to find out
+    # why, nothing else uses it, and a copy of every page filled the database.
+    async def _fail_parse(code: str, message: str | None = None) -> IngestionResult:
+        try:
+            await btd6_sources_db.insert_source_snapshot(
+                source_id=source_id,
+                status_code=fetch_result.status_code,
+                raw_body_hash=fetch_result.raw_body_hash,
+                raw_body=fetch_result.raw_body,
+            )
+        except Exception:
+            logger.warning(
+                "snapshot write failed for %s run %d",
+                source_key,
+                run_id,
+                exc_info=True,
+            )
+        return await _fail("parse_error", code, message)
 
     # 7. Look up parser.
     parser = btd6_source_parser.get(source_key)
     if parser is None:
-        return await _fail("parse_error", "no_parser")
+        return await _fail_parse("no_parser")
 
     # 8. JSON-decode body.
     try:
         payload = json.loads(fetch_result.raw_body)
     except json.JSONDecodeError:
-        return await _fail("parse_error", "invalid_json")
+        return await _fail_parse("invalid_json")
 
     # 9. Parse.
     try:
         facts = parser.parse(payload, game_version=None, path_params=path_params)
     except Exception as err:
-        return await _fail("parse_error", "parse_exception", str(err))
+        return await _fail_parse("parse_exception", str(err))
 
     # 10. Store. ``patch_notes`` sources own a dedicated table
     # (btd6_patch_notes, read by btd6_knowledge_api.get_patch_notes), so
