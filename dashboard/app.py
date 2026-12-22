@@ -119,6 +119,7 @@ _EMPTY: dict[str, Any] = {
     "bugs": [],
     "reviews": [],
     "updates": [],
+    "bot_changelog": [],
     "env_usage": [],
     "settings": [],
     "access": {"tiers": [], "total_visible": 0, "internal_count": 0},

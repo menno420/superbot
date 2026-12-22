@@ -25,6 +25,12 @@ It stays off Railway until the owner agrees to a stated monthly cost.
 - The login cookie held all of Discord's server data. Over 4 KB a browser drops it, so an administrator
   of several servers could not sign in. It now holds id, name and owner, compressed.
 
+## After review (follow-up PR)
+
+- One part of a feature that was switched off on its own (an old `BTD6OpsCog` choice) shows with its own
+  "Switch on" button: the feature's switch can not undo it.
+- Every page works when the data file is missing; the home page had stopped doing so.
+
 ## Tested
 
 The real `disbot/control_api.py` and services with an in-memory database, and the real dashboard, on the

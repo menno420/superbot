@@ -289,6 +289,7 @@ def test_admin_guild_see_then_change_renders_current_values(client, monkeypatch)
                     },
                 ],
                 "off": {"mining": "mining", "blackjack": "games"},
+                "parts_off": ["BTD6OpsCog"],
                 "always_on": ["settings"],
                 "groups": ["games"],
             }
@@ -305,6 +306,8 @@ def test_admin_guild_see_then_change_renders_current_values(client, monkeypatch)
     assert 'aria-checked="false" aria-label="Mining"' in " ".join(switches.split())
     assert 'aria-label="Settings"' not in switches
     assert "off because Games is off" in switches
+    # One part switched off on its own has its own way back.
+    assert 'value="BTD6OpsCog"' in switches
     assert "warn_threshold" in resp.text  # the live setting is rendered
     assert "warnings before action" in resp.text  # its hint is shown
 
@@ -590,3 +593,13 @@ def test_a_rename_leaves_a_hidden_help_entry_hidden(client, monkeypatch, visible
         "display_name": "Play",
         **expected,
     }
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/", "/functions", "/commands", "/games", "/settings", "/updates", "/status"]
+    + ["/bugs", "/ideas", "/aliases", "/access", "/env", "/reviews", "/admin"],
+)
+def test_every_page_works_without_data(client, app_module, monkeypatch, path):
+    monkeypatch.setattr(app_module, "load_data", lambda: dict(app_module._EMPTY))
+    assert client.get(path).status_code == 200

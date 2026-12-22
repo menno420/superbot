@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T15:21:26Z",
+    "generated_at": "2026-12-22T15:52:41Z",
     "build": {
-      "commit": "132619b9",
-      "subject": "Merge pull request #2514 from menno420/claude/stop-import-growth",
-      "committed_at": "2026-12-22T15:21:26Z"
+      "commit": "387e3b8b",
+      "subject": "Merge pull request #2515 from menno420/claude/dashboard-finish",
+      "committed_at": "2026-12-22T15:52:41Z"
     },
     "schema_version": 1,
     "counts": {

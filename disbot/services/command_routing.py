@@ -394,6 +394,15 @@ async def off_for_server(guild_id: int) -> dict[str, str]:
     return {key: why.feature for key, why in off.items() if why is not None}
 
 
+async def parts_off_for_server(guild_id: int) -> list[str]:
+    """Single cogs of a split feature that are off for the server by their own choice.
+
+    Such a choice beats the feature's, so the feature's switch can not undo it.
+    """
+    chosen = (await get_rules(guild_id)).get(("guild", None), {})
+    return sorted(key for key, on in chosen.items() if not on and key not in SUBSYSTEMS)
+
+
 __all__ = [
     "ALWAYS_ON",
     "GROUPS",
