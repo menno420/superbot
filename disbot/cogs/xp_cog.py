@@ -8,7 +8,7 @@ from discord.ext import commands
 
 from core.runtime.interaction_helpers import help_ctx_shim
 from core.runtime.permission_checks import admin_or_owner
-from services import xp_migration, xp_service
+from services import score_service, xp_migration, xp_service
 from services.rank_providers import get_provider
 from services.xp_helpers import (
     _STAT_TYPES,
@@ -151,6 +151,15 @@ class XpCog(commands.Cog):
                 member = await commands.MemberConverter().convert(ctx, arg)
             except commands.BadArgument:
                 pass
+
+        if member.id != ctx.author.id:
+            areas = () if category is not None else ("xp",)
+            if member.id in await score_service.hidden_members(ctx.guild.id, *areas):
+                await ctx.send(
+                    f"🙈 {member.display_name} keeps their rank private.",
+                    allowed_mentions=discord.AllowedMentions.none(),
+                )
+                return
 
         if category is not None:
             provider = get_provider(category)

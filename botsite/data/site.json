@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T16:02:44Z",
+    "generated_at": "2026-12-23T16:21:45Z",
     "build": {
-      "commit": "6a6c4bab",
-      "subject": "Merge pull request #2551 from menno420/claude/quiz-schedule",
-      "committed_at": "2026-12-23T16:02:44Z"
+      "commit": "30d0a1c7",
+      "subject": "Merge pull request #2552 from menno420/claude/quiz-live-fixes",
+      "committed_at": "2026-12-23T16:21:45Z"
     }
   },
   "counts": {
@@ -15492,9 +15492,9 @@
       "category": "progression",
       "cooldown": null,
       "permissions": "user",
-      "text": "Shows who is on top. Pick XP, coins or a game.",
-      "usage": "Show a leaderboard. !leaderboard [xp|coins|mining|fishing|farm|deathmatch|rps|counting]",
-      "description": "Show a leaderboard.  !leaderboard [xp|coins|mining|fishing|farm|deathmatch|rps|counting]",
+      "text": "Shows who is on top, this week, this month or ever. Pick messages, jobs, a game or the quiz.",
+      "usage": "Show who leads. !leaderboard [fishing|quiz|jobs|messages|…] [week|month]",
+      "description": "Show who leads.  !leaderboard [fishing|quiz|jobs|messages|…] [week|month]",
       "use_cases": null,
       "examples": [
         "!minelb",
@@ -16448,6 +16448,18 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "New leaderboards",
+      "kind": "feature",
+      "summary": "!leaderboard now shows who leads this week, this month and of all time. There are new boards for messages, jobs, the quiz and creature battles, and you can pick one fish, one ore, one job or one quiz topic. You always see your own place and how far the next one is. Mining now ranks the ore you dug up, so selling no longer costs you your place. Weeks and months start counting today."
+    },
+    {
+      "date": "2026-12-23",
+      "title": "Hide me works",
+      "kind": "fix",
+      "summary": "Hiding yourself from the leaderboards did nothing. Now it does, on every board and in !rank, and there is a Hide me button under the leaderboard. Your scores keep counting."
+    },
     {
       "date": "2026-12-23",
       "title": "Plan a quiz, and knockout",

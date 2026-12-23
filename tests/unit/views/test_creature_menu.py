@@ -182,7 +182,7 @@ async def test_challenge_button_opens_the_opponent_picker():
 
 
 @pytest.mark.asyncio
-async def test_ladder_button_renders_and_keeps_the_menu():
+async def test_ladder_button_renders_and_keeps_the_menu(scorebook):
     view = _menu()
     interaction = _interaction()
     with patch(f"{_MENU_MOD}.db") as db:

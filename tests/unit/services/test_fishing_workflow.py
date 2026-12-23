@@ -23,6 +23,8 @@ from services import game_xp_service
 from utils.fishing import MAX_LEVEL, rods
 from utils.fishing.fish import FishSpecies
 
+pytestmark = pytest.mark.usefixtures("scorebook")
+
 
 def _txn(sentinel_conn, events):
     @asynccontextmanager

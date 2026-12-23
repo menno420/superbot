@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T16:02:44Z",
+    "generated_at": "2026-12-23T16:21:45Z",
     "build": {
-      "commit": "6a6c4bab",
-      "subject": "Merge pull request #2551 from menno420/claude/quiz-schedule",
-      "committed_at": "2026-12-23T16:02:44Z"
+      "commit": "30d0a1c7",
+      "subject": "Merge pull request #2552 from menno420/claude/quiz-live-fixes",
+      "committed_at": "2026-12-23T16:21:45Z"
     },
     "schema_version": 1
   },
@@ -37,6 +37,14 @@
       "file": "2026-12-23-settings-move-all-servers.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — move old settings in all servers at once",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-scorebook.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — one scorebook for every leaderboard",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-live-test-3-off-switches.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — live test 3, batch 2: switches that do what they say",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,18 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "New leaderboards",
+      "kind": "feature",
+      "summary": "!leaderboard now shows who leads this week, this month and of all time. There are new boards for messages, jobs, the quiz and creature battles, and you can pick one fish, one ore, one job or one quiz topic. You always see your own place and how far the next one is. Mining now ranks the ore you dug up, so selling no longer costs you your place. Weeks and months start counting today."
+    },
+    {
+      "date": "2026-12-23",
+      "title": "Hide me works",
+      "kind": "fix",
+      "summary": "Hiding yourself from the leaderboards did nothing. Now it does, on every board and in !rank, and there is a Hide me button under the leaderboard. Your scores keep counting."
+    },
     {
       "date": "2026-12-23",
       "title": "Plan a quiz, and knockout",
@@ -3292,6 +3304,20 @@
       "model": "claude",
       "effort": "low",
       "task_class": "bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-scorebook",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

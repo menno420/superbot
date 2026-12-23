@@ -27,7 +27,7 @@ import discord
 from discord.ext import commands
 
 from core.runtime import guild_resources as resources
-from services import fishing_workflow, game_xp_service
+from services import fishing_workflow, game_xp_service, score_service
 from utils import db
 from utils.fishing import CORAL_ITEM, PEARL_ITEM
 from utils.fishing import bait as bait_mod
@@ -143,7 +143,10 @@ class FishingCog(commands.Cog):
     )
     async def fishtop(self, ctx):
         """Show this server's top anglers by total fish caught."""
-        rows = await db.top_fishers(ctx.guild.id, fish_names())
+        rows = await score_service.top_shown(
+            ctx.guild.id,
+            lambda limit: db.top_fishers(ctx.guild.id, fish_names(), limit=limit),
+        )
         embed = discord.Embed(title="🎣 Top Anglers", color=_FISHING_COLOR)
         if not rows:
             embed.description = (
@@ -170,7 +173,10 @@ class FishingCog(commands.Cog):
     )
     async def trophies(self, ctx):
         """Show this server's heaviest catches — the biggest-fish hall of fame."""
-        rows = await db.top_trophies(ctx.guild.id, fish_names())
+        rows = await score_service.top_shown(
+            ctx.guild.id,
+            lambda limit: db.top_trophies(ctx.guild.id, fish_names(), limit=limit),
+        )
         embed = discord.Embed(title="🏅 Biggest Catches", color=_FISHING_COLOR)
         if not rows:
             embed.description = (

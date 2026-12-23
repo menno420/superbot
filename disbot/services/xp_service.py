@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from core.events import bus
+from services import score_service
 from services.audit_events import emit_audit_action
 from utils import db
 
@@ -122,6 +123,10 @@ async def award(
         raise ValueError(msg)
     ts = now if now is not None else int(time.time())
     new_xp, new_level, leveled_up = await db.add_xp(user_id, guild_id, amount, ts)
+    if not source.startswith("admin:"):  # staff gifts are not an achievement
+        await score_service.add(guild_id, user_id, score_service.XP, amount)
+    if source == "chat":
+        await score_service.add(guild_id, user_id, score_service.MESSAGES)
 
     await bus.emit(
         EVT_XP_AWARDED,

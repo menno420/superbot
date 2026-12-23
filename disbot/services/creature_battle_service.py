@@ -30,7 +30,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 
-from services import game_xp_service
+from services import game_xp_service, score_service
 from utils import db
 from utils.creatures import (
     NORMALIZED_LEVEL,
@@ -170,6 +170,7 @@ async def resolve_and_record_pvp(
 
     async with db.transaction() as conn:
         await db.record_battle_outcome(winner_id, loser_id, guild_id, conn=conn)
+        await score_service.add(guild_id, winner_id, score_service.BATTLES, conn=conn)
         award = await game_xp_service.award(
             guild_id,
             winner_id,

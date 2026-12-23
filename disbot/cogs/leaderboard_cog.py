@@ -1,10 +1,10 @@
-"""Centralised leaderboards for XP, coins, mining, deathmatch, RPS, farm, and counting.
+"""The leaderboards: one screen for everything members score.
 
-PR G refactored the per-category branches that previously lived in a
-single ``_build_embed`` function into a provider registry under
-:mod:`services.rank_providers`. This cog now contains only the
-embed-rendering shell + the Discord-facing command surface; adding a
-new category means registering a provider, not touching this file.
+The numbers, the names and who may be shown come from the provider registry in
+:mod:`services.rank_providers`; a new category is a provider there, not a change
+here. This cog is the screen: pick a category, then (when it has them) a detail
+such as one fish or one quiz topic, and a period. Under every board the member
+who opened it sees their own place and what the next place takes.
 """
 
 from __future__ import annotations
@@ -14,11 +14,18 @@ import io
 import discord
 from discord.ext import commands
 
-from core.runtime.interaction_helpers import safe_defer
+from core.runtime import tasks
+from core.runtime.interaction_helpers import safe_defer, safe_edit
+from core.runtime.participation_schema import ParticipationSchema, VisibilityIntent
+from core.runtime.participation_schema import register as register_participation
+from services import score_service
+from services.participation_mutation import ParticipationMutationPipeline
 from services.rank_providers import (
     ALIASES,
     RankEntry,
     RankProvider,
+    Standing,
+    entries,
     get_provider,
     provider_names,
 )
@@ -31,18 +38,68 @@ MEDALS = ["🥇", "🥈", "🥉"]
 # The image card the board attaches when a provider exposes structured rows.
 _CARD_FILENAME = "leaderboard.jpg"
 
+PERIOD_LABELS = {
+    score_service.WEEK: "This week",
+    score_service.MONTH: "This month",
+    score_service.ALL_TIME: "All time",
+}
+_PERIOD_WORDS = {
+    "week": score_service.WEEK,
+    "weekly": score_service.WEEK,
+    "month": score_service.MONTH,
+    "monthly": score_service.MONTH,
+    "all": score_service.ALL_TIME,
+    "alltime": score_service.ALL_TIME,
+}
+_EVERYTHING = "*"  # the menu value for "all details"
+
+PARTICIPATION = ParticipationSchema(
+    subsystem="leaderboard",
+    visibility_intents=(
+        VisibilityIntent(
+            name="leaderboard.public",
+            description=(
+                "Whether I am shown on the leaderboards of this server. "
+                "My scores keep counting when I am hidden."
+            ),
+        ),
+    ),
+)
+
+_PIPELINE = ParticipationMutationPipeline()
+
+
+def _title(provider: RankProvider, period: str, detail: str | None) -> str:
+    parts = [provider.display_title]
+    if detail is not None:
+        parts.append(provider.detail_name(detail))
+    if period != score_service.ALL_TIME:
+        parts.append(PERIOD_LABELS[period])
+    return " · ".join(parts)
+
 
 def _embed_from_entries(
     provider: RankProvider,
-    entries: list[RankEntry],
+    rows: list[RankEntry],
+    *,
+    period: str = score_service.ALL_TIME,
+    detail: str | None = None,
 ) -> discord.Embed:
     """Build the leaderboard embed from already-fetched provider rows."""
-    embed = discord.Embed(title=provider.display_title, color=ECONOMY_COLOR)
-    if not entries:
-        embed.description = provider.empty_hint
+    embed = discord.Embed(
+        title=_title(provider, period, detail),
+        color=ECONOMY_COLOR,
+    )
+    if not rows:
+        embed.description = (
+            provider.empty_hint
+            if period == score_service.ALL_TIME
+            else f"Nobody has scored here {PERIOD_LABELS[period].lower()} yet. "
+            "Be the first!"
+        )
         return embed
     lines = []
-    for i, entry in enumerate(entries):
+    for i, entry in enumerate(rows):
         icon = MEDALS[i] if i < 3 else f"`#{i + 1}`"
         lines.append(f"{icon} {entry.label}")
     embed.description = "\n".join(lines)
@@ -51,32 +108,51 @@ def _embed_from_entries(
 
 def _render_card(
     provider: RankProvider,
-    entries: list[RankEntry],
+    rows: list[RankEntry],
+    title: str | None = None,
 ) -> discord.File | None:
     """Render the top-N rows as an image card, or ``None`` for embed-only.
 
     ``None`` (caller keeps the plain embed) when: Pillow is unavailable, the
     board is empty, or any displayed entry lacks the structured
-    ``(name, score)`` projection the bars need — so a provider that hasn't
-    opted into the card degrades cleanly rather than rendering a broken board.
+    ``(name, score)`` projection the bars need.
     """
-    rows = [
+    bars = [
         (entry.name, entry.score)
-        for entry in entries
+        for entry in rows
         if entry.name is not None and entry.score is not None
     ]
-    if not rows or len(rows) != len(entries):
+    if not bars or len(bars) != len(rows):
         return None
-    value_texts = tuple((entry.value_text or "") for entry in entries)
     jpeg = render_leaderboard_image(
-        tuple(rows),
-        title=provider.display_title,
-        value_texts=value_texts,
+        tuple(bars),
+        title=title or provider.display_title,
+        value_texts=tuple((entry.value_text or "") for entry in rows),
         theme=provider.card_theme,
     )
     if jpeg is None:  # Pillow unavailable → embed-only fallback.
         return None
     return discord.File(io.BytesIO(jpeg), filename=_CARD_FILENAME)
+
+
+def own_place(name: str, user_id: int, rows: list[Standing]) -> str:
+    """One line for the member who opened the board: their place, and how far
+    the next one is.
+    """
+    for index, row in enumerate(rows):
+        if row.user_id != user_id:
+            continue
+        line = f"{name}: #{index + 1} · {row.text}"
+        if index:
+            gap = rows[index - 1].score - row.score
+            return f"{line} · " + (
+                f"{gap:,} behind #{index}" if gap else f"level with #{index}"
+            )
+        if len(rows) > 1:
+            gap = row.score - rows[1].score
+            return f"{line} · " + (f"{gap:,} ahead of #2" if gap else "level with #2")
+        return line
+    return f"{name} is not on this board yet."
 
 
 async def _build_provider_embed(
@@ -90,6 +166,11 @@ async def _build_provider_embed(
 async def _build_provider_response(
     provider: RankProvider,
     guild: discord.Guild,
+    *,
+    period: str = score_service.ALL_TIME,
+    detail: str | None = None,
+    viewer: discord.abc.User | None = None,
+    viewer_hidden: bool = False,
 ) -> tuple[discord.Embed, discord.File | None]:
     """Fetch once and return the embed plus an optional image card.
 
@@ -97,9 +178,18 @@ async def _build_provider_response(
     stays the source of truth and the fallback, so a card-less category or a
     Pillow-less host renders exactly as before.
     """
-    entries = await provider.top(guild)
-    embed = _embed_from_entries(provider, entries)
-    card = _render_card(provider, entries)
+    standings = await provider.standings(guild, period=period, detail=detail)
+    rows = entries(guild, standings)
+    embed = _embed_from_entries(provider, rows, period=period, detail=detail)
+    if viewer is not None and (rows or viewer_hidden):
+        embed.set_footer(
+            text=(
+                f"{viewer.display_name} is hidden from the leaderboards."
+                if viewer_hidden
+                else own_place(viewer.display_name, viewer.id, standings)
+            ),
+        )
+    card = _render_card(provider, rows, _title(provider, period, detail))
     if card is not None:
         embed.set_image(url=f"attachment://{_CARD_FILENAME}")
     return embed, card
@@ -108,12 +198,15 @@ async def _build_provider_response(
 def _build_overview_embed() -> discord.Embed:
     return discord.Embed(
         title="📊 Leaderboards",
-        description="Select a category below to view the leaderboard.",
+        description=(
+            "Pick a category below. Then switch between this week, this month "
+            "and all time."
+        ),
         color=UTILITY_COLOR,
     )
 
 
-def _select_options() -> list[discord.SelectOption]:
+def _select_options(chosen: str | None = None) -> list[discord.SelectOption]:
     """Build the category-selector options from the provider registry.
 
     Order matches :func:`services.rank_providers.provider_names` so a
@@ -129,13 +222,14 @@ def _select_options() -> list[discord.SelectOption]:
                 label=provider.select_label,
                 value=provider.name,
                 emoji=provider.select_emoji,
+                default=provider.name == chosen,
             ),
         )
     return options
 
 
 class LeaderboardView(BaseView):
-    """Category-selector view for the leaderboard panel."""
+    """The leaderboard screen; every choice draws a fresh one."""
 
     SUBSYSTEM = "leaderboard"
 
@@ -144,54 +238,241 @@ class LeaderboardView(BaseView):
         guild: discord.Guild,
         channel: discord.abc.GuildChannel,
         author: discord.Member | discord.User,
+        *,
+        provider: RankProvider | None = None,
+        period: str = score_service.ALL_TIME,
+        detail: str | None = None,
+        details: list[str] | None = None,
+        hidden: bool = False,
     ):
-        super().__init__(author, timeout=120)
+        super().__init__(author, timeout=180)
         self.guild = guild
         self.channel = channel
-        self.add_item(_CategorySelect())
-
-
-class _CategorySelect(discord.ui.Select):
-    """Runtime-built select whose options come from the provider registry."""
-
-    def __init__(self) -> None:
-        super().__init__(
-            placeholder="Choose a leaderboard category…",
-            options=_select_options(),
-        )
-
-    async def callback(self, interaction: discord.Interaction) -> None:
-        if not await safe_defer(interaction):
-            return
-        view = self.view
-        if not isinstance(view, LeaderboardView):
-            await interaction.followup.send(
-                "This dropdown is no longer attached to the leaderboard.",
-                ephemeral=True,
-            )
-            return
-        provider = get_provider(self.values[0])
+        self.author = author
+        self.provider = provider
+        self.period = period
+        self.detail = detail
+        self.hidden = hidden
+        self.add_item(_CategorySelect(provider))
         if provider is None:
-            await interaction.followup.send(
-                f"Unknown category `{self.values[0]}`.",
-                ephemeral=True,
-            )
             return
-        embed, card = await _build_provider_response(provider, view.guild)
-        # Pass attachments explicitly so switching categories replaces (or
-        # clears, with []) any card from the previously-selected category.
-        await interaction.edit_original_response(
+        if details:
+            self.add_item(_DetailSelect(provider, details, detail))
+        if provider.stat:
+            for key, label in PERIOD_LABELS.items():
+                self.add_item(_PeriodButton(key, label, chosen=key == period))
+        self.add_item(_HideButton(hidden=hidden))
+
+    async def show(
+        self,
+        interaction: discord.Interaction,
+        *,
+        provider: RankProvider,
+        period: str,
+        detail: str | None,
+    ) -> None:
+        """Draw another board on the same message (already deferred)."""
+        embed, view, card = await build_screen(
+            self.guild,
+            self.channel,
+            self.author,
+            provider,
+            period=period,
+            detail=detail,
+        )
+        view.message = interaction.message
+        # Pass attachments explicitly so a switch replaces (or clears, with
+        # []) the card of the board before it.
+        await safe_edit(
+            interaction,
             embed=embed,
             view=view,
             attachments=[card] if card is not None else [],
         )
 
 
+async def build_screen(
+    guild: discord.Guild,
+    channel: discord.abc.GuildChannel,
+    author: discord.Member | discord.User,
+    provider: RankProvider,
+    *,
+    period: str = score_service.ALL_TIME,
+    detail: str | None = None,
+) -> tuple[discord.Embed, LeaderboardView, discord.File | None]:
+    """One board with its controls."""
+    if not provider.stat:
+        period = score_service.ALL_TIME
+    hidden = author.id in await provider.hidden(guild)
+    embed, card = await _build_provider_response(
+        provider,
+        guild,
+        period=period,
+        detail=detail,
+        viewer=author,
+        viewer_hidden=hidden,
+    )
+    view = LeaderboardView(
+        guild,
+        channel,
+        author,
+        provider=provider,
+        period=period,
+        detail=detail,
+        details=await provider.details(guild),
+        hidden=hidden,
+    )
+    return embed, view, card
+
+
+class _CategorySelect(discord.ui.Select):
+    """Runtime-built select whose options come from the provider registry."""
+
+    def __init__(self, chosen: RankProvider | None = None) -> None:
+        super().__init__(
+            placeholder="Choose a leaderboard category…",
+            options=_select_options(chosen.name if chosen else None),
+            row=0,
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        if not await safe_defer(interaction):
+            return
+        view = self.view
+        provider = get_provider(self.values[0])
+        if not isinstance(view, LeaderboardView) or provider is None:
+            await interaction.followup.send(
+                "That category is not available any more. Open `!leaderboard` again.",
+                ephemeral=True,
+            )
+            return
+        await view.show(interaction, provider=provider, period=view.period, detail=None)
+
+
+class _DetailSelect(discord.ui.Select):
+    """One fish, one topic, one job; or all of them."""
+
+    def __init__(
+        self,
+        provider: RankProvider,
+        details: list[str],
+        chosen: str | None,
+    ) -> None:
+        super().__init__(
+            placeholder=provider.detail_label,
+            options=[
+                discord.SelectOption(
+                    label=provider.detail_label,
+                    value=_EVERYTHING,
+                    default=chosen is None,
+                ),
+                *(
+                    discord.SelectOption(
+                        label=provider.detail_name(detail)[:100],
+                        value=detail,
+                        default=detail == chosen,
+                    )
+                    for detail in details
+                ),
+            ],
+            row=1,
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        view = self.view
+        if not await safe_defer(interaction):
+            return
+        if isinstance(view, LeaderboardView) and view.provider is not None:
+            value = self.values[0]
+            await view.show(
+                interaction,
+                provider=view.provider,
+                period=view.period,
+                detail=None if value == _EVERYTHING else value,
+            )
+
+
+class _PeriodButton(discord.ui.Button):
+    def __init__(self, period: str, label: str, *, chosen: bool) -> None:
+        super().__init__(
+            label=label,
+            style=(
+                discord.ButtonStyle.primary if chosen else discord.ButtonStyle.secondary
+            ),
+            disabled=chosen,
+            row=2,
+        )
+        self.period = period
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        view = self.view
+        if not await safe_defer(interaction):
+            return
+        if isinstance(view, LeaderboardView) and view.provider is not None:
+            await view.show(
+                interaction,
+                provider=view.provider,
+                period=self.period,
+                detail=view.detail,
+            )
+
+
+class _HideButton(discord.ui.Button):
+    """Only the member who opened the board can press it, for themselves."""
+
+    def __init__(self, *, hidden: bool) -> None:
+        super().__init__(
+            label="Show me" if hidden else "Hide me",
+            emoji="🌐" if hidden else "🙈",
+            style=discord.ButtonStyle.secondary,
+            row=3,
+        )
+        self.hidden = hidden
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        view = self.view
+        if not await safe_defer(interaction):
+            return
+        if not isinstance(view, LeaderboardView) or view.provider is None:
+            return
+        # Showing yourself undoes every switch that hides you on this board.
+        areas = (score_service.HIDE_EVERYWHERE,)
+        if self.hidden:
+            areas += view.provider.hidden_by
+        for area in areas:
+            await _PIPELINE.set_visibility(
+                user_id=interaction.user.id,
+                guild_id=view.guild.id,
+                subsystem=area,
+                visibility="public" if self.hidden else "hidden",
+                actor_id=interaction.user.id,
+            )
+        await view.show(
+            interaction,
+            provider=view.provider,
+            period=view.period,
+            detail=view.detail,
+        )
+        await interaction.followup.send(
+            (
+                "🌐 You are on the leaderboards of this server again."
+                if self.hidden
+                else "🙈 You are hidden from every leaderboard in this server. "
+                "Your scores keep counting. Press **Show me** to come back."
+            ),
+            ephemeral=True,
+        )
+
+
 class LeaderboardCog(commands.Cog, name="Leaderboard"):  # type: ignore[call-arg]
-    """Centralised leaderboards for XP, coins, mining, deathmatch, RPS, farm, and counting."""
+    """Leaderboards for everything members score: chat, work, games and quizzes."""
 
     def __init__(self, bot: commands.Bot):
         self.bot = bot
+
+    async def cog_load(self) -> None:
+        register_participation(PARTICIPATION)
+        tasks.spawn("leaderboard:forget_old_days", score_service.forget_old_days())
 
     @commands.cooldown(rate=2, per=10, type=commands.BucketType.user)
     @commands.command(
@@ -215,28 +496,37 @@ class LeaderboardCog(commands.Cog, name="Leaderboard"):  # type: ignore[call-arg
         # rides the Help projection seam (consolidated plan Batch 6).
         extras={"alias_classification": "legacy_duplicate"},
     )
-    async def leaderboard(self, ctx: commands.Context, category: str = ""):
-        """Show a leaderboard.  !leaderboard [xp|coins|mining|fishing|farm|deathmatch|rps|counting]
+    async def leaderboard(
+        self,
+        ctx: commands.Context,
+        category: str = "",
+        period: str = "",
+    ):
+        """Show who leads.  !leaderboard [fishing|quiz|jobs|messages|…] [week|month]
 
         Aliases (``!minelb``, ``!dm_lb``, ``!rpslb``, ``!farmlb``, ``!countlb``, etc.)
-        resolve to the same provider via the registry's alias map.
+        open their own board; a category typed after them wins.
         """
-        # Prefer the alias (``ctx.invoked_with``) only when it is itself
-        # a known alias key. Otherwise fall back to the operator-typed
-        # category argument so ``!leaderboard mining`` still works.
+        words = [word.lower() for word in (category, period) if word]
+        chosen = next((_PERIOD_WORDS[w] for w in words if w in _PERIOD_WORDS), None)
+        provider = next(
+            (found for w in words if (found := get_provider(w)) is not None),
+            None,
+        )
         invoked = (ctx.invoked_with or "").lower()
-        if invoked in ALIASES:
+        if provider is None and invoked in ALIASES:
             provider = get_provider(invoked)
-        else:
-            provider = get_provider(category) if category else None
-
-        view = LeaderboardView(ctx.guild, ctx.channel, ctx.author)  # type: ignore[arg-type]
-        card: discord.File | None = None
-        if provider is not None:
-            embed, card = await _build_provider_response(provider, ctx.guild)
-        else:
-            embed = _build_overview_embed()
-
+        if provider is None:
+            view = LeaderboardView(ctx.guild, ctx.channel, ctx.author)  # type: ignore[arg-type]
+            view.message = await ctx.send(embed=_build_overview_embed(), view=view)
+            return
+        embed, view, card = await build_screen(
+            ctx.guild,  # type: ignore[arg-type]
+            ctx.channel,  # type: ignore[arg-type]
+            ctx.author,
+            provider,
+            period=chosen or score_service.ALL_TIME,
+        )
         if card is not None:
             view.message = await ctx.send(embed=embed, view=view, file=card)
         else:

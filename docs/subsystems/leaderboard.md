@@ -1,0 +1,62 @@
+# Leaderboards and the scorebook — folio
+
+> **Status:** `living-ledger` (area index). Source + `docs/current-state.md` win.
+> **Last updated:** 2026-12-23. Owner-directed: *"Everything should be a proper leaderboard to encourage
+> competitiveness … this should be a so called root feature"*. Step 1 of 4 is built.
+
+## What & where
+
+- **Scorebook (the only write seam):** `disbot/services/score_service.py`, `disbot/utils/db/scores.py`,
+  migration `116_scorebook.sql`: `score_totals` (all time) and `score_days` (per UTC day).
+- **Categories:** `disbot/services/rank_providers.py`, one `RankProvider` each.
+- **Screen:** `disbot/cogs/leaderboard_cog.py`: category, detail, period, own place, "Hide me".
+
+`!leaderboard`, `!leaderboard fishing week`, and the old short names (`!minelb`, `!rpslb`, …).
+
+## Add a score
+
+1. A stat name in `score_service.py`, and `score_service.add(guild, user, STAT, amount, detail=…, conn=…)`
+   where it is achieved. Pass the workflow's `conn`: the score then commits with what earned it.
+2. A provider: subclass `ScorebookProvider`, set the texts and `stat`, and `detail_label` when it splits
+   up. Periods, details, hiding, own place and the picture card come with it.
+
+## Rules
+
+- **A score only goes up.** Selling ore or spending coins never costs a place. The all-time coin board is
+  still the balance; its week and month show coins *earned* (work, daily, ore sold, eggs), never bets,
+  gifts or refunds, because two friends could make those up.
+- **Messages:** only chat that earns XP counts, so one per cooldown. Work shifts and staff gifts are not
+  messages; `xp.messages` did count those, and the migration took the shifts off.
+- **Hide me** (`user_visibility_overrides`, subsystem `leaderboard`; `xp` hides XP and messages only) holds
+  on every board, the small ones too (`!fishtop`, `!dextop`, `!counttop`, `!cbattletop`, `!trophies`,
+  `!swearjar`, the quiz board) and on `!rank @member`. A new small board uses `score_service.top_shown`.
+  Scores keep counting while hidden.
+- Members who left are not shown once the bot has the whole member list.
+- Weeks start on Monday, days are UTC. Days are kept 400 days; totals stay.
+- Older all-time boards still read their own feature's table, which also knows levels, losses or species.
+
+## The plan (owner asked for all of it, 2026-12-23)
+
+1. **Built:** the scorebook, the screen, week and month, details, Hide me; new boards for messages, jobs,
+   quiz and creature battles.
+2. **BTD6 numbers within a server.** Its own yes: a remembered key means "remember my key", not "share my
+   numbers". Store only the chosen numbers, never the key; a later no deletes them.
+3. **All servers, and server against server.** Off for a member until they say yes, and off for a server
+   until its staff say yes. A server ranks by total and by average per active member. XP is left out:
+   every server sets its own speed (and so messages need one fixed cooldown there).
+4. **Battles, seasons, weekly winners.** One server challenges another on one category for some days; the
+   other accepts first.
+
+### Names in other servers (decided by the owner, 2026-12-23)
+
+- The default is the member's own name with their server's name. An **alias** is optional.
+- An alias is always marked as one, with a mark nobody can type themselves.
+- Staff can look up who is behind an alias, against abuse; a look-up is logged.
+- An alias passes a name check: no offensive words, and nothing equal to or closely like another member,
+  staff or the bot (also with look-alike letters).
+- *Agent default, open to change:* only staff of the member's **own** server see the account. Another
+  server's staff can block or report the alias.
+
+## Next candidates
+
+1. Step 2 above. 2. Step 3: fold the counting totals into `score_totals` first (only its days are there).

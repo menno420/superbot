@@ -46,6 +46,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from core.events import bus
+from services import score_service
 from utils import db
 
 if TYPE_CHECKING:
@@ -78,6 +79,8 @@ async def credit(
         raise ValueError(msg)
     new_balance = await db.add_coins(user_id, guild_id, amount)
     await _audit(guild_id, user_id, actor_id, amount, new_balance, reason)
+    if score_service.is_earned(reason):
+        await score_service.add(guild_id, user_id, score_service.COINS, amount)
     await bus.emit(
         EVT_BALANCE_CHANGED,
         guild_id=guild_id,
@@ -190,6 +193,14 @@ async def credit_in_txn(
         reason,
         conn=conn,
     )
+    if score_service.is_earned(reason):
+        await score_service.add(
+            guild_id,
+            user_id,
+            score_service.COINS,
+            amount,
+            conn=conn,
+        )
     return new_balance
 
 

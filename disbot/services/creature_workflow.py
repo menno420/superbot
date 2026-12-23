@@ -20,7 +20,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from services import game_xp_service
+from services import game_xp_service, score_service
 from utils import db
 from utils.creatures import Creature, attempt_catch, roll_encounter
 
@@ -81,6 +81,13 @@ async def catch(user_id: int, guild_id: int) -> CatchResult:
 
     async with db.transaction() as conn:
         await db.record_creature_catch(user_id, guild_id, creature.name, conn=conn)
+        await score_service.add(
+            guild_id,
+            user_id,
+            score_service.CREATURES,
+            detail=creature.name,
+            conn=conn,
+        )
         award = await game_xp_service.award(
             guild_id,
             user_id,

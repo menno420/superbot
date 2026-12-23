@@ -56,6 +56,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from core.events import bus
+from services import score_service
 from utils import db
 
 if TYPE_CHECKING:
@@ -179,6 +180,14 @@ async def award(
         game,
         amount,
         day=today,
+        conn=conn,
+    )
+    await score_service.add(
+        guild_id,
+        user_id,
+        score_service.GAME_XP,
+        amount,
+        detail=game,
         conn=conn,
     )
     shared_after = shared_before + amount

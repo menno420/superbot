@@ -17,6 +17,8 @@ import pytest
 from services import mining_workflow
 from utils.mining import grid
 
+pytestmark = pytest.mark.usefixtures("scorebook")
+
 # Reads every dig path needs up front (position, depth, gear, skills); loot paths
 # additionally read inventory + the world seed.  Per-test overrides layer on top.
 _BASE_READS = dict(

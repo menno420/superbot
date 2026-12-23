@@ -7,7 +7,7 @@ from discord.ext import commands
 from discord.ext.commands import BucketType, cooldown
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit
-from services import mining_workflow
+from services import mining_workflow, score_service
 from utils import db, equipment
 from utils.mining import workshop as mining_workshop
 from utils.terminal_guard import SettleOnceMixin
@@ -531,6 +531,7 @@ class Deathmatch(commands.Cog):
         guild_id: int = 0,
     ) -> None:
         await db.update_deathmatch(winner_id, loser_id, guild_id)
+        await score_service.add(guild_id, winner_id, score_service.DEATHMATCH)
 
     @commands.command(name="dm_help", aliases=["deathmatch_help"])
     async def dm_help(self, ctx: commands.Context):

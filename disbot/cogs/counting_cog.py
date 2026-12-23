@@ -31,6 +31,7 @@ from cogs.counting._stage import COUNTING_STAGE_NAME, CountingStage
 from cogs.counting.rules import build_rules_embed
 from core.runtime import resources, scope_locks, tasks
 from core.runtime.interaction_helpers import help_ctx_shim
+from services import score_service
 from utils import db
 from utils.visibility_rules import get_member_visibility_tier, is_tier_sufficient
 from views.base import send_panel
@@ -513,11 +514,20 @@ class CountingCog(commands.Cog):
         elif mode in ("Skip", "Multiples"):
             embed.add_field(name="Jump", value=str(step), inline=False)
 
-        top_value = counting_leaderboard.top_field_value(ctx.guild, leaderboard)
+        top_value = counting_leaderboard.top_field_value(
+            ctx.guild,
+            await self._without_hidden(ctx.guild.id, leaderboard),
+        )
         if top_value:
             embed.add_field(name="Top counters", value=top_value, inline=False)
 
         await ctx.send(embed=embed)
+
+    @staticmethod
+    async def _without_hidden(guild_id: int, tally: dict[str, int]) -> dict[str, int]:
+        """The tally without members who chose "Hide me"."""
+        hidden = {str(uid) for uid in await score_service.hidden_members(guild_id)}
+        return {uid: count for uid, count in tally.items() if uid not in hidden}
 
     @commands.command(name="counttop", aliases=["ct", "counting_top"])
     async def count_top(self, ctx, channel: discord.TextChannel = None):
@@ -547,7 +557,7 @@ class CountingCog(commands.Cog):
         embed = counting_leaderboard.build_leaderboard_embed(
             ctx.guild,
             channel,
-            leaderboard,
+            await self._without_hidden(ctx.guild.id, leaderboard),
         )
         await ctx.send(embed=embed)
 
@@ -728,6 +738,12 @@ class CountingCog(commands.Cog):
 
         # ---- APPLY OUTSIDE the lock (Discord I/O) ----
         await handler.apply_decision(decision, message)
+        if decision.accepted:
+            await score_service.add(
+                message.guild.id,
+                message.author.id,
+                score_service.COUNTS,
+            )
         return decision.delete_message
 
     @commands.Cog.listener()
