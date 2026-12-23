@@ -231,6 +231,17 @@ async def test_no_raw_page_kept_when_it_was_read(monkeypatch):
     snapshot_mock.assert_not_called()
 
 
+async def test_a_timeout_is_named_in_the_error(monkeypatch):
+    monkeypatch.setattr("services.btd6_source_registry.get_by_key", AsyncMock(return_value=_FAKE_SOURCE))
+    monkeypatch.setattr("services.btd6_fetch_service.fetch", AsyncMock(side_effect=TimeoutError()))
+    monkeypatch.setattr("utils.db.btd6_sources.insert_ingestion_run", AsyncMock(return_value=15))
+    monkeypatch.setattr("utils.db.btd6_sources.update_ingestion_run", AsyncMock())
+
+    result = await btd6_ingestion_service.refresh_source("nk_btd6_ct")
+
+    assert result.error_message == "TimeoutError"
+
+
 async def test_raw_page_kept_when_it_could_not_be_read(monkeypatch):
     parser = MagicMock()
     parser.parse.side_effect = ValueError("new shape")

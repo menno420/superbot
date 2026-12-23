@@ -233,7 +233,9 @@ async def _run_ingestion(
             status_code=err.status_code,
         )
     except Exception as err:
-        return await _fail("fetch_error", "unexpected_fetch_error", str(err))
+        # A timeout has no text of its own, so always name the kind of error.
+        detail = f"{type(err).__name__}: {err}".removesuffix(": ")
+        return await _fail("fetch_error", "unexpected_fetch_error", detail)
 
     # 6. Keep the raw page only when it could not be read: it is there to find out
     # why, nothing else uses it, and a copy of every page filled the database.

@@ -17,6 +17,10 @@
 - `!btd6 ops seed-data` was run with the owner's yes: six changed files, game version 58.1.
 - The giveaway fix (`disbot/utils/discord_retry.py`) was tried live: count, draw and one announcement.
 
+- The button router wrote a false warning, and kept a metric label, for every random button name.
+  Now only a named button that nothing listens to is logged, and random names share one label.
+- A failed Bloons import names the kind of error; a timeout used to log an empty text.
+
 ## Open
 
 - Run the preview live, then the move after the owner's yes.

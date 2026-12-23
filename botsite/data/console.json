@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T04:31:53Z",
+    "generated_at": "2026-12-23T04:38:46Z",
     "build": {
-      "commit": "73cbf621",
-      "subject": "Merge pull request #2527 from menno420/claude/giveaway-count-retry",
-      "committed_at": "2026-12-23T04:31:53Z"
+      "commit": "c17ad9ea",
+      "subject": "Move old channel settings for all servers with one owner command",
+      "committed_at": "2026-12-23T04:38:46Z"
     },
     "schema_version": 1
   },
