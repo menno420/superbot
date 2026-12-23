@@ -1,0 +1,249 @@
+"""Quizzes — the write boundary for ``quiz_matches``, ``quiz_results`` and
+``quiz_scores``, and the reads the menus need.
+
+A match itself lives in memory (:class:`services.quiz.match.Match`): it lasts a
+few minutes and nothing is at stake, so a restart cancels it (ADR-002). What
+must not happen is a result that counts twice; :func:`record_group` therefore
+only writes when it moves the row out of ``running``, in the same transaction.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
+
+from services import game_xp_service
+from services.game_xp_service import GameXpAward
+from services.quiz import topics
+from services.quiz.config import SUBSYSTEM, QuizPolicy, questions_needed
+from services.quiz.match import Match, Mode
+from services.quiz.questions import RoundQuestion
+from utils.db import pool
+from utils.db import quiz as db
+
+if TYPE_CHECKING:
+    import asyncpg
+
+logger = logging.getLogger("bot.services.quiz")
+
+_REMEMBERED_QUIZZES = 8  # questions of a member's last quizzes are avoided
+_MIN_CORRECT_FOR_XP = 3
+
+
+class QuizError(ValueError):
+    """A request that cannot be carried out; the message is user-facing."""
+
+
+@dataclass(frozen=True)
+class Rank:
+    """One line of the leaderboard."""
+
+    user_id: int
+    correct: int
+    asked: int
+
+
+@dataclass(frozen=True)
+class Profile:
+    """A member's own page."""
+
+    quizzes: int
+    group_quizzes: int
+    wins: int
+    best_streak: int
+    topics: tuple[tuple[str, int, int], ...]  # (topic, asked, correct)
+
+
+async def prepare(
+    guild_id: int,
+    user_ids: list[int],
+    *,
+    policy: QuizPolicy,
+    mode: Mode,
+    topic: str,
+    length: int,
+    difficulty: int | None = None,
+) -> list[RoundQuestion]:
+    """Draw the questions of one match, new ones for these members first."""
+    if topic != topics.MIXED and topic not in policy.topics:
+        raise QuizError(f"{topics.label(topic)} is turned off in this server.")
+    try:
+        avoid = frozenset(
+            await db.recent_question_ids(guild_id, user_ids, _REMEMBERED_QUIZZES),
+        )
+    except Exception:  # noqa: BLE001 — a repeated question beats no quiz
+        logger.warning("quiz: could not read recent questions", exc_info=True)
+        avoid = frozenset()
+    drawn = topics.draw_for(
+        topic,
+        questions_needed(mode, length),
+        allowed=policy.topics,
+        difficulty=difficulty,
+        avoid=avoid,
+    )
+    if not drawn:
+        raise QuizError("There are no questions for that choice right now.")
+    return drawn
+
+
+async def start_group(
+    *,
+    guild_id: int,
+    channel_id: int,
+    host_id: int,
+    mode: Mode,
+    topic: str,
+) -> int:
+    """Register a group quiz before its message is posted; return its number."""
+    return await db.start(
+        guild_id=guild_id,
+        channel_id=channel_id,
+        host_id=host_id,
+        mode=mode.key,
+        topic=topic,
+    )
+
+
+async def attach_message(match_id: int, message_id: int) -> None:
+    await db.set_message(match_id, message_id)
+
+
+async def cancel(match_id: int) -> bool:
+    """End a group quiz without results."""
+    return await db.cancel(match_id)
+
+
+async def cancel_cut_off() -> list[dict[str, Any]]:
+    """At boot: cancel every quiz the restart ended."""
+    return await db.cancel_all_running()
+
+
+async def record_group(match_id: int, guild_id: int, match: Match) -> list[GameXpAward]:
+    """Store a finished group quiz; nothing happens when it already ended."""
+    async with pool.transaction() as conn:
+        if not await db.finish(match_id, _asked_ids(match), conn=conn):
+            return []
+        awards = await _write_results(match_id, guild_id, match, conn)
+    await _announce(awards)
+    return awards
+
+
+async def record_solo(guild_id: int, topic: str, match: Match) -> list[GameXpAward]:
+    """Store a finished solo quiz (practice is never stored)."""
+    if not match.mode.counts or not match.asked:
+        return []
+    user_id = next(iter(match.players))
+    async with pool.transaction() as conn:
+        match_id = await db.insert_finished(
+            guild_id=guild_id,
+            host_id=user_id,
+            mode=match.mode.key,
+            topic=topic,
+            question_ids=_asked_ids(match),
+            conn=conn,
+        )
+        awards = await _write_results(match_id, guild_id, match, conn)
+    await _announce(awards)
+    return awards
+
+
+def _asked_ids(match: Match) -> list[str]:
+    return [q.question.id for q in match.questions[: match.asked]]
+
+
+async def _write_results(
+    match_id: int,
+    guild_id: int,
+    match: Match,
+    conn: asyncpg.Connection,
+) -> list[GameXpAward]:
+    winners = {player.user_id for player in match.winners()}
+    awards: list[GameXpAward] = []
+    # One fixed order, so two quizzes that end together cannot lock each other.
+    for standing in sorted(match.standings(), key=lambda s: s.player.user_id):
+        player = standing.player
+        await db.add_result(
+            match_id=match_id,
+            guild_id=guild_id,
+            user_id=player.user_id,
+            place=standing.place,
+            players=len(match.players),
+            won=player.user_id in winners,
+            points=player.points,
+            asked=player.asked,
+            correct=player.correct,
+            best_streak=player.best_streak,
+            conn=conn,
+        )
+        for topic, (asked, correct) in sorted(player.by_topic.items()):
+            await db.add_score(
+                guild_id,
+                player.user_id,
+                topic,
+                asked,
+                correct,
+                conn=conn,
+            )
+        if player.correct >= _MIN_CORRECT_FOR_XP:
+            award = await game_xp_service.award(
+                guild_id,
+                player.user_id,
+                game=game_xp_service.GAME_QUIZ,
+                action="quiz",
+                depth=player.correct,
+                conn=conn,
+            )
+            if award is not None:
+                awards.append(award)
+    return awards
+
+
+async def _announce(awards: list[GameXpAward]) -> None:
+    for award in awards:
+        try:
+            await game_xp_service.emit_award_events(award)
+        except Exception:  # noqa: BLE001 — the result itself is stored
+            logger.warning("quiz: XP event failed", exc_info=True)
+
+
+async def leaderboard(
+    guild_id: int,
+    topic: str | None = None,
+    limit: int = 10,
+) -> list[Rank]:
+    return [
+        Rank(int(r["user_id"]), int(r["correct"]), int(r["asked"]))
+        for r in await db.top(guild_id, topic, limit)
+    ]
+
+
+async def profile(guild_id: int, user_id: int) -> Profile:
+    row = await db.summary(guild_id, user_id)
+    return Profile(
+        quizzes=int(row.get("quizzes") or 0),
+        group_quizzes=int(row.get("group_quizzes") or 0),
+        wins=int(row.get("wins") or 0),
+        best_streak=int(row.get("best_streak") or 0),
+        topics=tuple(
+            (str(r["topic"]), int(r["asked"]), int(r["correct"]))
+            for r in await db.scores(guild_id, user_id)
+        ),
+    )
+
+
+__all__ = [
+    "SUBSYSTEM",
+    "Profile",
+    "QuizError",
+    "Rank",
+    "attach_message",
+    "cancel",
+    "cancel_cut_off",
+    "leaderboard",
+    "prepare",
+    "profile",
+    "record_group",
+    "record_solo",
+    "start_group",
+]

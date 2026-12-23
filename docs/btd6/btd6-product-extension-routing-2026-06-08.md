@@ -16,7 +16,7 @@ Route owner-selected BTD6 rules/trivia, challenge generation, score/run tracking
 
 ## Scope
 
-- Rules/trivia as provenance-backed read surfaces over answerable facts.
+- Rules/trivia as provenance-backed read surfaces over answerable facts. (Trivia: built 2026-12-23, `docs/subsystems/quiz.md`.)
 - Challenge generation as deterministic constraints plus provenance-backed facts; AI may explain only after AI gates.
 - Score/run tracking and leaderboards as a separate user-data/product decision with privacy, anti-cheat, and retention review.
 

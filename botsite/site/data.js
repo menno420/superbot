@@ -3155,6 +3155,36 @@ const COMMANDS = [
     "planned": []
   },
   {
+    "name": "quiz",
+    "area": "games",
+    "feature": "quiz",
+    "status": "finished",
+    "summary": "Play a quiz: alone, against someone, or with everybody. For example: !quiz bloons.",
+    "description": "Play a quiz: alone, against someone, or with everybody. For example: !quiz bloons.",
+    "words": "Open the quiz menu, or start at once.",
+    "usage": "!quiz bloons",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "quizadmin",
+    "area": "games",
+    "feature": "quiz",
+    "status": "finished",
+    "summary": "Starts or stops a quiz for everybody, and chooses which topics can be played.",
+    "description": "Starts or stops a quiz for everybody, and chooses which topics can be played.",
+    "words": "Start or stop a quiz for everybody, and choose the topics.",
+    "usage": "!quizadmin",
+    "aliases": [],
+    "permissions": "Members with Manage Channels",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
     "name": "quote",
     "area": "utility",
     "feature": "general",
@@ -5410,6 +5440,18 @@ const GAMES = [
       "In that channel only that word is allowed.",
       "The bot removes everything else, so the chain never breaks."
     ]
+  },
+  {
+    "id": "quiz",
+    "name": "Quiz",
+    "icon": "gamepad",
+    "color": "var(--amber)",
+    "command": "quiz",
+    "tagline": "Quizzes on many topics: alone, as a duel or with everybody",
+    "description": "Quizzes on many topics: alone, as a duel or with everybody",
+    "howTo": [
+      "Type !quiz to start."
+    ]
   }
 ];
 
@@ -5417,7 +5459,19 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
+    "title": "Play a quiz",
+    "changes": [
+      {
+        "type": "added",
+        "text": "Type !quiz or /quiz and pick a topic: general knowledge, Norse mythology, Bloons TD 6 or Limbus Company. Play alone, challenge a friend, or play with the whole channel. There are six ways to play, from a quiet practice round to a race to five points, and a leaderboard. The Bloons questions come from the current game data. Staff choose the topics with !quizadmin."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.23",
+    "date": "Dec 23, 2026",
+    "build": "98251883",
     "title": "Help in plain words",
     "changes": [
       {
@@ -5429,7 +5483,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "Many more Bloons answers",
     "changes": [
       {
@@ -5441,7 +5495,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "The bot knows what you reply to",
     "changes": [
       {
@@ -5453,7 +5507,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "More is ready from the start",
     "changes": [
       {
@@ -5465,7 +5519,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "Sign-ups for events",
     "changes": [
       {
@@ -5477,7 +5531,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "The AI remembers 10 messages",
     "changes": [
       {
@@ -5489,7 +5543,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "The AI can look at pictures and GIFs",
     "changes": [
       {
@@ -5501,7 +5555,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "One answer when a feature is off",
     "changes": [
       {
@@ -5513,7 +5567,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "Readable text in every picture",
     "changes": [
       {
@@ -5525,7 +5579,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "Turning a feature off in a channel now works",
     "changes": [
       {
@@ -5537,7 +5591,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "The AI everywhere, but only when mentioned",
     "changes": [
       {
@@ -5549,7 +5603,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "Old buttons tell you they expired",
     "changes": [
       {
@@ -5561,7 +5615,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "A rank picture you can read",
     "changes": [
       {
@@ -5573,7 +5627,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "Light speech styles show too",
     "changes": [
       {
@@ -5585,7 +5639,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "Setup names your new Staff role",
     "changes": [
       {
@@ -5597,7 +5651,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "A speech lock always shows",
     "changes": [
       {
@@ -5609,7 +5663,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "Back works on the self-roles page",
     "changes": [
       {
@@ -5621,7 +5675,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "Start a giveaway from !giveaway",
     "changes": [
       {
@@ -5633,7 +5687,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "One switch for the AI, and an answer for the owner",
     "changes": [
       {
@@ -5645,7 +5699,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -5657,7 +5711,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -5669,7 +5723,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -5681,7 +5735,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -5693,7 +5747,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "New public bot website",
     "changes": [
       {
@@ -5705,7 +5759,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -5717,7 +5771,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "c1c2ef10",
+    "build": "98251883",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -6879,6 +6933,23 @@ const FEATURES = [
     "is_game": false
   },
   {
+    "key": "quiz",
+    "name": "Quiz",
+    "emoji": "🧠",
+    "area": "games",
+    "description": "Quizzes on many topics: alone, as a duel or with everybody",
+    "tags": [
+      "games",
+      "quiz",
+      "trivia",
+      "pvp",
+      "bloons",
+      "limbus",
+      "mythology"
+    ],
+    "is_game": true
+  },
+  {
     "key": "rps_tournament",
     "name": "Rock Paper Scissors",
     "emoji": "✂️",
@@ -7146,15 +7217,15 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "c1c2ef10",
-  "subject": "Give members safe panels that always lead back",
-  "committed_at": "2026-12-23T10:26:18Z"
+  "commit": "98251883",
+  "subject": "chore: open session card for the quiz",
+  "committed_at": "2026-12-23T15:12:34Z"
 };
 
 const COUNTS = {
-  "commands": 525,
-  "features": 46,
-  "games": 10
+  "commands": 529,
+  "features": 47,
+  "games": 11
 };
 
 const ADD_URL = "https://discord.com/oauth2/authorize?client_id=1403818430758654132";

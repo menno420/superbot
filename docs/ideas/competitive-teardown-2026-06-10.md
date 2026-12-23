@@ -56,7 +56,7 @@
 
 | # | Feature (source) | A | F | Why |
 |---|---|---|---|---|
-| 1 | Trivia engine w/ data-file question packs (Red) | 5 | 5 | BTD6 dataset → auto-generated trivia packs |
+| 1 | Trivia engine w/ data-file question packs (Red) | 5 | 5 | BTD6 dataset → auto-generated trivia packs. **Built 2026-12-23**: `docs/subsystems/quiz.md` |
 | 2 | Stocks/market sim on bot currency (FlameCogs) | 4 | 5 | Natural coins/market extension; audited mutations fit |
 | 3 | Tournaments/brackets (Laggron) | 4 | 5 | Wrap existing duels/blackjack into scheduled brackets |
 | 4 | Wager escrow on PvP minigames (crab-cogs) | 4 | 5 | One audited escrow service any game uses |

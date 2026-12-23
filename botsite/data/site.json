@@ -1,16 +1,16 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T10:26:18Z",
+    "generated_at": "2026-12-23T15:12:34Z",
     "build": {
-      "commit": "c1c2ef10",
-      "subject": "Give members safe panels that always lead back",
-      "committed_at": "2026-12-23T10:26:18Z"
+      "commit": "98251883",
+      "subject": "chore: open session card for the quiz",
+      "committed_at": "2026-12-23T15:12:34Z"
     }
   },
   "counts": {
-    "commands": 525,
-    "features": 46,
-    "games": 10
+    "commands": 529,
+    "features": 47,
+    "games": 11
   },
   "catalogue": [
     {
@@ -466,6 +466,26 @@
         "games"
       ],
       "is_game": false
+    },
+    {
+      "key": "quiz",
+      "display_name": "Quiz",
+      "description": "Quizzes on many topics: alone, as a duel or with everybody",
+      "emoji": "🧠",
+      "category": "games",
+      "tags": [
+        "games",
+        "quiz",
+        "trivia",
+        "pvp",
+        "bloons",
+        "limbus",
+        "mythology"
+      ],
+      "badges": [
+        "games"
+      ],
+      "is_game": true
     },
     {
       "key": "rps_tournament",
@@ -8809,6 +8829,78 @@
       "notes": null
     },
     {
+      "name": "quiz",
+      "parent": "",
+      "type": "prefix",
+      "feature": "quiz",
+      "aliases": [],
+      "category": "games",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Play a quiz: alone, against someone, or with everybody. For example: !quiz bloons.",
+      "usage": "Open the quiz menu, or start at once: ``!quiz bloons``.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "quiz",
+      "parent": "",
+      "type": "slash",
+      "feature": "quiz",
+      "aliases": [],
+      "category": "games",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Play a quiz: alone, against someone, or with everybody. For example: !quiz bloons.",
+      "usage": "Play a quiz: alone, against someone, or with everybody.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "quizadmin",
+      "parent": "",
+      "type": "prefix",
+      "feature": "quiz",
+      "aliases": [],
+      "category": "games",
+      "cooldown": null,
+      "permissions": "manage_channels",
+      "text": "Starts or stops a quiz for everybody, and chooses which topics can be played.",
+      "usage": "Start or stop a quiz for everybody, and choose the topics.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "quizadmin",
+      "parent": "",
+      "type": "slash",
+      "feature": "quiz",
+      "aliases": [],
+      "category": "games",
+      "cooldown": null,
+      "permissions": "manage_channels",
+      "text": "Starts or stops a quiz for everybody, and chooses which topics can be played.",
+      "usage": "Start or stop a quiz for everybody, and choose the topics.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
       "name": "rbe",
       "parent": "btd6",
       "type": "slash",
@@ -16356,6 +16448,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Play a quiz",
+      "kind": "feature",
+      "summary": "Type !quiz or /quiz and pick a topic: general knowledge, Norse mythology, Bloons TD 6 or Limbus Company. Play alone, challenge a friend, or play with the whole channel. There are six ways to play, from a quiet practice round to a race to five points, and a leaderboard. The Bloons questions come from the current game data. Staff choose the topics with !quizadmin."
+    },
     {
       "date": "2026-12-23",
       "title": "Help in plain words",

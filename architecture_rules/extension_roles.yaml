@@ -93,6 +93,9 @@ extensions:
   event_signup:
     role: product_subsystem
     note: Event sign-ups — answer buttons, live counts, Bloons Social Season forecast; event_signup_service seam.
+  quiz:
+    role: product_subsystem
+    note: Quizzes — one engine for every topic; solo, duel and group play; quiz_service seam.
   ticket:
     role: product_subsystem
     note: Support tickets — private channels, claim/close/transcript; opens by command, panel, or AI.

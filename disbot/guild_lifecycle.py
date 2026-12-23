@@ -209,6 +209,9 @@ async def teardown(guild_id: int) -> None:
     # 36. Event sign-ups — the guild's sign-ups and (by cascade) their answers.
     await _teardown_event_signups(guild_id)
 
+    # 37. Quizzes — the guild's matches, their results (by cascade) and scores.
+    await _teardown_quiz(guild_id)
+
     logger.info("guild_lifecycle.teardown: complete for guild=%d", guild_id)
 
 
@@ -932,6 +935,26 @@ async def _teardown_event_signups(guild_id: int) -> None:
     except Exception as exc:
         logger.warning(
             "guild_lifecycle: event sign-up teardown failed for guild=%d: %s",
+            guild_id,
+            exc,
+        )
+
+
+async def _teardown_quiz(guild_id: int) -> None:
+    """Delete every quiz, result and score for the departed guild."""
+    try:
+        from utils.db.quiz import delete_for_guild as _quiz_delete
+
+        count = await _quiz_delete(guild_id)
+        if count:
+            logger.debug(
+                "guild_lifecycle: deleted %d quiz(zes) for guild=%d",
+                count,
+                guild_id,
+            )
+    except Exception as exc:
+        logger.warning(
+            "guild_lifecycle: quiz teardown failed for guild=%d: %s",
             guild_id,
             exc,
         )

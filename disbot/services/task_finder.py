@@ -287,6 +287,22 @@ TASKS: tuple[Entry, ...] = (
     ),
     # --- fun
     _task(
+        "Play a quiz",
+        "panel:quiz",
+        "quiz",
+        "quiz trivia questions play alone challenge friend duel pvp everybody knowledge norse mythology bloons limbus",
+        "Play alone, challenge someone, or play with the whole channel.",
+        "🧠",
+    ),
+    _task(
+        "Choose the quiz topics and the time per question",
+        "settings:quiz",
+        "quiz",
+        "quiz settings topics off time seconds per question who may start staff only",
+        "",
+        "🧠",
+    ),
+    _task(
         "Try the speech styles",
         "panel:uwulock",
         "uwulock",

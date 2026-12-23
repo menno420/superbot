@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-23 — Play a quiz (feature)
+
+Type `!quiz` or `/quiz` and pick a topic: general knowledge, Norse mythology, Bloons TD 6 or Limbus Company. Play alone, challenge a friend, or play with the whole channel. There are six ways to play, from a quiet practice round to a race to five points, and a leaderboard. The Bloons questions come from the current game data. Staff choose the topics with `!quizadmin`.
+
 ## 2026-12-23 — Help in plain words (improvement)
 
 `!help` now says in plain words what a command does, the same as this website. `!help` with the name of a command also shows its options and an example where that helps. The menu you get when you type `/` uses the same texts, and tells what to fill in. `!help ban` and 47 other commands used to answer that the command does not exist; that is fixed.
