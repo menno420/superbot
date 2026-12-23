@@ -239,7 +239,13 @@ async def test_the_solo_marks_follow_the_answers():
     view = _solo()
     view.message = MagicMock(edit=AsyncMock())
     view.first_screen()
+    def _last_row() -> list[str]:
+        return [item.label for item in view.children if item.row == 2]
+
+    assert _last_row() == ["Stop"]
     await view._settle(None)
+    # A double click on Next must not land on Stop in the next screen.
+    assert _last_row() == ["Stop", "Next"]
     assert view._marks == [False]
     assert view.message.edit.await_args.kwargs["attachments"]
 

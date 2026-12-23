@@ -18,6 +18,7 @@ _MEDALS: tuple[RGB, RGB, RGB] = ((245, 190, 60), (200, 206, 216), (208, 136, 84)
 _RIGHT: RGB = (86, 204, 120)
 _WRONG: RGB = (226, 84, 84)
 _TODO: RGB = (92, 97, 116)
+_NOW: RGB = (255, 255, 255)  # not the accent: that can look like "right"
 _ROW = 54
 _PODIUM_FLOOR = 318
 # (middle, height of the block, size of the avatar) for places 1, 2 and 3
@@ -122,7 +123,7 @@ def _marks(
         color = _TODO
         if number < len(marks):
             mark = marks[number]
-            color = canvas.theme.accent if mark is None else _RIGHT if mark else _WRONG
+            color = _NOW if mark is None else _RIGHT if mark else _WRONG
         left = x + int(number * step)
         right = max(left + 4, x + int((number + 1) * step) - 7)
         canvas.draw.rounded_rectangle((left, y, right, y + 10), 5, fill=color)

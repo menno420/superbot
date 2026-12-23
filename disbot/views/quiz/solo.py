@@ -238,8 +238,10 @@ class SoloQuizView(BaseView):
         self.clear_items()
         for button in reveal_buttons(question, chosen):
             self.add_item(button)
-        self.add_item(_NextButton(self))
+        # Stop keeps its place on every screen: a double click on Next must not
+        # land on it.
         self.add_item(_StopButton(self))
+        self.add_item(_NextButton(self))
         await self._draw(
             discord.Embed(
                 title=f"🧠 Question {self.match.asked}",
