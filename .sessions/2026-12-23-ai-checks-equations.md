@@ -31,7 +31,8 @@ itself (LaTeX cut in half), which is now a test. Not tried in Discord.
 ## Review
 
 One Codex round on the draft: seven P2 findings, all real, all fixed with its examples as tests. Among them
-a correct `2 * 3 = 2 (1 + 2)`, `3!! = 3` and `- 2 + 1 = -1` that would have been changed. No second round.
+a correct `2 * 3 = 2 (1 + 2)`, `3!! = 3` and `- 2 + 1 = -1` that would have been changed. A second, automatic round found two
+more (`3! = 5!` "corrected" to `3! = 6!`, and `1 + 2 + ... + 128 = 255` read as an even row); both fixed.
 
 ## Limits
 

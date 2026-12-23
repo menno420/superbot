@@ -123,7 +123,9 @@ _AMBIGUOUS = re.compile(
 _OPERATOR = re.compile(
     rf"[-+*/^!×÷·⋅−–√∛∜∑Σ∏Π∫⌊⌈{_SUPER_SUB}]|x|(?:{_FUNCTIONS})",
 )
-_PLAIN = re.compile(r"\s*[$€£]?\s*-?\d[\d,]*(?:\.\d+)?\s*!?\s*")
+# "1 + 2 + … + 128" may be doubling: two terms don't show which row is meant.
+_SHORT_ROW = re.compile(r"(?:^|[=(])[^+=(]*(?:\+[^+=(]*)?\+\s*(?:…|⋯|\.{2,})")
+_PLAIN = re.compile(r"\s*[$€£]?\s*-?\d[\d,]*(?:\.\d+)?\s*")
 _NUMBER = re.compile(r"-?\d[\d,]*(?:\.\d+)?")
 _DECIMALS_AT_END = re.compile(r"=\s*-?\d+\.(\d+)\s*$")
 _THOUSANDS = re.compile(r"(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])")
@@ -311,7 +313,7 @@ def _corrected(text: str) -> str | None:
     # "2 + 2 = 4!" is a cheerful four, not 24.
     if plain.endswith("!") and _corrected(plain.rstrip("!")) == plain.rstrip("!"):
         return text
-    if _AMBIGUOUS.search(plain):
+    if _AMBIGUOUS.search(plain) or _SHORT_ROW.search(plain):
         return None
     head, _, tail = text.rpartition("=")
     if len(values) == 2 and _PLAIN.fullmatch(tail):
