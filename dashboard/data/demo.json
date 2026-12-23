@@ -1650,7 +1650,7 @@
     "allowed_values": [],
     "capability_required": "quiz.settings.configure",
     "default": 20,
-    "hint": "How long players have to answer a question (seconds, 10–60).",
+    "hint": "How long players have to answer a question on Normal (seconds, 10–60). Easy gives half as much more, Hard gives 40% less.",
     "input_hint": "numeric_presets",
     "name": "question_seconds",
     "provenance": "default",

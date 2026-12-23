@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -21,10 +22,12 @@ from core.runtime.permission_checks import member_has_perms_or_owner
 from services import quiz_service
 from services import score_picture_service as pictures
 from services.quiz.config import (
+    DEFAULT_QUESTION_SECONDS,
     MAX_GROUP_QUIZZES,
     MAX_PLAYERS,
     MIN_PLAYERS,
 )
+from services.quiz.levels import NAMES, NORMAL, Level
 from services.quiz.match import Match, Mode, Submit
 from services.quiz.names import languages, translated
 from services.quiz.questions import RoundQuestion
@@ -39,10 +42,12 @@ from views.quiz.render import (
     QUIZ_EMOJI,
     AnswerButton,
     NamesButton,
+    RemoveButton,
     group_result_embed,
+    help_text,
+    level_text,
     mode_text,
     names,
-    names_text,
     plural,
     question_embed,
     relative,
@@ -65,6 +70,14 @@ def is_quiz_staff(user: object) -> bool:
     return member_has_perms_or_owner(user, manage_channels=True)
 
 
+@dataclass(frozen=True)
+class _Copy:
+    """One player's private copy of the question."""
+
+    message: discord.Message
+    language: str | None
+
+
 class GroupQuiz:
     """One quiz with several players, from invitation to result."""
 
@@ -78,7 +91,7 @@ class GroupQuiz:
         topic: str,
         mode: Mode,
         length: int,
-        difficulty: int | None = None,
+        level: Level = NORMAL,
         opponent: discord.Member | None = None,
         wait_seconds: int = LOBBY_SECONDS,
         planned: bool = False,
@@ -90,7 +103,8 @@ class GroupQuiz:
         self.topic = topic
         self.mode = mode
         self.length = length
-        self.difficulty = difficulty
+        self.level = level
+        self.seconds = DEFAULT_QUESTION_SECONDS  # on Normal; open() reads it
         self.opponent = opponent
         self.wait_seconds = CHALLENGE_SECONDS if opponent else wait_seconds
         self.planned = planned  # started by the clock: the host is not a player yet
@@ -108,8 +122,7 @@ class GroupQuiz:
         self._count_pending = False
         self._deadline = _now()
         self._acks: dict[int, discord.Interaction] = {}
-        # Who reads along in other names: their private copy, and the language.
-        self._readers: dict[int, tuple[discord.Message, str]] = {}
+        self._copies: dict[int, _Copy] = {}  # by player: help is private
         self.style = pictures.NONE  # until the quiz starts
         self._marks: list[bool | None] = []  # per round: did anybody have it
         self._top: discord.Embed | None = None  # the picture on the screen now
@@ -121,6 +134,7 @@ class GroupQuiz:
         self._check_place()
         self.cog.quizzes[self.channel.id] = self  # before the first await
         try:
+            self.seconds = (await self.cog.policy(self.guild.id)).question_seconds
             self.match_id = await quiz_service.start_group(
                 guild_id=self.guild.id,
                 channel_id=self.channel.id,
@@ -236,7 +250,7 @@ class GroupQuiz:
                 mode=self.mode,
                 topic=self.topic,
                 length=self.length,
-                difficulty=self.difficulty,
+                level=self.level,
             )
         except QuizError as exc:
             await quiz_service.cancel(self.match_id)
@@ -244,12 +258,18 @@ class GroupQuiz:
             return
         if pictures.may_attach(self.channel, self.guild):
             self.style = policy.style
-        match = Match(self.mode, questions, self.player_ids, length=self.length)
+        match = Match(
+            self.mode,
+            questions,
+            self.player_ids,
+            length=self.length,
+            level=self.level,
+        )
         self.match = match
         silent = 0
         note = ""
         while match.open_round() is not None:
-            await self._ask(match, policy.question_seconds)
+            await self._ask(match, self.level.seconds(policy.question_seconds))
             if self.stopped_by is not None:
                 match.stop()
                 note = self.stopped_by
@@ -283,8 +303,8 @@ class GroupQuiz:
         picture = self._banner(match)  # before the clock starts
         self._deadline = _now() + timedelta(seconds=seconds + GRACE_SECONDS)
         await self._show(self._question_embed(match), RoundView(self, match), picture)
-        if self._readers:
-            tasks.spawn("quiz:names", self._update_readers(match, match.asked))
+        if self._copies:
+            tasks.spawn("quiz:copies", self._update_copies(match, match.asked))
         left = (self._deadline - _now()).total_seconds()
         try:
             await asyncio.wait_for(self._round_done.wait(), timeout=max(1.0, left))
@@ -330,6 +350,9 @@ class GroupQuiz:
                 xp_lines = ["-# This result could not be saved."]
         else:
             await quiz_service.cancel(self.match_id)
+        copies, self._copies = list(self._copies.values()), {}
+        for copy in copies:
+            tasks.spawn("quiz:copies", self._drop(copy))
         self._forget()  # the channel is free for the next quiz right away
         view = AgainView(self)
         await self._show(
@@ -400,6 +423,7 @@ class GroupQuiz:
             f"**{label(self.topic)}**",
             mode_text(self.mode, self.length),
             f"-# {self.mode.description}",
+            level_text(self.level, self.mode, self.seconds),
             "",
         ]
         if self.opponent is None:
@@ -489,7 +513,17 @@ class GroupQuiz:
         if match is None:
             await safe_defer(interaction)
             return
-        outcome = match.submit(interaction.user.id, round_number, option)
+        user_id = interaction.user.id
+        if match.may_answer(user_id) and option == match.helps.removed(
+            user_id, round_number
+        ):
+            await safe_followup(
+                interaction,
+                "You removed that one, so it is wrong. Pick another!",
+                ephemeral=True,
+            )
+            return
+        outcome = match.submit(user_id, round_number, option)
         if outcome is Submit.ACCEPTED:
             picked = match.current.options[option]
             if match.round_is_done:
@@ -511,43 +545,96 @@ class GroupQuiz:
             }[outcome],
         )
 
-    # ---------------------------------------------------- names in other languages
+    # ------------------------------------------------------------- the help
 
     async def show_names(self, interaction: discord.Interaction, language: str) -> None:
-        """A private copy of the question, which then follows the quiz."""
+        """The question with other names, for who asked."""
+        await self._help(interaction, language)
+
+    async def remove_wrong(self, interaction: discord.Interaction) -> None:
+        """One wrong answer crossed out, for who asked."""
+        await self._help(interaction, None)
+
+    async def _help(
+        self, interaction: discord.Interaction, language: str | None
+    ) -> None:
+        """Everybody shares one message, so help comes as a private copy.
+
+        A new press makes a new copy and takes the old one away.
+        """
         match, user_id = self.match, interaction.user.id
+        refusal, text, number = "This question is closed.", "", 0
+        before = self._copies.get(user_id)
+        if match is not None and match.may_answer(user_id):
+            number = match.asked
+            helped = (
+                match.helps.remove(user_id, number, match.current)
+                if language is None
+                else match.helps.take(user_id, number, NAMES)
+            )
+            if helped:
+                refusal = ""
+                if (  # keep the names they already asked for
+                    language is None
+                    and before is not None
+                    and (
+                        match.helps.limit is None
+                        or match.helps.has(user_id, number, NAMES)
+                    )
+                ):
+                    language = before.language
+                text = self._copy_text(match, user_id, language)
+            else:
+                refusal = "You have used all your helps."
+        elif match is not None and match.is_open:
+            refusal = "Help is for players who still have to answer."
         await safe_defer(interaction)
-        if match is None:
+        if match is None or refusal:
+            await safe_followup(interaction, refusal, ephemeral=True)
             return
-        number = match.asked
-        text = names_text(match, translated(match.current, language), language)
         sent = await safe_followup(interaction, text, ephemeral=True)
-        before = self._readers.pop(user_id, None)
+        before = self._copies.pop(user_id, None)
         if sent is not None:
-            self._readers[user_id] = (sent, language)
+            self._copies[user_id] = _Copy(sent, language)
             if match.asked != number:  # it was sent while the next one came
-                await self._update_readers(match, match.asked)
+                await self._update_copy(match, user_id, self._copies[user_id])
         if before is not None:
-            try:
-                await before[0].delete()
-            except DISCORD_ERRORS as exc:
-                logger.debug("quiz: old names stayed: %s", exc)
+            await self._drop(before)
 
-    async def _update_readers(self, match: Match, number: int) -> None:
-        """The new question for everybody who asked for other names."""
+    @staticmethod
+    def _copy_text(match: Match, user_id: int, language: str | None) -> str:
+        return help_text(match, user_id, translated(match.current, language), language)
 
-        async def _one(user_id: int, sent: discord.Message, language: str) -> None:
-            text = names_text(match, translated(match.current, language), language)
-            try:
-                await sent.edit(content=text)
-            except DISCORD_ERRORS:  # after 15 minutes; the button brings it back
-                if self._readers.get(user_id, (None,))[0] is sent:
-                    del self._readers[user_id]
-
+    async def _update_copies(self, match: Match, number: int) -> None:
+        """A new question: the copies follow it, or go away."""
         if match.asked == number:
             await asyncio.gather(
-                *(_one(uid, *reader) for uid, reader in list(self._readers.items())),
+                *(
+                    self._update_copy(match, uid, copy)
+                    for uid, copy in list(self._copies.items())
+                ),
             )
+
+    async def _update_copy(self, match: Match, user_id: int, copy: _Copy) -> None:
+        """Names go on by themselves only where help never ends."""
+        follows = copy.language is not None and match.helps.limit is None
+        try:
+            if follows and match.may_answer(user_id):
+                text = self._copy_text(match, user_id, copy.language)
+                await copy.message.edit(content=text)
+                return
+        except DISCORD_ERRORS as exc:  # after 15 minutes
+            logger.debug("quiz: a private copy stopped: %s", exc)
+        if self._copies.get(user_id) is copy:
+            del self._copies[user_id]
+        await self._drop(copy)
+
+    @staticmethod
+    async def _drop(copy: _Copy) -> None:
+        try:
+            await copy.message.delete()
+        except DISCORD_ERRORS as exc:
+            logger.debug("quiz: a private copy stayed: %s", exc)
 
     async def _tell(self, interaction: discord.Interaction, text: str) -> None:
         """A private line for one player; the same one is reused every round."""
@@ -710,8 +797,10 @@ class RoundView(BaseView):
         self.quiz = quiz
         for option, text in enumerate(match.current.options):
             self.add_item(AnswerButton(text, option, match.asked, quiz.answer))
-        for language in languages(match.current):
-            self.add_item(NamesButton(language, quiz.show_names, row=2))
+        if match.helps.limit != 0:
+            self.add_item(RemoveButton(quiz.remove_wrong, row=2))
+            for language in languages(match.current):
+                self.add_item(NamesButton(language, quiz.show_names, row=2))
 
     @discord.ui.button(label="Leave", style=discord.ButtonStyle.secondary, row=2)
     async def leave(
@@ -850,7 +939,7 @@ class AgainView(BaseView):
             topic=old.topic,
             mode=old.mode,
             length=old.length,
-            difficulty=old.difficulty,
+            level=old.level,
             opponent=opponent,  # type: ignore[arg-type]
         )
         try:

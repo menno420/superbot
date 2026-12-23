@@ -17,6 +17,7 @@ from services import game_xp_service, score_service
 from services.game_xp_service import GameXpAward
 from services.quiz import topics
 from services.quiz.config import SUBSYSTEM, QuizPolicy, questions_needed
+from services.quiz.levels import NORMAL, Level, level_of
 from services.quiz.match import Match, Mode
 from services.quiz.questions import RoundQuestion
 from utils.db import pool
@@ -40,6 +41,7 @@ class Rank:
     """One line of the leaderboard."""
 
     user_id: int
+    points: int
     correct: int
     asked: int
 
@@ -52,6 +54,7 @@ class Profile:
     group_quizzes: int
     wins: int
     best_streak: int
+    points: int
     topics: tuple[tuple[str, int, int], ...]  # (topic, asked, correct)
 
 
@@ -63,7 +66,7 @@ async def prepare(
     mode: Mode,
     topic: str,
     length: int,
-    difficulty: int | None = None,
+    level: Level = NORMAL,
 ) -> list[RoundQuestion]:
     """Draw the questions of one match, new ones for these members first."""
     if topic != topics.MIXED and topic not in policy.topics:
@@ -79,12 +82,29 @@ async def prepare(
         topic,
         questions_needed(mode, length),
         allowed=policy.topics,
-        difficulty=difficulty,
+        difficulties=level.difficulties,
         avoid=avoid,
     )
     if not drawn:
         raise QuizError("There are no questions for that choice right now.")
     return drawn
+
+
+async def saved_level(guild_id: int, user_id: int) -> Level:
+    """The level this member chose last; Normal when there is none."""
+    try:
+        return level_of(await db.level(guild_id, user_id))
+    except Exception:  # noqa: BLE001 — a quiz on Normal beats no quiz
+        logger.warning("quiz: could not read a saved level", exc_info=True)
+        return NORMAL
+
+
+async def save_level(guild_id: int, user_id: int, level: Level) -> None:
+    """Remember a member's choice; when that fails the quiz still starts."""
+    try:
+        await db.set_level(guild_id, user_id, level.key)
+    except Exception:  # noqa: BLE001 — see above
+        logger.warning("quiz: could not save a level", exc_info=True)
 
 
 async def start_group(
@@ -183,13 +203,14 @@ async def _write_results(
                 topic,
                 asked,
                 correct,
+                correct * match.level.points,
                 conn=conn,
             )
             await score_service.add(
                 guild_id,
                 player.user_id,
                 score_service.QUIZ,
-                correct,
+                correct * match.level.points,
                 detail=topic,
                 conn=conn,
             )
@@ -222,7 +243,7 @@ async def leaderboard(
 ) -> list[Rank]:
     hidden = await score_service.hidden_members(guild_id)
     return [
-        Rank(int(r["user_id"]), int(r["correct"]), int(r["asked"]))
+        Rank(int(r["user_id"]), int(r["points"]), int(r["correct"]), int(r["asked"]))
         for r in await db.top(guild_id, topic, limit + len(hidden))
         if r["user_id"] not in hidden
     ][:limit]
@@ -230,14 +251,15 @@ async def leaderboard(
 
 async def profile(guild_id: int, user_id: int) -> Profile:
     row = await db.summary(guild_id, user_id)
+    scores = await db.scores(guild_id, user_id)
     return Profile(
         quizzes=int(row.get("quizzes") or 0),
         group_quizzes=int(row.get("group_quizzes") or 0),
         wins=int(row.get("wins") or 0),
         best_streak=int(row.get("best_streak") or 0),
+        points=sum(int(r["points"]) for r in scores),
         topics=tuple(
-            (str(r["topic"]), int(r["asked"]), int(r["correct"]))
-            for r in await db.scores(guild_id, user_id)
+            (str(r["topic"]), int(r["asked"]), int(r["correct"])) for r in scores
         ),
     )
 
@@ -255,5 +277,7 @@ __all__ = [
     "profile",
     "record_group",
     "record_solo",
+    "save_level",
+    "saved_level",
     "start_group",
 ]

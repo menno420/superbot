@@ -1,5 +1,5 @@
 """CRUD primitives for ``quiz_matches`` / ``quiz_results`` / ``quiz_scores``
-(migration 114) and ``quiz_plans`` (migration 115).
+(migration 114), ``quiz_plans`` (migration 115) and ``quiz_levels`` (118).
 
 The write boundaries are ``services/quiz_service.py`` and, for the plans,
 ``services/quiz_plan_service.py``. Pure SQL, no business logic.
@@ -154,18 +154,20 @@ async def add_score(
     topic: str,
     asked: int,
     correct: int,
+    points: int,
     *,
     conn: asyncpg.Connection,
 ) -> None:
     await pool.execute(
         """
-        INSERT INTO quiz_scores (guild_id, user_id, topic, asked, correct)
-        VALUES ($1, $2, $3, $4, $5)
+        INSERT INTO quiz_scores (guild_id, user_id, topic, asked, correct, points)
+        VALUES ($1, $2, $3, $4, $5, $6)
         ON CONFLICT (guild_id, user_id, topic) DO UPDATE SET
             asked = quiz_scores.asked + EXCLUDED.asked,
-            correct = quiz_scores.correct + EXCLUDED.correct
+            correct = quiz_scores.correct + EXCLUDED.correct,
+            points = quiz_scores.points + EXCLUDED.points
         """,
-        (guild_id, user_id, topic, asked, correct),
+        (guild_id, user_id, topic, asked, correct, points),
         conn=conn,
     )
 
@@ -195,15 +197,16 @@ async def recent_question_ids(
 
 
 async def top(guild_id: int, topic: str | None, limit: int) -> list[dict[str, Any]]:
-    """Most right answers first, about one topic or all of them."""
+    """Most points first, about one topic or all of them."""
     return await pool.fetchall(
         """
-        SELECT user_id, SUM(correct)::bigint AS correct, SUM(asked)::bigint AS asked
+        SELECT user_id, SUM(points)::bigint AS points,
+               SUM(correct)::bigint AS correct, SUM(asked)::bigint AS asked
           FROM quiz_scores
          WHERE guild_id=$1 AND ($2::text IS NULL OR topic=$2)
          GROUP BY user_id
-        HAVING SUM(correct) > 0
-         ORDER BY correct DESC, asked, user_id
+        HAVING SUM(points) > 0
+         ORDER BY points DESC, asked, user_id
          LIMIT $3
         """,
         (guild_id, topic, limit),
@@ -214,10 +217,29 @@ async def scores(guild_id: int, user_id: int) -> list[dict[str, Any]]:
     """A member's totals per topic."""
     return await pool.fetchall(
         """
-        SELECT topic, asked, correct FROM quiz_scores
-         WHERE guild_id=$1 AND user_id=$2 ORDER BY correct DESC, topic
+        SELECT topic, asked, correct, points FROM quiz_scores
+         WHERE guild_id=$1 AND user_id=$2 ORDER BY points DESC, topic
         """,
         (guild_id, user_id),
+    )
+
+
+async def level(guild_id: int, user_id: int) -> int | None:
+    """The level a member chose last."""
+    row = await pool.fetchone(
+        "SELECT level FROM quiz_levels WHERE guild_id=$1 AND user_id=$2",
+        (guild_id, user_id),
+    )
+    return int(row["level"]) if row else None
+
+
+async def set_level(guild_id: int, user_id: int, level: int) -> None:
+    await pool.execute(
+        """
+        INSERT INTO quiz_levels (guild_id, user_id, level) VALUES ($1, $2, $3)
+        ON CONFLICT (guild_id, user_id) DO UPDATE SET level = EXCLUDED.level
+        """,
+        (guild_id, user_id, level),
     )
 
 
@@ -333,4 +355,5 @@ async def delete_for_guild(guild_id: int) -> int:
     )
     await pool.execute("DELETE FROM quiz_scores WHERE guild_id=$1", (guild_id,))
     await pool.execute("DELETE FROM quiz_plans WHERE guild_id=$1", (guild_id,))
+    await pool.execute("DELETE FROM quiz_levels WHERE guild_id=$1", (guild_id,))
     return len(rows)

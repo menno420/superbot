@@ -19,6 +19,7 @@ from core.runtime import tasks
 from core.runtime.interaction_helpers import safe_defer
 from services import quiz_service
 from services import score_picture_service as pictures
+from services.quiz.levels import NAMES, NORMAL, Level
 from services.quiz.match import Match, Mode, Submit
 from services.quiz.names import languages, translated
 from services.quiz.questions import RoundQuestion
@@ -30,8 +31,11 @@ from views.quiz.render import (
     WRONG_COLOR,
     AnswerButton,
     NamesButton,
+    RemoveButton,
+    answer_name,
     answer_text,
     hearts,
+    helps_left,
     plural,
     question_embed,
     reveal_buttons,
@@ -58,19 +62,28 @@ class SoloQuizView(BaseView):
         topic: str,
         mode: Mode,
         length: int,
-        difficulty: int | None,
+        level: Level = NORMAL,
         seconds: int,
         questions: list[RoundQuestion],
         style: str = pictures.NONE,
     ) -> None:
         super().__init__(author, timeout=180)
+        self.author = author
         self.guild_id = guild_id
         self.topic = topic
         self.mode = mode
         self.length = length
-        self.difficulty = difficulty
+        self.level = level
+        self.stopped_early = False
+        # What "Play again" starts; practising mistakes goes back to the quiz.
+        self.again = {
+            "topic": topic,
+            "mode": mode.key,
+            "length": length,
+            "level": level,
+        }
         self.seconds = seconds
-        self.match = Match(mode, questions, [author.id], length=length)
+        self.match = Match(mode, questions, [author.id], length=length, level=level)
         self.mistakes: list[RoundQuestion] = []
         self.finished = False
         self.style = style
@@ -102,6 +115,8 @@ class SoloQuizView(BaseView):
         question = self.match.open_round()
         if question is None:
             return None
+        if self.match.helps.limit is not None:
+            self.language = None  # other names are asked for per question
         self._draw_banner(asking=True)
         deadline = self._ends
         if self.mode.timed:
@@ -116,20 +131,40 @@ class SoloQuizView(BaseView):
         """The open question and its buttons, with the names as chosen."""
         question = self.match.current
         shown = translated(question, self.language)
+        helps, me, number = self.match.helps, self._author.id, self.match.asked
+        removed = helps.removed(me, number)
         self.clear_items()
         for option, text in enumerate(shown.options):
-            self.add_item(AnswerButton(text, option, self.match.asked, self._answer))
+            button = AnswerButton(text, option, self.match.asked, self._answer)
+            if option == removed:
+                button.disabled = True
+                button.style = discord.ButtonStyle.secondary
+                button.emoji = "✂️"
+            self.add_item(button)
         self.add_item(_StopButton(self))
+        if helps.limit == 0:
+            return self._question_text(shown)
+        # On their own row: a double click on Next must not land on them.
+        self.add_item(
+            RemoveButton(
+                self.remove_wrong,
+                row=3,
+                disabled=removed is not None or helps.left(me) == 0,
+            ),
+        )
         for language in languages(question):
-            # On its own row: a double click on Next must not land on it.
             self.add_item(
                 NamesButton(
                     language,
                     self.switch_names,
                     row=3,
                     shown=language == self.language,
+                    disabled=(helps.left(me) == 0 and not helps.has(me, number, NAMES)),
                 ),
             )
+        return self._question_text(shown)
+
+    def _question_text(self, shown: RoundQuestion) -> discord.Embed:
         return question_embed(
             self.match,
             deadline=self._deadline,
@@ -141,11 +176,24 @@ class SoloQuizView(BaseView):
     async def switch_names(
         self, interaction: discord.Interaction, language: str
     ) -> None:
-        """Other names, or the original ones again, until the quiz ends."""
+        """Other names, or the original ones again."""
+        number, me = self.match.asked, self._author.id
+        if self.match.is_open and self.match.helps.take(me, number, NAMES):
+            self.language = None if language == self.language else language
+        await self._redraw_question(interaction, number)
+
+    async def remove_wrong(self, interaction: discord.Interaction) -> None:
+        """Cross out one wrong answer."""
         number = self.match.asked
+        if self.match.is_open:
+            self.match.helps.remove(self._author.id, number, self.match.current)
+        await self._redraw_question(interaction, number)
+
+    async def _redraw_question(
+        self, interaction: discord.Interaction, number: int
+    ) -> None:
         await safe_defer(interaction)
         self._last = interaction
-        self.language = None if language == self.language else language
         # The round may have closed meanwhile: never paint over its answer.
         if self.match.is_open and self.match.asked == number:
             await self._draw(self._question_screen())
@@ -175,6 +223,8 @@ class SoloQuizView(BaseView):
             parts.append(hearts(player, self.mode))
         if player.streak >= 3:
             parts.append(f"🔥 {player.streak} in a row")
+        if self.match.helps.limit:
+            parts.append(f"🛟 {helps_left(self.match, player.user_id)}".rstrip("."))
         return [" · ".join(parts)]
 
     async def _draw(self, embed: discord.Embed) -> None:
@@ -263,7 +313,7 @@ class SoloQuizView(BaseView):
             verdict = "❌ **Not quite.**"
         question = translated(question, self.language)
         if self.mode.total_seconds:  # a sprint goes straight on
-            above = verdict if right else f"❌ It was **{question.question.answer}**."
+            above = verdict if right else f"❌ It was {answer_name(question)}."
             embed = self._ask(above=above)
             if embed is None:
                 await self._finish("You answered everything!")
@@ -307,6 +357,7 @@ class SoloQuizView(BaseView):
             await self._finish()
 
     async def stop_early(self, interaction: discord.Interaction) -> None:
+        self.stopped_early = True
         self.match.stop()
         await safe_defer(interaction)
         self._last = interaction
@@ -338,7 +389,7 @@ class SoloQuizView(BaseView):
         embed = solo_result_embed(
             self.match,
             self.topic,
-            [translated(question, self.language) for question in self.mistakes],
+            self.mistakes,
             note=note,
             xp_lines=xp_lines,
         )

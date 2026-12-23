@@ -922,6 +922,349 @@
     "Friday"
    ],
    "why": "Wednesday belongs to Óðinn (Woden), Thursday to Þórr."
+  },
+  {
+   "id": "which-day-of-the-week-is-named-after-thorr",
+   "kind": "sources",
+   "difficulty": 1,
+   "prompt": "Which day of the week is named after Þórr?",
+   "answer": "Thursday",
+   "wrong": [
+    "Monday",
+    "Saturday",
+    "Sunday"
+   ],
+   "why": "Thursday is Þórr's day."
+  },
+  {
+   "id": "what-kind-of-weather-belongs-to-thorr",
+   "kind": "gods",
+   "difficulty": 1,
+   "prompt": "What kind of weather belongs to Þórr?",
+   "answer": "Thunder",
+   "wrong": [
+    "Snow",
+    "Fog",
+    "Heat"
+   ],
+   "why": "People heard his chariot when it thundered."
+  },
+  {
+   "id": "what-weapon-is-thorr-famous-for",
+   "kind": "gods",
+   "difficulty": 1,
+   "prompt": "What weapon is Þórr famous for?",
+   "answer": "A hammer",
+   "wrong": [
+    "A bow",
+    "A spear",
+    "A sword",
+    "A net"
+   ],
+   "why": "It always comes back to his hand after a throw."
+  },
+  {
+   "id": "what-is-loki-best-known-for",
+   "kind": "gods",
+   "difficulty": 1,
+   "prompt": "What is Loki best known for?",
+   "answer": "Tricks",
+   "wrong": [
+    "Healing",
+    "Farming",
+    "Sailing",
+    "Singing"
+   ],
+   "why": "He often causes the trouble, and then has to solve it."
+  },
+  {
+   "id": "how-many-eyes-does-odinn-have",
+   "kind": "gods",
+   "difficulty": 1,
+   "prompt": "How many eyes does Óðinn have?",
+   "answer": "One",
+   "wrong": [
+    "Two",
+    "Three",
+    "None"
+   ],
+   "why": "He gave the other one for wisdom."
+  },
+  {
+   "id": "who-is-the-father-of-thorr",
+   "kind": "family",
+   "difficulty": 1,
+   "prompt": "Who is the father of Þórr?",
+   "answer": "Óðinn",
+   "wrong": [
+    "Loki",
+    "Týr",
+    "Freyr",
+    "Heimdallr"
+   ],
+   "why": "His mother is Jörð, the earth."
+  },
+  {
+   "id": "what-is-freyja-the-goddess-of",
+   "kind": "gods",
+   "difficulty": 1,
+   "prompt": "What is Freyja the goddess of?",
+   "answer": "Love",
+   "wrong": [
+    "The sea",
+    "Winter",
+    "The moon",
+    "Thunder"
+   ],
+   "why": "She is also linked to gold, magic and war."
+  },
+  {
+   "id": "what-is-heimdallr-famous-for",
+   "kind": "gods",
+   "difficulty": 1,
+   "prompt": "What is Heimdallr famous for?",
+   "answer": "Sharp eyes and ears",
+   "wrong": [
+    "Fast feet",
+    "A long beard",
+    "Beautiful songs",
+    "Magic shoes"
+   ],
+   "why": "He can hear grass grow."
+  },
+  {
+   "id": "what-is-sif-famous-for",
+   "kind": "gods",
+   "difficulty": 1,
+   "prompt": "What is Sif famous for?",
+   "answer": "Her golden hair",
+   "wrong": [
+    "Her eight horses",
+    "Her long spear",
+    "Her magic apples",
+    "Her wolf"
+   ],
+   "why": "Her new hair of real gold was made by dwarves."
+  },
+  {
+   "id": "what-do-the-apples-of-idunn-do-for-the-gods",
+   "kind": "gods",
+   "difficulty": 1,
+   "prompt": "What do the apples of Iðunn do for the gods?",
+   "answer": "Keep them young",
+   "wrong": [
+    "Make them fly",
+    "Make them invisible",
+    "Make them sleep",
+    "Make them grow"
+   ],
+   "why": "Without the apples they grow old like everybody else."
+  },
+  {
+   "id": "what-can-loki-do-with-his-body",
+   "kind": "gods",
+   "difficulty": 1,
+   "prompt": "What can Loki do with his body?",
+   "answer": "Change its shape",
+   "wrong": [
+    "Turn it to stone",
+    "Make it glow",
+    "Grow extra arms",
+    "Split it in two"
+   ],
+   "why": "He was a mare, a salmon and a fly, among others."
+  },
+  {
+   "id": "what-do-the-other-gods-think-of-baldr",
+   "kind": "gods",
+   "difficulty": 1,
+   "prompt": "What do the other gods think of Baldr?",
+   "answer": "They all love him",
+   "wrong": [
+    "They all fear him",
+    "They have never met him",
+    "They laugh at him"
+   ],
+   "why": "He is the bright and beautiful son of Óðinn and Frigg."
+  },
+  {
+   "id": "what-kind-of-animal-is-fenrir",
+   "kind": "creatures",
+   "difficulty": 1,
+   "prompt": "What kind of animal is Fenrir?",
+   "answer": "A wolf",
+   "wrong": [
+    "A bear",
+    "A horse",
+    "An eagle",
+    "A goat"
+   ],
+   "why": "He grew so big that the gods became afraid of him."
+  },
+  {
+   "id": "how-many-ravens-does-odinn-have",
+   "kind": "creatures",
+   "difficulty": 1,
+   "prompt": "How many ravens does Óðinn have?",
+   "answer": "Two",
+   "wrong": [
+    "One",
+    "Four",
+    "Nine"
+   ],
+   "why": "They are called Huginn and Muninn."
+  },
+  {
+   "id": "what-are-the-dwarves-famous-for",
+   "kind": "creatures",
+   "difficulty": 1,
+   "prompt": "What are the dwarves famous for?",
+   "answer": "Making treasures",
+   "wrong": [
+    "Riding horses",
+    "Growing apples",
+    "Singing songs",
+    "Building ships of ice"
+   ],
+   "why": "They made the hammer of Þórr and the spear of Óðinn."
+  },
+  {
+   "id": "what-do-the-valkyries-do",
+   "kind": "creatures",
+   "difficulty": 1,
+   "prompt": "What do the valkyries do?",
+   "answer": "Choose who dies in battle",
+   "wrong": [
+    "Guard the rainbow bridge",
+    "Pull the sun",
+    "Bake bread for the giants",
+    "Write the runes"
+   ],
+   "why": "They bring the chosen warriors to Valhöll."
+  },
+  {
+   "id": "in-which-world-do-the-aesir-gods-live",
+   "kind": "world",
+   "difficulty": 1,
+   "prompt": "In which world do the Æsir gods live?",
+   "answer": "Ásgarðr",
+   "wrong": [
+    "Miðgarðr",
+    "Jötunheimr",
+    "Helheimr",
+    "Niflheimr"
+   ],
+   "why": "A bridge connects it with the world of humans."
+  },
+  {
+   "id": "who-live-in-jotunheimr",
+   "kind": "world",
+   "difficulty": 1,
+   "prompt": "Who live in Jötunheimr?",
+   "answer": "Giants",
+   "wrong": [
+    "Humans",
+    "Dwarves",
+    "The dead"
+   ],
+   "why": "Þórr often goes there to fight them."
+  },
+  {
+   "id": "what-kind-of-tree-is-yggdrasill",
+   "kind": "world",
+   "difficulty": 1,
+   "prompt": "What kind of tree is Yggdrasill?",
+   "answer": "An ash",
+   "wrong": [
+    "An oak",
+    "A birch",
+    "A pine",
+    "An apple tree"
+   ],
+   "why": "Its branches reach over all the worlds."
+  },
+  {
+   "id": "what-do-people-see-when-they-look-at-the-bridge-bifrost",
+   "kind": "world",
+   "difficulty": 1,
+   "prompt": "What do people see when they look at the bridge Bifröst?",
+   "answer": "A rainbow",
+   "wrong": [
+    "A waterfall",
+    "A shooting star",
+    "A cloud",
+    "A mountain"
+   ],
+   "why": "The red in it is said to be burning fire."
+  },
+  {
+   "id": "what-do-the-warriors-in-valholl-drink",
+   "kind": "world",
+   "difficulty": 1,
+   "prompt": "What do the warriors in Valhöll drink?",
+   "answer": "Mead",
+   "wrong": [
+    "Milk",
+    "Tea",
+    "Sea water"
+   ],
+   "why": "It comes from the goat Heiðrún."
+  },
+  {
+   "id": "what-do-the-warriors-in-valholl-do-every-day",
+   "kind": "world",
+   "difficulty": 1,
+   "prompt": "What do the warriors in Valhöll do every day?",
+   "answer": "Fight each other",
+   "wrong": [
+    "Build ships",
+    "Sleep",
+    "Catch fish",
+    "Herd goats"
+   ],
+   "why": "In the evening they are whole again and eat together."
+  },
+  {
+   "id": "what-happens-to-most-of-the-great-gods-at-ragnarok",
+   "kind": "stories",
+   "difficulty": 1,
+   "prompt": "What happens to most of the great gods at Ragnarök?",
+   "answer": "They die in battle",
+   "wrong": [
+    "They fall asleep",
+    "They turn into stars",
+    "They move to the sea",
+    "They become human"
+   ],
+   "why": "A few of them survive and start again."
+  },
+  {
+   "id": "what-are-the-letters-of-the-old-norse-people-called",
+   "kind": "sources",
+   "difficulty": 1,
+   "prompt": "What are the letters of the old Norse people called?",
+   "answer": "Runes",
+   "wrong": [
+    "Hieroglyphs",
+    "Emojis",
+    "Notes",
+    "Stamps"
+   ],
+   "why": "In the myths Óðinn found them, at a high price."
+  },
+  {
+   "id": "from-which-part-of-the-world-do-these-myths-come",
+   "kind": "sources",
+   "difficulty": 1,
+   "prompt": "From which part of the world do these myths come?",
+   "answer": "Scandinavia",
+   "wrong": [
+    "Egypt",
+    "Greece",
+    "Japan",
+    "Mexico"
+   ],
+   "why": "Most of what we know was written down in Iceland."
   }
  ]
 }
