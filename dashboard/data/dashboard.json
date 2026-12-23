@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T19:45:08Z",
+    "generated_at": "2026-12-23T20:11:39Z",
     "build": {
-      "commit": "6f6e9a75",
-      "subject": "Quiz: endless runs with levels, lives and records",
-      "committed_at": "2026-12-23T19:45:08Z"
+      "commit": "bd1f609f",
+      "subject": "Quiz: fixes from the live test of levels and endless runs",
+      "committed_at": "2026-12-23T20:11:39Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 121,
       "visible_subsystems": 47,
       "synonyms": 87,
-      "bot_changelog": 35
+      "bot_changelog": 36
     }
   },
   "catalogue": [
@@ -3651,6 +3651,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-23-trivia-duel-runs.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — trivia for the channel, endless duels",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-23-slash-plain-texts.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — The `/` menu uses the shared plain texts",
@@ -4105,17 +4113,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-swearjar.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — swear jar: count the server's swearing",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Trivia for everybody, and endless duels",
+      "kind": "feature",
+      "summary": "!trivia now asks the whole channel a question with four answers. Everybody has one try, and the first right answer gets quiz points. You can pick a topic too, like !trivia norse. And in !deathmatch there is a new Endless run: beat the bot again and again until your lives are gone. Watch out when the bot winds up for a big hit, because Defend blocks it. Choose Easy, Normal or Hard; your record goes on a new leaderboard."
+    },
     {
       "date": "2026-12-23",
       "title": "Endless runs in the quiz",
@@ -7064,6 +7070,20 @@
       "model": "claude",
       "effort": "low",
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-trivia-duel-runs",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -11643,10 +11663,10 @@
           "parent": null,
           "access": "",
           "aliases": [],
-          "brief": "Asks a trivia question with a reveal button.",
+          "brief": "Asks everybody in the channel a question.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     },

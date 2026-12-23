@@ -109,6 +109,15 @@ MODES: dict[str, Mode] = {
         ),
     )
 }
+# `!trivia`: one open question in a channel. Not in the menus, so not in MODES.
+TRIVIA = Mode(
+    "trivia",
+    "Trivia",
+    "🧠",
+    "One question for everybody. The first right answer gets the points.",
+    solo=False,
+    first_only=True,
+)
 LENGTHS = (5, 10, 20)
 
 

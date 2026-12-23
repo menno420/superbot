@@ -17,7 +17,7 @@ import discord
 
 from core.runtime import tasks
 from core.runtime.interaction_helpers import safe_defer
-from services import quiz_service
+from services import game_run_service, quiz_service
 from services import score_picture_service as pictures
 from services.quiz.levels import NAMES, NORMAL, Level
 from services.quiz.match import Match, Mode, Submit
@@ -448,10 +448,7 @@ class SoloQuizView(BaseView):
             logger.warning("quiz: could not read the records", exc_info=True)
             return []
         best = runs.get(self.level.key, 0)
-        if right > best:
-            before = f" It was {best}." if best else ""
-            return [f"🥇 **New record on {self.level.label}!**{before}"]
-        return [f"Your record on {self.level.label}: {best} right"]
+        return [game_run_service.record_line(self.level, right, best, "right")]
 
     async def on_timeout(self) -> None:
         """Nobody pressed anything for three minutes."""

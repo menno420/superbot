@@ -47,10 +47,17 @@ class _Duel:
     def _stats_for(self, player_id: int) -> equipment.EffectiveStats:
         return self.p1_stats if player_id == self.player1.id else self.p2_stats
 
-    def attack(self, attacker_id: int, defender_id: int) -> tuple[int, bool]:
+    def attack(
+        self,
+        attacker_id: int,
+        defender_id: int,
+        *,
+        times: int = 1,
+    ) -> tuple[int, bool]:
+        """Hit once; ``times`` makes it a bigger hit."""
         critical = random.random() < 0.1
         base = BASE_CRIT_DAMAGE if critical else BASE_ATTACK_DAMAGE
-        damage = base + self._stats_for(attacker_id).damage
+        damage = (base + self._stats_for(attacker_id).damage) * times
         if self.defense.get(defender_id, False):
             damage = damage // 2
             self.defense[defender_id] = False

@@ -8,8 +8,12 @@ import random
 import discord
 from discord.ext import commands
 
+from core.runtime.interaction_helpers import safe_defer, safe_followup
+from services.quiz import topics
+from services.quiz_service import QuizError
 from utils.ui_constants import GENERAL_COLOR, SUCCESS_COLOR
 from views.base import BaseView, send_panel
+from views.quiz.trivia import Running, Trivia
 
 logger = logging.getLogger("bot")
 
@@ -60,7 +64,7 @@ def _overview_embed() -> discord.Embed:
             "**💡 Fact** — random interesting fact\n"
             "**😄 Joke** — random joke\n"
             "**💬 Quote** — famous quote\n"
-            "**🧠 Trivia** — trivia question with reveal\n"
+            "**🧠 Trivia** — a question for the whole channel\n"
             "**💪 Motivate** — motivational message\n"
             "**🎱 8-Ball** — yes/no question modal\n"
             "**👋 Greet** — random greeting"
@@ -76,7 +80,7 @@ class General(commands.Cog):
         self._facts: list[str] = content.get("facts", [])
         self._jokes: list[str] = content.get("jokes", [])
         self._quotes: list[str] = content.get("quotes", [])
-        self._trivia: list[str] = content.get("trivia", [])
+        self.open_trivia: Running = {}
 
     @commands.cooldown(rate=3, per=10, type=commands.BucketType.user)
     @commands.command(
@@ -145,27 +149,29 @@ class General(commands.Cog):
         )
         await ctx.send(embed=embed)
 
+    @commands.guild_only()
     @commands.command(
         name="trivia",
-        help="Asks a trivia question with a reveal button.",
+        help="Asks everybody in the channel a question.",
     )
-    async def trivia(self, ctx):
-        if not self._trivia:
-            await ctx.send("No trivia available.")
+    async def trivia(self, ctx: commands.Context, *, topic: str = "") -> None:
+        key = topics.find(topic) if topic.strip() else topics.MIXED
+        if key is None:
+            await ctx.send(
+                "I have no questions about that. Try `!trivia`, or a topic like "
+                "`!trivia norse`.",
+            )
             return
-        raw = random.choice(self._trivia)
-        if " || " in raw:
-            question, answer = raw.split(" || ", 1)
-        else:
-            question, answer = raw, None
-        view = _TriviaRevealView(ctx.author, answer)
-        embed = discord.Embed(
-            title="🧠 Trivia",
-            description=question.strip(),
-            color=GENERAL_COLOR,
-        )
-        embed.set_footer(text="Click 'Reveal Answer' when ready. More questions: !quiz")
-        await send_panel(ctx, embed=embed, view=view)
+        try:
+            await Trivia(
+                self.open_trivia,
+                ctx.channel,
+                ctx.guild,
+                ctx.author,
+                key,
+            ).post()
+        except QuizError as exc:
+            await ctx.send(f"❌ {exc}")
 
     @commands.command(name="motivate", help="Sends a motivational message.")
     async def motivate(self, ctx):
@@ -195,26 +201,6 @@ class General(commands.Cog):
             color=GENERAL_COLOR,
         )
         await ctx.send(embed=embed)
-
-
-# ---------------------------------------------------------------------------
-# Trivia Reveal View
-# ---------------------------------------------------------------------------
-
-
-class _TriviaRevealView(BaseView):
-    def __init__(self, author: discord.Member, answer: str | None):
-        super().__init__(author, public=True, timeout=120)
-        self._answer = answer
-
-    @discord.ui.button(label="Reveal Answer", style=discord.ButtonStyle.primary)
-    async def reveal_btn(
-        self,
-        interaction: discord.Interaction,
-        button: discord.ui.Button,
-    ):
-        text = self._answer.strip() if self._answer else "No answer recorded."
-        await interaction.response.send_message(f"**Answer:** {text}", ephemeral=True)
 
 
 # ---------------------------------------------------------------------------
@@ -305,24 +291,24 @@ class _GeneralPanelView(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        if not self._cog._trivia:
-            await interaction.response.send_message(
-                "No trivia available.",
-                ephemeral=True,
+        guild, channel = interaction.guild, interaction.channel
+        if not await safe_defer(interaction):
+            return
+        if guild is None or channel is None:
+            await safe_followup(
+                interaction, "Trivia works in a server.", ephemeral=True
             )
             return
-        raw = random.choice(self._cog._trivia)
-        question, answer = (
-            (raw.split(" || ", 1) + [None])[:2] if " || " in raw else (raw, None)
-        )
-        embed = discord.Embed(
-            title="🧠 Trivia",
-            description=question.strip(),
-            color=GENERAL_COLOR,
-        )
-        embed.set_footer(text="Click 'Reveal Answer' below. More questions: !quiz")
-        reveal_view = _TriviaRevealView(self._author, answer)  # type: ignore[arg-type]
-        await interaction.response.send_message(embed=embed, view=reveal_view)
+        try:
+            await Trivia(
+                self._cog.open_trivia,
+                channel,  # type: ignore[arg-type]
+                guild,
+                interaction.user,
+                topics.MIXED,
+            ).post()
+        except QuizError as exc:
+            await safe_followup(interaction, f"❌ {exc}", ephemeral=True)
 
     @discord.ui.button(label="💪 Motivate", style=discord.ButtonStyle.grey, row=1)
     async def motivate_btn(

@@ -179,18 +179,24 @@ async def recent_question_ids(
     user_ids: Sequence[int],
     matches: int,
 ) -> list[str]:
-    """What these members were asked in their latest quizzes here."""
+    """What these members were asked in their latest quizzes here.
+
+    A trivia is one question, so many more of those are remembered, next to the
+    quizzes and not instead of them.
+    """
     rows = await pool.fetchall(
         """
         SELECT DISTINCT unnest(m.question_ids) AS question_id
           FROM quiz_matches m
          WHERE m.id IN (
             SELECT match_id FROM (
-                SELECT match_id, ROW_NUMBER() OVER (
-                    PARTITION BY user_id ORDER BY match_id DESC) AS nth
-                  FROM quiz_results
-                 WHERE guild_id=$1 AND user_id = ANY($2::bigint[])
-            ) latest WHERE nth <= $3
+                SELECT r.match_id, q.mode, ROW_NUMBER() OVER (
+                    PARTITION BY r.user_id, q.mode = 'trivia'
+                    ORDER BY r.match_id DESC) AS nth
+                  FROM quiz_results r JOIN quiz_matches q ON q.id = r.match_id
+                 WHERE r.guild_id=$1 AND r.user_id = ANY($2::bigint[])
+            ) latest
+             WHERE nth <= CASE WHEN mode = 'trivia' THEN $3 * 10 ELSE $3 END
          )
         """,
         (guild_id, list(user_ids), matches),
@@ -263,14 +269,18 @@ async def best_runs(guild_id: int, user_id: int | None = None) -> list[dict[str,
 
 
 async def summary(guild_id: int, user_id: int) -> dict[str, Any]:
-    """How many quizzes a member finished and won, and their best streak."""
+    """How many quizzes a member finished and won, and their best streak.
+
+    One trivia question is not a quiz.
+    """
     row = await pool.fetchone(
         """
         SELECT COUNT(*) AS quizzes,
                COUNT(*) FILTER (WHERE players > 1) AS group_quizzes,
                COUNT(*) FILTER (WHERE won) AS wins,
                COALESCE(MAX(best_streak), 0) AS best_streak
-          FROM quiz_results WHERE guild_id=$1 AND user_id=$2
+          FROM quiz_results r JOIN quiz_matches m ON m.id = r.match_id
+         WHERE r.guild_id=$1 AND r.user_id=$2 AND m.mode <> 'trivia'
         """,
         (guild_id, user_id),
     )

@@ -187,6 +187,14 @@ also reachable via `!farm` and the Explore world hub.
   `game_xp_service.award(...)` inside its workflow transaction and emitting the
   catalogued `game_xp.*` events after commit. Leaderboards: `gamexp` + `crafting`
   rank providers.
+- **Endless duels against the bot (owner-directed, 2026-12-23):** button **Endless run** on `!deathmatch`.
+  Rules in `services/duel_run.py`, screens in `views/games/deathmatch_run.py`, health and hits from the
+  cog's `_Duel`. Level (Easy, Normal, Hard), lives and turn time are the quiz's (`services/quiz/levels.py`);
+  the last chosen level is shared with the quiz. Every opponent is a bit stronger. The bot sometimes winds up
+  for a big hit that **Defend** blocks: without it, always attacking was best. **Gear does not count**: in a
+  simulation a diamond set tripled the record. Bot duels still stay off the PvP board.
+- **Records of endless runs:** `services/game_run_service.py`, table `game_runs` (migration 120), one best run
+  per member, game and level, saved after every win. The next game needs a name there and a `RunProvider`.
 - **Duels tick combat-gear wear (Q-0054, shipped 2026-06-10):** a finished PvP
   deathmatch wears each human fighter's equipped combat pieces once
   (`ACTION_DUEL` in `utils/mining/workshop.py` — all six set slots since the
