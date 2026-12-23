@@ -1591,7 +1591,7 @@ deliberately absent — no external calls, no PII stored.
 
 1. **cog_module**: `disbot/cogs/leaderboard_cog.py`
 2. **subsystem**: `leaderboard`
-3. **current_commands**: `!leaderboard`/`!lb`.
+3. **current_commands**: `/leaderboard`, `!leaderboard`/`!lb`.
 4. **current_command_groups**: none.
 5. **current_command_panel_or_menu**: `leaderboard`.
 6. **help_menu_discoverable**: Yes.
@@ -1599,7 +1599,7 @@ deliberately absent — no external calls, no PII stored.
 8. **help_menu_direct_navigation_hook**: `none`.
 9. **existing_SettingSpec_declarations**: `picture_style` (`disbot/cogs/leaderboard/schemas.py`).
 10. **existing_settings_keys**: `LEADERBOARD_PICTURE_STYLE` (`leaderboard_picture_style`).
-11. **existing_BindingSpec_entries**: none.
+11. **existing_BindingSpec_entries**: `winners_channel` (channel; the weekly winners).
 12. **existing_ResourceRequirement_entries**: none.
 13. **current_access_policy_behavior**: `visibility_tier=user`; capabilities
     `leaderboard.xp.view`, `leaderboard.economy.view`, `leaderboard.settings.configure`.
@@ -1609,7 +1609,7 @@ deliberately absent — no external calls, no PII stored.
 17. **missing_menu_buttons_selects_modals**: page-size scalar editor.
 18. **setting_class_per_value**: page_size → scalar.
 19. **target_Settings_Manager_page**: `!settings subsystem leaderboard` (P2).
-20. **target_mutation_path**: `SettingsMutationPipeline`.
+20. **target_mutation_path**: `SettingsMutationPipeline`; `BindingMutationPipeline` for `winners_channel`.
 21. **target_help_or_menu_route**: Help direct-nav.
 22. **provisionable_resources**: none.
 23. **priority**: `P2`.

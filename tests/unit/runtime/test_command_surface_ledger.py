@@ -1076,6 +1076,7 @@ EXPECTED_SLASH_SURFACE: dict[str, str | None] = {
     "signup": None,  # event sign-ups (bloons/event/close/list), 2026-12-23
     "quiz": None,  # play alone, or challenge someone, 2026-12-23
     "quizadmin": None,  # start or stop a channel quiz, topics, 2026-12-23
+    "leaderboard": None,  # who is on top, per board and period, 2026-12-23
 }
 
 
@@ -1243,7 +1244,12 @@ class TestSurfaceClassificationCompleteness:
         hub = by_key["setup_cog.py:setup-hub"]
         assert hub.kind == "slash"
         assert hub.classification == "legacy_duplicate"
-        lb = by_key["leaderboard_cog.py:leaderboard"]
+        # `!leaderboard` and `/leaderboard` share a key as well.
+        lb = next(
+            r
+            for r in routes
+            if r.key == "leaderboard_cog.py:leaderboard" and r.kind == "prefix"
+        )
         assert lb.alias_count >= ALIAS_DELIBERATION_THRESHOLD
         assert lb.alias_classification == "legacy_duplicate"
         force = by_key["bot1.py:force"]

@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T18:13:01Z",
+    "generated_at": "2026-12-23T18:24:20Z",
     "build": {
-      "commit": "787da574",
-      "subject": "Merge pull request #2555 from menno420/claude/quiz-pictures",
-      "committed_at": "2026-12-23T18:13:01Z"
+      "commit": "bbb7bf3d",
+      "subject": "Merge pull request #2556 from menno420/claude/quiz-pictures-live",
+      "committed_at": "2026-12-23T18:24:20Z"
     }
   },
   "counts": {
-    "commands": 529,
+    "commands": 530,
     "features": 47,
     "games": 11
   },
@@ -15494,15 +15494,32 @@
       "permissions": "user",
       "text": "Shows who is on top, this week, this month or ever. Pick messages, jobs, a game or the quiz.",
       "usage": "Show who leads. !leaderboard [fishing|quiz|jobs|messages|…] [week|month]",
-      "description": "Show who leads.  !leaderboard [fishing|quiz|jobs|messages|…] [week|month]",
+      "description": null,
       "use_cases": null,
-      "examples": [
-        "!minelb",
-        "!dm_lb",
-        "!rpslb",
-        "!farmlb",
-        "!countlb"
+      "examples": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "Idea: leaderboard row avatars (the Arcane-defining visual)",
+          "status": "ideas"
+        }
       ],
+      "notes": null
+    },
+    {
+      "name": "leaderboard",
+      "parent": "",
+      "type": "slash",
+      "feature": "leaderboard",
+      "aliases": [],
+      "category": "progression",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Shows who is on top, this week, this month or ever. Pick messages, jobs, a game or the quiz.",
+      "usage": "Shows who is on top: this week, this month or ever.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
       "status": "in-progress",
       "linked_ideas": [
         {
@@ -16448,6 +16465,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Winners of the week, and /leaderboard",
+      "kind": "feature",
+      "summary": "SuperBot can now post the winners of the week every Monday: who was first in messages, fishing, the quiz and all other rankings, and who did best overall. Server admins turn it on by choosing a channel with Weekly winners under a leaderboard, and can look at an example first. Leaderboards also open with /leaderboard now, where you pick the ranking and the period from a list."
+    },
     {
       "date": "2026-12-23",
       "title": "Backgrounds for quizzes and rankings",

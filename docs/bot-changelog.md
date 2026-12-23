@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-23 — Winners of the week, and /leaderboard (feature)
+
+SuperBot can now post the winners of the week every Monday: who was first in messages, fishing, the quiz and all other rankings, and who did best overall. Server admins turn it on by choosing a channel with **Weekly winners** under a leaderboard, and can look at an example first. Leaderboards also open with `/leaderboard` now, where you pick the ranking and the period from a list.
+
 ## 2026-12-23 — Backgrounds for quizzes and rankings (feature)
 
 Every quiz topic now has its own background, such as northern lights for Norse mythology and balloons for Bloons TD 6. The picture shows how far you are and your score, and you get a result picture at the end. Leaderboards show a podium with profile pictures and your own row. Server admins can pick one look for the whole server, or turn pictures off, with the **Style** button under `!leaderboard`.

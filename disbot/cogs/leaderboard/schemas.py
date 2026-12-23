@@ -1,9 +1,15 @@
-"""Leaderboard subsystem schema: how rankings and quizzes look here."""
+"""Leaderboard subsystem schema: how rankings look, and the weekly winners."""
 
 from __future__ import annotations
 
-from core.runtime.subsystem_schema import SettingSpec, SubsystemSchema
+from core.runtime.subsystem_schema import (
+    BindingKind,
+    BindingSpec,
+    SettingSpec,
+    SubsystemSchema,
+)
 from services.score_picture_service import AUTO, CAPABILITY, SETTING, STYLES
+from services.weekly_winners_service import BINDING as WINNERS_CHANNEL
 from utils.settings_keys import LEADERBOARD_PICTURE_STYLE
 
 
@@ -11,6 +17,19 @@ def _validate_style(value: object) -> None:
     if value not in STYLES:
         raise ValueError(f"choose from {', '.join(STYLES)}")
 
+
+LEADERBOARD_BINDINGS: tuple[BindingSpec, ...] = (
+    BindingSpec(
+        name=WINNERS_CHANNEL,
+        kind=BindingKind.CHANNEL,
+        required=False,
+        hint=(
+            "Where I post the winners of the week, every Monday. Not set: off. "
+            "With an example: press Weekly winners under a leaderboard."
+        ),
+        capability_required=CAPABILITY,
+    ),
+)
 
 LEADERBOARD_SETTINGS: tuple[SettingSpec, ...] = (
     SettingSpec(
@@ -31,7 +50,7 @@ LEADERBOARD_SETTINGS: tuple[SettingSpec, ...] = (
 
 LEADERBOARD_CONFIG_SCHEMA = SubsystemSchema(
     subsystem="leaderboard",
-    bindings=(),
+    bindings=LEADERBOARD_BINDINGS,
     settings=LEADERBOARD_SETTINGS,
     resource_requirements=(),
     version=1,
@@ -45,4 +64,9 @@ def register_schemas() -> None:
     subsystem_schema.register(LEADERBOARD_CONFIG_SCHEMA)
 
 
-__all__ = ["LEADERBOARD_CONFIG_SCHEMA", "LEADERBOARD_SETTINGS", "register_schemas"]
+__all__ = [
+    "LEADERBOARD_BINDINGS",
+    "LEADERBOARD_CONFIG_SCHEMA",
+    "LEADERBOARD_SETTINGS",
+    "register_schemas",
+]

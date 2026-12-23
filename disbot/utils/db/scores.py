@@ -1,4 +1,5 @@
-"""CRUD primitives for ``score_totals`` / ``score_days`` (migration 116).
+"""CRUD primitives for ``score_totals`` / ``score_days`` (migration 116) and
+``winner_posts`` (117).
 
 The write boundary is ``services/score_service.py``. Pure SQL, no business
 logic: what a stat means and who may be shown is decided above this layer.
@@ -52,8 +53,12 @@ async def ranking(
     stat: str,
     detail: str | None,
     since: date | None,
+    until: date | None = None,
 ) -> list[tuple[int, int]]:
-    """``[(user_id, amount)]``, highest first; ``None`` means all of them."""
+    """``[(user_id, amount)]``, highest first; ``None`` means all of them.
+
+    ``until`` is the first day that no longer counts.
+    """
     if since is None:
         rows = await pool.fetchall(
             """
@@ -68,10 +73,10 @@ async def ranking(
             """
             SELECT user_id, SUM(amount)::bigint AS amount FROM score_days
              WHERE guild_id=$1 AND stat=$2 AND ($3::text IS NULL OR detail=$3)
-               AND day >= $4
+               AND day >= $4 AND ($5::date IS NULL OR day < $5)
              GROUP BY user_id ORDER BY amount DESC, user_id
             """,
-            (guild_id, stat, detail, since),
+            (guild_id, stat, detail, since, until),
         )
     return [(int(r["user_id"]), int(r["amount"])) for r in rows]
 
@@ -118,9 +123,32 @@ async def delete_for_member(guild_id: int, user_id: int, stats: list[str]) -> No
 
 async def delete_days_before(day: date) -> None:
     await pool.execute("DELETE FROM score_days WHERE day < $1", (day,))
+    await pool.execute("DELETE FROM winner_posts WHERE week < $1", (day,))
+
+
+async def posted_winners(week: date) -> set[int]:
+    """The guilds whose winners of this week are taken."""
+    rows = await pool.fetchall(
+        "SELECT guild_id FROM winner_posts WHERE week=$1",
+        (week,),
+    )
+    return {int(r["guild_id"]) for r in rows}
+
+
+async def claim_winners(guild_id: int, week: date) -> bool:
+    """Take a week; ``False`` when somebody else already has it."""
+    row = await pool.fetchone(
+        """
+        INSERT INTO winner_posts (guild_id, week) VALUES ($1, $2)
+        ON CONFLICT DO NOTHING RETURNING guild_id
+        """,
+        (guild_id, week),
+    )
+    return row is not None
 
 
 async def delete_for_guild(guild_id: int) -> None:
     """Drop every score of a departed guild."""
     await pool.execute("DELETE FROM score_days WHERE guild_id=$1", (guild_id,))
     await pool.execute("DELETE FROM score_totals WHERE guild_id=$1", (guild_id,))
+    await pool.execute("DELETE FROM winner_posts WHERE guild_id=$1", (guild_id,))

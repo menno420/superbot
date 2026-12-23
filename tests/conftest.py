@@ -86,7 +86,7 @@ class FakeScorebook:
     async def delete_for_member(self, guild_id, user_id, stats):
         self.reset.append((guild_id, user_id, stats))
 
-    async def ranking(self, guild_id, stat, detail, since):
+    async def ranking(self, guild_id, stat, detail, since, until=None):
         self.asked.append((guild_id, stat, detail, since))
         return list(self.rows)
 
