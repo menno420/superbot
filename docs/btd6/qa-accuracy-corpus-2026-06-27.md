@@ -118,8 +118,9 @@ Sharp/Shatter/Cold/Energy/Explosion).
 | When do Lead / Zebra appear? | Lead **round 28**, Zebra **round 26**. |
 | When do BFB / ZOMG appear? | BFB **round 60**, ZOMG **round 80**. |
 | When do DDTs / BADs appear? | DDT **round 90**, BAD **round 100**. |
-| Basic Banana Farm income? | $80/round (4 bananas × $20). `[wiki]` |
-| Banana Research Facility (4-2-0)? | ~$1,500/round. `[wiki]` |
+| Basic Banana Farm income? | $80/round (4 bananas × $20). `[dump ✓]` |
+| Banana Research Facility? | 4-0-0: $1,500/round (5 crates × $300). **4-2-0: $1,875** — Valuable Bananas adds 25%. `[dump ✓]` `[fixed]` |
+| Other farms, per round? | 2-0-0 $160 · 3-2-0 $400 · 2-0-3 $400 · 2-0-4 $1,400 · 2-0-5 $5,400 · 5-0-0 $6,000 · 5-2-0 $7,500 · bank 0-3-0 $225, about $583 with interest. `[dump ✓]` |
 | Difference: cash vs Monkey Money? | Cash = per-match, resets. Monkey Money = persistent meta-currency. `[wiki]` |
 | Starting cash? | $650 on Easy/Medium/Hard; Half Cash $325; Deflation $20,000. `[wiki]` |
 
@@ -298,3 +299,23 @@ is exactly why the auto-derived list was reverted (#1492). Mitigations, in order
   interaction questions ground correctly.
 - **Hero costs** are absent from `heroes.json` — wiki-only for now; a future data pass could add them so
   cost questions are dump-verified like tower costs.
+
+## Review log of "superbot test", judged 2026-12-23
+
+31 entries. The log records what happened, not who was right: of the 9 written corrections, 8 were
+jokes, chat or wrong.
+
+| Entries | Question | Verdict |
+|---|---|---|
+| 44 | income of Banana Central | wrongly refused; the correction was nonsense. Now $6,000 |
+| 5, 6 | how long a Tier 5 Bloonarius takes on Monkey Meadow | wrongly refused. Now about 9 minutes |
+| 11, 12, 13 | towers or monkeys in alphabetical order | wrongly refused, or the wrong list. Now a fixed list |
+| 20 | requirements for a Degree 67 Dart paragon | right requirement, wrong extra sum. Now a fixed answer |
+| 8, 9, 10 | requirements for Degree 100 | wrong; the formula was from before v58. Now a fixed answer |
+| 1 | how to deal with DDTs | wrong: it named towers that cannot hurt a DDT. Now the rules |
+| 2 | support towers against DDTs | rightly refused (wrong upgrades named). Now the rules |
+| 21, 29 | DPS per Bloonscrapper upgrade, cheapest 100 DPS | rightly refused: the damage data counts one projectile per attack, so a sum would be far off |
+| 3, 14 | cheapest way to beat Bloonarius, a CHIMPS strategy | rightly refused; not a lookup. The refusal now says what can be asked |
+| 4, 19, 22, 23, 24, 26, 28 | chat, jokes and unclear questions | no Bloons miss |
+| 15, 16, 17, 18, 25, 27, 45 | "corrections" in chat | the bot was right, or it was no correction |
+| 46 | decode a cipher | the bot was wrong; the model cannot do this reliably |

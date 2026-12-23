@@ -217,6 +217,19 @@ def find_map_track(query: str) -> tuple[str, float] | None:
     return None
 
 
+# Speeds in the game data share one scale, on which a red bloon moves at 25
+# (Bloons/Red/Red.json). A boss at 1.5 is 16 times SLOWER than a red bloon; this
+# used to be read as 1.5 times faster, which made a nine-minute walk 22 seconds.
+RED_BLOON_SPEED = 25.0
+
+
+def crossing_seconds(red_bloon_seconds: float, speed: float | None) -> float | None:
+    """Seconds for a bloon at ``speed`` to cross a track a red bloon does in ``rbs``."""
+    if not speed or speed <= 0:
+        return None
+    return round(red_bloon_seconds * RED_BLOON_SPEED / speed, 1)
+
+
 def reset_cache_for_tests() -> None:
     """Drop the cached track index (test seam)."""
     global _TRACK_INDEX
@@ -269,8 +282,8 @@ def estimate(
     boss_speed = float(row.get("speed") or 0.0)
 
     # Track context (only when a known map is named). A red bloon crosses in
-    # `rbs` s; the boss moves at `boss_speed`× the base bloon speed, so it crosses
-    # in ~`rbs / boss_speed` s (one unobstructed pass — an estimate, since boss
+    # `rbs` s at speed 25; the boss crosses in `rbs × 25 / boss_speed` s
+    # (one unobstructed pass — an estimate, since boss
     # fights actually pause at skull phases).
     map_canonical: str | None = None
     track_rbs: float | None = None
@@ -279,8 +292,8 @@ def estimate(
     track = find_map_track(map_query) if map_query else None
     if track is not None:
         map_canonical, track_rbs = track
-        if boss_speed > 0:
-            boss_cross_s = round(track_rbs / boss_speed, 1)
+        boss_cross_s = crossing_seconds(track_rbs, boss_speed)
+        if boss_cross_s is not None:
             if time_to_kill is not None:
                 kills_before_exit = time_to_kill <= boss_cross_s
 

@@ -195,7 +195,7 @@
       "api_name": "Thrive",
       "aliases": ["thrive"],
       "category": "powerup",
-      "effect": "Grants up to 2 uses of the Thrive power per game (temporarily boosts nearby tower attack speed)."
+      "effect": "Grants up to 2 uses of the Thrive power per game (+25% cash from towers and pops for the rest of the round and the entire next round)."
     }
   ]
 }

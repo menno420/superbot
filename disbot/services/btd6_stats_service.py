@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from utils.btd6 import paragon_degrees, tier_codes
+from utils.btd6 import farm_income, paragon_degrees, tier_codes
 
 STATS_ROOT = Path(__file__).resolve().parents[1] / "data" / "btd6" / "stats"
 HERO_STATS_ROOT = STATS_ROOT / "heroes"
@@ -622,7 +622,10 @@ def _collect_specials(
         name = str(node.get("name", ""))
         if "Stun" in name and node.get("lifespan"):
             add(f"Stun {node['lifespan']}s")
-        if node.get("cashPerRound"):
+        farm = farm_income.from_tier(node)
+        if farm is not None:
+            add(f"Makes {_money(farm.per_round)}/round ({farm_income.sum_text(farm)})")
+        elif node.get("cashPerRound"):
             add(f"Income {_money(node['cashPerRound'])}/round")
         if node.get("cashMinimum"):
             add(f"Cash crate {_money(node['cashMinimum'])}")

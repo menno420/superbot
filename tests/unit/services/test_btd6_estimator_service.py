@@ -177,8 +177,11 @@ def test_estimate_with_map_fills_escape_margin() -> None:
     assert e is not None
     assert e.map_canonical == "Monkey Meadow"
     assert e.track_rbs is not None and 30 < e.track_rbs < 35
-    # boss crosses in ~rbs / boss_speed.
-    assert e.boss_cross_s == round(e.track_rbs / e.boss_speed, 1)
+    # A red bloon moves at 25 on the scale where this boss moves at 1.5, so the
+    # boss is far slower: about nine minutes, not 22 seconds.
+    assert e.boss_speed == 1.5
+    assert e.boss_cross_s == round(e.track_rbs * 25 / 1.5, 1)
+    assert 500 < e.boss_cross_s < 600
     # kills_before_exit reflects ttk vs boss_cross_s.
     if e.time_to_kill_s is not None:
         assert e.kills_before_exit == (e.time_to_kill_s <= e.boss_cross_s)

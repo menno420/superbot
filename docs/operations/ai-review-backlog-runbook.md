@@ -17,10 +17,13 @@ zero-API path for recurring / opinion questions).
 ## The loop
 
 ```
-  !aireview export  →  ai_review_triage.py  →  fix (root-cause) | preset  →  probe  →  !aireview resolve
+  !aireview export  →  ai_review_triage.py  →  check who is right  →  fix (root-cause) | preset  →  probe  →  !aireview resolve
 ```
 
 ### 1 — Export the backlog (operator, in Discord)
+
+Run it in a channel where bot commands are allowed; the review channel itself often is not
+one. The file holds what members asked, so prefer a staff channel.
 
 ```
 !aireview export                # all unreviewed entries, both kinds → a JSON file
@@ -46,7 +49,7 @@ question a suggested action:
 
 | Action | Trigger | What to do |
 |---|---|---|
-| `preset` | a user **correction** exists | The right answer is already in hand — author a vetted preset (step 3a). |
+| `check` | a user **correction** exists | Find out who is right first. On 2026-12-23, 8 of the 9 written corrections in "superbot test" were jokes or wrong. Bot right → resolve it; bot wrong → step 3b, or 3a when there is no clean fix. |
 | `fix` | `unknown` + grounding / route gap | Root-cause fix + a regression probe (step 3b). |
 | `infra` | `provider_unavailable` / `errored` | A provider outage, **not** a knowledge gap — no action unless it recurs. |
 
@@ -96,8 +99,8 @@ so the next export is the *remaining* backlog.
 A preset makes one exact question answer correctly *immediately* and cheaply, but it doesn't
 generalize — a paraphrase still misses. A root-cause fix generalizes (and a probe keeps it
 fixed) but needs the data to exist. Use a preset to stop the bleeding on a hot question; use
-a root-cause fix to actually teach the bot. The triage script's `preset` vs `fix` split is
-exactly this call, made per question.
+a root-cause fix to actually teach the bot. The triage script never picks a preset for
+you: it marks corrections as `check`.
 
 ## Files
 

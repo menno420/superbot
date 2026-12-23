@@ -240,7 +240,8 @@ _R_ROUND_RE = re.compile(r"\br\s?\d{1,3}\b")
 # "income"/"earn" joined 2026-06-11: "list all the ways you can increase your
 # farm income" carried no other money cue and froze the general path.
 _MONEY_CUE_RE = re.compile(
-    r"\bcash\b|\bmoney\b|\bhow much\b|\bincome\b|\bearns?\b|\bearning\b",
+    r"\bcash\b|\bmoney\b|\bhow much\b|\bincome\b|\bearns?\b|\bearning\b"
+    r"|\bpays? (?:back|off|for itself)\b|\bpayback\b|\bper round\b",
 )
 
 
@@ -279,6 +280,177 @@ def _looks_like_short_alias_money(lowered: str) -> bool:
         return False
     tokens = frozenset(re.findall(r"[a-z0-9]+", lowered))
     return bool(tokens & _SHORT_ALIAS_MONEY_TOKENS)
+
+
+# The Banana Farm's own upgrades, whose names are ordinary words: "how much does a
+# 0-3-0 bank make per round" reached the general path, so the model guessed. They
+# count only with an upgrade code or a per-round cue beside them.
+_FARM_UPGRADE_RE = re.compile(
+    r"\bbanks?\b|\bmarket ?places?\b|\bcentral markets?\b|\bwall street\b|\bbrfs?\b",
+)
+_UPGRADE_CODE_RE = re.compile(r"(?<![\d$,.-])[0-5]-?[0-5]-?[0-5](?![\d%,.-]\d|\d|%)")
+_PER_ROUND_RE = re.compile(r"\b(?:per|a|each|every) round\b")
+
+
+def _looks_like_farm_upgrade_money(lowered: str) -> bool:
+    if _FARM_UPGRADE_RE.search(lowered) is None:
+        return False
+    if _PER_ROUND_RE.search(lowered):
+        return True
+    return bool(_UPGRADE_CODE_RE.search(lowered) and _MONEY_CUE_RE.search(lowered))
+
+
+# Ordinary player questions that carry no curated keyword ("420 sniper cost", "can
+# ninja see camo", "what is the hp of a bad"). A wide question set on 2026-12-23
+# sent 40 of 93 to the general path, where nothing is looked up or checked.
+_BLOONS_WORD_RE = re.compile(
+    r"\bcamos?\b|\bcrosspath\w*|\bdps\b|\bpierce\b|\bpop(?:s|ping)?\b|\bt5s?\b"
+    r"|\btier (?:[1-5]|one|two|three|four|five)s?\b|\bparagons?\b|\brelics?\b"
+    r"|\bupgrades?\b|\brange\b",
+)
+# Phrases that name the game by themselves.
+_BLOONS_PHRASE_RE = re.compile(
+    r"\bct (?:relics?|events?|teams?|tiles?|maps?|tickets?)\b|\brelics?\b.*\bct\b"
+    r"|\b(?:v?tsg|sun god|sun temple)\b|\bremovables?\b"
+    r"|\b(?:cheapest|strongest|best|most expensive) (?:t5|tier (?:5|five))s?\b"
+    r"|\b(?:cheapest|strongest|most expensive|weakest) paragons?\b"
+    r"|\b(?:what|which|how many|list|all)\b.{0,20}\bparagons\b"
+    r"|\bpops? (?:lead|purple|black|white|zebra|ceramic|camo)s?\b"
+    r"|\b(?:comes?|is|spawns?|beat|on|at|by|past) (?:on )?r\d{2,3}\b(?! hard)",
+)
+# "BAD" the blimp: only with a blimp's health, round or spawn next to it.
+_BAD_BLIMP_RE = re.compile(
+    r"\b(?:hp|health|rbe|layers?) (?:of|does) (?:a|the|one) (?:fortified )?bad\b"
+    r"|\b(?:a|the|first|fortified) bads? (?:have|has|come|comes|spawn|spawns|appear"
+    r"|appears|split|splits|hp|health|rbe)\b|\bfortified bads?\b",
+)
+_MAP_LIST_RE = re.compile(
+    r"\bmaps\b.*\b(?:water|land[- ]only)\b|\bland[- ]only maps\b"
+    r"|\b(?:beginner|intermediate|advanced|expert) maps\b|\bhow many maps (?:are there|exist)\b",
+)
+_FACT_CUE_RE = re.compile(
+    r"\bhow (?:much|many)\b|\bcosts?\b|\bprices?\b|\bwhat (?:does|do|is|are)\b"
+    r"|\bincome\b|\bdamage\b|\bstats?\b|\babilit\w+\b",
+)
+
+# Plain "420 sniper": the digits must sit right before the tower, or a price or a
+# weight ("the boat trip was 250 euro") reads as an upgrade code.
+_DASHED_CODE_RE = re.compile(r"(?<![\d-])[0-5]-[0-5]-[0-5](?![\d-])")
+_CODE_THEN_WORD_RE = re.compile(
+    r"(?<![\d$,.-])[0-5]{3}\s+([a-z]+)(?:\s+([a-z]+))?",
+)
+_KNOWLEDGE_RE = re.compile(r"\bknowledges?\b|\bmk\b")
+_OTHER_GAMES_TOO = frozenset({"health potion", "road spikes"})
+
+_game_names_lock = threading.Lock()
+_tower_words: frozenset[str] | None = None
+_proper_names: tuple[frozenset[str], frozenset[str]] | None = None
+
+
+def _get_tower_words() -> frozenset[str]:
+    """Every one-word tower name or alias, the short ones included (ace, sub)."""
+    global _tower_words
+    with _game_names_lock:
+        if _tower_words is None:
+            try:
+                from services import btd6_data_service
+
+                _tower_words = frozenset(
+                    surface.lower()
+                    for tower in btd6_data_service.get_dataset().towers
+                    for surface in (tower.canonical, *tower.aliases)
+                    if " " not in surface and len(surface) >= 3
+                )
+            except Exception:  # noqa: BLE001 — a cue only; never break routing
+                return frozenset()
+        return _tower_words
+
+
+def _get_proper_names() -> tuple[frozenset[str], frozenset[str]]:
+    """``(distinctive, ordinary)`` multi-word names from the game data.
+
+    Paragon names stand on their own ("navarch of the seas"). Upgrade and power
+    names are often plain English ("cash drop", "long range"), so the short upgrade
+    names are left out and the rest count only in a question about a cost or an
+    effect. Monkey Knowledge names have their own leg, behind the word "knowledge".
+    """
+    global _proper_names
+    with _game_names_lock:
+        if _proper_names is None:
+            try:
+                from services import btd6_data_service
+                from utils.btd6 import paragon_math
+
+                data = btd6_data_service.get_dataset()
+                upgrades = {
+                    name.lower()
+                    for tower in data.towers
+                    for names in (tower.upgrade_paths or {}).values()
+                    for name in names
+                }
+                ordinary = {name for name in upgrades if len(name) >= 12} | {
+                    power.canonical.lower() for power in data.powers
+                }
+                _proper_names = (
+                    frozenset(p.name.lower() for p in paragon_math.PARAGONS),
+                    frozenset(
+                        name
+                        for name in ordinary - _OTHER_GAMES_TOO
+                        if len(name.split()) > 1
+                    ),
+                )
+            except Exception:  # noqa: BLE001 — a cue only; never break routing
+                return frozenset(), frozenset()
+        return _proper_names
+
+
+def _get_knowledge_names() -> frozenset[str]:
+    try:
+        from services import btd6_data_service
+
+        return frozenset(
+            entry.canonical.lower()
+            for entry in btd6_data_service.get_dataset().monkey_knowledge
+        )
+    except Exception:  # noqa: BLE001 — a cue only; never break routing
+        return frozenset()
+
+
+def _looks_like_player_question(lowered: str) -> bool:
+    """A Bloons question in players' own words, without the game's name in it."""
+    if (
+        _BLOONS_PHRASE_RE.search(lowered)
+        or _BAD_BLIMP_RE.search(lowered)
+        or _MAP_LIST_RE.search(lowered)
+    ):
+        return True
+    words = re.findall(r"[a-z0-9]+", lowered)
+    towers = _get_tower_words()
+
+    def is_tower(word: str | None) -> bool:
+        return bool(word) and (word in towers or str(word).rstrip("s") in towers)
+
+    if any(is_tower(word) for word in words) and (
+        _DASHED_CODE_RE.search(lowered) or _BLOONS_WORD_RE.search(lowered)
+    ):
+        return True
+    if any(
+        is_tower(word)
+        for match in _CODE_THEN_WORD_RE.finditer(lowered)
+        for word in match.groups()
+    ):
+        return True
+    distinctive, ordinary = _get_proper_names()
+    joined = f" {' '.join(words)} "
+    if any(f" {name} " in joined for name in distinctive):
+        return True
+    if _KNOWLEDGE_RE.search(lowered) and any(
+        f" {name} " in joined for name in _get_knowledge_names()
+    ):
+        return True
+    return bool(_FACT_CUE_RE.search(lowered)) and any(
+        f" {name} " in joined for name in ordinary
+    )
 
 
 # A question about the conversation itself is never a BTD6 follow-up, even with
@@ -486,6 +658,8 @@ def classify(
     if not looks_btd6:
         looks_btd6 = _looks_like_short_alias_money(lowered)
     if not looks_btd6:
+        looks_btd6 = _looks_like_farm_upgrade_money(lowered)
+    if not looks_btd6:
         looks_btd6 = _looks_like_paragon_degree(lowered)
     if not looks_btd6:
         looks_btd6 = _looks_like_mk_tower_question(lowered)
@@ -493,6 +667,8 @@ def classify(
         looks_btd6 = _looks_like_paragon_question(lowered)
     if not looks_btd6:
         looks_btd6 = _looks_like_named_map_question(lowered)
+    if not looks_btd6:
+        looks_btd6 = _looks_like_player_question(lowered)
     if not looks_btd6 and conversation_btd6_context:
         looks_btd6 = via_cue = _looks_like_conversation_followup(lowered)
     if channel_is_strategy_intake and looks_btd6:

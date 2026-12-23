@@ -211,8 +211,17 @@ _UNSUPPORTED_DOMAINS: tuple[AnswerabilityDomain, ...] = (
         "calculation",
         note=(
             "Cash math is standard/Medium only; Double Cash, Half Cash, other "
-            "difficulties, and farm income are NOT applied (returned as unsupported, "
-            "never a guessed number)."
+            "difficulties and income towers are NOT applied to it (returned as "
+            "unsupported, never a guessed number)."
+        ),
+    ),
+    AnswerabilityDomain(
+        "banana_farm_income",
+        "calculation",
+        note=(
+            "Income per round, cost and payback time of every Banana Farm "
+            "crosspath, banks with interest included. Other income towers are not "
+            "added to it."
         ),
     ),
 )
