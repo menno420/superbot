@@ -185,6 +185,8 @@ class _OriginsButton(discord.ui.Button):
 class LimbusBrowseView(BaseView):
     """Public browse panel: one button per entity kind + an overview reset."""
 
+    SUBSYSTEM = "project_moon"
+
     def __init__(self, author: discord.Member | discord.User) -> None:
         super().__init__(author, public=True, timeout=180)
         self.add_item(_OverviewButton())

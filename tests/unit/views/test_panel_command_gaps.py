@@ -135,6 +135,7 @@ async def test_chain_menu_blocks_non_admin_interaction():
     ctx.author.id = 7
     view = _ChainMenuView(ctx, MagicMock())
     interaction = _interaction(user_id=7, admin=False)  # invoker, but not admin
+    interaction.data = {"custom_id": view.btn_create.custom_id}
     assert await view.interaction_check(interaction) is False
     interaction.response.send_message.assert_awaited_once()
 

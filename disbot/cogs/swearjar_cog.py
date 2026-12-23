@@ -77,7 +77,7 @@ def jar_embed(
         )
     if not enabled:
         embed.set_footer(
-            text="The swear jar is off here. Turn it on in !settings → Swear jar.",
+            text="The swear jar is off here. Staff can turn it on in !settings.",
         )
     return embed
 

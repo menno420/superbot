@@ -245,6 +245,8 @@ class _GeneralPanelView(BaseView):
     panel can be shared in a channel context.
     """
 
+    SUBSYSTEM = "general"
+
     def __init__(self, author: discord.Member | discord.User, cog: General):
         super().__init__(author, public=True, timeout=300)
         self._cog = cog

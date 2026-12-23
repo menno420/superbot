@@ -4,7 +4,8 @@ Shown by ``!countingmenu`` / ``!cm``.  Pick any text channel with the
 selector, then manage *that* channel: toggle taking-turns, toggle
 reset-on-wrong, reset the count, enable counting on an existing channel
 (the "whitelist" flow a tester asked for), or disable it again without
-deleting the channel.  All mutations route through the cog, which owns
+deleting the channel.  Members reach this panel through Help and Games: they
+see the games and how each one is set, without the controls.  All mutations route through the cog, which owns
 the per-guild lock + persistence, preserving the concurrency contract.
 """
 
@@ -14,6 +15,7 @@ import discord
 from discord.ext import commands
 
 from core.runtime import resources
+from core.runtime.interaction_helpers import help_ctx_shim
 from views.base import HubView
 
 # No-argument modes enable-able straight from the panel.  ``multiples``
@@ -32,12 +34,30 @@ _ENABLE_MODES = (
 )
 
 
+class _StaffControl:
+    """A control that changes a game: the member's rights are checked per press."""
+
+    _hub: _CountingHubView
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        ctx = help_ctx_shim(interaction)
+        if await self._hub.cog.is_staff_or_owner(ctx):
+            return True
+        await interaction.response.send_message(
+            "❌ Only staff can change counting games.",
+            ephemeral=True,
+        )
+        return False
+
+
 class _ChannelPick(discord.ui.ChannelSelect):
     """Pick which channel the panel manages (any text channel)."""
 
     def __init__(self, hub: _CountingHubView) -> None:
         super().__init__(
-            placeholder="Select a channel to manage…",
+            placeholder=(
+                "Select a channel to manage…" if hub.is_staff else "Look at a channel…"
+            ),
             channel_types=[discord.ChannelType.text],
             min_values=1,
             max_values=1,
@@ -50,7 +70,7 @@ class _ChannelPick(discord.ui.ChannelSelect):
         await self._hub.rerender(interaction)
 
 
-class _ModePick(discord.ui.Select):
+class _ModePick(_StaffControl, discord.ui.Select):
     """Enable counting on the selected (currently inactive) channel."""
 
     def __init__(self, hub: _CountingHubView) -> None:
@@ -75,7 +95,7 @@ class _ModePick(discord.ui.Select):
         await self._hub.rerender(interaction)
 
 
-class _ToggleTurnsButton(discord.ui.Button):
+class _ToggleTurnsButton(_StaffControl, discord.ui.Button):
     def __init__(self, hub: _CountingHubView) -> None:
         super().__init__(
             label="🔄 Toggle Turns",
@@ -93,7 +113,7 @@ class _ToggleTurnsButton(discord.ui.Button):
         await self._hub.rerender(interaction)
 
 
-class _ToggleResetButton(discord.ui.Button):
+class _ToggleResetButton(_StaffControl, discord.ui.Button):
     def __init__(self, hub: _CountingHubView) -> None:
         super().__init__(
             label="♻️ Toggle Reset",
@@ -111,7 +131,7 @@ class _ToggleResetButton(discord.ui.Button):
         await self._hub.rerender(interaction)
 
 
-class _ResetCountButton(discord.ui.Button):
+class _ResetCountButton(_StaffControl, discord.ui.Button):
     def __init__(self, hub: _CountingHubView) -> None:
         super().__init__(
             label="🔁 Reset Count",
@@ -128,7 +148,7 @@ class _ResetCountButton(discord.ui.Button):
         await self._hub.rerender(interaction)
 
 
-class _DisableButton(discord.ui.Button):
+class _DisableButton(_StaffControl, discord.ui.Button):
     def __init__(self, hub: _CountingHubView) -> None:
         super().__init__(
             label="🛑 Disable Here",
@@ -166,10 +186,13 @@ class _RefreshButton(discord.ui.Button):
 
 
 class _CountingHubView(HubView):
-    """Admin hub for selecting + managing counting channels."""
+    """Hub for looking at counting channels and, for staff, managing them."""
 
-    def __init__(self, ctx: commands.Context, cog) -> None:
+    SUBSYSTEM = "counting"
+
+    def __init__(self, ctx: commands.Context, cog, *, is_staff: bool) -> None:
         super().__init__(ctx.author)
+        self.is_staff = is_staff
         self.ctx = ctx
         self.cog = cog
         self.gid = str(ctx.guild.id)
@@ -202,10 +225,14 @@ class _CountingHubView(HubView):
 
     # -- component assembly --------------------------------------------
     def _rebuild(self) -> None:
+        # Only this panel's own controls: Help and Games add a Back button to it.
         for child in list(self.children):
-            self.remove_item(child)
+            if type(child).__module__ == __name__:
+                self.remove_item(child)
         self.add_item(_ChannelPick(self))
-        if self._channel_data() is None:
+        if not self.is_staff:
+            pass
+        elif self._channel_data() is None:
             self.add_item(_ModePick(self))
         else:
             self.add_item(_ToggleTurnsButton(self))
@@ -224,12 +251,13 @@ class _CountingHubView(HubView):
     # -- embed ---------------------------------------------------------
     async def build_embed(self) -> discord.Embed:
         embed = discord.Embed(
-            title="🔢 Counting Manager",
+            title="🔢 Counting Manager" if self.is_staff else "🔢 Counting",
             color=discord.Color.blue(),
         )
         ch_data = self._channel_data()
         if ch_data:
-            embed.description = f"Managing {self._selected_mention()}"
+            verb = "Managing" if self.is_staff else "The game in"
+            embed.description = f"{verb} {self._selected_mention()}"
             embed.add_field(
                 name="Mode",
                 value=self.cog.describe_mode(ch_data),
@@ -250,20 +278,29 @@ class _CountingHubView(HubView):
                 value="✅" if ch_data.get("reset_on_wrong_count", False) else "❌",
                 inline=True,
             )
-            embed.set_footer(text="Buttons operate on the selected channel.")
+            if self.is_staff:
+                embed.set_footer(text="Buttons operate on the selected channel.")
         else:
-            embed.description = (
-                f"{self._selected_mention()} is not an active counting "
-                "channel.\n\nPick a mode below to **enable counting here**, or "
-                "select another channel above. `!start_match <mode>` still "
-                "creates a fresh channel."
-            )
             active = self._active_mentions()
+            if self.is_staff:
+                embed.description = (
+                    f"{self._selected_mention()} is not an active counting "
+                    "channel.\n\nPick a mode below to **enable counting here**, or "
+                    "select another channel above. `!start_match <mode>` still "
+                    "creates a fresh channel."
+                )
+            elif active:
+                embed.description = (
+                    "Count together: type the next number in one of these channels."
+                )
+            else:
+                embed.description = "No counting game is running. Staff can start one."
             if active:
                 embed.add_field(
                     name="Active Counting Channels",
                     value="\n".join(active),
                     inline=False,
                 )
-            embed.set_footer(text="Select a channel above to manage it.")
+            if self.is_staff:
+                embed.set_footer(text="Select a channel above to manage it.")
         return embed

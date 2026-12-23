@@ -14,7 +14,8 @@ names the entry instead of copying it.
    test was done as the server owner. Two things have never been seen live: what a member **without** staff
    rights can see and do, and what a brand-new server gets when the bot joins (the defaults of Q-0278). Go
    through the menus and commands of each group in `!help`, not only the ones that changed last. The screens
-   of #2501 to #2504 belong in it.
+   of #2501 to #2504 belong in it. **Half done on 2026-12-23:** results per group, and what is still open, are in
+   [the session card](../.sessions/2026-12-23-member-panels.md). The brand-new server is not started.
 2. **Turn each kind of bug the live tests found into a test over the whole bot**, so the next one of that
    kind fails in CI: a switch that is read only when something is created, private text posted in a channel
    everyone can read, a settings screen that does not show what is stored, and an answer that says

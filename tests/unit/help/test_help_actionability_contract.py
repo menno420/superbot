@@ -364,7 +364,8 @@ async def _build_panel_for(
     elif subsystem == "counting":
         from cogs.counting_cog import CountingCog
 
-        cog = CountingCog(MagicMock())
+        # Staff get the controls; a member only looks (test_member_panels).
+        cog = CountingCog(MagicMock(is_owner=AsyncMock(return_value=True)))
         # Pre-seed a channel so the panel shows the active-channel
         # action buttons (Toggle, Reset, Disable) rather than only
         # the channel-select + refresh buttons.

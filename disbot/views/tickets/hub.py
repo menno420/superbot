@@ -47,11 +47,12 @@ async def _build_hub_embed(
         value=staff.mention if staff else "—",
         inline=True,
     )
-    embed.add_field(
-        name="Transcript log",
-        value=log.mention if isinstance(log, discord.TextChannel) else "—",
-        inline=True,
-    )
+    if is_ticket_staff(user, cfg):
+        embed.add_field(
+            name="Transcript log",
+            value=log.mention if isinstance(log, discord.TextChannel) else "—",
+            inline=True,
+        )
     embed.add_field(
         name="Your open tickets",
         value=f"{len(mine)} / {cfg.max_open_per_user}",
@@ -65,9 +66,17 @@ class TicketHubView(HubView):
 
     SUBSYSTEM = "ticket"
 
-    def __init__(self, guild: discord.Guild, author: discord.Member) -> None:
+    def __init__(
+        self,
+        guild: discord.Guild,
+        author: discord.Member,
+        *,
+        is_staff: bool,
+    ) -> None:
         super().__init__(author)
         self._guild = guild
+        if not is_staff:
+            self.remove_item(self.post_panel_btn)
 
     @discord.ui.button(
         label="Open a ticket",
@@ -140,4 +149,5 @@ async def open_ticket_hub(
 ) -> tuple[discord.Embed, TicketHubView]:
     """Build the ticket hub embed + view (Help hook + ``!ticket``)."""
     embed = await _build_hub_embed(guild, author)
-    return embed, TicketHubView(guild, author)
+    is_staff = is_ticket_staff(author, await ticket_service.get_config(guild.id))
+    return embed, TicketHubView(guild, author, is_staff=is_staff)

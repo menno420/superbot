@@ -15,7 +15,7 @@ from core.runtime.message_pipeline import (
 from core.runtime.permission_checks import admin_or_owner
 from services import chain_service, moderation_service
 from utils import db
-from views.base import HubView, interaction_is_admin, send_panel
+from views.base import HubView, interaction_is_admin, member_is_admin, send_panel
 
 CHAIN_STAGE_NAME = "chain"
 # Auto-mod tier — last within the tier (after cleanup=10, counting=15). See
@@ -570,36 +570,50 @@ class _ClearLimitModal(discord.ui.Modal, title="Clear Word Limit"):  # type: ign
 class _ChainMenuView(HubView):
     """Interactive chain channel management panel."""
 
+    SUBSYSTEM = "chain"
+
     def __init__(self, ctx: commands.Context, cog: ChainCog):
         super().__init__(ctx.author)
         self.ctx = ctx
         self.cog = cog
+        self.is_admin = member_is_admin(ctx.author)
+        self._controls = (
+            self.btn_create,
+            self.btn_delete,
+            self.btn_setlimit,
+            self.btn_clearlimit,
+        )
+        if not self.is_admin:
+            for control in self._controls:
+                self.remove_item(control)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        # The typed chain commands are admin-only; this panel is also reachable
-        # via the Help menu (build_help_menu_view), which is not admin-gated, so
-        # re-check authority on every button — BaseView only locks to the invoker.
+        # Members reach this panel through Help and Games. They get the list
+        # without the controls; a control checks the rights again when pressed.
+        # Refresh and Back stay open to them.
         if not await super().interaction_check(interaction):
             return False
-        if not interaction_is_admin(interaction):
-            await interaction.response.send_message(
-                "Chain management is admin-only.",
-                ephemeral=True,
-            )
-            return False
+        pressed = (interaction.data or {}).get("custom_id")
+        if pressed in {control.custom_id for control in self._controls}:
+            if not interaction_is_admin(interaction):
+                await interaction.response.send_message(
+                    "❌ Only administrators can change word chains.",
+                    ephemeral=True,
+                )
+                return False
         return True
 
     async def build_embed(self) -> discord.Embed:
         channels = await db.get_all_chain_channels(self.ctx.guild.id)
-        embed = discord.Embed(title="⛓️ Chain Manager", color=discord.Color.blue())
+        title = "⛓️ Chain Manager" if self.is_admin else "⛓️ Word chains"
+        embed = discord.Embed(title=title, color=discord.Color.blue())
         rule = (
             "A word chain makes a channel accept one word only: every message "
             "must be exactly that word, and anything else is deleted."
         )
         if not channels:
-            embed.description = (
-                f"{rule}\n\nNo active chains yet — press ➕ Create Chain."
-            )
+            hint = " — press ➕ Create Chain" if self.is_admin else ""
+            embed.description = f"{rule}\n\nNo active chains yet{hint}."
         else:
             lines = []
             for entry in channels:
@@ -612,7 +626,8 @@ class _ChainMenuView(HubView):
                     parts.append(f"limit: `{entry['word_limit']}`")
                 lines.append(f"{name} — {', '.join(parts) or 'no restrictions'}")
             embed.description = rule + "\n\n" + "\n".join(lines)
-        embed.set_footer(text="Use buttons below to manage chains.")
+        if self.is_admin:
+            embed.set_footer(text="Use buttons below to manage chains.")
         return embed
 
     @discord.ui.button(label="➕ Create Chain", style=discord.ButtonStyle.green, row=0)
