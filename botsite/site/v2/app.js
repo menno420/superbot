@@ -377,7 +377,7 @@
       c, g,
       names: [c.name.toLowerCase()].concat(c.aliases.map((a) => a.toLowerCase())),
       strong: new Set(wordsOf(`${c.name} ${c.aliases.join(" ")} ${g ? g.words || "" : ""}`).map(stem)),
-      weak: new Set(wordsOf(`${c.summary} ${g ? `${g.does} ${g.goal.title}` : ""}`).map(stem)),
+      weak: new Set(wordsOf(`${c.summary} ${c.words || ""} ${g ? `${g.does} ${g.goal.title}` : ""}`).map(stem)),
     };
   });
   function findCommands(q) {
@@ -391,7 +391,7 @@
       for (const w of words) {
         const tries = [stem(w)].concat(SAME[w] ? [stem(SAME[w])] : []);
         const inSet = (set) => tries.some((t) => set.has(t) || (t.length > 2 && [...set].some((s2) => s2.startsWith(t))));
-        if (inSet(x.strong)) { score += 6; found += 1; } else if (inSet(x.weak)) { score += 2; found += 1; }
+        if (inSet(x.strong)) { score += tries.some((t) => x.strong.has(t)) ? 7 : 6; found += 1; } else if (inSet(x.weak)) { score += 2; found += 1; }
       }
       if (score) hits.push({ c: x.c, score: score + (x.g ? 3 : 0), all: found === words.length || score >= 40 });
     }

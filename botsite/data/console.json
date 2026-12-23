@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T07:46:02Z",
+    "generated_at": "2026-12-23T08:19:32Z",
     "build": {
-      "commit": "71e07cb5",
-      "subject": "Merge pull request #2536 from menno420/claude/paragon-price-list",
-      "committed_at": "2026-12-23T07:46:02Z"
+      "commit": "7d7454f",
+      "subject": "Merge pull request #2538 from menno420/claude/site-games-tab",
+      "committed_at": "2026-12-23T08:19:32Z"
     },
     "schema_version": 1
   },
@@ -13,6 +13,14 @@
       "file": "2026-12-23-site-games-tab.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — The website's Games tab, and plain texts",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-site-command-texts.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — Plain texts for every command on the website",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -69,6 +77,14 @@
       "file": "2026-12-23-btd6-live-round.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — Bloons answers: what the live test found",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-btd6-dan-and-projectile-counts.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — Dan D'Monke and the real number of projectiles",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -469,22 +485,6 @@
       "file": "2026-12-17-prohibited-words-v2.md",
       "date": "2026-12-17",
       "title": "2026-12-17 — Prohibited-word filter: inflections, edits, stretched letters",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-17-paragon-degree-v58.md",
-      "date": "2026-12-17",
-      "title": "2026-12-17 — Paragon degree: v58 power system (no upgrade tiers) + mechanics grounding",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-16-followup-meta-narrow.md",
-      "date": "2026-12-16",
-      "title": "2026-12-16 — AI router: drop gameplay-colliding phrases from the conversation-meta exclusion",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -3073,11 +3073,39 @@
       }
     },
     {
+      "session": "2026-12-23-btd6-dan-and-projectile-counts",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-23-site-games-tab",
       "date": "2026-12-23",
       "model": "claude",
       "effort": "high",
       "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-site-command-texts",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "docs",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
