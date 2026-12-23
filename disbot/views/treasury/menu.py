@@ -76,6 +76,8 @@ async def open_treasury_panel(
 class TreasuryView(HubView):
     """The treasury panel (Contribute · Refresh)."""
 
+    SUBSYSTEM = "treasury"
+
     def __init__(
         self,
         author: discord.Member | discord.User,

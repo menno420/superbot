@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T09:49:58Z",
+    "generated_at": "2026-12-23T10:26:18Z",
     "build": {
-      "commit": "0a671071",
-      "subject": "Merge pull request #2544 from menno420/claude/next-tasks-refresh",
-      "committed_at": "2026-12-23T09:49:58Z"
+      "commit": "c1c2ef10",
+      "subject": "Give members safe panels that always lead back",
+      "committed_at": "2026-12-23T10:26:18Z"
     },
     "schema_version": 1
   },
@@ -61,6 +61,14 @@
       "file": "2026-12-23-member-refusals.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — SuperBot as an ordinary member: refusals that answer",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-member-panels.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — SuperBot as an ordinary member: panels opened from Help",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -477,14 +485,6 @@
       "file": "2026-12-20-test-report-b2-ai-behaviour.md",
       "date": "2026-12-20",
       "title": "2026-12-20 — fresh-server test report, batch 2: AI behaving badly",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-20-test-report-b1-log-privacy.md",
-      "date": "2026-12-20",
-      "title": "2026-12-20 — fresh-server test report, batch 1: log privacy",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -3192,6 +3192,20 @@
     },
     {
       "session": "2026-12-23-member-refusals",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-member-panels",
       "date": "2026-12-23",
       "model": "claude",
       "effort": "high",

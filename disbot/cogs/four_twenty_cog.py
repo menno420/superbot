@@ -214,6 +214,8 @@ class _FourTwentyPanelView(BaseView):
     same message in place with a result embed.
     """
 
+    SUBSYSTEM = "four_twenty"
+
     def __init__(self, author: discord.Member | discord.User, cog: FourTwentyCog):
         super().__init__(author, public=True, timeout=300)
         self._cog = cog

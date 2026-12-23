@@ -151,14 +151,9 @@ class CountingCog(commands.Cog):
         """Check if the user is staff or the bot owner.
 
         Security (BUG-0012): gate on **real Discord permissions** via the
-        canonical governance visibility tier — never on role *names*.  The
-        old version let in anyone with a role merely
-        *named* ``"Admin"`` or ``"Moderator"``, regardless of whether that role
-        carried any actual permissions, so a powerless cosmetic role with a
-        matching name bypassed the permission system entirely.  Now a member
-        qualifies only if Discord reports them at moderator tier or above
-        (``moderate_members`` / ``administrator`` / guild owner) — a name match
-        confers nothing.
+        canonical governance visibility tier (``moderate_members`` /
+        ``administrator`` / guild owner) — never on role *names*, because a
+        powerless role can be *named* ``"Admin"`` too.
         """
         if await self.bot.is_owner(ctx.author):
             return True
@@ -187,7 +182,7 @@ class CountingCog(commands.Cog):
     @staff_or_owner()
     async def counting_menu(self, ctx):
         """Open the interactive counting game management panel."""
-        view = _CountingHubView(ctx, self)
+        view = _CountingHubView(ctx, self, is_staff=True)
         embed = await view.build_embed()
         await send_panel(ctx, embed=embed, view=view)
 
@@ -196,7 +191,12 @@ class CountingCog(commands.Cog):
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
         """Help-menu direct-navigation hook (returns the counting hub panel)."""
-        view = _CountingHubView(help_ctx_shim(interaction), self)
+        ctx = help_ctx_shim(interaction)
+        view = _CountingHubView(
+            ctx,
+            self,
+            is_staff=await self.is_staff_or_owner(ctx),
+        )
         embed = await view.build_embed()
         return embed, view
 

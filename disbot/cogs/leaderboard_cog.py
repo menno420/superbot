@@ -137,6 +137,8 @@ def _select_options() -> list[discord.SelectOption]:
 class LeaderboardView(BaseView):
     """Category-selector view for the leaderboard panel."""
 
+    SUBSYSTEM = "leaderboard"
+
     def __init__(
         self,
         guild: discord.Guild,

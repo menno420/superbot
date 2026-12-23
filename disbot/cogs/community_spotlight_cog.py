@@ -129,6 +129,8 @@ async def _build_provider_embed(name: str, guild: discord.Guild) -> discord.Embe
 class SpotlightView(BaseView):
     """Main Community Spotlight panel with leaderboard navigation."""
 
+    SUBSYSTEM = "community_spotlight"
+
     def __init__(self, guild: discord.Guild, author: discord.Member | discord.User):
         super().__init__(author, public=True, timeout=300)
         self.guild = guild
@@ -190,6 +192,8 @@ class SpotlightView(BaseView):
 
 class GamesView(BaseView):
     """Game leaderboard sub-panel with a category select."""
+
+    SUBSYSTEM = "community_spotlight"
 
     def __init__(self, guild: discord.Guild, author: discord.Member | discord.User):
         super().__init__(author, public=True, timeout=120)

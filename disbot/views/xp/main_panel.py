@@ -17,12 +17,17 @@ from views.base import HubView, interaction_is_admin, member_is_admin
 class _XpHubView(HubView):
     """Interactive XP hub — shows rank card with quick admin actions."""
 
+    SUBSYSTEM = "xp"
+
     def __init__(self, ctx: commands.Context):
         super().__init__(ctx.author)
         self.ctx = ctx
+        if not member_is_admin(ctx.author):
+            for control in (self.btn_config, self.btn_givexp, self.btn_resetxp):
+                self.remove_item(control)
 
     def _decorate(self, embed: discord.Embed) -> None:
-        """Apply the hub's title / footer / admin-button state to ``embed``.
+        """Apply the hub's title and footer to ``embed``.
 
         Shared by every render path (``build_response`` for the direct
         ``!xpmenu`` surface *and* the ``build_help_menu_view`` help-nav hook —
@@ -31,15 +36,10 @@ class _XpHubView(HubView):
         back-navigation) so the chrome stays in exactly one place.
         """
         embed.title = f"🏆 XP Panel — {self.ctx.author.display_name}"
-        is_admin = member_is_admin(self.ctx.author)
         lines = ["Use the buttons below to switch stat views."]
-        if is_admin:
+        if member_is_admin(self.ctx.author):
             lines.append("Admin controls: ⚙️ Configure · 🎁 Give XP · 🔄 Reset XP")
         embed.set_footer(text=" · ".join(lines))
-        # Show or hide admin buttons based on permissions
-        for item in self.children:
-            if hasattr(item, "_admin_only"):
-                item.disabled = not is_admin
 
     async def build_response(
         self,

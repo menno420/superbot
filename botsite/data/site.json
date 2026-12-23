@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T09:49:58Z",
+    "generated_at": "2026-12-23T10:26:18Z",
     "build": {
-      "commit": "0a671071",
-      "subject": "Merge pull request #2544 from menno420/claude/next-tasks-refresh",
-      "committed_at": "2026-12-23T09:49:58Z"
+      "commit": "c1c2ef10",
+      "subject": "Give members safe panels that always lead back",
+      "committed_at": "2026-12-23T10:26:18Z"
     }
   },
   "counts": {

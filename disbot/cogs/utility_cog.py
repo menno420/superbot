@@ -199,16 +199,6 @@ class UtilityCog(commands.Cog):
                 value=member.created_at.strftime("%Y-%m-%d"),
                 inline=True,
             )
-            embed.add_field(
-                name="Status",
-                value=str(member.status).capitalize(),
-                inline=True,
-            )
-            embed.add_field(
-                name="Activity",
-                value=member.activity.name if member.activity else "None",
-                inline=True,
-            )
             embed.set_footer(text=f"Requested by {ctx.author}")
         else:
             guild = ctx.guild
@@ -479,6 +469,8 @@ class _UtilityPanelView(HubView):
     :func:`discover_utility_children`).
     """
 
+    SUBSYSTEM = "utility"
+
     def __init__(self, ctx: commands.Context):
         super().__init__(ctx.author, public=True)
         self.ctx = ctx
@@ -579,16 +571,6 @@ class _UtilityPanelView(HubView):
         embed.add_field(
             name="Joined Discord",
             value=member.created_at.strftime("%Y-%m-%d"),
-            inline=True,
-        )
-        embed.add_field(
-            name="Status",
-            value=str(member.status).capitalize(),  # type: ignore[union-attr]
-            inline=True,
-        )
-        embed.add_field(
-            name="Activity",
-            value=member.activity.name if member.activity else "None",  # type: ignore[union-attr]
             inline=True,
         )
         embed.set_footer(text="Click ↩ Overview to return.")

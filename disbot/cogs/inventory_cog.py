@@ -465,6 +465,8 @@ class _CategoryView(BaseView):
 class UnifiedInventoryView(BaseView):
     """Main inventory hub — one button per non-empty category."""
 
+    SUBSYSTEM = "inventory"
+
     def __init__(
         self,
         author: discord.Member | discord.User,
@@ -477,7 +479,6 @@ class UnifiedInventoryView(BaseView):
         self._add_category_buttons()
 
     def _add_category_buttons(self) -> None:
-        self.clear_items()
         ordered = [c for c in _CATEGORY_ORDER if c in self._grouped]
         if "Other" in self._grouped:
             ordered.append("Other")
