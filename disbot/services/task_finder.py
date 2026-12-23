@@ -290,7 +290,7 @@ TASKS: tuple[Entry, ...] = (
         "Play a quiz",
         "panel:quiz",
         "quiz",
-        "quiz trivia questions play alone challenge friend duel pvp everybody knowledge norse mythology bloons limbus",
+        "quiz trivia questions play alone challenge friend duel pvp everybody knockout tournament knowledge norse mythology bloons limbus",
         "Play alone, challenge someone, or play with the whole channel.",
         "🧠",
     ),

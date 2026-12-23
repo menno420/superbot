@@ -35,6 +35,7 @@ class Mode:
     lives: int = 0  # wrong answers allowed before you are out (0 = no limit)
     target: int = 0  # first to this many points wins (0 = no target)
     first_only: bool = False  # only the first right answer scores
+    spares_all: bool = False  # nobody loses a life when nobody was right
     total_seconds: int = 0  # one clock for the whole quiz (0 = none)
 
 
@@ -93,6 +94,17 @@ MODES: dict[str, Mode] = {
             uses_length=False,
             max_questions=30,
             target=5,
+        ),
+        Mode(
+            "knockout",
+            "Knockout",
+            "🥊",
+            "One wrong answer and you are out. The last one left wins.",
+            solo=False,
+            uses_length=False,
+            max_questions=40,
+            lives=1,
+            spares_all=True,
         ),
     )
 }
@@ -244,6 +256,7 @@ class Match:
         wrong: list[int] = []
         silent: list[int] = []
         knocked_out: list[int] = []
+        spared = self.mode.spares_all and question.correct not in self._answers.values()
         scored = False
         for uid in (*self._answers, *self._eligible):
             if uid in right or uid in wrong or uid in silent:
@@ -262,7 +275,7 @@ class Match:
             if is_right and not (self.mode.first_only and scored):
                 player.points += 1
                 scored = True
-            if not is_right and self.mode.lives and player.lives > 0:
+            if not is_right and not spared and player.lives > 0:
                 player.lives -= 1
                 if player.lives == 0:
                     player.out_after = self.asked

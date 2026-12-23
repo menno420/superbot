@@ -941,7 +941,7 @@ async def _teardown_event_signups(guild_id: int) -> None:
 
 
 async def _teardown_quiz(guild_id: int) -> None:
-    """Delete every quiz, result and score for the departed guild."""
+    """Delete every quiz, result, score and plan for the departed guild."""
     try:
         from utils.db.quiz import delete_for_guild as _quiz_delete
 

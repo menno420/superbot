@@ -24,7 +24,7 @@
 | `!quiz`, `/quiz` | The menu: quick play, choose, challenge, with everybody, leaderboard, my scores |
 | `!quiz bloons`, `/quiz topic mode` | Start at once, alone |
 | `/quiz opponent` | Challenge a member |
-| `!quizadmin`, `/quizadmin` (Manage Channels) | Start or stop a channel quiz, choose the topics, who may start |
+| `!quizadmin`, `/quizadmin` (Manage Channels) | Start, plan or stop a channel quiz, choose the topics, who may start |
 
 ## Add a topic
 
@@ -47,7 +47,21 @@ options, or an answer that does not fit on a button. A new **mode** is one `Mode
   message says so. Results are stored once, together with the game XP (1 + right answers, from three
   right, under the shared daily cap). Practice counts for nothing.
 
+## Planned quizzes
+
+- `quiz_plans` (migration 115, `services/quiz_plan_service.py`): staff choose the quiz, then "starts
+  after", "repeat every" and "time to join". Times are durations, so no time zone is needed; Discord
+  shows the moment in everybody's own time.
+- The cog asks every 15 seconds what is due, claims it, then posts the invitation. A crash in between
+  skips one quiz and never doubles it. A quiz up to 30 minutes late still starts; later it is skipped.
+- A busy channel makes it wait. Why a repeating quiz did not start is shown on the admin page.
+- Nobody joins: the invitation is deleted, so a daily quiz does not fill a quiet channel.
+- Limits: ten plans per server, at most one start per 30 minutes per plan.
+
 ## Decisions made alone (reversible)
+
+- The knockout tournament is a game mode in which everybody plays at once and one wrong answer puts you
+  out, instead of a bracket of duels: no byes, no waiting, and it can be planned like any other quiz.
 
 - Every member may start a channel quiz; staff can change that (`members_can_host`).
 - Multiple choice only, no stakes, and no coins as a reward.
@@ -58,7 +72,6 @@ options, or an answer that does not fit on a button. A new **mode** is one `Mode
 
 ## Next candidates
 
-1. **Quizzes on a schedule**: once at a time, or every so often. A schedule has to survive a restart.
-2. **Knockout tournaments** on top of `GroupQuiz`: brackets, byes, a final.
-3. **A server's own questions**, added by staff.
-4. Typed answers, teams, a daily quiz, more topics (Greek mythology, other games).
+1. **A server's own questions**, added by staff.
+2. A role to ping, and a prize, for a planned quiz.
+3. Typed answers, teams, a daily quiz, more topics (Greek mythology, other games).

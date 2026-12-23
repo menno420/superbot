@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T15:12:34Z",
+    "generated_at": "2026-12-23T15:39:53Z",
     "build": {
-      "commit": "98251883",
-      "subject": "chore: open session card for the quiz",
-      "committed_at": "2026-12-23T15:12:34Z"
+      "commit": "7bdd4f17",
+      "subject": "docs(site): the quiz in the website's game guide",
+      "committed_at": "2026-12-23T15:39:53Z"
     },
     "schema_version": 1
   },
@@ -45,7 +45,15 @@
       "file": "2026-12-23-quiz.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — quiz: play alone or together, on any topic",
-      "status": "in-progress",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-quiz-plans.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — quiz: planned quizzes and knockout",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-giveaways.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — giveaways for the prize channel",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Plan a quiz, and knockout",
+      "kind": "feature",
+      "summary": "Staff can plan a quiz for the whole channel in !quizadmin: it starts after the time you choose, once or again and again, for example every day. There is also a new way to play together: Knockout, where one wrong answer puts you out and the last one left wins."
+    },
     {
       "date": "2026-12-23",
       "title": "Play a quiz",
@@ -3248,6 +3254,34 @@
       "outcome": {
         "ci_green_first_push": null,
         "checker_findings": 3,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-quiz",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": 2550,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-quiz-plans",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null
       }

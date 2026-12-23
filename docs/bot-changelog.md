@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-23 — Plan a quiz, and knockout (feature)
+
+Staff can plan a quiz for the whole channel in `!quizadmin`: it starts after the time you choose, once or again and again, for example every day. There is also a new way to play together: Knockout, where one wrong answer puts you out and the last one left wins.
+
 ## 2026-12-23 — Play a quiz (feature)
 
 Type `!quiz` or `/quiz` and pick a topic: general knowledge, Norse mythology, Bloons TD 6 or Limbus Company. Play alone, challenge a friend, or play with the whole channel. There are six ways to play, from a quiet practice round to a race to five points, and a leaderboard. The Bloons questions come from the current game data. Staff choose the topics with `!quizadmin`.

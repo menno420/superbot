@@ -221,3 +221,17 @@ def test_every_mode_can_be_played_somehow_and_fits_a_menu(mode):
     assert mode.solo or mode.group
     assert mode.uses_length or mode.max_questions
     assert len(f"{mode.label}: {mode.description}") <= 100
+
+
+def test_knockout_drops_who_is_wrong_and_spares_all_when_nobody_is_right():
+    match = _match("knockout", (A, B, C))
+    assert _round(match, a=WRONG, b=WRONG).knocked_out == ()  # nobody was right
+    assert _round(match, a=RIGHT, b=RIGHT).knocked_out == (C,)  # silent is wrong too
+    match.open_round()
+    assert match.eligible == (A, B)
+    match.submit(A, match.asked, RIGHT)
+    match.submit(B, match.asked, WRONG)
+    match.close_round()
+    assert match.open_round() is None
+    assert [p.user_id for p in match.winners()] == [A]
+    assert _places(match) == {A: 1, B: 2, C: 3}

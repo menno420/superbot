@@ -75,6 +75,7 @@ class GroupQuiz:
         difficulty: int | None = None,
         opponent: discord.Member | None = None,
         wait_seconds: int = LOBBY_SECONDS,
+        planned: bool = False,
     ) -> None:
         self.cog = cog
         self.channel = channel
@@ -86,7 +87,8 @@ class GroupQuiz:
         self.difficulty = difficulty
         self.opponent = opponent
         self.wait_seconds = CHALLENGE_SECONDS if opponent else wait_seconds
-        self.player_ids: list[int] = [host.id]
+        self.planned = planned  # started by the clock: the host is not a player yet
+        self.player_ids: list[int] = [] if planned else [host.id]
         self.match_id = 0
         self.match: Match | None = None
         self.message: discord.Message | None = None
@@ -205,7 +207,10 @@ class GroupQuiz:
             self.stopped_by = "Nobody else joined, so this quiz did not start."
         if self.stopped_by is not None:
             await quiz_service.cancel(self.match_id)
-            await self._close_message(self.stopped_by)
+            if self.planned and not self.player_ids:
+                await self._take_down()
+            else:
+                await self._close_message(self.stopped_by)
             return False
         return True
 
@@ -311,6 +316,13 @@ class GroupQuiz:
         if old is not None:
             old.stop()
 
+    async def _take_down(self) -> None:
+        """A planned quiz nobody came for leaves no message behind."""
+        if self._view is not None:
+            self._view.stop()
+        if self.message is not None:
+            await self.message.delete()
+
     async def _close_message(self, text: str) -> None:
         await self._show(
             discord.Embed(
@@ -327,7 +339,11 @@ class GroupQuiz:
             opening = f"{self.host.mention} challenges {self.opponent.mention}!"
             ending = f"The challenge ends {relative(self.starts_at)}."
         else:
-            opening = f"{self.host.mention} starts a quiz. Press **Join** to play!"
+            opening = (
+                "It's quiz time! Press **Join** to play."
+                if self.planned
+                else f"{self.host.mention} starts a quiz. Press **Join** to play!"
+            )
             ending = f"Starts {relative(self.starts_at)}."
         lines = [
             opening,

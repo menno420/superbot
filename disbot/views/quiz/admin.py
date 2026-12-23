@@ -1,4 +1,4 @@
-"""``!quizadmin`` / ``/quizadmin``: what runs, what is on, and starting one."""
+"""``!quizadmin`` / ``/quizadmin``: what runs, what is planned, what is on."""
 
 from __future__ import annotations
 
@@ -7,16 +7,20 @@ from typing import Any
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
+from services import quiz_plan_service
 from services.quiz import topics
 from services.quiz.config import SUBSYSTEM, QuizPolicy
+from services.quiz_plan_service import Plan
 from services.settings_mutation import (
     SettingsMutationError,
     SettingsMutationPipeline,
     UnauthorizedSettingsMutationError,
 )
+from utils.duration import format_duration
 from views.base import HubView
 from views.quiz.group import GroupQuiz, is_quiz_staff
-from views.quiz.menu import GROUP, QuizSetupView
+from views.quiz.menu import GROUP, PLAN, QuizSetupView
+from views.quiz.plan import plan_line
 from views.quiz.render import QUIZ_COLOR, QUIZ_EMOJI, mode_text
 
 
@@ -24,10 +28,14 @@ def running_in(cog: Any, guild_id: int) -> list[GroupQuiz]:
     return [quiz for quiz in cog.quizzes.values() if quiz.guild.id == guild_id]
 
 
-def admin_embed(policy: QuizPolicy, running: list[GroupQuiz]) -> discord.Embed:
+def admin_embed(
+    policy: QuizPolicy,
+    running: list[GroupQuiz],
+    plans: list[Plan],
+) -> discord.Embed:
     embed = discord.Embed(
         title=f"{QUIZ_EMOJI} Quiz admin",
-        description="Start a quiz for everybody, stop one, or choose what can be played.",
+        description="Start or plan a quiz for everybody, or choose what can be played.",
         color=QUIZ_COLOR,
     )
     embed.add_field(
@@ -40,6 +48,16 @@ def admin_embed(policy: QuizPolicy, running: list[GroupQuiz]) -> discord.Embed:
         or "Nothing",
         inline=False,
     )
+    shown: list[str] = []
+    left_out = 0
+    for line in map(plan_line, plans):
+        if sum(len(text) + 1 for text in shown) + len(line) > 980:
+            left_out += 1
+        else:
+            shown.append(line)
+    if left_out:
+        shown.append(f"…and {left_out} more")
+    embed.add_field(name="Planned", value="\n".join(shown) or "Nothing", inline=False)
     embed.add_field(
         name="Topics",
         value="\n".join(
@@ -69,12 +87,14 @@ async def open_admin(
 ) -> tuple[discord.Embed, QuizAdminView]:
     policy = await cog.policy(guild_id)
     running = running_in(cog, guild_id)
-    return admin_embed(policy, running), QuizAdminView(
+    plans = await quiz_plan_service.for_guild(guild_id)
+    return admin_embed(policy, running, plans), QuizAdminView(
         user,
         guild_id,
         cog,
         policy,
         running,
+        plans,
     )
 
 
@@ -90,6 +110,7 @@ class QuizAdminView(HubView):
         cog: Any,
         policy: QuizPolicy,
         running: list[GroupQuiz],
+        plans: list[Plan],
     ) -> None:
         super().__init__(author)
         self.guild_id = guild_id
@@ -98,6 +119,8 @@ class QuizAdminView(HubView):
         self.add_item(_TopicsSelect(self))
         if running:
             self.add_item(_StopSelect(self, running))
+        if plans:
+            self.add_item(_RemovePlanSelect(self, plans))
         self.host.label = (
             "Only staff may start quizzes"
             if policy.members_can_host
@@ -165,12 +188,28 @@ class QuizAdminView(HubView):
         interaction: discord.Interaction,
         _button: discord.ui.Button,
     ) -> None:
+        await self._choose(interaction, GROUP)
+
+    @discord.ui.button(
+        label="Plan a quiz",
+        emoji="🗓️",
+        style=discord.ButtonStyle.primary,
+        row=2,
+    )
+    async def plan(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,
+    ) -> None:
+        await self._choose(interaction, PLAN)
+
+    async def _choose(self, interaction: discord.Interaction, purpose: str) -> None:
         view = QuizSetupView(
             interaction.user,
             self.guild_id,
             self.cog,
             self.policy,
-            purpose=GROUP,
+            purpose=purpose,
         )
         view.message = interaction.message
         await safe_edit(interaction, embed=view.build_embed(), view=view)
@@ -179,7 +218,7 @@ class QuizAdminView(HubView):
         label="Who may start",
         emoji="👥",
         style=discord.ButtonStyle.secondary,
-        row=3,
+        row=2,
     )
     async def host(
         self,
@@ -256,3 +295,33 @@ class _StopSelect(discord.ui.Select):
             return
         quiz.call_off(f"{interaction.user.mention} stopped the quiz.")
         await safe_followup(interaction, "The quiz stops.", ephemeral=True)
+
+
+class _RemovePlanSelect(discord.ui.Select):
+    """Fits one menu: a server has at most ``MAX_PLANS`` plans."""
+
+    def __init__(self, page: QuizAdminView, plans: list[Plan]) -> None:
+        guild = page.cog.bot.get_guild(page.guild_id)
+        options = []
+        for number, plan in enumerate(plans, start=1):
+            channel = guild.get_channel_or_thread(plan.channel_id) if guild else None
+            rhythm = (
+                f"every {format_duration(plan.every_seconds)}"
+                if plan.every_seconds
+                else "once"
+            )
+            options.append(
+                discord.SelectOption(
+                    label=f"{number}. {topics.label(plan.topic)}, {rhythm}"[:100],
+                    value=str(plan.id),
+                    description=f"#{getattr(channel, 'name', 'deleted channel')}"[:100],
+                ),
+            )
+        super().__init__(placeholder="Remove a planned quiz", options=options, row=3)
+        self.page = page
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        if not await safe_defer(interaction):
+            return
+        await quiz_plan_service.remove(self.page.guild_id, int(self.values[0]))
+        await self.page.reload(interaction)

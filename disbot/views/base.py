@@ -6,6 +6,7 @@ import discord
 from discord.ext import commands
 
 from config import is_platform_owner
+from core.runtime.interaction_helpers import next_tick, was_replaced
 
 logger = logging.getLogger("bot.views")
 
@@ -159,6 +160,7 @@ class BaseView(discord.ui.View):
         self._author = author
         self._public = public
         self.message: discord.Message | None = None
+        self._made_at = next_tick()
         # Optional help-nav image card (visual card engine H3): a
         # ``build_help_menu_view`` hook that renders a showpiece image card sets
         # this so every help-nav render site forwards it (the same card the
@@ -181,6 +183,8 @@ class BaseView(discord.ui.View):
         return True
 
     async def on_timeout(self) -> None:
+        if self.message and was_replaced(self.message.id, self, self._made_at):
+            return  # the message shows another screen by now; leave that alone
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]
         if self.message:
