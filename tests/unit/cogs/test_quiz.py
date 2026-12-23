@@ -470,7 +470,8 @@ async def test_an_endless_run_shows_lives_and_the_record(stored):
             press = await _click(view, "a")
             text = press.edit_original_response.await_args.kwargs["embed"].description
             assert "last life" in text and "🖤🖤" in text
-            press = await _click(view, "Next")
+            assert "Stop" not in [c.label for c in view.children]
+            press = await _click(view, "See the result")
         text = press.edit_original_response.await_args.kwargs["embed"].description
         assert "1 of 3 right" in text and said in text
 
@@ -481,7 +482,7 @@ async def test_hard_goes_on_by_itself(stored, fast):
     view.first_screen()
     press = await _click(view, "yes")
     text = press.edit_original_response.await_args.kwargs["embed"].description
-    assert "⏳" in text
+    assert "⏳ Next question" in text
     await _until(lambda: view.match.asked == 2 and view.match.is_open)
     await _click(view, "yes")
     await _click(view, "Next")  # sooner by hand, and only once
@@ -491,6 +492,16 @@ async def test_hard_goes_on_by_itself(stored, fast):
     await _click(view, "yes")
     await _until(lambda: view.finished)
     stored.alone.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("level", [EASY, NORMAL, HARD], ids=lambda x: x.label)
+async def test_only_stop_is_in_the_last_row_under_a_question(stored, level):
+    # Next is in the last row too: a double click on it must not cost a help.
+    view = _solo(level=level)
+    view.first_screen()
+    last = max(c.row for c in view.children)
+    assert [c.label for c in view.children if c.row == last] == ["Stop"]
 
 
 @pytest.mark.asyncio
@@ -794,6 +805,15 @@ async def test_stopping_between_two_questions_asks_no_other(stored, fast):
     assert quiz.match.asked == 1
     assert "stopped the quiz" in _shown(quiz).description
     stored.record.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_hard_also_has_its_own_pause_in_a_group(stored):
+    with patch.object(group, "REVEAL_SECONDS", 30):
+        quiz = _group_with(replace(HARD, pause=0.01))
+        quiz.level, quiz._called_off = quiz.match.level, asyncio.Event()
+        called_off = await asyncio.wait_for(quiz._reveal_pause(), timeout=5)
+    assert called_off is False
 
 
 @pytest.mark.asyncio
