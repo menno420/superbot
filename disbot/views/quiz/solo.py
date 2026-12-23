@@ -1,0 +1,320 @@
+"""Playing alone: one message that shows the question, the answer, the result.
+
+The view only asks the :class:`~services.quiz.match.Match` and draws what it
+says. A press and the clock can arrive together; whichever closes the round
+first (without an ``await`` in between) settles it, and the other is ignored.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections.abc import Coroutine
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+import discord
+
+from core.runtime import tasks
+from core.runtime.interaction_helpers import safe_defer
+from services import quiz_service
+from services.quiz.match import Match, Mode, Submit
+from services.quiz.questions import RoundQuestion
+from utils.discord_retry import DISCORD_ERRORS, retry_connection
+from views.base import BaseView
+from views.quiz.render import (
+    RIGHT_COLOR,
+    WRONG_COLOR,
+    AnswerButton,
+    answer_text,
+    hearts,
+    question_embed,
+    reveal_buttons,
+    solo_result_embed,
+)
+
+logger = logging.getLogger("bot.views.quiz")
+
+# Discord needs a moment to show the question and to deliver the press.
+GRACE_SECONDS = 1.0
+
+
+class SoloQuizView(BaseView):
+    """One solo quiz, from the first question to the result."""
+
+    SUBSYSTEM = "quiz"
+    STANDARD_NAV = False  # nothing to click by accident next to the answers
+
+    def __init__(
+        self,
+        author: discord.Member | discord.User,
+        *,
+        guild_id: int,
+        topic: str,
+        mode: Mode,
+        length: int,
+        difficulty: int | None,
+        seconds: int,
+        questions: list[RoundQuestion],
+    ) -> None:
+        super().__init__(author, timeout=180)
+        self.guild_id = guild_id
+        self.topic = topic
+        self.mode = mode
+        self.length = length
+        self.difficulty = difficulty
+        self.seconds = seconds
+        self.match = Match(mode, questions, [author.id], length=length)
+        self.mistakes: list[RoundQuestion] = []
+        self.finished = False
+        self._last: discord.Interaction | None = None
+        self._clock: asyncio.Task | None = None
+        self._ends: datetime | None = None  # the one clock of a sprint
+        self._draw_lock = asyncio.Lock()
+
+    # -------------------------------------------------------------- the screen
+
+    def first_screen(self) -> discord.Embed:
+        """Open the first question; the caller sends it with this view."""
+        if self.mode.total_seconds:
+            self._ends = _now() + timedelta(
+                seconds=self.mode.total_seconds + GRACE_SECONDS,
+            )
+        embed = self._ask()
+        if embed is None:  # prepare() never hands over an empty list
+            raise RuntimeError("a quiz needs at least one question")
+        return embed
+
+    def _ask(self, above: str = "") -> discord.Embed | None:
+        """Open the next round and lay out its buttons; ``None`` at the end."""
+        question = self.match.open_round()
+        if question is None:
+            return None
+        number = self.match.asked
+        self.clear_items()
+        for option, text in enumerate(question.options):
+            self.add_item(AnswerButton(text, option, number, self._answer))
+        self.add_item(_StopButton(self))
+        deadline = self._ends
+        if self.mode.timed:
+            deadline = _now() + timedelta(seconds=self.seconds + GRACE_SECONDS)
+        if deadline is not None:
+            self._start_clock(number, deadline)
+        return question_embed(
+            self.match,
+            deadline=deadline,
+            status=self._status(),
+            above=above,
+        )
+
+    def _status(self) -> list[str]:
+        player = self.match.players[self._author.id]
+        parts = [f"✅ {player.correct}"]
+        if self.mode.lives:
+            parts.append(hearts(player, self.mode))
+        if player.streak >= 3:
+            parts.append(f"🔥 {player.streak} in a row")
+        return [" · ".join(parts)]
+
+    async def _draw(self, embed: discord.Embed) -> None:
+        """Put the current state on the message.
+
+        A private message can only be edited through an interaction, so the
+        last press is kept; a normal message before the first press has none.
+        """
+        press, message = self._last, self.message
+
+        async def _edit() -> None:
+            if press is not None:
+                await press.edit_original_response(embed=embed, view=self)
+            elif message is not None:
+                await message.edit(embed=embed, view=self)
+
+        async with self._draw_lock:  # in order, also when one is tried again
+            try:
+                await retry_connection(_edit)
+            except DISCORD_ERRORS as exc:
+                logger.info("quiz: solo screen could not be updated: %s", exc)
+
+    # --------------------------------------------------------------- the clock
+
+    def _start_clock(self, number: int, deadline: datetime) -> None:
+        self._stop_clock()
+
+        async def _run_out() -> None:
+            await asyncio.sleep(max(0.0, (deadline - _now()).total_seconds()))
+            if not self.match.is_open or self.match.asked != number:
+                return
+            if self.mode.total_seconds:
+                self.match.stop()  # the last question had no fair chance
+                await self._finish("⏱️ Time is up!")
+            else:
+                await self._settle(chosen=None)
+
+        self._clock = tasks.spawn("quiz:solo_clock", _run_out())
+
+    def _stop_clock(self) -> None:
+        clock, self._clock = self._clock, None
+        if clock is not None and clock is not asyncio.current_task():
+            clock.cancel()
+
+    # ------------------------------------------------------------- the answers
+
+    async def _answer(
+        self,
+        interaction: discord.Interaction,
+        round_number: int,
+        option: int,
+    ) -> None:
+        accepted = (
+            self.match.submit(interaction.user.id, round_number, option)
+            is Submit.ACCEPTED
+        )
+        settle = self._settle(chosen=option) if accepted else None
+        await safe_defer(interaction)
+        self._last = interaction
+        if settle is not None:
+            await settle
+
+    def _settle(self, chosen: int | None) -> Coroutine[Any, Any, None]:
+        """Close the round now; the returned coroutine draws the outcome."""
+        self._stop_clock()
+        result = self.match.close_round()
+        right = bool(result.right)
+        if not right:
+            self.mistakes.append(result.question)
+        return self._show_outcome(result.question, right, chosen)
+
+    async def _show_outcome(
+        self,
+        question: RoundQuestion,
+        right: bool,
+        chosen: int | None,
+    ) -> None:
+        if right:
+            verdict = "✅ **Right!**"
+        elif chosen is None:
+            verdict = "⌛ **Too late.**"
+        else:
+            verdict = "❌ **Not quite.**"
+        if self.mode.total_seconds:  # a sprint goes straight on
+            above = verdict if right else f"❌ It was **{question.question.answer}**."
+            embed = self._ask(above=above)
+            if embed is None:
+                await self._finish("You answered everything!")
+            else:
+                await self._draw(embed)
+            return
+        self.clear_items()
+        for button in reveal_buttons(question, chosen):
+            self.add_item(button)
+        self.add_item(_NextButton(self))
+        self.add_item(_StopButton(self))
+        await self._draw(
+            discord.Embed(
+                title=f"🧠 Question {self.match.asked}",
+                description="\n".join(
+                    [
+                        f"### {question.question.prompt}",
+                        "",
+                        verdict,
+                        answer_text(question),
+                        "",
+                        *self._status(),
+                    ],
+                ),
+                color=RIGHT_COLOR if right else WRONG_COLOR,
+            ),
+        )
+
+    async def next_question(self, interaction: discord.Interaction) -> None:
+        # Two quick presses: the first opens the round, the second finds it open.
+        embed = None if self.match.is_open or self.finished else self._ask()
+        is_over = embed is None and not self.match.is_open
+        await safe_defer(interaction)
+        self._last = interaction
+        if embed is not None:
+            await self._draw(embed)
+        elif is_over:
+            await self._finish()
+
+    async def stop_early(self, interaction: discord.Interaction) -> None:
+        self.match.stop()
+        await safe_defer(interaction)
+        self._last = interaction
+        await self._finish("You stopped early.")
+
+    # ----------------------------------------------------------------- the end
+
+    async def _finish(self, note: str = "") -> None:
+        if self.finished:
+            return
+        self.finished = True
+        self._stop_clock()
+        xp_lines: list[str] = []
+        # Stopped before the first answer: there is nothing to keep.
+        if self.match.players[self._author.id].asked:
+            try:
+                awards = await quiz_service.record_solo(
+                    self.guild_id,
+                    self.topic,
+                    self.match,
+                )
+                for award in awards:
+                    xp_lines.append(f"✨ +{award.amount} game XP")
+                    if award.leveled_up:
+                        xp_lines.append(award.note)
+            except Exception:  # noqa: BLE001 — still show the score
+                logger.exception("quiz: solo result could not be stored")
+                xp_lines.append("-# This result could not be saved.")
+        embed = solo_result_embed(
+            self.match,
+            self.topic,
+            self.mistakes,
+            note=note,
+            xp_lines=xp_lines,
+        )
+        self.clear_items()
+        from views.quiz.menu import add_after_quiz_buttons
+
+        add_after_quiz_buttons(self)
+        await self._draw(embed)
+
+    async def on_timeout(self) -> None:
+        """Nobody pressed anything for three minutes."""
+        if not self.finished:
+            self.match.stop()
+            await self._finish("The quiz stopped because nothing happened.")
+        for item in self.children:
+            item.disabled = True  # type: ignore[attr-defined]
+        async with self._draw_lock:
+            try:
+                if self._last is not None:
+                    await self._last.edit_original_response(view=self)
+                elif self.message is not None:
+                    await self.message.edit(view=self)
+            except DISCORD_ERRORS as exc:
+                logger.debug("quiz: solo buttons could not be closed: %s", exc)
+
+
+class _NextButton(discord.ui.Button):
+    def __init__(self, quiz: SoloQuizView) -> None:
+        super().__init__(label="Next", emoji="▶️", row=2)
+        self.style = discord.ButtonStyle.primary
+        self.quiz = quiz
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        await self.quiz.next_question(interaction)
+
+
+class _StopButton(discord.ui.Button):
+    def __init__(self, quiz: SoloQuizView) -> None:
+        super().__init__(label="Stop", style=discord.ButtonStyle.secondary, row=2)
+        self.quiz = quiz
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        await self.quiz.stop_early(interaction)
+
+
+def _now() -> datetime:
+    return datetime.now(tz=timezone.utc)

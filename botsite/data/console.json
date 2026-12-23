@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T10:26:18Z",
+    "generated_at": "2026-12-23T15:12:34Z",
     "build": {
-      "commit": "c1c2ef10",
-      "subject": "Give members safe panels that always lead back",
-      "committed_at": "2026-12-23T10:26:18Z"
+      "commit": "98251883",
+      "subject": "chore: open session card for the quiz",
+      "committed_at": "2026-12-23T15:12:34Z"
     },
     "schema_version": 1
   },
@@ -38,6 +38,14 @@
       "date": "2026-12-23",
       "title": "2026-12-23 — move old settings in all servers at once",
       "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-quiz.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — quiz: play alone or together, on any topic",
+      "status": "in-progress",
       "run_type": "",
       "self_initiated": false
     },
@@ -117,6 +125,22 @@
       "file": "2026-12-23-event-signups-live-test.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — event sign-ups, tried in Discord",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-counting-real-maths.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — counting: accept maths the way people write it",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-counting-codex-findings.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — counting: three wrong answers Codex found in the new maths",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -464,30 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-20-test-report-b4-setup-consistency.md",
-      "date": "2026-12-20",
-      "title": "2026-12-20 — fresh-server test report, batch 4: setup consistency + duplicate log entries",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-20-test-report-b3-broken-commands.md",
-      "date": "2026-12-20",
-      "title": "2026-12-20 — fresh-server test report, batch 3: broken commands",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-20-test-report-b2-ai-behaviour.md",
-      "date": "2026-12-20",
-      "title": "2026-12-20 — fresh-server test report, batch 2: AI behaving badly",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -499,10 +499,10 @@
     }
   },
   "bugs": {
-    "total": 35,
+    "total": 36,
     "by_status": {
       "expected": 1,
-      "fixed": 31,
+      "fixed": 32,
       "open": 1,
       "partially fixed": 2
     },
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Play a quiz",
+      "kind": "feature",
+      "summary": "Type !quiz or /quiz and pick a topic: general knowledge, Norse mythology, Bloons TD 6 or Limbus Company. Play alone, challenge a friend, or play with the whole channel. There are six ways to play, from a quiet practice round to a race to five points, and a leaderboard. The Bloons questions come from the current game data. Staff choose the topics with !quizadmin."
+    },
     {
       "date": "2026-12-23",
       "title": "Help in plain words",
@@ -3214,6 +3220,34 @@
       "outcome": {
         "ci_green_first_push": null,
         "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-counting-real-maths",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": 2547,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-counting-codex-findings",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": 3,
         "merged_pr": null,
         "reverted_within_window": null
       }

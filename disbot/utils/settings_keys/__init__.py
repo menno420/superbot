@@ -135,6 +135,11 @@ from utils.settings_keys.proof_channel import (
     GIVEAWAY_PROOF_MINUTES,
     GIVEAWAYS_ENABLED,
 )
+from utils.settings_keys.quiz import (
+    QUIZ_MEMBERS_CAN_HOST,
+    QUIZ_QUESTION_SECONDS,
+    QUIZ_TOPICS_OFF,
+)
 from utils.settings_keys.role import (
     REACTION_ROLES_ENABLED,
     SKIP_ROLES,
@@ -261,6 +266,9 @@ __all__ = [
     "SWEARJAR_FINE",
     "SWEARJAR_REACT",
     "SWEARJAR_USE_DEFAULT_WORDS",
+    "QUIZ_MEMBERS_CAN_HOST",
+    "QUIZ_QUESTION_SECONDS",
+    "QUIZ_TOPICS_OFF",
     "UWULOCK_DEFAULT_MINUTES",
     "UWULOCK_DEFAULT_STYLE",
     "UWULOCK_ENABLED",

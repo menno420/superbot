@@ -21,7 +21,9 @@ names the entry instead of copying it.
    everyone can read, a settings screen that does not show what is stored, and an answer that says
    something does not exist while it is only left out of a list (#2542).
 3. **The next feature is the owner's pick.** AFK, birthdays or autoresponders are ranked and not started:
-   `OQ-SUPERBOT-LIVE-PICKS` (A). Until the owner picks, nothing new is built. On or off by default follows
+   `OQ-SUPERBOT-LIVE-PICKS` (A). On 2026-12-23 he picked the quiz: the first release is built, and quizzes
+   on a schedule and knockout tournaments come next ([`subsystems/quiz.md`](subsystems/quiz.md)). Until he
+   picks more, nothing else new is built. On or off by default follows
    Q-0278: on when it stays silent until staff choose a channel or start something, otherwise off.
 4. **Finish features before adding more.** Each feature's page in
    [`subsystems/`](subsystems/README.md) lists its own next candidates; the buildable plans are in

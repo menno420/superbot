@@ -164,7 +164,7 @@ class General(commands.Cog):
             description=question.strip(),
             color=GENERAL_COLOR,
         )
-        embed.set_footer(text="Click 'Reveal Answer' when ready.")
+        embed.set_footer(text="Click 'Reveal Answer' when ready. More questions: !quiz")
         await send_panel(ctx, embed=embed, view=view)
 
     @commands.command(name="motivate", help="Sends a motivational message.")
@@ -320,7 +320,7 @@ class _GeneralPanelView(BaseView):
             description=question.strip(),
             color=GENERAL_COLOR,
         )
-        embed.set_footer(text="Click 'Reveal Answer' below.")
+        embed.set_footer(text="Click 'Reveal Answer' below. More questions: !quiz")
         reveal_view = _TriviaRevealView(self._author, answer)  # type: ignore[arg-type]
         await interaction.response.send_message(embed=embed, view=reveal_view)
 

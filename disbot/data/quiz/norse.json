@@ -1,0 +1,927 @@
+{
+ "version": 1,
+ "_about": "Norse mythology, after the Poetic Edda and Snorri's Prose Edda (Gylfaginning, Skáldskaparmál). Each question has one right answer and at least three wrong ones that are clearly wrong. Keep an id once it is live: it is how the bot avoids repeating questions.",
+ "questions": [
+  {
+   "id": "who-is-the-king-of-the-aesir-gods",
+   "kind": "gods",
+   "difficulty": 1,
+   "prompt": "Who is the king of the Aesir gods?",
+   "answer": "Odin",
+   "wrong": [
+    "Thor",
+    "Loki",
+    "Tyr",
+    "Heimdall"
+   ],
+   "why": "Odin the Allfather rules from Asgard."
+  },
+  {
+   "id": "what-is-thor-s-hammer-called",
+   "kind": "gods",
+   "difficulty": 1,
+   "prompt": "What is Thor's hammer called?",
+   "answer": "Mjölnir",
+   "wrong": [
+    "Gungnir",
+    "Gram",
+    "Gjallarhorn",
+    "Draupnir"
+   ],
+   "why": "The dwarves made Mjölnir; its handle came out a little short."
+  },
+  {
+   "id": "what-did-odin-give-up-for-a-drink-from-mimir-s-well",
+   "kind": "gods",
+   "difficulty": 1,
+   "prompt": "What did Odin give up for a drink from Mímir's well?",
+   "answer": "An eye",
+   "wrong": [
+    "A hand",
+    "His beard",
+    "His spear",
+    "A raven"
+   ],
+   "why": "He paid with one eye for wisdom."
+  },
+  {
+   "id": "which-god-lost-a-hand-to-the-wolf-fenrir",
+   "kind": "gods",
+   "difficulty": 2,
+   "prompt": "Which god lost a hand to the wolf Fenrir?",
+   "answer": "Tyr",
+   "wrong": [
+    "Baldr",
+    "Freyr",
+    "Víðarr",
+    "Bragi"
+   ],
+   "why": "Tyr put his hand in Fenrir's mouth as a pledge while the wolf was bound."
+  },
+  {
+   "id": "who-guards-the-bridge-bifrost",
+   "kind": "gods",
+   "difficulty": 2,
+   "prompt": "Who guards the bridge Bifröst?",
+   "answer": "Heimdall",
+   "wrong": [
+    "Tyr",
+    "Ullr",
+    "Njörðr",
+    "Baldr"
+   ],
+   "why": "Heimdall watches from Himinbjörg, where the bridge reaches the sky."
+  },
+  {
+   "id": "who-is-thor-s-wife-known-for-her-golden-hair",
+   "kind": "gods",
+   "difficulty": 2,
+   "prompt": "Who is Thor's wife, known for her golden hair?",
+   "answer": "Sif",
+   "wrong": [
+    "Frigg",
+    "Idunn",
+    "Freyja",
+    "Skaði"
+   ],
+   "why": "Loki cut her hair off, and dwarves had to make her a new head of hair from gold."
+  },
+  {
+   "id": "which-goddess-keeps-the-apples-that-keep-the-gods-young",
+   "kind": "gods",
+   "difficulty": 2,
+   "prompt": "Which goddess keeps the apples that keep the gods young?",
+   "answer": "Idunn",
+   "wrong": [
+    "Sif",
+    "Hel",
+    "Gefjon",
+    "Eir"
+   ],
+   "why": "When the giant Þjazi took her, the gods began to grow old."
+  },
+  {
+   "id": "who-are-the-twin-children-of-njorr",
+   "kind": "gods",
+   "difficulty": 2,
+   "prompt": "Who are the twin children of Njörðr?",
+   "answer": "Freyr and Freyja",
+   "wrong": [
+    "Baldr and Höðr",
+    "Móði and Magni",
+    "Váli and Víðarr",
+    "Hel and Fenrir"
+   ],
+   "why": "They belong to the Vanir, the other family of gods."
+  },
+  {
+   "id": "which-god-is-known-for-poetry-and-is-married-to-idunn",
+   "kind": "gods",
+   "difficulty": 2,
+   "prompt": "Which god is known for poetry and is married to Idunn?",
+   "answer": "Bragi",
+   "wrong": [
+    "Kvasir",
+    "Baldr",
+    "Hœnir",
+    "Forseti"
+   ],
+   "why": "Bragi is the god of poetry."
+  },
+  {
+   "id": "which-god-is-linked-to-the-bow-skiing-and-winter-hunting",
+   "kind": "gods",
+   "difficulty": 3,
+   "prompt": "Which god is linked to the bow, skiing and winter hunting?",
+   "answer": "Ullr",
+   "wrong": [
+    "Höðr",
+    "Bragi",
+    "Freyr",
+    "Víðarr"
+   ],
+   "why": "Ullr is the son of Sif and stepson of Thor."
+  },
+  {
+   "id": "what-is-the-name-of-odin-s-hall-where-half-of-the-slain-warr",
+   "kind": "gods",
+   "difficulty": 1,
+   "prompt": "What is the name of Odin's hall where half of the slain warriors go?",
+   "answer": "Valhalla",
+   "wrong": [
+    "Fólkvangr",
+    "Breiðablik",
+    "Gimlé",
+    "Bilskirnir"
+   ],
+   "why": "The other half goes to Freyja's field, Fólkvangr."
+  },
+  {
+   "id": "what-is-the-name-of-freyja-s-field-where-she-receives-half-o",
+   "kind": "gods",
+   "difficulty": 3,
+   "prompt": "What is the name of Freyja's field, where she receives half of the slain?",
+   "answer": "Fólkvangr",
+   "wrong": [
+    "Valhalla",
+    "Niðavellir",
+    "Glaðsheimr",
+    "Vígríðr"
+   ],
+   "why": "Her hall there is called Sessrúmnir."
+  },
+  {
+   "id": "the-goddess-skai-had-to-choose-a-husband-by-looking-only-at",
+   "kind": "gods",
+   "difficulty": 3,
+   "prompt": "The goddess Skaði had to choose a husband by looking only at what?",
+   "answer": "Feet",
+   "wrong": [
+    "Hands",
+    "Shadows",
+    "Beards",
+    "Swords"
+   ],
+   "why": "She hoped for Baldr and got Njörðr."
+  },
+  {
+   "id": "which-pair-of-gods-is-said-to-have-made-the-first-humans-tog",
+   "kind": "gods",
+   "difficulty": 3,
+   "prompt": "Which pair of gods is said to have made the first humans together with Odin?",
+   "answer": "Hœnir and Lóðurr",
+   "wrong": [
+    "Thor and Loki",
+    "Tyr and Heimdall",
+    "Freyr and Njörðr",
+    "Baldr and Höðr"
+   ],
+   "why": "That is the version in the poem Völuspá. Snorri names Odin's brothers Vili and Vé."
+  },
+  {
+   "id": "who-is-the-mother-of-baldr",
+   "kind": "family",
+   "difficulty": 2,
+   "prompt": "Who is the mother of Baldr?",
+   "answer": "Frigg",
+   "wrong": [
+    "Freyja",
+    "Sif",
+    "Jörð",
+    "Skaði"
+   ],
+   "why": "Frigg made almost everything swear not to hurt him."
+  },
+  {
+   "id": "who-is-the-father-of-the-wolf-fenrir",
+   "kind": "family",
+   "difficulty": 2,
+   "prompt": "Who is the father of the wolf Fenrir?",
+   "answer": "Loki",
+   "wrong": [
+    "Odin",
+    "Ymir",
+    "Surtr",
+    "Thor"
+   ],
+   "why": "The giantess Angrboða is his mother."
+  },
+  {
+   "id": "which-of-these-is-not-a-child-of-loki",
+   "kind": "family",
+   "difficulty": 2,
+   "prompt": "Which of these is NOT a child of Loki?",
+   "answer": "Baldr",
+   "wrong": [
+    "Hel",
+    "Fenrir",
+    "Jörmungandr",
+    "Sleipnir"
+   ],
+   "why": "Baldr is a son of Odin and Frigg."
+  },
+  {
+   "id": "who-is-the-mother-of-fenrir-hel-and-jormungandr",
+   "kind": "family",
+   "difficulty": 3,
+   "prompt": "Who is the mother of Fenrir, Hel and Jörmungandr?",
+   "answer": "Angrboða",
+   "wrong": [
+    "Sigyn",
+    "Gríðr",
+    "Járnsaxa",
+    "Skaði"
+   ],
+   "why": "She is a giantess from Jötunheimr."
+  },
+  {
+   "id": "who-is-the-mother-of-odin-s-horse-sleipnir",
+   "kind": "family",
+   "difficulty": 3,
+   "prompt": "Who is the mother of Odin's horse Sleipnir?",
+   "answer": "Loki",
+   "wrong": [
+    "Skaði",
+    "Freyja",
+    "Angrboða",
+    "Hel"
+   ],
+   "why": "Loki had turned into a mare to distract the stallion Svaðilfari."
+  },
+  {
+   "id": "who-are-odin-s-two-brothers-in-the-creation-story",
+   "kind": "family",
+   "difficulty": 3,
+   "prompt": "Who are Odin's two brothers in the creation story?",
+   "answer": "Vili and Vé",
+   "wrong": [
+    "Freyr and Njörðr",
+    "Móði and Magni",
+    "Huginn and Muninn",
+    "Brokkr and Eitri"
+   ],
+   "why": "The three of them made the world from the giant Ymir."
+  },
+  {
+   "id": "which-son-of-thor-lifted-the-leg-of-the-dead-giant-hrungnir",
+   "kind": "family",
+   "difficulty": 3,
+   "prompt": "Which son of Thor lifted the leg of the dead giant Hrungnir off his father?",
+   "answer": "Magni",
+   "wrong": [
+    "Móði",
+    "Váli",
+    "Ullr",
+    "Víðarr"
+   ],
+   "why": "He was three nights old at the time."
+  },
+  {
+   "id": "which-wife-of-loki-catches-the-venom-that-drips-on-him",
+   "kind": "family",
+   "difficulty": 3,
+   "prompt": "Which wife of Loki catches the venom that drips on him?",
+   "answer": "Sigyn",
+   "wrong": [
+    "Angrboða",
+    "Sif",
+    "Nanna",
+    "Gerðr"
+   ],
+   "why": "When she empties the bowl, his shaking causes earthquakes."
+  },
+  {
+   "id": "how-many-legs-does-odin-s-horse-sleipnir-have",
+   "kind": "creatures",
+   "difficulty": 1,
+   "prompt": "How many legs does Odin's horse Sleipnir have?",
+   "answer": "Eight",
+   "wrong": [
+    "Four",
+    "Six",
+    "Ten"
+   ],
+   "why": "Sleipnir is the best of all horses."
+  },
+  {
+   "id": "what-kind-of-animal-is-jormungandr",
+   "kind": "creatures",
+   "difficulty": 1,
+   "prompt": "What kind of animal is Jörmungandr?",
+   "answer": "A serpent",
+   "wrong": [
+    "A wolf",
+    "An eagle",
+    "A bear",
+    "A goat"
+   ],
+   "why": "The Midgard Serpent lies around the whole world and bites its own tail."
+  },
+  {
+   "id": "what-kind-of-birds-are-huginn-and-muninn",
+   "kind": "creatures",
+   "difficulty": 1,
+   "prompt": "What kind of birds are Huginn and Muninn?",
+   "answer": "Ravens",
+   "wrong": [
+    "Eagles",
+    "Owls",
+    "Swans",
+    "Falcons"
+   ],
+   "why": "They fly over the world each day and tell Odin what they saw."
+  },
+  {
+   "id": "what-do-the-names-huginn-and-muninn-stand-for",
+   "kind": "creatures",
+   "difficulty": 2,
+   "prompt": "What do the names Huginn and Muninn stand for?",
+   "answer": "Thought and Memory",
+   "wrong": [
+    "Day and Night",
+    "War and Peace",
+    "Fire and Ice",
+    "Truth and Lies"
+   ],
+   "why": "Odin says he fears more for Muninn's return."
+  },
+  {
+   "id": "which-squirrel-runs-up-and-down-yggdrasil-carrying-insults",
+   "kind": "creatures",
+   "difficulty": 2,
+   "prompt": "Which squirrel runs up and down Yggdrasil carrying insults?",
+   "answer": "Ratatoskr",
+   "wrong": [
+    "Gullinbursti",
+    "Veðrfölnir",
+    "Níðhöggr",
+    "Garmr"
+   ],
+   "why": "He carries words between the eagle at the top and the dragon at the roots."
+  },
+  {
+   "id": "which-dragon-gnaws-at-the-roots-of-yggdrasil",
+   "kind": "creatures",
+   "difficulty": 2,
+   "prompt": "Which dragon gnaws at the roots of Yggdrasil?",
+   "answer": "Níðhöggr",
+   "wrong": [
+    "Fáfnir",
+    "Jörmungandr",
+    "Garmr",
+    "Sköll"
+   ],
+   "why": "Níðhöggr also chews on the dead."
+  },
+  {
+   "id": "what-pulls-thor-s-chariot",
+   "kind": "creatures",
+   "difficulty": 2,
+   "prompt": "What pulls Thor's chariot?",
+   "answer": "Two goats",
+   "wrong": [
+    "Two wolves",
+    "Two cats",
+    "Eight horses",
+    "Two boars"
+   ],
+   "why": "He can eat them at night and wake them up whole in the morning."
+  },
+  {
+   "id": "what-pulls-freyja-s-chariot",
+   "kind": "creatures",
+   "difficulty": 2,
+   "prompt": "What pulls Freyja's chariot?",
+   "answer": "Two cats",
+   "wrong": [
+    "Two goats",
+    "Two swans",
+    "Two ravens",
+    "Two wolves"
+   ],
+   "why": "The myths do not give the cats names."
+  },
+  {
+   "id": "which-wolf-chases-the-sun",
+   "kind": "creatures",
+   "difficulty": 3,
+   "prompt": "Which wolf chases the sun?",
+   "answer": "Sköll",
+   "wrong": [
+    "Hati",
+    "Garmr",
+    "Fenrir",
+    "Freki"
+   ],
+   "why": "Hati runs after the moon."
+  },
+  {
+   "id": "what-are-the-names-of-odin-s-two-wolves",
+   "kind": "creatures",
+   "difficulty": 3,
+   "prompt": "What are the names of Odin's two wolves?",
+   "answer": "Geri and Freki",
+   "wrong": [
+    "Sköll and Hati",
+    "Huginn and Muninn",
+    "Garmr and Fenrir",
+    "Árvakr and Alsviðr"
+   ],
+   "why": "Both names mean something like 'the greedy one'."
+  },
+  {
+   "id": "what-is-gullinbursti",
+   "kind": "creatures",
+   "difficulty": 3,
+   "prompt": "What is Gullinbursti?",
+   "answer": "Freyr's golden boar",
+   "wrong": [
+    "Thor's belt",
+    "Odin's ring",
+    "Heimdall's horse",
+    "Loki's net"
+   ],
+   "why": "The dwarves Brokkr and Eitri made it; its bristles glow in the dark."
+  },
+  {
+   "id": "which-animal-gives-mead-to-the-warriors-in-valhalla",
+   "kind": "creatures",
+   "difficulty": 3,
+   "prompt": "Which animal gives mead to the warriors in Valhalla?",
+   "answer": "The goat Heiðrún",
+   "wrong": [
+    "The boar Sæhrímnir",
+    "The cow Auðumbla",
+    "The stag Eikþyrnir",
+    "The mare Gullfaxi"
+   ],
+   "why": "She eats from the tree Læraðr and mead flows from her udder."
+  },
+  {
+   "id": "which-cow-fed-the-first-giant-ymir",
+   "kind": "creatures",
+   "difficulty": 3,
+   "prompt": "Which cow fed the first giant, Ymir?",
+   "answer": "Auðumbla",
+   "wrong": [
+    "Heiðrún",
+    "Sæhrímnir",
+    "Gullfaxi",
+    "Tanngnjóstr"
+   ],
+   "why": "She licked Búri, the grandfather of Odin, out of the salty ice."
+  },
+  {
+   "id": "what-is-the-name-of-the-great-ash-tree-that-connects-the-wor",
+   "kind": "world",
+   "difficulty": 1,
+   "prompt": "What is the name of the great ash tree that connects the worlds?",
+   "answer": "Yggdrasil",
+   "wrong": [
+    "Bifröst",
+    "Glasir",
+    "Asgard",
+    "Ginnungagap"
+   ],
+   "why": "Odin hung on it for nine nights to learn the runes."
+  },
+  {
+   "id": "in-which-world-do-humans-live",
+   "kind": "world",
+   "difficulty": 1,
+   "prompt": "In which world do humans live?",
+   "answer": "Midgard",
+   "wrong": [
+    "Asgard",
+    "Jötunheimr",
+    "Helheim",
+    "Vanaheimr"
+   ],
+   "why": "The name means something like 'middle enclosure'."
+  },
+  {
+   "id": "what-is-bifrost",
+   "kind": "world",
+   "difficulty": 1,
+   "prompt": "What is Bifröst?",
+   "answer": "A bridge to Asgard",
+   "wrong": [
+    "A magic sword",
+    "A giant's hall",
+    "Odin's ship",
+    "A poisoned river"
+   ],
+   "why": "People see it as the rainbow."
+  },
+  {
+   "id": "how-many-worlds-does-norse-mythology-count",
+   "kind": "world",
+   "difficulty": 2,
+   "prompt": "How many worlds does Norse mythology count?",
+   "answer": "Nine",
+   "wrong": [
+    "Three",
+    "Seven",
+    "Twelve"
+   ],
+   "why": "The old poems speak of nine worlds, but never give one full list."
+  },
+  {
+   "id": "from-whose-body-did-odin-and-his-brothers-make-the-world",
+   "kind": "world",
+   "difficulty": 2,
+   "prompt": "From whose body did Odin and his brothers make the world?",
+   "answer": "Ymir",
+   "wrong": [
+    "Surtr",
+    "Búri",
+    "Þrymr",
+    "Fenrir"
+   ],
+   "why": "His blood became the sea and his skull the sky."
+  },
+  {
+   "id": "which-world-is-the-land-of-fire",
+   "kind": "world",
+   "difficulty": 2,
+   "prompt": "Which world is the land of fire?",
+   "answer": "Muspelheim",
+   "wrong": [
+    "Niflheim",
+    "Jötunheimr",
+    "Vanaheimr",
+    "Álfheimr"
+   ],
+   "why": "The fire giant Surtr guards it with a burning sword."
+  },
+  {
+   "id": "who-rules-the-realm-of-the-dead-who-did-not-fall-in-battle",
+   "kind": "world",
+   "difficulty": 2,
+   "prompt": "Who rules the realm of the dead who did not fall in battle?",
+   "answer": "Hel",
+   "wrong": [
+    "Freyja",
+    "Nanna",
+    "Rán",
+    "Skuld"
+   ],
+   "why": "She is a daughter of Loki."
+  },
+  {
+   "id": "what-was-the-empty-space-before-creation-called",
+   "kind": "world",
+   "difficulty": 3,
+   "prompt": "What was the empty space before creation called?",
+   "answer": "Ginnungagap",
+   "wrong": [
+    "Niflheim",
+    "Vígríðr",
+    "Náströnd",
+    "Gimlé"
+   ],
+   "why": "It lay between the ice of Niflheim and the fire of Muspelheim."
+  },
+  {
+   "id": "what-are-the-three-best-known-norns-called",
+   "kind": "world",
+   "difficulty": 3,
+   "prompt": "What are the three best-known norns called?",
+   "answer": "Urðr, Verðandi and Skuld",
+   "wrong": [
+    "Geri, Freki and Garmr",
+    "Vili, Vé and Búri",
+    "Rán, Hel and Nanna",
+    "Hati, Sköll and Máni"
+   ],
+   "why": "They shape the fate of every person at the well beneath Yggdrasil."
+  },
+  {
+   "id": "what-is-gungnir",
+   "kind": "objects",
+   "difficulty": 1,
+   "prompt": "What is Gungnir?",
+   "answer": "Odin's spear",
+   "wrong": [
+    "Thor's belt",
+    "Freyr's ship",
+    "Tyr's sword",
+    "Loki's cloak"
+   ],
+   "why": "The dwarves known as the sons of Ivaldi made it."
+  },
+  {
+   "id": "what-is-special-about-the-ring-draupnir",
+   "kind": "objects",
+   "difficulty": 2,
+   "prompt": "What is special about the ring Draupnir?",
+   "answer": "It drips new gold rings",
+   "wrong": [
+    "It makes you invisible",
+    "It wakes the dead",
+    "It stops time",
+    "It speaks the truth"
+   ],
+   "why": "Eight rings of the same weight drip from it every ninth night."
+  },
+  {
+   "id": "what-does-heimdall-blow-to-announce-ragnarok",
+   "kind": "objects",
+   "difficulty": 2,
+   "prompt": "What does Heimdall blow to announce Ragnarök?",
+   "answer": "Gjallarhorn",
+   "wrong": [
+    "Gungnir",
+    "Hringhorni",
+    "Megingjörð",
+    "Gleipnir"
+   ],
+   "why": "All the worlds can hear it."
+  },
+  {
+   "id": "what-is-brisingamen",
+   "kind": "objects",
+   "difficulty": 2,
+   "prompt": "What is Brísingamen?",
+   "answer": "Freyja's necklace",
+   "wrong": [
+    "Sif's hair",
+    "Thor's gloves",
+    "Odin's throne",
+    "Baldr's ship"
+   ],
+   "why": "Loki once stole it."
+  },
+  {
+   "id": "what-is-the-name-of-the-ribbon-that-holds-fenrir",
+   "kind": "objects",
+   "difficulty": 3,
+   "prompt": "What is the name of the ribbon that holds Fenrir?",
+   "answer": "Gleipnir",
+   "wrong": [
+    "Megingjörð",
+    "Læðingr",
+    "Drómi",
+    "Gungnir"
+   ],
+   "why": "Two heavy chains, Læðingr and Drómi, broke first."
+  },
+  {
+   "id": "which-of-these-was-used-to-make-gleipnir-the-ribbon-that-hol",
+   "kind": "objects",
+   "difficulty": 3,
+   "prompt": "Which of these was used to make Gleipnir, the ribbon that holds Fenrir?",
+   "answer": "The sound of a cat's footsteps",
+   "wrong": [
+    "The breath of a dragon",
+    "The scales of a serpent",
+    "The shadow of a raven",
+    "The tears of a giant"
+   ],
+   "why": "Also a woman's beard, a mountain's roots, a bear's sinews, a fish's breath and a bird's spit."
+  },
+  {
+   "id": "what-can-freyr-s-ship-skiblanir-do",
+   "kind": "objects",
+   "difficulty": 3,
+   "prompt": "What can Freyr's ship Skíðblaðnir do?",
+   "answer": "Fold up like a cloth",
+   "wrong": [
+    "Sail under water",
+    "Turn into a horse",
+    "Sail without a crew to Hel",
+    "Breathe fire"
+   ],
+   "why": "All the gods fit in it, and it always has a fair wind."
+  },
+  {
+   "id": "what-is-megingjor",
+   "kind": "objects",
+   "difficulty": 3,
+   "prompt": "What is Megingjörð?",
+   "answer": "Thor's belt of strength",
+   "wrong": [
+    "Odin's magic throne",
+    "Loki's flying shoes",
+    "Freyja's falcon cloak",
+    "Tyr's shield"
+   ],
+   "why": "It doubles his strength."
+  },
+  {
+   "id": "what-is-ragnarok",
+   "kind": "stories",
+   "difficulty": 1,
+   "prompt": "What is Ragnarök?",
+   "answer": "The doom of the gods",
+   "wrong": [
+    "A feast in Valhalla",
+    "Thor's wedding",
+    "Odin's ship",
+    "The first winter"
+   ],
+   "why": "Many gods die in it, and then a new green world rises from the sea."
+  },
+  {
+   "id": "which-plant-killed-baldr",
+   "kind": "stories",
+   "difficulty": 2,
+   "prompt": "Which plant killed Baldr?",
+   "answer": "Mistletoe",
+   "wrong": [
+    "Holly",
+    "Ivy",
+    "Nightshade",
+    "Hemlock"
+   ],
+   "why": "Frigg had not asked it for an oath because it seemed too young."
+  },
+  {
+   "id": "which-blind-god-threw-the-mistletoe-that-killed-baldr",
+   "kind": "stories",
+   "difficulty": 2,
+   "prompt": "Which blind god threw the mistletoe that killed Baldr?",
+   "answer": "Höðr",
+   "wrong": [
+    "Hermóðr",
+    "Váli",
+    "Tyr",
+    "Forseti"
+   ],
+   "why": "Loki put it in his hand and showed him where to aim."
+  },
+  {
+   "id": "how-did-thor-get-his-stolen-hammer-back-from-the-giant-rymr",
+   "kind": "stories",
+   "difficulty": 2,
+   "prompt": "How did Thor get his stolen hammer back from the giant Þrymr?",
+   "answer": "Dressed up as a bride",
+   "wrong": [
+    "Won it in a race",
+    "Traded his goats",
+    "Dug a tunnel",
+    "Turned into a fly"
+   ],
+   "why": "The giant had asked for Freyja, so Thor went in her place."
+  },
+  {
+   "id": "who-kills-odin-at-ragnarok",
+   "kind": "stories",
+   "difficulty": 2,
+   "prompt": "Who kills Odin at Ragnarök?",
+   "answer": "Fenrir",
+   "wrong": [
+    "Jörmungandr",
+    "Surtr",
+    "Loki",
+    "Garmr"
+   ],
+   "why": "His son Víðarr takes revenge right after."
+  },
+  {
+   "id": "who-kill-each-other-at-ragnarok",
+   "kind": "stories",
+   "difficulty": 2,
+   "prompt": "Who kill each other at Ragnarök?",
+   "answer": "Thor and Jörmungandr",
+   "wrong": [
+    "Odin and Surtr",
+    "Freyr and Fenrir",
+    "Tyr and Hel",
+    "Víðarr and Loki"
+   ],
+   "why": "Thor kills the serpent, walks nine steps and falls from its venom."
+  },
+  {
+   "id": "who-avenges-odin-by-killing-fenrir",
+   "kind": "stories",
+   "difficulty": 3,
+   "prompt": "Who avenges Odin by killing Fenrir?",
+   "answer": "Víðarr",
+   "wrong": [
+    "Váli",
+    "Magni",
+    "Thor",
+    "Baldr"
+   ],
+   "why": "He wears one very thick shoe to step on the wolf's jaw."
+  },
+  {
+   "id": "against-whom-does-loki-fight-at-ragnarok-so-that-both-die",
+   "kind": "stories",
+   "difficulty": 3,
+   "prompt": "Against whom does Loki fight at Ragnarök, so that both die?",
+   "answer": "Heimdall",
+   "wrong": [
+    "Tyr",
+    "Freyr",
+    "Thor",
+    "Odin"
+   ],
+   "why": "They are old enemies: they once fought over Freyja's necklace as well."
+  },
+  {
+   "id": "who-fights-freyr-at-ragnarok",
+   "kind": "stories",
+   "difficulty": 3,
+   "prompt": "Who fights Freyr at Ragnarök?",
+   "answer": "Surtr",
+   "wrong": [
+    "Loki",
+    "Garmr",
+    "Fenrir",
+    "Hrymr"
+   ],
+   "why": "Freyr has given away his sword and loses."
+  },
+  {
+   "id": "in-the-hall-of-utgara-loki-what-was-the-old-woman-elli-who-b",
+   "kind": "stories",
+   "difficulty": 3,
+   "prompt": "In the hall of Útgarða-Loki, what was the old woman Elli, who beat Thor at wrestling?",
+   "answer": "Old age",
+   "wrong": [
+    "Death",
+    "The sea",
+    "A mountain",
+    "Winter"
+   ],
+   "why": "Nobody wins from old age. Thor only went down on one knee."
+  },
+  {
+   "id": "in-the-hall-of-utgara-loki-who-beat-loki-at-eating",
+   "kind": "stories",
+   "difficulty": 3,
+   "prompt": "In the hall of Útgarða-Loki, who beat Loki at eating?",
+   "answer": "Fire",
+   "wrong": [
+    "A wolf",
+    "The sea",
+    "A dragon",
+    "Hunger"
+   ],
+   "why": "Logi was wildfire itself: he ate the meat, the bones and the trough."
+  },
+  {
+   "id": "what-was-kvasir-s-blood-turned-into",
+   "kind": "stories",
+   "difficulty": 3,
+   "prompt": "What was Kvasir's blood turned into?",
+   "answer": "The mead of poetry",
+   "wrong": [
+    "The first runes",
+    "The river Gjöll",
+    "The rainbow",
+    "A magic sword"
+   ],
+   "why": "Odin stole it from the giant Suttungr and flew home as an eagle."
+  },
+  {
+   "id": "who-wrote-the-prose-edda-around-the-year-1220",
+   "kind": "sources",
+   "difficulty": 2,
+   "prompt": "Who wrote the Prose Edda around the year 1220?",
+   "answer": "Snorri Sturluson",
+   "wrong": [
+    "Leif Erikson",
+    "Saxo Grammaticus",
+    "Harald Bluetooth",
+    "Egill Skallagrímsson"
+   ],
+   "why": "He was an Icelandic poet, historian and politician."
+  },
+  {
+   "id": "which-day-of-the-week-is-named-after-tyr",
+   "kind": "sources",
+   "difficulty": 3,
+   "prompt": "Which day of the week is named after Tyr?",
+   "answer": "Tuesday",
+   "wrong": [
+    "Thursday",
+    "Wednesday",
+    "Friday"
+   ],
+   "why": "Wednesday belongs to Odin (Woden), Thursday to Thor."
+  }
+ ]
+}

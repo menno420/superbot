@@ -1,0 +1,287 @@
+"""Quiz — ``!quiz`` / ``/quiz`` for everybody, ``!quizadmin`` / ``/quizadmin``
+for staff.
+
+This cog holds the commands and the list of group quizzes that are running.
+The rules are in :mod:`services.quiz`, the rows in :mod:`services.quiz_service`
+and the screens in :mod:`views.quiz`.
+"""
+
+from __future__ import annotations
+
+import logging
+
+import discord
+from discord import app_commands
+from discord.ext import commands
+
+from core.runtime import tasks
+from core.runtime.interaction_helpers import safe_defer, safe_followup
+from core.runtime.permission_checks import app_perms_or_owner, perms_or_owner
+from services import quiz_service
+from services.quiz import topics
+from services.quiz.config import DEFAULT_LENGTH, QuizPolicy, load_policy
+from services.quiz.match import MODES
+from services.quiz_service import QuizError
+from utils.discord_retry import DISCORD_ERRORS
+from views.base import send_panel
+from views.quiz.admin import open_admin
+from views.quiz.group import GroupQuiz, is_quiz_staff
+from views.quiz.menu import build_solo, home_embed, open_home, start_group
+
+logger = logging.getLogger("bot.cogs.quiz")
+
+
+class QuizCog(commands.Cog):
+    """Open the quiz menus and keep track of the quizzes that are running."""
+
+    def __init__(self, bot: commands.Bot) -> None:
+        self.bot = bot
+        self.quizzes: dict[int, GroupQuiz] = {}  # by channel id
+        self._swept = False
+
+    async def cog_load(self) -> None:
+        from cogs.quiz.schemas import register_schemas
+
+        register_schemas()
+        # A reload while connected gets no new on_ready.
+        if self.bot.is_ready():
+            await self._sweep()
+
+    def cog_unload(self) -> None:
+        tasks.cancel_by_prefix("quiz:")
+        self.quizzes.clear()
+
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        if not self._swept:
+            await self._sweep()
+
+    async def _sweep(self) -> None:
+        """A quiz does not survive a restart: say so on its message."""
+        self._swept = True
+        try:
+            cut_off = await quiz_service.cancel_cut_off()
+        except Exception:  # noqa: BLE001 — old messages are not worth a failed boot
+            logger.exception("quiz: could not clean up after the restart")
+            return
+        for row in cut_off:
+            guild = self.bot.get_guild(row["guild_id"])
+            channel = (
+                guild.get_channel_or_thread(row["channel_id"] or 0) if guild else None
+            )
+            if row["message_id"] is None or not isinstance(
+                channel,
+                (discord.TextChannel, discord.Thread, discord.VoiceChannel),
+            ):
+                continue
+            try:
+                await channel.get_partial_message(row["message_id"]).edit(
+                    content=None,
+                    embed=discord.Embed(
+                        title="🧠 Quiz",
+                        description=(
+                            "The bot restarted, so this quiz stopped. Nothing was "
+                            "counted. Start a new one with `!quiz`."
+                        ),
+                        color=discord.Color.dark_grey(),
+                    ),
+                    view=None,
+                )
+            except DISCORD_ERRORS as exc:
+                logger.info("quiz: message of #%s not updated: %s", row["id"], exc)
+
+    # ---------------------------------------------------- what the views ask
+
+    async def policy(self, guild_id: int) -> QuizPolicy:
+        return await load_policy(guild_id)
+
+    async def may_host(
+        self,
+        user: discord.abc.User,
+        guild_id: int,
+    ) -> bool:
+        """Whether this member may start a quiz for the whole channel."""
+        return is_quiz_staff(user) or (await self.policy(guild_id)).members_can_host
+
+    async def build_help_menu_view(
+        self,
+        interaction: discord.Interaction,
+    ) -> tuple[discord.Embed, discord.ui.View]:
+        """Help-menu direct-navigation hook (returns the quiz menu)."""
+        if interaction.guild is None:
+            from views.quiz.menu import QuizHomeView
+
+            policy = QuizPolicy()
+            return home_embed(policy), QuizHomeView(interaction.user, 0, self, policy)
+        return await open_home(interaction.user, interaction.guild.id, self)
+
+    # ---------------------------------------------------------------- members
+
+    @commands.guild_only()
+    @commands.command(name="quiz")
+    async def quiz(self, ctx: commands.Context, *, topic: str = "") -> None:
+        """Open the quiz menu, or start at once: ``!quiz bloons``."""
+        if not topic.strip():
+            embed, view = await open_home(ctx.author, ctx.guild.id, self)
+            await send_panel(ctx, embed=embed, view=view)
+            return
+        key = topics.find(topic)
+        if key is None:
+            known = ", ".join(f"`!quiz {t.words[0]}`" for t in topics.TOPICS.values())
+            await ctx.send(
+                f"I have no quiz about that yet. Try {known} or `!quiz mixed`.",
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+            return
+        try:
+            quiz = await build_solo(
+                self,
+                ctx.author,
+                ctx.guild.id,
+                topic=key,
+                mode="classic",
+                length=DEFAULT_LENGTH,
+            )
+        except QuizError as exc:
+            await ctx.send(f"❌ {exc}")
+            return
+        await send_panel(ctx, embed=quiz.first_screen(), view=quiz)
+
+    @app_commands.command(
+        name="quiz",
+        description="Play a quiz: alone, against someone, or with everybody.",
+    )
+    @app_commands.guild_only()
+    @app_commands.describe(
+        topic="Start at once with this topic (default: open the menu).",
+        opponent="Challenge this member.",
+        mode="How to play (default: Classic).",
+    )
+    @app_commands.choices(
+        mode=[
+            app_commands.Choice(name=f"{m.label}: {m.description}", value=m.key)
+            for m in MODES.values()
+        ],
+    )
+    async def quiz_slash(
+        self,
+        interaction: discord.Interaction,
+        topic: str = "",
+        opponent: discord.Member | None = None,
+        mode: str = "classic",
+    ) -> None:
+        if interaction.guild is None or not await safe_defer(
+            interaction,
+            ephemeral=True,
+        ):
+            return
+        if not topic and opponent is None and mode == "classic":
+            embed, view = await open_home(interaction.user, interaction.guild.id, self)
+            view.message = await safe_followup(
+                interaction,
+                embed=embed,
+                view=view,
+                ephemeral=True,
+            )
+            return
+        key = topics.find(topic) if topic else topics.MIXED
+        rules = MODES.get(mode)
+        try:
+            if key is None:
+                raise QuizError(
+                    "I have no quiz about that yet. Pick one from the list."
+                )
+            if rules is None:
+                raise QuizError("That game mode does not exist.")
+            if opponent is not None:
+                if not rules.group:
+                    raise QuizError(f"{rules.label} is for playing alone.")
+                url = await start_group(
+                    self,
+                    interaction.guild,
+                    interaction.channel,
+                    interaction.user,
+                    topic=key,
+                    mode=mode,
+                    length=DEFAULT_LENGTH,
+                    opponent=opponent,
+                )
+                await safe_followup(
+                    interaction,
+                    f"Your challenge is posted: {url}",
+                    ephemeral=True,
+                )
+                return
+            if not rules.solo:
+                raise QuizError(
+                    f"{rules.label} needs more players. Pick an opponent, or press "
+                    "**With everybody** in `/quiz`.",
+                )
+            quiz = await build_solo(
+                self,
+                interaction.user,
+                interaction.guild.id,
+                topic=key,
+                mode=mode,
+                length=DEFAULT_LENGTH,
+            )
+        except QuizError as exc:
+            await safe_followup(interaction, f"❌ {exc}", ephemeral=True)
+            return
+        quiz.message = await safe_followup(
+            interaction,
+            embed=quiz.first_screen(),
+            view=quiz,
+            ephemeral=True,
+        )
+
+    @quiz_slash.autocomplete("topic")
+    async def _topic_choices(
+        self,
+        interaction: discord.Interaction,
+        current: str,
+    ) -> list[app_commands.Choice[str]]:
+        if interaction.guild_id is None:
+            return []
+        policy = await self.policy(interaction.guild_id)
+        wanted = current.casefold()
+        return [
+            app_commands.Choice(name=topics.label(key), value=key)
+            for key in (topics.MIXED, *policy.topics)
+            if wanted in topics.label(key).casefold() or wanted in key
+        ][:25]
+
+    # ------------------------------------------------------------------ staff
+
+    @commands.guild_only()
+    @commands.command(name="quizadmin")
+    @perms_or_owner(manage_channels=True)
+    async def quizadmin(self, ctx: commands.Context) -> None:
+        """Start or stop a quiz for everybody, and choose the topics."""
+        embed, view = await open_admin(ctx.author, ctx.guild.id, self)
+        await send_panel(ctx, embed=embed, view=view)
+
+    @app_commands.command(
+        name="quizadmin",
+        description="Start or stop a quiz for everybody, and choose the topics.",
+    )
+    @app_commands.guild_only()
+    @app_commands.default_permissions(manage_channels=True)
+    @app_perms_or_owner(manage_channels=True)
+    async def quizadmin_slash(self, interaction: discord.Interaction) -> None:
+        if interaction.guild is None or not await safe_defer(
+            interaction,
+            ephemeral=True,
+        ):
+            return
+        embed, view = await open_admin(interaction.user, interaction.guild.id, self)
+        view.message = await safe_followup(
+            interaction,
+            embed=embed,
+            view=view,
+            ephemeral=True,
+        )
+
+
+async def setup(bot: commands.Bot) -> None:
+    await bot.add_cog(QuizCog(bot))

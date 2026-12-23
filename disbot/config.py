@@ -140,6 +140,7 @@ INITIAL_EXTENSIONS = [
     "cogs.deathmatch_cog",
     "cogs.proof_channel_cog",
     "cogs.event_signup_cog",
+    "cogs.quiz_cog",
     "cogs.mining_cog",
     "cogs.mining_relay_cog",
     "cogs.fishing_cog",
