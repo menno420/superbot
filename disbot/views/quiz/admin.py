@@ -10,6 +10,7 @@ from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followu
 from services import quiz_plan_service
 from services.quiz import topics
 from services.quiz.config import SUBSYSTEM, QuizPolicy
+from services.quiz.levels import LEVELS
 from services.quiz_plan_service import Plan
 from services.settings_mutation import (
     SettingsMutationError,
@@ -43,7 +44,7 @@ def admin_embed(
         name="Running now",
         value="\n".join(
             f"• {quiz.channel.mention} · {topics.label(quiz.topic)} · "  # type: ignore[union-attr]
-            f"{mode_text(quiz.mode, quiz.length)} · {len(quiz.player_ids)} players"
+            f"{mode_text(quiz.mode, quiz.length)} · {quiz.level.label} · {len(quiz.player_ids)} players"
             for quiz in running
         )
         or "Nothing",
@@ -72,7 +73,12 @@ def admin_embed(
     embed.add_field(
         name="Rules",
         value=(
-            f"⏳ {policy.question_seconds} seconds per question\n"
+            "⏳ Seconds per question: "
+            + ", ".join(
+                f"{level.label} {level.seconds(policy.question_seconds)}"
+                for level in LEVELS.values()
+            )
+            + "\n"
             "👥 A quiz for everybody can be started by "
             + ("every member" if policy.members_can_host else "staff only")
             + f"\n🎨 Style: {style_label(policy.style)}"

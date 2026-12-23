@@ -205,7 +205,6 @@ def _solo(mode: str = "classic", style: str = "auto") -> solo.SoloQuizView:
         topic="norse",
         mode=MODES[mode],
         length=3,
-        difficulty=None,
         seconds=20,
         questions=_questions(6),
         style=style,

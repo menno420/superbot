@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -18,6 +19,7 @@ import pytest_asyncio
 from cogs.quiz_cog import QuizCog
 from services import quiz_plan_service, quiz_service
 from services.quiz import config, topics
+from services.quiz.levels import EASY, HARD, NORMAL
 from services.quiz.match import MODES, Match
 from services.quiz.questions import Question, RoundQuestion
 from services.quiz_service import QuizError
@@ -166,7 +168,7 @@ def _guild(guild_id: int = 42) -> SimpleNamespace:
 # ------------------------------------------------------------------ playing solo
 
 
-def _solo(mode="classic", length=2, seconds=20) -> solo.SoloQuizView:
+def _solo(mode="classic", length=2, seconds=20, level=NORMAL) -> solo.SoloQuizView:
     rules = MODES[mode]
     view = solo.SoloQuizView(
         _member(1),
@@ -174,7 +176,7 @@ def _solo(mode="classic", length=2, seconds=20) -> solo.SoloQuizView:
         topic="general",
         mode=rules,
         length=length,
-        difficulty=None,
+        level=level,
         seconds=seconds,
         questions=_questions(config.questions_needed(rules, length)),
     )
@@ -213,13 +215,17 @@ async def test_a_solo_quiz_from_start_to_result(stored):
     result = press.edit_original_response.await_args.kwargs["embed"]
     assert "1 of 2 right" in result.description
     assert "Question 1?" in result.fields[0].value and "yes" in result.fields[0].value
-    assert set(_buttons(view)) == {"Play again", "↩ Quiz menu"}
+    assert set(_buttons(view)) == {
+        "Play again",
+        "Practise my mistakes",
+        "↩ Quiz menu",
+    }
     stored.alone.assert_awaited_once()
 
 
 @pytest.mark.asyncio
 async def test_solo_shows_the_names_in_english_and_back(stored):
-    view = _solo()
+    view = _solo(level=EASY)
     view.match.questions = (_norse(), *view.match.questions[1:])
     embed = view.first_screen()
     assert "Óðinn" in embed.description
@@ -255,38 +261,206 @@ async def test_names_never_paint_over_an_answer(stored):
     assert "Next" in _buttons(view)
 
 
-@pytest.mark.asyncio
-async def test_in_a_group_the_names_are_private_and_follow_the_quiz(stored):
+def _group_with(level, first=None) -> group.GroupQuiz:
+    """A quiz between members 1 and 2 with its first question open."""
     quiz = object.__new__(group.GroupQuiz)
-    quiz._readers = {}
+    quiz._copies, quiz._acks = {}, {}
+    quiz._round_done = asyncio.Event()
+    quiz._update_count_soon = lambda: None
     quiz.match = Match(
-        MODES["classic"], [_norse(), *_questions(1)], [1, 2], length=2
+        MODES["classic"],
+        [first or _norse(), *_questions(4)],
+        [1, 2],
+        length=5,
+        level=level,
     )
     quiz.match.open_round()
-    press = _press(_member(1))
+    return quiz
+
+
+async def _ask_help(quiz, what, uid=1):
+    press = _press(_member(uid))
     copy = MagicMock(edit=AsyncMock(), delete=AsyncMock())
     press.followup.send = AsyncMock(return_value=copy)
-    await quiz.show_names(press, "en")
+    if what == "remove":
+        await quiz.remove_wrong(press)
+    else:
+        await quiz.show_names(press, "en")
     sent = press.followup.send.await_args.kwargs
     assert sent["ephemeral"] is True
-    assert "Who avenges Odin" in sent["content"]
-    assert "Víðarr → **Vidar**" in sent["content"]
+    return copy, sent["content"]
 
-    again = _press(_member(1))
-    fresh = MagicMock(edit=AsyncMock())
-    again.followup.send = AsyncMock(return_value=fresh)
-    await quiz.show_names(again, "en")
+
+@pytest.mark.asyncio
+async def test_on_easy_the_names_are_private_and_follow_the_quiz(stored):
+    quiz = _group_with(EASY)
+    copy, text = await _ask_help(quiz, "names")
+    assert "Who avenges Odin" in text and "Víðarr → **Vidar**" in text
+    assert "left" not in text
+    fresh, text = await _ask_help(quiz, "remove")
     copy.delete.assert_awaited_once()
+    assert "❌ ~~" in text and "Víðarr → **Vidar**" in text  # the names stay
 
     quiz.match.close_round()
     quiz.match.open_round()
-    await quiz._update_readers(quiz.match, 2)
-    assert "Nothing changes" in fresh.edit.await_args.kwargs["content"]
+    await quiz._update_copies(quiz.match, 2)
+    assert "Question 0?" in fresh.edit.await_args.kwargs["content"]
+    assert "~~" not in fresh.edit.await_args.kwargs["content"]
 
     gone = MagicMock(status=404, reason="gone")
     fresh.edit.side_effect = discord.NotFound(gone, "gone")
-    await quiz._update_readers(quiz.match, 2)
-    assert quiz._readers == {}
+    await quiz._update_copies(quiz.match, 2)
+    assert quiz._copies == {}
+
+
+@pytest.mark.asyncio
+async def test_on_normal_help_is_counted_per_player_and_per_question(stored):
+    quiz = _group_with(NORMAL)
+    copy, text = await _ask_help(quiz, "names")
+    assert "2 helps left" in text
+    _, text = await _ask_help(quiz, "names")
+    assert "2 helps left" in text  # the same help again is free
+    _, text = await _ask_help(quiz, "remove", uid=2)
+    assert "2 helps left" in text and "Vidar" not in text  # their own helps
+
+    quiz.match.close_round()
+    quiz.match.open_round()
+    copies = [copy.message for copy in quiz._copies.values()]
+    await quiz._update_copies(quiz.match, 2)
+    for copy in copies:
+        copy.delete.assert_awaited_once()  # names do not go on for free
+    _, text = await _ask_help(quiz, "remove")
+    assert "1 help left" in text
+    quiz.match.close_round()
+    quiz.match.open_round()
+    await _ask_help(quiz, "remove")
+    quiz.match.close_round()
+    quiz.match.open_round()
+    _, text = await _ask_help(quiz, "remove")
+    assert "used all your helps" in text
+
+
+@pytest.mark.asyncio
+async def test_a_removed_answer_is_refused_and_costs_nothing(stored):
+    quiz = _group_with(EASY)
+    await _ask_help(quiz, "remove")
+    option = quiz.match.helps.removed(1, 1)
+    assert option not in (None, RIGHT)
+    press = _press(_member(1))
+    await quiz.answer(press, 1, option)
+    assert "Pick another" in _said(press)
+    assert quiz.match.may_answer(1)
+    await quiz.answer(_press(_member(2)), 1, option)  # only their own copy
+    assert not quiz.match.may_answer(2)
+    _, text = await _ask_help(quiz, "remove", uid=2)
+    assert "still have to answer" in text
+    _, text = await _ask_help(quiz, "remove", uid=9)
+    assert "still have to answer" in text
+
+
+@pytest.mark.asyncio
+async def test_hard_has_no_help_anywhere(stored):
+    quiz = _group_with(HARD)
+    quiz.host = _member(1)
+    assert set(_buttons(group.RoundView(quiz, quiz.match))) == {
+        "Víðarr", "Þórr", "Loki", "Baldr", "Leave"
+    }
+    view = _solo(level=HARD)
+    view.match.questions = (_norse(), *view.match.questions[1:])
+    view.first_screen()
+    assert set(_buttons(view)) == {"Víðarr", "Þórr", "Loki", "Baldr", "Stop"}
+    view._stop_clock()
+
+
+@pytest.mark.asyncio
+async def test_solo_help_on_normal_runs_out(stored):
+    view = _solo(length=5)
+    view.match.questions = (_norse(), _norse(), *view.match.questions[2:])
+    first = view.first_screen()
+    assert "3 helps left" in first.description
+    await _click(view, "Remove a wrong answer")
+    off = [b for b in _buttons(view).values() if b.disabled]
+    assert len(off) == 2  # the crossed-out answer and the button itself
+    press = await _click(view, "English names")
+    shown = press.edit_original_response.await_args.kwargs["embed"].description
+    assert "1 help left" in shown and "Odin" in shown
+    await _click(view, "Vidar")
+    await _click(view, "Next")
+    assert "Víðarr" in _buttons(view)  # asked for per question
+    await _click(view, "Remove a wrong answer")
+    assert _buttons(view)["English names"].disabled
+    view._stop_clock()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("level", "right", "offered"),
+    [(EASY, 4, "Try Normal"), (NORMAL, 5, "Try Hard"), (HARD, 5, None), (EASY, 3, None)],
+)
+async def test_a_good_score_offers_the_next_level(stored, level, right, offered):
+    view = _solo(length=5, level=level)
+    view.first_screen()
+    for number in range(5):
+        await _click(view, "yes" if number < right else "a")
+        press = await _click(view, "Next")
+    names = set(_buttons(view))
+    assert {n for n in names if n.startswith("Try")} == ({offered} if offered else set())
+    assert ("Practise my mistakes" in names) is (right < 5)
+    result = press.edit_original_response.await_args.kwargs["embed"].description
+    points = right * level.points
+    assert f"+{points} points for the leaderboard" in result
+
+
+@pytest.mark.asyncio
+async def test_practising_mistakes_then_the_quiz_again(stored):
+    view = _solo(length=2)
+    view.first_screen()
+    await _click(view, "a")
+    await _click(view, "Next")
+    await _click(view, "yes")
+    await _click(view, "Next")
+    guild = SimpleNamespace(id=42)
+    practice = menu._practice(view)
+    assert practice.mode.key == "practice" and practice.length == 1
+    text = practice.first_screen().description
+    assert "Question 0?" in text and "help on" not in text
+    assert "Remove a wrong answer" in _buttons(practice)
+    await _click(practice, "yes")
+    await _click(practice, "Next")
+    assert "Practise my mistakes" not in _buttons(practice)
+    press = _press(_member(1), guild, _cog())
+    press.channel = None
+    with patch.object(menu, "_show_solo", AsyncMock()) as shown:
+        await _buttons(practice)["Play again"].callback(press)
+    again = shown.await_args.args[1]
+    assert (again.mode.key, again.length, again.level) == ("classic", 2, NORMAL)
+
+
+@pytest.mark.asyncio
+async def test_the_level_is_remembered_and_sets_the_time(stored):
+    saved = AsyncMock(return_value=EASY)
+    save = AsyncMock()
+    ask = dict(topic="general", mode="classic", length=5)
+    with (
+        patch.object(quiz_service, "saved_level", saved),
+        patch.object(quiz_service, "save_level", save),
+    ):
+        quick = await menu.build_solo(_cog(), _member(1), 42, **ask)
+        save.assert_not_awaited()
+        chosen = await menu.build_solo(_cog(), _member(1), 42, **ask, level=HARD)
+    assert (quick.level, quick.seconds) == (EASY, 30)
+    assert (chosen.level, chosen.seconds) == (HARD, 12)
+    save.assert_awaited_once_with(42, 1, HARD)
+    assert stored.prepare.await_args.kwargs["level"] is HARD
+
+
+@pytest.mark.asyncio
+async def test_the_invitation_says_what_you_get_into(stored):
+    quiz = await _open(_cog(), level=EASY)
+    text = quiz.lobby_embed().description
+    assert "🟢 **Easy** · 30 seconds · help on every question · 1 point" in text
+    quiz.call_off("x")
+    await _until(lambda: not quiz.cog.quizzes)
 
 
 @pytest.mark.asyncio
@@ -381,7 +555,9 @@ async def test_walking_away_ends_the_quiz(stored):
 # --------------------------------------------------------------- playing together
 
 
-async def _open(cog, *, opponent=None, mode="classic", length=2, wait=60, guild=None):
+async def _open(
+    cog, *, opponent=None, mode="classic", length=2, wait=60, guild=None, level=NORMAL
+):
     guild = guild or _guild()
     channel = _channel(guild)
     quiz = group.GroupQuiz(
@@ -392,6 +568,7 @@ async def _open(cog, *, opponent=None, mode="classic", length=2, wait=60, guild=
         topic="general",
         mode=MODES[mode],
         length=length,
+        level=level,
         opponent=opponent,
         wait_seconds=wait,
     )
@@ -722,14 +899,17 @@ async def test_the_home_page_and_the_boards(stored):
     assert "Norse mythology" in text and "Bloons" not in text
     menu.QuizHomeView(_member(1), 42, _cog(), policy).to_components()
     menu.LeaderboardView(_member(1), 42, _cog(), policy).to_components()
-    empty = menu.profile_embed(_member(1), quiz_service.Profile(0, 0, 0, 0, ()))
+    empty = menu.profile_embed(_member(1), quiz_service.Profile(0, 0, 0, 0, 0, ()))
     assert "not finished" in empty.description
     full = menu.profile_embed(
         _member(1),
-        quiz_service.Profile(4, 2, 1, 6, (("btd6", 30, 20), ("general", 10, 5))),
+        quiz_service.Profile(4, 2, 1, 6, 50, (("btd6", 30, 20), ("general", 10, 5))),
     )
     assert "**25** right answers (62%)" in full.description
     assert "Won 1 of 2" in full.description
+    assert "50 points" in full.description
+    text = menu.home_embed(policy, HARD).description
+    assert "🔴 **Hard** · 12 seconds · no help · 3 points" in text
 
 
 @pytest.mark.asyncio
@@ -970,9 +1150,11 @@ async def quiz_db():
         await pool.close()
 
 
-def _played(right: dict[int, int], rounds: int = 4) -> Match:
+def _played(right: dict[int, int], rounds: int = 4, level=NORMAL) -> Match:
     """A finished classic match in which each player had so many right."""
-    match = Match(MODES["classic"], _questions(rounds), right, length=rounds)
+    match = Match(
+        MODES["classic"], _questions(rounds), right, length=rounds, level=level
+    )
     for number in range(rounds):
         match.open_round()
         for uid, count in right.items():
@@ -1009,9 +1191,13 @@ async def test_a_group_result_is_stored_exactly_once(quiz_db):
 async def test_solo_results_add_up_and_their_questions_are_remembered(quiz_db):
     from utils.db import quiz as db
 
-    for right in (2, 3):
-        await quiz_service.record_solo(_GUILD, "general", _played({10: right}))
+    for right, level in ((2, EASY), (3, HARD)):
+        played = _played({10: right}, level=level)
+        await quiz_service.record_solo(_GUILD, "general", played)
     profile = await quiz_service.profile(_GUILD, 10)
+    assert profile.points == 2 * 1 + 3 * 3
+    ranks = await quiz_service.leaderboard(_GUILD)
+    assert [(r.points, r.correct) for r in ranks] == [(11, 5)]
     assert (profile.quizzes, profile.wins, profile.topics) == (
         2,
         0,
@@ -1020,6 +1206,55 @@ async def test_solo_results_add_up_and_their_questions_are_remembered(quiz_db):
     recent = await db.recent_question_ids(_GUILD, [10], 8)
     assert sorted(recent) == ["q0", "q1", "q2", "q3"]
     assert await db.recent_question_ids(_GUILD, [99], 8) == []
+
+
+@pytest.mark.asyncio
+async def test_a_level_is_kept_per_member(quiz_db):
+    assert await quiz_service.saved_level(_GUILD, 10) is NORMAL
+    await quiz_service.save_level(_GUILD, 10, EASY)
+    await quiz_service.save_level(_GUILD, 10, HARD)
+    assert await quiz_service.saved_level(_GUILD, 10) is HARD
+    assert await quiz_service.saved_level(_GUILD, 11) is NORMAL
+
+
+@pytest.mark.asyncio
+async def test_old_answers_count_as_normal(quiz_db):
+    """Migration 118 on rows from before; undone afterwards."""
+    from utils.db import pool
+
+    path = Path(__file__).parents[3] / "disbot/migrations/118_quiz_levels.sql"
+    async with pool.get().acquire() as conn:
+        undo = conn.transaction()
+        await undo.start()
+        try:
+            await conn.execute(
+                "INSERT INTO quiz_scores (guild_id, user_id, topic, asked, correct) "
+                "VALUES ($1, 10, 'norse', 9, 7)",
+                _GUILD,
+            )
+            for table, more, value in (
+                ("score_totals", "", ""),
+                ("score_days", ", day", ", CURRENT_DATE"),
+            ):
+                await conn.execute(
+                    f"INSERT INTO {table} (guild_id, stat, detail, user_id, amount{more})"
+                    f" VALUES ($1, 'quiz', 'norse', 10, 7{value}),"
+                    f" ($1, 'fish', 'pike', 10, 7{value})",
+                    _GUILD,
+                )
+            await conn.execute(path.read_text(encoding="utf-8"))
+            points = await conn.fetchval(
+                "SELECT points FROM quiz_scores WHERE guild_id=$1", _GUILD
+            )
+            assert points == 14
+            for table in ("score_totals", "score_days"):
+                rows = await conn.fetch(
+                    f"SELECT stat, amount FROM {table} WHERE guild_id=$1 "
+                    "AND detail IN ('norse', 'pike')", _GUILD
+                )
+                assert {r["stat"]: r["amount"] for r in rows} == {"quiz": 14, "fish": 7}
+        finally:
+            await undo.rollback()
 
 
 @pytest.mark.asyncio

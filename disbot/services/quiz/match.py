@@ -13,6 +13,7 @@ import enum
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
+from services.quiz.levels import NORMAL, Helps, Level
 from services.quiz.questions import RoundQuestion
 
 MAX_TIEBREAKS = 3
@@ -167,8 +168,12 @@ class Match:
         player_ids: Iterable[int],
         *,
         length: int,
+        level: Level = NORMAL,
     ) -> None:
         self.mode = mode
+        self.level = level
+        # Without a score there is nothing to save help for.
+        self.helps = Helps(level.helps if mode.counts else None)
         self.questions = tuple(questions)
         self.players = {
             uid: Player(uid, lives=mode.lives) for uid in dict.fromkeys(player_ids)
@@ -245,6 +250,17 @@ class Match:
         if not waiting:
             return True
         return self.mode.first_only and self.current.correct in self._answers.values()
+
+    def may_answer(self, user_id: int) -> bool:
+        """Whether this player can still answer the question of now."""
+        player = self.players.get(user_id)
+        return (
+            self._open
+            and player is not None
+            and not player.left
+            and user_id in self._eligible
+            and user_id not in self._answers
+        )
 
     def close_round(self) -> RoundResult:
         """Score the round."""

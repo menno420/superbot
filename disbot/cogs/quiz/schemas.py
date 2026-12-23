@@ -54,8 +54,9 @@ QUIZ_SETTINGS: tuple[SettingSpec, ...] = (
         settings_key=QUIZ_QUESTION_SECONDS,
         capability_required=_QUIZ_CAPABILITY,
         hint=(
-            "How long players have to answer a question (seconds, "
-            f"{MIN_QUESTION_SECONDS}–{MAX_QUESTION_SECONDS})."
+            "How long players have to answer a question on Normal (seconds, "
+            f"{MIN_QUESTION_SECONDS}–{MAX_QUESTION_SECONDS}). Easy gives half as much "
+            "more, Hard gives 40% less."
         ),
         validator=_validate_seconds,
         input_hint="numeric_presets",

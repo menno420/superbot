@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T19:05:17Z",
+    "generated_at": "2026-12-23T19:12:05Z",
     "build": {
-      "commit": "87332691",
-      "subject": "Merge pull request #2558 from menno420/claude/weekly-winners-live",
-      "committed_at": "2026-12-23T19:05:17Z"
+      "commit": "75397743",
+      "subject": "Quiz: original Norse names, with a button for the English ones",
+      "committed_at": "2026-12-23T19:12:05Z"
     }
   },
   "counts": {
@@ -16467,9 +16467,15 @@
   "bot_changelog": [
     {
       "date": "2026-12-23",
+      "title": "Easy, Normal and Hard in the quiz",
+      "kind": "feature",
+      "summary": "Pick your level when you start a quiz. Easy gives more time and help on every question, Normal gives three helps per quiz, and Hard is fast and has no help. Help means removing a wrong answer, or seeing the English names. A right answer is worth 1, 2 or 3 points on the leaderboard, and the bot remembers your level. Did you do well? Then you can go straight to the next level. Made mistakes? Press Practise my mistakes. There are 25 new easy questions about Norse mythology too."
+    },
+    {
+      "date": "2026-12-23",
       "title": "Original and English names in the Norse quiz",
       "kind": "feature",
-      "summary": "The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press English names under the question. Alone, the names change on the spot and stay that way for the whole quiz; in a quiz with others you get your own private copy. After each answer you see both names."
+      "summary": "The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press English names under the question. Alone, the names change on the spot; in a quiz with others you get your own private copy. After each answer you see both names."
     },
     {
       "date": "2026-12-23",

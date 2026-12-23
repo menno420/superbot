@@ -7,9 +7,10 @@ from datetime import datetime
 
 import discord
 
+from services.quiz.levels import Level
 from services.quiz.match import Match, Mode, Player, RoundResult, Standing
 from services.quiz.names import LANGUAGES, translate
-from services.quiz.questions import DIFFICULTIES, RoundQuestion
+from services.quiz.questions import RoundQuestion
 from services.quiz.topics import label
 
 QUIZ_EMOJI = "🧠"
@@ -25,6 +26,7 @@ _SHOWN_MISTAKES = 5
 
 AnswerHandler = Callable[[discord.Interaction, int, int], Awaitable[None]]
 NamesHandler = Callable[[discord.Interaction, str], Awaitable[None]]
+RemoveHandler = Callable[[discord.Interaction], Awaitable[None]]
 
 
 def relative(when: datetime) -> str:
@@ -40,6 +42,22 @@ def mode_text(mode: Mode, length: int) -> str:
     return f"{mode.emoji} {mode.label}" + (
         f" · {length} questions" if mode.uses_length else ""
     )
+
+
+def level_text(level: Level, mode: Mode, seconds: int) -> str:
+    """The level in one line: everything somebody gets into."""
+    parts = [f"{level.emoji} **{level.label}**"]
+    if mode.timed:
+        parts.append(f"{level.seconds(seconds)} seconds")
+    if level.helps is None or not mode.counts:
+        parts.append("help on every question")
+    elif level.helps:
+        parts.append(f"{level.helps} helps")
+    else:
+        parts.append("no help")
+    if mode.counts:
+        parts.append(plural(level.points, "point", "points"))
+    return " · ".join(parts)
 
 
 def percent(correct: int, asked: int) -> int:
@@ -69,6 +87,29 @@ class AnswerButton(discord.ui.Button):
         await self.handler(interaction, self.round_number, self.option)
 
 
+class RemoveButton(discord.ui.Button):
+    """Crosses out one wrong answer, for who presses it."""
+
+    def __init__(
+        self,
+        handler: RemoveHandler,
+        *,
+        row: int,
+        disabled: bool = False,
+    ) -> None:
+        super().__init__(
+            label="Remove a wrong answer",
+            emoji="✂️",
+            style=discord.ButtonStyle.secondary,
+            row=row,
+            disabled=disabled,
+        )
+        self.handler = handler
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        await self.handler(interaction)
+
+
 class NamesButton(discord.ui.Button):
     """Shows the names of a question in another language."""
 
@@ -79,12 +120,14 @@ class NamesButton(discord.ui.Button):
         *,
         row: int,
         shown: bool = False,
+        disabled: bool = False,
     ) -> None:
         super().__init__(
             label="Original names" if shown else f"{LANGUAGES[language]} names",
             emoji="🔤",
             style=discord.ButtonStyle.secondary,
             row=row,
+            disabled=disabled,
         )
         self.language = language
         self.handler = handler
@@ -146,13 +189,13 @@ def question_embed(
         color=QUIZ_COLOR,
     )
     embed.set_footer(
-        text=f"{label(question.topic)} · {DIFFICULTIES[question.difficulty]} · "
-        f"{match.mode.label}",
+        text=f"{label(question.topic)} · {match.level.label} · {match.mode.label}",
     )
     return embed
 
 
-def answer_text(question: RoundQuestion) -> str:
+def answer_name(question: RoundQuestion) -> str:
+    """The right answer, with its name in the other languages."""
     asked = question.question
     others = [
         f"{label_}: {other}"
@@ -161,25 +204,39 @@ def answer_text(question: RoundQuestion) -> str:
         if other != asked.answer
     ]
     also = f" ({', '.join(others)})" if others else ""
-    text = f"The answer is **{asked.answer}**{also}."
+    return f"**{asked.answer}**{also}"
+
+
+def answer_text(question: RoundQuestion) -> str:
+    text = f"The answer is {answer_name(question)}."
     return f"{text}\n{question.question.why}" if question.question.why else text
 
 
-def names_text(match: Match, shown: RoundQuestion, language: str) -> str:
-    """The private copy of a question for who asked for other names."""
-    lines = [f"🔤 **{LANGUAGES[language]} names** · {_progress(match)}"]
-    if shown == match.current:
-        lines.append("Nothing changes in this question.")
-    else:
-        lines.append(f"### {shown.question.prompt}")
-        lines += [
-            f"• {original} → **{other}**" if other != original else f"• **{original}**"
-            for original, other in zip(
-                match.current.options, shown.options, strict=True
-            )
-        ]
-    lines.append("-# Press your answer above. The next questions come here too.")
+def help_text(
+    match: Match,
+    user_id: int,
+    shown: RoundQuestion,
+    language: str | None,
+) -> str:
+    """One player's private copy of a question, with the help they asked for."""
+    title = f"🛟 **{_progress(match)}**"
+    if language is not None:
+        title += f" · {LANGUAGES[language]} names"
+    lines = [title, f"### {shown.question.prompt}"]
+    removed = match.helps.removed(user_id, match.asked)
+    for option, original in enumerate(match.current.options):
+        other = shown.options[option]
+        text = f"{original} → **{other}**" if other != original else f"**{original}**"
+        lines.append(f"❌ ~~{original}~~" if option == removed else f"• {text}")
+    left = helps_left(match, user_id)
+    lines.append(f"-# Press your answer above. {left}".rstrip())
     return "\n".join(lines)
+
+
+def helps_left(match: Match, user_id: int) -> str:
+    """What to say about the help that is left; nothing when it never ends."""
+    left = match.helps.left(user_id)
+    return "" if left is None else f"{plural(left, 'help', 'helps')} left."
 
 
 def hearts(player: Player, mode: Mode) -> str:
@@ -252,17 +309,19 @@ def solo_result_embed(
         lines.append(f"🔥 Best streak: {player.best_streak} in a row")
     if not match.mode.counts:
         lines.append("-# Practice does not count for the leaderboard.")
+    elif player.correct:
+        points = player.correct * match.level.points
+        lines.append(f"🏆 +{plural(points, 'point', 'points')} for the leaderboard")
     lines += xp_lines
     embed = discord.Embed(
-        title=f"{QUIZ_EMOJI} {label(topic)} · {match.mode.label}",
+        title=f"{QUIZ_EMOJI} {label(topic)} · {match.mode.label} · {match.level.label}",
         description="\n".join(lines),
         color=DONE_COLOR,
     )
     if mistakes:
         shown = [
             # The last line is the clue of a question that quotes one.
-            f"• {q.question.prompt.splitlines()[-1].lstrip('> ')}\n"
-            f"  → **{q.question.answer}**"
+            f"• {q.question.prompt.splitlines()[-1].lstrip('> ')}\n  → {answer_name(q)}"
             for q in mistakes[:_SHOWN_MISTAKES]
         ]
         if len(mistakes) > _SHOWN_MISTAKES:
@@ -307,9 +366,13 @@ def group_result_embed(
     if xp_lines:
         lines += ["", *xp_lines]
     embed = discord.Embed(
-        title=f"{QUIZ_EMOJI} {label(topic)} · {match.mode.label}",
+        title=f"{QUIZ_EMOJI} {label(topic)} · {match.mode.label} · {match.level.label}",
         description="\n".join(lines),
         color=DONE_COLOR,
     )
-    embed.set_footer(text=plural(match.asked, "question", "questions"))
+    worth = plural(match.level.points, "point", "points")
+    embed.set_footer(
+        text=f"{plural(match.asked, 'question', 'questions')} · A right answer gives "
+        f"{worth} on the leaderboard",
+    )
     return embed

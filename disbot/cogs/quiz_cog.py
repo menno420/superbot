@@ -22,6 +22,7 @@ from core.runtime.permission_checks import app_perms_or_owner, perms_or_owner
 from services import quiz_plan_service, quiz_service
 from services.quiz import topics
 from services.quiz.config import DEFAULT_LENGTH, QuizPolicy, load_policy
+from services.quiz.levels import LEVELS, level_of
 from services.quiz.match import MODES
 from services.quiz_plan_service import Plan
 from services.quiz_service import QuizError
@@ -108,7 +109,7 @@ class QuizCog(commands.Cog):
                     topic=plan.topic,
                     mode=plan.mode,
                     length=plan.length,
-                    difficulty=plan.difficulty,
+                    level=level_of(plan.difficulty),
                     wait_seconds=plan.join_seconds,
                     planned=True,
                 )
@@ -223,11 +224,16 @@ class QuizCog(commands.Cog):
         topic="Start at once with this topic (default: open the menu).",
         opponent="Challenge this member.",
         mode="How to play (default: Classic).",
+        level="How hard it is (default: what you chose last).",
     )
     @app_commands.choices(
         mode=[
             app_commands.Choice(name=f"{m.label}: {m.description}", value=m.key)
             for m in MODES.values()
+        ],
+        level=[
+            app_commands.Choice(name=f"{level.emoji} {level.label}", value=level.key)
+            for level in LEVELS.values()
         ],
     )
     async def quiz_slash(
@@ -236,13 +242,14 @@ class QuizCog(commands.Cog):
         topic: str = "",
         opponent: discord.Member | None = None,
         mode: str = "classic",
+        level: int | None = None,
     ) -> None:
         if interaction.guild is None or not await safe_defer(
             interaction,
             ephemeral=True,
         ):
             return
-        if not topic and opponent is None and mode == "classic":
+        if not topic and opponent is None and mode == "classic" and level is None:
             embed, view = await open_home(interaction.user, interaction.guild.id, self)
             view.message = await safe_followup(
                 interaction,
@@ -272,6 +279,7 @@ class QuizCog(commands.Cog):
                     mode=mode,
                     length=DEFAULT_LENGTH,
                     opponent=opponent,
+                    level=LEVELS.get(level or 0),
                 )
                 await safe_followup(
                     interaction,
@@ -291,6 +299,7 @@ class QuizCog(commands.Cog):
                 topic=key,
                 mode=mode,
                 length=DEFAULT_LENGTH,
+                level=LEVELS.get(level or 0),
                 channel=interaction.channel,
             )
         except QuizError as exc:

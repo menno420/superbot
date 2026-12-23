@@ -9,6 +9,7 @@ import discord
 from core.runtime.interaction_helpers import safe_defer, safe_followup
 from services import quiz_plan_service
 from services.quiz import topics
+from services.quiz.levels import level_of
 from services.quiz.match import MODES
 from services.quiz_plan_service import Plan
 from services.quiz_service import QuizError
@@ -24,7 +25,8 @@ def plan_line(plan: Plan) -> str:
     moment = f"<t:{int(plan.next_at.timestamp())}:f>"
     line = (
         f"• {moment} · <#{plan.channel_id}> · {topics.label(plan.topic)} · "
-        f"{mode_text(MODES[plan.mode], plan.length)}"
+        f"{mode_text(MODES[plan.mode], plan.length)} · "
+        f"{level_of(plan.difficulty).label}"
     )
     if plan.every_seconds:
         line += f" · 🔁 every {format_duration(plan.every_seconds)}"
@@ -80,7 +82,7 @@ class PlanModal(discord.ui.Modal, title="When should it start?"):  # type: ignor
                 topic=setup.topic,
                 mode=setup.mode.key,
                 length=setup.length,
-                difficulty=setup.difficulty,
+                difficulty=setup.level.key,
                 when=when,
             )
         except QuizError as exc:
