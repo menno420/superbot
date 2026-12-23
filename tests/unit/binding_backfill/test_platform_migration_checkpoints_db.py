@@ -137,7 +137,8 @@ async def test_upsert_without_mark_completed_preserves_completed_at(_mock_pool):
     )
     sql, *_ = _mock_pool.execute.await_args.args
     # NOT setting completed_at = NOW(); preserve previous value
-    assert "completed_at = completed_at" in sql
+    # Bare "completed_at" is ambiguous to a real Postgres (live failure 2026-12-23).
+    assert "completed_at = platform_migration_checkpoints.completed_at" in sql
 
 
 @pytest.mark.asyncio

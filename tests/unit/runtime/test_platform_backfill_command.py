@@ -9,6 +9,7 @@ embed builders.
 
 from __future__ import annotations
 
+import dataclasses
 import datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -210,6 +211,24 @@ async def test_all_servers_apply_writes_only_where_needed():
     ap.assert_awaited_once_with(ctx.bot.guilds[0], actor_id=4242)
     assert "**1** setting(s) moved" in ctx.send.await_args.args[0]
     assert "announce_channel`: moved" in ctx.author.send.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_all_servers_apply_says_why_a_move_failed():
+    cog, ctx = _make_cog(), _all_ctx()
+    ctx.bot.guilds = ctx.bot.guilds[:1]
+    crashed = dataclasses.replace(
+        _apply(failed=True), writes=(), error="SomeError: refused",
+    )
+    with (
+        patch("config.is_platform_owner", return_value=True),
+        patch.object(binding_backfill, "dry_run", AsyncMock(return_value=_dryrun())),
+        patch.object(
+            binding_backfill, "apply_backfill", AsyncMock(return_value=crashed),
+        ),
+    ):
+        await cog.platform_backfill.callback(cog, ctx, "apply", "all")
+    assert "not moved (SomeError: refused)" in ctx.author.send.await_args.args[0]
 
 
 # --- embed builders --------------------------------------------------------
