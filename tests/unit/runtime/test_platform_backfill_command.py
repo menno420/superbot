@@ -144,6 +144,74 @@ async def test_backfill_apply_reports_lock_held():
     assert "already running" in sent.lower()
 
 
+# --- command: all servers --------------------------------------------------
+
+
+def _all_ctx() -> MagicMock:
+    ctx = _make_ctx()
+    ctx.author.send = AsyncMock()
+    ctx.bot.guilds = [
+        MagicMock(id=n, unavailable=n == 3) for n in (1, 2, 3)
+    ]
+    for guild, name in zip(ctx.bot.guilds, ("Alpha", "Beta", "Gamma"), strict=True):
+        guild.name = name
+    return ctx
+
+
+@pytest.mark.asyncio
+async def test_all_servers_is_owner_only():
+    cog, ctx = _make_cog(), _all_ctx()
+    with (
+        patch("config.is_platform_owner", return_value=False),
+        patch.object(binding_backfill, "dry_run", AsyncMock()) as dr,
+        patch.object(binding_backfill, "apply_backfill", AsyncMock()) as ap,
+    ):
+        await cog.platform_backfill.callback(cog, ctx, "apply", "all")
+    dr.assert_not_awaited()
+    ap.assert_not_awaited()
+    ctx.author.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_all_servers_preview_changes_nothing_and_names_servers_only_in_dm():
+    cog, ctx = _make_cog(), _all_ctx()
+    # Beta fails; the others are still reported.
+    with (
+        patch("config.is_platform_owner", return_value=True),
+        patch.object(
+            binding_backfill, "dry_run",
+            AsyncMock(side_effect=[_dryrun(), RuntimeError("db")]),
+        ),
+        patch.object(binding_backfill, "apply_backfill", AsyncMock()) as ap,
+    ):
+        await cog.platform_backfill.callback(cog, ctx, "all")
+    ap.assert_not_awaited()
+    dm = ctx.author.send.await_args.args[0]
+    assert "**Alpha** · `xp.announce_channel`: ready to move" in dm
+    assert "**Beta**: failed" in dm
+    assert "**Gamma**: not reachable" in dm
+    assert "Alpha" not in ctx.send.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_all_servers_apply_writes_only_where_needed():
+    cog, ctx = _make_cog(), _all_ctx()
+    with (
+        patch("config.is_platform_owner", return_value=True),
+        patch.object(
+            binding_backfill, "dry_run",
+            AsyncMock(side_effect=[_dryrun(), _dryrun(writable=0)]),
+        ),
+        patch.object(
+            binding_backfill, "apply_backfill", AsyncMock(return_value=_apply()),
+        ) as ap,
+    ):
+        await cog.platform_backfill.callback(cog, ctx, "apply", "all")
+    ap.assert_awaited_once_with(ctx.bot.guilds[0], actor_id=4242)
+    assert "**1** setting(s) moved" in ctx.send.await_args.args[0]
+    assert "announce_channel`: moved" in ctx.author.send.await_args.args[0]
+
+
 # --- embed builders --------------------------------------------------------
 
 

@@ -518,11 +518,11 @@ class PlatformCommandsMixin(_MixinBase):
 
     @platform_grp.command(name="backfill")  # type: ignore[arg-type]
     @admin_or_owner()
-    async def platform_backfill(self, ctx, action: str = "") -> None:
-        """Dry-run (default) or `apply` the legacy-pointer → binding backfill."""
+    async def platform_backfill(self, ctx, action: str = "", scope: str = "") -> None:
+        """Dry-run (default) or `apply` the settings move; `all` = every server."""
         from cogs.diagnostic._backfill import handle_platform_backfill
 
-        await handle_platform_backfill(ctx, action)
+        await handle_platform_backfill(ctx, action, scope)
 
     @platform_grp.command(  # type: ignore[arg-type]
         name="command-access",

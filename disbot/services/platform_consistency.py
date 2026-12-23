@@ -660,14 +660,25 @@ async def _collect_config_arbitration() -> SectionResult:
     fallback = int(by_source.get("fallback", 0)) if isinstance(by_source, dict) else 0
     missing = int(by_source.get("missing", 0)) if isinstance(by_source, dict) else 0
 
-    summary = f"calls_total={calls}; fallback={fallback}; missing={missing}."
-    if fallback or missing:
+    # "missing" alone also counts servers that never chose a channel, which is
+    # normal. It is a problem only when the chosen one is gone or of the wrong kind.
+    by_binding = arbitration.get("by_binding_status") or {}
+    broken = (
+        int(by_binding.get("missing", 0)) + int(by_binding.get("invalid", 0))
+        if isinstance(by_binding, dict)
+        else 0
+    )
+
+    summary = (
+        f"calls_total={calls}; fallback={fallback}; missing={missing}; broken={broken}."
+    )
+    if fallback or broken:
         # PR1: name *which* keys degraded, not just how many.  The
         # attribution list is redacted (internal IDs only) and bounded
         # by config_arbitration; absence is handled gracefully.
         attribution = snap.get("attribution") if isinstance(snap, dict) else None
         detail_lines = [
-            "Non-zero fallback/missing — the arbiter is degrading to legacy "
+            "Non-zero fallback/broken — the arbiter is degrading to legacy "
             "reads. Offending keys:",
         ]
         if isinstance(attribution, list) and attribution:
