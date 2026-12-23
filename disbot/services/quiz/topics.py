@@ -171,6 +171,39 @@ def find(text: str) -> str | None:
     return None
 
 
+def draw_run(
+    key: str,
+    *,
+    allowed: Iterable[str],
+    difficulties: AbstractSet[int] | None = None,
+    avoid: AbstractSet[str] = frozenset(),
+    rng: random.Random | None = None,
+) -> list[RoundQuestion]:
+    """Every question for an endless run: all of ``key``, then topic after topic.
+
+    The mix starts with everything there is, so nothing comes after it.
+    """
+    rng = rng or random.Random()  # noqa: S311 — a game, not a secret
+    keys = list(allowed)
+    rng.shuffle(keys)
+    if key != MIXED:
+        keys = [key, *(other for other in keys if other != key)]
+    pools = [questions_for(each) for each in keys]
+    if key == MIXED:
+        pools = [tuple(question for pool in pools for question in pool)]
+    return [
+        question
+        for pool in pools
+        for question in draw(
+            pool,
+            len(pool),
+            rng=rng,
+            avoid=avoid,
+            difficulties=difficulties,
+        )
+    ]
+
+
 def draw_for(
     key: str,
     count: int,

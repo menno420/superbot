@@ -43,6 +43,7 @@ from views.quiz.render import (
     AnswerButton,
     NamesButton,
     RemoveButton,
+    cleared_text,
     group_result_embed,
     help_text,
     level_text,
@@ -141,6 +142,7 @@ class GroupQuiz:
                 host_id=self.host.id,
                 mode=self.mode,
                 topic=self.topic,
+                level=self.level,
             )
             self._view = (
                 ChallengeView(self, self.opponent) if self.opponent else LobbyView(self)
@@ -330,7 +332,12 @@ class GroupQuiz:
         if match.tiebreaks:
             status.append(f"Only for {names(match.eligible)}.")
         status.append(f"✍️ {match.answered} of {len(match.eligible)} answered")
-        return question_embed(match, deadline=self._deadline, status=status)
+        return question_embed(
+            match,
+            deadline=self._deadline,
+            status=status,
+            above=cleared_text(match),
+        )
 
     async def _end(self, match: Match, note: str) -> None:
         xp_lines: list[str] = []

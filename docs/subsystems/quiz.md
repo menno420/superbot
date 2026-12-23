@@ -61,6 +61,20 @@ never.*
   any mistake: **Practise my mistakes**, the same questions without clock or score.
 - `quiz_plans.difficulty` holds the level; empty and 2 are Normal.
 
+## The endless run (owner-directed, 2026-12-23)
+
+- The mode `survival` (the key in stored rows stays) is now **Endless run**: every question of the chosen
+  topic, then a random next topic, until the lives are gone. No question comes twice in one run.
+- Lives come from the level: Easy 3, Normal 2, Hard 2. Time and help are those of the level; Normal's three
+  helps are for one topic.
+- Finishing a topic gives one life and all helps back (never more than at the start).
+- **Hard does not wait**: after 5 seconds the next question comes by itself, in every solo quiz with a
+  clock. **Next** is still there for who is faster. Practice always waits.
+- With others the last one left wins, with the lives of the level.
+- The record is per level and only for runs alone (`quiz_matches.level`, migration 119). It shows at the
+  end, under **My scores**, and on the board *Quiz: endless run* (`!lb runs`), where all levels together
+  are compared by points. A record is not a sum, so that board has no weeks and no weekly winner.
+
 ## Names in other languages (owner-directed, 2026-12-23)
 
 - A question writes names in the language they come from (Óðinn, Víðarr). `data/quiz/names/<topic>.json`
@@ -120,7 +134,7 @@ never.*
 
 ## Live walkthrough (2026-12-23, test server, an owner and an ordinary member)
 
-- Played: solo with right, wrong and late answers; sprint; a channel quiz with join, leave and result; a
+- Played (before levels): solo with right, wrong and late answers; sprint; a channel quiz with join, leave and result; a
   duel; a planned Knockout that the clock started and that moved on to its next time; remove a plan.
 - Also seen: my scores, leaderboard, `/quiz`, staff-only on and off, a member refused on staff actions.
 - Found and fixed: an expired menu painted its buttons over the screen after it (all menus); stopping

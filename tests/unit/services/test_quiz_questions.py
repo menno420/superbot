@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 
-from services.quiz import topics
+from services.quiz import levels, topics
 from services.quiz.questions import OPTION_COUNT, Question, draw, problem
 
 # ruff: noqa: S101
@@ -186,3 +186,21 @@ def test_difficulty_is_respected():
     pool = [_question(n, difficulty=1 + n % 3) for n in range(9)]
     drawn = draw(pool, 9, rng=random.Random(1), difficulties={3})
     assert [q.question.difficulty for q in drawn] == [3, 3, 3]
+
+
+@pytest.mark.parametrize("start", ["norse", topics.MIXED])
+def test_an_endless_run_has_every_question_topic_after_topic(start):
+    keys = ["general", "norse", "limbus"]
+    level = levels.EASY
+    drawn = topics.draw_run(
+        start, allowed=keys, difficulties=level.difficulties, rng=random.Random(3)
+    )
+    ids = [q.question.id for q in drawn]
+    assert len(set(ids)) == len(ids) > 100
+    assert {q.question.difficulty for q in drawn} == {1, 2}
+    order = [q.question.topic for q in drawn]
+    changes = sum(a != b for a, b in zip(order, order[1:], strict=False))
+    if start == topics.MIXED:
+        assert changes > 20
+    else:
+        assert order[0] == "norse" and changes == 2

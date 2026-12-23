@@ -25,6 +25,7 @@ logger = logging.getLogger("bot.views.quiz")
 
 FILENAME = "quiz.jpg"
 _ON_RESULT = 6
+_MARKS_FIT = 60  # bars on the result; an endless run can have more
 
 
 def picture_parts(
@@ -105,7 +106,7 @@ async def solo_result(
             f"{_title(topic)} · {match.mode.label}",
             scene,
             avatar=face,
-            marks=marks,
+            marks=marks if len(marks) <= _MARKS_FIT else (),
             note=(
                 f"Best streak: {player.best_streak} in a row"
                 if player.best_streak >= 3

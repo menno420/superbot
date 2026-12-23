@@ -28,6 +28,7 @@ from core.runtime import resources
 from services import score_service
 from services.game_xp_service import game_display
 from services.quiz import topics as quiz_topics
+from services.quiz.levels import LEVELS, level_of
 from utils import db
 from utils.creatures import creature_names
 from utils.db import quiz as quiz_db
@@ -121,6 +122,23 @@ class RankProvider(ABC):
     async def hidden(self, guild: discord.Guild) -> set[int]:
         return await score_service.hidden_members(guild.id, *self.hidden_by)
 
+    async def part(
+        self,
+        guild: discord.Guild,
+        period: str,
+        detail: str | None,
+    ) -> list[Standing]:
+        """One period or one detail, from the scorebook."""
+        return [
+            Standing(user_id, amount, self.amount(amount), self.amount(amount))
+            for user_id, amount in await score_service.ranking(
+                guild.id,
+                self.stat,
+                detail=detail or self.fixed_detail,
+                period=period,
+            )
+        ]
+
     async def standings(
         self,
         guild: discord.Guild,
@@ -137,15 +155,7 @@ class RankProvider(ABC):
         if period == score_service.ALL_TIME and detail is None:
             rows = await self.all_time(guild)
         else:
-            rows = [
-                Standing(user_id, amount, self.amount(amount), self.amount(amount))
-                for user_id, amount in await score_service.ranking(
-                    guild.id,
-                    self.stat,
-                    detail=detail or self.fixed_detail,
-                    period=period,
-                )
-            ]
+            rows = await self.part(guild, period, detail)
         hidden = await self.hidden(guild)
         # Without the full member list somebody unknown may still be here.
         complete = guild.chunked is True
@@ -462,6 +472,55 @@ class QuizProvider(RankProvider):
         ]
 
 
+class QuizRunProvider(RankProvider):
+    """The longest endless run. A record is not a sum, so it has no periods."""
+
+    name = "runs"
+    display_title = "🏃 Endless Run Records"
+    scene = "questions"
+    select_label = "Quiz: endless run"
+    select_emoji = "🏃"
+    empty_hint = "Nobody has a record yet. Press **Endless run** in `!quiz`."
+    detail_label = "All levels"
+
+    async def details(self, guild: discord.Guild) -> list[str]:
+        return [str(key) for key in LEVELS]
+
+    def detail_name(self, detail: str) -> str:
+        return level_of(int(detail)).label
+
+    async def all_time(self, guild: discord.Guild) -> list[Standing]:
+        return await self._records(guild, None)
+
+    async def part(
+        self,
+        guild: discord.Guild,
+        period: str,
+        detail: str | None,
+    ) -> list[Standing]:
+        return await self._records(guild, detail)
+
+    async def _records(
+        self,
+        guild: discord.Guild,
+        detail: str | None,
+    ) -> list[Standing]:
+        """One level by right answers; all levels by what those are worth."""
+        best: dict[int, Standing] = {}
+        for row in await quiz_db.best_runs(guild.id):
+            level, right = level_of(row["level"]), int(row["correct"])
+            if detail is not None and str(level.key) != detail:
+                continue
+            text = f"{right:,} right"
+            if detail is None:
+                text += f" on {level.label}"
+            score = right if detail is not None else right * level.points
+            before = best.get(row["user_id"])
+            if before is None or score > before.score:
+                best[row["user_id"]] = Standing(row["user_id"], score, text, text)
+        return sorted(best.values(), key=lambda s: (-s.score, s.user_id))
+
+
 class GameXpProvider(RankProvider):
     """The shared cross-game progression track (game_xp_service)."""
 
@@ -629,6 +688,7 @@ _PROVIDERS: dict[str, RankProvider] = {
         CoinsProvider(),
         JobsProvider(),
         QuizProvider(),
+        QuizRunProvider(),
         MiningProvider(),
         FishingProvider(),
         CreaturesProvider(),
@@ -654,6 +714,8 @@ ALIASES: dict[str, str] = {
     "ores": "mining",
     "ore": "mining",
     "trivia": "quiz",
+    "run": "runs",
+    "endless": "runs",
     "minelb": "mining",
     "miningleaderboard": "mining",
     "creature": "creatures",

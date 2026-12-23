@@ -33,7 +33,8 @@ class Mode:
     counts: bool = True  # results reach the scores and the leaderboard
     uses_length: bool = True  # the player picks the number of questions
     max_questions: int = 0  # the ceiling when ``uses_length`` is off
-    lives: int = 0  # wrong answers allowed before you are out (0 = no limit)
+    lives: int = 0  # wrong answers until you are out (0 = no limit)
+    endless: bool = False  # goes on until the lives of the level are gone
     target: int = 0  # first to this many points wins (0 = no target)
     first_only: bool = False  # only the first right answer scores
     spares_all: bool = False  # nobody loses a life when nobody was right
@@ -51,12 +52,11 @@ MODES: dict[str, Mode] = {
         ),
         Mode(
             "survival",
-            "Survival",
-            "❤️",
-            "Three wrong answers and you are out.",
+            "Endless run",
+            "🏃",
+            "Keep going until your lives are gone. How far do you get?",
             uses_length=False,
-            max_questions=40,
-            lives=3,
+            endless=True,
         ),
         Mode(
             "sprint",
@@ -174,11 +174,17 @@ class Match:
         self.level = level
         # Without a score there is nothing to save help for.
         self.helps = Helps(level.helps if mode.counts else None)
+        self.lives = level.lives if mode.endless else mode.lives
         self.questions = tuple(questions)
         self.players = {
-            uid: Player(uid, lives=mode.lives) for uid in dict.fromkeys(player_ids)
+            uid: Player(uid, lives=self.lives) for uid in dict.fromkeys(player_ids)
         }
         wanted = length if mode.uses_length else mode.max_questions
+        if mode.endless:
+            wanted = len(self.questions)
+        # Which question is the last one about its topic.
+        self._last_of = {q.question.topic: n for n, q in enumerate(self.questions, 1)}
+        self.cleared: str | None = None  # the topic that was just finished
         self.length = min(wanted, len(self.questions))
         self.asked = 0  # rounds opened so far; also the current round's number
         self.tiebreaks = 0
@@ -219,9 +225,34 @@ class Match:
             return None
         self._eligible = tuple(eligible)
         self._answers = {}
+        self.cleared = self._clear_topic()
         self.asked += 1
         self._open = True
         return self.current
+
+    def _clear_topic(self) -> str | None:
+        """An endless run finished a whole topic: a life and all help back."""
+        if not self.mode.endless or not self.asked:
+            return None
+        topic = self.current.question.topic
+        if self._last_of[topic] != self.asked:
+            return None
+        self.helps.refill()
+        for player in self.players.values():
+            if 0 < player.lives < self.lives:
+                player.lives += 1
+        return topic
+
+    @property
+    def ran_out(self) -> bool:
+        """An endless run that answered every question there is."""
+        return (
+            self.mode.endless
+            and not self._open
+            and not self.stopped
+            and self.asked == len(self.questions)
+            and any(p.lives > 0 and not p.left for p in self.players.values())
+        )
 
     def submit(self, user_id: int, round_number: int, option: int) -> Submit:
         """Lock in an answer. The first one counts."""
@@ -340,8 +371,8 @@ class Match:
         here = [p for p in self.players.values() if not p.left]
         if self.is_group and len(here) < 2:
             return []
-        alive = [p for p in here if not self.mode.lives or p.lives > 0]
-        if self.mode.lives:
+        alive = [p for p in here if not self.lives or p.lives > 0]
+        if self.lives:
             over = len(alive) <= (1 if self.is_group else 0)
         elif self.mode.target:
             over = any(p.points >= self.mode.target for p in here)
@@ -363,7 +394,7 @@ class Match:
 
     def _rank_key(self, player: Player) -> tuple[bool, float, int]:
         survived = float("inf") if player.out_after is None else player.out_after
-        return (not player.left, survived if self.mode.lives else 0, player.points)
+        return (not player.left, survived if self.lives else 0, player.points)
 
     def standings(self) -> list[Standing]:
         """Best first."""

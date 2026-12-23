@@ -51,6 +51,7 @@ def test_registry_exposes_canonical_categories():
         "coins",
         "jobs",
         "quiz",
+        "runs",
         "battles",
         "mining",
         "creatures",

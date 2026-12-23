@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T19:12:05Z",
+    "generated_at": "2026-12-23T19:30:50Z",
     "build": {
-      "commit": "75397743",
-      "subject": "Quiz: original Norse names, with a button for the English ones",
-      "committed_at": "2026-12-23T19:12:05Z"
+      "commit": "2bb5fd88",
+      "subject": "Quiz levels: Easy, Normal and Hard, with help and points",
+      "committed_at": "2026-12-23T19:30:50Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 121,
       "visible_subsystems": 47,
       "synonyms": 87,
-      "bot_changelog": 34
+      "bot_changelog": 35
     }
   },
   "catalogue": [
@@ -3755,6 +3755,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-23-quiz-endless.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — endless runs in the quiz",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-23-paragon-price-list.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — A price list for paragons",
@@ -4105,17 +4113,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-settings-reach-all.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — !settings reaches every setting",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Endless runs in the quiz",
+      "kind": "feature",
+      "summary": "How far do you get? In an Endless run you answer every question of a topic, and then go on with a random other one, until your lives are gone. Easy gives you three lives, Normal and Hard two. On Hard the next question comes after five seconds, ready or not. Finish a whole topic and you get a life and your helps back. The bot keeps your record per level, and there is a new leaderboard for it. Endless run replaces the old Survival mode."
+    },
     {
       "date": "2026-12-23",
       "title": "Easy, Normal and Hard in the quiz",
@@ -7026,6 +7032,20 @@
     },
     {
       "session": "2026-12-23-quiz-levels",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-quiz-endless",
       "date": "2026-12-23",
       "model": "claude",
       "effort": "low",

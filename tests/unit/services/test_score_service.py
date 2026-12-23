@@ -130,7 +130,9 @@ async def test_every_category_answers_for_a_period(scorebook):
     scorebook.rows = [(ANN, 1200)]
     for name in provider_names():
         board = get_provider(name)
-        assert board.stat, name
+        if not board.stat:  # a record is not a sum: it has no periods
+            assert name == "runs"
+            continue
         rows = await board.standings(_guild(), period=score_service.WEEK)
         assert "1,200" in rows[0].text, name
     asked = {(stat, detail) for _, stat, detail, _ in scorebook.asked}

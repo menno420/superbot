@@ -1,7 +1,7 @@
 """Easy, Normal and Hard: one choice that decides everything else.
 
-A level sets which questions come, how long they stay, how much help there is
-and what a right answer is worth. Members only have to remember the help: Easy
+A level sets which questions come, how long they stay, how much help there is,
+what a right answer is worth, and how many lives an endless run has. Members only have to remember the help: Easy
 always, Normal a few times, Hard never.
 """
 
@@ -24,14 +24,16 @@ class Level:
     time: float  # times the server's seconds per question
     helps: int | None
     points: int
+    lives: int  # in an endless run; the run ends when they are gone
+    pause: int | None = None  # seconds to read the answer; None = until Next
 
     def seconds(self, normal: int) -> int:
         return round(normal * self.time)
 
 
-EASY = Level(1, "Easy", "🟢", frozenset({q.EASY, q.MEDIUM}), 1.5, None, 1)
-NORMAL = Level(2, "Normal", "🟡", frozenset(q.DIFFICULTIES), 1.0, 3, 2)
-HARD = Level(3, "Hard", "🔴", frozenset({q.MEDIUM, q.HARD}), 0.6, 0, 3)
+EASY = Level(1, "Easy", "🟢", frozenset({q.EASY, q.MEDIUM}), 1.5, None, 1, 3)
+NORMAL = Level(2, "Normal", "🟡", frozenset(q.DIFFICULTIES), 1.0, 3, 2, 2)
+HARD = Level(3, "Hard", "🔴", frozenset({q.MEDIUM, q.HARD}), 0.6, 0, 3, 2, 5)
 LEVELS: dict[int, Level] = {level.key: level for level in (EASY, NORMAL, HARD)}
 
 
@@ -63,6 +65,10 @@ class Helps:
         if self.limit is None:
             return None
         return self.limit - self.used.get(user_id, 0)
+
+    def refill(self) -> None:
+        """Everybody has all their help again."""
+        self.used.clear()
 
     def has(self, user_id: int, round_number: int, kind: str) -> bool:
         """Whether they already have this help for this question."""

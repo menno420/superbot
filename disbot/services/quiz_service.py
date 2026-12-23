@@ -55,6 +55,7 @@ class Profile:
     wins: int
     best_streak: int
     points: int
+    runs: dict[int, int]  # the longest endless run, by level
     topics: tuple[tuple[str, int, int], ...]  # (topic, asked, correct)
 
 
@@ -78,13 +79,21 @@ async def prepare(
     except Exception:  # noqa: BLE001 — a repeated question beats no quiz
         logger.warning("quiz: could not read recent questions", exc_info=True)
         avoid = frozenset()
-    drawn = topics.draw_for(
-        topic,
-        questions_needed(mode, length),
-        allowed=policy.topics,
-        difficulties=level.difficulties,
-        avoid=avoid,
-    )
+    if mode.endless:
+        drawn = topics.draw_run(
+            topic,
+            allowed=policy.topics,
+            difficulties=level.difficulties,
+            avoid=avoid,
+        )
+    else:
+        drawn = topics.draw_for(
+            topic,
+            questions_needed(mode, length),
+            allowed=policy.topics,
+            difficulties=level.difficulties,
+            avoid=avoid,
+        )
     if not drawn:
         raise QuizError("There are no questions for that choice right now.")
     return drawn
@@ -97,6 +106,12 @@ async def saved_level(guild_id: int, user_id: int) -> Level:
     except Exception:  # noqa: BLE001 — a quiz on Normal beats no quiz
         logger.warning("quiz: could not read a saved level", exc_info=True)
         return NORMAL
+
+
+async def best_runs(guild_id: int, user_id: int) -> dict[int, int]:
+    """A member's longest endless run alone, by level."""
+    rows = await db.best_runs(guild_id, user_id)
+    return {int(row["level"]): int(row["correct"]) for row in rows}
 
 
 async def save_level(guild_id: int, user_id: int, level: Level) -> None:
@@ -114,6 +129,7 @@ async def start_group(
     host_id: int,
     mode: Mode,
     topic: str,
+    level: Level = NORMAL,
 ) -> int:
     """Register a group quiz before its message is posted; return its number."""
     return await db.start(
@@ -122,6 +138,7 @@ async def start_group(
         host_id=host_id,
         mode=mode.key,
         topic=topic,
+        level=level.key,
     )
 
 
@@ -160,6 +177,7 @@ async def record_solo(guild_id: int, topic: str, match: Match) -> list[GameXpAwa
             host_id=user_id,
             mode=match.mode.key,
             topic=topic,
+            level=match.level.key,
             question_ids=_asked_ids(match),
             conn=conn,
         )
@@ -257,6 +275,7 @@ async def profile(guild_id: int, user_id: int) -> Profile:
         group_quizzes=int(row.get("group_quizzes") or 0),
         wins=int(row.get("wins") or 0),
         best_streak=int(row.get("best_streak") or 0),
+        runs=await best_runs(guild_id, user_id),
         points=sum(int(r["points"]) for r in scores),
         topics=tuple(
             (str(r["topic"]), int(r["asked"]), int(r["correct"])) for r in scores
@@ -270,6 +289,7 @@ __all__ = [
     "QuizError",
     "Rank",
     "attach_message",
+    "best_runs",
     "cancel",
     "cancel_cut_off",
     "leaderboard",
