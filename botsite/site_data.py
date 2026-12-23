@@ -385,6 +385,7 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
         summary, usage = _summary_and_usage(c.get("usage") or "", typed)
         if not summary:
             summary = _clip(c.get("description"), 120) or f"The {name} command."
+        own_text = summary  # still searchable when the site shows plainer words
         summary = plain.get(name, summary)
         commands.append(
             {
@@ -396,6 +397,7 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
                 "status": _status(c.get("status")),
                 "summary": summary,
                 "description": summary,
+                "words": own_text if own_text != summary else "",
                 "usage": usage,
                 "aliases": list(c.get("aliases") or []),
                 "permissions": _PERMS.get(

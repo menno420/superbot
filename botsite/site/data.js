@@ -175,6 +175,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Lets a winner into the #proof channel to post proof.",
     "description": "Lets a winner into the #proof channel to post proof.",
+    "words": "Grant a winner exclusive access to #proof.",
     "usage": "+prize @winner",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -189,6 +190,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Ends a winner's turn in #proof and puts the channel back as it was.",
     "description": "Ends a winner's turn in #proof and puts the channel back as it was.",
+    "words": "End the prize session and put #proof's permissions back.",
     "usage": "-prize",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -203,6 +205,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the 420 page: wisdom and number facts.",
     "description": "Opens the 420 page: wisdom and number facts.",
+    "words": "Open the 🍃 420 panel — rotating wisdom and number trivia.",
     "usage": "!420",
     "aliases": [
       "fourtwenty",
@@ -220,6 +223,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens everything for administrators.",
     "description": "Opens everything for administrators.",
+    "words": "Open the Admin control panel (administrator only).",
     "usage": "/admin",
     "aliases": [],
     "permissions": "Administrators",
@@ -234,6 +238,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens everything for administrators.",
     "description": "Opens everything for administrators.",
+    "words": "Open the interactive admin control panel.",
     "usage": "!adminmenu",
     "aliases": [],
     "permissions": "Administrators",
@@ -248,6 +253,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the menu for AI answers.",
     "description": "Opens the menu for AI answers.",
+    "words": "Open the AI Platform panel.",
     "usage": "!ai",
     "aliases": [],
     "permissions": "Administrators",
@@ -262,6 +268,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Makes the AI forget the conversation in this channel.",
     "description": "Makes the AI forget the conversation in this channel.",
+    "words": "Flush the chat-memory cache for THIS channel.",
     "usage": "!ai forget",
     "aliases": [],
     "permissions": "Administrators",
@@ -276,6 +283,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows whether the AI may answer in a channel, and which setting decides that.",
     "description": "Shows whether the AI may answer in a channel, and which setting decides that.",
+    "words": "Show the effective AI policy for a channel (dry-run resolver).",
     "usage": "!ai policy",
     "aliases": [],
     "permissions": "Administrators",
@@ -290,6 +298,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the settings for AI answers.",
     "description": "Opens the settings for AI answers.",
+    "words": "Open the AI Platform settings panel directly.",
     "usage": "!ai settings",
     "aliases": [],
     "permissions": "Administrators",
@@ -304,6 +313,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows whether the AI is available and working.",
     "description": "Shows whether the AI is available and working.",
+    "words": "The ai status command.",
     "usage": "!ai status",
     "aliases": [],
     "permissions": "Administrators",
@@ -318,6 +328,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows why the AI did not answer lately.",
     "description": "Shows why the AI did not answer lately.",
+    "words": "Show the most recent denials / skips for this guild.",
     "usage": "!ai why-no-response",
     "aliases": [],
     "permissions": "Administrators",
@@ -332,6 +343,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Climbs one level up in the mine.",
     "description": "Climbs one level up in the mine.",
+    "words": "Climb one mining band back toward the surface.",
     "usage": "!ascend",
     "aliases": [],
     "permissions": "anyone",
@@ -346,6 +358,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Gives everyone the roles they have earned by time in the server, right now.",
     "description": "Gives everyone the roles they have earned by time in the server, right now.",
+    "words": "Manually run time-based role assignment for all members.",
     "usage": "!assignroles",
     "aliases": [],
     "permissions": "Administrators",
@@ -360,6 +373,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows how the spam filters are set, with a button to change them.",
     "description": "Shows how the spam filters are set, with a button to change them.",
+    "words": "Show the current automod policy for this server.",
     "usage": "!automod",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -374,6 +388,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows someone's profile picture.",
     "description": "Shows someone's profile picture.",
+    "words": "Display a user's avatar.",
     "usage": "!avatar",
     "aliases": [],
     "permissions": "anyone",
@@ -388,6 +403,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Buy bait and put it on your hook. Bait attracts bigger fish.",
     "description": "Buy bait and put it on your hook. Bait attracts bigger fish.",
+    "words": "Load fishing bait — a consumable that pulls catches toward bigger fish.",
     "usage": "!bait",
     "aliases": [
       "baitshop",
@@ -405,6 +421,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows how many coins you or another member has.",
     "description": "Shows how many coins you or another member has.",
+    "words": "Show your (or another user's) current coin balance.",
     "usage": "!balance",
     "aliases": [
       "bal",
@@ -422,6 +439,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Bans a member from the server.",
     "description": "Bans a member from the server.",
+    "words": "Ban a member from the server.",
     "usage": "!ban",
     "aliases": [],
     "permissions": "Moderators",
@@ -436,6 +454,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Starts a waiting Blackjack tournament now.",
     "description": "Starts a waiting Blackjack tournament now.",
+    "words": "Manually start a pending Blackjack tournament early.",
     "usage": "!bjstart",
     "aliases": [],
     "permissions": "Administrators",
@@ -450,6 +469,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows how the Blackjack tournament is going.",
     "description": "Shows how the Blackjack tournament is going.",
+    "words": "Show the current tournament status.",
     "usage": "!bjstatus",
     "aliases": [],
     "permissions": "anyone",
@@ -464,6 +484,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Starts a Blackjack tournament. You can set the entry fee, the number of rounds and the minutes to join.",
     "description": "Starts a Blackjack tournament. You can set the entry fee, the number of rounds and the minutes to join.",
+    "words": "Start a Blackjack tournament.",
     "usage": "!bjtournament [entry_fee] [rounds] [mins]",
     "aliases": [
       "bjtourn"
@@ -480,6 +501,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Play Blackjack against the bot or another member, with or without a bet.",
     "description": "Play Blackjack against the bot or another member, with or without a bet.",
+    "words": "Play blackjack. !bj [bet] or !bj @player [bet].",
     "usage": "!blackjack",
     "aliases": [
       "bj"
@@ -496,6 +518,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Build a Boathouse, so your energy comes back faster. Costs coral and wood.",
     "description": "Build a Boathouse, so your energy comes back faster. Costs coral and wood.",
+    "words": "Build a Boathouse — the coral+wood structure that refills energy faster.",
     "usage": "!boathouse",
     "aliases": [
       "moorings",
@@ -517,6 +540,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows how many servers the bot is in, how long it has been on, its speed and its version.",
     "description": "Shows how many servers the bot is in, how long it has been on, its speed and its version.",
+    "words": "Show information about the bot — servers, uptime, latency, version.",
     "usage": "!botinfo",
     "aliases": [
       "about"
@@ -533,6 +557,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the Bloons TD 6 menu: towers, rounds, events and your stats.",
     "description": "Opens the Bloons TD 6 menu: towers, rounds, events and your stats.",
+    "words": "BTD6 Assistant — open the panel, or run a subcommand (income/round/…).",
     "usage": "!btd6",
     "aliases": [],
     "permissions": "anyone",
@@ -547,6 +572,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Answers a question about Bloons TD 6.",
     "description": "Answers a question about Bloons TD 6.",
+    "words": "Deterministic Q&A (with optional AI augmentation).",
     "usage": "!btd6 ask",
     "aliases": [],
     "permissions": "anyone",
@@ -561,6 +587,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows the current Contested Territory events and their relic tiles.",
     "description": "Shows the current Contested Territory events and their relic tiles.",
+    "words": "Browse active Contested Territory events and their relic tiles.",
     "usage": "!btd6 ct",
     "aliases": [],
     "permissions": "anyone",
@@ -575,6 +602,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows how this server's Contested Territory team is doing. Members with Manage Server can set the team.",
     "description": "Shows how this server's Contested Territory team is doing. Members with Manage Server can set the team.",
+    "words": "View or set this server's CT team (paste the bracket group id / URL).",
     "usage": "!btd6 ctteam",
     "aliases": [],
     "permissions": "anyone",
@@ -589,6 +617,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Estimates whether a tower can beat a boss, or which towers work well against it.",
     "description": "Estimates whether a tower can beat a boss, or which towers work well against it.",
+    "words": "Estimate a boss fight: <tower> vs <boss> [tier], or counters <boss>.",
     "usage": "!btd6 estimate",
     "aliases": [],
     "permissions": "anyone",
@@ -603,6 +632,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows live Bloons events and their leaderboards.",
     "description": "Shows live Bloons events and their leaderboards.",
+    "words": "BTD6 live events, leaderboards, and data-source diagnostics.",
     "usage": "!btd6 events",
     "aliases": [],
     "permissions": "anyone",
@@ -617,6 +647,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows one event, with the towers you may use.",
     "description": "Shows one event, with the towers you may use.",
+    "words": "Show one specific BTD6 event with its tower restrictions.",
     "usage": "!btd6 events event",
     "aliases": [],
     "permissions": "anyone",
@@ -631,6 +662,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows the top players of a race or boss event. The newest one, unless you pick another.",
     "description": "Shows the top players of a race or boss event. The newest one, unless you pick another.",
+    "words": "Top-N race or boss leaderboard. No event_id = newest active.",
     "usage": "!btd6 events leaderboard",
     "aliases": [],
     "permissions": "anyone",
@@ -645,6 +677,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows recent events: races, bosses, Contested Territory or odysseys.",
     "description": "Shows recent events: races, bosses, Contested Territory or odysseys.",
+    "words": "Show recent live events for kind (race / boss / ct / odyssey / event).",
     "usage": "!btd6 events live",
     "aliases": [],
     "permissions": "anyone",
@@ -659,6 +692,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows a hero: price, levels and abilities.",
     "description": "Shows a hero: price, levels and abilities.",
+    "words": "The btd6 hero command.",
     "usage": "!btd6 hero",
     "aliases": [],
     "permissions": "anyone",
@@ -673,6 +707,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows how much money a round, or a range of rounds, gives.",
     "description": "Shows how much money a round, or a range of rounds, gives.",
+    "words": "Verified cash per round — single round or an inclusive range.",
     "usage": "!btd6 income",
     "aliases": [],
     "permissions": "anyone",
@@ -687,6 +722,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows your own Bloons stats. You enter your key in a private form.",
     "description": "Shows your own Bloons stats. You enter your key in a private form.",
+    "words": "See your own BTD6 stats. Opens a private form for your key.",
     "usage": "!btd6 profile",
     "aliases": [],
     "permissions": "anyone",
@@ -701,6 +737,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows how many pops it takes to clear a round, or a range of rounds.",
     "description": "Shows how many pops it takes to clear a round, or a range of rounds.",
+    "words": "RBE per round (base + freeplay-scaled) — single round or a range.",
     "usage": "!btd6 rbe",
     "aliases": [],
     "permissions": "anyone",
@@ -715,6 +752,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows what a Contested Territory relic does and which tile it is on. Short names work too, like SMS.",
     "description": "Shows what a Contested Territory relic does and which tile it is on. Short names work too, like SMS.",
+    "words": "CT relic effect + current tile (by name / abbrev e.g. SMS / alias).",
     "usage": "!btd6 relic",
     "aliases": [],
     "permissions": "anyone",
@@ -729,6 +767,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows what a round sends, or compares a range of rounds.",
     "description": "Shows what a round sends, or compares a range of rounds.",
+    "words": "A single round's detail, or a values table across a round range.",
     "usage": "!btd6 round",
     "aliases": [],
     "permissions": "anyone",
@@ -743,6 +782,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows which Bloons data the bot has and how new it is.",
     "description": "Shows which Bloons data the bot has and how new it is.",
+    "words": "The btd6 status command.",
     "usage": "!btd6 status",
     "aliases": [],
     "permissions": "anyone",
@@ -757,6 +797,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Strategies from members: look, send in or review.",
     "description": "Strategies from members: look, send in or review.",
+    "words": "BTD6 strategy memory (browse / submit / review).",
     "usage": "!btd6 strat",
     "aliases": [],
     "permissions": "anyone",
@@ -771,6 +812,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows the strategies members have shared.",
     "description": "Shows the strategies members have shared.",
+    "words": "Browse published BTD6 strategies.",
     "usage": "!btd6 strat browse",
     "aliases": [],
     "permissions": "anyone",
@@ -785,6 +827,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Lists the strategies you sent in.",
     "description": "Lists the strategies you sent in.",
+    "words": "List my own strategy submissions in this guild.",
     "usage": "!btd6 strat mine",
     "aliases": [],
     "permissions": "anyone",
@@ -799,6 +842,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Lists strategies waiting for staff.",
     "description": "Lists strategies waiting for staff.",
+    "words": "List pending strategy submissions with review buttons (staff-only).",
     "usage": "!btd6 strat pending",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -813,6 +857,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Lists the strategies in this server.",
     "description": "Lists the strategies in this server.",
+    "words": "List strategy memory entries available in this guild.",
     "usage": "!btd6 strat strategies",
     "aliases": [],
     "permissions": "anyone",
@@ -827,6 +872,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows one strategy in full.",
     "description": "Shows one strategy in full.",
+    "words": "Show one strategy in detail.",
     "usage": "!btd6 strat strategy",
     "aliases": [],
     "permissions": "anyone",
@@ -841,6 +887,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Send in your own strategy.",
     "description": "Send in your own strategy.",
+    "words": "Open a strategy submission modal (slash-only on Discord).",
     "usage": "!btd6 strat submit",
     "aliases": [],
     "permissions": "anyone",
@@ -855,6 +902,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows a tower: prices, upgrades and stats.",
     "description": "Shows a tower: prices, upgrades and stats.",
+    "words": "The btd6 tower command.",
     "usage": "!btd6 tower",
     "aliases": [],
     "permissions": "anyone",
@@ -869,6 +917,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Makes something from the materials you have. Without a name, you see everything you can make.",
     "description": "Makes something from the materials you have. Without a name, you see everything you can make.",
+    "words": "Build / craft an item from recipes (one shared, atomic implementation).",
     "usage": "!build",
     "aliases": [
       "craft"
@@ -885,6 +934,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows what you can make right now with what you have.",
     "description": "Shows what you can make right now with what you have.",
+    "words": "Lists only what the user can currently build based on their inventory.",
     "usage": "!buildable",
     "aliases": [],
     "permissions": "anyone",
@@ -899,6 +949,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows everything you can make, and what it costs.",
     "description": "Shows everything you can make, and what it costs.",
+    "words": "Shows all craftable structures from recipes.json.",
     "usage": "!buildlist",
     "aliases": [],
     "permissions": "anyone",
@@ -913,6 +964,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Makes several channels at once.",
     "description": "Makes several channels at once.",
+    "words": "Create multiple channels.",
     "usage": "!bulkcreate <ch1> [ch2...] [category]",
     "aliases": [],
     "permissions": "Administrators",
@@ -927,6 +979,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Deletes several channels at once, by name or by a word in their name.",
     "description": "Deletes several channels at once, by name or by a word in their name.",
+    "words": "Delete multiple channels.",
     "usage": "!bulkdelete <name|id> [name|id...] or <keyword>",
     "aliases": [],
     "permissions": "Administrators",
@@ -941,6 +994,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Buys mining gear with coins. For example: !buy iron sword.",
     "description": "Buys mining gear with coins. For example: !buy iron sword.",
+    "words": "Buy gear with coins (e.g. !buy iron sword).",
     "usage": "!buy",
     "aliases": [],
     "permissions": "anyone",
@@ -957,6 +1011,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the card game menu, with poker.",
     "description": "Opens the card game menu, with poker.",
+    "words": "Open the Casino hub — group card games like poker.",
     "usage": "!casino",
     "aliases": [],
     "permissions": "anyone",
@@ -971,6 +1026,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Go into the wild and try to catch a creature.",
     "description": "Go into the wild and try to catch a creature.",
+    "words": "Head into the wild to find and catch a creature.",
     "usage": "!catch",
     "aliases": [
       "hunt"
@@ -987,6 +1043,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Challenge a member to a creature battle. Levels are made equal, so your collection and the creature types decide.",
     "description": "Challenge a member to a creature battle. Levels are made equal, so your collection and the creature types decide.",
+    "words": "Challenge another member to a level-normalized creature PvP battle.",
     "usage": "!cbattle",
     "aliases": [
       "creaturebattle"
@@ -1003,6 +1060,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows who has won the most creature battles here.",
     "description": "Shows who has won the most creature battles here.",
+    "words": "Show this server's top creature-PvP trainers by wins.",
     "usage": "!cbattletop",
     "aliases": [
       "pvptop",
@@ -1020,6 +1078,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows how many creature battles you or someone else won and lost.",
     "description": "Shows how many creature battles you or someone else won and lost.",
+    "words": "Show your (or another trainer's) creature PvP win/loss record.",
     "usage": "!cbrecord",
     "aliases": [
       "battlerecord"
@@ -1036,6 +1095,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows the commands for word chains and word limits.",
     "description": "Shows the commands for word chains and word limits.",
+    "words": "Manage message chains and word limits in your server.",
     "usage": "!chain",
     "aliases": [],
     "permissions": "anyone",
@@ -1050,6 +1110,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Starts a word chain: only the word you choose may be posted in that channel.",
     "description": "Starts a word chain: only the word you choose may be posted in that channel.",
+    "words": "Create a chain in a specified channel or the current channel if none is provided.",
     "usage": "!chain create",
     "aliases": [],
     "permissions": "Administrators",
@@ -1066,6 +1127,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Stops the word chain in a channel.",
     "description": "Stops the word chain in a channel.",
+    "words": "Delete a chain from a specified channel or the current channel if none is provided.",
     "usage": "!chain delete",
     "aliases": [],
     "permissions": "Administrators",
@@ -1082,6 +1144,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows all word chains and word limits in the server.",
     "description": "Shows all word chains and word limits in the server.",
+    "words": "List all active chains and word limits in the server.",
     "usage": "!chain list",
     "aliases": [],
     "permissions": "anyone",
@@ -1098,6 +1161,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Removes the word limit from a channel.",
     "description": "Removes the word limit from a channel.",
+    "words": "Remove the word limit from a specified channel or the current channel if none is provided.",
     "usage": "!chain removelimit",
     "aliases": [],
     "permissions": "Administrators",
@@ -1114,6 +1178,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Sets how many words a message in a channel may have. Longer messages are deleted.",
     "description": "Sets how many words a message in a channel may have. Longer messages are deleted.",
+    "words": "Set a word limit in a specified channel or the current channel if none is provided.",
     "usage": "!chain setlimit",
     "aliases": [],
     "permissions": "Administrators",
@@ -1130,6 +1195,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the menu for word chains.",
     "description": "Opens the menu for word chains.",
+    "words": "Open the interactive chain management panel.",
     "usage": "!chainmenu",
     "aliases": [
       "wordchain"
@@ -1146,6 +1212,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows the details of a channel.",
     "description": "Shows the details of a channel.",
+    "words": "Channel details.",
     "usage": "!channelinfo <name|id>",
     "aliases": [],
     "permissions": "Administrators",
@@ -1160,6 +1227,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the menu for channels.",
     "description": "Opens the menu for channels.",
+    "words": "Open the interactive channel management panel.",
     "usage": "!channelmenu",
     "aliases": [],
     "permissions": "Administrators",
@@ -1174,6 +1242,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows your mining character: gear, place in the mine, stats and wealth.",
     "description": "Shows your mining character: gear, place in the mine, stats and wealth.",
+    "words": "Show your full mining character — the paper-doll, location, stats, wealth.",
     "usage": "!character",
     "aliases": [
       "profile",
@@ -1191,6 +1260,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Chops wood. With an axe you get twice as much.",
     "description": "Chops wood. With an axe you get twice as much.",
+    "words": "Chop wood. If you have an 'axe', you'll collect double.",
     "usage": "!chop",
     "aliases": [],
     "permissions": "anyone",
@@ -1205,6 +1275,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens everything for cleaning up messages.",
     "description": "Opens everything for cleaning up messages.",
+    "words": "Open the Cleanup hub panel — overview + routing to subviews.",
     "usage": "!cleanup",
     "aliases": [],
     "permissions": "Administrators",
@@ -1219,6 +1290,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Deletes messages of one kind from this channel, such as spam, links, attachments, old commands or messages with a certain word.",
     "description": "Deletes messages of one kind from this channel, such as spam, links, attachments, old commands or messages with a certain word.",
+    "words": "Clean channel history by keyword, commands, prohibited words, spam, embeds, links, or attachments.",
     "usage": "!cleanuphistory",
     "aliases": [],
     "permissions": "Members with Manage Messages",
@@ -1233,6 +1305,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Deletes the latest messages in this channel, up to 100. Without a number, it deletes 5.",
     "description": "Deletes the latest messages in this channel, up to 100. Without a number, it deletes 5.",
+    "words": "Purge messages. Max 100.",
     "usage": "!clear",
     "aliases": [
       "purge"
@@ -1249,6 +1322,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Removes all warnings of a member.",
     "description": "Removes all warnings of a member.",
+    "words": "Clear all warnings for a member.",
     "usage": "!clearwarnings",
     "aliases": [],
     "permissions": "Moderators",
@@ -1263,6 +1337,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Copies a channel under a new name.",
     "description": "Copies a channel under a new name.",
+    "words": "Clone a channel.",
     "usage": "!clone <name|id> <new_name>",
     "aliases": [],
     "permissions": "Administrators",
@@ -1277,6 +1352,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the community menu: levels, roles and activities.",
     "description": "Opens the community menu: levels, roles and activities.",
+    "words": "Open the Community hub — XP, Roles, and community activities.",
     "usage": "!community",
     "aliases": [],
     "permissions": "anyone",
@@ -1291,6 +1367,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Cooks a fish you caught, to get mining energy back. You need a campfire. For example: !cook 3 minnow.",
     "description": "Cooks a fish you caught, to get mining energy back. You need a campfire. For example: !cook 3 minnow.",
+    "words": "Cook a caught fish into food at your campfire (refills mining energy).",
     "usage": "!cook",
     "aliases": [],
     "permissions": "anyone",
@@ -1309,6 +1386,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows the current number and the settings of a counting game.",
     "description": "Shows the current number and the settings of a counting game.",
+    "words": "Displays the current count and configuration.",
     "usage": "!count_info",
     "aliases": [
       "ci"
@@ -1325,6 +1403,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Restarts every counting game in the server, and gives the channels the right name.",
     "description": "Restarts every counting game in the server, and gives the channels the right name.",
+    "words": "Reset EVERY counting channel here and rename each to match its mode.",
     "usage": "!count_refresh",
     "aliases": [
       "reset_all_counts",
@@ -1344,6 +1423,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Explains the rules of the counting game.",
     "description": "Explains the rules of the counting game.",
+    "words": "Displays the counting game rules.",
     "usage": "!count_rules",
     "aliases": [
       "cr"
@@ -1360,6 +1440,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Picks a ready-made style for the member count channels. Without a name, you see the styles.",
     "description": "Picks a ready-made style for the member count channels. Without a name, you see the styles.",
+    "words": "Apply a curated counter name-template preset (sets all three templates at once). Run without a name to list the presets.",
     "usage": "!counterpreset",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -1376,6 +1457,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows the member count channels and how they are set.",
     "description": "Shows the member count channels and how they are set.",
+    "words": "Show the current server-counter channels for this server.",
     "usage": "!counters",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -1390,6 +1472,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the menu for counting games.",
     "description": "Opens the menu for counting games.",
+    "words": "Open the interactive counting game management panel.",
     "usage": "!countingmenu",
     "aliases": [
       "cm",
@@ -1407,6 +1490,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows who has counted right most often.",
     "description": "Shows who has counted right most often.",
+    "words": "Show the counting leaderboard — who has landed the most correct counts.",
     "usage": "!counttop",
     "aliases": [
       "ct",
@@ -1424,6 +1508,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Makes bait from small fish you caught. For example: !craftbait worm.",
     "description": "Makes bait from small fish you caught. For example: !craftbait worm.",
+    "words": "Craft bait from small caught fish — closes the catch→bait loop.",
     "usage": "!craftbait",
     "aliases": [
       "baitcraft"
@@ -1442,6 +1527,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Makes a lucky charm for fishing from fish you caught, instead of paying coins.",
     "description": "Makes a lucky charm for fishing from fish you caught, instead of paying coins.",
+    "words": "Craft a fishing charm from caught fish — the non-coin earn path.",
     "usage": "!craftcharm",
     "aliases": [
       "charmcraft"
@@ -1461,6 +1547,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Makes a decoration from coral for your collection.",
     "description": "Makes a decoration from coral for your collection.",
+    "words": "Carve a cosmetic curio from coral — the deepwater rare-material sink.",
     "usage": "!craftcurio",
     "aliases": [
       "carve",
@@ -1482,6 +1569,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Makes the best bait, the Royal Feast, from pearls.",
     "description": "Makes the best bait, the Royal Feast, from pearls.",
+    "words": "Spend pearls to craft the premium bait — the rare-material sink.",
     "usage": "!craftpearl",
     "aliases": [
       "pearlcraft"
@@ -1501,6 +1589,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Makes the next better fishing rod from fish you caught, instead of paying coins.",
     "description": "Makes the next better fishing rod from fish you caught, instead of paying coins.",
+    "words": "Craft the next rod up the ladder from caught fish — the non-coin path.",
     "usage": "!craftrod",
     "aliases": [
       "rodcraft"
@@ -1520,6 +1609,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Makes a channel, and sets whether a role can see it.",
     "description": "Makes a channel, and sets whether a role can see it.",
+    "words": "Create a channel with role access.",
     "usage": "!create <name> <@role> <True/False> [category]",
     "aliases": [],
     "permissions": "Administrators",
@@ -1534,6 +1624,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Makes a new role. The menu in !roles can do this too.",
     "description": "Makes a new role. The menu in !roles can do this too.",
+    "words": "Create a role (use !roles → Create instead).",
     "usage": "!createrole",
     "aliases": [],
     "permissions": "Members with Manage Roles",
@@ -1548,6 +1639,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the creatures menu: catch, look at your collection, battle.",
     "description": "Opens the creatures menu: catch, look at your collection, battle.",
+    "words": "Open the interactive Creatures panel — catch, browse your dex, battle.",
     "usage": "!creatures",
     "aliases": [
       "creaturemenu",
@@ -1565,6 +1657,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows your coral decorations and how much coral you have.",
     "description": "Shows your coral decorations and how much coral you have.",
+    "words": "Show the coral-carving collection + your coral and craft progress.",
     "usage": "!curios",
     "aliases": [
       "curio",
@@ -1585,6 +1678,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Collect your daily reward. Come back every day for better chances.",
     "description": "Collect your daily reward. Come back every day for better chances.",
+    "words": "Claim your daily reward. Higher streaks unlock better odds!",
     "usage": "!daily",
     "aliases": [],
     "permissions": "anyone",
@@ -1599,6 +1693,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Deletes a channel.",
     "description": "Deletes a channel.",
+    "words": "Delete a specific channel.",
     "usage": "!del <name|id>",
     "aliases": [],
     "permissions": "Administrators",
@@ -1613,6 +1708,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Deletes a role.",
     "description": "Deletes a role.",
+    "words": "Delete a role by name or mention.",
     "usage": "!deleterole",
     "aliases": [],
     "permissions": "Members with Manage Roles",
@@ -1627,6 +1723,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Goes one level deeper into the mine. For deeper levels you need a better light.",
     "description": "Goes one level deeper into the mine. For deeper levels you need a better light.",
+    "words": "Descend one mining band deeper (gated by your equipped light).",
     "usage": "!descend",
     "aliases": [],
     "permissions": "anyone",
@@ -1641,6 +1738,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows every creature you have caught.",
     "description": "Shows every creature you have caught.",
+    "words": "Show your creature collection — every creature you've caught.",
     "usage": "!dex",
     "aliases": [
       "collection"
@@ -1657,6 +1755,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows who has caught the most creatures here.",
     "description": "Shows who has caught the most creatures here.",
+    "words": "Show this server's top collectors by total creatures caught.",
     "usage": "!dextop",
     "aliases": [
       "topcatchers"
@@ -1673,6 +1772,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Challenge a member to a duel. Without a name, the menu opens, where you can also fight the bot.",
     "description": "Challenge a member to a duel. Without a name, the menu opens, where you can also fight the bot.",
+    "words": "Challenge another user to a deathmatch duel (no user: open the panel).",
     "usage": "!dm_challenge",
     "aliases": [
       "deathmatch",
@@ -1691,6 +1791,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Explains how a Deathmatch duel works.",
     "description": "Explains how a Deathmatch duel works.",
+    "words": "Display help information for Deathmatch commands.",
     "usage": "!dm_help",
     "aliases": [
       "deathmatch_help"
@@ -1707,6 +1808,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Build a Dock, so fish bite faster. Costs coral and wood.",
     "description": "Build a Dock, so fish bite faster. Costs coral and wood.",
+    "words": "Build a Dock — the cheap coral+wood structure that makes fish bite faster.",
     "usage": "!dock",
     "aliases": [
       "pier",
@@ -1727,6 +1829,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the coin menu: daily, work, shop and balance.",
     "description": "Opens the coin menu: daily, work, shop and balance.",
+    "words": "Open the Economy hub (daily, work, shop, balance).",
     "usage": "/economy",
     "aliases": [],
     "permissions": "anyone",
@@ -1741,6 +1844,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the coin menu.",
     "description": "Opens the coin menu.",
+    "words": "Open the interactive economy control panel.",
     "usage": "!economymenu",
     "aliases": [
       "economy"
@@ -1757,6 +1861,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Ask the Magic 8-Ball a question with yes or no as the answer.",
     "description": "Ask the Magic 8-Ball a question with yes or no as the answer.",
+    "words": "Ask the Magic 8-Ball a yes/no question.",
     "usage": "!eightball",
     "aliases": [
       "8ball"
@@ -1773,6 +1878,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Ends a counting game and deletes its channel.",
     "description": "Ends a counting game and deletes its channel.",
+    "words": "Ends the counting match in the specified channel and deletes the channel.",
     "usage": "!end_match",
     "aliases": [
       "em"
@@ -1789,6 +1895,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Puts on a tool, light or charm, so it starts helping you. For example: !equip iron pickaxe.",
     "description": "Puts on a tool, light or charm, so it starts helping you. For example: !equip iron pickaxe.",
+    "words": "Equip a tool, light, or charm so its stats apply to your character.",
     "usage": "!equip",
     "aliases": [],
     "permissions": "anyone",
@@ -1803,6 +1910,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Makes or deletes a channel for an event.",
     "description": "Makes or deletes a channel for an event.",
+    "words": "Create or delete an event channel.",
     "usage": "!evt <name|id> <create/delete>",
     "aliases": [],
     "permissions": "Administrators",
@@ -1817,6 +1925,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Look around in the mine. You may find something, or something may happen to you.",
     "description": "Look around in the mine. You may find something, or something may happen to you.",
+    "words": "Discover random events or items (driven by your gear and depth).",
     "usage": "!explore",
     "aliases": [],
     "permissions": "anyone",
@@ -1831,6 +1940,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Tells a random fact.",
     "description": "Tells a random fact.",
+    "words": "Sends a random interesting fact.",
     "usage": "!fact",
     "aliases": [],
     "permissions": "anyone",
@@ -1845,6 +1955,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens your chicken farm: collect eggs, buy hens and make the coop bigger.",
     "description": "Opens your chicken farm: collect eggs, buy hens and make the coop bigger.",
+    "words": "Open your idle chicken farm — collect eggs, grow your flock and coop.",
     "usage": "!farm",
     "aliases": [
       "chickenfarm",
@@ -1862,6 +1973,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Mines once straight away, without buttons.",
     "description": "Mines once straight away, without buttons.",
+    "words": "One quick mining swing — no buttons (the old !fastmine, reborn).",
     "usage": "!fastmine",
     "aliases": [],
     "permissions": "anyone",
@@ -1876,6 +1988,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Cast your line, wait for a bite and reel it in before the fish gets away.",
     "description": "Cast your line, wait for a bite and reel it in before the fish gets away.",
+    "words": "Cast a line — wait for the bite, then reel it in before it gets away.",
     "usage": "!fish",
     "aliases": [],
     "permissions": "anyone",
@@ -1890,6 +2003,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Build a Fishery, so you catch two fish at once more often. Costs coral and wood.",
     "description": "Build a Fishery, so you catch two fish at once more often. Costs coral and wood.",
+    "words": "Build a Fishery — the coral+wood structure that lands more double catches.",
     "usage": "!fishery",
     "aliases": [
       "hatchery",
@@ -1912,6 +2026,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the fishing menu: cast, improve your rod and see your collection.",
     "description": "Opens the fishing menu: cast, improve your rod and see your collection.",
+    "words": "Open the interactive fishing menu — cast, upgrade your rod, browse the dex.",
     "usage": "!fishing",
     "aliases": [
       "fishmenu"
@@ -1928,6 +2043,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows every kind of fish you have caught.",
     "description": "Shows every kind of fish you have caught.",
+    "words": "Show your fishing collection — every species you've caught.",
     "usage": "!fishlog",
     "aliases": [
       "fishdex"
@@ -1944,6 +2060,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows who has caught the most fish here.",
     "description": "Shows who has caught the most fish here.",
+    "words": "Show this server's top anglers by total fish caught.",
     "usage": "!fishtop",
     "aliases": [
       "topfishers"
@@ -1960,6 +2077,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows today's fishing weather and what it does to your catch. It is the same for everyone.",
     "description": "Shows today's fishing weather and what it does to your catch. It is the same for everyone.",
+    "words": "Show today's fishing forecast — the date-seeded weather everyone shares.",
     "usage": "!forecast",
     "aliases": [
       "fishforecast",
@@ -1977,6 +2095,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the Forge. Build it to make better gear.",
     "description": "Opens the Forge. Build it to make better gear.",
+    "words": "Open the Forge — build it to unlock higher-tier gear crafting.",
     "usage": "!forge",
     "aliases": [],
     "permissions": "anyone",
@@ -1991,6 +2110,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the menu with all games.",
     "description": "Opens the menu with all games.",
+    "words": "Open the Games hub — competitive games and channel activities.",
     "usage": "!games",
     "aliases": [],
     "permissions": "anyone",
@@ -2005,6 +2125,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows the gear you wear, how worn it is and what it does for you.",
     "description": "Shows the gear you wear, how worn it is and what it does for you.",
+    "words": "Show your equipped gear, its condition, and the stats it grants.",
     "usage": "!gear",
     "aliases": [],
     "permissions": "anyone",
@@ -2019,6 +2140,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the menu with general commands.",
     "description": "Opens the menu with general commands.",
+    "words": "Open the interactive General panel.",
     "usage": "!generalmenu",
     "aliases": [
       "gmenu"
@@ -2035,6 +2157,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows the running giveaways and how to start one.",
     "description": "Shows the running giveaways and how to start one.",
+    "words": "Running giveaways, and how to start one.",
     "usage": "!giveaway",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -2051,6 +2174,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Stops a giveaway. Nobody wins.",
     "description": "Stops a giveaway. Nobody wins.",
+    "words": "Cancel a giveaway — nobody wins.",
     "usage": "!giveaway cancel <id>",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -2065,6 +2189,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Ends a giveaway now and draws the winners.",
     "description": "Ends a giveaway now and draws the winners.",
+    "words": "End a giveaway now and draw.",
     "usage": "!giveaway end <id>",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -2079,6 +2204,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows the running giveaways.",
     "description": "Shows the running giveaways.",
+    "words": "The running giveaways.",
     "usage": "!giveaway list",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -2093,6 +2219,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Draws new winners for a giveaway.",
     "description": "Draws new winners for a giveaway.",
+    "words": "Draw new winners.",
     "usage": "!giveaway reroll <id> [winners]",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -2107,6 +2234,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Starts a giveaway in this channel.",
     "description": "Starts a giveaway in this channel.",
+    "words": "Start a giveaway here.",
     "usage": "!giveaway start <duration> [winners] <prize>",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -2121,6 +2249,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Gives XP to a member.",
     "description": "Gives XP to a member.",
+    "words": "Give XP to a user (admin only).",
     "usage": "!givexp",
     "aliases": [],
     "permissions": "Administrators",
@@ -2135,6 +2264,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "The bot says hello to you.",
     "description": "The bot says hello to you.",
+    "words": "Greets you with a random greeting.",
     "usage": "!greet",
     "aliases": [],
     "permissions": "anyone",
@@ -2149,6 +2279,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows what the bot can do. Add what you want, like: !help block a word.",
     "description": "Shows what the bot can do. Add what you want, like: !help block a word.",
+    "words": "Shows what the bot can do. Add what you want, like: block a word.",
     "usage": "!help",
     "aliases": [
       "hilfe"
@@ -2165,6 +2296,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens your Home. Build it to give your character card your own style.",
     "description": "Opens your Home. Build it to give your character card your own style.",
+    "words": "Open the Home — build it to personalize your Character card.",
     "usage": "!home",
     "aliases": [],
     "permissions": "anyone",
@@ -2179,6 +2311,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows how the picture check is set, with buttons to change or test it.",
     "description": "Shows how the picture check is set, with buttons to change or test it.",
+    "words": "Show the current image-moderation policy for this server.",
     "usage": "!imagemod",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -2193,6 +2326,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows information about the server or a member.",
     "description": "Shows information about the server or a member.",
+    "words": "Show server or user info.",
     "usage": "!info [server|user] [@mention]",
     "aliases": [],
     "permissions": "anyone",
@@ -2207,6 +2341,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows everything you own.",
     "description": "Shows everything you own.",
+    "words": "Show your (or another user's) unified inventory hub.",
     "usage": "!inventory",
     "aliases": [
       "inv"
@@ -2223,6 +2358,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Makes an invite link that works once.",
     "description": "Makes an invite link that works once.",
+    "words": "Generate a one-use server invite.",
     "usage": "!invite",
     "aliases": [],
     "permissions": "Members who may make invites",
@@ -2237,6 +2373,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows all jobs, what you need for them and how good you are at each.",
     "description": "Shows all jobs, what you need for them and how good you are at each.",
+    "words": "Show all jobs, requirements, and your mastery for each.",
     "usage": "!joblist",
     "aliases": [
       "jobs"
@@ -2253,6 +2390,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Tells a random joke.",
     "description": "Tells a random joke.",
+    "words": "Sends a random joke.",
     "usage": "!joke",
     "aliases": [],
     "permissions": "anyone",
@@ -2267,6 +2405,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows how much karma you or another member has.",
     "description": "Shows how much karma you or another member has.",
+    "words": "Show a member's karma standing.",
     "usage": "!karma [@user]",
     "aliases": [],
     "permissions": "anyone",
@@ -2281,6 +2420,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Gives a member a karma point, just like !thanks.",
     "description": "Gives a member a karma point, just like !thanks.",
+    "words": "Give a karma point.",
     "usage": "!karma add @user [reason]",
     "aliases": [],
     "permissions": "anyone",
@@ -2297,6 +2437,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Removes a member from the server. They can come back with a new invite.",
     "description": "Removes a member from the server. They can come back with a new invite.",
+    "words": "Kick a member from the server.",
     "usage": "!kick",
     "aliases": [],
     "permissions": "Moderators",
@@ -2311,6 +2452,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows who is on top. Pick XP, coins or a game.",
     "description": "Shows who is on top. Pick XP, coins or a game.",
+    "words": "Show a leaderboard.",
     "usage": "!leaderboard [xp|coins|mining|fishing|farm|deathmatch|rps|counting]",
     "aliases": [
       "lb",
@@ -2343,6 +2485,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows all categories and channels.",
     "description": "Shows all categories and channels.",
+    "words": "List all categories and channels, including uncategorized.",
     "usage": "!list",
     "aliases": [],
     "permissions": "Administrators",
@@ -2357,6 +2500,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows all messages where members get a role by reacting.",
     "description": "Shows all messages where members get a role by reacting.",
+    "words": "List all active reaction roles in this server.",
     "usage": "!listreactroles",
     "aliases": [],
     "permissions": "Members with Manage Roles",
@@ -2371,6 +2515,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Saves sets of gear, so you can change everything at once. For example: !loadout save fishing.",
     "description": "Saves sets of gear, so you can change everything at once. For example: !loadout save fishing.",
+    "words": "Save / swap named gear loadouts (e.g. mining, combat, fishing).",
     "usage": "!loadout",
     "aliases": [
       "loadouts"
@@ -2393,6 +2538,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Closes a channel: members can read, but not write.",
     "description": "Closes a channel: members can read, but not write.",
+    "words": "Lock a channel.",
     "usage": "!lock <name|id>",
     "aliases": [],
     "permissions": "Administrators",
@@ -2407,6 +2553,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the menu for the logs.",
     "description": "Opens the menu for the logs.",
+    "words": "Open the logging admin panel.",
     "usage": "!logging",
     "aliases": [],
     "permissions": "Administrators",
@@ -2421,6 +2568,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Makes a new log channel. You see it first and then confirm.",
     "description": "Makes a new log channel. You see it first and then confirm.",
+    "words": "Preview + create a new log channel for any registered route.",
     "usage": "!logging create",
     "aliases": [],
     "permissions": "Administrators",
@@ -2435,6 +2583,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows which kind of log goes to which channel, with buttons to change it.",
     "description": "Shows which kind of log goes to which channel, with buttons to change it.",
+    "words": "Open the Phase 9b Routes subpage directly.",
     "usage": "!logging routes",
     "aliases": [],
     "permissions": "Administrators",
@@ -2449,6 +2598,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Picks the channel for one kind of log.",
     "description": "Picks the channel for one kind of log.",
+    "words": "Open the channel-select view for mod or cleanup binding.",
     "usage": "!logging set",
     "aliases": [],
     "permissions": "Administrators",
@@ -2463,6 +2613,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows what is written down, and where.",
     "description": "Shows what is written down, and where.",
+    "words": "Show this guild's server-logging configuration + counters.",
     "usage": "!logging status",
     "aliases": [],
     "permissions": "Administrators",
@@ -2477,6 +2628,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Sends a test message to the log channel.",
     "description": "Sends a test message to the log channel.",
+    "words": "Send a synthetic warn embed to the configured log channel.",
     "usage": "!logging test",
     "aliases": [],
     "permissions": "Administrators",
@@ -2491,6 +2643,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows what you can sell and which mining gear you can buy.",
     "description": "Shows what you can sell and which mining gear you can buy.",
+    "words": "Show the mining market — sellable resources + the gear shop.",
     "usage": "!market",
     "aliases": [],
     "permissions": "anyone",
@@ -2505,6 +2658,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows how many people and bots are in the server.",
     "description": "Shows how many people and bots are in the server.",
+    "words": "Show this server's member count — humans, bots, and total.",
     "usage": "!membercount",
     "aliases": [
       "members"
@@ -2521,6 +2675,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the mine. Walk around and dig with buttons.",
     "description": "Opens the mine. Walk around and dig with buttons.",
+    "words": "Open the grid Mine navigator — roam the world and dig.",
     "usage": "!mine",
     "aliases": [],
     "permissions": "anyone",
@@ -2535,6 +2690,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows everything you own, just like !inventory.",
     "description": "Shows everything you own, just like !inventory.",
+    "words": "Show your unified inventory (compatibility alias for !inventory).",
     "usage": "!mineinv",
     "aliases": [
       "mineinventory"
@@ -2551,6 +2707,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the mining menu.",
     "description": "Opens the mining menu.",
+    "words": "Open the mining hub panel.",
     "usage": "!minemenu",
     "aliases": [],
     "permissions": "anyone",
@@ -2565,6 +2722,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows how many items you have, how deep you have been and your level.",
     "description": "Shows how many items you have, how deep you have been and your level.",
+    "words": "Shows your total mining items and number of unique items.",
     "usage": "!minestats",
     "aliases": [],
     "permissions": "anyone",
@@ -2579,6 +2737,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows the number that decides what this server's mine looks like. Managers can enter a new number for a new mine.",
     "description": "Shows the number that decides what this server's mine looks like. Managers can enter a new number for a new mine.",
+    "words": "Show this server's mining world seed; admins reseed (!mineworld 12345).",
     "usage": "!mineworld",
     "aliases": [],
     "permissions": "anyone",
@@ -2595,6 +2754,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens everything for moderators.",
     "description": "Opens everything for moderators.",
+    "words": "Open the Moderation hub (moderator only).",
     "usage": "/moderation",
     "aliases": [],
     "permissions": "Moderators",
@@ -2611,6 +2771,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows the last 10 warnings, timeouts, kicks and bans of a member.",
     "description": "Shows the last 10 warnings, timeouts, kicks and bans of a member.",
+    "words": "Show moderation log history for a member.",
     "usage": "!modlogs",
     "aliases": [],
     "permissions": "Moderators",
@@ -2625,6 +2786,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the moderation menu.",
     "description": "Opens the moderation menu.",
+    "words": "Show the interactive moderation action panel.",
     "usage": "!modmenu",
     "aliases": [],
     "permissions": "Moderators",
@@ -2639,6 +2801,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Sends you some encouragement.",
     "description": "Sends you some encouragement.",
+    "words": "Sends a motivational message.",
     "usage": "!motivate",
     "aliases": [],
     "permissions": "anyone",
@@ -2653,6 +2816,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Moves a channel to another category.",
     "description": "Moves a channel to another category.",
+    "words": "Move a channel to a category.",
     "usage": "!move <channel name|id> <category name|id>",
     "aliases": [],
     "permissions": "Administrators",
@@ -2667,6 +2831,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows your profile in this server: what you take part in and your preferences.",
     "description": "Shows your profile in this server: what you take part in and your preferences.",
+    "words": "View your per-server profile card.",
     "usage": "!myprofile",
     "aliases": [],
     "permissions": "anyone",
@@ -2681,6 +2846,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Calculates the degree of a Bloons paragon.",
     "description": "Calculates the degree of a Bloons paragon.",
+    "words": "Open the BTD6 Paragon degree calculator.",
     "usage": "!paragon",
     "aliases": [],
     "permissions": "anyone",
@@ -2695,6 +2861,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Sends some of your coins to another member.",
     "description": "Sends some of your coins to another member.",
+    "words": "Send coins to another member.",
     "usage": "!pay @user <amount>",
     "aliases": [
       "transfer"
@@ -2711,6 +2878,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Sets whether a role may write in a channel.",
     "description": "Sets whether a role may write in a channel.",
+    "words": "Modify channel permissions.",
     "usage": "!permissions <name|id> <@role> <allow/deny>",
     "aliases": [],
     "permissions": "Administrators",
@@ -2725,6 +2893,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows how fast the bot reacts.",
     "description": "Shows how fast the bot reacts.",
+    "words": "Check the bot's responsiveness — gateway + message round-trip.",
     "usage": "!ping",
     "aliases": [],
     "permissions": "anyone",
@@ -2741,6 +2910,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the Limbus Company menu.",
     "description": "Opens the Limbus Company menu.",
+    "words": "Open the Project Moon (Limbus) browse panel.",
     "usage": "!pm",
     "aliases": [
       "limbus",
@@ -2758,6 +2928,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Explains a damage type: Slash, Pierce or Blunt. Without a name, you see them all.",
     "description": "Explains a damage type: Slash, Pierce or Blunt. Without a name, you see them all.",
+    "words": "Look up a damage type (Slash / Pierce / Blunt) (or list them all).",
     "usage": "!pm damage",
     "aliases": [
       "damagetype"
@@ -2774,6 +2945,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Explains an E.G.O grade, from ZAYIN to ALEPH. Without a name, you see them all.",
     "description": "Explains an E.G.O grade, from ZAYIN to ALEPH. Without a name, you see them all.",
+    "words": "Look up an E.G.O grade (ZAYIN…ALEPH) (or list them all).",
     "usage": "!pm ego",
     "aliases": [
       "grade"
@@ -2790,6 +2962,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows a whole list: Sinners, Sins, damage types, E.G.O grades or status effects.",
     "description": "Shows a whole list: Sinners, Sins, damage types, E.G.O grades or status effects.",
+    "words": "List a whole category (sinners / sins / damage / ego / statuses).",
     "usage": "!pm list",
     "aliases": [],
     "permissions": "anyone",
@@ -2804,6 +2977,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Looks up any Limbus Company name or word.",
     "description": "Looks up any Limbus Company name or word.",
+    "words": "Resolve any Limbus name/term across every category.",
     "usage": "!pm lookup",
     "aliases": [
       "search",
@@ -2821,6 +2995,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Explains a part of combat, such as Clash, Speed or Sanity. Without a name, you see them all.",
     "description": "Explains a part of combat, such as Clash, Speed or Sanity. Without a name, you see them all.",
+    "words": "Look up a combat mechanic (Clash / Speed / Sanity / …) (or list them all).",
     "usage": "!pm mechanic",
     "aliases": [
       "mechanics",
@@ -2838,6 +3013,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows which book each Sinner comes from.",
     "description": "Shows which book each Sinner comes from.",
+    "words": "Show every Sinner ↔ the literary work it is drawn from.",
     "usage": "!pm origins",
     "aliases": [
       "origin",
@@ -2855,6 +3031,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Explains one of the 7 Sins. Without a name, you see them all.",
     "description": "Explains one of the 7 Sins. Without a name, you see them all.",
+    "words": "Look up one of the 7 Sin affinities (or list them all).",
     "usage": "!pm sin",
     "aliases": [
       "sins",
@@ -2872,6 +3049,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows one of the 12 Sinners. Without a name, you see them all.",
     "description": "Shows one of the 12 Sinners. Without a name, you see them all.",
+    "words": "Look up one of the 12 Sinners (or list them all).",
     "usage": "!pm sinner",
     "aliases": [
       "sinners"
@@ -2888,6 +3066,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Explains a status effect, such as Burn, Bleed or Sinking. Without a name, you see them all.",
     "description": "Explains a status effect, such as Burn, Bleed or Sinking. Without a name, you see them all.",
+    "words": "Look up a status keyword like Burn / Bleed / Sinking (or list them all).",
     "usage": "!pm status",
     "aliases": [
       "statuses",
@@ -2905,6 +3084,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens a Texas Hold'em table in this channel, for several players.",
     "description": "Opens a Texas Hold'em table in this channel, for several players.",
+    "words": "Open a multiplayer Texas Hold'em table in this channel.",
     "usage": "!poker",
     "aliases": [
       "holdem"
@@ -2921,6 +3101,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Starts a poll with 2 to 10 answers. Members vote by reacting.",
     "description": "Starts a poll with 2 to 10 answers. Members vote by reacting.",
+    "words": "Create a simple reaction poll.",
     "usage": "!poll",
     "aliases": [],
     "permissions": "anyone",
@@ -2935,6 +3116,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the menu for prize channels.",
     "description": "Opens the menu for prize channels.",
+    "words": "Open the interactive prize channel management panel.",
     "usage": "!prizemenu",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -2949,6 +3131,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows who can see and write in #proof right now.",
     "description": "Shows who can see and write in #proof right now.",
+    "words": "Show current #proof channel permissions.",
     "usage": "!prizestatus",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -2963,6 +3146,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Makes the last gear that broke again, and puts it on.",
     "description": "Makes the last gear that broke again, and puts it on.",
+    "words": "Re-craft the last gear item that broke and equip it.",
     "usage": "!quickcraft",
     "aliases": [],
     "permissions": "anyone",
@@ -2977,6 +3161,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Sends a random famous quote.",
     "description": "Sends a random famous quote.",
+    "words": "",
     "usage": "!quote",
     "aliases": [],
     "permissions": "anyone",
@@ -2991,6 +3176,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows your place in XP and coins. Add a game or a member to see that instead.",
     "description": "Shows your place in XP and coins. Add a game or a member to see that instead.",
+    "words": "Show rank in a category.",
     "usage": "!rank",
     "aliases": [],
     "permissions": "anyone",
@@ -3011,6 +3197,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Gives members a role when they react to a message with an emoji.",
     "description": "Gives members a role when they react to a message with an emoji.",
+    "words": "Attach a reaction role.",
     "usage": "!reactroles <message_id> <emoji> <@role> (alone: menus)",
     "aliases": [
       "reactionroles",
@@ -3028,6 +3215,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Reminds you of something after the number of minutes you choose.",
     "description": "Reminds you of something after the number of minutes you choose.",
+    "words": "Set a reminder.",
     "usage": "!remind <minutes> <message>",
     "aliases": [],
     "permissions": "anyone",
@@ -3042,6 +3230,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Stops giving a role for an emoji on a message.",
     "description": "Stops giving a role for an emoji on a message.",
+    "words": "Remove a reaction role binding.",
     "usage": "!removereactrole <message_id> <emoji>",
     "aliases": [],
     "permissions": "Members with Manage Roles",
@@ -3056,6 +3245,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Gives a channel a new name.",
     "description": "Gives a channel a new name.",
+    "words": "Rename a channel.",
     "usage": "!rename <old name|id> <new_name>",
     "aliases": [],
     "permissions": "Administrators",
@@ -3070,6 +3260,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Repairs worn gear for coins. For example: !repair pickaxe.",
     "description": "Repairs worn gear for coins. For example: !repair pickaxe.",
+    "words": "Repair a worn gear item for coins (e.g. !repair pickaxe).",
     "usage": "!repair",
     "aliases": [],
     "permissions": "anyone",
@@ -3086,6 +3277,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Starts the counting game in a channel again from the beginning.",
     "description": "Starts the counting game in a channel again from the beginning.",
+    "words": "Resets the count to the starting value.",
     "usage": "!reset_count",
     "aliases": [
       "rc"
@@ -3102,6 +3294,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Empties a member's inventory in this server.",
     "description": "Empties a member's inventory in this server.",
+    "words": "Admin-only: reset a user's inventory in THIS guild.",
     "usage": "!reset_inventory",
     "aliases": [],
     "permissions": "Staff",
@@ -3116,6 +3309,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Sets a member's XP back to zero.",
     "description": "Sets a member's XP back to zero.",
+    "words": "Reset a user's XP to zero (admin only).",
     "usage": "!resetxp",
     "aliases": [],
     "permissions": "Administrators",
@@ -3130,6 +3324,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows your fishing rod. You can buy a better one with coins.",
     "description": "Shows your fishing rod. You can buy a better one with coins.",
+    "words": "View your fishing rod and upgrade it for coins.",
     "usage": "!rod",
     "aliases": [
       "rodshop",
@@ -3147,6 +3342,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows which fish you need for each fishing rod, and how many you have.",
     "description": "Shows which fish you need for each fishing rod, and how many you have.",
+    "words": "Browse every fish→rod recipe and your live progress toward each tier.",
     "usage": "!rodrecipes",
     "aliases": [
       "rodrecipe",
@@ -3164,6 +3360,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the role menu.",
     "description": "Opens the role menu.",
+    "words": "Open the role hub (use !roles instead).",
     "usage": "!rolecreator",
     "aliases": [],
     "permissions": "Members with Manage Roles",
@@ -3178,6 +3375,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows the details of a role.",
     "description": "Shows the details of a role.",
+    "words": "Show a role's details.",
     "usage": "!roleinfo <@role|name|id>",
     "aliases": [
       "ri"
@@ -3194,6 +3392,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Makes a menu where members pick their own roles.",
     "description": "Makes a menu where members pick their own roles.",
+    "words": "Build a self-assign role menu (dropdown or buttons) for members.",
     "usage": "!rolemenu",
     "aliases": [
       "selfroles"
@@ -3210,6 +3409,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the menu for roles.",
     "description": "Opens the menu for roles.",
+    "words": "Open the role management hub.",
     "usage": "!roles",
     "aliases": [],
     "permissions": "Administrators",
@@ -3224,6 +3424,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the role menu.",
     "description": "Opens the role menu.",
+    "words": "Open the role management hub (alias for !roles).",
     "usage": "!rolesettings",
     "aliases": [],
     "permissions": "Administrators",
@@ -3238,6 +3439,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Play Rock Paper Scissors against the bot or a member, with or without a bet.",
     "description": "Play Rock Paper Scissors against the bot or a member, with or without a bet.",
+    "words": "Quick RPS.",
     "usage": "!rps [bet] or !rps @player [bet]",
     "aliases": [],
     "permissions": "anyone",
@@ -3252,6 +3454,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Play a whole Rock Paper Scissors match against the bot.",
     "description": "Play a whole Rock Paper Scissors match against the bot.",
+    "words": "Starts matches against the bot. Delegator — see _bot_matches.",
     "usage": "!rpsbot",
     "aliases": [],
     "permissions": "anyone",
@@ -3266,6 +3469,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Explains the Rock Paper Scissors tournament.",
     "description": "Explains the Rock Paper Scissors tournament.",
+    "words": "Displays help information for RPS tournament commands.",
     "usage": "!rpshelp",
     "aliases": [],
     "permissions": "anyone",
@@ -3280,6 +3484,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Lets two players in the tournament play against each other.",
     "description": "Lets two players in the tournament play against each other.",
+    "words": "Manually creates a match between two specific members.",
     "usage": "!rpsmatchup",
     "aliases": [],
     "permissions": "Administrators",
@@ -3294,6 +3499,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the sign-up for a Rock Paper Scissors tournament. Members join by reacting.",
     "description": "Opens the sign-up for a Rock Paper Scissors tournament. Members join by reacting.",
+    "words": "Starts the registration period with a reaction role message.",
     "usage": "!rpsregister [@role] [entry_fee]",
     "aliases": [
       "rpsreg"
@@ -3310,6 +3516,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Changes the standard game mode or match length for Rock Paper Scissors.",
     "description": "Changes the standard game mode or match length for Rock Paper Scissors.",
+    "words": "Updates bot settings.",
     "usage": "!rpssettings",
     "aliases": [],
     "permissions": "Administrators",
@@ -3324,6 +3531,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Starts the Rock Paper Scissors tournament once the sign-up is closed.",
     "description": "Starts the Rock Paper Scissors tournament once the sign-up is closed.",
+    "words": "Starts the RPS tournament. Usage: !rps_start [mode] [best_of].",
     "usage": "!rpsstart",
     "aliases": [
       "rpsbegin"
@@ -3340,6 +3548,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Sail to deep water for rare fish that are harder to catch. Use it again to go back.",
     "description": "Sail to deep water for rare fish that are harder to catch. Use it again to go back.",
+    "words": "Set sail for deepwater (or return to shore) — toggles your fishing venue.",
     "usage": "!sail",
     "aliases": [
       "setsail"
@@ -3358,6 +3567,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows how the protection against raids and new accounts is set, with a button to change it.",
     "description": "Shows how the protection against raids and new accounts is set, with a button to change it.",
+    "words": "Show the current server-security policy (raid + account-age).",
     "usage": "!security",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -3372,6 +3582,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Sells things you mined for coins. For example: !sell diamond 5.",
     "description": "Sells things you mined for coins. For example: !sell diamond 5.",
+    "words": "Sell raw resources for coins (e.g. !sell diamond 5).",
     "usage": "!sell",
     "aliases": [],
     "permissions": "anyone",
@@ -3388,6 +3599,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Sells everything you mined for coins. Your gear stays.",
     "description": "Sells everything you mined for coins. Your gear stays.",
+    "words": "Sell every raw resource in your inventory for coins.",
     "usage": "!sellall",
     "aliases": [],
     "permissions": "anyone",
@@ -3402,6 +3614,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the menu for running the server.",
     "description": "Opens the menu for running the server.",
+    "words": "Open the Server Management hub (moderation, channels, roles, cleanup, setup).",
     "usage": "/server-management",
     "aliases": [],
     "permissions": "Administrators",
@@ -3416,6 +3629,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows information about the server, just like !info server.",
     "description": "Shows information about the server, just like !info server.",
+    "words": "Alias for !info server.",
     "usage": "!serverinfo",
     "aliases": [],
     "permissions": "anyone",
@@ -3430,6 +3644,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the menu for running the server.",
     "description": "Opens the menu for running the server.",
+    "words": "Open the unified Server Management hub.",
     "usage": "!servermanagement",
     "aliases": [
       "servermenu",
@@ -3447,6 +3662,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows how many members, channels and roles the server has.",
     "description": "Shows how many members, channels and roles the server has.",
+    "words": "Display server statistics.",
     "usage": "!serverstats",
     "aliases": [],
     "permissions": "Administrators",
@@ -3461,6 +3677,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Sets whether a role can see a channel or category.",
     "description": "Sets whether a role can see a channel or category.",
+    "words": "Set access for a channel/category.",
     "usage": "!set <name|id> <@role> <True/False>",
     "aliases": [],
     "permissions": "Administrators",
@@ -3475,6 +3692,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Sets the step in a counting game that skips numbers. With 5 you count 5, 10, 15. The count starts again.",
     "description": "Sets the step in a counting game that skips numbers. With 5 you count 5, 10, 15. The count starts again.",
+    "words": "Set the jump N for a 'skip' match (N, 2N, 3N, …).",
     "usage": "!set_skip_numbers",
     "aliases": [
       "ssn"
@@ -3491,6 +3709,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Picks the channel where coin changes are written down.",
     "description": "Picks the channel where coin changes are written down.",
+    "words": "Set the economy log channel.",
     "usage": "!setlogchannel #channel",
     "aliases": [],
     "permissions": "Administrators",
@@ -3505,6 +3724,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Gives a role to members after a number of days in the server.",
     "description": "Gives a role to members after a number of days in the server.",
+    "words": "Add or update a time-based role threshold.",
     "usage": "!setrole",
     "aliases": [],
     "permissions": "Administrators",
@@ -3519,6 +3739,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens all settings of the bot.",
     "description": "Opens all settings of the bot.",
+    "words": "Open the Settings Manager hub (browse + edit/reset scalars).",
     "usage": "!settings",
     "aliases": [],
     "permissions": "Administrators",
@@ -3533,6 +3754,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows who can use which part of the bot, and where. It changes nothing.",
     "description": "Shows who can use which part of the bot, and where. It changes nothing.",
+    "words": "Open the read-only access-policy explorer.",
     "usage": "!settings access",
     "aliases": [],
     "permissions": "Administrators",
@@ -3549,6 +3771,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Sets the bot up in a few simple steps. Every step is saved straight away.",
     "description": "Sets the bot up in a few simple steps. Every step is saved straight away.",
+    "words": "Open Essential Setup — a few simple steps, each saved instantly.",
     "usage": "!setup",
     "aliases": [
       "quicksetup",
@@ -3566,6 +3789,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the long setup, with every part of the bot.",
     "description": "Opens the long setup, with every part of the bot.",
+    "words": "Open the advanced setup wizard (power users; /setup is the quick one).",
     "usage": "/setup-advanced",
     "aliases": [],
     "permissions": "Administrators",
@@ -3580,6 +3804,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Lets another member do the setup. Only the server owner can use this.",
     "description": "Lets another member do the setup. Only the server owner can use this.",
+    "words": "Grant a member delegated setup-admin authority (owner only).",
     "usage": "/setup-delegate",
     "aliases": [],
     "permissions": "Administrators",
@@ -3594,6 +3819,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Picks how long the setup is: quick, standard or everything.",
     "description": "Picks how long the setup is: quick, standard or everything.",
+    "words": "Pick the wizard depth (owner/delegated admin only).",
     "usage": "/setup-depth",
     "aliases": [],
     "permissions": "Administrators",
@@ -3608,6 +3834,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Tell what your server is about. The AI suggests a setup, and you decide what to use.",
     "description": "Tell what your server is about. The AI suggests a setup, and you decide what to use.",
+    "words": "Describe your server; the AI proposes a setup plan to review.",
     "usage": "/setup-describe",
     "aliases": [],
     "permissions": "Administrators",
@@ -3622,6 +3849,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the older setup menu.",
     "description": "Opens the older setup menu.",
+    "words": "Open the legacy section-list hub (compat).",
     "usage": "/setup-hub",
     "aliases": [],
     "permissions": "Administrators",
@@ -3636,6 +3864,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Clears the setup choices you have not applied yet.",
     "description": "Clears the setup choices you have not applied yet.",
+    "words": "Clear all staged setup operations (owner/delegated admin only).",
     "usage": "/setup-reset",
     "aliases": [],
     "permissions": "Administrators",
@@ -3650,6 +3879,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Skips a part of the setup.",
     "description": "Skips a part of the setup.",
+    "words": "Mark a setup section as skipped (owner/delegated admin only).",
     "usage": "/setup-skip",
     "aliases": [],
     "permissions": "Administrators",
@@ -3664,6 +3894,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows how far the setup is.",
     "description": "Shows how far the setup is.",
+    "words": "Quick at-a-glance setup state (read-only).",
     "usage": "/setup-status",
     "aliases": [],
     "permissions": "Administrators",
@@ -3678,6 +3909,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Takes back someone's right to do the setup. Only the server owner can use this.",
     "description": "Takes back someone's right to do the setup. Only the server owner can use this.",
+    "words": "Revoke delegated setup-admin authority (owner only).",
     "usage": "/setup-undelegate",
     "aliases": [],
     "permissions": "Administrators",
@@ -3692,6 +3924,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Brings back a part of the setup you skipped.",
     "description": "Brings back a part of the setup you skipped.",
+    "words": "Remove a section from the skipped set (owner/delegated admin only).",
     "usage": "/setup-unskip",
     "aliases": [],
     "permissions": "Administrators",
@@ -3706,6 +3939,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the long setup, or goes on where you stopped.",
     "description": "Opens the long setup, or goes on where you stopped.",
+    "words": "Open or resume the advanced (linear) setup wizard.",
     "usage": "!setupadvanced",
     "aliases": [
       "advancedsetup"
@@ -3724,6 +3958,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Tell what your server is about. The bot suggests a setup, and you decide what to use.",
     "description": "Tell what your server is about. The bot suggests a setup, and you decide what to use.",
+    "words": "Describe your server in words; propose how to wire it to the bot.",
     "usage": "!setupdescribe",
     "aliases": [
       "describesetup"
@@ -3740,6 +3975,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows how far the setup is.",
     "description": "Shows how far the setup is.",
+    "words": "Quick at-a-glance setup state — prefix twin of /setup-status.",
     "usage": "!setupstatus",
     "aliases": [
       "setup-status",
@@ -3759,6 +3995,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the shop, where you spend your coins.",
     "description": "Opens the shop, where you spend your coins.",
+    "words": "Browse and buy items from the shop.",
     "usage": "!shop",
     "aliases": [],
     "permissions": "anyone",
@@ -3773,6 +4010,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows the open sign-ups, or posts a new one.",
     "description": "Shows the open sign-ups, or posts a new one.",
+    "words": "Post an event sign-up, or see the open ones.",
     "usage": "!signup",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -3789,6 +4027,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Posts a sign-up for a Bloons TD 6 Social Season, with the result your team can expect.",
     "description": "Posts a sign-up for a Bloons TD 6 Social Season, with the result your team can expect.",
+    "words": "Sign-up for a Bloons TD 6 Social Season, with the expected result.",
     "usage": "/signup bloons",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -3803,6 +4042,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Closes a sign-up now.",
     "description": "Closes a sign-up now.",
+    "words": "Close a sign-up now.",
     "usage": "!signup close <number>",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -3817,6 +4057,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Posts a sign-up for any event, with your own answers.",
     "description": "Posts a sign-up for any event, with your own answers.",
+    "words": "Sign-up for any event.",
     "usage": "/signup event",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -3831,6 +4072,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows the open sign-ups in this server.",
     "description": "Shows the open sign-ups in this server.",
+    "words": "The open sign-ups in this server.",
     "usage": "/signup list",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -3845,6 +4087,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Spends a skill point on one skill. For example: !skill mining.",
     "description": "Spends a skill point on one skill. For example: !skill mining.",
+    "words": "Spend a skill point into a branch (e.g. !skill mining).",
     "usage": "!skill",
     "aliases": [],
     "permissions": "anyone",
@@ -3861,6 +4104,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens your skills. Spend points on what you want to get better at.",
     "description": "Opens your skills. Spend points on what you want to get better at.",
+    "words": "Open your skill tree — spend points to specialize your character.",
     "usage": "!skills",
     "aliases": [],
     "permissions": "anyone",
@@ -3875,6 +4119,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Sets how long members must wait between messages in a channel.",
     "description": "Sets how long members must wait between messages in a channel.",
+    "words": "Set a channel's slowmode.",
     "usage": "!slowmode <name|id> <seconds> (0 disables; max 21600 = 6h)",
     "aliases": [
       "slow"
@@ -3891,6 +4136,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows who is active, who levelled up and who plays the most.",
     "description": "Shows who is active, who levelled up and who plays the most.",
+    "words": "Show the Community Spotlight — live XP, coins, games, and level-ups.",
     "usage": "!spotlight",
     "aliases": [
       "activity"
@@ -3907,6 +4153,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows or picks the channel for the best messages, and how many stars a message needs.",
     "description": "Shows or picks the channel for the best messages, and how many stars a message needs.",
+    "words": "Show or set the hall-of-fame channel + star threshold.",
     "usage": "!starboard",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -3925,6 +4172,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Keeps messages from a channel off the starboard.",
     "description": "Keeps messages from a channel off the starboard.",
+    "words": "Exclude a channel — its messages never enter the board.",
     "usage": "!starboard ignore",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -3939,6 +4187,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Switches the starboard off. Your settings are kept.",
     "description": "Switches the starboard off. Your settings are kept.",
+    "words": "Disable the starboard (config is preserved).",
     "usage": "!starboard off",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -3953,6 +4202,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the settings for the starboard.",
     "description": "Opens the settings for the starboard.",
+    "words": "Open the interactive starboard config panel.",
     "usage": "!starboard panel",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -3967,6 +4217,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Sets whether a star on your own message counts. Type on or off after it.",
     "description": "Sets whether a star on your own message counts. Type on or off after it.",
+    "words": "Count the author's own ⭐? !starboard selfstar on|off (default off).",
     "usage": "!starboard selfstar",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -3983,6 +4234,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Lets messages from a channel onto the starboard again.",
     "description": "Lets messages from a channel onto the starboard again.",
+    "words": "Stop ignoring a channel (messages there can enter the board again).",
     "usage": "!starboard unignore",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -3997,6 +4249,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Starts a counting game in a new channel. Pick how to count, such as normal, reverse, skip or prime.",
     "description": "Starts a counting game in a new channel. Pick how to count, such as normal, reverse, skip or prime.",
+    "words": "Starts a new counting match with the specified mode.",
     "usage": "!start_match",
     "aliases": [
       "sm"
@@ -4015,6 +4268,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Puts something away in your vault. For example: !stash diamond 5.",
     "description": "Puts something away in your vault. For example: !stash diamond 5.",
+    "words": "Deposit an item into your vault (e.g. !stash diamond 5).",
     "usage": "!stash",
     "aliases": [],
     "permissions": "anyone",
@@ -4031,6 +4285,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows how often members have sworn. Add a member to see their count.",
     "description": "Shows how often members have sworn. Add a member to see their count.",
+    "words": "The swear jar.",
     "usage": "!swearjar [@member]",
     "aliases": [],
     "permissions": "anyone",
@@ -4047,6 +4302,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Sets the swear jar back to zero, for everyone or for one member.",
     "description": "Sets the swear jar back to zero, for everyone or for one member.",
+    "words": "Empty the jar or one tally.",
     "usage": "!swearjar reset [@member]",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -4061,6 +4317,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows how often members have sworn.",
     "description": "Shows how often members have sworn.",
+    "words": "Show the swear jar.",
     "usage": "/swearjar show",
     "aliases": [],
     "permissions": "anyone",
@@ -4075,6 +4332,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Gives a member a role for a limited time.",
     "description": "Gives a member a role for a limited time.",
+    "words": "Give a member a role for a limited time.",
     "usage": "!temprole @member 2h @role",
     "aliases": [],
     "permissions": "Members with Manage Roles",
@@ -4089,6 +4347,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows which temporary roles you have. Staff can look at other members too.",
     "description": "Shows which temporary roles you have. Staff can look at other members too.",
+    "words": "List active temporary roles.",
     "usage": "!temproles (yours) or !temproles @member (staff)",
     "aliases": [],
     "permissions": "Staff",
@@ -4103,6 +4362,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Thanks a helpful member with a karma point.",
     "description": "Thanks a helpful member with a karma point.",
+    "words": "Give a karma point to a helpful member.",
     "usage": "!thanks @user [reason]",
     "aliases": [
       "rep",
@@ -4122,6 +4382,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens a private talk with staff, or shows your open tickets.",
     "description": "Opens a private talk with staff, or shows your open tickets.",
+    "words": "Open the ticket hub — open a ticket or view your open tickets.",
     "usage": "!ticket",
     "aliases": [],
     "permissions": "anyone",
@@ -4136,6 +4397,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Lets another member into this ticket.",
     "description": "Lets another member into this ticket.",
+    "words": "Add a member to this ticket (staff).",
     "usage": "!ticket add",
     "aliases": [],
     "permissions": "Staff",
@@ -4150,6 +4412,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows that you are handling this ticket.",
     "description": "Shows that you are handling this ticket.",
+    "words": "Claim the ticket in this channel (staff).",
     "usage": "!ticket claim",
     "aliases": [],
     "permissions": "Staff",
@@ -4164,6 +4427,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Closes this ticket. Staff and the member who opened it can do this.",
     "description": "Closes this ticket. Staff and the member who opened it can do this.",
+    "words": "Close the ticket in this channel (staff or the opener).",
     "usage": "!ticket close",
     "aliases": [],
     "permissions": "Staff",
@@ -4178,6 +4442,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens a ticket straight away, about the subject you type.",
     "description": "Opens a ticket straight away, about the subject you type.",
+    "words": "Open a ticket directly.",
     "usage": "!ticket new <subject>",
     "aliases": [
       "open",
@@ -4197,6 +4462,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Takes a member out of this ticket.",
     "description": "Takes a member out of this ticket.",
+    "words": "Remove a member from this ticket (staff).",
     "usage": "!ticket remove",
     "aliases": [],
     "permissions": "Staff",
@@ -4211,6 +4477,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Decides who may not open tickets.",
     "description": "Decides who may not open tickets.",
+    "words": "Manage who may open tickets.",
     "usage": "!ticketblacklist add|remove @user",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -4227,6 +4494,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Stops a member from opening tickets.",
     "description": "Stops a member from opening tickets.",
+    "words": "The ticketblacklist add command.",
     "usage": "!ticketblacklist add",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -4241,6 +4509,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Lets a member open tickets again.",
     "description": "Lets a member open tickets again.",
+    "words": "The ticketblacklist remove command.",
     "usage": "!ticketblacklist remove",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -4255,6 +4524,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Sets how many tickets a member can have open at once, from 1 to 25.",
     "description": "Sets how many tickets a member can have open at once, from 1 to 25.",
+    "words": "Set the max simultaneously-open tickets per member (managers).",
     "usage": "!ticketlimit",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -4269,6 +4539,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Posts the message with the button that opens a ticket.",
     "description": "Posts the message with the button that opens a ticket.",
+    "words": "Post the public ticket launcher panel in this channel (managers).",
     "usage": "!ticketpanel",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -4283,6 +4554,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the settings for tickets.",
     "description": "Opens the settings for tickets.",
+    "words": "Configure tickets — opens a button/dropdown panel (managers).",
     "usage": "!ticketsetup",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -4299,6 +4571,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Build a Tide Pool, so you catch rare fish more often. Costs coral.",
     "description": "Build a Tide Pool, so you catch rare fish more often. Costs coral.",
+    "words": "Build a Tide Pool — the deepwater-coral structure that pulls rarer catches.",
     "usage": "!tidepool",
     "aliases": [
       "reef",
@@ -4319,6 +4592,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Lets a winner into #proof for a number of minutes. After that it closes by itself.",
     "description": "Lets a winner into #proof for a number of minutes. After that it closes by itself.",
+    "words": "Grant timed access to #proof; auto-unlocks after duration minutes.",
     "usage": "!timedprize @winner <minutes>",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -4333,6 +4607,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Stops a member from writing or talking for a number of minutes.",
     "description": "Stops a member from writing or talking for a number of minutes.",
+    "words": "Timeout a member for a given number of minutes.",
     "usage": "!timeout",
     "aliases": [],
     "permissions": "Moderators",
@@ -4347,6 +4622,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows the titles you have earned. Pick one for your character card.",
     "description": "Shows the titles you have earned. Pick one for your character card.",
+    "words": "Open your titles — equip an earned title on your Character card.",
     "usage": "!titles",
     "aliases": [],
     "permissions": "anyone",
@@ -4361,6 +4637,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Switches on or off that a wrong number starts the count again.",
     "description": "Switches on or off that a wrong number starts the count again.",
+    "words": "Toggles the 'reset on wrong count' feature.",
     "usage": "!toggle_reset_on_wrong_count",
     "aliases": [
       "trwc"
@@ -4377,6 +4654,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Switches on or off that members must take turns when counting.",
     "description": "Switches on or off that members must take turns when counting.",
+    "words": "Toggles the 'taking turns' mode.",
     "usage": "!toggle_turns",
     "aliases": [
       "tt"
@@ -4393,6 +4671,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Sets the text at the top of a channel. Leave the text out to remove it.",
     "description": "Sets the text at the top of a channel. Leave the text out to remove it.",
+    "words": "Set a channel's topic.",
     "usage": "!topic <name|id> <text> (omit text to clear)",
     "aliases": [
       "settopic"
@@ -4409,6 +4688,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows how many coins the server has together. You can add some of yours.",
     "description": "Shows how many coins the server has together. You can add some of yours.",
+    "words": "Open the server treasury — view the pool and contribute coins.",
     "usage": "!treasury",
     "aliases": [
       "bank",
@@ -4426,6 +4706,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Gives some of your coins to the server.",
     "description": "Gives some of your coins to the server.",
+    "words": "Donate *amount* of your own coins into the server treasury.",
     "usage": "!treasury contribute",
     "aliases": [
       "donate",
@@ -4443,6 +4724,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Gives coins from the server's pot to a member.",
     "description": "Gives coins from the server's pot to a member.",
+    "words": "Disburse *amount* from the treasury to *member* (managers only).",
     "usage": "!treasury grant",
     "aliases": [
       "disburse",
@@ -4460,6 +4742,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Asks a trivia question, with a button that shows the answer.",
     "description": "Asks a trivia question, with a button that shows the answer.",
+    "words": "Asks a trivia question with a reveal button.",
     "usage": "!trivia",
     "aliases": [],
     "permissions": "anyone",
@@ -4474,6 +4757,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows the heaviest fish caught in this server.",
     "description": "Shows the heaviest fish caught in this server.",
+    "words": "Show this server's heaviest catches — the biggest-fish hall of fame.",
     "usage": "!trophies",
     "aliases": [
       "bigfish",
@@ -4491,6 +4775,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Lets a banned person join again. You need their Discord user ID.",
     "description": "Lets a banned person join again. You need their Discord user ID.",
+    "words": "Unban a user by their Discord user ID.",
     "usage": "!unban",
     "aliases": [],
     "permissions": "Moderators",
@@ -4505,6 +4790,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Takes off a piece of gear.",
     "description": "Takes off a piece of gear.",
+    "words": "Clear an equipment slot (tool, light, charm, or a combat piece).",
     "usage": "!unequip",
     "aliases": [],
     "permissions": "anyone",
@@ -4519,6 +4805,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens a locked channel, so members can write again.",
     "description": "Opens a locked channel, so members can write again.",
+    "words": "Unlock a channel.",
     "usage": "!unlock <name|id>",
     "aliases": [],
     "permissions": "Administrators",
@@ -4533,6 +4820,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Stops giving a role after a number of days.",
     "description": "Stops giving a role after a number of days.",
+    "words": "Remove a role from time-based assignment.",
     "usage": "!unsetrole",
     "aliases": [],
     "permissions": "Administrators",
@@ -4547,6 +4835,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Takes something out of your vault. For example: !unstash diamond 5.",
     "description": "Takes something out of your vault. For example: !unstash diamond 5.",
+    "words": "Withdraw an item from your vault (e.g. !unstash diamond 5).",
     "usage": "!unstash",
     "aliases": [],
     "permissions": "anyone",
@@ -4563,6 +4852,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Uses a special item, such as a torch or dynamite. For example: !use torch.",
     "description": "Uses a special item, such as a torch or dynamite. For example: !use torch.",
+    "words": "Use a special item from your inventory (e.g., torch, dynamite).",
     "usage": "!use",
     "aliases": [],
     "permissions": "anyone",
@@ -4577,6 +4867,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows information about you or another member.",
     "description": "Shows information about you or another member.",
+    "words": "Alias for !info user [@member].",
     "usage": "!userinfo",
     "aliases": [],
     "permissions": "anyone",
@@ -4591,6 +4882,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the menu with server info, polls and reminders.",
     "description": "Opens the menu with server info, polls and reminders.",
+    "words": "Open the Utility hub (server info, polls, reminders).",
     "usage": "/utility",
     "aliases": [],
     "permissions": "anyone",
@@ -4605,6 +4897,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the menu with server info, polls and reminders.",
     "description": "Opens the menu with server info, polls and reminders.",
+    "words": "Open the interactive utility panel.",
     "usage": "!utilitymenu",
     "aliases": [],
     "permissions": "anyone",
@@ -4619,6 +4912,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Try a funny way of talking, or see who has to talk like that now.",
     "description": "Try a funny way of talking, or see who has to talk like that now.",
+    "words": "Try a speech style, or see who is locked into one: !speech.",
     "usage": "!uwulock",
     "aliases": [
       "speech",
@@ -4638,6 +4932,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Makes a member talk in a funny way for a while.",
     "description": "Makes a member talk in a funny way for a while.",
+    "words": "Lock a member into a style.",
     "usage": "!uwulock add @member 10 pirate",
     "aliases": [],
     "permissions": "Members with Manage Messages",
@@ -4652,6 +4947,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows who has to talk in a funny way now.",
     "description": "Shows who has to talk in a funny way now.",
+    "words": "Who is uwulocked right now.",
     "usage": "/uwulock list",
     "aliases": [],
     "permissions": "anyone",
@@ -4666,6 +4962,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Lets a member talk normally again.",
     "description": "Lets a member talk normally again.",
+    "words": "End a member's uwulock early.",
     "usage": "!uwulock remove @member",
     "aliases": [],
     "permissions": "Members with Manage Messages",
@@ -4680,6 +4977,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Makes the whole server talk in a funny way for a while.",
     "description": "Makes the whole server talk in a funny way for a while.",
+    "words": "Lock the whole server into a style.",
     "usage": "!uwulock server 10 pirate",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -4696,6 +4994,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Makes the whole server talk in a funny way.",
     "description": "Makes the whole server talk in a funny way.",
+    "words": "Make everyone talk in a style.",
     "usage": "/uwulock server start",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -4710,6 +5009,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Lets the whole server talk normally again.",
     "description": "Lets the whole server talk normally again.",
+    "words": "End the whole-server lock.",
     "usage": "!uwulock server stop",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -4724,6 +5024,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens your vault, where you keep things apart from what you carry.",
     "description": "Opens your vault, where you keep things apart from what you carry.",
+    "words": "Open your vault — a safe stash separate from your mining pack.",
     "usage": "!vault",
     "aliases": [],
     "permissions": "anyone",
@@ -4738,6 +5039,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Makes your vault bigger, for coins.",
     "description": "Makes your vault bigger, for coins.",
+    "words": "Buy one vault-capacity tier with coins (e.g. more room to stash).",
     "usage": "!vaultupgrade",
     "aliases": [],
     "permissions": "anyone",
@@ -4752,6 +5054,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Gives a member a warning. After a number of warnings, a timeout follows by itself, or what you have set.",
     "description": "Gives a member a warning. After a number of warnings, a timeout follows by itself, or what you have set.",
+    "words": "Warn a user. Escalates at the configured threshold (default: timeout).",
     "usage": "!warn",
     "aliases": [],
     "permissions": "Moderators",
@@ -4766,6 +5069,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows how the greetings are set.",
     "description": "Shows how the greetings are set.",
+    "words": "Show the current welcome (greeting) policy for this server.",
     "usage": "!welcome",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -4780,6 +5084,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows the blocked words.",
     "description": "Shows the blocked words.",
+    "words": "Manage prohibited words. Subcommands: add, remove, list.",
     "usage": "!word",
     "aliases": [],
     "permissions": "Administrators",
@@ -4794,6 +5099,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Blocks a word. End it with * to block longer forms too.",
     "description": "Blocks a word. End it with * to block longer forms too.",
+    "words": "Adds a word to the prohibited words list (end it with * to also match longer forms: fuck* → fucking).",
     "usage": "!word add",
     "aliases": [],
     "permissions": "Administrators",
@@ -4808,6 +5114,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows all blocked words.",
     "description": "Shows all blocked words.",
+    "words": "Shows all prohibited words.",
     "usage": "!word list",
     "aliases": [],
     "permissions": "Administrators",
@@ -4822,6 +5129,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Allows a blocked word again.",
     "description": "Allows a blocked word again.",
+    "words": "Removes a word from the prohibited words list.",
     "usage": "!word remove",
     "aliases": [],
     "permissions": "Administrators",
@@ -4836,6 +5144,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the menu for blocked words.",
     "description": "Opens the menu for blocked words.",
+    "words": "Open the interactive prohibited words management panel.",
     "usage": "!wordmenu",
     "aliases": [],
     "permissions": "Administrators",
@@ -4850,6 +5159,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Pick a job and earn coins and XP. You can work once an hour.",
     "description": "Pick a job and earn coins and XP. You can work once an hour.",
+    "words": "Open the job selector and earn coins + XP (1 h cooldown).",
     "usage": "!work",
     "aliases": [],
     "permissions": "anyone",
@@ -4864,6 +5174,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the workshop, where you repair gear or make new gear.",
     "description": "Opens the workshop, where you repair gear or make new gear.",
+    "words": "Open the workshop — repair worn gear, craft replacements.",
     "usage": "!workshop",
     "aliases": [],
     "permissions": "anyone",
@@ -4878,6 +5189,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Opens the world you can explore: mining and fishing.",
     "description": "Opens the world you can explore: mining and fishing.",
+    "words": "Open the Explore world hub — the open-world town square (Mine · Fish).",
     "usage": "!world",
     "aliases": [],
     "permissions": "anyone",
@@ -4895,6 +5207,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows your level over all games, and how you do in each one.",
     "description": "Shows your level over all games, and how you do in each one.",
+    "words": "Show your cross-game world card — global level + per-game standing.",
     "usage": "!worldcard",
     "aliases": [
       "mystats"
@@ -4913,6 +5226,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Opens the settings for XP.",
     "description": "Opens the settings for XP.",
+    "words": "Open the XP configuration panel (admin only).",
     "usage": "!xpconfig",
     "aliases": [],
     "permissions": "Administrators",
@@ -4927,6 +5241,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Copies members' levels from another bot, by reading its level-up messages. Nobody loses levels.",
     "description": "Copies members' levels from another bot, by reading its level-up messages. Nobody loses levels.",
+    "words": "Import XP/levels from another bot by reading its level-up channel.",
     "usage": "!xpimport",
     "aliases": [],
     "permissions": "Administrators",
@@ -4945,6 +5260,7 @@ const COMMANDS = [
     "status": "finished",
     "summary": "Shows your level and XP.",
     "description": "Shows your level and XP.",
+    "words": "Open the XP panel showing your rank and quick admin actions.",
     "usage": "!xpmenu",
     "aliases": [],
     "permissions": "anyone",
@@ -5101,7 +5417,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "Many more Bloons answers",
     "changes": [
       {
@@ -5113,7 +5429,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "The bot knows what you reply to",
     "changes": [
       {
@@ -5125,7 +5441,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "More is ready from the start",
     "changes": [
       {
@@ -5137,7 +5453,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "Sign-ups for events",
     "changes": [
       {
@@ -5149,7 +5465,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "The AI remembers 10 messages",
     "changes": [
       {
@@ -5161,7 +5477,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "The AI can look at pictures and GIFs",
     "changes": [
       {
@@ -5173,7 +5489,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "One answer when a feature is off",
     "changes": [
       {
@@ -5185,7 +5501,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "Readable text in every picture",
     "changes": [
       {
@@ -5197,7 +5513,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "Turning a feature off in a channel now works",
     "changes": [
       {
@@ -5209,7 +5525,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "The AI everywhere, but only when mentioned",
     "changes": [
       {
@@ -5221,7 +5537,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "Old buttons tell you they expired",
     "changes": [
       {
@@ -5233,7 +5549,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "A rank picture you can read",
     "changes": [
       {
@@ -5245,7 +5561,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "Light speech styles show too",
     "changes": [
       {
@@ -5257,7 +5573,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "Setup names your new Staff role",
     "changes": [
       {
@@ -5269,7 +5585,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "A speech lock always shows",
     "changes": [
       {
@@ -5281,7 +5597,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "Back works on the self-roles page",
     "changes": [
       {
@@ -5293,7 +5609,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "Start a giveaway from !giveaway",
     "changes": [
       {
@@ -5305,7 +5621,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "One switch for the AI, and an answer for the owner",
     "changes": [
       {
@@ -5317,7 +5633,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -5329,7 +5645,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -5341,7 +5657,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -5353,7 +5669,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -5365,7 +5681,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "New public bot website",
     "changes": [
       {
@@ -5377,7 +5693,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -5389,7 +5705,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "7d7454f",
+    "build": "6987c63",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -6818,9 +7134,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "7d7454f",
-  "subject": "Merge pull request #2538 from menno420/claude/site-games-tab",
-  "committed_at": "2026-12-23T08:19:32Z"
+  "commit": "6987c63",
+  "subject": "Plain texts for every command on the website",
+  "committed_at": "2026-12-23T08:28:14Z"
 };
 
 const COUNTS = {

@@ -377,7 +377,7 @@
       c, g,
       names: [c.name.toLowerCase()].concat(c.aliases.map((a) => a.toLowerCase())),
       strong: new Set(wordsOf(`${c.name} ${c.aliases.join(" ")} ${g ? g.words || "" : ""}`).map(stem)),
-      weak: new Set(wordsOf(`${c.summary} ${g ? `${g.does} ${g.goal.title}` : ""}`).map(stem)),
+      weak: new Set(wordsOf(`${c.summary} ${c.words || ""} ${g ? `${g.does} ${g.goal.title}` : ""}`).map(stem)),
     };
   });
   function findCommands(q) {

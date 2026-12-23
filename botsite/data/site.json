@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T08:19:32Z",
+    "generated_at": "2026-12-23T08:28:14Z",
     "build": {
-      "commit": "7d7454f",
-      "subject": "Merge pull request #2538 from menno420/claude/site-games-tab",
-      "committed_at": "2026-12-23T08:19:32Z"
+      "commit": "6987c63",
+      "subject": "Plain texts for every command on the website",
+      "committed_at": "2026-12-23T08:28:14Z"
     }
   },
   "counts": {

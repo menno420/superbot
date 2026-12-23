@@ -149,6 +149,7 @@ def test_command_fields_match_contract(proto):
             "status",
             "summary",
             "description",
+            "words",
             "usage",
             "aliases",
             "permissions",
@@ -301,6 +302,12 @@ def test_the_plain_texts_belong_to_something(proto):
     assert set(guide["features"]) <= keys
     for helper in guide["helpers"].values():
         assert helper["command"] in names
+
+
+def test_a_plain_text_keeps_the_bots_own_words_for_the_search(proto):
+    sweep = next(c for c in proto["commands"] if c["name"] == "cleanuphistory")
+    assert "prohibited" not in sweep["summary"]
+    assert "prohibited" in sweep["words"]
 
 
 def test_every_preview_button_leads_somewhere(proto):
