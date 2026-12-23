@@ -809,3 +809,20 @@ def test_content_drift_lists_same_version_changes(monkeypatch):
         lambda name: None if name == "towers.json" else svc.FileRawProvider().load(name),
     )
     assert svc.content_drift() == ["towers.json"]
+
+
+def test_store_needs_seed_for_a_newer_version_or_a_correction(monkeypatch):
+    """Q-0277: a merged data correction goes live at boot, a newer store is kept."""
+    from services import btd6_data_service as svc
+
+    monkeypatch.setattr(svc, "content_drift", lambda: ["stats/banana_farm.json"])
+    monkeypatch.setattr(svc, "served_data_drift", lambda: ("58.0", "58.1"))
+    assert svc.store_needs_seed() is True
+    monkeypatch.setattr(svc, "served_data_drift", lambda: None)
+    assert svc.store_needs_seed() is True
+    # The store is ahead of the files: its content differs, and it must win.
+    monkeypatch.setattr(svc, "served_data_drift", lambda: ("58.2", "58.1"))
+    assert svc.store_needs_seed() is False
+    monkeypatch.setattr(svc, "served_data_drift", lambda: None)
+    monkeypatch.setattr(svc, "content_drift", lambda: None)
+    assert svc.store_needs_seed() is False

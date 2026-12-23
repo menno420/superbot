@@ -89,6 +89,13 @@ _SPAN_RE = re.compile(r"\b(?:in|over|after|for|every)\s+(\d{1,3})\s+rounds\b", r
 
 # The farms worth listing side by side: every single path, plus the crosspath
 # players take on each of the tier 3+ upgrades.
+# The bare question only; "best farm for CHIMPS" or "with Benjamin" needs thought.
+_BEST_FARM_RE = re.compile(
+    r"^\W*(?:<@[!&]?\d+>\s*)?(?:what(?:'s|s| is)?|which)\s+(?:is )?(?:the )?"
+    r"(?:best (?:banana )?farm|(?:banana )?farm (?:is|makes) (?:the )?(?:best|most(?: money)?))"
+    r"(?: (?:upgrade|crosspath|path))?(?: in (?:btd ?6|bloons))?\W*$",
+    re.I,
+)
 _TABLE_CODES: tuple[str, ...] = (
     "000", "100", "200", "300", "320", "400", "420", "500", "520",
     "020", "030", "230", "040", "240", "050", "250",
@@ -375,8 +382,38 @@ def _table_lines() -> list[str]:
     return lines
 
 
+def _best_lines() -> list[str]:
+    farms = []
+    for code in _TABLE_CODES:
+        income, cost = income_for(code), cost_for(code)
+        rounds = income.payback_rounds(cost) if income and cost else None
+        if income and cost and rounds:
+            farms.append((rounds, cost, income))
+    if not farms:
+        return []
+    quick = sorted(farms, key=lambda farm: farm[:2])[:3]
+    rich = max(farms, key=lambda farm: farm[2].earning_rate())
+    lines = ["**The best Banana Farm depends on how many rounds are left.**"]
+    lines.append("• Pays for itself fastest:")
+    lines += [
+        f"  - **{_label(income.code)}**: {rounds} rounds, costs ${cost:,}, makes "
+        f"${income.earning_rate():,} per round"
+        + (" with interest" if income.is_bank else "")
+        for rounds, cost, income in quick
+    ]
+    rounds, cost, income = rich
+    lines.append(
+        f"• Most income: **{_label(income.code)}**, ${income.earning_rate():,} per "
+        f"round, costs ${cost:,}, back in {rounds} rounds.",
+    )
+    return lines
+
+
 def income_reply(text: str) -> str | None:
     """The finished answer to a farm money question, or ``None`` if it isn't one."""
+    if _BEST_FARM_RE.match(text or ""):
+        best = _best_lines()
+        return "\n".join([*best, _footer(bank=True)]) if best else None
     if not is_income_question(text):
         return None
     mode = _NO_INCOME_RE.search(text)

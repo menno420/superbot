@@ -22,6 +22,7 @@ Every code path through this stage produces exactly one
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import re
 import time
@@ -456,6 +457,11 @@ class AINaturalLanguageStage:
                 reason_code=PolicyDenialReason.COOLDOWN_ACTIVE,
                 policy_snapshot_hash=decision.policy_snapshot_hash,
             )
+            # A member who asked the bot directly must see it was too soon;
+            # silence reads as a broken bot (live test 2026-12-23).
+            if is_mention:
+                with contextlib.suppress(discord.HTTPException):
+                    await message.add_reaction("⏳")
             return StageResult()
 
         # Only a picture, or a mention with one: that is the question.
@@ -631,6 +637,14 @@ class AINaturalLanguageStage:
                     list_reply = btd6_context_service.deterministic_btd6_list_reply(
                         raw_text,
                     )
+                    if not list_reply:
+                        from services import btd6_current_event_service
+
+                        list_reply = (
+                            await btd6_current_event_service.current_event_reply(
+                                raw_text,
+                            )
+                        )
                 except Exception:  # noqa: BLE001 — never break the reply path
                     logger.warning(
                         "btd6 deterministic list floor build failed",

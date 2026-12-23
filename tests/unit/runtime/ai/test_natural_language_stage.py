@@ -1117,6 +1117,7 @@ async def test_cooldown_active_records_one_row_and_skips_gateway(
 
     stage = AINaturalLanguageStage()
     msg = _make_message_with_mention(f"<@{_BOT_ID}> are you on cooldown")
+    msg.add_reaction = AsyncMock()
     await stage.process(_make_ctx_with_bot_id(msg))
 
     # The gateway must never be reached on a cooldown denial.
@@ -2132,3 +2133,32 @@ async def test_a_thread_follows_the_choice_of_its_channel(monkeypatch, stub_serv
     await mod.AINaturalLanguageStage().process(_make_ctx(msg))
     assert resolve.await_args.args[0].channel_id == 10
     assert resolve.await_args.args[0].category_id == 50
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mentioned", [True, False])
+async def test_a_mention_during_the_cooldown_gets_a_sign(
+    monkeypatch,
+    stub_services,
+    mentioned,
+):
+    """Silence after "@SuperBot 420 sniper cost" read as a broken bot (live, 2026-12-23)."""
+    from core.runtime.ai import natural_language_stage as mod
+
+    monkeypatch.setattr(
+        mod.ai_permission_service,
+        "is_on_cooldown",
+        lambda *a, **kw: True,
+    )
+    text = f"<@{_BOT_ID}> 420 sniper cost" if mentioned else "420 sniper cost"
+    msg = _make_message_with_mention(text)
+    if not mentioned:
+        msg.mentions = []
+    msg.add_reaction = AsyncMock()
+
+    await AINaturalLanguageStage().process(_make_ctx_with_bot_id(msg))
+
+    if mentioned:
+        msg.add_reaction.assert_awaited_once_with("⏳")
+    else:
+        msg.add_reaction.assert_not_awaited()

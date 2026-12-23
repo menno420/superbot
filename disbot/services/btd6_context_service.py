@@ -29,6 +29,7 @@ from typing import Any
 from utils.btd6 import coverage as cov
 from utils.btd6 import tier_codes
 from utils.btd6.body_coerce import coerce_body
+from utils.btd6.event_window import format_window
 from utils.btd6.grounding_format import DEFAULT_CAP as _FACT_TEXT_CAP
 from utils.btd6.grounding_format import is_infinite as _is_infinite
 from utils.btd6.grounding_format import relative_time as _relative_time
@@ -121,6 +122,13 @@ _EXTRA_KEYS = (
 )
 
 
+_EVENT_STATES = {
+    "active": "RUNNING NOW",
+    "upcoming": "NOT STARTED YET",
+    "ended": "ENDED",
+}
+
+
 def _render_fact(row: dict[str, Any]) -> str:
     """Turn one fact row into a single labeled context string.
 
@@ -153,6 +161,11 @@ def _render_fact(row: dict[str, Any]) -> str:
     parts: list[str] = []
     if headline:
         parts.append(headline)
+    # The index holds past and planned events too; without this the model called
+    # five races "currently active" (live test 2026-12-23).
+    state = format_window(body.get("start_ms"), body.get("end_ms")).state
+    if state != "unknown":
+        parts.append(_EVENT_STATES[state])
     if extras:
         parts.append(", ".join(extras))
     summary = " — ".join(parts) if parts else "(no summary)"
@@ -4328,6 +4341,28 @@ _ROUND_ECONOMY_CUE_RE = re.compile(
     r"\b(?:economy|economic|overview|summary|breakdown|stats?|rewards?|rbe)\b",
     re.I,
 )
+# "How much cash on round 40": the money of a round, as long as nothing that earns
+# or costs money is named ("how much does a farm make by round 40").
+_ROUND_CASH_CUE_RE = re.compile(
+    r"\bhow much (?:cash|money)\b.{0,30}\b(?:round|r)\s?\d"
+    r"|\b(?:round\s*|r)\d{1,3}\s+(?:cash|money)\b"
+    r"|\b(?:cash|money) (?:on|for|from|of|in|at) (?:round\s*|r)\d",
+    re.I,
+)
+
+
+def _asks_round_cash(low: str) -> bool:
+    if not _ROUND_CASH_CUE_RE.search(low):
+        return False
+    from services import btd6_data_service
+
+    if re.search(r"\bfarms?\b|\bhalf cash\b|\bdouble cash\b", low):
+        return False
+    data = btd6_data_service.get_dataset()
+    heroes = "|".join(re.escape(hero.canonical.lower()) for hero in data.heroes)
+    return not (
+        _scan_towers_with_positions(low, data) or re.search(rf"\b(?:{heroes})\b", low)
+    )
 
 
 def _round_range_economy_reply(lo: int, hi: int, roundset: str) -> str | None:
@@ -4379,7 +4414,7 @@ def deterministic_round_economy_reply(message_text: str) -> str | None:
     if not text:
         return None
     low = text.lower()
-    if not _ROUND_ECONOMY_CUE_RE.search(low):
+    if not _ROUND_ECONOMY_CUE_RE.search(low) and not _asks_round_cash(low):
         return None
 
     from services import btd6_data_service
@@ -4651,6 +4686,60 @@ def deterministic_ddt_reply(message_text: str) -> str | None:
     return btd6_quick_answer_service.ddt_reply(message_text or "")
 
 
+def _one_tower(message_text: str) -> tuple[str, list[Any]]:
+    """The text plus every distinct tower it names."""
+    from services import btd6_data_service
+
+    text = message_text or ""
+    named = _scan_towers_with_positions(text.lower(), btd6_data_service.get_dataset())
+    return text, list({tower.id: tower for _start, tower in named}.values())
+
+
+def deterministic_tower_price_reply(message_text: str) -> str | None:
+    """The price of one tower at a named crosspath, or ``None``."""
+    from services import btd6_quick_answer_service
+
+    text, towers = _one_tower(message_text)
+    if len(towers) != 1:
+        return None
+    return btd6_quick_answer_service.tower_price_reply(text, towers[0])
+
+
+def deterministic_tower_range_reply(message_text: str) -> str | None:
+    """How far one tower reaches, or ``None``."""
+    from services import btd6_quick_answer_service
+
+    text, towers = _one_tower(message_text)
+    if len(towers) != 1:
+        return None
+    return btd6_quick_answer_service.tower_range_reply(text, towers[0])
+
+
+def deterministic_tower_dps_reply(message_text: str) -> str | None:
+    """What is known about one tower's DPS, or ``None``."""
+    from services import btd6_quick_answer_service
+
+    text, towers = _one_tower(message_text)
+    if len(towers) != 1:
+        return None
+    return btd6_quick_answer_service.tower_dps_reply(text, towers[0])
+
+
+def deterministic_upgrade_price_ranking_reply(message_text: str) -> str | None:
+    """The most or least expensive upgrades, or ``None``."""
+    from services import btd6_quick_answer_service
+
+    text, towers = _one_tower(message_text)
+    return btd6_quick_answer_service.upgrade_price_ranking_reply(text, towers)
+
+
+def deterministic_mode_reply(message_text: str) -> str | None:
+    """What one game mode does, or ``None``."""
+    from services import btd6_quick_answer_service
+
+    return btd6_quick_answer_service.mode_reply(message_text or "")
+
+
 # --- BUG-0009 deterministic list-answer dispatcher ----------------------------
 # The ordered floor builders the dispatcher fans out to. Each OWNS its labelled
 # answer and is narrow (returns ``None`` for anything but its exact list shape),
@@ -4689,6 +4778,11 @@ _BTD6_LIST_BUILDERS: tuple[Callable[[str], str | None], ...] = (
     deterministic_paragon_requirement_reply,
     deterministic_boss_crossing_reply,
     deterministic_ddt_reply,
+    deterministic_tower_price_reply,
+    deterministic_tower_range_reply,
+    deterministic_tower_dps_reply,
+    deterministic_upgrade_price_ranking_reply,
+    deterministic_mode_reply,
 )
 
 

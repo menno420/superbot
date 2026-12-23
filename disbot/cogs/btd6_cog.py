@@ -106,16 +106,16 @@ class BTD6Cog(commands.Cog):
         # serves, re-seed the store from them so a version bump goes live on
         # deploy with no manual `!btd6 ops seed-data`. Never fires for the file
         # backend, an equal/newer store (never clobbers a deliberately-newer
-        # one), or a same-version data edit (those still need manual seed-data).
+        # one). Since Q-0277 a correction at the same version goes live too.
         # Defensive: a failure logs and serves the existing store.
         if btd6_data_service.auto_seed_enabled() and (
-            btd6_data_service.bundled_newer_than_served()
+            btd6_data_service.store_needs_seed()
         ):
             try:
                 count = await btd6_data_service.seed_postgres_from_files()
                 logger.info(
-                    "BTD6 auto-seed: deployed files are a newer game version than "
-                    "the store — synced %d blobs (no manual seed-data needed).",
+                    "BTD6 auto-seed: the deployed files are newer than the store "
+                    "— synced %d blobs (no manual seed-data needed).",
                     count,
                 )
             except Exception:
@@ -141,9 +141,8 @@ class BTD6Cog(commands.Cog):
                 served,
             )
         else:
-            # Same-version drift (no game_version bump): strict-(b) auto-seed
-            # won't fire and the version-based check above can't see it, so a
-            # buff/stat edit would stay stale silently. Surface it (warn only).
+            # Same-version drift that is still here: the auto-seed is switched
+            # off or failed. The version check above can't see it, so say so.
             changed = btd6_data_service.content_drift()
             if changed:
                 logger.warning(

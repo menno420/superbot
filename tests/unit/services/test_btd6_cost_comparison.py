@@ -187,7 +187,7 @@ def test_dispatcher_routes_cost_comparison():
 def test_dispatcher_still_defers_ordinary_question():
     assert (
         btd6_context_service.deterministic_btd6_list_reply(
-            "how much does a 0-4-1 desperado cost",
+            "should i buy a 0-4-1 desperado",
         )
         is None
     )

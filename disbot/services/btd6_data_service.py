@@ -1130,14 +1130,25 @@ def bundled_newer_than_served() -> bool:
 
     ``False`` for the file backend, unknown versions, or an equal/newer store
     (so a deliberately-newer store — the refresh-workflow direction — is never
-    clobbered). Same-``version`` content edits are NOT a trigger (b) — they still
-    need a manual ``!btd6 ops seed-data``.
+    clobbered). Same-``version`` content edits are :func:`store_needs_seed`'s part.
     """
     drift = served_data_drift()
     if drift is None:
         return False
     served, bundled = drift
     return _version_tuple(bundled) > _version_tuple(served)
+
+
+def store_needs_seed() -> bool:
+    """True when boot should copy the committed files into the store.
+
+    A newer game version (Q-0077), or a correction at the same version (Q-0277,
+    2026-12-23: a merged farm fix stayed invisible until someone ran the command by
+    hand). A store that serves a newer version than the files is left alone.
+    """
+    if bundled_newer_than_served():
+        return True
+    return served_data_drift() is None and bool(content_drift())
 
 
 def content_drift() -> list[str] | None:
@@ -1149,7 +1160,7 @@ def content_drift() -> list[str] | None:
     drift) or when nothing differs. Compares a sha over the canonical JSON — the
     same digest :func:`seed_postgres_from_files` writes — so it is exact, not a
     heuristic. Sync + cheap: ``read_blob`` reads the warmed in-memory store, no DB
-    round-trip. Surfaced (not auto-applied) per the Q-0077(b) strict choice.
+    round-trip. :func:`store_needs_seed` applies it at boot.
     """
     if isinstance(_PROVIDER, FileRawProvider):
         return None

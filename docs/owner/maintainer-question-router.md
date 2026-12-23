@@ -9986,3 +9986,17 @@ should not live in two places), so its direction stays the default, not a prohib
 
 **Not covered.** The answer is about design freezes. It does not mention the ask-first brake on
 deleting or restoring live data (Q-0213), which stands.
+
+### Q-0277 — Checked Bloons data corrections go live by themselves (2026-12-23)
+
+**Status:** Answered (owner, in chat). Replaces the "strict version only" part of Q-0077.
+
+**Asked:** the merged farm data was invisible in the live bot until someone ran `!btd6 ops seed-data`.
+Run it once, or run it once and automate it?
+
+**Owner's choice:** "Yes, and automate it": "I also change the bot so checked data corrections go
+live by themselves after every update, which replaces your June choice."
+
+**What it means here.** At boot the store takes over the deployed files when they are a newer game
+version *or* the same version with other content. A store with a newer version than the files is still
+never overwritten, and `BTD6_AUTO_SEED=0` switches it off.

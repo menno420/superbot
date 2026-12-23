@@ -23,6 +23,21 @@
 > later empty-fire dispatch run can pick them up instead of them sitting un-promoted (the
 > trap BUG-0018 hit). Advisory by default; `--strict` exits 1 on a non-empty backlog.
 
+## BUG-0033 — Bloons: wrong crosspath priced, five "current" races, corrections not live
+
+- **Reported:** 2026-12-23, live test in "SuperBot Test 2026-12-21" after PR #2531
+- **Surface:** AI answers · live events page · boot data refresh · AI cooldown
+- **Symptom:** "420 sniper cost" gave the price of a 0-0-4; "most expensive upgrade" named Inferno Ring;
+  "what is half cash" and "who is the current boss" were refused; "current race" listed five races, and
+  the events page marked planned events as live; a question within 30 seconds of the last answer got no
+  reaction at all; the corrected farm data was merged but not served.
+- **Root cause:** these answers were left to the model. `get_active_events` dropped ended events only,
+  while Ninja Kiwi publishes weeks ahead. Boot refreshed the store on a version change only.
+- **Fix:** fixed answers in `btd6_quick_answer_service.py` and `btd6_current_event_service.py`; an event
+  is active only after its start; ⏳ on a mention during the cooldown; `store_needs_seed()` (Q-0277).
+- **Regression tests:** `test_btd6_live_round_answers.py` · `test_btd6_current_event.py`.
+- **Status:** FIXED
+
 ## BUG-0032 — Bloons questions refused or answered from memory (farm income, routing, boss time)
 
 - **Reported:** 2026-12-22/23 (owner: "things are still not answered properly, like how much money a
