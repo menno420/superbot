@@ -2,10 +2,8 @@
 
 Parsing, game-mode math, and the admin hub view live in:
 
-    cogs/counting/parsing.py     — message → integer
-    cogs/counting/expression.py  — the maths in a message
+    utils/written_maths/         — message → integer, and the maths in it
     cogs/counting/game_logic.py  — calculate_expected_count, is_prime
-    cogs/counting/_constants.py  — number-word sets + operator tables
     cogs/counting/rules.py       — the !count_rules screen
     cogs/counting/handler.py     — V/M/A compute_decision + apply_decision (S2.1)
     views/counting/hub_panel.py  — _CountingHubView

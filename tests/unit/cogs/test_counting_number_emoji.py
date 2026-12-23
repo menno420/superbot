@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from cogs.counting.parsing import parse_message
+from utils.written_maths.parsing import parse_message
 
 
 @pytest.mark.parametrize(

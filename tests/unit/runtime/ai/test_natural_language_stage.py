@@ -2162,3 +2162,24 @@ async def test_a_mention_during_the_cooldown_gets_a_sign(
         msg.add_reaction.assert_awaited_once_with("⏳")
     else:
         msg.add_reaction.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_wrong_equation_is_asked_again_before_posting(monkeypatch, stub_services):
+    """Only the corrected answer reaches the channel (2026-12-23)."""
+    from services import ai_gateway
+
+    _stub_facts(monkeypatch, ())
+    answers = iter(["17 × 23 = 401, easy.", "17 × 23 = 391, easy."])
+
+    async def fake_execute(_request):
+        return _make_response(text=next(answers))
+
+    monkeypatch.setattr(ai_gateway, "execute", fake_execute)
+    msg = _make_message()
+    msg.content = "what is 17 times 23"
+    await AINaturalLanguageStage().process(_make_ctx(msg))
+
+    assert _sent_text(msg) == "17 × 23 = 391, easy."
+    assert msg.channel.send.await_count == 1
+    assert stub_services[-1]["decision"] == "replied"
