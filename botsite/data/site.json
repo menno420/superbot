@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T09:24:39Z",
+    "generated_at": "2026-12-23T09:29:46Z",
     "build": {
-      "commit": "e4c7964",
-      "subject": "Merge pull request #2542 from menno420/claude/help-finds-every-command",
-      "committed_at": "2026-12-23T09:24:39Z"
+      "commit": "7ec8c65",
+      "subject": "Help says 'also a menu button' instead of 'opens panel'",
+      "committed_at": "2026-12-23T09:29:46Z"
     }
   },
   "counts": {

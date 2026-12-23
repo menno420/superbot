@@ -1,6 +1,6 @@
 # SuperBot — next tasks
 
-> **Status:** `living-ledger` — what comes next for the live bot, in order. True as of **2026-12-22**.
+> **Status:** `living-ledger` — what comes next for the live bot, in order. True as of **2026-12-23**.
 > **Not binding — source code + merged PRs win.** What is true right now:
 > [`current-state.md`](current-state.md). What each session did: [`../.sessions/`](../.sessions/README.md).
 
@@ -10,18 +10,24 @@ names the entry instead of copying it.
 
 ## Next, in order
 
-1. **The next feature is the owner's pick.** AFK, birthdays or autoresponders are ranked and not
-   started: `OQ-SUPERBOT-LIVE-PICKS` (A). New features ship **off** per server. Until he picks,
-   nothing new is built.
-2. **Re-test the last fixes in Discord.** The screens changed in #2501, #2502, #2503 and #2504 are
-   covered by tests and have not been clicked through. What an ordinary member can see and do needs
-   a second account that is not staff.
-3. **Turn each kind of bug the live tests found into a test over the whole bot**, so the next one of
-   that kind fails in CI: a switch that is read only when something is created, private text posted in
-   a channel everyone can read, a settings screen that does not show what is stored.
+1. **Use the bot the way an ordinary member and a new owner do, and fix what is wrong.** Nearly every live
+   test was done as the server owner. Two things have never been seen live: what a member **without** staff
+   rights can see and do, and what a brand-new server gets when the bot joins (the defaults of Q-0278). Go
+   through the menus and commands of each group in `!help`, not only the ones that changed last. The screens
+   of #2501 to #2504 belong in it.
+2. **Turn each kind of bug the live tests found into a test over the whole bot**, so the next one of that
+   kind fails in CI: a switch that is read only when something is created, private text posted in a channel
+   everyone can read, a settings screen that does not show what is stored, and an answer that says
+   something does not exist while it is only left out of a list (#2542).
+3. **The next feature is the owner's pick.** AFK, birthdays or autoresponders are ranked and not started:
+   `OQ-SUPERBOT-LIVE-PICKS` (A). Until the owner picks, nothing new is built. On or off by default follows
+   Q-0278: on when it stays silent until staff choose a channel or start something, otherwise off.
 4. **Finish features before adding more.** Each feature's page in
    [`subsystems/`](subsystems/README.md) lists its own next candidates; the buildable plans are in
    [`planning/README.md`](planning/README.md).
+
+**Texts:** what a command does is written once, in `disbot/data/json/command_texts.json`. `!help`, the `/` menu
+and the website all read it. A new command gets a line there; then run `scripts/export_dashboard_data.py`.
 
 ## Waiting on the owner
 

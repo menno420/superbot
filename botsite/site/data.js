@@ -5417,7 +5417,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "Help in plain words",
     "changes": [
       {
@@ -5429,7 +5429,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "Many more Bloons answers",
     "changes": [
       {
@@ -5441,7 +5441,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "The bot knows what you reply to",
     "changes": [
       {
@@ -5453,7 +5453,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "More is ready from the start",
     "changes": [
       {
@@ -5465,7 +5465,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "Sign-ups for events",
     "changes": [
       {
@@ -5477,7 +5477,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "The AI remembers 10 messages",
     "changes": [
       {
@@ -5489,7 +5489,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "The AI can look at pictures and GIFs",
     "changes": [
       {
@@ -5501,7 +5501,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "One answer when a feature is off",
     "changes": [
       {
@@ -5513,7 +5513,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "Readable text in every picture",
     "changes": [
       {
@@ -5525,7 +5525,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "Turning a feature off in a channel now works",
     "changes": [
       {
@@ -5537,7 +5537,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "The AI everywhere, but only when mentioned",
     "changes": [
       {
@@ -5549,7 +5549,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "Old buttons tell you they expired",
     "changes": [
       {
@@ -5561,7 +5561,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "A rank picture you can read",
     "changes": [
       {
@@ -5573,7 +5573,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "Light speech styles show too",
     "changes": [
       {
@@ -5585,7 +5585,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "Setup names your new Staff role",
     "changes": [
       {
@@ -5597,7 +5597,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "A speech lock always shows",
     "changes": [
       {
@@ -5609,7 +5609,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "Back works on the self-roles page",
     "changes": [
       {
@@ -5621,7 +5621,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "Start a giveaway from !giveaway",
     "changes": [
       {
@@ -5633,7 +5633,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "One switch for the AI, and an answer for the owner",
     "changes": [
       {
@@ -5645,7 +5645,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -5657,7 +5657,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -5669,7 +5669,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -5681,7 +5681,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -5693,7 +5693,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "New public bot website",
     "changes": [
       {
@@ -5705,7 +5705,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -5717,7 +5717,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "e4c7964",
+    "build": "7ec8c65",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -7146,9 +7146,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "e4c7964",
-  "subject": "Merge pull request #2542 from menno420/claude/help-finds-every-command",
-  "committed_at": "2026-12-23T09:24:39Z"
+  "commit": "7ec8c65",
+  "subject": "Help says 'also a menu button' instead of 'opens panel'",
+  "committed_at": "2026-12-23T09:29:46Z"
 };
 
 const COUNTS = {
