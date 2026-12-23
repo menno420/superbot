@@ -48,6 +48,20 @@ def _questions(count: int) -> list[RoundQuestion]:
     ]
 
 
+def _norse() -> RoundQuestion:
+    asked = Question(
+        "n1",
+        "norse",
+        "k",
+        1,
+        "Who avenges Óðinn?",
+        "Víðarr",
+        ("Þórr", "Loki", "Baldr"),
+        "He is a son of Óðinn.",
+    )
+    return RoundQuestion(asked, ("Víðarr", "Þórr", "Loki", "Baldr"), RIGHT)
+
+
 def _member(uid: int, *, staff: bool = False, bot: bool = False) -> MagicMock:
     member = MagicMock(spec=discord.Member)
     member.id = uid
@@ -201,6 +215,78 @@ async def test_a_solo_quiz_from_start_to_result(stored):
     assert "Question 1?" in result.fields[0].value and "yes" in result.fields[0].value
     assert set(_buttons(view)) == {"Play again", "↩ Quiz menu"}
     stored.alone.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_solo_shows_the_names_in_english_and_back(stored):
+    view = _solo()
+    view.match.questions = (_norse(), *view.match.questions[1:])
+    embed = view.first_screen()
+    assert "Óðinn" in embed.description
+    assert "Víðarr" in _buttons(view)
+
+    press = await _click(view, "English names")
+    shown = press.edit_original_response.await_args.kwargs["embed"]
+    assert "Who avenges Odin" in shown.description
+    assert {"Vidar", "Thor", "Original names"} <= set(_buttons(view))
+    assert view.match.is_open
+
+    await _click(view, "Original names")
+    assert "Víðarr" in _buttons(view)
+    await _click(view, "English names")
+    press = await _click(view, "Vidar")
+    shown = press.edit_original_response.await_args.kwargs["embed"]
+    assert "**Right!**" in shown.description
+    await _click(view, "Next")
+    assert view.language == "en"
+    assert "English names" not in _buttons(view)  # nothing to translate here
+    view._stop_clock()
+
+
+@pytest.mark.asyncio
+async def test_names_never_paint_over_an_answer(stored):
+    view = _solo()
+    view.match.questions = (_norse(), *view.match.questions[1:])
+    view.first_screen()
+    await _click(view, "Víðarr")
+    press = _press(_member(1))
+    await view.switch_names(press, "en")
+    press.edit_original_response.assert_not_awaited()
+    assert "Next" in _buttons(view)
+
+
+@pytest.mark.asyncio
+async def test_in_a_group_the_names_are_private_and_follow_the_quiz(stored):
+    quiz = object.__new__(group.GroupQuiz)
+    quiz._readers = {}
+    quiz.match = Match(
+        MODES["classic"], [_norse(), *_questions(1)], [1, 2], length=2
+    )
+    quiz.match.open_round()
+    press = _press(_member(1))
+    copy = MagicMock(edit=AsyncMock(), delete=AsyncMock())
+    press.followup.send = AsyncMock(return_value=copy)
+    await quiz.show_names(press, "en")
+    sent = press.followup.send.await_args.kwargs
+    assert sent["ephemeral"] is True
+    assert "Who avenges Odin" in sent["content"]
+    assert "Víðarr → **Vidar**" in sent["content"]
+
+    again = _press(_member(1))
+    fresh = MagicMock(edit=AsyncMock())
+    again.followup.send = AsyncMock(return_value=fresh)
+    await quiz.show_names(again, "en")
+    copy.delete.assert_awaited_once()
+
+    quiz.match.close_round()
+    quiz.match.open_round()
+    await quiz._update_readers(quiz.match, 2)
+    assert "Nothing changes" in fresh.edit.await_args.kwargs["content"]
+
+    gone = MagicMock(status=404, reason="gone")
+    fresh.edit.side_effect = discord.NotFound(gone, "gone")
+    await quiz._update_readers(quiz.match, 2)
+    assert quiz._readers == {}
 
 
 @pytest.mark.asyncio

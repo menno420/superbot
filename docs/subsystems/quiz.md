@@ -35,6 +35,20 @@
 The menus, modes, settings and tests pick it up. A test fails when a question has too few or double
 options, or an answer that does not fit on a button. A new **mode** is one `Mode(...)` row.
 
+## Names in other languages (owner-directed, 2026-12-23)
+
+- A question writes names in the language they come from (Óðinn, Víðarr). `data/quiz/names/<topic>.json`
+  has the same names in other languages; `services/quiz/names.py` puts them in. The match, the scores and
+  the stored questions never change.
+- **English names** is under a question when something on it would change. Alone, it swaps the names in
+  place until the quiz ends. In a group it gives a private copy that follows the quiz, because everybody
+  shares one message; after 15 minutes Discord closes that copy and the button gives a new one.
+- After each answer both names are shown: *"The answer is **Víðarr** (English: Vidar)."*
+- Only the name goes in the file, never its meaning: that could give the answer away. A test checks that
+  no name does, and that none is missing.
+- Another language: one line in `LANGUAGES` and its names in the file. Another topic: one file.
+- Old Norse names use the usual modern spelling (ö for ǫ), and an English name is the best-known form.
+
 ## How it behaves
 
 - Everybody gets the same question at the same time. The first answer counts. What you picked is told to

@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-23 — Original and English names in the Norse quiz (feature)
+
+The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press **English names** under the question. Alone, the names change on the spot and stay that way for the whole quiz; in a quiz with others you get your own private copy. After each answer you see both names.
+
 ## 2026-12-23 — Winners of the week, and /leaderboard (feature)
 
 SuperBot can now post the winners of the week every Monday: who was first in messages, fishing, the quiz and all other rankings, and who did best overall. Server admins turn it on by choosing a channel with **Weekly winners** under a leaderboard, and can look at an example first. Leaderboards also open with `/leaderboard` now, where you pick the ranking and the period from a list.

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T18:54:59Z",
+    "generated_at": "2026-12-23T19:05:17Z",
     "build": {
-      "commit": "42c306b5",
-      "subject": "Merge pull request #2557 from menno420/claude/weekly-winners",
-      "committed_at": "2026-12-23T18:54:59Z"
+      "commit": "87332691",
+      "subject": "Merge pull request #2558 from menno420/claude/weekly-winners-live",
+      "committed_at": "2026-12-23T19:05:17Z"
     },
     "schema_version": 1
   },
@@ -101,6 +101,14 @@
       "file": "2026-12-23-quiz-pictures-live.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — quiz pictures: what the live test found",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-quiz-names.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — original and English names in the quiz",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-retest-b4-small.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — re-test B4: counting, Word Chain and setup small fixes",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Original and English names in the Norse quiz",
+      "kind": "feature",
+      "summary": "The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press English names under the question. Alone, the names change on the spot and stay that way for the whole quiz; in a quiz with others you get your own private copy. After each answer you see both names."
+    },
     {
       "date": "2026-12-23",
       "title": "Winners of the week, and /leaderboard",
@@ -3400,6 +3406,20 @@
       "model": "claude",
       "effort": "low",
       "task_class": "bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-quiz-names",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

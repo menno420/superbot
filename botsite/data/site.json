@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T18:54:59Z",
+    "generated_at": "2026-12-23T19:05:17Z",
     "build": {
-      "commit": "42c306b5",
-      "subject": "Merge pull request #2557 from menno420/claude/weekly-winners",
-      "committed_at": "2026-12-23T18:54:59Z"
+      "commit": "87332691",
+      "subject": "Merge pull request #2558 from menno420/claude/weekly-winners-live",
+      "committed_at": "2026-12-23T19:05:17Z"
     }
   },
   "counts": {
@@ -16465,6 +16465,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Original and English names in the Norse quiz",
+      "kind": "feature",
+      "summary": "The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press English names under the question. Alone, the names change on the spot and stay that way for the whole quiz; in a quiz with others you get your own private copy. After each answer you see both names."
+    },
     {
       "date": "2026-12-23",
       "title": "Winners of the week, and /leaderboard",
