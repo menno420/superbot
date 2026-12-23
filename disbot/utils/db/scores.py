@@ -101,6 +101,21 @@ async def hidden_members(guild_id: int, subsystems: list[str]) -> set[int]:
     return {int(r["user_id"]) for r in rows}
 
 
+async def delete_for_member(guild_id: int, user_id: int, stats: list[str]) -> None:
+    """Drop these stats of one member, days and totals together."""
+    await pool.execute(
+        """
+        WITH days AS (
+            DELETE FROM score_days
+             WHERE guild_id=$1 AND user_id=$2 AND stat = ANY($3::text[])
+        )
+        DELETE FROM score_totals
+         WHERE guild_id=$1 AND user_id=$2 AND stat = ANY($3::text[])
+        """,
+        (guild_id, user_id, stats),
+    )
+
+
 async def delete_days_before(day: date) -> None:
     await pool.execute("DELETE FROM score_days WHERE day < $1", (day,))
 

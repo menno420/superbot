@@ -2,13 +2,22 @@
 
 from __future__ import annotations
 
+from collections import deque
 from datetime import date
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 import pytest
 
-from services import economy_service, score_service, xp_service
+from cogs import community_spotlight_cog as spotlight
+from cogs import karma_cog
+from services import (
+    economy_service,
+    karma_service,
+    mining_workflow,
+    score_service,
+    xp_service,
+)
 from services.rank_providers import get_provider, provider_names
 
 GUILD, ANN, BEN, CAS = 42, 1, 2, 3
@@ -135,3 +144,46 @@ async def test_a_small_board_reads_past_hidden_members(scorebook):
     fetch = AsyncMock(return_value=[(ANN, 9), (BEN, 8), (CAS, 7)])
     assert await score_service.top_shown(GUILD, fetch, limit=1) == [(CAS, 7)]
     fetch.assert_awaited_once_with(3)
+
+
+@pytest.mark.asyncio
+async def test_staff_resets_also_clear_the_boards(scorebook):
+    with patch("services.xp_service.db.delete_xp", AsyncMock()), patch(
+        "services.xp_service.bus.emit",
+        AsyncMock(),
+    ), patch("services.xp_service.emit_audit_action", AsyncMock()):
+        await xp_service.reset(GUILD, ANN, source="admin:resetxp")
+    with patch("services.mining_workflow.db.set_mining_inventory", AsyncMock()):
+        await mining_workflow.admin_reset(ANN, GUILD, actor_id=BEN)
+    assert scorebook.reset == [
+        (GUILD, ANN, ["xp", "messages", "coins"]),
+        (GUILD, ANN, ["ores"]),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_a_hidden_members_karma_place_is_only_for_themselves(scorebook):
+    scorebook.hidden = {ANN}
+    record = karma_service.KarmaRecord(5, 5, 0, 1)
+    with patch.object(karma_service, "get_record", AsyncMock(return_value=record)):
+        assert (await karma_cog._record_for(GUILD, ANN, BEN)).rank is None
+        assert (await karma_cog._record_for(GUILD, ANN, ANN)).rank == 1
+
+
+@pytest.mark.asyncio
+async def test_the_spotlight_leaves_hidden_level_ups_out(scorebook, monkeypatch):
+    scorebook.hidden = {ANN}
+    feed = {GUILD: deque([(ANN, "ann up"), (BEN, "ben up")])}
+    monkeypatch.setattr(spotlight, "_levelup_feed", feed)
+    monkeypatch.setattr(spotlight, "get_provider", lambda name: None)
+    monkeypatch.setattr(
+        spotlight.db,
+        "get_guild_xp_totals",
+        AsyncMock(return_value=(0, 0)),
+        raising=False,
+    )
+    guild = _guild()
+    guild.name, guild.member_count, guild.icon = "G", 3, None
+    text = str((await spotlight._build_main_embed(guild)).to_dict())
+    assert "ben up" in text
+    assert "ann up" not in text

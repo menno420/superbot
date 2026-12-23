@@ -18,6 +18,7 @@ feature of the bot. He agreed to the design and added rules for aliases. This is
 - New boards: messages, jobs, quiz, creature battles. Mining ranks ore dug up instead of ore held.
 - "Hide me" was stored but never read. It now holds on every board and in `!rank @member`.
 - `!lb fishing` opened the XP board; it opens fishing now.
+- Staff resets take a member off the boards too; level-ups and karma places of hidden members are left out.
 - The plan and the alias rules are in `docs/subsystems/leaderboard.md`.
 
 ## Checks

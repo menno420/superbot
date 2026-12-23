@@ -79,6 +79,17 @@ async def test_a_rolled_back_action_scores_nothing(database):
 
 
 @pytest.mark.asyncio
+async def test_a_reset_takes_one_member_off_the_named_boards(database):
+    today = date(2026, 12, 23)
+    for user, stat in ((1, "xp"), (1, "fish"), (2, "xp")):
+        await scores.add(_GUILD, user, stat, "", 5, today)
+    await scores.delete_for_member(_GUILD, 1, ["xp", "messages"])
+    for since in (None, today):
+        assert await scores.ranking(_GUILD, "xp", None, since) == [(2, 5)]
+        assert await scores.ranking(_GUILD, "fish", None, since) == [(1, 5)]
+
+
+@pytest.mark.asyncio
 async def test_hidden_members(database):
     for user, area, state in (
         (1, "leaderboard", "hidden"),

@@ -1422,6 +1422,7 @@ async def admin_reset(user_id: int, guild_id: int, *, actor_id: int) -> None:
         guild_id,
     )
     await db.set_mining_inventory(str(user_id), guild_id, {})
+    await score_service.reset_member(guild_id, user_id, score_service.ORES)
 
 
 __all__ = [

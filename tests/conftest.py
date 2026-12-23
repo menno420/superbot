@@ -78,9 +78,13 @@ class FakeScorebook:
         self.hidden: set[int] = set()
         self.rows: list[tuple[int, int]] = []
         self.asked: list[tuple] = []  # (guild, stat, detail, since)
+        self.reset: list[tuple] = []  # (guild, user, stats)
 
     async def add(self, guild_id, user_id, stat, detail, amount, day, *, conn=None):
         self.added.append((guild_id, user_id, stat, detail, amount, conn))
+
+    async def delete_for_member(self, guild_id, user_id, stats):
+        self.reset.append((guild_id, user_id, stats))
 
     async def ranking(self, guild_id, stat, detail, since):
         self.asked.append((guild_id, stat, detail, since))
@@ -99,6 +103,6 @@ def scorebook(monkeypatch):
     from utils.db import scores
 
     fake = FakeScorebook()
-    for name in ("add", "ranking", "details", "hidden_members"):
+    for name in ("add", "ranking", "details", "hidden_members", "delete_for_member"):
         monkeypatch.setattr(scores, name, getattr(fake, name))
     return fake

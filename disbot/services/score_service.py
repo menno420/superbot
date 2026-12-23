@@ -101,6 +101,11 @@ async def add(
         logger.warning("scorebook: %s was not counted", stat, exc_info=True)
 
 
+async def reset_member(guild_id: int, user_id: int, *stats: str) -> None:
+    """Take a member off these boards, when staff reset what they are about."""
+    await db.delete_for_member(guild_id, user_id, list(stats))
+
+
 async def ranking(
     guild_id: int,
     stat: str,
@@ -172,6 +177,7 @@ __all__ = [
     "hidden_members",
     "is_earned",
     "ranking",
+    "reset_member",
     "since",
     "top_shown",
 ]

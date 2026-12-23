@@ -30,7 +30,8 @@
 - **Hide me** (`user_visibility_overrides`, subsystem `leaderboard`; `xp` hides XP and messages only) holds
   on every board, the small ones too (`!fishtop`, `!dextop`, `!counttop`, `!cbattletop`, `!trophies`,
   `!swearjar`, the quiz board) and on `!rank @member`. A new small board uses `score_service.top_shown`.
-  Scores keep counting while hidden.
+  Also left out: the spotlight's level-ups, and the place on `!karma @member`. Scores keep counting.
+- A staff reset (`!resetxp`, the mining reset) also takes the member off those boards, week and month too.
 - Members who left are not shown once the bot has the whole member list.
 - Weeks start on Monday, days are UTC. Days are kept 400 days; totals stay.
 - Older all-time boards still read their own feature's table, which also knows levels, losses or species.

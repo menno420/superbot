@@ -241,6 +241,14 @@ async def reset(
     not).
     """
     await db.delete_xp(user_id, guild_id)
+    # The deleted row held the coins too.
+    await score_service.reset_member(
+        guild_id,
+        user_id,
+        score_service.XP,
+        score_service.MESSAGES,
+        score_service.COINS,
+    )
     await bus.emit(
         EVT_XP_RESET,
         guild_id=guild_id,

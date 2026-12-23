@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T16:21:45Z",
+    "generated_at": "2026-12-23T16:49:44Z",
     "build": {
-      "commit": "30d0a1c7",
-      "subject": "Merge pull request #2552 from menno420/claude/quiz-live-fixes",
-      "committed_at": "2026-12-23T16:21:45Z"
+      "commit": "a1766d35",
+      "subject": "feat(leaderboard): one scorebook for every leaderboard",
+      "committed_at": "2026-12-23T16:49:44Z"
     }
   },
   "counts": {
