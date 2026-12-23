@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import aiohttp
 import asyncpg
 import discord
 import pytest
@@ -650,6 +651,54 @@ async def test_a_count_refresh_never_repaints_an_ended_giveaway():
         await asyncio.sleep(0.05)
     partial.edit.assert_not_awaited()
     assert 7 not in cog._refresh_pending
+
+
+@pytest.mark.asyncio
+async def test_a_dropped_connection_never_loses_the_winners():
+    # Winners are drawn before anything is posted: a lost call must be repeated.
+    cog, guild, channel, partial = _cog_with_guild({5: _Member(5)})
+    reset = aiohttp.ClientOSError(104, "reset")
+    partial.edit.side_effect = [reset, None]
+    channel.send.side_effect = [reset, None]
+    cog.get_proof_channel = AsyncMock(return_value=MagicMock(mention="#winners"))
+    cog._grant = AsyncMock(side_effect=[reset, None])
+    policy = MagicMock(grant_proof=True, proof_minutes=0)
+    with patch("utils.discord_retry.RETRY_SECONDS", (0,)), \
+         patch("cogs.proof_channel.giveaways.load_policy", new=AsyncMock(return_value=policy)):
+        await cog._announce_winners(guild, _giveaway(status="ended"), [5], 1)
+    assert partial.edit.await_count == cog._grant.await_count == channel.send.await_count == 2
+    first, second = channel.send.await_args_list
+    assert "<@5>" in second.args[0] and "#winners" in second.args[0]
+    assert first.kwargs["nonce"] == second.kwargs["nonce"]  # Discord posts it once
+
+
+@pytest.mark.asyncio
+async def test_winners_are_announced_when_the_message_edit_keeps_failing():
+    cog, guild, channel, partial = _cog_with_guild({})
+    partial.edit.side_effect = aiohttp.ClientOSError(104, "reset")
+    with patch("utils.discord_retry.RETRY_SECONDS", (0,)):
+        await cog._announce_winners(guild, _giveaway(status="ended"), [5], 1)
+    channel.send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_a_click_during_the_count_update_gets_its_own_update():
+    cog, _guild, _ch, partial = _cog_with_guild({})
+    clicked = False
+
+    async def edit(**_kwargs):
+        nonlocal clicked
+        if not clicked:
+            clicked = True
+            cog.request_giveaway_refresh(7)
+
+    partial.edit.side_effect = edit
+    with patch("cogs.proof_channel.giveaways._REFRESH_DELAY_SECONDS", 0), \
+         patch.object(giveaway_service, "get", new=AsyncMock(return_value=_giveaway())), \
+         patch.object(giveaway_service, "entry_count", new=AsyncMock(return_value=1)):
+        cog.request_giveaway_refresh(7)
+        await asyncio.sleep(0.05)
+    assert partial.edit.await_count == 2
 
 
 @pytest.mark.asyncio
