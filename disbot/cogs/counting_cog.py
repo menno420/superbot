@@ -3,8 +3,10 @@
 Parsing, game-mode math, and the admin hub view live in:
 
     cogs/counting/parsing.py     — message → integer
+    cogs/counting/expression.py  — the maths in a message
     cogs/counting/game_logic.py  — calculate_expected_count, is_prime
     cogs/counting/_constants.py  — number-word sets + operator tables
+    cogs/counting/rules.py       — the !count_rules screen
     cogs/counting/handler.py     — V/M/A compute_decision + apply_decision (S2.1)
     views/counting/hub_panel.py  — _CountingHubView
 
@@ -26,6 +28,7 @@ from discord.ext import commands
 from cogs.counting import game_logic, handler
 from cogs.counting import leaderboard as counting_leaderboard
 from cogs.counting._stage import COUNTING_STAGE_NAME, CountingStage
+from cogs.counting.rules import build_rules_embed
 from core.runtime import resources, scope_locks, tasks
 from core.runtime.interaction_helpers import help_ctx_shim
 from utils import db
@@ -551,33 +554,7 @@ class CountingCog(commands.Cog):
     @commands.command(name="count_rules", aliases=["cr"])
     async def count_rules(self, ctx):
         """Displays the counting game rules."""
-        embed = discord.Embed(title="Counting Game Rules", color=discord.Color.green())
-        embed.add_field(
-            name="1. Follow the Sequence",
-            value="Provide the correct next number based on the game mode.",
-            inline=False,
-        )
-        embed.add_field(
-            name="2. Taking Turns",
-            value="If enabled, users must take turns before counting again.",
-            inline=False,
-        )
-        embed.add_field(
-            name="3. Mode-Specific Rules",
-            value="Each counting mode has unique rules (e.g., Fibonacci sequence, squares).",
-            inline=False,
-        )
-        embed.add_field(
-            name="4. Respect the Channel",
-            value="Use only the designated counting channel for the game.",
-            inline=False,
-        )
-        embed.add_field(
-            name="5. Have Fun!",
-            value="Enjoy the game and encourage others to participate.",
-            inline=False,
-        )
-        await ctx.send(embed=embed)
+        await ctx.send(embed=build_rules_embed())
 
     @commands.command(name="set_skip_numbers", aliases=["ssn"])
     @staff_or_owner()

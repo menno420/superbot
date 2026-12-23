@@ -23,6 +23,20 @@
 > later empty-fire dispatch run can pick them up instead of them sitting un-promoted (the
 > trap BUG-0018 hit). Advisory by default; `--strict` exits 1 on a non-empty backlog.
 
+## BUG-0036 — one maths message in a counting channel could freeze the whole bot — FIXED (root)
+
+- **Symptom (found by inspection, never seen live):** the parser capped the exponent and the factorial, but
+  not the size of the result. A chain of allowed powers, a large `comb`/`perm`, or `round` with a huge
+  digit count kept Python busy for minutes inside the event loop, so every feature stopped.
+- **Root cause:** each guard looked at one operand of one operation; nothing limited a message as a whole.
+- **Fix (root):** `disbot/cogs/counting/expression.py` gives each message one work budget, one maximum
+  number size and one nesting depth. The operations whose result can be much larger than what goes in
+  check that before they run (`_constants.safe_pow`, `_choices`, `_round`).
+- **Stays-fixed guard:** `test_costly_messages_are_refused_quickly`
+  (`tests/unit/cogs/test_counting_written_maths.py`). A new entry in `MATH_FUNCTIONS` that can return
+  something huge needs its own bound and a line in that test.
+- **Status:** FIXED (root) 2026-12-23.
+
 ## BUG-0035 — The bot forgets its own fixed answers
 
 - **Reported:** 2026-12-23 (owner, with a screenshot: "it used to have much better memory")
