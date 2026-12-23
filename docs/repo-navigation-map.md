@@ -234,7 +234,7 @@ A condensed version of `docs/help-command-surface-map.md` and
 | event_signup | `cogs/event_signup_cog.py` (`views/event_signups.py`) | — | `services/event_signup_service.py` (sign-ups and answers; `event_signup_config.py`: answer sets + the Social Season forecast) | `utils/db/event_signups.py` |
 | quiz | `cogs/quiz_cog.py` (`cogs/quiz/schemas.py`, `views/quiz/`) | — | `services/quiz_service.py` (rows), `services/quiz/` (questions, topics, rules: no Discord, no DB) | `utils/db/quiz.py` |
 | swearjar | `cogs/swearjar_cog.py` (+ `cogs/swearjar/`: schemas, stage) | — | `services/swearjar_service.py` (swear counts + optional fine; `swearjar_config.py` policy) | `utils/db/swearjar.py` |
-| leaderboard | `cogs/leaderboard_cog.py` | — | read-only | reads multiple |
+| leaderboard | `cogs/leaderboard_cog.py` | — | `services/rank_providers.py` (boards), `services/score_service.py` (scorebook) | `utils/db/scores.py`; reads multiple |
 | logging | `cogs/logging_cog.py` (+ `cogs/logging/`) | — | `services/server_logging.py` | `utils/db/settings.py` |
 | mining | `cogs/mining_cog.py` (+ `cogs/mining/`) | `views/mining/` | direct CRUD | `utils/db/games/mining.py` |
 | fishing | `cogs/fishing_cog.py` | — | `services/fishing_workflow.py` | `utils/db/games/fishing.py` |

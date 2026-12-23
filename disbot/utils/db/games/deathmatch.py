@@ -43,9 +43,13 @@ async def update_deathmatch(
         )
 
 
-async def get_deathmatch_leaderboard(guild_id: int = 0) -> list[dict]:
+async def get_deathmatch_leaderboard(
+    guild_id: int = 0,
+    *,
+    limit: int = 15,
+) -> list[dict]:
     return await pool.fetchall(
         "SELECT user_id, wins, losses FROM deathmatch_stats "
-        "WHERE guild_id=$1 ORDER BY wins DESC LIMIT 15",
-        (guild_id,),
+        "WHERE guild_id=$1 ORDER BY wins DESC, losses, user_id LIMIT $2",
+        (guild_id, limit),
     )

@@ -147,18 +147,3 @@ async def set_mining_inventory(
                 "VALUES ($1, $2, $3, $4)",
                 rows,
             )
-
-
-async def get_all_mining_totals(guild_id: int) -> list[tuple[str, int]]:
-    """Return [(user_id, total_items)] for *guild_id*, top 10 by total.
-
-    PR M3: the previous unscoped variant summed across every guild's
-    inventory and surfaced cross-guild users on per-guild leaderboards.
-    """
-    rows = await pool.fetchall(
-        "SELECT user_id, SUM(quantity) AS total FROM mining_inventory "
-        "WHERE guild_id=$1 "
-        "GROUP BY user_id ORDER BY total DESC LIMIT 10",
-        (guild_id,),
-    )
-    return [(r["user_id"], r["total"]) for r in rows]

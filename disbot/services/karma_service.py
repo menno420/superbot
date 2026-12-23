@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from core.events import bus
+from services import score_service
 from services.karma_config import KarmaPolicy, load_policy
 from utils import db
 
@@ -167,6 +168,7 @@ async def give(
 
     new_total = await db.credit_karma(to_user, guild_id, amount)
     await db.increment_given(from_user, guild_id)
+    await score_service.add(guild_id, to_user, score_service.KARMA, amount)
     await db.insert_karma_audit(
         guild_id,
         from_user,

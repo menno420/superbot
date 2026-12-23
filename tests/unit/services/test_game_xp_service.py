@@ -10,6 +10,8 @@ from core.events_catalogue import KNOWN_EVENTS
 from services import game_xp_service as gx
 from utils import db
 
+pytestmark = pytest.mark.usefixtures("scorebook")
+
 
 def test_events_are_catalogued():
     assert gx.EVT_GAME_XP_AWARDED in KNOWN_EVENTS

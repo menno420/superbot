@@ -22,7 +22,9 @@ names the entry instead of copying it.
    something does not exist while it is only left out of a list (#2542).
 3. **The next feature is the owner's pick.** AFK, birthdays or autoresponders are ranked and not started:
    `OQ-SUPERBOT-LIVE-PICKS` (A). On 2026-12-23 he picked the quiz: it is built, with planned
-   and repeating quizzes and a knockout mode ([`subsystems/quiz.md`](subsystems/quiz.md)). Until he
+   and repeating quizzes and a knockout mode ([`subsystems/quiz.md`](subsystems/quiz.md)). He then asked for one
+   leaderboard system for the whole bot: step 1 of 4 is built, the rest is planned in
+   [`subsystems/leaderboard.md`](subsystems/leaderboard.md). Until he
    picks more, nothing else new is built. On or off by default follows
    Q-0278: on when it stays silent until staff choose a channel or start something, otherwise off.
 4. **Finish features before adding more.** Each feature's page in

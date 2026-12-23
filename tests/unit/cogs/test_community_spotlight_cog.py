@@ -71,4 +71,4 @@ async def test_level_up_feed_caps_at_max_entries():
         await cog._on_level_up(guild_id=999, user_id=1, new_level=level)
     feed = csc._levelup_feed[999]
     assert len(feed) == csc._MAX_LEVELUP_ENTRIES
-    assert "Level **7**" in feed[-1]
+    assert "Level **7**" in feed[-1][1]

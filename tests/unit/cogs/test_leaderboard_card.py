@@ -25,6 +25,8 @@ from utils.ux_patterns.image_builders import (
     render_leaderboard_image,
 )
 
+pytestmark = pytest.mark.usefixtures("scorebook")
+
 
 def _guild() -> MagicMock:
     guild = MagicMock(spec=discord.Guild)
@@ -108,7 +110,9 @@ async def test_response_sets_embed_image_when_card_present():
     provider = get_provider("xp")
     assert provider is not None
     with patch.object(
-        provider, "top", new=AsyncMock(return_value=_structured_entries())
+        provider, "all_time", new=AsyncMock(return_value=[])
+    ), patch(
+        "cogs.leaderboard_cog.entries", return_value=_structured_entries()
     ), patch(
         "cogs.leaderboard_cog.render_leaderboard_image",
         return_value=b"\xff\xd8jpeg",
@@ -125,7 +129,9 @@ async def test_response_has_no_image_when_card_absent():
     provider = get_provider("xp")
     assert provider is not None
     with patch.object(
-        provider, "top", new=AsyncMock(return_value=_structured_entries())
+        provider, "all_time", new=AsyncMock(return_value=[])
+    ), patch(
+        "cogs.leaderboard_cog.entries", return_value=_structured_entries()
     ), patch("cogs.leaderboard_cog.render_leaderboard_image", return_value=None):
         embed, card = await leaderboard_cog._build_provider_response(provider, _guild())
     assert card is None

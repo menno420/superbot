@@ -89,7 +89,7 @@ writes must come from the owning cog or a shared service.
 | `event_signup` | `event_signups`, `event_signup_answers` (migration 113) | **all writes via `services/event_signup_service.py`** — opening and closing emit `audit.action_recorded`; answers are not audited (one row per click); CRUD in `utils/db/event_signups.py` |
 | `quiz` | `quiz_matches`, `quiz_results`, `quiz_scores` (migration 114) | **all writes via `services/quiz_service.py`** — a result is stored once, in the transaction that ends the match; not audited (a game result, no staff action); game XP via `game_xp_service`; CRUD in `utils/db/quiz.py`. `quiz_plans` (migration 115): **all writes via `services/quiz_plan_service.py`** |
 | `utility`      | (no DB tables of its own)                      | n/a |
-| `leaderboard`  | (reads every owner's tables; no writes)        | n/a |
+| `leaderboard`  | `score_totals`, `score_days` (migration 116)     | **all writes via `services/score_service.py`**, called by the workflow that earned the score, in its transaction; not audited (derived counts). Reads every owner's tables for the all-time boards |
 | `media` (YouTube) | `youtube_video_cache` (migration 049 — provider metadata/transcript cache) | **Shared platform** subsystem (ADR-007), not AI/BTD6-owned; AI is one consumer. Reads/writes via `services/video_reference_cache_service.py` (raw SQL isolated in `utils/db/youtube_video_cache.py`). **Data-minimisation (Q-0099):** only the bounded projection is stored — never the raw provider payload (`services/youtube_context_service._project_metadata`). **Retention:** physical purge of expired rows is owned by `cogs/media_maintenance_cog.py` (scheduled `tasks.loop` → `video_reference_cache_service.purge_expired`) |
 
 ### Shared columns

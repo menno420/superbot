@@ -32,6 +32,14 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-23 — New leaderboards (feature)
+
+`!leaderboard` now shows who leads this week, this month and of all time. There are new boards for messages, jobs, the quiz and creature battles, and you can pick one fish, one ore, one job or one quiz topic. You always see your own place and how far the next one is. Mining now ranks the ore you dug up, so selling no longer costs you your place. Weeks and months start counting today.
+
+## 2026-12-23 — Hide me works (fix)
+
+Hiding yourself from the leaderboards did nothing. Now it does, on every board and in `!rank`, and there is a **Hide me** button under the leaderboard. Your scores keep counting.
+
 ## 2026-12-23 — Plan a quiz, and knockout (feature)
 
 Staff can plan a quiz for the whole channel in `!quizadmin`: it starts after the time you choose, once or again and again, for example every day. There is also a new way to play together: Knockout, where one wrong answer puts you out and the last one left wins.

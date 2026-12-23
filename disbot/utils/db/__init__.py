@@ -132,7 +132,6 @@ from utils.db.games.game_xp import (
 )
 from utils.db.games.mining import (
     apply_inventory_deltas,
-    get_all_mining_totals,
     get_mining_inventory,
     set_mining_inventory,
     update_mining_item,
@@ -437,7 +436,6 @@ __all__ = [
     "get_max_depth",
     "list_guild_miner_ids",
     "record_depth",
-    "get_all_mining_totals",
     "get_chain_channel",
     "get_counting_state",
     "get_deathmatch_leaderboard",

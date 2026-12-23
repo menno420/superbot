@@ -13,7 +13,6 @@ Closes the multi-tenancy data leak identified in the audit:
 What's verified:
   * Every read and write carries (user_id, guild_id) parameters.
   * ``set_mining_inventory`` only deletes the calling guild's rows.
-  * ``get_all_mining_totals`` filters on guild_id.
   * Function signatures require guild_id (no defaults).
 """
 
@@ -131,19 +130,6 @@ async def test_set_mining_inventory_empty_dict_only_deletes():
     conn.executemany.assert_not_called()
 
 
-@pytest.mark.asyncio
-async def test_get_all_mining_totals_filters_by_guild_id():
-    with patch(
-        "utils.db.games.mining.pool.fetchall",
-        new_callable=AsyncMock,
-        return_value=[],
-    ) as mock_fetch:
-        result = await mining.get_all_mining_totals(777)
-    assert result == []
-    query, params = mock_fetch.await_args.args
-    assert "guild_id=$1" in query.replace(" ", "")
-    assert params == (777,)
-
 
 def test_get_mining_inventory_signature_requires_guild_id():
     sig = inspect.signature(mining.get_mining_inventory)
@@ -163,12 +149,3 @@ def test_set_mining_inventory_signature_requires_guild_id():
     sig = inspect.signature(mining.set_mining_inventory)
     param = sig.parameters["guild_id"]
     assert param.default is inspect.Parameter.empty
-
-
-def test_get_all_mining_totals_signature_requires_guild_id():
-    sig = inspect.signature(mining.get_all_mining_totals)
-    param = sig.parameters["guild_id"]
-    assert param.default is inspect.Parameter.empty, (
-        "get_all_mining_totals.guild_id must be required (no default).  "
-        "Without it, the leaderboard query sums across every guild."
-    )

@@ -68,3 +68,41 @@ def _isolate_global_runtime_state(_feature_flag_registry_baseline):
     apply_global_resets(_feature_flag_registry_baseline)
     yield
     apply_global_resets(_feature_flag_registry_baseline)
+
+
+class FakeScorebook:
+    """What a workflow reported, and the members a board must leave out."""
+
+    def __init__(self) -> None:
+        self.added: list[tuple] = []  # (guild, user, stat, detail, amount, conn)
+        self.hidden: set[int] = set()
+        self.rows: list[tuple[int, int]] = []
+        self.asked: list[tuple] = []  # (guild, stat, detail, since)
+        self.reset: list[tuple] = []  # (guild, user, stats)
+
+    async def add(self, guild_id, user_id, stat, detail, amount, day, *, conn=None):
+        self.added.append((guild_id, user_id, stat, detail, amount, conn))
+
+    async def delete_for_member(self, guild_id, user_id, stats):
+        self.reset.append((guild_id, user_id, stats))
+
+    async def ranking(self, guild_id, stat, detail, since):
+        self.asked.append((guild_id, stat, detail, since))
+        return list(self.rows)
+
+    async def details(self, guild_id, stat, limit):
+        return []
+
+    async def hidden_members(self, guild_id, subsystems):
+        return set(self.hidden)
+
+
+@pytest.fixture
+def scorebook(monkeypatch):
+    """The scorebook's storage, replaced by a list (no database needed)."""
+    from utils.db import scores
+
+    fake = FakeScorebook()
+    for name in ("add", "ranking", "details", "hidden_members", "delete_for_member"):
+        monkeypatch.setattr(scores, name, getattr(fake, name))
+    return fake

@@ -33,6 +33,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from core.events import bus
+from services import score_service
 from services.swearjar_config import (
     MAX_HITS_PER_MESSAGE,
     SUBSYSTEM,
@@ -191,10 +192,13 @@ async def totals(guild_id: int) -> JarTotals:
 
 
 async def leaderboard(guild_id: int, limit: int = 10) -> list[MemberTally]:
-    rows = await db.top(guild_id, limit)
+    hidden = await score_service.hidden_members(guild_id)
+    rows = await db.top(guild_id, limit + len(hidden))
     return [
-        MemberTally(int(r["user_id"]), int(r["swears"]), int(r["coins"])) for r in rows
-    ]
+        MemberTally(int(r["user_id"]), int(r["swears"]), int(r["coins"]))
+        for r in rows
+        if r["user_id"] not in hidden
+    ][:limit]
 
 
 async def member(guild_id: int, user_id: int) -> MemberTally:

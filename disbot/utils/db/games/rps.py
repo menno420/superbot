@@ -61,9 +61,9 @@ async def rps_update_stat(user_id: int, guild_id: int, result: str) -> None:
     await pool.execute(query, (user_id, guild_id))
 
 
-async def rps_get_leaderboard(guild_id: int) -> list[dict]:
+async def rps_get_leaderboard(guild_id: int, *, limit: int = 15) -> list[dict]:
     return await pool.fetchall(
-        "SELECT name, wins, losses, ties FROM rps_players "
-        "WHERE guild_id=$1 ORDER BY wins DESC LIMIT 15",
-        (guild_id,),
+        "SELECT user_id, name, wins, losses, ties FROM rps_players "
+        "WHERE guild_id=$1 ORDER BY wins DESC, losses, user_id LIMIT $2",
+        (guild_id, limit),
     )

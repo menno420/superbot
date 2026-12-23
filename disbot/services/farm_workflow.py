@@ -24,7 +24,7 @@ import time
 from dataclasses import dataclass
 
 from core.events import bus
-from services import economy_service, game_xp_service
+from services import economy_service, game_xp_service, score_service
 from utils import db
 from utils import farm as farm_mod
 
@@ -172,6 +172,13 @@ async def collect(user_id: int, guild_id: int) -> CollectResult:
             0,  # coop emptied
             now,
             settled.coop_level,
+            conn=conn,
+        )
+        await score_service.add(
+            guild_id,
+            user_id,
+            score_service.EGGS,
+            settled.eggs,
             conn=conn,
         )
         award = await game_xp_service.award(

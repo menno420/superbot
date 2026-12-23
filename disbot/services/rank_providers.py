@@ -1,25 +1,20 @@
 """Provider registry for ``!rank`` and ``!leaderboard`` (PR G).
 
-Centralises the per-category ranking logic that previously lived as
-inline branches in :mod:`cogs.leaderboard_cog._build_embed` and
-:mod:`cogs.xp._helpers._build_rank_embed`. Each provider declares:
+One :class:`RankProvider` per category. A provider only says what its numbers
+are; everything a board must do the same way for all of them lives in the base
+class:
 
-* ``name`` — canonical identifier ("xp", "coins", "mining", …).
-* ``display_title`` / ``select_label`` / ``select_emoji`` — UI strings.
-* ``empty_hint`` — operator-friendly empty-state line.
-* :meth:`top` — async, returns up to 10 :class:`RankEntry` rows.
-* :meth:`member_rank` — async, returns ``(rank, rendered_value)`` for
-  one user, or ``(None, None)`` when the user is not on the board.
+* members who pressed "Hide me", and members who left, are not shown;
+* "this week" and "this month" come from the scorebook
+  (:mod:`services.score_service`), and so does a detail (one species, one topic);
+* :meth:`~RankProvider.top` (ten rows) and :meth:`~RankProvider.member_rank`
+  (one member's place) are two views on the same :meth:`~RankProvider.standings`,
+  so they can never disagree.
 
 The registry is read via :func:`get_provider` (alias-aware) and
-:func:`provider_names`. ``leaderboard_cog`` and ``xp_cog`` are the
-two consumers; new categories are added by registering a provider
-here, not by editing either cog.
-
-Identity / aliases match the historical
-:data:`cogs.leaderboard_cog.ALIASES_MAP` so existing prefix
-shortcuts (``!minelb``, ``!dm_lb``, ``!rpslb``, ``!countlb``, etc.)
-continue to resolve to the same provider.
+:func:`provider_names`. New categories are added by registering a provider here,
+not by editing a cog. The all-time numbers of the older categories still come
+from the feature's own table, because that also knows losses, levels or species.
 """
 
 from __future__ import annotations
@@ -30,9 +25,16 @@ from dataclasses import dataclass
 import discord
 
 from core.runtime import resources
+from services import score_service
+from services.game_xp_service import game_display
+from services.quiz import topics as quiz_topics
 from utils import db
 from utils.creatures import creature_names
+from utils.db import quiz as quiz_db
 from utils.fishing import fish_names
+
+_TOP = 10
+_DEEP = 500  # how far down a member's own place is looked up
 
 
 @dataclass(frozen=True)
@@ -40,18 +42,13 @@ class RankEntry:
     """One row in a ranked top-N response.
 
     ``label`` is the fully-rendered text that follows the rank/medal
-    prefix — e.g. ``"**Alice** — Level 5 (250 XP)"``. Providers own
-    their own formatting so the registry doesn't need a per-category
-    schema.
+    prefix — e.g. ``"**Alice** — Level 5 (250 XP)"``.
 
     ``name`` / ``score`` / ``value_text`` are the *structured* projection
     of the same row, consumed by the leaderboard **image card**
     (``render_leaderboard_image``): the plain display name (no markdown),
     the numeric primary statistic that drives the bar width, and the short
     value text drawn at the bar's end (e.g. ``"250 XP"`` / ``"5W / 2L"``).
-    They default to ``None`` so every existing consumer (the embeds, which
-    render from ``label``) is unaffected; a provider opts a category into
-    the image card by populating all three.
     """
 
     label: str
@@ -60,12 +57,22 @@ class RankEntry:
     value_text: str | None = None
 
 
+@dataclass(frozen=True)
+class Standing:
+    """One member on a board, before a name is looked up."""
+
+    user_id: int
+    score: int
+    text: str  # after the name in a list
+    short: str  # at the end of the bar on the card
+
+
 class RankProvider(ABC):
     """Abstract base for a leaderboard category.
 
-    Subclasses must define the class-level metadata attributes
-    (``name``, ``display_title``, ``select_label``, ``select_emoji``,
-    ``empty_hint``) and implement :meth:`top` + :meth:`member_rank`.
+    Subclasses must define the class-level metadata attributes and implement
+    :meth:`all_time`. With a ``stat`` they get the periods, and with
+    ``detail_label`` also a second menu ("only pike").
     """
 
     name: str
@@ -75,28 +82,127 @@ class RankProvider(ABC):
     empty_hint: str
     # The card_render skin the leaderboard image card renders in. A safe
     # default ("midnight"); get_theme() falls back to the default skin on an
-    # unknown key, so an override can never take a render down. Overridden
-    # per category for at-a-glance visual distinction (zero new art — the
-    # engine's "a new look = a few RGB tuples" property, in practice).
+    # unknown key, so an override can never take a render down.
     card_theme: str = "midnight"
+    # The scorebook stat behind the periods; empty when there are none.
+    stat: str = ""
+    # A board about one detail only (crafting is one game of the game XP).
+    fixed_detail: str | None = None
+    # What the second menu is called; empty when there is nothing to choose.
+    detail_label: str = ""
+    # Extra "Hide me" switches, besides the one for all leaderboards.
+    hidden_by: tuple[str, ...] = ()
 
     @abstractmethod
-    async def top(self, guild: discord.Guild) -> list[RankEntry]:
+    async def all_time(self, guild: discord.Guild) -> list[Standing]:
+        """Everybody's all-time standing, highest first, nobody left out."""
+
+    def amount(self, amount: int) -> str:
+        """An amount from the scorebook in words, e.g. ``"12 caught"``."""
+        return f"{amount:,}"
+
+    def detail_name(self, detail: str) -> str:
+        """What a member reads for a detail."""
+        return detail.replace("_", " ").title()
+
+    async def details(self, guild: discord.Guild) -> list[str]:
+        """The details somebody here has scored on."""
+        if not self.detail_label:
+            return []
+        return await score_service.details(guild.id, self.stat)
+
+    async def hidden(self, guild: discord.Guild) -> set[int]:
+        return await score_service.hidden_members(guild.id, *self.hidden_by)
+
+    async def standings(
+        self,
+        guild: discord.Guild,
+        *,
+        period: str = score_service.ALL_TIME,
+        detail: str | None = None,
+        keep: int | None = None,
+    ) -> list[Standing]:
+        """The board as everybody may see it, highest first.
+
+        ``keep`` is a member who stays in even when hidden, to tell them their
+        own place.
+        """
+        if period == score_service.ALL_TIME and detail is None:
+            rows = await self.all_time(guild)
+        else:
+            rows = [
+                Standing(user_id, amount, self.amount(amount), self.amount(amount))
+                for user_id, amount in await score_service.ranking(
+                    guild.id,
+                    self.stat,
+                    detail=detail or self.fixed_detail,
+                    period=period,
+                )
+            ]
+        hidden = await self.hidden(guild)
+        # Without the full member list somebody unknown may still be here.
+        complete = guild.chunked is True
+        return [
+            row
+            for row in rows
+            if row.user_id == keep
+            or not (
+                row.user_id in hidden
+                or (complete and resources.resolve_member(guild, row.user_id) is None)
+            )
+        ]
+
+    async def top(
+        self,
+        guild: discord.Guild,
+        *,
+        period: str = score_service.ALL_TIME,
+        detail: str | None = None,
+    ) -> list[RankEntry]:
         """Return up to 10 ranked rows, sorted highest-first."""
+        return entries(guild, await self.standings(guild, period=period, detail=detail))
 
-    @abstractmethod
     async def member_rank(
         self,
         guild: discord.Guild,
         user_id: int,
     ) -> tuple[int | None, str | None]:
-        """Return ``(rank, rendered_value)`` for ``user_id``.
-
-        ``rank`` is the 1-based position in the full ordering or
-        ``None`` if the user has no entry on this board. ``rendered_value``
-        is the provider-formatted statistic (e.g. ``"250 XP"``) or
-        ``None`` matching ``rank=None``.
+        """``(place, value)`` for one member, or ``(None, None)`` when the
+        member is not on this board. The caller decides who may see it.
         """
+        rows = await self.standings(guild, keep=user_id)
+        for place, row in enumerate(rows, start=1):
+            if row.user_id == user_id:
+                return place, row.text
+        return None, None
+
+
+def entries(guild: discord.Guild, standings: list[Standing]) -> list[RankEntry]:
+    """The first ten standings with names."""
+    result = []
+    for row in standings[:_TOP]:
+        name = resources.member_display(guild, row.user_id)
+        result.append(
+            RankEntry(
+                label=f"**{name}** — {row.text}",
+                name=name,
+                score=float(row.score),
+                value_text=row.short,
+            ),
+        )
+    return result
+
+
+class ScorebookProvider(RankProvider):
+    """A category whose every number, all time too, is in the scorebook."""
+
+    async def all_time(self, guild: discord.Guild) -> list[Standing]:
+        rows = await score_service.ranking(
+            guild.id,
+            self.stat,
+            detail=self.fixed_detail,
+        )
+        return [Standing(u, n, self.amount(n), self.amount(n)) for u, n in rows]
 
 
 # ---------------------------------------------------------------------------
@@ -110,42 +216,49 @@ class XpProvider(RankProvider):
     select_label = "XP"
     select_emoji = "🏆"
     empty_hint = "No XP earned yet. Chat in this server to start ranking up."
+    stat = score_service.XP
+    hidden_by = ("xp",)
 
-    async def top(self, guild: discord.Guild) -> list[RankEntry]:
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} XP"
+
+    async def all_time(self, guild: discord.Guild) -> list[Standing]:
         rows = await db.fetchall(
-            "SELECT user_id, xp, level FROM xp WHERE guild_id=$1 "
-            "ORDER BY xp DESC LIMIT 10",
+            "SELECT user_id, xp, level FROM xp WHERE guild_id=$1 AND xp > 0 "
+            "ORDER BY xp DESC, user_id",
             (guild.id,),
         )
-        entries: list[RankEntry] = []
-        for row in rows:
-            name = resources.member_display(guild, row["user_id"])
-            entries.append(
-                RankEntry(
-                    label=f"**{name}** — Level {row['level']} ({row['xp']} XP)",
-                    name=name,
-                    score=float(row["xp"]),
-                    value_text=f"{row['xp']:,} XP",
-                ),
+        return [
+            Standing(
+                r["user_id"],
+                r["xp"],
+                f"Level {r['level']} ({r['xp']} XP)",
+                f"{r['xp']:,} XP",
             )
-        return entries
+            for r in rows
+        ]
 
-    async def member_rank(
-        self,
-        guild: discord.Guild,
-        user_id: int,
-    ) -> tuple[int | None, str | None]:
-        all_xp = await db.fetchall(
-            "SELECT user_id, xp, level FROM xp WHERE guild_id=$1 ORDER BY xp DESC",
-            (guild.id,),
-        )
-        for i, row in enumerate(all_xp):
-            if row["user_id"] == user_id:
-                return i + 1, f"Level {row['level']} ({row['xp']} XP)"
-        return None, None
+
+class MessagesProvider(ScorebookProvider):
+    """Chat messages. Only the ones that earn XP count, so spamming does not
+    help: the XP cooldown lets one message per minute through (by default).
+    """
+
+    name = "messages"
+    display_title = "💬 Message Leaderboard"
+    select_label = "Messages"
+    select_emoji = "💬"
+    empty_hint = "No messages counted yet. Say hello! One message per minute counts."
+    stat = score_service.MESSAGES
+    hidden_by = ("xp",)
+
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} {'message' if amount == 1 else 'messages'}"
 
 
 class CoinsProvider(RankProvider):
+    """All time is the balance; a period is what was earned in it."""
+
     name = "coins"
     display_title = "🪙 Coin Leaderboard"
     select_label = "Coins"
@@ -153,82 +266,61 @@ class CoinsProvider(RankProvider):
     empty_hint = (
         "No coin totals yet. Use `!daily` once per day or `!work` to start earning."
     )
+    stat = score_service.COINS
 
-    async def top(self, guild: discord.Guild) -> list[RankEntry]:
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} 🪙 earned"
+
+    async def all_time(self, guild: discord.Guild) -> list[Standing]:
         rows = await db.fetchall(
-            "SELECT user_id, coins FROM xp WHERE guild_id=$1 "
-            "ORDER BY coins DESC LIMIT 10",
+            "SELECT user_id, coins FROM xp WHERE guild_id=$1 AND coins > 0 "
+            "ORDER BY coins DESC, user_id",
             (guild.id,),
         )
-        entries: list[RankEntry] = []
-        for row in rows:
-            name = resources.member_display(guild, row["user_id"])
-            entries.append(
-                RankEntry(
-                    label=f"**{name}** — {row['coins']} 🪙",
-                    name=name,
-                    score=float(row["coins"]),
-                    value_text=f"{row['coins']:,} 🪙",
-                ),
+        return [
+            Standing(
+                r["user_id"],
+                r["coins"],
+                f"{r['coins']} 🪙",
+                f"{r['coins']:,} 🪙",
             )
-        return entries
-
-    async def member_rank(
-        self,
-        guild: discord.Guild,
-        user_id: int,
-    ) -> tuple[int | None, str | None]:
-        all_coins = await db.fetchall(
-            "SELECT user_id, coins FROM xp WHERE guild_id=$1 ORDER BY coins DESC",
-            (guild.id,),
-        )
-        for i, row in enumerate(all_coins):
-            if row["user_id"] == user_id:
-                return i + 1, f"{row['coins']} 🪙"
-        return None, None
+            for r in rows
+        ]
 
 
-class MiningProvider(RankProvider):
+class JobsProvider(ScorebookProvider):
+    name = "jobs"
+    display_title = "💼 Work Leaderboard"
+    select_label = "Jobs worked"
+    select_emoji = "💼"
+    empty_hint = "Nobody has worked yet. Use `!work` to do a shift."
+    stat = score_service.JOBS
+    detail_label = "All jobs"
+
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} {'shift' if amount == 1 else 'shifts'}"
+
+
+class MiningProvider(ScorebookProvider):
+    """Ore dug up, not ore held: selling never costs a place."""
+
     name = "mining"
     display_title = "⛏️ Mining Leaderboard"
-    select_label = "Mining"
+    select_label = "Ore mined"
     select_emoji = "⛏️"
-    empty_hint = "No mining records yet. Use `!mine` to start collecting items."
+    empty_hint = "No ore mined yet. Use `!mine` to start digging."
     card_theme = "abyss"  # the underground / deep-cave skin
+    stat = score_service.ORES
+    detail_label = "All ores"
 
-    async def top(self, guild: discord.Guild) -> list[RankEntry]:
-        rows = await db.get_all_mining_totals(guild.id)
-        entries: list[RankEntry] = []
-        for user_id, total in rows[:10]:
-            name = resources.member_display(guild, user_id)
-            entries.append(
-                RankEntry(
-                    label=f"**{name}** — {total} items",
-                    name=name,
-                    score=float(total),
-                    value_text=f"{total:,} items",
-                ),
-            )
-        return entries
-
-    async def member_rank(
-        self,
-        guild: discord.Guild,
-        user_id: int,
-    ) -> tuple[int | None, str | None]:
-        rows = await db.get_all_mining_totals(guild.id)
-        for i, (uid, total) in enumerate(rows):
-            if uid == user_id:
-                return i + 1, f"{total} items"
-        return None, None
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} ore"
 
 
 class CreaturesProvider(RankProvider):
     """The creature-catch game — ranked by total creatures caught.
 
-    Mirrors the standalone ``!dextop`` command but as a registered category so
-    the creature game appears in the unified ``!leaderboard`` hub alongside every
-    other game. Reads the catalog-scoped ``top_collectors`` (only current-roster
+    Reads the catalog-scoped ``top_collectors`` (only current-roster
     creatures count, so a superseded roster never inflates totals).
     """
 
@@ -238,44 +330,36 @@ class CreaturesProvider(RankProvider):
     select_emoji = "🐾"
     empty_hint = "No creatures caught yet. Use `!catch` to start your collection."
     card_theme = "verdant"  # the nature / collection skin
+    stat = score_service.CREATURES
+    detail_label = "All creatures"
 
-    @staticmethod
-    def _render(caught: int, species: int) -> str:
-        return f"{caught} caught ({species} species)"
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} caught"
 
-    async def top(self, guild: discord.Guild) -> list[RankEntry]:
-        rows = await db.top_collectors(guild.id, creature_names())
-        entries: list[RankEntry] = []
-        for user_id, caught, species in rows[:10]:
-            name = resources.member_display(guild, user_id)
-            entries.append(
-                RankEntry(
-                    label=f"**{name}** — {self._render(caught, species)}",
-                    name=name,
-                    score=float(caught),
-                    value_text=f"{caught:,} caught",
-                ),
-            )
-        return entries
+    async def all_time(self, guild: discord.Guild) -> list[Standing]:
+        rows = await db.top_collectors(guild.id, creature_names(), limit=_DEEP)
+        return [
+            Standing(u, n, f"{n} caught ({kinds} species)", self.amount(n))
+            for u, n, kinds in rows
+        ]
 
-    async def member_rank(
-        self,
-        guild: discord.Guild,
-        user_id: int,
-    ) -> tuple[int | None, str | None]:
-        rows = await db.top_collectors(guild.id, creature_names(), limit=500)
-        for i, (uid, caught, species) in enumerate(rows):
-            if uid == user_id:
-                return i + 1, self._render(caught, species)
-        return None, None
+
+class BattlesProvider(ScorebookProvider):
+    name = "battles"
+    display_title = "⚔️ Creature Battle Leaderboard"
+    select_label = "Creature battles"
+    select_emoji = "🐲"
+    empty_hint = "No creature battles won yet. Use `!cbattle` to challenge somebody."
+    card_theme = "verdant"
+    stat = score_service.BATTLES
+
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} won"
 
 
 class FishingProvider(RankProvider):
     """The fishing game — ranked by total fish caught.
 
-    Mirrors the standalone ``!fishtop`` command but as a registered category so
-    fishing appears in the unified ``!leaderboard`` hub alongside every other
-    game (it previously had only its own ``!fishtop`` / ``!trophies`` boards).
     Reads the catalog-scoped ``top_fishers`` (only current-roster species count,
     so a superseded catalog never inflates totals — the ``creatures`` pattern).
     """
@@ -286,47 +370,25 @@ class FishingProvider(RankProvider):
     select_emoji = "🎣"
     empty_hint = "No one has cast a line yet. Use `!fish` to start fishing."
     card_theme = "tidal"  # the ocean / surf skin
+    stat = score_service.FISH
+    detail_label = "All fish"
 
-    @staticmethod
-    def _render(caught: int, species: int) -> str:
-        return f"{caught} caught ({species} species)"
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} caught"
 
-    async def top(self, guild: discord.Guild) -> list[RankEntry]:
-        rows = await db.top_fishers(guild.id, fish_names())
-        entries: list[RankEntry] = []
-        for user_id, caught, species in rows[:10]:
-            name = resources.member_display(guild, user_id)
-            entries.append(
-                RankEntry(
-                    label=f"**{name}** — {self._render(caught, species)}",
-                    name=name,
-                    score=float(caught),
-                    value_text=f"{caught:,} caught",
-                ),
-            )
-        return entries
-
-    async def member_rank(
-        self,
-        guild: discord.Guild,
-        user_id: int,
-    ) -> tuple[int | None, str | None]:
-        rows = await db.top_fishers(guild.id, fish_names(), limit=500)
-        for i, (uid, caught, species) in enumerate(rows):
-            if uid == user_id:
-                return i + 1, self._render(caught, species)
-        return None, None
+    async def all_time(self, guild: discord.Guild) -> list[Standing]:
+        rows = await db.top_fishers(guild.id, fish_names(), limit=_DEEP)
+        return [
+            Standing(u, n, f"{n} caught ({kinds} species)", self.amount(n))
+            for u, n, kinds in rows
+        ]
 
 
 class FarmProvider(RankProvider):
-    """The chicken farm — ranked by flock size (number of hens).
+    """The chicken farm — all time by flock size, a period by eggs collected.
 
-    Surfaces the idle chicken farm in the unified ``!leaderboard`` hub (it had
-    no leaderboard before). Reads :func:`db.top_farmers` (flock size, coop level
-    as the tie-break). Flock size is the durable "biggest farm" statistic — the
-    stored ``eggs`` is the momentary unsettled balance, not an achievement, so it
-    is deliberately not ranked (the ``creatures``/``fishing`` precedent: a
-    persisted per-player total, not a live balance).
+    Flock size is the durable "biggest farm" statistic; the stored ``eggs`` is
+    the momentary unsettled balance, so it is deliberately not ranked.
     """
 
     name = "farm"
@@ -335,37 +397,51 @@ class FarmProvider(RankProvider):
     select_emoji = "🐔"
     empty_hint = "No farms yet. Use `!farm` to start your coop."
     card_theme = "harvest"  # the sunlit-field / harvest skin
+    stat = score_service.EGGS
 
-    @staticmethod
-    def _render(chickens: int, coop_level: int) -> str:
-        hens = "hen" if chickens == 1 else "hens"
-        return f"{chickens} {hens} (coop Lv {coop_level})"
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} 🥚 collected"
 
-    async def top(self, guild: discord.Guild) -> list[RankEntry]:
-        rows = await db.top_farmers(guild.id)
-        entries: list[RankEntry] = []
-        for user_id, chickens, coop_level in rows[:10]:
-            name = resources.member_display(guild, user_id)
-            entries.append(
-                RankEntry(
-                    label=f"**{name}** — {self._render(chickens, coop_level)}",
-                    name=name,
-                    score=float(chickens),
-                    value_text=f"{chickens:,} 🐔",
-                ),
+    async def all_time(self, guild: discord.Guild) -> list[Standing]:
+        rows = await db.top_farmers(guild.id, limit=_DEEP)
+        return [
+            Standing(
+                u,
+                hens,
+                f"{hens} {'hen' if hens == 1 else 'hens'} (coop Lv {coop})",
+                f"{hens:,} 🐔",
             )
-        return entries
+            for u, hens, coop in rows
+        ]
 
-    async def member_rank(
-        self,
-        guild: discord.Guild,
-        user_id: int,
-    ) -> tuple[int | None, str | None]:
-        rows = await db.top_farmers(guild.id, limit=500)
-        for i, (uid, chickens, coop_level) in enumerate(rows):
-            if uid == user_id:
-                return i + 1, self._render(chickens, coop_level)
-        return None, None
+
+class QuizProvider(RankProvider):
+    name = "quiz"
+    display_title = "🧠 Quiz Leaderboard"
+    select_label = "Quiz"
+    select_emoji = "🧠"
+    empty_hint = "Nobody has finished a quiz yet. Use `!quiz` to be the first."
+    stat = score_service.QUIZ
+    detail_label = "All topics"
+
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} right"
+
+    def detail_name(self, detail: str) -> str:
+        topic = quiz_topics.TOPICS.get(detail)
+        return topic.label if topic else super().detail_name(detail)
+
+    async def all_time(self, guild: discord.Guild) -> list[Standing]:
+        rows = await quiz_db.top(guild.id, None, _DEEP)
+        return [
+            Standing(
+                r["user_id"],
+                r["correct"],
+                f"{r['correct']:,} right ({round(100 * r['correct'] / max(1, r['asked']))}%)",
+                f"{r['correct']:,} right",
+            )
+            for r in rows
+        ]
 
 
 class GameXpProvider(RankProvider):
@@ -379,38 +455,29 @@ class GameXpProvider(RankProvider):
         "No game XP earned yet. Play `!mine`, craft gear, or explore to "
         "start levelling."
     )
+    stat = score_service.GAME_XP
+    detail_label = "All games"
 
-    @staticmethod
-    def _render(total: int) -> str:
-        level, _, _ = db.level_progress(total)
-        return f"Level {level} ({total} XP)"
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} XP"
 
-    async def top(self, guild: discord.Guild) -> list[RankEntry]:
-        rows = await db.top_total_xp(guild.id)
-        entries: list[RankEntry] = []
-        for user_id, total in rows[:10]:
-            name = resources.member_display(guild, user_id)
+    def detail_name(self, detail: str) -> str:
+        return game_display(detail)[1]
+
+    async def all_time(self, guild: discord.Guild) -> list[Standing]:
+        rows = await db.top_total_xp(guild.id, limit=_DEEP)
+        result = []
+        for user_id, total in rows:
             level, _, _ = db.level_progress(total)
-            entries.append(
-                RankEntry(
-                    label=f"**{name}** — {self._render(total)}",
-                    name=name,
-                    score=float(total),
-                    value_text=f"Lv {level} · {total:,} XP",
+            result.append(
+                Standing(
+                    user_id,
+                    total,
+                    f"Level {level} ({total} XP)",
+                    f"Lv {level} · {total:,} XP",
                 ),
             )
-        return entries
-
-    async def member_rank(
-        self,
-        guild: discord.Guild,
-        user_id: int,
-    ) -> tuple[int | None, str | None]:
-        rows = await db.top_total_xp(guild.id, limit=200)
-        for i, (uid, total) in enumerate(rows):
-            if uid == user_id:
-                return i + 1, self._render(total)
-        return None, None
+        return result
 
 
 class CraftingProvider(RankProvider):
@@ -422,32 +489,15 @@ class CraftingProvider(RankProvider):
     select_emoji = "🔧"
     empty_hint = "No crafting XP yet. Craft or repair gear at the 🔧 Workshop."
     card_theme = "ember"  # the forge / fire skin
+    stat = score_service.GAME_XP
+    fixed_detail = "crafting"
 
-    async def top(self, guild: discord.Guild) -> list[RankEntry]:
-        rows = await db.top_game_xp(guild.id, "crafting")
-        entries: list[RankEntry] = []
-        for user_id, xp in rows[:10]:
-            name = resources.member_display(guild, user_id)
-            entries.append(
-                RankEntry(
-                    label=f"**{name}** — {xp} crafting XP",
-                    name=name,
-                    score=float(xp),
-                    value_text=f"{xp:,} XP",
-                ),
-            )
-        return entries
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} XP"
 
-    async def member_rank(
-        self,
-        guild: discord.Guild,
-        user_id: int,
-    ) -> tuple[int | None, str | None]:
-        rows = await db.top_game_xp(guild.id, "crafting", limit=200)
-        for i, (uid, xp) in enumerate(rows):
-            if uid == user_id:
-                return i + 1, f"{xp} crafting XP"
-        return None, None
+    async def all_time(self, guild: discord.Guild) -> list[Standing]:
+        rows = await db.top_game_xp(guild.id, "crafting", limit=_DEEP)
+        return [Standing(u, xp, f"{xp} crafting XP", f"{xp:,} XP") for u, xp in rows]
 
 
 class DeathmatchProvider(RankProvider):
@@ -459,32 +509,18 @@ class DeathmatchProvider(RankProvider):
         "No deathmatch results yet. Start a match with `!deathmatch` to appear here."
     )
     card_theme = "ember"  # the combat / fire skin
+    stat = score_service.DEATHMATCH
 
-    async def top(self, guild: discord.Guild) -> list[RankEntry]:
-        rows = await db.get_deathmatch_leaderboard(guild.id)
-        entries: list[RankEntry] = []
-        for row in rows[:10]:
-            name = resources.member_display(guild, row["user_id"])
-            entries.append(
-                RankEntry(
-                    label=f"**{name}** — {row['wins']}W / {row['losses']}L",
-                    name=name,
-                    score=float(row["wins"]),
-                    value_text=f"{row['wins']}W / {row['losses']}L",
-                ),
-            )
-        return entries
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} won"
 
-    async def member_rank(
-        self,
-        guild: discord.Guild,
-        user_id: int,
-    ) -> tuple[int | None, str | None]:
-        rows = await db.get_deathmatch_leaderboard(guild.id)
-        for i, row in enumerate(rows):
-            if row["user_id"] == user_id:
-                return i + 1, f"{row['wins']}W / {row['losses']}L"
-        return None, None
+    async def all_time(self, guild: discord.Guild) -> list[Standing]:
+        rows = await db.get_deathmatch_leaderboard(guild.id, limit=_DEEP)
+        return [
+            Standing(r["user_id"], r["wins"], text, text)
+            for r in rows
+            for text in (f"{r['wins']}W / {r['losses']}L",)
+        ]
 
 
 class RpsProvider(RankProvider):
@@ -495,42 +531,18 @@ class RpsProvider(RankProvider):
     empty_hint = (
         "No RPS games played yet. Challenge someone with `!rps` to appear here."
     )
+    stat = score_service.RPS
 
-    async def top(self, guild: discord.Guild) -> list[RankEntry]:
-        # The RPS leaderboard query already returns a "name" column —
-        # display name is captured at game time, so don't re-resolve.
-        rows = await db.rps_get_leaderboard(guild.id)
-        entries: list[RankEntry] = []
-        for row in rows[:10]:
-            entries.append(
-                RankEntry(
-                    label=(
-                        f"**{row['name']}** — "
-                        f"{row['wins']}W / {row['losses']}L / {row['ties']}T"
-                    ),
-                    name=str(row["name"]),
-                    score=float(row["wins"]),
-                    value_text=f"{row['wins']}W / {row['losses']}L / {row['ties']}T",
-                ),
-            )
-        return entries
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} won"
 
-    async def member_rank(
-        self,
-        guild: discord.Guild,
-        user_id: int,
-    ) -> tuple[int | None, str | None]:
-        rows = await db.rps_get_leaderboard(guild.id)
-        for i, row in enumerate(rows):
-            # The query may not return user_id in every row shape;
-            # match on the resolved display name as a fallback.
-            row_uid = row.get("user_id") if isinstance(row, dict) else None
-            if row_uid == user_id:
-                return (
-                    i + 1,
-                    f"{row['wins']}W / {row['losses']}L / {row['ties']}T",
-                )
-        return None, None
+    async def all_time(self, guild: discord.Guild) -> list[Standing]:
+        rows = await db.rps_get_leaderboard(guild.id, limit=_DEEP)
+        return [
+            Standing(r["user_id"], r["wins"], text, text)
+            for r in rows
+            for text in (f"{r['wins']}W / {r['losses']}L / {r['ties']}T",)
+        ]
 
 
 class CountingProvider(RankProvider):
@@ -541,11 +553,12 @@ class CountingProvider(RankProvider):
     empty_hint = (
         "No counting activity yet. Count in the counting channel to appear here."
     )
+    stat = score_service.COUNTS
 
-    async def _all_totals(
-        self,
-        guild: discord.Guild,
-    ) -> list[tuple[int, int]]:
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} counts"
+
+    async def all_time(self, guild: discord.Guild) -> list[Standing]:
         state = await db.get_counting_state(guild.id)
         totals: dict[int, int] = {}
         for ch_data in state.get("channels", {}).values():
@@ -555,33 +568,8 @@ class CountingProvider(RankProvider):
                 except (TypeError, ValueError):
                     continue
                 totals[uid] = totals.get(uid, 0) + int(cnt)
-        return sorted(totals.items(), key=lambda x: x[1], reverse=True)
-
-    async def top(self, guild: discord.Guild) -> list[RankEntry]:
-        sorted_totals = await self._all_totals(guild)
-        entries: list[RankEntry] = []
-        for uid, cnt in sorted_totals[:10]:
-            name = resources.member_display(guild, uid)
-            entries.append(
-                RankEntry(
-                    label=f"**{name}** — {cnt} counts",
-                    name=name,
-                    score=float(cnt),
-                    value_text=f"{cnt:,} counts",
-                ),
-            )
-        return entries
-
-    async def member_rank(
-        self,
-        guild: discord.Guild,
-        user_id: int,
-    ) -> tuple[int | None, str | None]:
-        sorted_totals = await self._all_totals(guild)
-        for i, (uid, cnt) in enumerate(sorted_totals):
-            if uid == user_id:
-                return i + 1, f"{cnt} counts"
-        return None, None
+        ranked = sorted(totals.items(), key=lambda x: x[1], reverse=True)
+        return [Standing(u, n, f"{n} counts", f"{n:,} counts") for u, n in ranked]
 
 
 class KarmaProvider(RankProvider):
@@ -590,33 +578,22 @@ class KarmaProvider(RankProvider):
     select_label = "Karma"
     select_emoji = "✨"
     empty_hint = "No karma yet. Thank a helpful member with `!thanks @user`."
+    stat = score_service.KARMA
 
-    async def top(self, guild: discord.Guild) -> list[RankEntry]:
-        rows = await db.top_karma(guild.id, 10)
-        entries: list[RankEntry] = []
-        for row in rows:
-            name = resources.member_display(guild, row["user_id"])
-            entries.append(
-                RankEntry(
-                    label=f"**{name}** — {row['karma_points']} ✨",
-                    name=name,
-                    score=float(row["karma_points"]),
-                    value_text=f"{row['karma_points']:,} ✨",
-                ),
+    def amount(self, amount: int) -> str:
+        return f"{amount:,} ✨"
+
+    async def all_time(self, guild: discord.Guild) -> list[Standing]:
+        rows = await db.top_karma(guild.id, _DEEP)
+        return [
+            Standing(
+                r["user_id"],
+                r["karma_points"],
+                f"{r['karma_points']} ✨",
+                f"{r['karma_points']:,} ✨",
             )
-        return entries
-
-    async def member_rank(
-        self,
-        guild: discord.Guild,
-        user_id: int,
-    ) -> tuple[int | None, str | None]:
-        row = await db.get_karma(user_id, guild.id)
-        points = int(row.get("karma_points", 0) or 0)
-        if points <= 0:
-            return None, None
-        rank = await db.karma_rank(user_id, guild.id)
-        return rank, f"{points} ✨"
+            for r in rows
+        ]
 
 
 # ---------------------------------------------------------------------------
@@ -628,10 +605,14 @@ _PROVIDERS: dict[str, RankProvider] = {
     p.name: p
     for p in (
         XpProvider(),
+        MessagesProvider(),
         CoinsProvider(),
+        JobsProvider(),
+        QuizProvider(),
         MiningProvider(),
-        CreaturesProvider(),
         FishingProvider(),
+        CreaturesProvider(),
+        BattlesProvider(),
         FarmProvider(),
         GameXpProvider(),
         CraftingProvider(),
@@ -647,6 +628,12 @@ _PROVIDERS: dict[str, RankProvider] = {
 ALIASES: dict[str, str] = {
     "lb": "xp",
     "rankings": "xp",
+    "chat": "messages",
+    "work": "jobs",
+    "job": "jobs",
+    "ores": "mining",
+    "ore": "mining",
+    "trivia": "quiz",
     "minelb": "mining",
     "miningleaderboard": "mining",
     "creature": "creatures",
@@ -692,17 +679,11 @@ def get_provider(name: str) -> RankProvider | None:
 
 __all__ = [
     "ALIASES",
-    "CoinsProvider",
-    "CountingProvider",
-    "CreaturesProvider",
-    "DeathmatchProvider",
-    "FarmProvider",
-    "FishingProvider",
-    "MiningProvider",
     "RankEntry",
     "RankProvider",
-    "RpsProvider",
-    "XpProvider",
+    "ScorebookProvider",
+    "Standing",
+    "entries",
     "get_provider",
     "provider_names",
 ]

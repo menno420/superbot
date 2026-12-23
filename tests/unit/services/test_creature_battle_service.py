@@ -18,6 +18,8 @@ from services import creature_battle_service as svc
 from services import game_xp_service
 from utils.creatures import CREATURES, NORMALIZED_LEVEL
 
+pytestmark = pytest.mark.usefixtures("scorebook")
+
 
 def _names_by_element() -> dict[str, str]:
     """One catalog creature name per element (enough for a full 6-mon team)."""

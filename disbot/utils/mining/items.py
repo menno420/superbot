@@ -283,6 +283,10 @@ TOOL_LADDERS: dict[str, tuple[str, ...]] = {
 }
 
 
+# What counts as ore in the rankings: dug up, so no wood and no fish.
+ORES: tuple[str, ...] = ("stone", "bronze", "iron", "silver", "gold", "diamond")
+
+
 def catalog_names() -> tuple[str, ...]:
     """Every catalogued item name (for fuzzy resolution / pickers)."""
     return tuple(_CATALOG)

@@ -13,7 +13,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from services import game_xp_service
+from services import game_xp_service, score_service
 from services.game_xp_service import GameXpAward
 from services.quiz import topics
 from services.quiz.config import SUBSYSTEM, QuizPolicy, questions_needed
@@ -185,6 +185,14 @@ async def _write_results(
                 correct,
                 conn=conn,
             )
+            await score_service.add(
+                guild_id,
+                player.user_id,
+                score_service.QUIZ,
+                correct,
+                detail=topic,
+                conn=conn,
+            )
         if player.correct >= _MIN_CORRECT_FOR_XP:
             award = await game_xp_service.award(
                 guild_id,
@@ -212,10 +220,12 @@ async def leaderboard(
     topic: str | None = None,
     limit: int = 10,
 ) -> list[Rank]:
+    hidden = await score_service.hidden_members(guild_id)
     return [
         Rank(int(r["user_id"]), int(r["correct"]), int(r["asked"]))
-        for r in await db.top(guild_id, topic, limit)
-    ]
+        for r in await db.top(guild_id, topic, limit + len(hidden))
+        if r["user_id"] not in hidden
+    ][:limit]
 
 
 async def profile(guild_id: int, user_id: int) -> Profile:

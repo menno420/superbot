@@ -27,6 +27,7 @@ import discord
 from discord.ext import commands
 
 from core.runtime import guild_resources as resources
+from services import score_service
 from utils import db
 from views.creature import (
     CreatureMenuView,
@@ -96,7 +97,10 @@ class CreatureBattleCog(commands.Cog):
     @commands.command(name="cbattletop", aliases=["pvptop", "battletop"])
     async def cbattletop(self, ctx):
         """Show this server's top creature-PvP trainers by wins."""
-        rows = await db.top_battlers(ctx.guild.id)
+        rows = await score_service.top_shown(
+            ctx.guild.id,
+            lambda limit: db.top_battlers(ctx.guild.id, limit=limit),
+        )
 
         def _name(user_id: int) -> str:
             member = resources.resolve_member(ctx.guild, user_id)

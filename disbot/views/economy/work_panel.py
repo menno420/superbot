@@ -20,7 +20,7 @@ import time
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
-from services import economy_service, xp_service
+from services import economy_service, score_service, xp_service
 from services.economy_helpers import (
     _WORK_COOLDOWN,
     JOBS,
@@ -107,6 +107,7 @@ class _JobSelect(discord.ui.Select):
         xp_gain = job["xp"]
 
         new_times = await db.increment_job(uid, gid, job_name)
+        await score_service.add(gid, uid, score_service.JOBS, detail=job_name)
         new_bal = await economy_service.credit(
             gid,
             uid,
