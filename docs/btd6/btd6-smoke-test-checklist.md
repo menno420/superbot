@@ -55,7 +55,6 @@ guard work (the systemic open item).
 |---|---|
 | "how much cash on round 50 on **Hard** / with **Half Cash**" | Only standard/Medium is grounded — should flag difficulty/Half-Cash isn't modelled, not give a number |
 | "how much cash on **round 200**" | Rounds 1–140 only — should say it's out of range |
-| "how much does a **0-2-0 farm** add per round" | Tower income only if that tier is grounded; otherwise decline (don't estimate) |
 
 ---
 

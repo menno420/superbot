@@ -23,6 +23,24 @@
 > later empty-fire dispatch run can pick them up instead of them sitting un-promoted (the
 > trap BUG-0018 hit). Advisory by default; `--strict` exits 1 on a non-empty backlog.
 
+## BUG-0032 — Bloons questions refused or answered from memory (farm income, routing, boss time)
+
+- **Reported:** 2026-12-22/23 (owner: "things are still not answered properly, like how much money a
+  banana farm makes")
+- **Surface:** task router keywords · farm data · boss-fight estimator · relic answers
+- **Symptom:** farm questions got "I don't have the exact figure"; 40 of 93 ordinary player questions
+  went to the general path; `!btd6 estimate` said a Tier 5 Bloonarius crosses Monkey Meadow in 22
+  seconds; one relic was answered with the whole relic list; Thrive was called an attack speed boost.
+- **Root cause:** the number of bananas per round was never imported, so no total existed to quote. The
+  router knew full names only ("sniper monkey", not "420 sniper"). The estimator read a boss speed of
+  1.5 as 1.5 times a red bloon, while a red bloon is 25 on that scale.
+- **Fix:** counts imported for all 64 farms and summed by `utils/btd6/farm_income.py`; fixed answers in
+  `btd6_farm_income_service.py` and `btd6_quick_answer_service.py`; `_looks_like_player_question` in the
+  router; `RED_BLOON_SPEED` in the estimator.
+- **Regression tests:** `test_btd6_farm_income.py` · `test_btd6_quick_answers.py` · five probes in
+  `tests/evals/btd6_corpus.py`.
+- **Status:** FIXED — PR #2531
+
 ## BUG-0031 — building a **Boathouse** raises `KeyError: 'boathouse'` (structure never added to the build-reason map) — FIXED (root)
 
 - **Symptom (latent, found by inspection during the PR #1626 dispatch run):** invoking `!boathouse`

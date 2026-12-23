@@ -1659,7 +1659,9 @@ def _farm_income(model: dict) -> dict:
     CashModel min/max == BRF "worth $300 each" · ``salvage`` 0.5 == EZ Collect
     "auto-collect for half value" · ``bonusMultiplier`` 0.25 == Valuable
     Bananas "worth 25% more cash" · BankModel ``interest`` 0.15 == Monkey Bank
-    "earns 15% interest each round".
+    "earns 15% interest each round" · EmissionsPerRoundFilterModel ``count`` 4 / 6 /
+    8 / 16 / 5 == base / "2 extra" / "2 MORE" / "16 Banana bunches" / "5 large
+    Banana crates every round" · ImfLoanModel ``amount`` 9000 == "gives you $9,000".
     """
     out: dict = {}
     for node in _walk_dicts(model):
@@ -1685,6 +1687,21 @@ def _farm_income(model: dict) -> dict:
                 value = node.get(src)
                 if isinstance(value, (int, float)) and not isinstance(value, bool):
                     out[dst] = _num(value)
+        elif short == "EmissionsPerRoundFilterModel" and "bananasPerRound" not in out:
+            count = node.get("count")
+            if isinstance(count, int) and not isinstance(count, bool):
+                out["bananasPerRound"] = count
+        elif short == "BonusLivesPerRoundModel" and "livesPerRound" not in out:
+            lives = node.get("amount")
+            if isinstance(lives, (int, float)) and lives:
+                out["livesPerRound"] = _num(lives)
+        elif short == "ImfLoanModel" and "loanAmount" not in out:
+            loan = node.get("amount")
+            if isinstance(loan, (int, float)) and loan:
+                out["loanAmount"] = _num(loan)
+            recovery = node.get("incomeRecoveryRate")
+            if isinstance(recovery, (int, float)) and recovery:
+                out["loanRecoveryRate"] = _num(recovery)
     return out
 
 

@@ -1443,9 +1443,10 @@ def _btd6_no_data_refusal() -> str:
     """
     return (
         "I don't have verified BTD6 data to answer that for the current game "
-        f"version ({_btd6_game_version()}). I won't state names or numbers I "
-        "can't ground in my data — try asking about a specific tower, hero, or "
-        "paragon."
+        f"version ({_btd6_game_version()}), and I won't guess names or numbers.\n"
+        "What I can answer exactly: what a tower or upgrade costs and does, what a "
+        "farm makes (“420 farm income”), rounds (“what comes on r63”), bloon and "
+        "boss health, paragon degrees, heroes, maps and relics."
     )
 
 

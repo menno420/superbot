@@ -134,6 +134,21 @@ _SHOULD_FIRE: tuple[tuple[str, str], ...] = (
         "what's the total rbe from rounds 29 to 63",
         "deterministic_round_economy_reply",
     ),
+    ("how much money does a 420 farm make", "deterministic_farm_income_reply"),
+    (
+        "how much does a 2-0-3 farm earn from round 20 to 50",
+        "deterministic_farm_income_reply",
+    ),
+    ("list all towers in alphabetical order", "deterministic_alphabetical_reply"),
+    (
+        "what are the requirements for a d67 dart paragon",
+        "deterministic_paragon_requirement_reply",
+    ),
+    (
+        "how long does tier 5 bloonarius take to cross monkey meadow",
+        "deterministic_boss_crossing_reply",
+    ),
+    ("how to deal with ddts", "deterministic_ddt_reply"),
 )
 
 # Ordinary BTD6 questions / strategy / single-entity lookups — zero builders fire.
@@ -151,6 +166,11 @@ _SHOULD_DEFER: tuple[str, ...] = (
     "is the lead bloon immune to sharp",
     # XP to *unlock an upgrade* names no round → the round-XP floor must defer.
     "how much xp to unlock the 2-0-4 super monkey",
+    "should i buy a 420 farm",
+    "how much money does a banana farm cost",
+    "how much money does benjamin make",
+    "what does the camo trap relic do",
+    "can a 0-2-5 ninja deal with ddts",
 )
 
 

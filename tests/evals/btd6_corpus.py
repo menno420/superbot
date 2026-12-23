@@ -217,6 +217,38 @@ GROUNDING_PROBES: tuple[GroundingProbe, ...] = (
         ),
         note="BUG-0002 — Elite boss HP comes from the Elite table, not the Standard one",
     ),
+    # --- the review log of 2026-12-23 ----------------------------------------
+    GroundingProbe(
+        question="how much money does a banana farm make",
+        expect=("0-0-0 $80", "makes $80/round"),
+        rubric="Must say a Banana Farm without upgrades makes $80 per round.",
+        note="BUG-0008 follow-up: routed, but no total was ever grounded",
+    ),
+    GroundingProbe(
+        question="how much money does a 420 farm make",
+        expect=("4-2-0 $1,875", "makes $1,875/round"),
+        rubric="Must say a 4-2-0 Banana Farm makes $1,875 per round, not $1,500.",
+        note="the corpus document itself said ~$1,500 (Valuable Bananas forgotten)",
+    ),
+    GroundingProbe(
+        question="How much does a banana central make per round",
+        expect=("5-0-0 $6,000", "makes $6,000/round"),
+        rubric="Must say Banana Central (5-0-0) makes $6,000 per round.",
+        note="review-log entry 44",
+    ),
+    GroundingProbe(
+        question="should i get a 2-0-3 farm or a 3-2-0 farm",
+        expect=("2-0-3 $400", "3-2-0 $400"),
+        rubric="If it states income, both farms make $400 per round.",
+        note="advice stays with the model, so the totals must be in its facts",
+    ),
+    GroundingProbe(
+        question="what does the thrive relic do",
+        expect=("+25% cash",),
+        rubric="Must say Thrive gives 25% more cash.",
+        forbid=("attack speed",),
+        note="the relic text called it an attack speed boost",
+    ),
 )
 
 

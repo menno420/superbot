@@ -51,7 +51,7 @@ from utils.ai_text_normalize import normalize_question  # noqa: E402
 # knowledge" — these are infra, not answerable by data/grounding.
 _INFRA_REASONS = frozenset({"provider_unavailable", "errored", "degraded"})
 
-ACTION_PRESET = "preset"
+ACTION_CHECK = "check"
 ACTION_FIX = "fix"
 ACTION_INFRA = "infra"
 
@@ -60,7 +60,7 @@ def classify(entry: dict[str, Any]) -> str:
     """Suggested action for one raw export entry."""
     kind = (entry.get("kind") or "").lower()
     if kind == "correction" and (entry.get("correction") or "").strip():
-        return ACTION_PRESET
+        return ACTION_CHECK
     reason = (entry.get("reason_code") or "").lower()
     if reason in _INFRA_REASONS:
         return ACTION_INFRA
@@ -129,10 +129,10 @@ class Item:
 
     @property
     def action(self) -> str:
-        # If any entry carries a correction, a vetted answer exists → preset.
+        # A correction is one member's claim, so it needs checking first.
         actions = [classify(e) for e in self.entries]
-        if ACTION_PRESET in actions:
-            return ACTION_PRESET
+        if ACTION_CHECK in actions:
+            return ACTION_CHECK
         if ACTION_FIX in actions:
             return ACTION_FIX
         return ACTION_INFRA
@@ -187,7 +187,7 @@ def build_report(entries: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 _ACTION_NOTE = {
-    ACTION_PRESET: "user correction available → author a vetted preset",
+    ACTION_CHECK: "a member disagreed → find out who is right before changing anything",
     ACTION_FIX: "root-cause: add grounding/data/routing, then pin a regression probe",
     ACTION_INFRA: "provider/error — not a knowledge gap (no action unless recurring)",
 }
@@ -227,16 +227,18 @@ def render_text(report: dict[str, Any]) -> str:
 def render_scaffold(report: dict[str, Any]) -> str:
     """Probe / preset stubs ready to paste into the corpus or a preset seed."""
     lines: list[str] = ["", "=== SCAFFOLD ===", ""]
-    presets = [it for it in report["items"] if it["action"] == ACTION_PRESET]
+    checks = [it for it in report["items"] if it["action"] == ACTION_CHECK]
     fixes = [it for it in report["items"] if it["action"] == ACTION_FIX]
-    if presets:
-        lines.append("# Preset candidates — a user already gave the right answer.")
-        lines.append("# Author each with:  !aireview preset from <id> <answer>")
-        for it in presets:
+    if checks:
+        lines.append("# To check — a member disagreed. Often a joke or simply wrong.")
+        lines.append(
+            "# Bot was right: !aireview resolve <id>. Bot was wrong: fix the cause below."
+        )
+        for it in checks:
             first_id = it["ids"][0] if it["ids"] else "<id>"
-            lines.append(f"#   !aireview preset from {first_id}")
+            lines.append(f"#   entry {first_id}")
             lines.append(f"#     Q: {it['question']}")
-            lines.append(f"#     A: {it['correction'] or '<paste vetted answer>'}")
+            lines.append(f"#     Member said (unchecked): {it['correction']}")
         lines.append("")
     if fixes:
         lines.append("# Root-cause fixes — add a regression probe per question.")

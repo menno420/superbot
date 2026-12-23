@@ -54,7 +54,7 @@ def test_economy_tower_emits_income_but_no_damage_lines():
     lines = ctx._render_fixture_tower(ds.get_tower("banana_farm"))
     stat_lines = [ln for ln in lines if "btd6_tower_stats" in ln]
     assert not [ln for ln in stat_lines if "dmg" in ln or "pierce" in ln]
-    assert any("Income $4,000/round" in ln for ln in stat_lines)
+    assert any("Makes $5,120/round ($4,000 + 16 × $70)" in ln for ln in stat_lines)
 
 
 # --- regression: the lead-immunity + camo-detection facts were extracted by

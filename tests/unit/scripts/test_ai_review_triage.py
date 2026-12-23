@@ -1,6 +1,6 @@
 """Tests for ``scripts/ai_review_triage.py`` — the review-log → work-list bridge.
 
-Pins the classification (preset / fix / infra), the question dedup, and the report
+Pins the classification (check / fix / infra), the question dedup, and the report
 shape so the triage output stays trustworthy as the backlog grows.
 """
 
@@ -41,12 +41,12 @@ def _entry(**kw):
     return base
 
 
-def test_classify_correction_is_preset(mod) -> None:
+def test_classify_correction_needs_checking(mod) -> None:
     e = _entry(kind="correction", reason_code="reply", correction="no, MOAB Glue does")
-    assert mod.classify(e) == mod.ACTION_PRESET
+    assert mod.classify(e) == mod.ACTION_CHECK
 
 
-def test_classify_correction_without_text_is_not_preset(mod) -> None:
+def test_classify_correction_without_text_is_not_a_check(mod) -> None:
     # A bare 👎 (reaction) carries no correction text → it's still a fix candidate.
     e = _entry(kind="correction", reason_code="reaction", correction="")
     assert mod.classify(e) == mod.ACTION_FIX
@@ -93,7 +93,7 @@ def test_dedupe_collapses_same_question_keeps_ids(mod) -> None:
     assert sorted(items[0].ids) == [1, 2]
 
 
-def test_item_action_prefers_preset_when_any_correction(mod) -> None:
+def test_item_action_prefers_check_when_any_correction(mod) -> None:
     # Same question logged twice: once as an unknown, once as a correction.
     entries = [
         _entry(id=1, kind="unknown", question="q", correction=""),
@@ -101,7 +101,7 @@ def test_item_action_prefers_preset_when_any_correction(mod) -> None:
     ]
     items = mod.dedupe(entries)
     assert len(items) == 1
-    assert items[0].action == mod.ACTION_PRESET
+    assert items[0].action == mod.ACTION_CHECK
     assert items[0].correction == "fix"
 
 
@@ -115,7 +115,7 @@ def test_build_report_counts_and_actions(mod) -> None:
     assert report["total_entries"] == 3
     assert report["unique_questions"] == 3
     assert report["by_action"]["fix"] == 1
-    assert report["by_action"]["preset"] == 1
+    assert report["by_action"]["check"] == 1
     assert report["by_action"]["infra"] == 1
 
 
@@ -129,7 +129,8 @@ def test_render_text_and_scaffold_are_strings(mod) -> None:
     assert "AI review backlog triage" in text
     scaffold = mod.render_scaffold(report)
     assert "GroundingProbe(" in scaffold  # the btd6 fix stub
-    assert "preset from" in scaffold  # the preset candidate stub
+    assert "Member said (unchecked)" in scaffold  # never offered as the answer
+    assert "preset from" not in scaffold
 
 
 def test_main_reads_file_and_emits_json(mod, tmp_path, capsys) -> None:

@@ -35,6 +35,7 @@ from utils.btd6.grounding_format import relative_time as _relative_time
 from utils.btd6.grounding_format import sanitise as _sanitise_helper
 from utils.btd6.keywords import ABR_CUE_RE as _ABR_CUE_RE
 from utils.btd6.keywords import degree_in_text as _degree_in_text
+from utils.btd6.quantities import quantity_before as _quantity_before
 
 logger = logging.getLogger("bot.services.btd6_context")
 
@@ -699,7 +700,8 @@ def _paragon_mechanics_facts(message_text: str) -> list[str]:
 
 
 _PARAGON_HOWTO_RE = re.compile(
-    r"\bhow\b.{0,40}\b(?:get|reach|earn|raise|increase|max|level)\b"
+    r"\bhow\b.{0,40}\b(?:get|reach|earn|raise|increase|max|level|need)\b"
+    r"|\brequire\w*\b"
     r"|\bpower\b|\bsacrific",
 )
 
@@ -1927,6 +1929,9 @@ def deterministic_roster_reply(message_text: str) -> str | None:
     dataset = btd6_data_service.get_dataset()
 
     if "paragon" in text:
+        # "How many pops for a D100 paragon" asks about the degree system.
+        if _degree_in_text(text) is not None or re.search(r"\bpops?\b|\bcash\b", text):
+            return None
         from utils.btd6 import paragon_math
 
         lines = [
@@ -3712,6 +3717,9 @@ def deterministic_bloon_modifier_reply(message_text: str) -> str | None:
         return None
     if _BLOON_MODIFIER_TOWER_SUBJECT_RE.search(text):
         return None
+    # "Camo Trap" is a power and a relic, not the modifier.
+    if re.search(r"\brelics?\b|\bcamo traps?\b", text):
+        return None
 
     from services import btd6_data_service
 
@@ -3835,6 +3843,9 @@ def _format_all_relics_roster(grouped: dict[str, tuple[Any, ...]]) -> str:
     return reply if len(reply) <= 1900 else reply[:1899] + "…"
 
 
+_ONE_RELIC_RE = re.compile(r"\bwhat (?:does|do)\b.*\brelic\b(?!s).*\bdo\b")
+
+
 def deterministic_relic_roster_reply(message_text: str) -> str | None:
     """A code-built relic-by-category roster, or ``None``.
 
@@ -3859,6 +3870,9 @@ def deterministic_relic_roster_reply(message_text: str) -> str | None:
     if not _RELIC_SUBJECT_RE.search(text):
         return None
     if not _RELIC_LIST_RE.search(text):
+        return None
+    # "What does the alchemist touch relic do" asks about one relic, known or not.
+    if _ONE_RELIC_RE.search(text):
         return None
 
     from services import btd6_data_service
@@ -4599,6 +4613,44 @@ def deterministic_round_range_bloons_reply(message_text: str) -> str | None:
     return _format_round_range_bloons(result)
 
 
+def deterministic_farm_income_reply(message_text: str) -> str | None:
+    """What a Banana Farm makes per round and when it pays back, or ``None``.
+
+    The sums and the wording live in :mod:`services.btd6_farm_income_service`.
+    """
+    from services import btd6_farm_income_service
+
+    return btd6_farm_income_service.income_reply(message_text or "")
+
+
+def deterministic_alphabetical_reply(message_text: str) -> str | None:
+    """An alphabetical list of towers, heroes, maps and so on, or ``None``."""
+    from services import btd6_quick_answer_service
+
+    return btd6_quick_answer_service.alphabetical_reply(message_text or "")
+
+
+def deterministic_paragon_requirement_reply(message_text: str) -> str | None:
+    """What a paragon needs to reach a named degree, or ``None``."""
+    from services import btd6_quick_answer_service
+
+    return btd6_quick_answer_service.paragon_requirement_reply(message_text or "")
+
+
+def deterministic_boss_crossing_reply(message_text: str) -> str | None:
+    """How long a boss takes to cross a named map, or ``None``."""
+    from services import btd6_quick_answer_service
+
+    return btd6_quick_answer_service.boss_crossing_reply(message_text or "")
+
+
+def deterministic_ddt_reply(message_text: str) -> str | None:
+    """The rules for dealing with DDTs, or ``None``."""
+    from services import btd6_quick_answer_service
+
+    return btd6_quick_answer_service.ddt_reply(message_text or "")
+
+
 # --- BUG-0009 deterministic list-answer dispatcher ----------------------------
 # The ordered floor builders the dispatcher fans out to. Each OWNS its labelled
 # answer and is narrow (returns ``None`` for anything but its exact list shape),
@@ -4632,6 +4684,11 @@ _BTD6_LIST_BUILDERS: tuple[Callable[[str], str | None], ...] = (
     deterministic_cost_comparison_reply,
     deterministic_difficulty_cost_comparison_reply,
     deterministic_round_range_comparison_reply,
+    deterministic_farm_income_reply,
+    deterministic_alphabetical_reply,
+    deterministic_paragon_requirement_reply,
+    deterministic_boss_crossing_reply,
+    deterministic_ddt_reply,
 )
 
 
@@ -5191,7 +5248,7 @@ def _fixture_facts_for_intent(intent: Any, *, message_text: str = "") -> list[st
     from the JSON fixture files.
     """
     try:
-        from services import btd6_data_service
+        from services import btd6_data_service, btd6_farm_income_service
     except Exception:  # noqa: BLE001
         return []
 
@@ -5208,6 +5265,8 @@ def _fixture_facts_for_intent(intent: Any, *, message_text: str = "") -> list[st
             for code in crosspaths:
                 lines.extend(_render_tower_crosspath(tower_id, record.canonical, code))
             lines.extend(_crosspath_pricing_lines(record, crosspaths, raw_text))
+            if tower_id == btd6_farm_income_service.FARM_ID:
+                lines.extend(btd6_farm_income_service.income_facts())
     for hero in getattr(intent, "heroes", ()) or ():
         hero_id = str(getattr(hero, "id", "") or "")
         if not hero_id:
@@ -5259,47 +5318,6 @@ def _fixture_facts_for_intent(intent: Any, *, message_text: str = "") -> list[st
     for relic in getattr(intent, "ct_relics", ()) or ():
         lines.extend(_render_ct_relic(relic))
     return lines
-
-
-# Word-number quantities players actually write ("five 0-2-4 dart monkeys").
-_QUANTITY_WORDS: dict[str, int] = {
-    "one": 1,
-    "two": 2,
-    "three": 3,
-    "four": 4,
-    "five": 5,
-    "six": 6,
-    "seven": 7,
-    "eight": 8,
-    "nine": 9,
-    "ten": 10,
-    "eleven": 11,
-    "twelve": 12,
-    "fifteen": 15,
-    "twenty": 20,
-}
-
-_QUANTITY_BEFORE_RE = re.compile(
-    r"(?:\b(\d{1,4})|\b(" + "|".join(_QUANTITY_WORDS) + r"))\s*[x×*]?\s*$",
-    re.I,
-)
-
-
-def _quantity_before(text: str, position: int) -> int | None:
-    """The count immediately preceding ``position`` ("10 041", "five 024"), or None.
-
-    Owner-corrected semantics (BUG-0003, 2026-06-11): "10 041 despos" means
-    TEN 0-4-1 Desperados — quantity then crosspath — never the number 10,041
-    (which players write without the space, and which the crosspath regex
-    already rejects via its digit-adjacency guards).
-    """
-    match = _QUANTITY_BEFORE_RE.search(text[:position])
-    if match is None:
-        return None
-    if match.group(1):
-        value = int(match.group(1))
-        return value if 0 < value <= 9999 else None
-    return _QUANTITY_WORDS[match.group(2).lower()]
 
 
 def _format_costs(costs: dict[str, int]) -> str:

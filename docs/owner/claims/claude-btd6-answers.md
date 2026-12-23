@@ -1,1 +1,0 @@
-- `claude/btd6-answers` · Bloons answers: farm income, review-log misses, probes · `disbot/services/btd6_*`, `disbot/services/ai_task_router.py`, `disbot/data/btd6/`, `tests/evals/` · 2026-12-23
