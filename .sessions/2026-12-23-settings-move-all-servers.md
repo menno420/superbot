@@ -21,9 +21,13 @@
   Now only a named button that nothing listens to is logged, and random names share one label.
 - A failed Bloons import names the kind of error; a timeout used to log an empty text.
 
+- The live move did nothing the first time: `upsert_checkpoint` used a bare `completed_at` in
+  `ON CONFLICT DO UPDATE`, which Postgres refuses as ambiguous. The mocked tests could not see it, so
+  the move had never worked. Fixed, with tests on a real Postgres and one that CI runs too.
+
 ## Open
 
-- Run the preview live, then the move after the owner's yes.
+- After the deploy: run `!platform backfill apply all` (the owner said yes to the five servers).
 
 ## Context delta
 

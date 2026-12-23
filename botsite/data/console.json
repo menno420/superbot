@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T04:38:46Z",
+    "generated_at": "2026-12-23T04:42:42Z",
     "build": {
-      "commit": "c17ad9ea",
-      "subject": "Move old channel settings for all servers with one owner command",
-      "committed_at": "2026-12-23T04:38:46Z"
+      "commit": "47d6c228",
+      "subject": "Stop false button warnings and name failed import errors",
+      "committed_at": "2026-12-23T04:42:42Z"
     },
     "schema_version": 1
   },

@@ -233,7 +233,10 @@ async def upsert_checkpoint(
         msg = f"unknown status {status!r}; expected one of {sorted(KNOWN_STATUSES)}"
         raise ValueError(msg)
 
-    completed_clause = "NOW()" if mark_completed else "completed_at"
+    # With the table name: Postgres refuses the bare column here as ambiguous.
+    completed_clause = (
+        "NOW()" if mark_completed else "platform_migration_checkpoints.completed_at"
+    )
     serialised = _serialise(summary_json)
 
     if guild_id is None:

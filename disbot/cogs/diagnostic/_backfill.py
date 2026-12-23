@@ -63,9 +63,11 @@ async def _all_servers_lines(
             summary = await binding_backfill.dry_run(guild)
             todo = [c for c in summary.candidates if c.classification not in _SETTLED]
             moved: dict[str, str] = {}
+            reason = "no result"
             if apply and any(c.classification == "candidate_valid" for c in todo):
                 result = await binding_backfill.apply_backfill(guild, actor_id=actor_id)
                 moved = {w.legacy_key: w.write_status for w in result.writes}
+                reason = result.error or reason
         except Exception as exc:  # noqa: BLE001 — isolate one bad server
             logger.warning("backfill failed for guild %s", guild.id, exc_info=True)
             lines.append(f"**{name}**: failed ({type(exc).__name__})")
@@ -79,7 +81,7 @@ async def _all_servers_lines(
                     count += 1
                     state = "moved"
                 else:
-                    state = f"not moved ({moved.get(c.legacy_key, 'no result')})"
+                    state = f"not moved ({moved.get(c.legacy_key, reason)})"
             lines.append(f"**{name}** · `{c.subsystem}.{c.binding_name}`: {state}")
     return lines, count
 
