@@ -106,7 +106,7 @@ class PlayerStatsView(BaseView):
         self._key_button: discord.ui.Button = discord.ui.Button(row=1)
         self._key_button.callback = self._toggle_key  # type: ignore[method-assign]
         self.add_item(self._key_button)
-        self._refresh()
+        self._rerender()
 
     def embed(self) -> discord.Embed:
         return build_profile_embed(
@@ -115,7 +115,7 @@ class PlayerStatsView(BaseView):
             remembered=self._remembered,
         )
 
-    def _refresh(self) -> None:
+    def _rerender(self) -> None:
         for page, button in self._buttons.items():
             current = page == self._page
             button.disabled = current
@@ -132,7 +132,7 @@ class PlayerStatsView(BaseView):
     def _opener(self, page: str):  # noqa: ANN202 - a discord.py item callback
         async def _open(interaction: discord.Interaction) -> None:
             self._page = page
-            self._refresh()
+            self._rerender()
             await interaction.response.edit_message(embed=self.embed(), view=self)
 
         return _open
@@ -158,7 +158,7 @@ class PlayerStatsView(BaseView):
                 return
             self._remembered = True
             await safe_followup(interaction, _REMEMBERED, ephemeral=True)
-        self._refresh()
+        self._rerender()
         await interaction.edit_original_response(embed=self.embed(), view=self)
 
     async def on_timeout(self) -> None:
