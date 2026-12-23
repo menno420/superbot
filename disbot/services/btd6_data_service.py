@@ -1850,6 +1850,12 @@ def _rounds_for_set(roundset: str) -> tuple[RoundEntry, ...]:
     return dataset.rounds if roundset == "default" else dataset.abr_rounds
 
 
+def rounds_in_set(roundset: str = "default") -> tuple[RoundEntry, ...]:
+    """Every round of one round set, in order; empty for an unknown set."""
+    resolved = resolve_roundset(roundset)
+    return () if resolved is None else _rounds_for_set(resolved)
+
+
 def get_round(round_number: int, roundset: str = "default") -> RoundEntry | None:
     resolved = resolve_roundset(roundset)
     if resolved is None:
@@ -2231,7 +2237,15 @@ def round_composition(
                         int(g.get("count", 0)) for g in entry.groups
                     ),
                     "groups": [
-                        {"bloon": g.get("bloon_id"), "count": int(g.get("count", 0))}
+                        {
+                            "bloon": g.get("bloon_id"),
+                            "count": int(g.get("count", 0)),
+                            **(
+                                {"modifiers": list(g["modifiers"])}
+                                if g.get("modifiers")
+                                else {}
+                            ),
+                        }
                         for g in entry.groups
                     ],
                 },

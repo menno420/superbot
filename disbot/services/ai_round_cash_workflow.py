@@ -253,6 +253,19 @@ def _extract_amount(text: str) -> float | None:
     return value
 
 
+def starts_after(text: str, first: int) -> bool:
+    """Whether round ``first`` is already played ("from the end of round 53")."""
+    return _apply_completed_round_shift(text, first, first + 1)[2] is not None
+
+
+def stated_balance(text: str) -> float | None:
+    """The money a question says the player already has, or ``None``."""
+    # "From r40 to 100": the bare 100 is a round, so only a number with a dollar sign,
+    # a k or m, or at least four digits counts as money here.
+    amounts = re.sub(r"(?<![\d.,$])\d{1,3}(?![\d.,]*\d|\s*[km$])", " ", text)
+    return _extract_balance(amounts)
+
+
 def plan_question(text: str) -> RoundCashPlan | None:
     """Deterministically recognise a round-cash family question, else ``None``.
 

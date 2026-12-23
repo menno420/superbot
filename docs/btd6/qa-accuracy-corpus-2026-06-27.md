@@ -319,3 +319,24 @@ jokes, chat or wrong.
 | 4, 19, 22, 23, 24, 26, 28 | chat, jokes and unclear questions | no Bloons miss |
 | 15, 16, 17, 18, 25, 27, 45 | "corrections" in chat | the bot was right, or it was no correction |
 | 46 | decode a cipher | the bot was wrong; the model cannot do this reliably |
+
+## Live questions asked in Discord, 2026-12-23
+
+The right answer was worked out from the game data first. Round one had 33 questions: 23 right, 6 wrong,
+3 wrongly refused, 1 rightly refused (a CHIMPS strategy). "Now" is the answer after the fix.
+
+| Question | First answer | Now |
+|---|---|---|
+| farm, 420 farm, 2-3-0 farm, Banana Central income | right: $80, $1,875, $325 (about $700 with interest), $6,000 | same |
+| Bloonarius T5 on Monkey Meadow, D67 and D100 paragon, DDTs, all monkeys A to Z, Thrive | right | same |
+| BAD health, ninja camo, Benjamin income, round 63, Navarch, Bloonarius T5 health, Phayze | right | same |
+| 050 boat on Hard, 2-0-5 tack against DDT, village discount, first BAD, bomb against black, Geraldo's items | right | same |
+| 420 sniper cost | wrong (priced a 0-0-4) | $11,200, checked live |
+| current race | wrong (five races) | none now, next Christmas Rush, checked live |
+| most expensive upgrade | wrong (Inferno Ring) | True Sun God $500,000, checked live |
+| which farm is best | misleading (counted twice) | payback list, checked live |
+| round 40 cash | called it a BFB round | $521, checked live |
+| Tack Zone DPS | a guess | says what is known, unit-tested |
+| sniper range, current boss, half cash | wrongly refused | answered, checked live |
+| first BFB | wrong (round 100) | round 60 |
+| rounds with Camo Leads | wrong ("do not exist") | 59, 90 and 95 |

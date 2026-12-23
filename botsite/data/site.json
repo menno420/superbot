@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T06:36:07Z",
+    "generated_at": "2026-12-23T06:52:28Z",
     "build": {
-      "commit": "56db7b5b",
-      "subject": "Merge pull request #2532 from menno420/claude/btd6-live-round",
-      "committed_at": "2026-12-23T06:36:07Z"
+      "commit": "666132ea",
+      "subject": "Merge pull request #2533 from menno420/claude/features-default-on",
+      "committed_at": "2026-12-23T06:52:28Z"
     }
   },
   "counts": {

@@ -201,12 +201,10 @@ def test_dispatcher_routes_round_range_comparison():
     assert "Cash comparison" in reply
 
 
-def test_dispatcher_ordinary_round_cash_question_falls_through():
-    # A single-range cash question is not a comparison — the dispatcher returns
-    # None so the question reaches the round-cash workflow / model untouched.
-    assert (
-        btd6_context_service.deterministic_btd6_list_reply(
-            "how much cash do i earn from rounds 20-40?",
-        )
-        is None
+def test_dispatcher_ordinary_round_cash_question_is_not_a_comparison():
+    # One stretch of rounds has its own fixed answer (btd6_round_money_service).
+    reply = btd6_context_service.deterministic_btd6_list_reply(
+        "how much cash do i earn from rounds 20-40?",
     )
+    assert reply is not None
+    assert reply.startswith("**Rounds 20 to 40 give $12,824**")

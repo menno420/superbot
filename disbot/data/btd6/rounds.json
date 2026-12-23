@@ -302,10 +302,10 @@
     },
     {
       "round": 10,
-      "summary": "First Pinks. Pinks are fast — make sure you have something with reach.",
+      "summary": "102 Blue Bloons.",
       "danger": "low",
       "common_threats": [
-        "Pink"
+        "Blue Bloon"
       ],
       "rbe": 204,
       "cash": 314,
@@ -727,10 +727,11 @@
     },
     {
       "round": 21,
-      "summary": "First Lead bloons in a fast wave. Need sharp-piercing damage or explosive.",
+      "summary": "40 Yellow Bloons and 14 Pink Bloons. Pinks are fast.",
       "danger": "medium",
       "common_threats": [
-        "Lead"
+        "Yellow Bloon",
+        "Pink Bloon"
       ],
       "rbe": 230,
       "cash": 351,
@@ -948,10 +949,10 @@
     },
     {
       "round": 28,
-      "summary": "First Ceramic rush. Need consistent ceramic damage.",
+      "summary": "The first Leads: 6 Lead Bloons. Sharp attacks can't pop Lead.",
       "danger": "medium",
       "common_threats": [
-        "Ceramic"
+        "Lead Bloon"
       ],
       "rbe": 138,
       "cash": 266,
@@ -1426,10 +1427,10 @@
     },
     {
       "round": 40,
-      "summary": "First BAD-class threat in Standard Easy ending — first BFB on Medium/Hard. Bring serious DPS.",
+      "summary": "The first MOAB, alone.",
       "danger": "high",
       "common_threats": [
-        "BFB"
+        "MOAB"
       ],
       "rbe": 616,
       "cash": 521,
@@ -2911,10 +2912,12 @@
     },
     {
       "round": 78,
-      "summary": "Two BADs back-to-back. Need at least one tower or hero capable of high DPS to BAD-class bloons.",
+      "summary": "150 Rainbow, 80 Purple and 147 Ceramic Bloons (72 of them Camo) with one BFB.",
       "danger": "very_high",
       "common_threats": [
-        "BAD"
+        "Ceramic Bloon",
+        "Purple Bloon",
+        "BFB"
       ],
       "rbe": 26382,
       "cash": 4862,
@@ -3652,11 +3655,10 @@
     },
     {
       "round": 100,
-      "summary": "BAD + heavy support. The hardest standard freeplay round most players reach.",
+      "summary": "The first BAD, alone.",
       "danger": "extreme",
       "common_threats": [
-        "BAD",
-        "DDT"
+        "BAD"
       ],
       "rbe": 55760,
       "cash": 1534.6,

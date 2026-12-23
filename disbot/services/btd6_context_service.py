@@ -1231,12 +1231,23 @@ def _render_fixture_bloon(entry: Any) -> list[str]:
                 _cap(
                     f"[btd6_bloon] {canonical} — late-game/freeplay scaling: MOAB-class "
                     f"health ramps from round 81 (×{mult100:g} by round 100, steepening "
-                    f"sharply past 100), so {health:,} HP holds only through round 80; it "
-                    f"first appears on round 100 at {r100_hp:,} HP{rbe_bit}. Runtime ramp "
+                    f"sharply past 100), so {health:,} HP holds only through round 80; "
+                    f"on round 100 it has {r100_hp:,} HP{rbe_bit}. Runtime ramp "
                     f"(health + spawned-tree RBE), not in the game files (source: "
                     f"{_dataset_label()}).",
                 ),
             )
+
+    from services import btd6_round_bloon_service
+
+    first = btd6_round_bloon_service.first_round(str(getattr(entry, "id", "")))
+    if first is not None:
+        lines.append(
+            _cap(
+                f"[btd6_bloon] {canonical} — first sent on round {first} of the normal "
+                f"rounds (source: {_dataset_label()})",
+            ),
+        )
 
     if description:
         lines.append(
@@ -2632,6 +2643,11 @@ def _extract_round_ranges(text_lower: str) -> list[tuple[int, int]]:
     return [pair for _start, pair in found]
 
 
+def named_round_ranges(text_lower: str) -> list[tuple[int, int]]:
+    """The round ranges in a question, for the other round answers."""
+    return _extract_round_ranges(text_lower)
+
+
 def _fmt_money(value: float) -> str:
     """Money string: no decimals for a whole-dollar amount, else two places."""
     return f"{value:,.0f}" if float(value).is_integer() else f"{value:,.2f}"
@@ -3723,6 +3739,9 @@ def deterministic_bloon_modifier_reply(message_text: str) -> str | None:
     text = (message_text or "").strip().lower()
     if not text:
         return None
+    # "Which rounds have Camo Leads" is about rounds, not about what Camo means.
+    if re.search(r"\brounds?\b|\br\s?\d", text):
+        return None
     if any(word in text for word in _ROSTER_STRATEGY_WORDS):
         return None
     # A tower's camo-detection / popping question belongs to the capability floor.
@@ -4271,6 +4290,31 @@ def _fmt_xp(value: float) -> str:
     return f"{value:,.0f}" if float(value).is_integer() else f"{value:,.2f}"
 
 
+def _round_range_xp_reply(low: str, first: int, last: int) -> str | None:
+    """The XP of a stretch of rounds, both ends counted."""
+    from services import btd6_data_service
+
+    match = _ROUND_XP_DIFFICULTY_RE.search(low)
+    difficulty = match.group(1).lower() if match else "beginner"
+    freeplay = bool(_ROUND_XP_FREEPLAY_RE.search(low))
+    total = 0.0
+    for number in range(first, last + 1):
+        earned = btd6_data_service.round_xp_earned(
+            number,
+            difficulty=difficulty,
+            freeplay=freeplay,
+        )
+        if earned is None:
+            return None
+        total += earned
+    return (
+        f"**Rounds {first} to {last}** award **{_fmt_xp(round(total, 2))} XP** "
+        f"({last - first + 1} rounds, both ends counted) on a {difficulty.title()} map"
+        f"{' in freeplay' if freeplay else ', before freeplay'} and without Monkey "
+        "Knowledge. It is split among your towers by share of cash invested."
+    )
+
+
 def deterministic_round_xp_reply(message_text: str) -> str | None:
     """A code-built "XP for round N" answer, or ``None``.
 
@@ -4293,7 +4337,11 @@ def deterministic_round_xp_reply(message_text: str) -> str | None:
         return None
     round_number = int(number_match.group(1) or number_match.group(2))
 
-    from services import btd6_data_service
+    from services import btd6_data_service, btd6_round_money_service
+
+    span = btd6_round_money_service.round_span(low)
+    if span is not None and span[0] < span[1]:
+        return _round_range_xp_reply(low, *span)
 
     base = btd6_data_service.round_base_xp(round_number)
     if base is None:
@@ -4341,28 +4389,6 @@ _ROUND_ECONOMY_CUE_RE = re.compile(
     r"\b(?:economy|economic|overview|summary|breakdown|stats?|rewards?|rbe)\b",
     re.I,
 )
-# "How much cash on round 40": the money of a round, as long as nothing that earns
-# or costs money is named ("how much does a farm make by round 40").
-_ROUND_CASH_CUE_RE = re.compile(
-    r"\bhow much (?:cash|money)\b.{0,30}\b(?:round|r)\s?\d"
-    r"|\b(?:round\s*|r)\d{1,3}\s+(?:cash|money)\b"
-    r"|\b(?:cash|money) (?:on|for|from|of|in|at) (?:round\s*|r)\d",
-    re.I,
-)
-
-
-def _asks_round_cash(low: str) -> bool:
-    if not _ROUND_CASH_CUE_RE.search(low):
-        return False
-    from services import btd6_data_service
-
-    if re.search(r"\bfarms?\b|\bhalf cash\b|\bdouble cash\b", low):
-        return False
-    data = btd6_data_service.get_dataset()
-    heroes = "|".join(re.escape(hero.canonical.lower()) for hero in data.heroes)
-    return not (
-        _scan_towers_with_positions(low, data) or re.search(rf"\b(?:{heroes})\b", low)
-    )
 
 
 def _round_range_economy_reply(lo: int, hi: int, roundset: str) -> str | None:
@@ -4414,7 +4440,7 @@ def deterministic_round_economy_reply(message_text: str) -> str | None:
     if not text:
         return None
     low = text.lower()
-    if not _ROUND_ECONOMY_CUE_RE.search(low) and not _asks_round_cash(low):
+    if not _ROUND_ECONOMY_CUE_RE.search(low):
         return None
 
     from services import btd6_data_service
@@ -4648,6 +4674,53 @@ def deterministic_round_range_bloons_reply(message_text: str) -> str | None:
     return _format_round_range_bloons(result)
 
 
+def deterministic_bloon_rounds_reply(message_text: str) -> str | None:
+    """Which rounds have a Bloon ("first BFB"), or ``None``."""
+    from services import btd6_round_bloon_service
+
+    text, towers = _one_tower(message_text)
+    return btd6_round_bloon_service.bloon_rounds_reply(text, names_tower=bool(towers))
+
+
+def deterministic_round_content_reply(message_text: str) -> str | None:
+    """What one round sends ("what is on round 63"), or ``None``."""
+    from services import btd6_round_bloon_service
+
+    text, towers = _one_tower(message_text)
+    return btd6_round_bloon_service.round_content_reply(text, names_tower=bool(towers))
+
+
+def deterministic_round_money_reply(message_text: str) -> str | None:
+    """The money of a round or a stretch of rounds, or ``None``."""
+    from services import btd6_round_money_service
+
+    text, towers = _one_tower(message_text)
+    return btd6_round_money_service.round_money_reply(
+        text,
+        names_entity=bool(towers) or _names_a_hero(text),
+    )
+
+
+def deterministic_afford_reply(message_text: str) -> str | None:
+    """Whether a tower fits the money of the rounds so far, or ``None``."""
+    from services import btd6_round_money_service
+
+    text, towers = _one_tower(message_text)
+    if _names_a_hero(text):
+        return None
+    return btd6_round_money_service.afford_reply(text, towers)
+
+
+def _names_a_hero(text: str) -> bool:
+    from services import btd6_data_service
+
+    heroes = "|".join(
+        re.escape(hero.canonical.lower())
+        for hero in btd6_data_service.get_dataset().heroes
+    )
+    return re.search(rf"\b(?:{heroes})\b", text.lower()) is not None
+
+
 def deterministic_farm_income_reply(message_text: str) -> str | None:
     """What a Banana Farm makes per round and when it pays back, or ``None``.
 
@@ -4751,6 +4824,10 @@ def deterministic_mode_reply(message_text: str) -> str | None:
 # contract, no test edit needed. Append a new list family here.
 _BTD6_LIST_BUILDERS: tuple[Callable[[str], str | None], ...] = (
     deterministic_round_economy_reply,
+    deterministic_round_money_reply,
+    deterministic_afford_reply,
+    deterministic_bloon_rounds_reply,
+    deterministic_round_content_reply,
     deterministic_round_range_bloons_reply,
     deterministic_round_xp_reply,
     deterministic_mk_reference_reply,
