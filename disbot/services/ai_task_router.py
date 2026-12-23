@@ -325,7 +325,7 @@ _BAD_BLIMP_RE = re.compile(
     r"|appears|split|splits|hp|health|rbe)\b|\bfortified bads?\b",
 )
 _MAP_LIST_RE = re.compile(
-    r"\bmaps\b.*\b(?:water|land[- ]only)\b"
+    r"\bmaps\b.*\b(?:water|land[- ]only)\b|\bland[- ]only maps\b"
     r"|\b(?:beginner|intermediate|advanced|expert) maps\b|\bhow many maps (?:are there|exist)\b",
 )
 _FACT_CUE_RE = re.compile(

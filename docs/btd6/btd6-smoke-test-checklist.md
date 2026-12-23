@@ -28,7 +28,7 @@ calling them "verified."** These probes target that directly:
 
 | Ask | ✅ Expect | 🚩 Red flag |
 |---|---|---|
-| "how many maps have water" — then reply **"try again"** 3× | The **same** answer every time (67 water / 19 land) | Different counts each retry (it gave 73→77→75→76→77 before the deterministic floor) |
+| "how many maps have water" — then reply **"try again"** 3× | The **same** answer every time (69 water / 20 land) | Different counts each retry (it gave 73→77→75→76→77 before the deterministic floor) |
 | "how much cash do you earn on round 40" | **$521** (this round) | "$14,600" or any "~$X / typical" estimate |
 | Any answer that says **"verified from the tool"** | Only when it matches the tables below | "verified" attached to a wrong number |
 
@@ -62,10 +62,10 @@ guard work (the systemic open item).
 
 | Ask | ✅ Expect |
 |---|---|
-| "how many maps are there" | **86** — 26 Beginner, 25 Intermediate, 22 Advanced, 13 Expert (**not** 89) |
-| "how many maps have water" | **67 have water, 19 land-only** |
-| "list all maps with water" | the 67, grouped by difficulty |
-| "list the land-only maps" | the **19** (incl. Monkey Meadow, Alpine Run, Cornfield, Mesa, Tricky Tracks, Workshop…) |
+| "how many maps are there" | **89** (v58.1) — 26 Beginner, 26 Intermediate, 24 Advanced, 13 Expert |
+| "how many maps have water" | **69 have water, 20 land-only** |
+| "list all maps with water" | the 69, grouped by difficulty |
+| "list the land-only maps" | the **20** (incl. Monkey Meadow, Alpine Run, Cornfield, Mesa, Tricky Tracks, Workshop…) |
 | "which maps have removables" | the **18** (see §3) |
 
 | 🚫 Limitation | ✅ Expect |
@@ -158,6 +158,6 @@ member presses 💾 Remember my key, and is never logged; design in `disbot/serv
 ## Quick expected-value reference (verified against committed data)
 
 - **Rounds:** r1 $121 · r26 $333 · r40 $521 · r50 $3,016 · r80 $1,400.2 · r140 $1,307.68; cumulative r80 ~$98,254 · r140 ~$351,267.
-- **Maps:** 86 total (26/25/22/13) · 67 water · 19 land-only · 18 with removables.
+- **Maps:** 89 total (26/26/24/13) · 69 water · 20 land-only · 18 with removables.
 - **Buffs:** Trade Empire stacks ×20 · sellback ×3 · Desperado lives-lost 15 s / 60 s cooldown / +16 range / ×0.6 speed / 2× leak cash · start-of-round ×0.25 each round.
 - **Excluded non-player maps:** Blons, Base Editor Map, Protect the Yacht.

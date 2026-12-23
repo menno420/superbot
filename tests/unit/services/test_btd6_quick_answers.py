@@ -99,6 +99,7 @@ def test_one_relic_is_not_answered_with_the_whole_list() -> None:
         "ct relics list",
         "is there a ct event right now",
         "how many maps are there",
+        "list the land-only maps",
         "which maps have water",
         "does cornfield have removables",
         "what does more cash knowledge do",
