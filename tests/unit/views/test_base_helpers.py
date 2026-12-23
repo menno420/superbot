@@ -93,3 +93,23 @@ async def test_handle_view_error_skips_send_when_response_done():
     await handle_view_error(view, interaction, RuntimeError("x"), item)
 
     interaction.response.send_message.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_a_replaced_view_leaves_the_message_alone_when_it_times_out():
+    """An old menu must not paint its dead buttons over the screen that followed."""
+    from core.runtime.interaction_helpers import safe_edit
+
+    message = MagicMock(id=770_001)
+    message.edit = AsyncMock()
+    old, new = BaseView(MagicMock(id=1)), BaseView(MagicMock(id=1))
+    old.message = new.message = message
+    interaction = MagicMock(message=message)
+    interaction.response.is_done = lambda: False
+    interaction.response.edit_message = AsyncMock()
+    assert await safe_edit(interaction, view=new)
+
+    await old.on_timeout()
+    message.edit.assert_not_awaited()
+    await new.on_timeout()
+    message.edit.assert_awaited_once_with(view=new)

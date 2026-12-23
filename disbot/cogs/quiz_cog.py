@@ -2,25 +2,28 @@
 for staff.
 
 This cog holds the commands and the list of group quizzes that are running.
+A third job is the clock: it posts the quizzes that staff planned.
 The rules are in :mod:`services.quiz`, the rows in :mod:`services.quiz_service`
 and the screens in :mod:`views.quiz`.
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import discord
 from discord import app_commands
 from discord.ext import commands
 
-from core.runtime import tasks
+from core.runtime import resources, tasks
 from core.runtime.interaction_helpers import safe_defer, safe_followup
 from core.runtime.permission_checks import app_perms_or_owner, perms_or_owner
-from services import quiz_service
+from services import quiz_plan_service, quiz_service
 from services.quiz import topics
 from services.quiz.config import DEFAULT_LENGTH, QuizPolicy, load_policy
 from services.quiz.match import MODES
+from services.quiz_plan_service import Plan
 from services.quiz_service import QuizError
 from utils.discord_retry import DISCORD_ERRORS
 from views.base import send_panel
@@ -29,6 +32,8 @@ from views.quiz.group import GroupQuiz, is_quiz_staff
 from views.quiz.menu import build_solo, home_embed, open_home, start_group
 
 logger = logging.getLogger("bot.cogs.quiz")
+
+_CLOCK_SECONDS = 15
 
 
 class QuizCog(commands.Cog):
@@ -45,7 +50,7 @@ class QuizCog(commands.Cog):
         register_schemas()
         # A reload while connected gets no new on_ready.
         if self.bot.is_ready():
-            await self._sweep()
+            await self._wake_up()
 
     def cog_unload(self) -> None:
         tasks.cancel_by_prefix("quiz:")
@@ -54,11 +59,68 @@ class QuizCog(commands.Cog):
     @commands.Cog.listener()
     async def on_ready(self) -> None:
         if not self._swept:
-            await self._sweep()
+            await self._wake_up()
+
+    async def _wake_up(self) -> None:
+        self._swept = True
+        await self._sweep()
+        tasks.spawn("quiz:clock", self._clock())
+
+    # ------------------------------------------------------- the planned quizzes
+
+    async def _clock(self) -> None:
+        while True:
+            try:
+                await self.start_due()
+            except Exception:  # noqa: BLE001 — one bad moment must not stop the clock
+                logger.exception("quiz: could not start the planned quizzes")
+            await asyncio.sleep(_CLOCK_SECONDS)
+
+    async def start_due(self) -> None:
+        """Post the invitation of every planned quiz whose moment has come."""
+        for plan in await quiz_plan_service.due():
+            try:
+                await self._start_planned(plan)
+            except Exception:  # noqa: BLE001 — the other plans go on
+                logger.exception("quiz: planned quiz %s broke off", plan.id)
+
+    async def _start_planned(self, plan: Plan) -> None:
+        late = quiz_plan_service.is_too_late(plan)
+        guild = self.bot.get_guild(plan.guild_id)
+        if not late and (guild is None or plan.channel_id in self.quizzes):
+            return  # ask again soon: Discord is away, or a quiz is still going on
+        if not await quiz_plan_service.claim(plan):
+            return
+        problem = ""
+        if late:
+            problem = "The bot was away, or another quiz took too long."
+        elif guild is not None:
+            channel = guild.get_channel_or_thread(plan.channel_id)
+            try:
+                if channel is None:
+                    raise QuizError("The channel is gone, or I can't see it.")
+                await start_group(
+                    self,
+                    guild,
+                    channel,
+                    resources.resolve_member(guild, plan.created_by) or guild.me,
+                    topic=plan.topic,
+                    mode=plan.mode,
+                    length=plan.length,
+                    difficulty=plan.difficulty,
+                    wait_seconds=plan.join_seconds,
+                    planned=True,
+                )
+            except QuizError as exc:
+                problem = str(exc)
+        if problem:
+            logger.info("quiz: planned quiz %s did not start: %s", plan.id, problem)
+        await quiz_plan_service.note_problem(plan, problem)
+
+    # --------------------------------------------------------------- the restart
 
     async def _sweep(self) -> None:
         """A quiz does not survive a restart: say so on its message."""
-        self._swept = True
         try:
             cut_off = await quiz_service.cancel_cut_off()
         except Exception:  # noqa: BLE001 — old messages are not worth a failed boot
@@ -257,13 +319,13 @@ class QuizCog(commands.Cog):
     @commands.command(name="quizadmin")
     @perms_or_owner(manage_channels=True)
     async def quizadmin(self, ctx: commands.Context) -> None:
-        """Start or stop a quiz for everybody, and choose the topics."""
+        """Start, plan or stop a quiz for everybody, and choose the topics."""
         embed, view = await open_admin(ctx.author, ctx.guild.id, self)
         await send_panel(ctx, embed=embed, view=view)
 
     @app_commands.command(
         name="quizadmin",
-        description="Start or stop a quiz for everybody, and choose the topics.",
+        description="Start, plan or stop a quiz for everybody, and choose the topics.",
     )
     @app_commands.guild_only()
     @app_commands.default_permissions(manage_channels=True)

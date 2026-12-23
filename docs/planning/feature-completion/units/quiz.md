@@ -6,13 +6,13 @@
 > **Unit:** `quiz` · **Type:** game · **Family:** games
 > **State:** ◐ assessed · **Assessed:** 2026-12-23 · **Certified:** —
 > Source: `disbot/cogs/quiz_cog.py` · `disbot/views/quiz/` · `disbot/services/quiz/` ·
-> `disbot/services/quiz_service.py` · `disbot/utils/db/quiz.py` (migration 114) ·
+> `disbot/services/quiz_service.py` · `disbot/services/quiz_plan_service.py` · `disbot/utils/db/quiz.py` (migrations 114, 115) ·
 > folio `docs/subsystems/quiz.md`
 
 ## Rubric (game)
 
 - [x] **Core promise delivered** — four topics; alone, as a duel, or with the whole channel.
-- [ ] **Every best-in-class sub-option exists** — not built: scheduled quizzes, knockout tournaments,
+- [ ] **Every best-in-class sub-option exists** — not built:
   typed answers, a server's own questions.
 - [x] **Fair** — one answer per question, private until the round ends; the questions are fixed at the start.
 - [x] **Settles once** — a result is stored in the transaction that ends the match.

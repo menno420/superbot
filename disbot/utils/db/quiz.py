@@ -1,12 +1,14 @@
-"""CRUD primitives for ``quiz_matches`` / ``quiz_results`` / ``quiz_scores``.
+"""CRUD primitives for ``quiz_matches`` / ``quiz_results`` / ``quiz_scores``
+(migration 114) and ``quiz_plans`` (migration 115).
 
-Migration 114. See ``services/quiz_service.py`` (the write boundary). Pure SQL,
-no business logic.
+The write boundaries are ``services/quiz_service.py`` and, for the plans,
+``services/quiz_plan_service.py``. Pure SQL, no business logic.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from utils.db import pool
@@ -234,11 +236,101 @@ async def summary(guild_id: int, user_id: int) -> dict[str, Any]:
     return dict(row) if row else {}
 
 
+async def add_plan(
+    *,
+    guild_id: int,
+    channel_id: int,
+    created_by: int,
+    topic: str,
+    mode: str,
+    length: int,
+    difficulty: int | None,
+    join_seconds: int,
+    next_at: datetime,
+    every_seconds: int | None,
+    limit: int,
+) -> dict[str, Any] | None:
+    """Insert a plan; ``None`` when the guild has ``limit`` of them already."""
+    row = await pool.fetchone(
+        """
+        INSERT INTO quiz_plans
+            (guild_id, channel_id, created_by, topic, mode, length, difficulty,
+             join_seconds, next_at, every_seconds)
+        SELECT $1, $2, $3, $4, $5, $6, $7::smallint, $8, $9, $10::integer
+         WHERE (SELECT COUNT(*) FROM quiz_plans WHERE guild_id=$1) < $11
+        RETURNING *
+        """,
+        (
+            guild_id,
+            channel_id,
+            created_by,
+            topic,
+            mode,
+            length,
+            difficulty,
+            join_seconds,
+            next_at,
+            every_seconds,
+            limit,
+        ),
+    )
+    return dict(row) if row else None
+
+
+async def plans(guild_id: int) -> list[dict[str, Any]]:
+    return await pool.fetchall(
+        "SELECT * FROM quiz_plans WHERE guild_id=$1 ORDER BY next_at, id",
+        (guild_id,),
+    )
+
+
+async def due_plans(now: datetime) -> list[dict[str, Any]]:
+    return await pool.fetchall(
+        "SELECT * FROM quiz_plans WHERE next_at <= $1 ORDER BY next_at, id LIMIT 200",
+        (now,),
+    )
+
+
+async def claim_plan(
+    plan_id: int,
+    moment: datetime,
+    following: datetime | None,
+) -> bool:
+    """Move a plan on (or delete it), only if ``moment`` is still its next one."""
+    if following is None:
+        row = await pool.fetchone(
+            "DELETE FROM quiz_plans WHERE id=$1 AND next_at=$2 RETURNING id",
+            (plan_id, moment),
+        )
+    else:
+        row = await pool.fetchone(
+            "UPDATE quiz_plans SET next_at=$3 WHERE id=$1 AND next_at=$2 RETURNING id",
+            (plan_id, moment, following),
+        )
+    return row is not None
+
+
+async def set_plan_problem(plan_id: int, problem: str) -> None:
+    await pool.execute(
+        "UPDATE quiz_plans SET problem=$2 WHERE id=$1",
+        (plan_id, problem),
+    )
+
+
+async def remove_plan(guild_id: int, plan_id: int) -> bool:
+    row = await pool.fetchone(
+        "DELETE FROM quiz_plans WHERE guild_id=$1 AND id=$2 RETURNING id",
+        (guild_id, plan_id),
+    )
+    return row is not None
+
+
 async def delete_for_guild(guild_id: int) -> int:
-    """Drop every quiz, result and score of a departed guild."""
+    """Drop every quiz, result, score and plan of a departed guild."""
     rows = await pool.fetchall(
         "DELETE FROM quiz_matches WHERE guild_id=$1 RETURNING id",
         (guild_id,),
     )
     await pool.execute("DELETE FROM quiz_scores WHERE guild_id=$1", (guild_id,))
+    await pool.execute("DELETE FROM quiz_plans WHERE guild_id=$1", (guild_id,))
     return len(rows)

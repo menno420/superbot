@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T15:12:34Z",
+    "generated_at": "2026-12-23T15:39:53Z",
     "build": {
-      "commit": "98251883",
-      "subject": "chore: open session card for the quiz",
-      "committed_at": "2026-12-23T15:12:34Z"
+      "commit": "7bdd4f17",
+      "subject": "docs(site): the quiz in the website's game guide",
+      "committed_at": "2026-12-23T15:39:53Z"
     }
   },
   "counts": {
@@ -8873,8 +8873,8 @@
       "category": "games",
       "cooldown": null,
       "permissions": "manage_channels",
-      "text": "Starts or stops a quiz for everybody, and chooses which topics can be played.",
-      "usage": "Start or stop a quiz for everybody, and choose the topics.",
+      "text": "Starts, plans or stops a quiz for everybody, and chooses which topics can be played.",
+      "usage": "Start, plan or stop a quiz for everybody, and choose the topics.",
       "description": null,
       "use_cases": null,
       "examples": [],
@@ -8891,8 +8891,8 @@
       "category": "games",
       "cooldown": null,
       "permissions": "manage_channels",
-      "text": "Starts or stops a quiz for everybody, and chooses which topics can be played.",
-      "usage": "Start or stop a quiz for everybody, and choose the topics.",
+      "text": "Starts, plans or stops a quiz for everybody, and chooses which topics can be played.",
+      "usage": "Start, plan or stop a quiz for everybody, and choose the topics.",
       "description": null,
       "use_cases": null,
       "examples": [],
@@ -16448,6 +16448,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Plan a quiz, and knockout",
+      "kind": "feature",
+      "summary": "Staff can plan a quiz for the whole channel in !quizadmin: it starts after the time you choose, once or again and again, for example every day. There is also a new way to play together: Knockout, where one wrong answer puts you out and the last one left wins."
+    },
     {
       "date": "2026-12-23",
       "title": "Play a quiz",

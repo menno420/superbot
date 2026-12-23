@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -15,7 +16,7 @@ import pytest
 import pytest_asyncio
 
 from cogs.quiz_cog import QuizCog
-from services import quiz_service
+from services import quiz_plan_service, quiz_service
 from services.quiz import config, topics
 from services.quiz.match import MODES, Match
 from services.quiz.questions import Question, RoundQuestion
@@ -30,7 +31,16 @@ RIGHT, WRONG = 0, 1
 def _questions(count: int) -> list[RoundQuestion]:
     return [
         RoundQuestion(
-            Question(f"q{n}", "general", "k", 1, f"Question {n}?", "yes", ("a", "b", "c"), "Because."),
+            Question(
+                f"q{n}",
+                "general",
+                "k",
+                1,
+                f"Question {n}?",
+                "yes",
+                ("a", "b", "c"),
+                "Because.",
+            ),
             ("yes", "a", "b", "c"),
             RIGHT,
         )
@@ -85,14 +95,18 @@ def stored():
         patch.object(quiz_service, "start_group", AsyncMock(return_value=7)) as start,
         patch.object(quiz_service, "attach_message", AsyncMock()),
         patch.object(quiz_service, "cancel", AsyncMock(return_value=True)) as cancel,
-        patch.object(quiz_service, "record_group", AsyncMock(return_value=[])) as record,
+        patch.object(
+            quiz_service, "record_group", AsyncMock(return_value=[])
+        ) as record,
         patch.object(quiz_service, "record_solo", AsyncMock(return_value=[])) as alone,
         patch.object(
             quiz_service,
             "prepare",
-            AsyncMock(side_effect=lambda *_a, mode, length, **_k: _questions(
-                config.questions_needed(mode, length),
-            )),
+            AsyncMock(
+                side_effect=lambda *_a, mode, length, **_k: _questions(
+                    config.questions_needed(mode, length),
+                )
+            ),
         ) as prepare,
     ):
         yield SimpleNamespace(
@@ -175,7 +189,10 @@ async def test_a_solo_quiz_from_start_to_result(stored):
     assert _buttons(view)["yes"].disabled
     await _click(view, "Next")
     press = await _click(view, "a")
-    assert "Not quite" in press.edit_original_response.await_args.kwargs["embed"].description
+    assert (
+        "Not quite"
+        in press.edit_original_response.await_args.kwargs["embed"].description
+    )
     press = await _click(view, "Next")
 
     result = press.edit_original_response.await_args.kwargs["embed"]
@@ -200,7 +217,9 @@ async def test_a_double_press_counts_once(stored):
     view = _solo()
     view.first_screen()
     button = _buttons(view)["yes"]
-    await asyncio.gather(button.callback(_press(_member(1))), button.callback(_press(_member(1))))
+    await asyncio.gather(
+        button.callback(_press(_member(1))), button.callback(_press(_member(1)))
+    )
     assert view.match.players[1].asked == 1
     following = _buttons(view)["Next"]
     await asyncio.gather(
@@ -211,16 +230,31 @@ async def test_a_double_press_counts_once(stored):
 
 @pytest.mark.asyncio
 async def test_a_sprint_goes_on_by_itself_and_ends_on_the_clock(stored, fast):
-    with patch.dict(MODES, {"sprint": solo.Mode(
-        "sprint", "Sprint", "⏱️", "", group=False, timed=False,
-        uses_length=False, max_questions=60, total_seconds=1,
-    )}):
+    with patch.dict(
+        MODES,
+        {
+            "sprint": solo.Mode(
+                "sprint",
+                "Sprint",
+                "⏱️",
+                "",
+                group=False,
+                timed=False,
+                uses_length=False,
+                max_questions=60,
+                total_seconds=1,
+            )
+        },
+    ):
         view = _solo("sprint")
         view.first_screen()
         for _ in range(3):
             press = await _click(view, "yes")
         assert "Next" not in _buttons(view)
-        assert "Question 3?" in press.edit_original_response.await_args.kwargs["embed"].description
+        assert (
+            "Question 3?"
+            in press.edit_original_response.await_args.kwargs["embed"].description
+        )
         await asyncio.sleep(1.1)
     assert view.finished
     result = press.edit_original_response.await_args.kwargs["embed"].description
@@ -353,7 +387,9 @@ async def test_the_private_line_is_reused(stored, fast):
     first, second = _press(_member(1)), _press(_member(1))
     await quiz.answer(first, 1, RIGHT)
     await quiz.answer(second, 1, WRONG)
-    assert "already answered" in first.edit_original_response.await_args.kwargs["content"]
+    assert (
+        "already answered" in first.edit_original_response.await_args.kwargs["content"]
+    )
     assert _said(second) == ""
 
     # After 15 minutes that line can't be edited any more: a new one appears.
@@ -449,7 +485,9 @@ async def test_leaving_a_duel_ends_it(stored, fast):
 @pytest.mark.asyncio
 async def test_a_deleted_message_cancels_the_quiz(stored, fast):
     quiz = await _open(_cog(), opponent=_member(2))
-    quiz.message.edit.side_effect = discord.NotFound(MagicMock(status=404, reason="x"), "gone")
+    quiz.message.edit.side_effect = discord.NotFound(
+        MagicMock(status=404, reason="x"), "gone"
+    )
     await quiz._view.accept.callback(_press(_member(2)))
     await _until(lambda: not quiz.cog.quizzes)
     stored.cancel.assert_awaited_with(7)
@@ -484,9 +522,17 @@ async def test_one_quiz_per_channel_and_a_limit_per_server(stored):
 async def test_a_failed_send_leaves_nothing_behind(stored):
     cog, guild = _cog(), _guild()
     channel = _channel(guild)
-    channel.send.side_effect = discord.HTTPException(MagicMock(status=500, reason="x"), "no")
+    channel.send.side_effect = discord.HTTPException(
+        MagicMock(status=500, reason="x"), "no"
+    )
     quiz = group.GroupQuiz(
-        cog, channel, guild, _member(1), topic="general", mode=MODES["classic"], length=5
+        cog,
+        channel,
+        guild,
+        _member(1),
+        topic="general",
+        mode=MODES["classic"],
+        length=5,
     )
     with pytest.raises(QuizError):
         await quiz.open()
@@ -526,7 +572,13 @@ async def test_start_group_refuses_what_makes_no_sense(stored):
         await menu.start_group(cog, guild, channel, me, **ask)
     with pytest.raises(QuizError, match="turned off"):
         await menu.start_group(
-            cog, guild, channel, _member(1, staff=True), topic="btd6", mode="classic", length=5
+            cog,
+            guild,
+            channel,
+            _member(1, staff=True),
+            topic="btd6",
+            mode="classic",
+            length=5,
         )
     # A duel is always allowed.
     await menu.start_group(cog, guild, channel, me, opponent=_member(2), **ask)
@@ -535,9 +587,11 @@ async def test_start_group_refuses_what_makes_no_sense(stored):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("purpose", [menu.SOLO, menu.DUEL, menu.GROUP])
+@pytest.mark.parametrize("purpose", [menu.SOLO, menu.DUEL, menu.GROUP, menu.PLAN])
 async def test_the_setup_page_fits_discord_for_every_choice(purpose):
-    view = menu.QuizSetupView(_member(1), 42, _cog(), config.QuizPolicy(), purpose=purpose)
+    view = menu.QuizSetupView(
+        _member(1), 42, _cog(), config.QuizPolicy(), purpose=purpose
+    )
     for mode in MODES.values():
         view.mode = mode
         view._lay_out()
@@ -545,7 +599,12 @@ async def test_the_setup_page_fits_discord_for_every_choice(purpose):
         rows = [c.row for c in view.children]
         assert max(rows) <= 4
         view.to_components()
-    offered = {o.value for c in view.children if isinstance(c, menu._ModeSelect) for o in c.options}
+    offered = {
+        o.value
+        for c in view.children
+        if isinstance(c, menu._ModeSelect)
+        for o in c.options
+    }
     assert offered == {
         m.key for m in MODES.values() if (m.solo if purpose == menu.SOLO else m.group)
     }
@@ -561,7 +620,8 @@ async def test_the_home_page_and_the_boards(stored):
     empty = menu.profile_embed(_member(1), quiz_service.Profile(0, 0, 0, 0, ()))
     assert "not finished" in empty.description
     full = menu.profile_embed(
-        _member(1), quiz_service.Profile(4, 2, 1, 6, (("btd6", 30, 20), ("general", 10, 5)))
+        _member(1),
+        quiz_service.Profile(4, 2, 1, 6, (("btd6", 30, 20), ("general", 10, 5))),
     )
     assert "**25** right answers (62%)" in full.description
     assert "Won 1 of 2" in full.description
@@ -571,9 +631,13 @@ async def test_the_home_page_and_the_boards(stored):
 async def test_the_admin_page(stored):
     cog = _cog(topics=("general",))
     quiz = await _open(cog)
-    embed, view = await admin.open_admin(_member(1, staff=True), 42, cog)
+    plans = [_plan(id=n, every_seconds=86400, problem="x" * 300) for n in range(10)]
+    with patch.object(quiz_plan_service, "for_guild", AsyncMock(return_value=plans)):
+        embed, view = await admin.open_admin(_member(1, staff=True), 42, cog)
+    assert "every 1d" in embed.fields[1].value and "more" in embed.fields[1].value
+    assert all(len(field.value) <= 1024 for field in embed.fields)
     assert "<#100>" in embed.fields[0].value
-    assert "⬜ 🎈 Bloons" in embed.fields[1].value
+    assert "⬜ 🎈 Bloons" in embed.fields[2].value
     view.to_components()
     member = _press(_member(1))
     assert await view.interaction_check(member) is False
@@ -587,7 +651,9 @@ async def test_the_admin_page(stored):
 
 @pytest.mark.asyncio
 async def test_choosing_topics_stores_the_ones_that_are_off():
-    page = admin.QuizAdminView(_member(1, staff=True), 42, _cog(), config.QuizPolicy(), [])
+    page = admin.QuizAdminView(
+        _member(1, staff=True), 42, _cog(), config.QuizPolicy(), [], []
+    )
     page.save = AsyncMock()
     select = next(c for c in page.children if isinstance(c, admin._TopicsSelect))
     with patch.object(admin._TopicsSelect, "values", ["general", "norse"]):
@@ -615,11 +681,159 @@ async def test_a_restart_is_told_on_the_message():
     bot.get_guild.return_value.get_channel_or_thread.return_value = channel
     cog = QuizCog(bot)
     rows = [{"id": 1, "guild_id": 42, "channel_id": 100, "message_id": 900}]
-    with patch.object(quiz_service, "cancel_cut_off", AsyncMock(return_value=rows)) as cancel:
+    with patch.object(
+        quiz_service, "cancel_cut_off", AsyncMock(return_value=rows)
+    ) as cancel:
         await cog.on_ready()
         await cog.on_ready()  # a reconnect must not cancel running quizzes
     cancel.assert_awaited_once()
     assert "restarted" in partial.edit.await_args.kwargs["embed"].description
+
+
+# --------------------------------------------------------------- planned quizzes
+
+
+def _plan(**changes) -> quiz_plan_service.Plan:
+    values = dict(
+        id=5,
+        guild_id=42,
+        channel_id=100,
+        created_by=1,
+        topic="general",
+        mode="classic",
+        length=5,
+        difficulty=None,
+        join_seconds=60,
+        every_seconds=None,
+        next_at=datetime.now(tz=timezone.utc) - timedelta(seconds=5),
+    )
+    return quiz_plan_service.Plan(**{**values, **changes})
+
+
+def _clock(cog, *plans, claimed=True):
+    """The plan service with these plans due; and a server with one channel."""
+    guild = _guild()
+    channel = _channel(guild)
+    guild.get_channel_or_thread = lambda uid: channel if uid == 100 else None
+    guild.me = _member(999, bot=True)
+    cog.bot.get_guild = lambda uid: guild if uid == 42 else None
+    return channel, patch.multiple(
+        quiz_plan_service,
+        due=AsyncMock(return_value=list(plans)),
+        claim=AsyncMock(return_value=claimed),
+        note_problem=AsyncMock(),
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_planned_quiz_posts_an_open_invitation(stored, fast):
+    cog = _cog(members_can_host=False)  # the plan was made by staff: no second check
+    channel, service = _clock(cog, _plan())
+    with service:
+        await cog.start_due()
+        quiz_plan_service.note_problem.assert_awaited_once_with(_plan_like(5), "")
+    quiz = cog.quizzes[100]
+    assert quiz.player_ids == [] and quiz.wait_seconds == 60
+    assert "quiz time" in channel.send.await_args.kwargs["embed"].description
+    quiz.message.delete = AsyncMock()
+    quiz.begin()  # the time to join is over and nobody came
+    await _until(lambda: not cog.quizzes)
+    quiz.message.delete.assert_awaited_once()
+
+
+def _plan_like(plan_id):
+    class _Same:
+        def __eq__(self, other):
+            return other.id == plan_id
+
+    return _Same()
+
+
+@pytest.mark.asyncio
+async def test_a_planned_quiz_waits_for_a_busy_channel_and_for_discord(stored, fast):
+    cog = _cog()
+    channel, service = _clock(cog, _plan(), _plan(id=6, guild_id=77))
+    cog.quizzes[100] = SimpleNamespace(guild=SimpleNamespace(id=42))
+    with service:
+        await cog.start_due()
+        quiz_plan_service.claim.assert_not_awaited()
+    channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("changes", "problem"),
+    [
+        ({"next_at": datetime(2026, 1, 1, tzinfo=timezone.utc)}, "away"),
+        ({"channel_id": 404}, "channel is gone"),
+    ],
+)
+async def test_a_planned_quiz_that_cannot_start_says_why(stored, changes, problem):
+    cog = _cog()
+    channel, service = _clock(cog, _plan(**changes))
+    with service:
+        await cog.start_due()
+        assert problem in quiz_plan_service.note_problem.await_args.args[1]
+    channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_a_moment_that_is_taken_starts_nothing(stored):
+    cog = _cog()
+    channel, service = _clock(cog, _plan(), claimed=False)
+    with service:
+        await cog.start_due()
+    channel.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_the_form_plans_a_quiz_and_refuses_members(stored):
+    cog = _cog()
+    setup = menu.QuizSetupView(
+        _member(1, staff=True), 42, cog, config.QuizPolicy(), purpose=menu.PLAN
+    )
+    opened = _press(_member(1, staff=True))
+    await setup.begin(opened)
+    form = opened.response.send_modal.await_args.args[0]
+    form.delay._value, form.every._value, form.join._value = "2h", "1d", ""
+    with (
+        patch.object(quiz_plan_service, "add", AsyncMock()) as add,
+        patch.object(quiz_plan_service, "for_guild", AsyncMock(return_value=[])),
+    ):
+        member = _press(_member(2))
+        member.channel_id = 100
+        await form.on_submit(member)
+        add.assert_not_awaited()
+        assert "Only staff" in _said(member)
+        staff = _press(_member(1, staff=True))
+        staff.channel_id = 100
+        await form.on_submit(staff)
+    assert add.await_args.kwargs["when"] == quiz_plan_service.When(7200, 86400, 120)
+    staff.edit_original_response.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    ("times", "why"),
+    [
+        (("soon", "", ""), "can't read"),
+        (("30s", "", ""), "one minute"),
+        (("1h", "5m", ""), "30 minutes"),
+        (("1h", "", "2h"), "Time to join"),
+        (("1h", "30m", "30m"), "shorter"),
+    ],
+)
+def test_times_that_make_no_sense_are_refused(times, why):
+    with pytest.raises(QuizError, match=why):
+        quiz_plan_service.read_when(*times)
+
+
+def test_a_repeating_plan_keeps_its_rhythm_and_skips_what_it_missed():
+    noon = datetime(2026, 12, 23, 12, tzinfo=timezone.utc)
+    day = 86400
+    at = quiz_plan_service.following
+    assert at(noon, None, noon) is None
+    assert at(noon, day, noon + timedelta(seconds=9)) == noon + timedelta(days=1)
+    assert at(noon, day, noon + timedelta(days=3, hours=1)) == noon + timedelta(days=4)
 
 
 # ----------------------------------------------------------------- real Postgres
@@ -665,7 +879,11 @@ def _played(right: dict[int, int], rounds: int = 4) -> Match:
 @pytest.mark.asyncio
 async def test_a_group_result_is_stored_exactly_once(quiz_db):
     match_id = await quiz_service.start_group(
-        guild_id=_GUILD, channel_id=1, host_id=10, mode=MODES["classic"], topic="general"
+        guild_id=_GUILD,
+        channel_id=1,
+        host_id=10,
+        mode=MODES["classic"],
+        topic="general",
     )
     match = _played({10: 4, 11: 1})
     awards = await quiz_service.record_group(match_id, _GUILD, match)
@@ -689,7 +907,11 @@ async def test_solo_results_add_up_and_their_questions_are_remembered(quiz_db):
     for right in (2, 3):
         await quiz_service.record_solo(_GUILD, "general", _played({10: right}))
     profile = await quiz_service.profile(_GUILD, 10)
-    assert (profile.quizzes, profile.wins, profile.topics) == (2, 0, (("general", 8, 5),))
+    assert (profile.quizzes, profile.wins, profile.topics) == (
+        2,
+        0,
+        (("general", 8, 5),),
+    )
     recent = await db.recent_question_ids(_GUILD, [10], 8)
     assert sorted(recent) == ["q0", "q1", "q2", "q3"]
     assert await db.recent_question_ids(_GUILD, [99], 8) == []
@@ -708,18 +930,26 @@ async def test_practice_is_not_stored(quiz_db):
 @pytest.mark.asyncio
 async def test_a_restart_cancels_what_was_running(quiz_db):
     match_id = await quiz_service.start_group(
-        guild_id=_GUILD, channel_id=1, host_id=10, mode=MODES["classic"], topic="general"
+        guild_id=_GUILD,
+        channel_id=1,
+        host_id=10,
+        mode=MODES["classic"],
+        topic="general",
     )
     await quiz_service.attach_message(match_id, 77)
     rows = [r for r in await quiz_service.cancel_cut_off() if r["guild_id"] == _GUILD]
     assert [(r["id"], r["message_id"]) for r in rows] == [(match_id, 77)]
-    assert await quiz_service.record_group(match_id, _GUILD, _played({10: 1, 11: 0})) == []
+    assert (
+        await quiz_service.record_group(match_id, _GUILD, _played({10: 1, 11: 0})) == []
+    )
     assert await quiz_service.leaderboard(_GUILD) == []
 
 
 @pytest.mark.asyncio
 async def test_prepare_draws_new_questions_first(quiz_db):
-    ask = dict(policy=config.QuizPolicy(), mode=MODES["classic"], topic="norse", length=10)
+    ask = dict(
+        policy=config.QuizPolicy(), mode=MODES["classic"], topic="norse", length=10
+    )
     first = await quiz_service.prepare(_GUILD, [10], **ask)
     match = Match(MODES["classic"], first, [10], length=10)
     while match.open_round() is not None:
@@ -731,4 +961,39 @@ async def test_prepare_draws_new_questions_first(quiz_db):
     with pytest.raises(QuizError, match="turned off"):
         await quiz_service.prepare(
             _GUILD, [10], **{**ask, "policy": config.QuizPolicy(topics=("general",))}
+        )
+
+
+@pytest.mark.asyncio
+async def test_plans_are_stored_claimed_once_and_limited(quiz_db):
+    service = quiz_plan_service
+    ask = dict(guild_id=_GUILD, channel_id=1, created_by=10, topic="norse", length=5)
+    once = await service.add(
+        **ask, mode="classic", difficulty=2, when=service.When(60, None, 120)
+    )
+    daily = await service.add(
+        **ask, mode="race", difficulty=None, when=service.When(90, 86400, 60)
+    )
+    assert await service.for_guild(_GUILD) == [once, daily]
+    assert not [p for p in await service.due() if p.guild_id == _GUILD]
+
+    assert await service.claim(daily) is True
+    assert await service.claim(daily) is False
+    await service.note_problem(daily, "busy")
+    moved = (await service.for_guild(_GUILD))[1]
+    assert (
+        moved.next_at == daily.next_at + timedelta(days=1) and moved.problem == "busy"
+    )
+    assert await service.claim(once) is True
+    assert await service.for_guild(_GUILD) == [moved]
+
+    assert await service.remove(_GUILD + 1, moved.id) is False
+    assert await service.remove(_GUILD, moved.id) is True
+    for _ in range(service.MAX_PLANS):
+        await service.add(
+            **ask, mode="race", difficulty=None, when=service.When(60, None, 60)
+        )
+    with pytest.raises(QuizError, match="Remove one"):
+        await service.add(
+            **ask, mode="race", difficulty=None, when=service.When(60, None, 60)
         )

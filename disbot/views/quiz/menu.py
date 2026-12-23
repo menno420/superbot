@@ -18,6 +18,7 @@ from services.quiz_service import Profile, QuizError, Rank
 from views.base import BaseView, HubView
 from views.navigation import attach_back_button
 from views.quiz.group import LOBBY_SECONDS, GroupQuiz, is_quiz_staff
+from views.quiz.plan import PlanModal
 from views.quiz.render import (
     QUIZ_COLOR,
     QUIZ_EMOJI,
@@ -30,10 +31,12 @@ from views.quiz.solo import SoloQuizView
 SOLO = "solo"
 DUEL = "duel"
 GROUP = "group"
+PLAN = "plan"
 _TITLES = {
     SOLO: "Choose your quiz",
     DUEL: "Challenge someone",
     GROUP: "A quiz for everybody",
+    PLAN: "Plan a quiz for everybody",
 }
 _ANY_DIFFICULTY = "any"
 STAFF_ONLY_TEXT = (
@@ -394,6 +397,12 @@ class QuizSetupView(BaseView):
             )
         if self.purpose == GROUP:
             lines += ["", "I post an invitation in this channel. Everybody can join."]
+        if self.purpose == PLAN:
+            lines += [
+                "",
+                "At the time you choose I post an invitation in this channel, once or "
+                "again and again.",
+            ]
         return discord.Embed(
             title=f"{QUIZ_EMOJI} {_TITLES[self.purpose]}",
             description="\n".join(lines),
@@ -405,6 +414,9 @@ class QuizSetupView(BaseView):
         await safe_edit(interaction, embed=self.build_embed(), view=self)
 
     async def begin(self, interaction: discord.Interaction) -> None:
+        if self.purpose == PLAN:
+            await interaction.response.send_modal(PlanModal(self))
+            return
         if self.purpose == SOLO:
             await start_solo(
                 interaction,
@@ -462,6 +474,7 @@ async def start_group(
     difficulty: int | None = None,
     opponent: discord.Member | None = None,
     wait_seconds: int = LOBBY_SECONDS,
+    planned: bool = False,
 ) -> str:
     """Post a duel or a quiz for everybody; return its link (raises QuizError)."""
     if guild is None or not hasattr(channel, "permissions_for"):
@@ -471,7 +484,7 @@ async def start_group(
             raise QuizError("You can't challenge yourself. Play alone instead!")
         if opponent.bot:
             raise QuizError("Bots don't play. Challenge a member.")
-    elif not await cog.may_host(host, guild.id):
+    elif not planned and not await cog.may_host(host, guild.id):
         raise QuizError(STAFF_ONLY_TEXT)
     policy = await cog.policy(guild.id)
     if topic != topics.MIXED and topic not in policy.topics:
@@ -487,6 +500,7 @@ async def start_group(
         difficulty=difficulty,
         opponent=opponent,
         wait_seconds=wait_seconds,
+        planned=planned,
     )
     message = await quiz.open()
     return message.jump_url
@@ -623,8 +637,11 @@ class _OpponentSelect(discord.ui.UserSelect):
 class _StartButton(discord.ui.Button):
     def __init__(self, setup: QuizSetupView) -> None:
         super().__init__(
-            label="Send the challenge" if setup.purpose == DUEL else "Start",
-            emoji="▶️",
+            label={DUEL: "Send the challenge", PLAN: "Choose when"}.get(
+                setup.purpose,
+                "Start",
+            ),
+            emoji="🗓️" if setup.purpose == PLAN else "▶️",
             style=discord.ButtonStyle.success,
             row=4,
         )

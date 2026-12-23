@@ -186,7 +186,7 @@
   "prizestatus": "Shows who can see and write in #proof right now.",
   "quickcraft": "Makes the last gear that broke again, and puts it on.",
   "quiz": "Play a quiz: alone, against someone, or with everybody. For example: !quiz bloons.",
-  "quizadmin": "Starts or stops a quiz for everybody, and chooses which topics can be played.",
+  "quizadmin": "Starts, plans or stops a quiz for everybody, and chooses which topics can be played.",
   "quote": "Sends a random famous quote.",
   "rank": "Shows your place in XP and coins. Add a game or a member to see that instead.",
   "reactroles": "Gives members a role when they react to a message with an emoji.",
