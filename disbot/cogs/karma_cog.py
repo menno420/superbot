@@ -15,13 +15,14 @@ and renders the service's typed errors as friendly messages.
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 
 import discord
 from discord import app_commands
 from discord.ext import commands
 
 from core.runtime.interaction_helpers import safe_defer, safe_followup
-from services import karma_config, karma_service
+from services import karma_config, karma_service, score_service
 from services.karma_service import (
     KarmaCooldownError,
     KarmaDailyCapError,
@@ -35,6 +36,20 @@ from utils.cooldowns import format_remaining
 logger = logging.getLogger("bot")
 
 _KARMA_COLOR = discord.Color.magenta()
+
+
+async def _record_for(
+    guild_id: int,
+    target_id: int,
+    viewer_id: int,
+) -> karma_service.KarmaRecord:
+    """A member's standing; a hidden member's place is only for themselves."""
+    record = await karma_service.get_record(guild_id, target_id)
+    if target_id != viewer_id and target_id in await score_service.hidden_members(
+        guild_id,
+    ):
+        return replace(record, rank=None)
+    return record
 
 
 def _karma_card(
@@ -229,7 +244,7 @@ class KarmaCog(commands.Cog):
     ) -> None:
         """Show a member's karma standing: ``!karma [@user]``."""
         target = member or ctx.author
-        record = await karma_service.get_record(ctx.guild.id, target.id)
+        record = await _record_for(ctx.guild.id, target.id, ctx.author.id)
         await ctx.send(embed=_karma_card(ctx.guild, target, record))
 
     @karma.command(name="add")  # type: ignore[arg-type]
@@ -260,7 +275,11 @@ class KarmaCog(commands.Cog):
         if not await safe_defer(interaction, ephemeral=True):
             return
         target = member or interaction.user
-        record = await karma_service.get_record(interaction.guild_id, target.id)
+        record = await _record_for(
+            interaction.guild_id,
+            target.id,
+            interaction.user.id,
+        )
         embed = _karma_card(interaction.guild, target, record)
         await safe_followup(interaction, embed=embed, ephemeral=True)
 

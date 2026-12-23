@@ -26,6 +26,7 @@ import discord
 from discord.ext import commands
 
 from core.runtime import resources
+from core.runtime.message_pipeline import is_bot_command
 from services import xp_service
 from utils import db
 from utils.cooldowns import check_cooldown
@@ -126,7 +127,8 @@ async def handle_message(bot: commands.Bot, message: discord.Message) -> None:
         guild_id=guild_id,
         user_id=user_id,
         amount=amount,
-        source="chat",
+        # A command earns XP like any message, but is not a chat message.
+        source="command" if is_bot_command(bot, message.content) else "chat",
         now=now,
     )
 

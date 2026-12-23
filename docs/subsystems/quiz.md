@@ -1,0 +1,108 @@
+# Quiz — folio
+
+> **Status:** `living-ledger` (area index). Source + `docs/current-state.md` win.
+> **Last updated:** 2026-12-23 (built that day, owner-directed: a quiz *"reusable across all kinds of
+> themes"* and *"easily expandable by adding more sources of information"*).
+
+## What & where
+
+- **Questions (pure):** `disbot/services/quiz/questions.py`: what a question is, and the draw.
+- **Topics:** `disbot/services/quiz/topics.py`: the one table of topics. Written packs are in
+  `disbot/data/quiz/*.json`; `btd6_questions.py` and `limbus_questions.py` make questions from the bot's
+  own data, so a new game version changes them by itself.
+- **Rules (pure):** `disbot/services/quiz/match.py`: the modes (`MODES`) and the scoring of one match.
+- **Server settings:** `disbot/services/quiz/config.py` + `disbot/cogs/quiz/schemas.py`.
+- **Rows (the only write seam):** `disbot/services/quiz_service.py`, `disbot/utils/db/quiz.py`,
+  migration `114_quiz.sql`.
+- **Screens:** `disbot/views/quiz/`: `menu.py`, `solo.py`, `group.py` (duel and channel quiz),
+  `admin.py`, `render.py`.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `!quiz`, `/quiz` | The menu: quick play, choose, challenge, with everybody, leaderboard, my scores |
+| `!quiz bloons`, `/quiz topic mode` | Start at once, alone |
+| `/quiz opponent` | Challenge a member |
+| `!quizadmin`, `/quizadmin` (Manage Channels) | Start, plan or stop a channel quiz, choose the topics, who may start |
+
+## Add a topic
+
+1. A file `disbot/data/quiz/<key>.json` (copy the shape of `norse.json`), or a function that returns
+   `Question`s from data the bot already has.
+2. One `Topic(...)` line in `topics.py`, with a `scene` for its background.
+
+The menus, modes, settings and tests pick it up. A test fails when a question has too few or double
+options, or an answer that does not fit on a button. A new **mode** is one `Mode(...)` row.
+
+## Names in other languages (owner-directed, 2026-12-23)
+
+- A question writes names in the language they come from (Óðinn, Víðarr). `data/quiz/names/<topic>.json`
+  has the same names in other languages; `services/quiz/names.py` puts them in. The match, the scores and
+  the stored questions never change.
+- **English names** is under a question when something on it would change. Alone, it swaps the names in
+  place until the quiz ends. In a group it gives a private copy that follows the quiz, because everybody
+  shares one message; after 15 minutes Discord closes that copy and the button gives a new one.
+- After each answer both names are shown: *"The answer is **Víðarr** (English: Vidar)."*
+- Only the name goes in the file, never its meaning: that could give the answer away. A test checks that
+  no name does, and that none is missing.
+- Another language: one line in `LANGUAGES` and its names in the file. Another topic: one file.
+- Old Norse names use the usual modern spelling (ö for ǫ), and an English name is the best-known form.
+
+## How it behaves
+
+- Everybody gets the same question at the same time. The first answer counts. What you picked is told to
+  you privately; the right answer comes when the round ends.
+- A match keeps the questions it drew, so a data update never changes a running quiz.
+- A tie for first place gets up to three extra questions for the tied players; then it is shared.
+- Questions from a member's last eight quizzes come back only when the rest has run out.
+- One group quiz per channel, three per server. Three questions without any answer end it.
+- A running quiz does not survive a restart (ADR-002): it is cancelled, nothing is counted, and its
+  message says so. Results are stored once, together with the game XP (1 + right answers, from three
+  right, under the shared daily cap). Practice counts for nothing.
+
+## Pictures
+
+- Above a question: the topic's background, how far the quiz is, and the score. A mixed quiz changes
+  background with each question. The question itself stays text.
+- A sprint has no picture during play, because sending one costs time; every quiz gets a result picture.
+- The answer count is an edit without the file: Discord keeps the picture that is there.
+- The style is the server's, shared with the leaderboards: see [`leaderboard.md`](leaderboard.md).
+
+## Planned quizzes
+
+- `quiz_plans` (migration 115, `services/quiz_plan_service.py`): staff choose the quiz, then "starts
+  after", "repeat every" and "time to join". Times are durations, so no time zone is needed; Discord
+  shows the moment in everybody's own time.
+- The cog asks every 15 seconds what is due, claims it, then posts the invitation. A crash in between
+  skips one quiz and never doubles it. A quiz up to 30 minutes late still starts; later it is skipped.
+- A busy channel makes it wait. Why a repeating quiz did not start is shown on the admin page.
+- Nobody joins: the invitation is deleted, so a daily quiz does not fill a quiet channel.
+- Limits: ten plans per server, at most one start per 30 minutes per plan.
+
+## Decisions made alone (reversible)
+
+- The knockout tournament is a game mode in which everybody plays at once and one wrong answer puts you
+  out, instead of a bracket of duels: no byes, no waiting, and it can be planned like any other quiz.
+
+- Every member may start a channel quiz; staff can change that (`members_can_host`).
+- Multiple choice only, no stakes, and no coins as a reward.
+- `!trivia` stays as it was and points to `!quiz`. Its 25 lines have no wrong answers, so they were not
+  converted; the general pack was written anew.
+- The text about Sinking in the Limbus data is not used in questions: it reads the same as Burn and
+  needs a check against the game.
+
+## Live walkthrough (2026-12-23, test server, an owner and an ordinary member)
+
+- Played: solo with right, wrong and late answers; sprint; a channel quiz with join, leave and result; a
+  duel; a planned Knockout that the clock started and that moved on to its next time; remove a plan.
+- Also seen: my scores, leaderboard, `/quiz`, staff-only on and off, a member refused on staff actions.
+- Found and fixed: an expired menu painted its buttons over the screen after it (all menus); stopping
+  between two questions asked one more.
+- Not tried live: a restart during a quiz or with a plan waiting (covered by tests), more than two players.
+
+## Next candidates
+
+1. **A server's own questions**, added by staff.
+2. A role to ping, and a prize, for a planned quiz.
+3. Typed answers, teams, a daily quiz, more topics (Greek mythology, other games).

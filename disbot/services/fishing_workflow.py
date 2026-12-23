@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from core.events import bus
-from services import economy_service, game_xp_service
+from services import economy_service, game_xp_service, score_service
 from utils import db
 from utils.fishing import (
     CORAL_ITEM,
@@ -250,6 +250,13 @@ async def commit_catch(
             guild_id,
             catch.species.name,
             grant,
+            conn=conn,
+        )
+        await score_service.add(
+            guild_id,
+            user_id,
+            score_service.FISH,
+            detail=catch.species.name,
             conn=conn,
         )
         award = await game_xp_service.award(

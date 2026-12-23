@@ -27,6 +27,7 @@ fish            5                       ``GAME_FISHING``
 collect_eggs    3                       ``GAME_FARM``
 catch           4                       ``GAME_CREATURE``
 battle_win      6                       ``GAME_CREATURE`` (PvP is normalized)
+quiz            1 + right answers       ``GAME_QUIZ`` (from 3 right answers)
 sell / buy      0                       (money moves never award XP)
 ==============  ======================  =====================================
 
@@ -55,6 +56,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from core.events import bus
+from services import score_service
 from utils import db
 
 if TYPE_CHECKING:
@@ -73,6 +75,7 @@ GAME_CRAFTING = "crafting"
 GAME_FISHING = "fishing"
 GAME_CREATURE = "creature"
 GAME_FARM = "farm"
+GAME_QUIZ = "quiz"
 
 # Display metadata for the cross-game read surfaces (the world card, leaderboards).
 # (emoji, label) per game key; an unknown key falls back to a titled key (so a new
@@ -83,6 +86,7 @@ GAME_LABELS: dict[str, tuple[str, str]] = {
     GAME_FISHING: ("🎣", "Fishing"),
     GAME_CREATURE: ("🐾", "Creatures"),
     GAME_FARM: ("🐔", "Farm"),
+    GAME_QUIZ: ("🧠", "Quiz"),
 }
 
 
@@ -111,8 +115,9 @@ _AWARDS: dict[str, int] = {
     "craft": 8,
     "quick_craft": 8,
     "repair": 3,
+    "quiz": 1,
 }
-_DEPTH_SCALED = {"mine", "explore"}
+_DEPTH_SCALED = {"mine", "explore", "quiz"}  # quiz: depth = right answers
 
 
 @dataclass(frozen=True)
@@ -175,6 +180,14 @@ async def award(
         game,
         amount,
         day=today,
+        conn=conn,
+    )
+    await score_service.add(
+        guild_id,
+        user_id,
+        score_service.GAME_XP,
+        amount,
+        detail=game,
         conn=conn,
     )
     shared_after = shared_before + amount
@@ -294,6 +307,7 @@ __all__ = [
     "GAME_FISHING",
     "GAME_CREATURE",
     "GAME_FARM",
+    "GAME_QUIZ",
     "GAME_LABELS",
     "DAILY_SOFT_CAP",
     "CAPPED_RATE",

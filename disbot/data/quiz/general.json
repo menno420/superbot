@@ -1,0 +1,924 @@
+{
+ "version": 1,
+ "_about": "General knowledge, written for this bot. Each question has one right answer and at least three wrong ones that are clearly wrong. Keep an id once it is live: it is how the bot avoids repeating questions.",
+ "questions": [
+  {
+   "id": "which-planet-is-the-largest-in-our-solar-system",
+   "kind": "space",
+   "difficulty": 1,
+   "prompt": "Which planet is the largest in our solar system?",
+   "answer": "Jupiter",
+   "wrong": [
+    "Saturn",
+    "Neptune",
+    "Earth",
+    "Uranus"
+   ],
+   "why": "More than 1,300 Earths would fit inside it."
+  },
+  {
+   "id": "which-planet-is-called-the-red-planet",
+   "kind": "space",
+   "difficulty": 1,
+   "prompt": "Which planet is called the Red Planet?",
+   "answer": "Mars",
+   "wrong": [
+    "Venus",
+    "Mercury",
+    "Jupiter",
+    "Saturn"
+   ],
+   "why": "Rust in its soil gives it the colour."
+  },
+  {
+   "id": "which-planet-is-the-hottest",
+   "kind": "space",
+   "difficulty": 2,
+   "prompt": "Which planet is the hottest?",
+   "answer": "Venus",
+   "wrong": [
+    "Mercury",
+    "Mars",
+    "Jupiter",
+    "Earth"
+   ],
+   "why": "Its thick atmosphere holds the heat, so it beats Mercury."
+  },
+  {
+   "id": "about-how-long-does-sunlight-take-to-reach-earth",
+   "kind": "space",
+   "difficulty": 2,
+   "prompt": "About how long does sunlight take to reach Earth?",
+   "answer": "8 minutes",
+   "wrong": [
+    "8 seconds",
+    "8 hours",
+    "1 second",
+    "1 day"
+   ],
+   "why": "The Sun is about 150 million kilometres away."
+  },
+  {
+   "id": "who-was-the-first-human-in-space",
+   "kind": "space",
+   "difficulty": 2,
+   "prompt": "Who was the first human in space?",
+   "answer": "Yuri Gagarin",
+   "wrong": [
+    "Neil Armstrong",
+    "Alan Shepard",
+    "Valentina Tereshkova",
+    "Buzz Aldrin"
+   ],
+   "why": "He went once around the Earth on 12 April 1961."
+  },
+  {
+   "id": "which-moon-is-the-largest-in-our-solar-system",
+   "kind": "space",
+   "difficulty": 3,
+   "prompt": "Which moon is the largest in our solar system?",
+   "answer": "Ganymede",
+   "wrong": [
+    "Titan",
+    "Europa",
+    "Callisto",
+    "The Moon"
+   ],
+   "why": "It circles Jupiter and is larger than the planet Mercury."
+  },
+  {
+   "id": "which-planet-turns-on-its-side-with-its-axis-almost-flat",
+   "kind": "space",
+   "difficulty": 3,
+   "prompt": "Which planet turns on its side, with its axis almost flat?",
+   "answer": "Uranus",
+   "wrong": [
+    "Neptune",
+    "Saturn",
+    "Venus",
+    "Mars"
+   ],
+   "why": "Its axis is tilted by about 98 degrees."
+  },
+  {
+   "id": "what-is-the-chemical-symbol-for-gold",
+   "kind": "science",
+   "difficulty": 1,
+   "prompt": "What is the chemical symbol for gold?",
+   "answer": "Au",
+   "wrong": [
+    "Ag",
+    "Go",
+    "Gd",
+    "Fe"
+   ],
+   "why": "It comes from the Latin word aurum."
+  },
+  {
+   "id": "which-gas-do-plants-take-from-the-air-to-make-sugar",
+   "kind": "science",
+   "difficulty": 1,
+   "prompt": "Which gas do plants take from the air to make sugar?",
+   "answer": "Carbon dioxide",
+   "wrong": [
+    "Oxygen",
+    "Nitrogen",
+    "Hydrogen",
+    "Helium"
+   ],
+   "why": "They give oxygen back."
+  },
+  {
+   "id": "what-is-the-hardest-natural-material",
+   "kind": "science",
+   "difficulty": 1,
+   "prompt": "What is the hardest natural material?",
+   "answer": "Diamond",
+   "wrong": [
+    "Quartz",
+    "Steel",
+    "Granite",
+    "Topaz"
+   ],
+   "why": "Only a diamond scratches another diamond."
+  },
+  {
+   "id": "which-element-has-atomic-number-1",
+   "kind": "science",
+   "difficulty": 2,
+   "prompt": "Which element has atomic number 1?",
+   "answer": "Hydrogen",
+   "wrong": [
+    "Helium",
+    "Oxygen",
+    "Carbon",
+    "Lithium"
+   ],
+   "why": "It is also the most common element in the universe."
+  },
+  {
+   "id": "which-metal-is-liquid-at-room-temperature",
+   "kind": "science",
+   "difficulty": 2,
+   "prompt": "Which metal is liquid at room temperature?",
+   "answer": "Mercury",
+   "wrong": [
+    "Lead",
+    "Tin",
+    "Aluminium",
+    "Zinc"
+   ],
+   "why": "It melts at about minus 39 °C."
+  },
+  {
+   "id": "which-gas-makes-up-most-of-the-air-we-breathe",
+   "kind": "science",
+   "difficulty": 2,
+   "prompt": "Which gas makes up most of the air we breathe?",
+   "answer": "Nitrogen",
+   "wrong": [
+    "Oxygen",
+    "Carbon dioxide",
+    "Argon",
+    "Hydrogen"
+   ],
+   "why": "About 78 percent; oxygen is about 21 percent."
+  },
+  {
+   "id": "what-does-dna-stand-for",
+   "kind": "science",
+   "difficulty": 2,
+   "prompt": "What does DNA stand for?",
+   "answer": "Deoxyribonucleic acid",
+   "wrong": [
+    "Dinucleic amino acid",
+    "Double natural acid",
+    "Deoxyribose nitrogen atom",
+    "Dynamic nuclear acid"
+   ],
+   "why": "Its double helix was described in 1953."
+  },
+  {
+   "id": "what-is-the-most-common-element-in-the-earth-s-crust",
+   "kind": "science",
+   "difficulty": 3,
+   "prompt": "What is the most common element in the Earth's crust?",
+   "answer": "Oxygen",
+   "wrong": [
+    "Silicon",
+    "Iron",
+    "Aluminium",
+    "Carbon"
+   ],
+   "why": "It is bound up in rocks: almost half of the crust by weight."
+  },
+  {
+   "id": "what-is-the-largest-organ-of-the-human-body",
+   "kind": "body",
+   "difficulty": 1,
+   "prompt": "What is the largest organ of the human body?",
+   "answer": "The skin",
+   "wrong": [
+    "The liver",
+    "The brain",
+    "The lungs",
+    "The heart"
+   ],
+   "why": "An adult has around two square metres of it."
+  },
+  {
+   "id": "how-many-bones-does-an-adult-human-have",
+   "kind": "body",
+   "difficulty": 2,
+   "prompt": "How many bones does an adult human have?",
+   "answer": "206",
+   "wrong": [
+    "186",
+    "226",
+    "306"
+   ],
+   "why": "Babies have more; some grow together."
+  },
+  {
+   "id": "which-blood-type-can-be-given-to-almost-everybody",
+   "kind": "body",
+   "difficulty": 2,
+   "prompt": "Which blood type can be given to almost everybody?",
+   "answer": "O negative",
+   "wrong": [
+    "AB positive",
+    "A positive",
+    "B negative",
+    "AB negative"
+   ],
+   "why": "Its red cells carry no A, B or RhD antigens."
+  },
+  {
+   "id": "where-in-the-body-is-the-smallest-bone",
+   "kind": "body",
+   "difficulty": 3,
+   "prompt": "Where in the body is the smallest bone?",
+   "answer": "In the ear",
+   "wrong": [
+    "In the nose",
+    "In the little toe",
+    "In the wrist",
+    "In the jaw"
+   ],
+   "why": "The stirrup bone is about three millimetres long."
+  },
+  {
+   "id": "what-is-the-largest-animal-that-has-ever-lived-as-far-as-we",
+   "kind": "animals",
+   "difficulty": 1,
+   "prompt": "What is the largest animal that has ever lived, as far as we know?",
+   "answer": "The blue whale",
+   "wrong": [
+    "The African elephant",
+    "The megalodon",
+    "The giant squid",
+    "The sperm whale"
+   ],
+   "why": "It can grow to about 30 metres."
+  },
+  {
+   "id": "what-is-the-fastest-land-animal",
+   "kind": "animals",
+   "difficulty": 1,
+   "prompt": "What is the fastest land animal?",
+   "answer": "The cheetah",
+   "wrong": [
+    "The lion",
+    "The pronghorn",
+    "The greyhound",
+    "The ostrich"
+   ],
+   "why": "It can run around 100 kilometres per hour, but only for a short time."
+  },
+  {
+   "id": "how-many-legs-does-a-spider-have",
+   "kind": "animals",
+   "difficulty": 1,
+   "prompt": "How many legs does a spider have?",
+   "answer": "Eight",
+   "wrong": [
+    "Six",
+    "Ten",
+    "Twelve"
+   ],
+   "why": "Insects have six; spiders are arachnids."
+  },
+  {
+   "id": "how-many-hearts-does-an-octopus-have",
+   "kind": "animals",
+   "difficulty": 2,
+   "prompt": "How many hearts does an octopus have?",
+   "answer": "Three",
+   "wrong": [
+    "One",
+    "Two",
+    "Eight"
+   ],
+   "why": "Two pump blood through the gills, one through the body."
+  },
+  {
+   "id": "which-mammals-lay-eggs",
+   "kind": "animals",
+   "difficulty": 2,
+   "prompt": "Which mammals lay eggs?",
+   "answer": "Platypus and echidna",
+   "wrong": [
+    "Bat and sloth",
+    "Kangaroo and koala",
+    "Seal and otter",
+    "Mole and hedgehog"
+   ],
+   "why": "They are the only egg-laying mammals alive today."
+  },
+  {
+   "id": "what-is-a-group-of-lions-called",
+   "kind": "animals",
+   "difficulty": 2,
+   "prompt": "What is a group of lions called?",
+   "answer": "A pride",
+   "wrong": [
+    "A pack",
+    "A herd",
+    "A flock",
+    "A colony"
+   ],
+   "why": "A group of flamingos is a flamboyance."
+  },
+  {
+   "id": "which-bird-is-the-largest-in-the-world",
+   "kind": "animals",
+   "difficulty": 2,
+   "prompt": "Which bird is the largest in the world?",
+   "answer": "The ostrich",
+   "wrong": [
+    "The emu",
+    "The condor",
+    "The albatross",
+    "The cassowary"
+   ],
+   "why": "It cannot fly, but it can outrun a horse."
+  },
+  {
+   "id": "what-shape-is-the-poo-of-a-wombat",
+   "kind": "animals",
+   "difficulty": 3,
+   "prompt": "What shape is the poo of a wombat?",
+   "answer": "A cube",
+   "wrong": [
+    "A ring",
+    "A spiral",
+    "A pyramid",
+    "A star"
+   ],
+   "why": "The stretchy walls of its gut shape it that way."
+  },
+  {
+   "id": "what-is-the-national-animal-of-scotland",
+   "kind": "animals",
+   "difficulty": 3,
+   "prompt": "What is the national animal of Scotland?",
+   "answer": "The unicorn",
+   "wrong": [
+    "The red deer",
+    "The lion",
+    "The golden eagle",
+    "The Highland cow"
+   ],
+   "why": "It has been on the Scottish coat of arms for centuries."
+  },
+  {
+   "id": "what-is-the-capital-of-japan",
+   "kind": "geography",
+   "difficulty": 1,
+   "prompt": "What is the capital of Japan?",
+   "answer": "Tokyo",
+   "wrong": [
+    "Kyoto",
+    "Osaka",
+    "Seoul",
+    "Beijing"
+   ],
+   "why": "Kyoto was the capital until 1868."
+  },
+  {
+   "id": "which-ocean-is-the-largest",
+   "kind": "geography",
+   "difficulty": 1,
+   "prompt": "Which ocean is the largest?",
+   "answer": "The Pacific Ocean",
+   "wrong": [
+    "The Atlantic Ocean",
+    "The Indian Ocean",
+    "The Arctic Ocean",
+    "The Southern Ocean"
+   ],
+   "why": "It is larger than all the land on Earth put together."
+  },
+  {
+   "id": "on-which-continent-is-the-sahara",
+   "kind": "geography",
+   "difficulty": 1,
+   "prompt": "On which continent is the Sahara?",
+   "answer": "Africa",
+   "wrong": [
+    "Asia",
+    "Australia",
+    "South America",
+    "Europe"
+   ],
+   "why": "It is the largest hot desert in the world."
+  },
+  {
+   "id": "what-is-the-capital-of-australia",
+   "kind": "geography",
+   "difficulty": 2,
+   "prompt": "What is the capital of Australia?",
+   "answer": "Canberra",
+   "wrong": [
+    "Sydney",
+    "Melbourne",
+    "Perth",
+    "Brisbane"
+   ],
+   "why": "It was built as a compromise between Sydney and Melbourne."
+  },
+  {
+   "id": "which-country-is-the-largest-by-area",
+   "kind": "geography",
+   "difficulty": 2,
+   "prompt": "Which country is the largest by area?",
+   "answer": "Russia",
+   "wrong": [
+    "Canada",
+    "China",
+    "The United States",
+    "Brazil"
+   ],
+   "why": "It covers about 17 million square kilometres."
+  },
+  {
+   "id": "what-is-the-smallest-country-in-the-world",
+   "kind": "geography",
+   "difficulty": 2,
+   "prompt": "What is the smallest country in the world?",
+   "answer": "Vatican City",
+   "wrong": [
+    "Monaco",
+    "San Marino",
+    "Liechtenstein",
+    "Malta"
+   ],
+   "why": "It is smaller than half a square kilometre."
+  },
+  {
+   "id": "what-is-the-capital-of-canada",
+   "kind": "geography",
+   "difficulty": 2,
+   "prompt": "What is the capital of Canada?",
+   "answer": "Ottawa",
+   "wrong": [
+    "Toronto",
+    "Montreal",
+    "Vancouver",
+    "Quebec City"
+   ],
+   "why": "Queen Victoria chose it in 1857."
+  },
+  {
+   "id": "which-city-lies-on-two-continents",
+   "kind": "geography",
+   "difficulty": 2,
+   "prompt": "Which city lies on two continents?",
+   "answer": "Istanbul",
+   "wrong": [
+    "Cairo",
+    "Athens",
+    "Moscow",
+    "Dubai"
+   ],
+   "why": "The Bosporus separates its European and Asian sides."
+  },
+  {
+   "id": "which-country-has-the-most-time-zones-counting-its-overseas",
+   "kind": "geography",
+   "difficulty": 3,
+   "prompt": "Which country has the most time zones, counting its overseas areas?",
+   "answer": "France",
+   "wrong": [
+    "Russia",
+    "The United States",
+    "China",
+    "Australia"
+   ],
+   "why": "Twelve, because of islands and areas all over the world."
+  },
+  {
+   "id": "what-is-the-capital-of-new-zealand",
+   "kind": "geography",
+   "difficulty": 3,
+   "prompt": "What is the capital of New Zealand?",
+   "answer": "Wellington",
+   "wrong": [
+    "Auckland",
+    "Christchurch",
+    "Hamilton",
+    "Dunedin"
+   ],
+   "why": "Auckland is the largest city."
+  },
+  {
+   "id": "what-is-the-deepest-known-point-in-the-ocean",
+   "kind": "geography",
+   "difficulty": 3,
+   "prompt": "What is the deepest known point in the ocean?",
+   "answer": "The Challenger Deep",
+   "wrong": [
+    "The Puerto Rico Trench",
+    "The Java Trench",
+    "The Tonga Trench",
+    "The Blue Hole"
+   ],
+   "why": "It lies in the Mariana Trench, almost 11 kilometres down."
+  },
+  {
+   "id": "who-was-the-first-person-to-walk-on-the-moon",
+   "kind": "history",
+   "difficulty": 1,
+   "prompt": "Who was the first person to walk on the Moon?",
+   "answer": "Neil Armstrong",
+   "wrong": [
+    "Buzz Aldrin",
+    "Yuri Gagarin",
+    "Michael Collins",
+    "John Glenn"
+   ],
+   "why": "Buzz Aldrin followed about twenty minutes later."
+  },
+  {
+   "id": "which-ship-sank-in-1912-after-hitting-an-iceberg",
+   "kind": "history",
+   "difficulty": 1,
+   "prompt": "Which ship sank in 1912 after hitting an iceberg?",
+   "answer": "The Titanic",
+   "wrong": [
+    "The Lusitania",
+    "The Britannic",
+    "The Bismarck",
+    "The Mary Rose"
+   ],
+   "why": "It was on its first voyage."
+  },
+  {
+   "id": "in-which-year-did-the-berlin-wall-fall",
+   "kind": "history",
+   "difficulty": 2,
+   "prompt": "In which year did the Berlin Wall fall?",
+   "answer": "1989",
+   "wrong": [
+    "1987",
+    "1991",
+    "1979",
+    "1993"
+   ],
+   "why": "The border opened on the evening of 9 November."
+  },
+  {
+   "id": "which-people-built-machu-picchu",
+   "kind": "history",
+   "difficulty": 2,
+   "prompt": "Which people built Machu Picchu?",
+   "answer": "The Inca",
+   "wrong": [
+    "The Maya",
+    "The Aztecs",
+    "The Olmecs",
+    "The Moche"
+   ],
+   "why": "It stands high in the Andes in Peru."
+  },
+  {
+   "id": "which-war-was-fought-between-1914-and-1918",
+   "kind": "history",
+   "difficulty": 2,
+   "prompt": "Which war was fought between 1914 and 1918?",
+   "answer": "World War I",
+   "wrong": [
+    "World War II",
+    "The Crimean War",
+    "The Korean War",
+    "The Boer War"
+   ],
+   "why": "The armistice came on 11 November 1918."
+  },
+  {
+   "id": "how-long-did-the-shortest-war-in-history-last",
+   "kind": "history",
+   "difficulty": 3,
+   "prompt": "How long did the shortest war in history last?",
+   "answer": "Less than an hour",
+   "wrong": [
+    "One day",
+    "Six days",
+    "Two weeks",
+    "Three hours"
+   ],
+   "why": "Britain and Zanzibar fought for about 40 minutes in 1896."
+  },
+  {
+   "id": "who-was-the-first-woman-to-win-a-nobel-prize",
+   "kind": "history",
+   "difficulty": 3,
+   "prompt": "Who was the first woman to win a Nobel Prize?",
+   "answer": "Marie Curie",
+   "wrong": [
+    "Rosalind Franklin",
+    "Bertha von Suttner",
+    "Ada Lovelace",
+    "Lise Meitner"
+   ],
+   "why": "Physics in 1903, and chemistry in 1911."
+  },
+  {
+   "id": "which-empire-was-ruled-by-genghis-khan",
+   "kind": "history",
+   "difficulty": 3,
+   "prompt": "Which empire was ruled by Genghis Khan?",
+   "answer": "The Mongol Empire",
+   "wrong": [
+    "The Ottoman Empire",
+    "The Persian Empire",
+    "The Khmer Empire",
+    "The Mughal Empire"
+   ],
+   "why": "It later became the largest connected land empire ever."
+  },
+  {
+   "id": "who-painted-the-mona-lisa",
+   "kind": "arts",
+   "difficulty": 1,
+   "prompt": "Who painted the Mona Lisa?",
+   "answer": "Leonardo da Vinci",
+   "wrong": [
+    "Michelangelo",
+    "Raphael",
+    "Rembrandt",
+    "Vincent van Gogh"
+   ],
+   "why": "It hangs in the Louvre in Paris."
+  },
+  {
+   "id": "who-wrote-romeo-and-juliet",
+   "kind": "arts",
+   "difficulty": 1,
+   "prompt": "Who wrote Romeo and Juliet?",
+   "answer": "William Shakespeare",
+   "wrong": [
+    "Charles Dickens",
+    "Jane Austen",
+    "Oscar Wilde",
+    "Christopher Marlowe"
+   ],
+   "why": "He wrote it in the 1590s."
+  },
+  {
+   "id": "who-painted-the-starry-night",
+   "kind": "arts",
+   "difficulty": 2,
+   "prompt": "Who painted The Starry Night?",
+   "answer": "Vincent van Gogh",
+   "wrong": [
+    "Claude Monet",
+    "Paul Gauguin",
+    "Edvard Munch",
+    "Paul Cézanne"
+   ],
+   "why": "He painted the view from his room in Saint-Rémy in 1889."
+  },
+  {
+   "id": "how-many-keys-does-a-standard-piano-have",
+   "kind": "arts",
+   "difficulty": 2,
+   "prompt": "How many keys does a standard piano have?",
+   "answer": "88",
+   "wrong": [
+    "76",
+    "96",
+    "64"
+   ],
+   "why": "52 white and 36 black."
+  },
+  {
+   "id": "who-wrote-nineteen-eighty-four",
+   "kind": "arts",
+   "difficulty": 2,
+   "prompt": "Who wrote Nineteen Eighty-Four?",
+   "answer": "George Orwell",
+   "wrong": [
+    "Aldous Huxley",
+    "Ray Bradbury",
+    "H. G. Wells",
+    "Philip K. Dick"
+   ],
+   "why": "It came out in 1949."
+  },
+  {
+   "id": "which-composer-kept-writing-music-after-going-deaf",
+   "kind": "arts",
+   "difficulty": 3,
+   "prompt": "Which composer kept writing music after going deaf?",
+   "answer": "Ludwig van Beethoven",
+   "wrong": [
+    "Wolfgang Amadeus Mozart",
+    "Johann Sebastian Bach",
+    "Frédéric Chopin",
+    "Joseph Haydn"
+   ],
+   "why": "He could not hear the applause for his Ninth Symphony."
+  },
+  {
+   "id": "in-which-museum-does-the-night-watch-hang",
+   "kind": "arts",
+   "difficulty": 3,
+   "prompt": "In which museum does The Night Watch hang?",
+   "answer": "The Rijksmuseum",
+   "wrong": [
+    "The Louvre",
+    "The Prado",
+    "The British Museum",
+    "The Uffizi"
+   ],
+   "why": "Rembrandt finished it in 1642."
+  },
+  {
+   "id": "which-fruit-is-dried-to-make-raisins",
+   "kind": "food",
+   "difficulty": 1,
+   "prompt": "Which fruit is dried to make raisins?",
+   "answer": "Grapes",
+   "wrong": [
+    "Plums",
+    "Figs",
+    "Dates",
+    "Cherries"
+   ],
+   "why": "Dried plums are prunes."
+  },
+  {
+   "id": "what-is-the-main-ingredient-of-hummus",
+   "kind": "food",
+   "difficulty": 2,
+   "prompt": "What is the main ingredient of hummus?",
+   "answer": "Chickpeas",
+   "wrong": [
+    "Lentils",
+    "White beans",
+    "Aubergine",
+    "Peas"
+   ],
+   "why": "It is mixed with sesame paste, lemon and garlic."
+  },
+  {
+   "id": "which-spice-is-the-most-expensive-by-weight",
+   "kind": "food",
+   "difficulty": 2,
+   "prompt": "Which spice is the most expensive by weight?",
+   "answer": "Saffron",
+   "wrong": [
+    "Vanilla",
+    "Cinnamon",
+    "Cardamom",
+    "Cloves"
+   ],
+   "why": "It comes from crocus flowers and is picked by hand."
+  },
+  {
+   "id": "which-of-these-is-a-berry-in-the-botanical-sense",
+   "kind": "food",
+   "difficulty": 3,
+   "prompt": "Which of these is a berry, in the botanical sense?",
+   "answer": "A banana",
+   "wrong": [
+    "A strawberry",
+    "A raspberry",
+    "A blackberry",
+    "A cherry"
+   ],
+   "why": "Strawberries and raspberries are not real berries at all."
+  },
+  {
+   "id": "how-many-squares-does-a-chessboard-have",
+   "kind": "games",
+   "difficulty": 1,
+   "prompt": "How many squares does a chessboard have?",
+   "answer": "64",
+   "wrong": [
+    "36",
+    "81",
+    "100"
+   ],
+   "why": "Eight rows of eight."
+  },
+  {
+   "id": "which-video-game-character-was-first-called-jumpman",
+   "kind": "games",
+   "difficulty": 2,
+   "prompt": "Which video game character was first called Jumpman?",
+   "answer": "Mario",
+   "wrong": [
+    "Sonic",
+    "Pac-Man",
+    "Mega Man",
+    "Luigi"
+   ],
+   "why": "He first appeared in Donkey Kong in 1981."
+  },
+  {
+   "id": "what-is-the-best-selling-video-game-of-all-time",
+   "kind": "games",
+   "difficulty": 2,
+   "prompt": "What is the best-selling video game of all time?",
+   "answer": "Minecraft",
+   "wrong": [
+    "Tetris (NES)",
+    "Grand Theft Auto V",
+    "Wii Sports",
+    "Pac-Man"
+   ],
+   "why": "It has sold more than 300 million copies."
+  },
+  {
+   "id": "what-is-the-highest-score-with-one-dart",
+   "kind": "games",
+   "difficulty": 3,
+   "prompt": "What is the highest score with one dart?",
+   "answer": "60",
+   "wrong": [
+    "50",
+    "20",
+    "100"
+   ],
+   "why": "A triple 20. The bullseye is worth 50."
+  },
+  {
+   "id": "which-language-has-the-most-native-speakers",
+   "kind": "language",
+   "difficulty": 2,
+   "prompt": "Which language has the most native speakers?",
+   "answer": "Mandarin Chinese",
+   "wrong": [
+    "English",
+    "Spanish",
+    "Hindi",
+    "Arabic"
+   ],
+   "why": "English has the most speakers when you count second languages too."
+  },
+  {
+   "id": "what-is-the-dot-above-the-letter-i-called",
+   "kind": "language",
+   "difficulty": 3,
+   "prompt": "What is the dot above the letter i called?",
+   "answer": "A tittle",
+   "wrong": [
+    "A jot",
+    "A serif",
+    "An umlaut",
+    "A cedilla"
+   ],
+   "why": "The j has one too."
+  },
+  {
+   "id": "which-letter-does-not-appear-in-any-symbol-of-the-periodic-t",
+   "kind": "science",
+   "difficulty": 3,
+   "prompt": "Which letter does not appear in any symbol of the periodic table?",
+   "answer": "J",
+   "wrong": [
+    "X",
+    "Z",
+    "W",
+    "V"
+   ],
+   "why": "Every other letter except Q is in use; Q was only in temporary names."
+  },
+  {
+   "id": "which-of-these-is-another-name-for-the-sign",
+   "kind": "language",
+   "difficulty": 3,
+   "prompt": "Which of these is another name for the # sign?",
+   "answer": "Octothorpe",
+   "wrong": [
+    "Ampersand",
+    "Pilcrow",
+    "Interrobang",
+    "Tilde"
+   ],
+   "why": "The ampersand is &, the tilde is ~."
+  }
+ ]
+}

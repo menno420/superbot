@@ -340,6 +340,15 @@
     "visibility_tier": "user"
    },
    {
+    "description": "Quizzes on many topics: alone, as a duel or with everybody",
+    "display_name": "Quiz",
+    "emoji": "🧠",
+    "key": "quiz",
+    "parent_hub": "games",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
     "description": "Collaborative counting game",
     "display_name": "Counting",
     "emoji": "🔢",
@@ -1179,6 +1188,36 @@
     "value_type": "str"
    }
   ],
+  "leaderboard": [
+   {
+    "allowed_values": [
+     "auto",
+     "sky",
+     "aurora",
+     "balloons",
+     "city",
+     "questions",
+     "cave",
+     "sea",
+     "forest",
+     "fields",
+     "forge",
+     "plain",
+     "bars",
+     "none"
+    ],
+    "capability_required": "leaderboard.settings.configure",
+    "default": "auto",
+    "hint": "The background of rankings and quizzes. auto: every board and topic has its own; bars: plain bars; none: no pictures. With examples: press Style under a leaderboard.",
+    "input_hint": "",
+    "name": "picture_style",
+    "provenance": "default",
+    "settings_key": "leaderboard_picture_style",
+    "valid": true,
+    "value": "auto",
+    "value_type": "str"
+   }
+  ],
   "logging": [
    {
     "allowed_values": [],
@@ -1591,6 +1630,47 @@
     "valid": true,
     "value": 60,
     "value_type": "int"
+   }
+  ],
+  "quiz": [
+   {
+    "allowed_values": [],
+    "capability_required": "quiz.settings.configure",
+    "default": true,
+    "hint": "Lets every member start a quiz for the whole channel. Off: only staff can. Playing alone and challenging one member always work.",
+    "input_hint": "",
+    "name": "members_can_host",
+    "provenance": "default",
+    "settings_key": "quiz_members_can_host",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "quiz.settings.configure",
+    "default": 20,
+    "hint": "How long players have to answer a question (seconds, 10–60).",
+    "input_hint": "numeric_presets",
+    "name": "question_seconds",
+    "provenance": "default",
+    "settings_key": "quiz_question_seconds",
+    "valid": true,
+    "value": 20,
+    "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "quiz.settings.configure",
+    "default": "",
+    "hint": "Topics that are turned off here, with commas between them: general, norse, btd6, limbus. Easier with a menu: `!quizadmin`.",
+    "input_hint": "",
+    "name": "topics_off",
+    "provenance": "default",
+    "settings_key": "quiz_topics_off",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
    }
   ],
   "role": [

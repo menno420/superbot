@@ -17,6 +17,8 @@ from services import creature_workflow as wf
 from services import game_xp_service
 from utils.creatures import Creature, Encounter
 
+pytestmark = pytest.mark.usefixtures("scorebook")
+
 
 def _txn(sentinel_conn, events):
     @asynccontextmanager

@@ -10,6 +10,8 @@ from core.events_catalogue import KNOWN_EVENTS
 from services import xp_service
 from services.xp_service import EVT_LEVEL_UP, EVT_XP_AWARDED, EVT_XP_RESET
 
+pytestmark = pytest.mark.usefixtures("scorebook")
+
 
 def test_events_are_catalogued():
     assert EVT_XP_AWARDED in KNOWN_EVENTS

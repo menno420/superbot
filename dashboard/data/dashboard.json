@@ -1,28 +1,28 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T10:26:18Z",
+    "generated_at": "2026-12-23T19:05:17Z",
     "build": {
-      "commit": "c1c2ef10",
-      "subject": "Give members safe panels that always lead back",
-      "committed_at": "2026-12-23T10:26:18Z"
+      "commit": "87332691",
+      "subject": "Merge pull request #2558 from menno420/claude/weekly-winners-live",
+      "committed_at": "2026-12-23T19:05:17Z"
     },
     "schema_version": 1,
     "counts": {
-      "functions": 46,
+      "functions": 47,
       "ideas": 256,
-      "bugs": 35,
+      "bugs": 36,
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
       "env_vars": 40,
-      "cogs": 58,
-      "commands": 525,
-      "setting_keys": 137,
-      "setting_domains": 20,
-      "typed_settings": 117,
-      "visible_subsystems": 46,
+      "cogs": 59,
+      "commands": 530,
+      "setting_keys": 141,
+      "setting_domains": 22,
+      "typed_settings": 121,
+      "visible_subsystems": 47,
       "synonyms": 87,
-      "bot_changelog": 26
+      "bot_changelog": 33
     }
   },
   "catalogue": [
@@ -742,6 +742,38 @@
       ]
     },
     {
+      "key": "quiz",
+      "display_name": "Quiz",
+      "description": "Quizzes on many topics: alone, as a duel or with everybody",
+      "emoji": "🧠",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "games",
+      "tags": [
+        "games",
+        "quiz",
+        "trivia",
+        "pvp",
+        "bloons",
+        "limbus",
+        "mythology"
+      ],
+      "entry_points": [
+        "quiz",
+        "quizadmin"
+      ],
+      "related_subsystems": [
+        "btd6",
+        "project_moon",
+        "leaderboard"
+      ],
+      "capabilities": [
+        "quiz.game.play",
+        "quiz.game.host",
+        "quiz.settings.configure"
+      ]
+    },
+    {
       "key": "rps_tournament",
       "display_name": "Rock Paper Scissors",
       "description": "Rock Paper Scissors: quick play, PvP, bot matches, tournaments",
@@ -1063,7 +1095,8 @@
       ],
       "capabilities": [
         "leaderboard.xp.view",
-        "leaderboard.economy.view"
+        "leaderboard.economy.view",
+        "leaderboard.settings.configure"
       ]
     },
     {
@@ -3383,6 +3416,12 @@
   ],
   "bugs": [
     {
+      "id": "BUG-0036",
+      "title": "one maths message in a counting channel could freeze the whole bot — FIXED (root)",
+      "status": "FIXED",
+      "summary": "the parser capped the exponent and the factorial, but not the size of the result. A chain of allowed powers, a large comb/perm, or round with a huge digit count kept Python busy for minutes inside the event loop, so every feature stopped."
+    },
+    {
       "id": "BUG-0035",
       "title": "The bot forgets its own fixed answers",
       "status": "FIXED",
@@ -3596,6 +3635,22 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-23-weekly-winners.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — weekly winners and /leaderboard",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-weekly-winners-live.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — weekly winners: what the live test found",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-23-slash-plain-texts.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — The `/` menu uses the shared plain texts",
@@ -3623,6 +3678,70 @@
       "file": "2026-12-23-settings-move-all-servers.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — move old settings in all servers at once",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-scorebook.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — one scorebook for every leaderboard",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-scorebook-live-fixes.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — leaderboards: what the live test found",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-quiz.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — quiz: play alone or together, on any topic",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-quiz-plans.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — quiz: planned quizzes and knockout",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-quiz-pictures.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — backgrounds for quizzes and rankings",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-quiz-pictures-live.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — quiz pictures: what the live test found",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-quiz-names.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — original and English names in the quiz",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-quiz-live-fixes.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — quiz: what the live test found",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -3703,6 +3822,22 @@
       "file": "2026-12-23-event-signups-live-test.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — event sign-ups, tried in Discord",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-counting-real-maths.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — counting: accept maths the way people write it",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-counting-codex-findings.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — counting: three wrong answers Codex found in the new maths",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -3978,105 +4113,51 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-retest-b4-small.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — re-test B4: counting, Word Chain and setup small fixes",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-retest-b3-ai.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — re-test B3: one AI provider answer; paragon degree questions get answered",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-retest-b2-settings.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — re-test B2: settings read plainly; public logs are flagged when saved",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-retest-b1-roles.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — re-test B1: a new server owner can manage roles",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-reaction-roles-entry.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — reaction roles without a message ID; transcript shows names",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-live-test-3-privacy.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — live test 3, batch 1: ticket transcripts and `#proof` permissions",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-live-test-3-off-switches.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — live test 3, batch 2: switches that do what they say",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-live-test-3-configuration.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — live test 3, batch 3: configuration that agrees with itself",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-giveaways.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — giveaways for the prize channel",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-20-test-report-b4-setup-consistency.md",
-      "date": "2026-12-20",
-      "title": "2026-12-20 — fresh-server test report, batch 4: setup consistency + duplicate log entries",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-20-test-report-b3-broken-commands.md",
-      "date": "2026-12-20",
-      "title": "2026-12-20 — fresh-server test report, batch 3: broken commands",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-20-test-report-b2-ai-behaviour.md",
-      "date": "2026-12-20",
-      "title": "2026-12-20 — fresh-server test report, batch 2: AI behaving badly",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Original and English names in the Norse quiz",
+      "kind": "feature",
+      "summary": "The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press English names under the question. Alone, the names change on the spot and stay that way for the whole quiz; in a quiz with others you get your own private copy. After each answer you see both names."
+    },
+    {
+      "date": "2026-12-23",
+      "title": "Winners of the week, and /leaderboard",
+      "kind": "feature",
+      "summary": "SuperBot can now post the winners of the week every Monday: who was first in messages, fishing, the quiz and all other rankings, and who did best overall. Server admins turn it on by choosing a channel with Weekly winners under a leaderboard, and can look at an example first. Leaderboards also open with /leaderboard now, where you pick the ranking and the period from a list."
+    },
+    {
+      "date": "2026-12-23",
+      "title": "Backgrounds for quizzes and rankings",
+      "kind": "feature",
+      "summary": "Every quiz topic now has its own background, such as northern lights for Norse mythology and balloons for Bloons TD 6. The picture shows how far you are and your score, and you get a result picture at the end. Leaderboards show a podium with profile pictures and your own row. Server admins can pick one look for the whole server, or turn pictures off, with the Style button under !leaderboard."
+    },
+    {
+      "date": "2026-12-23",
+      "title": "New leaderboards",
+      "kind": "feature",
+      "summary": "!leaderboard now shows who leads this week, this month and of all time. There are new boards for messages, jobs, the quiz and creature battles, and you can pick one fish, one ore, one job or one quiz topic. You always see your own place and how far the next one is. Mining now ranks the ore you dug up, so selling no longer costs you your place. Weeks and months start counting today."
+    },
+    {
+      "date": "2026-12-23",
+      "title": "Hide me works",
+      "kind": "fix",
+      "summary": "Hiding yourself from the leaderboards did nothing. Now it does, on every board and in !rank, and there is a Hide me button under the leaderboard. Your scores keep counting."
+    },
+    {
+      "date": "2026-12-23",
+      "title": "Plan a quiz, and knockout",
+      "kind": "feature",
+      "summary": "Staff can plan a quiz for the whole channel in !quizadmin: it starts after the time you choose, once or again and again, for example every day. There is also a new way to play together: Knockout, where one wrong answer puts you out and the last one left wins."
+    },
+    {
+      "date": "2026-12-23",
+      "title": "Play a quiz",
+      "kind": "feature",
+      "summary": "Type !quiz or /quiz and pick a topic: general knowledge, Norse mythology, Bloons TD 6 or Limbus Company. Play alone, challenge a friend, or play with the whole channel. There are six ways to play, from a quiet practice round to a race to five points, and a leaderboard. The Bloons questions come from the current game data. Staff choose the topics with !quizadmin."
+    },
     {
       "date": "2026-12-23",
       "title": "Help in plain words",
@@ -6768,6 +6849,174 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-23-counting-real-maths",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": 2547,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-counting-codex-findings",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": 3,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-quiz",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": 2550,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-quiz-plans",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-quiz-live-fixes",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-scorebook",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-scorebook-live-fixes",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-quiz-pictures",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-quiz-pictures-live",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-weekly-winners",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-weekly-winners-live",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-quiz-names",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -6836,7 +7085,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 239,
+          "line": 240,
           "layer": "config",
           "has_default": true
         },
@@ -6858,7 +7107,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 238,
+          "line": 239,
           "layer": "config",
           "has_default": true
         }
@@ -6891,7 +7140,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 222,
+          "line": 223,
           "layer": "config",
           "has_default": true
         },
@@ -6929,7 +7178,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 285,
+          "line": 286,
           "layer": "config",
           "has_default": true
         }
@@ -6977,7 +7226,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 277,
+          "line": 278,
           "layer": "config",
           "has_default": true
         }
@@ -7025,7 +7274,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 265,
+          "line": 266,
           "layer": "config",
           "has_default": true
         }
@@ -7041,7 +7290,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 268,
+          "line": 269,
           "layer": "config",
           "has_default": true
         }
@@ -7057,7 +7306,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 271,
+          "line": 272,
           "layer": "config",
           "has_default": true
         }
@@ -7217,7 +7466,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 184,
+          "line": 185,
           "layer": "config",
           "has_default": true
         }
@@ -7313,7 +7562,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 185,
+          "line": 186,
           "layer": "config",
           "has_default": true
         }
@@ -7331,7 +7580,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 221,
+          "line": 222,
           "layer": "config",
           "has_default": true
         },
@@ -7372,7 +7621,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 248,
+          "line": 249,
           "layer": "config",
           "has_default": true
         },
@@ -7395,7 +7644,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 252,
+          "line": 253,
           "layer": "config",
           "has_default": true
         },
@@ -7434,7 +7683,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 220,
+          "line": 221,
           "layer": "config",
           "has_default": true
         },
@@ -7458,7 +7707,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 219,
+          "line": 220,
           "layer": "config",
           "has_default": true
         },
@@ -11691,8 +11940,20 @@
             "countlb",
             "counting_leaderboard"
           ],
-          "brief": "Show a leaderboard. !leaderboard [xp|coins|mining|fishing|farm|deathmatch|rps|counting]",
+          "brief": "Show who leads. !leaderboard [fishing|quiz|jobs|messages|…] [week|month]",
           "classification": "legacy_duplicate",
+          "has_panel": true,
+          "button_backed": true
+        },
+        {
+          "name": "leaderboard",
+          "type": "slash",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [],
+          "brief": "Shows who is on top: this week, this month or ever.",
+          "classification": "",
           "has_panel": true,
           "button_backed": true
         }
@@ -13131,6 +13392,62 @@
           "classification": "",
           "has_panel": false,
           "button_backed": false
+        }
+      ]
+    },
+    {
+      "cog": "QuizCog",
+      "file": "disbot/cogs/quiz_cog.py",
+      "subsystem": "quiz",
+      "is_cog": true,
+      "commands": [
+        {
+          "name": "quiz",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [],
+          "brief": "Open the quiz menu, or start at once: ``!quiz bloons``.",
+          "classification": "",
+          "has_panel": true,
+          "button_backed": true
+        },
+        {
+          "name": "quiz",
+          "type": "slash",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [],
+          "brief": "Play a quiz: alone, against someone, or with everybody.",
+          "classification": "",
+          "has_panel": true,
+          "button_backed": true
+        },
+        {
+          "name": "quizadmin",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "manage_channels",
+          "aliases": [],
+          "brief": "Start, plan or stop a quiz for everybody, and choose the topics.",
+          "classification": "",
+          "has_panel": true,
+          "button_backed": true
+        },
+        {
+          "name": "quizadmin",
+          "type": "slash",
+          "is_group": false,
+          "parent": null,
+          "access": "manage_channels",
+          "aliases": [],
+          "brief": "Start, plan or stop a quiz for everybody, and choose the topics.",
+          "classification": "",
+          "has_panel": true,
+          "button_backed": true
         }
       ]
     },
@@ -15079,6 +15396,20 @@
       ]
     },
     {
+      "domain": "leaderboard",
+      "purpose": "Settings keys owned by the leaderboard subsystem (cogs.leaderboard_cog).",
+      "keys": [
+        {
+          "constant": "LEADERBOARD_PICTURE_STYLE",
+          "key": "leaderboard_picture_style",
+          "type": "str",
+          "hint": "The background of rankings and quizzes. auto: every board and topic has its own; bars: plain bars; none: no pictures. With examples: press Style under a leaderboard.",
+          "allowed_values": [],
+          "default": "auto"
+        }
+      ]
+    },
+    {
       "domain": "logging",
       "purpose": "Settings keys owned by the server-logging service (services.server_logging).",
       "keys": [
@@ -15299,6 +15630,36 @@
           "hint": "",
           "allowed_values": [],
           "default": 60
+        }
+      ]
+    },
+    {
+      "domain": "quiz",
+      "purpose": "Settings keys owned by the quiz subsystem (cogs.quiz_cog).",
+      "keys": [
+        {
+          "constant": "QUIZ_MEMBERS_CAN_HOST",
+          "key": "quiz_members_can_host",
+          "type": "bool",
+          "hint": "Lets every member start a quiz for the whole channel. Off: only staff can. Playing alone and challenging one member always work.",
+          "allowed_values": [],
+          "default": true
+        },
+        {
+          "constant": "QUIZ_QUESTION_SECONDS",
+          "key": "quiz_question_seconds",
+          "type": "int",
+          "hint": "",
+          "allowed_values": [],
+          "default": 20
+        },
+        {
+          "constant": "QUIZ_TOPICS_OFF",
+          "key": "quiz_topics_off",
+          "type": "str",
+          "hint": "",
+          "allowed_values": [],
+          "default": ""
         }
       ]
     },
@@ -15767,6 +16128,12 @@
             "emoji": "🌑"
           },
           {
+            "key": "quiz",
+            "display_name": "Quiz",
+            "category": "games",
+            "emoji": "🧠"
+          },
+          {
             "key": "rps_tournament",
             "display_name": "Rock Paper Scissors",
             "category": "games",
@@ -15971,7 +16338,7 @@
         "subsystems": []
       }
     ],
-    "total_visible": 46,
+    "total_visible": 47,
     "internal_count": 0
   },
   "synonyms": [

@@ -109,7 +109,7 @@ async def test_rps_get_leaderboard_scopes_by_guild_id():
     mock_fetch.assert_awaited_once()
     query, params = mock_fetch.await_args.args
     assert "guild_id=$1" in query.replace(" ", "")
-    assert params == (7777,)
+    assert params[0] == 7777
 
 
 @pytest.mark.asyncio

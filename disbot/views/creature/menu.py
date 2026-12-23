@@ -25,7 +25,7 @@ from __future__ import annotations
 import discord
 
 from core.runtime import guild_resources as resources
-from services import creature_workflow, game_xp_service
+from services import creature_workflow, game_xp_service, score_service
 from utils import db
 from views.base import HubView
 from views.creature.embeds import (
@@ -118,7 +118,10 @@ class CreatureMenuView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        rows = await db.top_battlers(self.guild_id)
+        rows = await score_service.top_shown(
+            self.guild_id,
+            lambda limit: db.top_battlers(self.guild_id, limit=limit),
+        )
         guild = interaction.guild
 
         def _name(user_id: int) -> str:

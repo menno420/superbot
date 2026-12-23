@@ -84,6 +84,9 @@
 - [ ] **Live walkthrough recorded** — pending. → punch-list #4.
 - [ ] **Owner ✔** — pending. → punch-list #5.
 
+> **2026-12-23:** items 1 (fishing, farm, quiz, jobs, messages, battles), 2 (own place, week and month) and
+> 3 are done; see [`../../../subsystems/leaderboard.md`](../../../subsystems/leaderboard.md).
+
 ## Punch-list (clear these to certify)
 
 1. **Add the missing game providers (rubric A) — the headline gap** *(offline, deepening, turn-key per

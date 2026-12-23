@@ -242,7 +242,7 @@ it fails if a folio on disk is missing here (orphan), listed but absent (phantom
 
 <!-- BEGIN sector-folio-map (machine-readable — do not reformat; check_sector_map.py parses S<n>: lines) -->
 ```
-S1: ai, event-signups, games, giveaways, health-diagnostics, karma, media-youtube, server-management, settings-bindings-provisioning, swearjar, uwulock
+S1: ai, event-signups, games, giveaways, health-diagnostics, karma, leaderboard, media-youtube, quiz, server-management, settings-bindings-provisioning, swearjar, uwulock
 S2: btd6
 ```
 <!-- END sector-folio-map -->

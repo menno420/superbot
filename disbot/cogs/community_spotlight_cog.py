@@ -18,7 +18,7 @@ from discord.ext import commands, tasks
 from core.events import bus
 from core.runtime import resources
 from core.runtime.interaction_helpers import safe_defer
-from services import xp_service
+from services import score_service, xp_service
 from services.rank_providers import get_provider
 from utils import db
 from utils.ui_constants import ECONOMY_COLOR, GAME_COLOR, GENERAL_COLOR, UTILITY_COLOR
@@ -29,8 +29,8 @@ logger = logging.getLogger(__name__)
 MEDALS = ["🥇", "🥈", "🥉"]
 _MAX_LEVELUP_ENTRIES = 5
 
-# guild_id → deque of recent level-up strings, populated via EventBus
-_levelup_feed: dict[int, deque[str]] = {}
+# guild_id → recent (user_id, text) level-ups, populated via EventBus
+_levelup_feed: dict[int, deque[tuple[int, str]]] = {}
 
 
 # ---------------------------------------------------------------------------
@@ -90,7 +90,10 @@ async def _build_main_embed(guild: discord.Guild) -> discord.Embed:
     # ── Recent level-ups (EventBus feed) ────────────────────────────────────
     feed = list(_levelup_feed.get(guild.id, []))
     if feed:
-        feed_text = "\n".join(f"• {entry}" for entry in reversed(feed[-5:]))
+        hidden = await score_service.hidden_members(guild.id, "xp")
+        feed = [entry for entry in feed if entry[0] not in hidden]
+    if feed:
+        feed_text = "\n".join(f"• {text}" for _, text in reversed(feed[-5:]))
     else:
         feed_text = "*Waiting for the next level-up…*"
     embed.add_field(name="🎉 Recent Level-Ups", value=feed_text, inline=False)
@@ -270,7 +273,7 @@ class CommunitySpotlightCog(commands.Cog, name="Community Spotlight"):  # type: 
         name = resources.member_display(guild, user_id) if guild else f"<@{user_id}>"
         entry = f"**{name}** reached Level **{new_level}**"
         feed = _levelup_feed.setdefault(guild_id, deque(maxlen=_MAX_LEVELUP_ENTRIES))
-        feed.append(entry)
+        feed.append((user_id, entry))
 
     @tasks.loop(hours=1)
     async def _cache_trim_loop(self) -> None:

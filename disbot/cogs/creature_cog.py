@@ -29,7 +29,7 @@ import discord
 from discord.ext import commands
 
 from core.runtime import guild_resources as resources
-from services import creature_workflow
+from services import creature_workflow, score_service
 from utils import db
 from utils.creatures import creature_names
 from views.creature import (
@@ -85,7 +85,12 @@ class CreatureCog(commands.Cog):
     @commands.command(name="dextop", aliases=["topcatchers"])
     async def dextop(self, ctx):
         """Show this server's top collectors by total creatures caught."""
-        rows = await db.top_collectors(ctx.guild.id, creature_names())
+        rows = await score_service.top_shown(
+            ctx.guild.id,
+            lambda limit: db.top_collectors(
+                ctx.guild.id, creature_names(), limit=limit
+            ),
+        )
 
         def _name(user_id: int) -> str:
             member = resources.resolve_member(ctx.guild, user_id)

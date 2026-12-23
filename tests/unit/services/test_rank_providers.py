@@ -2,7 +2,7 @@
 
 Pins:
 
-* Provider registry exposes the six existing categories.
+* Provider registry exposes the canonical categories.
 * Historical aliases (``!minelb``, ``!dm_lb``, ``!rpslb``,
   ``!countlb``, ``lb``, ``rankings``, etc.) resolve to the same
   providers they previously mapped to in
@@ -30,6 +30,8 @@ from services.rank_providers import (
     provider_names,
 )
 
+pytestmark = pytest.mark.usefixtures("scorebook")
+
 
 def _guild() -> MagicMock:
     guild = MagicMock(spec=discord.Guild)
@@ -45,7 +47,11 @@ def _guild() -> MagicMock:
 def test_registry_exposes_canonical_categories():
     assert set(provider_names()) == {
         "xp",
+        "messages",
         "coins",
+        "jobs",
+        "quiz",
+        "battles",
         "mining",
         "creatures",
         "fishing",
@@ -247,14 +253,10 @@ async def test_coins_top_renders_coins_glyph():
 
 
 @pytest.mark.asyncio
-async def test_mining_top_caps_at_ten_entries():
+async def test_mining_top_caps_at_ten_entries(scorebook):
     provider = get_provider("mining")
-    rows = [(uid, uid * 10) for uid in range(1, 20)]
+    scorebook.rows = [(uid, uid * 10) for uid in range(1, 20)]
     with patch(
-        "services.rank_providers.db.get_all_mining_totals",
-        new_callable=AsyncMock,
-        return_value=rows,
-    ), patch(
         "services.rank_providers.resources.member_display",
         side_effect=lambda g, uid: f"U{uid}",
     ):
@@ -531,7 +533,8 @@ async def test_deathmatch_top_forwards_guild_id():
     mock_lb = AsyncMock(return_value=[])
     with patch("services.rank_providers.db.get_deathmatch_leaderboard", mock_lb):
         await provider.top(_guild())
-    mock_lb.assert_awaited_once_with(42)
+    mock_lb.assert_awaited_once()
+    assert mock_lb.await_args.args == (42,)
 
 
 @pytest.mark.asyncio
@@ -541,21 +544,25 @@ async def test_deathmatch_member_rank_forwards_guild_id():
     mock_lb = AsyncMock(return_value=[])
     with patch("services.rank_providers.db.get_deathmatch_leaderboard", mock_lb):
         await provider.member_rank(_guild(), 7)
-    mock_lb.assert_awaited_once_with(42)
+    mock_lb.assert_awaited_once()
+    assert mock_lb.await_args.args == (42,)
 
 
 @pytest.mark.asyncio
-async def test_rps_top_uses_pre_resolved_name():
+async def test_rps_top_shows_the_current_name():
     provider = get_provider("rps")
-    rows = [{"name": "Bob", "wins": 4, "losses": 1, "ties": 2}]
+    rows = [{"user_id": 5, "name": "Bob", "wins": 4, "losses": 1, "ties": 2}]
     with patch(
         "services.rank_providers.db.rps_get_leaderboard",
         new_callable=AsyncMock,
         return_value=rows,
+    ), patch(
+        "services.rank_providers.resources.member_display",
+        return_value="Bobby",
     ):
         entries = await provider.top(_guild())
-    # RPS query returns a "name" column directly — no member_display.
-    assert "Bob" in entries[0].label
+    # "Bob" is what they were called at their first game.
+    assert "Bobby" in entries[0].label
     assert "4W / 1L / 2T" in entries[0].label
 
 
@@ -593,12 +600,7 @@ async def test_counting_aggregates_across_channels():
 @pytest.mark.asyncio
 async def test_build_provider_embed_surfaces_empty_hint():
     provider = get_provider("mining")
-    with patch(
-        "services.rank_providers.db.get_all_mining_totals",
-        new_callable=AsyncMock,
-        return_value=[],
-    ):
-        embed = await _build_provider_embed(provider, _guild())
+    embed = await _build_provider_embed(provider, _guild())
     assert provider.empty_hint in (embed.description or "")
 
 

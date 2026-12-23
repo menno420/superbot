@@ -32,6 +32,34 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-23 — Original and English names in the Norse quiz (feature)
+
+The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press **English names** under the question. Alone, the names change on the spot and stay that way for the whole quiz; in a quiz with others you get your own private copy. After each answer you see both names.
+
+## 2026-12-23 — Winners of the week, and /leaderboard (feature)
+
+SuperBot can now post the winners of the week every Monday: who was first in messages, fishing, the quiz and all other rankings, and who did best overall. Server admins turn it on by choosing a channel with **Weekly winners** under a leaderboard, and can look at an example first. Leaderboards also open with `/leaderboard` now, where you pick the ranking and the period from a list.
+
+## 2026-12-23 — Backgrounds for quizzes and rankings (feature)
+
+Every quiz topic now has its own background, such as northern lights for Norse mythology and balloons for Bloons TD 6. The picture shows how far you are and your score, and you get a result picture at the end. Leaderboards show a podium with profile pictures and your own row. Server admins can pick one look for the whole server, or turn pictures off, with the **Style** button under `!leaderboard`.
+
+## 2026-12-23 — New leaderboards (feature)
+
+`!leaderboard` now shows who leads this week, this month and of all time. There are new boards for messages, jobs, the quiz and creature battles, and you can pick one fish, one ore, one job or one quiz topic. You always see your own place and how far the next one is. Mining now ranks the ore you dug up, so selling no longer costs you your place. Weeks and months start counting today.
+
+## 2026-12-23 — Hide me works (fix)
+
+Hiding yourself from the leaderboards did nothing. Now it does, on every board and in `!rank`, and there is a **Hide me** button under the leaderboard. Your scores keep counting.
+
+## 2026-12-23 — Plan a quiz, and knockout (feature)
+
+Staff can plan a quiz for the whole channel in `!quizadmin`: it starts after the time you choose, once or again and again, for example every day. There is also a new way to play together: Knockout, where one wrong answer puts you out and the last one left wins.
+
+## 2026-12-23 — Play a quiz (feature)
+
+Type `!quiz` or `/quiz` and pick a topic: general knowledge, Norse mythology, Bloons TD 6 or Limbus Company. Play alone, challenge a friend, or play with the whole channel. There are six ways to play, from a quiet practice round to a race to five points, and a leaderboard. The Bloons questions come from the current game data. Staff choose the topics with `!quizadmin`.
+
 ## 2026-12-23 — Help in plain words (improvement)
 
 `!help` now says in plain words what a command does, the same as this website. `!help` with the name of a command also shows its options and an example where that helps. The menu you get when you type `/` uses the same texts, and tells what to fill in. `!help ban` and 47 other commands used to answer that the command does not exist; that is fixed.

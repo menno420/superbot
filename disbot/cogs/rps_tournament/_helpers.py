@@ -25,7 +25,7 @@ import discord
 from discord.ext import commands
 
 from core.runtime import resources, tasks
-from services import tournament_state_service
+from services import score_service, tournament_state_service
 from utils import db as global_db
 from utils.channels import cleanup_category, create_private_channel
 
@@ -75,6 +75,8 @@ def update_player_stats(player, result: str) -> None:
 async def _async_update_stat(user_id: int, guild_id: int, result: str) -> None:
     try:
         await global_db.rps_update_stat(user_id, guild_id, result)
+        if result == "win":
+            await score_service.add(guild_id, user_id, score_service.RPS)
     except Exception as e:
         logger.exception("Error updating RPS player stats: %s", e)
 

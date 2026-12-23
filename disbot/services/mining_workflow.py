@@ -32,9 +32,10 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from core.events import bus
-from services import economy_service, game_xp_service
+from services import economy_service, game_xp_service, score_service
 from utils import db, equipment
 from utils.mining import (
     capacity,
@@ -52,6 +53,9 @@ from utils.mining.exploration import explore_from_state
 from utils.mining.market import TradeResult
 from utils.mining.recipes import load_recipes
 from utils.mining.workshop import WearReport
+
+if TYPE_CHECKING:
+    import asyncpg
 
 logger = logging.getLogger("bot.mining_workflow")
 
@@ -800,6 +804,25 @@ def _pack_warning_after(inventory: dict[str, int], granted: str | None) -> str |
     return capacity.pack_warning(capacity.CapStatus(projected, capacity.PACK_SOFT_CAP))
 
 
+async def _count_ore(
+    user_id: int,
+    guild_id: int,
+    item: str,
+    amount: int,
+    conn: asyncpg.Connection,
+) -> None:
+    """Put dug-up ore in the scorebook (wood and lost items do not count)."""
+    if item in items.ORES:
+        await score_service.add(
+            guild_id,
+            user_id,
+            score_service.ORES,
+            amount,
+            detail=item,
+            conn=conn,
+        )
+
+
 async def mine(user_id: int, guild_id: int) -> MineResult:
     """One mining swing: roll loot, grant it, and tick wear — atomically."""
     suid = str(user_id)
@@ -815,6 +838,7 @@ async def mine(user_id: int, guild_id: int) -> MineResult:
     wear = await db.get_gear_wear(suid, guild_id) if candidates else {}
     async with db.transaction() as conn:
         await db.update_mining_item(suid, guild_id, found, amount, conn=conn)
+        await _count_ore(user_id, guild_id, found, amount, conn)
         report = (
             await _apply_wear_writes(conn, suid, guild_id, candidates, wear)
             if candidates
@@ -879,6 +903,7 @@ async def explore(user_id: int, guild_id: int) -> ExploreActionResult:
     async with db.transaction() as conn:
         if item:
             await db.update_mining_item(suid, guild_id, item, amount, conn=conn)
+            await _count_ore(user_id, guild_id, item, amount, conn)
         report = (
             await _apply_wear_writes(conn, suid, guild_id, candidates, wear)
             if candidates
@@ -1328,6 +1353,7 @@ async def dig(user_id: int, guild_id: int, direction: str) -> DigResult:
         else:
             await db.set_depth(suid, guild_id, nz, conn=conn)
         await db.update_mining_item(suid, guild_id, found, amount, conn=conn)
+        await _count_ore(user_id, guild_id, found, amount, conn)
         await db.mark_discovered(suid, guild_id, nz, nx, ny, conn=conn)
         report = (
             await _apply_wear_writes(conn, suid, guild_id, candidates, wear)
@@ -1396,6 +1422,7 @@ async def admin_reset(user_id: int, guild_id: int, *, actor_id: int) -> None:
         guild_id,
     )
     await db.set_mining_inventory(str(user_id), guild_id, {})
+    await score_service.reset_member(guild_id, user_id, score_service.ORES)
 
 
 __all__ = [

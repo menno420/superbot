@@ -116,7 +116,6 @@ _EXPECTED_PUBLIC = [
     "get_mining_inventory",
     "update_mining_item",
     "set_mining_inventory",
-    "get_all_mining_totals",
 ]
 
 

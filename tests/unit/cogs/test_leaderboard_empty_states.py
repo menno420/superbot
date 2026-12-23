@@ -21,6 +21,8 @@ import pytest
 from cogs import leaderboard_cog
 from services.rank_providers import get_provider
 
+pytestmark = pytest.mark.usefixtures("scorebook")
+
 
 def _guild() -> MagicMock:
     guild = MagicMock(spec=discord.Guild)
@@ -65,12 +67,7 @@ async def test_coins_leaderboard_empty_hints_daily_and_work():
 
 @pytest.mark.asyncio
 async def test_mining_leaderboard_empty_hints_mine_command():
-    with patch(
-        "services.rank_providers.db.get_all_mining_totals",
-        new_callable=AsyncMock,
-        return_value=[],
-    ):
-        embed = await _empty_embed_for("mining")
+    embed = await _empty_embed_for("mining")
     assert "!mine" in (embed.description or "")
 
 

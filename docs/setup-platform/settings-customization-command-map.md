@@ -489,6 +489,35 @@ sees the counts, the organiser and staff see the names. Seam `services/event_sig
 20. **target_mutation_path**: `event_signup_service` (opening and closing audited).
 21. **target_help_or_menu_route**: Community hub button.
 
+### quiz
+
+Quizzes (2026-12-23, owner-directed): one engine for every topic, played alone, as a duel or with the
+whole channel. Seam `services/quiz_service.py`; rules and questions in `services/quiz/`.
+
+1. **cog_module**: `disbot/cogs/quiz_cog.py` (+ `disbot/cogs/quiz/schemas.py`).
+2. **subsystem**: `quiz` (homed under the Games hub).
+3. **current_commands**: `!quiz`, `/quiz`, `!quizadmin`, `/quizadmin`.
+4. **current_command_groups**: none.
+5. **current_command_panel_or_menu**: `QuizHomeView`; `QuizAdminView` for staff.
+6. **help_menu_discoverable**: Yes — `SUBSYSTEMS["quiz"]` + `build_help_menu_view`.
+7. **dedicated_panel_command**: `!quiz`.
+8. **help_menu_direct_navigation_hook**: `build_help_menu_view` (the quiz menu).
+9. **existing_SettingSpec_declarations**: `members_can_host`, `question_seconds`, `topics_off`.
+10. **existing_settings_keys**: `QUIZ_MEMBERS_CAN_HOST` (`quiz_members_can_host`),
+    `QUIZ_QUESTION_SECONDS` (`quiz_question_seconds`), `QUIZ_TOPICS_OFF` (`quiz_topics_off`).
+11. **existing_BindingSpec_entries**: none.
+12. **existing_ResourceRequirement_entries**: none.
+13. **current_access_policy_behavior**: everybody plays; the admin page needs Manage Channels; changing
+    a setting needs `quiz.settings.configure`; the shared style `leaderboard.settings.configure`.
+14. **hardcoded_or_env_only_behavior**: player and quiz limits (`services/quiz/config.py`).
+15. **current_resource_dependencies**: View Channel, Send Messages and Embed Links in the channel.
+16. **target_settings_fields**: as built.
+17. **target_bindings**: none.
+18. **target_access_controls**: Manage Channels for staff actions.
+19. **acceptance_or_validation_rules**: 10 to 60 seconds per question; at least one topic stays on.
+20. **target_mutation_path**: `SettingsMutationPipeline` (settings), `quiz_service` (results).
+21. **target_help_or_menu_route**: Games hub button, Settings → Quiz group.
+
 ### image_moderation
 
 image moderation v1 (owner decision Q-0108) — the automated **image**-filter
@@ -1562,25 +1591,25 @@ deliberately absent — no external calls, no PII stored.
 
 1. **cog_module**: `disbot/cogs/leaderboard_cog.py`
 2. **subsystem**: `leaderboard`
-3. **current_commands**: `!leaderboard`/`!lb`.
+3. **current_commands**: `/leaderboard`, `!leaderboard`/`!lb`.
 4. **current_command_groups**: none.
 5. **current_command_panel_or_menu**: `leaderboard`.
 6. **help_menu_discoverable**: Yes.
 7. **dedicated_panel_command**: `none`.
 8. **help_menu_direct_navigation_hook**: `none`.
-9. **existing_SettingSpec_declarations**: none.
-10. **existing_settings_keys**: none.
-11. **existing_BindingSpec_entries**: none.
+9. **existing_SettingSpec_declarations**: `picture_style` (`disbot/cogs/leaderboard/schemas.py`).
+10. **existing_settings_keys**: `LEADERBOARD_PICTURE_STYLE` (`leaderboard_picture_style`).
+11. **existing_BindingSpec_entries**: `winners_channel` (channel; the weekly winners).
 12. **existing_ResourceRequirement_entries**: none.
 13. **current_access_policy_behavior**: `visibility_tier=user`; capabilities
-    `leaderboard.xp.view`, `leaderboard.economy.view`.
+    `leaderboard.xp.view`, `leaderboard.economy.view`, `leaderboard.settings.configure`.
 14. **hardcoded_or_env_only_behavior**: page size, default sort axis.
 15. **missing_customization_commands**: page-size / default-axis selector.
 16. **missing_settings_pages**: Settings Manager leaderboard page (`P2`).
 17. **missing_menu_buttons_selects_modals**: page-size scalar editor.
 18. **setting_class_per_value**: page_size → scalar.
 19. **target_Settings_Manager_page**: `!settings subsystem leaderboard` (P2).
-20. **target_mutation_path**: `SettingsMutationPipeline`.
+20. **target_mutation_path**: `SettingsMutationPipeline`; `BindingMutationPipeline` for `winners_channel`.
 21. **target_help_or_menu_route**: Help direct-nav.
 22. **provisionable_resources**: none.
 23. **priority**: `P2`.

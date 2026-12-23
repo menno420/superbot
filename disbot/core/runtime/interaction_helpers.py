@@ -32,13 +32,43 @@ the platform-hardening plan.  Adoption across cogs lands in F5.
 
 from __future__ import annotations
 
+import itertools
 import logging
+from collections import OrderedDict
 from types import SimpleNamespace
 from typing import Any
 
 import discord
 
 logger = logging.getLogger("bot.runtime.interaction")
+
+# Which view :func:`safe_edit` put on a message last: message id -> (view id, tick).
+# A panel that swaps screens on one message leaves the old view's timeout running;
+# this is how that timeout learns that the message is no longer its own.
+_MAX_SHOWN = 4096
+_shown: OrderedDict[int, tuple[str, int]] = OrderedDict()
+_ticks = itertools.count(1)
+
+
+def next_tick() -> int:
+    """A number that only goes up: tells what came first, without a clock."""
+    return next(_ticks)
+
+
+def _note_shown(message_id: int, view: discord.ui.View) -> None:
+    _shown[message_id] = (getattr(view, "id", ""), next_tick())
+    _shown.move_to_end(message_id)
+    while len(_shown) > _MAX_SHOWN:
+        _shown.popitem(last=False)
+
+
+def was_replaced(message_id: int, view: discord.ui.View, made_at: int) -> bool:
+    """Whether another view took over this message after ``view`` was made.
+
+    ``made_at`` is :func:`next_tick` at the view's construction.
+    """
+    view_id, shown_at = _shown.get(message_id, (view.id, 0))
+    return view_id != view.id and shown_at > made_at
 
 
 def help_ctx_shim(interaction: discord.Interaction) -> SimpleNamespace:
@@ -213,8 +243,11 @@ async def safe_followup(
     file: discord.File | None = None,
     ephemeral: bool = False,
     allowed_mentions: discord.AllowedMentions | None = None,
+    top: discord.Embed | None = None,
 ) -> discord.Message | None:
     """Send a response message regardless of deferred state.
+
+    ``top`` is an extra embed above ``embed`` (a picture, for example).
 
     If the interaction has already been responded to or deferred this
     routes through ``interaction.followup.send``; otherwise it uses
@@ -229,7 +262,9 @@ async def safe_followup(
     kwargs: dict[str, Any] = {}
     if content is not None:
         kwargs["content"] = content
-    if embed is not None:
+    if embed is not None and top is not None:
+        kwargs["embeds"] = [top, clamp_embed(embed)]
+    elif embed is not None:
         kwargs["embed"] = clamp_embed(embed)
     if view is not None:
         kwargs["view"] = view
@@ -266,8 +301,11 @@ async def safe_edit(
     embed: discord.Embed | None = None,
     view: discord.ui.View | None = None,
     attachments: list[discord.File] | None = None,
+    top: discord.Embed | None = None,
 ) -> bool:
     """Edit the original message regardless of deferred state.
+
+    ``top`` is an extra embed above ``embed`` (a picture, for example).
 
     If the interaction has been deferred (no response sent yet) this
     uses ``followup.edit_original_response``; otherwise it uses
@@ -294,7 +332,9 @@ async def safe_edit(
     kwargs: dict[str, Any] = {}
     if content is not None:
         kwargs["content"] = content
-    if embed is not None:
+    if embed is not None and top is not None:
+        kwargs["embeds"] = [top, clamp_embed(embed)]
+    elif embed is not None:
         kwargs["embed"] = clamp_embed(embed)
     if view is not None:
         kwargs["view"] = view
@@ -312,6 +352,8 @@ async def safe_edit(
                 await interaction.edit_original_response(**kwargs)
         else:
             await interaction.response.edit_message(**kwargs)
+        if view is not None and interaction.message is not None:
+            _note_shown(interaction.message.id, view)
         return True
     except discord.NotFound:
         logger.warning(

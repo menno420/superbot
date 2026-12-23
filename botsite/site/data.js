@@ -2450,10 +2450,10 @@ const COMMANDS = [
     "area": "progression",
     "feature": "leaderboard",
     "status": "in-progress",
-    "summary": "Shows who is on top. Pick XP, coins or a game.",
-    "description": "Shows who is on top. Pick XP, coins or a game.",
-    "words": "Show a leaderboard.",
-    "usage": "!leaderboard [xp|coins|mining|fishing|farm|deathmatch|rps|counting]",
+    "summary": "Shows who is on top, this week, this month or ever. Pick messages, jobs, a game or the quiz.",
+    "description": "Shows who is on top, this week, this month or ever. Pick messages, jobs, a game or the quiz.",
+    "words": "Show who leads.",
+    "usage": "!leaderboard [fishing|quiz|jobs|messages|…] [week|month]",
     "aliases": [
       "lb",
       "rankings",
@@ -2469,13 +2469,7 @@ const COMMANDS = [
     ],
     "permissions": "anyone",
     "cooldown": null,
-    "examples": [
-      "!minelb",
-      "!dm_lb",
-      "!rpslb",
-      "!farmlb",
-      "!countlb"
-    ],
+    "examples": [],
     "planned": []
   },
   {
@@ -3150,6 +3144,36 @@ const COMMANDS = [
     "usage": "!quickcraft",
     "aliases": [],
     "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "quiz",
+    "area": "games",
+    "feature": "quiz",
+    "status": "finished",
+    "summary": "Play a quiz: alone, against someone, or with everybody. For example: !quiz bloons.",
+    "description": "Play a quiz: alone, against someone, or with everybody. For example: !quiz bloons.",
+    "words": "Open the quiz menu, or start at once.",
+    "usage": "!quiz bloons",
+    "aliases": [],
+    "permissions": "anyone",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "quizadmin",
+    "area": "games",
+    "feature": "quiz",
+    "status": "finished",
+    "summary": "Starts, plans or stops a quiz for everybody, and chooses which topics can be played.",
+    "description": "Starts, plans or stops a quiz for everybody, and chooses which topics can be played.",
+    "words": "Start, plan or stop a quiz for everybody, and choose the topics.",
+    "usage": "!quizadmin",
+    "aliases": [],
+    "permissions": "Members with Manage Channels",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -5398,10 +5422,24 @@ const GAMES = [
     ]
   },
   {
+    "id": "quiz",
+    "name": "Quiz",
+    "icon": "gamepad",
+    "color": "var(--pink)",
+    "command": "quiz",
+    "tagline": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the…",
+    "description": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the whole channel.",
+    "howTo": [
+      "Type !quiz and pick a topic and a mode.",
+      "Tap the answer you think is right before the time is up.",
+      "To challenge a member or the whole channel, use the buttons in the same menu."
+    ]
+  },
+  {
     "id": "chain",
     "name": "Word Chain",
     "icon": "gamepad",
-    "color": "var(--pink)",
+    "color": "var(--amber)",
     "command": "chain create",
     "tagline": "A channel where only one word is allowed. Keep the chain going.",
     "description": "A channel where only one word is allowed. Keep the chain going.",
@@ -5417,7 +5455,91 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
+    "title": "Original and English names in the Norse quiz",
+    "changes": [
+      {
+        "type": "added",
+        "text": "The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press English names under the question. Alone, the names change on the spot and stay that way for the whole quiz; in a quiz with others you get your own private copy. After each answer you see both names."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.23",
+    "date": "Dec 23, 2026",
+    "build": "87332691",
+    "title": "Winners of the week, and /leaderboard",
+    "changes": [
+      {
+        "type": "added",
+        "text": "SuperBot can now post the winners of the week every Monday: who was first in messages, fishing, the quiz and all other rankings, and who did best overall. Server admins turn it on by choosing a channel with Weekly winners under a leaderboard, and can look at an example first. Leaderboards also open with /leaderboard now, where you pick the ranking and the period from a list."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.23",
+    "date": "Dec 23, 2026",
+    "build": "87332691",
+    "title": "Backgrounds for quizzes and rankings",
+    "changes": [
+      {
+        "type": "added",
+        "text": "Every quiz topic now has its own background, such as northern lights for Norse mythology and balloons for Bloons TD 6. The picture shows how far you are and your score, and you get a result picture at the end. Leaderboards show a podium with profile pictures and your own row. Server admins can pick one look for the whole server, or turn pictures off, with the Style button under !leaderboard."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.23",
+    "date": "Dec 23, 2026",
+    "build": "87332691",
+    "title": "New leaderboards",
+    "changes": [
+      {
+        "type": "added",
+        "text": "!leaderboard now shows who leads this week, this month and of all time. There are new boards for messages, jobs, the quiz and creature battles, and you can pick one fish, one ore, one job or one quiz topic. You always see your own place and how far the next one is. Mining now ranks the ore you dug up, so selling no longer costs you your place. Weeks and months start counting today."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.23",
+    "date": "Dec 23, 2026",
+    "build": "87332691",
+    "title": "Hide me works",
+    "changes": [
+      {
+        "type": "fixed",
+        "text": "Hiding yourself from the leaderboards did nothing. Now it does, on every board and in !rank, and there is a Hide me button under the leaderboard. Your scores keep counting."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.23",
+    "date": "Dec 23, 2026",
+    "build": "87332691",
+    "title": "Plan a quiz, and knockout",
+    "changes": [
+      {
+        "type": "added",
+        "text": "Staff can plan a quiz for the whole channel in !quizadmin: it starts after the time you choose, once or again and again, for example every day. There is also a new way to play together: Knockout, where one wrong answer puts you out and the last one left wins."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.23",
+    "date": "Dec 23, 2026",
+    "build": "87332691",
+    "title": "Play a quiz",
+    "changes": [
+      {
+        "type": "added",
+        "text": "Type !quiz or /quiz and pick a topic: general knowledge, Norse mythology, Bloons TD 6 or Limbus Company. Play alone, challenge a friend, or play with the whole channel. There are six ways to play, from a quiet practice round to a race to five points, and a leaderboard. The Bloons questions come from the current game data. Staff choose the topics with !quizadmin."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.23",
+    "date": "Dec 23, 2026",
+    "build": "87332691",
     "title": "Help in plain words",
     "changes": [
       {
@@ -5429,7 +5551,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "Many more Bloons answers",
     "changes": [
       {
@@ -5441,7 +5563,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "The bot knows what you reply to",
     "changes": [
       {
@@ -5453,7 +5575,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "More is ready from the start",
     "changes": [
       {
@@ -5465,7 +5587,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "Sign-ups for events",
     "changes": [
       {
@@ -5477,7 +5599,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "The AI remembers 10 messages",
     "changes": [
       {
@@ -5489,7 +5611,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "The AI can look at pictures and GIFs",
     "changes": [
       {
@@ -5501,7 +5623,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "One answer when a feature is off",
     "changes": [
       {
@@ -5513,7 +5635,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "Readable text in every picture",
     "changes": [
       {
@@ -5525,7 +5647,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "Turning a feature off in a channel now works",
     "changes": [
       {
@@ -5537,7 +5659,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "The AI everywhere, but only when mentioned",
     "changes": [
       {
@@ -5549,7 +5671,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "Old buttons tell you they expired",
     "changes": [
       {
@@ -5561,7 +5683,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "A rank picture you can read",
     "changes": [
       {
@@ -5573,7 +5695,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "Light speech styles show too",
     "changes": [
       {
@@ -5585,7 +5707,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "Setup names your new Staff role",
     "changes": [
       {
@@ -5597,7 +5719,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "A speech lock always shows",
     "changes": [
       {
@@ -5609,7 +5731,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "Back works on the self-roles page",
     "changes": [
       {
@@ -5621,7 +5743,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "Start a giveaway from !giveaway",
     "changes": [
       {
@@ -5633,7 +5755,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "One switch for the AI, and an answer for the owner",
     "changes": [
       {
@@ -5645,7 +5767,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -5657,7 +5779,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -5669,7 +5791,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -5681,7 +5803,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -5693,7 +5815,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "New public bot website",
     "changes": [
       {
@@ -5705,7 +5827,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -5717,7 +5839,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "c1c2ef10",
+    "build": "87332691",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -6879,6 +7001,23 @@ const FEATURES = [
     "is_game": false
   },
   {
+    "key": "quiz",
+    "name": "Quiz",
+    "emoji": "🧠",
+    "area": "games",
+    "description": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the whole channel.",
+    "tags": [
+      "games",
+      "quiz",
+      "trivia",
+      "pvp",
+      "bloons",
+      "limbus",
+      "mythology"
+    ],
+    "is_game": true
+  },
+  {
     "key": "rps_tournament",
     "name": "Rock Paper Scissors",
     "emoji": "✂️",
@@ -7146,15 +7285,15 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "c1c2ef10",
-  "subject": "Give members safe panels that always lead back",
-  "committed_at": "2026-12-23T10:26:18Z"
+  "commit": "87332691",
+  "subject": "Merge pull request #2558 from menno420/claude/weekly-winners-live",
+  "committed_at": "2026-12-23T19:05:17Z"
 };
 
 const COUNTS = {
-  "commands": 525,
-  "features": 46,
-  "games": 10
+  "commands": 530,
+  "features": 47,
+  "games": 11
 };
 
 const ADD_URL = "https://discord.com/oauth2/authorize?client_id=1403818430758654132";
@@ -7691,6 +7830,15 @@ const GUIDE = {
       ],
       "text": "Count up together in one channel, from simple counting to number puzzles."
     },
+    "quiz": {
+      "command": "quiz",
+      "how_to": [
+        "Type !quiz and pick a topic and a mode.",
+        "Tap the answer you think is right before the time is up.",
+        "To challenge a member or the whole channel, use the buttons in the same menu."
+      ],
+      "text": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the whole channel."
+    },
     "chain": {
       "command": "chain create",
       "how_to": [
@@ -7839,6 +7987,9 @@ const GUIDE = {
     },
     "rps_tournament": {
       "text": "Against the bot, a member, or the whole server in a tournament."
+    },
+    "quiz": {
+      "text": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the whole channel."
     },
     "chain": {
       "text": "A channel where only one word is allowed. Keep the chain going."

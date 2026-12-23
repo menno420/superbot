@@ -71,21 +71,21 @@
       "id": "sinclair",
       "canonical": "Sinclair",
       "aliases": ["sinc"],
-      "description": "LCB Sinner No. 10, drawn from Hermann Hesse's Demian.",
+      "description": "LCB Sinner No. 11, drawn from Hermann Hesse's Demian.",
       "literary_origin": {"work": "Demian", "author": "Hermann Hesse"}
     },
     {
       "id": "outis",
       "canonical": "Outis",
       "aliases": [],
-      "description": "LCB Sinner No. 11, drawn from Homer's Odyssey (\"Outis\" — \"Nobody\" — the name Odysseus gives the Cyclops).",
+      "description": "LCB Sinner No. 12, drawn from Homer's Odyssey (\"Outis\" — \"Nobody\" — the name Odysseus gives the Cyclops).",
       "literary_origin": {"work": "the Odyssey", "author": "Homer"}
     },
     {
       "id": "gregor",
       "canonical": "Gregor",
       "aliases": [],
-      "description": "LCB Sinner No. 12, drawn from Kafka's The Metamorphosis.",
+      "description": "LCB Sinner No. 13, drawn from Kafka's The Metamorphosis.",
       "literary_origin": {"work": "The Metamorphosis", "author": "Franz Kafka"}
     }
   ]

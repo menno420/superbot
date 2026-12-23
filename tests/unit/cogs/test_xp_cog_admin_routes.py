@@ -242,6 +242,7 @@ async def test_handle_message_routes_through_xp_service():
     # rather than the bare _guild_xp_settings shim.
     xp_cfg = XpConfig(xp_min=15, xp_max=25, cooldown=60, announce_channel="")
 
+    message.content = "good morning"
     with (
         # S4.2: listener body moved to cogs.xp.listener — patch there.
         patch(
@@ -269,3 +270,13 @@ async def test_handle_message_routes_through_xp_service():
     assert call.kwargs["user_id"] == 12345
     assert call.kwargs["source"] == "chat"
     assert 15 <= call.kwargs["amount"] <= 25
+    # A command earns XP too, but must not count as a chat message.
+    with patch("cogs.xp.listener.is_bot_command", return_value=True), patch(
+        "cogs.xp.listener.db.get_xp", AsyncMock(return_value=db_row)
+    ), patch(
+        "cogs.xp.listener.get_xp_config", AsyncMock(return_value=xp_cfg)
+    ), patch("cogs.xp.listener.check_cooldown", return_value=(False, 0)), patch(
+        "cogs.xp.listener.xp_service.award", AsyncMock(return_value=award_result)
+    ) as award:
+        await handle_message(bot, message)
+    assert award.await_args.kwargs["source"] == "command"

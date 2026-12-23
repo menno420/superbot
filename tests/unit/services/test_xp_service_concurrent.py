@@ -18,6 +18,8 @@ import pytest
 from services import xp_service
 from services.xp_service import EVT_LEVEL_UP, EVT_XP_AWARDED, EVT_XP_RESET
 
+pytestmark = pytest.mark.usefixtures("scorebook")
+
 _N = 20
 
 

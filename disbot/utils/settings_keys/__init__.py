@@ -93,6 +93,7 @@ from utils.settings_keys.karma import (
     KARMA_ENABLED,
     KARMA_REACTION_EMOJI,
 )
+from utils.settings_keys.leaderboard import LEADERBOARD_PICTURE_STYLE
 from utils.settings_keys.logging import (
     DEFAULT_CLEANUP_CHANNEL_NAME,
     DEFAULT_EVENTS_CHANNEL_NAME,
@@ -134,6 +135,11 @@ from utils.settings_keys.proof_channel import (
     GIVEAWAY_GRANT_PROOF,
     GIVEAWAY_PROOF_MINUTES,
     GIVEAWAYS_ENABLED,
+)
+from utils.settings_keys.quiz import (
+    QUIZ_MEMBERS_CAN_HOST,
+    QUIZ_QUESTION_SECONDS,
+    QUIZ_TOPICS_OFF,
 )
 from utils.settings_keys.role import (
     REACTION_ROLES_ENABLED,
@@ -256,11 +262,15 @@ __all__ = [
     "KARMA_DAILY_CAP",
     "KARMA_ENABLED",
     "KARMA_REACTION_EMOJI",
+    "LEADERBOARD_PICTURE_STYLE",
     "SWEARJAR_ENABLED",
     "SWEARJAR_EXTRA_WORDS",
     "SWEARJAR_FINE",
     "SWEARJAR_REACT",
     "SWEARJAR_USE_DEFAULT_WORDS",
+    "QUIZ_MEMBERS_CAN_HOST",
+    "QUIZ_QUESTION_SECONDS",
+    "QUIZ_TOPICS_OFF",
     "UWULOCK_DEFAULT_MINUTES",
     "UWULOCK_DEFAULT_STYLE",
     "UWULOCK_ENABLED",
