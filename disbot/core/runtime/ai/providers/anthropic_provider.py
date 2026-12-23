@@ -186,6 +186,10 @@ class AnthropicProvider:
                         "content": result,
                     },
                 )
+            tool_results[-1]["content"] += state.note_for_next_hop(
+                hop,
+                wrote_text=_extract_text(blocks) is not None,
+            )
             messages.append({"role": "user", "content": tool_results})
 
         # Unreachable: the final hop sets ``allow_tools=False`` and returns

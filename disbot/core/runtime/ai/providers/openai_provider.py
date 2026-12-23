@@ -169,6 +169,10 @@ class OpenAIProvider:
                         "content": result,
                     },
                 )
+            messages[-1]["content"] += state.note_for_next_hop(
+                hop,
+                wrote_text=bool(getattr(message, "content", None)),
+            )
 
         # Unreachable: the final hop sets ``allow_tools=False`` and
         # returns above. Guard anyway so a contract change is loud.

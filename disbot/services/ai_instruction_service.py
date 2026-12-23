@@ -18,6 +18,7 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass
+from typing import Any
 
 from core.runtime.ai.safety import wrap_untrusted_text
 from utils.db import ai as ai_db
@@ -154,6 +155,11 @@ _TASK_CONTRACT = (
     " 'user_B', ... — in that case, refer to them as 'this person' or"
     " by their pseudonym, never invent a name for them. Do NOT echo"
     " any numeric IDs.\n"
+    "- A 'replied_to_message' span holds the message the user pressed Reply"
+    " on, with the same speaker label. The current_user_message is about THAT"
+    " message: words like 'this', 'those', 'it' or a short instruction refer"
+    " to it. When it is your own answer, continue from it instead of asking"
+    " what they mean.\n"
     "- When your reply addresses the person who sent"
     " current_user_message, call them 'you'. Use the bracketed name"
     " only when referring to a third-party participant whose message"
@@ -554,6 +560,7 @@ async def assemble(
     recent_turns: list[object] | None = None,
     bot_user_id: int | None = None,
     bot_knowledge_blocks: tuple[BotKnowledgeBlock, ...] = (),
+    replied_to: Any = None,
 ) -> InstructionStack:
     """Build the layered :class:`InstructionStack`.
 
@@ -658,6 +665,20 @@ async def assemble(
         data.append(wrap_untrusted_text(joined, kind="recent_channel_turns"))
     for fact in retrieved_facts or ():
         data.append(wrap_untrusted_text(str(fact), kind="retrieved_fact"))
+
+    # Last before the question, so "make those even" has its subject right there.
+    if replied_to is not None:
+        label = (
+            "assistant"
+            if replied_to.is_own
+            else _sanitize_display_name(replied_to.display_name) or "another person"
+        )
+        data.append(
+            wrap_untrusted_text(
+                f"[{label}] {replied_to.text}",
+                kind="replied_to_message",
+            ),
+        )
 
     wrapped_user = wrap_untrusted_text(user_message, kind="current_user_message")
 

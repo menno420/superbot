@@ -52,6 +52,11 @@ _ALIAS_STOPLIST: frozenset[str] = frozenset(
 
 _WORD_RE = re.compile(r"[a-z0-9]+")
 _NUMBER_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
+# A number in short form: "21.95M", "3.5 million", "585k".
+_SHORT_FORM_RE = re.compile(
+    r"\s?(?:(k|thousand)|(m|mil|million)|(b|bn|billion))\b", re.I
+)
+_MAX_ROUNDING = 0.02
 
 
 @dataclass(frozen=True)
@@ -133,6 +138,21 @@ def normalize_numbers(text: str) -> set[str]:
     return {match.replace(",", "") for match in _NUMBER_RE.findall(text or "")}
 
 
+def _is_rounded_form(token: str, suffix: re.Match[str], haystack: str) -> bool:
+    """Whether a short form ("21.95M") is a known number, correctly rounded.
+
+    The answer to "d100 ace balanced" was right and blocked, because 21.95 is not
+    a piece of 21951360 (2026-12-23).
+    """
+    scale = 1e3 if suffix.group(1) else 1e6 if suffix.group(2) else 1e9
+    decimals = len(token.partition(".")[2])
+    value = float(token) * scale
+    slack = min(0.5 * scale / 10**decimals, value * _MAX_ROUNDING)
+    return any(
+        abs(float(known) - value) <= slack for known in normalize_numbers(haystack)
+    )
+
+
 def offending_numbers(answer: str, haystack: str) -> tuple[str, ...]:
     """Numeric tokens in ``answer`` not present in ``haystack``.
 
@@ -142,13 +162,17 @@ def offending_numbers(answer: str, haystack: str) -> tuple[str, ...]:
     :func:`core.runtime.ai.safety.claims_are_grounded` so list markers and short
     integers that appear inside a larger grounded number (``"5000"`` inside
     ``"150000"``) do not false-positive. The trade is a known residual: a
-    fabricated number that is a substring of a real one passes.
+    fabricated number that is a substring of a real one passes. A short form such
+    as ``"21.95M"`` passes when a grounded number rounds to it.
     """
     hay = (haystack or "").replace(",", "")
     out: list[str] = []
-    for raw in _NUMBER_RE.findall(answer or ""):
-        token = raw.replace(",", "")
-        if token and token not in hay:
+    for match in _NUMBER_RE.finditer(answer or ""):
+        token = match.group().replace(",", "")
+        if not token or token in hay:
+            continue
+        suffix = _SHORT_FORM_RE.match(answer, match.end())
+        if suffix is None or not _is_rounded_form(token, suffix, haystack):
             out.append(token)
     return tuple(out)
 

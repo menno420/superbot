@@ -293,6 +293,22 @@ _QUESTION_SHAPE_RE = re.compile(
 )
 
 
+# A reply to the bot's own Bloons answer that carries on from it ("balance pops and
+# cash", "make all of those even out", "what about hard"). "Bruh" or "thanks" does not.
+_REPLY_SUBJECT_RE = re.compile(
+    r"\b(?:pops?|cash|money|costs?|price|degrees?|rounds?|tiers?|t5s?|easy|medium|hard"
+    r"|impoppable|chimps|abr|co-?op|solo|dps|damage|range|upgrades?|path|instead)\b"
+    r"|^(?:and|what about|how about)\b",
+)
+
+
+def _carries_on(lowered: str) -> bool:
+    text = " ".join(re.sub(r"<@[!&]?\d+>", " ", lowered).split())
+    return len(text.split()) >= 3 and bool(
+        _FOLLOWUP_PRONOUN_RE.search(text) or _REPLY_SUBJECT_RE.search(text),
+    )
+
+
 def _looks_like_short_alias_money(lowered: str) -> bool:
     if _MONEY_CUE_RE.search(lowered) is None:
         return False
@@ -647,6 +663,7 @@ def classify(
     *,
     channel_is_strategy_intake: bool = False,
     conversation_btd6_context: bool = False,
+    replies_to_btd6_answer: bool = False,
 ) -> RoutedTask:
     """Return the routed task for ``message_text``.
 
@@ -666,6 +683,9 @@ def classify(
     the BTD6 path, where the conversation-carryover grounding can
     resolve the pronoun. Standalone non-BTD6 questions (no follow-up
     pronoun) stay general regardless of the flag.
+
+    ``replies_to_btd6_answer=True``: the member pressed Reply on a Bloons answer
+    of the bot, so a message that carries on from it is a Bloons question too.
     """
     lowered = (message_text or "").lower()
     via_cue = False
@@ -690,6 +710,8 @@ def classify(
         looks_btd6 = _looks_like_player_question(lowered)
     if not looks_btd6 and conversation_btd6_context:
         looks_btd6 = via_cue = _looks_like_conversation_followup(lowered)
+    if not looks_btd6 and replies_to_btd6_answer:
+        looks_btd6 = via_cue = _carries_on(lowered)
     if channel_is_strategy_intake and looks_btd6:
         return RoutedTask(
             task=AITask.BTD6_STRATEGY_REVIEW,

@@ -45,6 +45,7 @@ from services import (
     ai_natural_language_policy,
     ai_permission_service,
     ai_pictures,
+    ai_reply_context,
     ai_review_log_service,
     ai_task_router,
 )
@@ -330,6 +331,12 @@ class AINaturalLanguageStage:
         # records the raw form below.
         user_text = _strip_bot_mention(raw_text, bot_user_id=bot_user_id)
 
+        # The message this one replies to. Restored into memory first when a
+        # restart or a fixed answer left it out, so the order stays right.
+        reply_target = ai_reply_context.replied_to(message, bot_user_id=bot_user_id)
+        if reply_target is not None:
+            ai_reply_context.restore(guild_id, channel_id, user_id, reply_target)
+
         # Chat memory (bystander pre-record): record non-mention
         # messages the stage sees, whether or not the bot ends up
         # replying. The triggering mention is recorded later — once,
@@ -390,9 +397,15 @@ class AINaturalLanguageStage:
                 "ai_natural_language_stage: conversation cue unavailable",
                 exc_info=True,
             )
+        replies_to_btd6 = False
+        if reply_target is not None and reply_target.is_own:
+            from utils.btd6.keywords import has_btd6_context
+
+            replies_to_btd6 = has_btd6_context(reply_target.text)
         routed = ai_task_router.classify(
             raw_text,
             conversation_btd6_context=conversation_btd6,
+            replies_to_btd6_answer=replies_to_btd6,
         )
 
         if not decision.allowed:
@@ -556,6 +569,12 @@ class AINaturalLanguageStage:
                 policy_snapshot_hash=decision.policy_snapshot_hash,
             )
             if preset_sent is not None:
+                ai_reply_context.remember_own_reply(
+                    guild_id,
+                    channel_id,
+                    user_id,
+                    preset_answer,
+                )
                 ai_review_log_service.remember_answer(
                     preset_sent.id,
                     guild_id=guild_id,
@@ -665,6 +684,21 @@ class AINaturalLanguageStage:
                             getattr(message, "id", None),
                             exc_info=True,
                         )
+                    _record_user_turn_if_visible(
+                        message,
+                        raw_text,
+                        guild_id=guild_id,
+                        channel_id=channel_id,
+                        user_id=user_id,
+                        is_mention=is_mention,
+                        record_mentions=True,
+                    )
+                    ai_reply_context.remember_own_reply(
+                        guild_id,
+                        channel_id,
+                        user_id,
+                        list_reply,
+                    )
                     await ai_decision_audit_service.record(
                         guild_id=guild_id,
                         channel_id=channel_id,
@@ -736,6 +770,7 @@ class AINaturalLanguageStage:
                 recent_turns=recent_turns,
                 bot_user_id=bot_user_id,
                 bot_knowledge_blocks=bot_knowledge_blocks,
+                replied_to=reply_target,
             )
             correlation_id = uuid.uuid4().hex
             built = ai_context_service.build(
@@ -1570,6 +1605,14 @@ async def _serve_btd6_floor(
                 "btd6 floor send failed for message=%s",
                 getattr(message, "id", None),
                 exc_info=True,
+            )
+        guild = getattr(message, "guild", None)
+        if guild is not None:
+            ai_reply_context.remember_own_reply(
+                guild.id,
+                message.channel.id,
+                message.author.id,
+                floor_reply,
             )
         return "replied", PolicyDenialReason.NONE
 

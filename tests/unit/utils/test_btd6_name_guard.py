@@ -79,3 +79,16 @@ def test_has_btd6_context_discriminates_ordinary_chat():
     assert has_btd6_context("what's the strongest tower?") is True
     assert has_btd6_context("Who was Benjamin Franklin?") is False
     assert has_btd6_context("tell me about the weather") is False
+
+
+def test_a_rounded_short_form_of_a_known_number_is_allowed() -> None:
+    facts = '{"pops": 21951360, "cash_spent": 3512205}'
+    assert name_guard.offending_numbers("~21.95M pops and $3.51 million", facts) == ()
+
+
+def test_a_wrong_short_form_is_still_caught() -> None:
+    facts = '{"pops": 21951360, "cash_spent": 3512205}'
+    assert name_guard.offending_numbers("22.95M pops and $3.61M", facts) == (
+        "22.95",
+        "3.61",
+    )

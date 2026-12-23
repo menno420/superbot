@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T06:52:28Z",
+    "generated_at": "2026-12-23T07:21:42Z",
     "build": {
-      "commit": "666132ea",
-      "subject": "Merge pull request #2533 from menno420/claude/features-default-on",
-      "committed_at": "2026-12-23T06:52:28Z"
+      "commit": "d153438d",
+      "subject": "Tell the model its earlier text is lost, and answer paragon prices",
+      "committed_at": "2026-12-23T07:21:42Z"
     }
   },
   "counts": {

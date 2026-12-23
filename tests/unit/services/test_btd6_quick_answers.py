@@ -38,12 +38,16 @@ def test_paragon_requirements_reach_the_degree() -> None:
     assert "**9,094,500** pops (or $2,273,625 income)" in reply
     assert "**$242,520**" in reply
     # The numbers in the answer really add up to Degree 67.
-    power = 9_094_500 // pm.POPS_PER_POWER + 242_520 * pm.CASH_POWER_NUMERATOR // 150_000
+    power = (
+        9_094_500 // pm.POPS_PER_POWER + 242_520 * pm.CASH_POWER_NUMERATOR // 150_000
+    )
     assert pm.degree_from_power(power) == 67
 
 
 def test_paragon_requirements_ask_for_one_thing_only() -> None:
-    reply = quick.paragon_requirement_reply("least cash for degree 80 boomerang paragon")
+    reply = quick.paragon_requirement_reply(
+        "least cash for degree 80 boomerang paragon"
+    )
     assert "Least cash" in reply
     assert "Balanced" not in reply
 
@@ -64,7 +68,10 @@ def test_boss_crossing_time() -> None:
         "how long does it take for tier 5 bloonarius to reach the end of monkey meadow",
     )
     assert "**9 minutes 6 seconds**" in reply
-    assert quick.boss_crossing_reply("how long to kill bloonarius on monkey meadow") is None
+    assert (
+        quick.boss_crossing_reply("how long to kill bloonarius on monkey meadow")
+        is None
+    )
 
 
 def test_ddt_answer_names_no_counter_tower() -> None:
@@ -136,3 +143,27 @@ def test_player_questions_reach_the_bloons_data(question: str) -> None:
 )
 def test_ordinary_chat_stays_ordinary(text: str) -> None:
     assert ai_task_router.classify(text).task is AITask.GENERAL_NL_ANSWER
+
+
+def test_a_degree_is_not_read_as_upgrades() -> None:
+    from services import btd6_context_service
+
+    reply = btd6_context_service.deterministic_btd6_list_reply
+    balanced = reply("d100 ace balanced")
+    assert balanced is not None and "21,951,360" in balanced and "3,512,205" in balanced
+    assert reply("d100 ace dps") is None
+    assert "1-0-0 Monkey Ace" in (reply("100 ace dps") or "")
+
+
+def test_a_paragon_price_starts_with_medium() -> None:
+    reply = quick.paragon_price_reply("What price is the dart monkey paragon") or ""
+    assert "**$150,000** on Medium" in reply
+    assert all(price in reply for price in ("$127,500", "$162,000", "$180,000"))
+    assert quick.paragon_price_reply("how much cash for a d100 dart paragon") is None
+
+
+def test_an_upgrade_named_by_its_name_has_its_own_stats() -> None:
+    from services import btd6_context_service
+
+    reply = btd6_context_service.deterministic_btd6_list_reply
+    assert "0-0-5 Tack Shooter" in (reply("how much dps does a tack zone do") or "")

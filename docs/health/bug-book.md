@@ -23,6 +23,24 @@
 > later empty-fire dispatch run can pick them up instead of them sitting un-promoted (the
 > trap BUG-0018 hit). Advisory by default; `--strict` exits 1 on a non-empty backlog.
 
+## BUG-0035 — The bot forgets its own fixed answers
+
+- **Reported:** 2026-12-23 (owner, with a screenshot: "it used to have much better memory")
+- **Surface:** AI chat memory · replies to the bot
+- **Symptom:** a member replied "make all of those even out" to the bot's paragon explanation and was
+  asked what they meant; "balance pops and cash" the same.
+- **Root cause:** only answers written by the model were stored in the channel's chat memory. Fixed
+  answers were not, nor the question before them, and more answers became fixed on 2026-12-23. The bot was
+  also never told which message a reply belongs to, and a restart empties the memory.
+- **Fix:** `services/ai_reply_context.py`: every fixed answer is stored, the replied-to message goes
+  to the model, and the bot's own message is put back after a restart. A reply that carries on from a
+  Bloons answer is routed as a Bloons question. A paragon degree without a named paragon has numbers now.
+- **Also fixed:** text written next to a tool call was lost ("On other difficulties: ..." without the main
+  price), and a model out of tool calls stopped at "Let me push it to max:"; both are now told. A right answer ("d100 ace balanced", ~21.95M pops) was blocked because the number check did
+  not accept a rounded short form, and "d100 ace dps" was read as a 1-0-0 Ace.
+- **Regression tests:** `test_ai_reply_context.py`, `test_btd6_name_guard.py`, `test_btd6_quick_answers.py`.
+- **Status:** FIXED
+
 ## BUG-0034 — Bloons: wrong rounds for a Bloon, money between rounds half answered
 
 - **Reported:** 2026-12-23, live test (owner: "this is wrong, r59 has camo leads")

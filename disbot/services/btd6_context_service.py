@@ -678,6 +678,7 @@ def _paragon_mechanics_facts(message_text: str) -> list[str]:
     text = (message_text or "").lower()
     if "paragon" not in text or not _PARAGON_MECHANICS_CUE_RE.search(text):
         return []
+    from services import btd6_quick_answer_service
     from utils.btd6 import paragon_math as pm
 
     max_pops = pm.POPS_POWER_CAP * pm.POPS_PER_POWER
@@ -708,6 +709,13 @@ def _paragon_mechanics_facts(message_text: str) -> list[str]:
             "[btd6_paragon_degree] Upgrade tiers on sacrificed towers give NO power "
             "since game v58 (removed). Maxed pops + maxed cash "
             f"({pm.POPS_POWER_CAP + pm.CASH_POWER_CAP:,}) reach Degree 100 on their own",
+        ),
+        *(
+            _cap(f"[btd6_paragon_degree] Degree 100 solo, {line.removeprefix('• ')}")
+            for line in btd6_quick_answer_service.any_paragon_line(100)
+            .replace("**", "")
+            .splitlines()
+            if line.startswith("•")
         ),
     ]
 
@@ -4745,6 +4753,13 @@ def deterministic_paragon_requirement_reply(message_text: str) -> str | None:
     return btd6_quick_answer_service.paragon_requirement_reply(message_text or "")
 
 
+def deterministic_paragon_price_reply(message_text: str) -> str | None:
+    """What one named paragon costs, or ``None``."""
+    from services import btd6_quick_answer_service
+
+    return btd6_quick_answer_service.paragon_price_reply(message_text or "")
+
+
 def deterministic_boss_crossing_reply(message_text: str) -> str | None:
     """How long a boss takes to cross a named map, or ``None``."""
     from services import btd6_quick_answer_service
@@ -4853,6 +4868,7 @@ _BTD6_LIST_BUILDERS: tuple[Callable[[str], str | None], ...] = (
     deterministic_farm_income_reply,
     deterministic_alphabetical_reply,
     deterministic_paragon_requirement_reply,
+    deterministic_paragon_price_reply,
     deterministic_boss_crossing_reply,
     deterministic_ddt_reply,
     deterministic_tower_price_reply,
