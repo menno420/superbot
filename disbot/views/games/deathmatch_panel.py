@@ -56,7 +56,8 @@ def build_deathmatch_overview_embed() -> discord.Embed:
             "Turn-based 1v1 combat with attack and defend actions. "
             "Fight Bot starts an immediate duel vs the bot (results "
             "stay off the PvP leaderboard); Challenge Player opens a "
-            "PvP challenge to another member."
+            "PvP challenge to another member. Endless run: how many "
+            "bots can you beat before your lives are gone?"
         ),
         color=GAME_COLOR,
     )
@@ -98,7 +99,8 @@ def build_deathmatch_rules_embed() -> discord.Embed:
         value=(
             "PvP wins and losses update the deathmatch leaderboard. "
             "**Bot duels do not** — bot wins/losses stay off the "
-            "ranking to keep PvP fair."
+            "ranking to keep PvP fair. An **Endless run** has its own "
+            "leaderboard, and gear does not count there."
         ),
         inline=False,
     )
@@ -638,6 +640,21 @@ class DeathmatchPanelView(HubView):
             view=view,
         )
         view.message = interaction.message
+
+    @discord.ui.button(
+        label="🏃 Endless run",
+        style=discord.ButtonStyle.success,
+        custom_id="deathmatch_panel:endless_run",
+        row=0,
+    )
+    async def btn_endless(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,
+    ) -> None:
+        from views.games.deathmatch_run import open_setup
+
+        await open_setup(interaction)
 
     @discord.ui.button(
         label="👤 Challenge Player",

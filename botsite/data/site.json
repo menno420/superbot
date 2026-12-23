@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T19:45:08Z",
+    "generated_at": "2026-12-23T20:11:39Z",
     "build": {
-      "commit": "6f6e9a75",
-      "subject": "Quiz: endless runs with levels, lives and records",
-      "committed_at": "2026-12-23T19:45:08Z"
+      "commit": "bd1f609f",
+      "subject": "Quiz: fixes from the live test of levels and endless runs",
+      "committed_at": "2026-12-23T20:11:39Z"
     }
   },
   "counts": {
@@ -6650,7 +6650,7 @@
       "category": "games",
       "cooldown": null,
       "permissions": "user",
-      "text": "Challenge a member to a duel. Without a name, the menu opens, where you can also fight the bot.",
+      "text": "Challenge a member to a duel. Without a name, the menu opens, where you can also fight the bot or start an endless run.",
       "usage": "Challenge another user to a deathmatch duel (no user: open the panel).",
       "description": "Challenge another user to a deathmatch duel (no user: open the panel).",
       "use_cases": null,
@@ -16357,8 +16357,8 @@
       "category": "utility",
       "cooldown": null,
       "permissions": "user",
-      "text": "Asks a trivia question, with a button that shows the answer.",
-      "usage": "Asks a trivia question with a reveal button.",
+      "text": "Asks everybody here a question. The first right answer gets points. Or pick a topic: !trivia norse.",
+      "usage": "Asks everybody in the channel a question.",
       "description": null,
       "use_cases": null,
       "examples": [],
@@ -16465,6 +16465,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Trivia for everybody, and endless duels",
+      "kind": "feature",
+      "summary": "!trivia now asks the whole channel a question with four answers. Everybody has one try, and the first right answer gets quiz points. You can pick a topic too, like !trivia norse. And in !deathmatch there is a new Endless run: beat the bot again and again until your lives are gone. Watch out when the bot winds up for a big hit, because Defend blocks it. Choose Easy, Normal or Hard; your record goes on a new leaderboard."
+    },
     {
       "date": "2026-12-23",
       "title": "Endless runs in the quiz",
