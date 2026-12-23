@@ -12,7 +12,12 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from services import btd6_data_service, btd6_estimator_service, btd6_stats_service
+from services import (
+    btd6_data_service,
+    btd6_estimator_service,
+    btd6_stats_service,
+    btd6_upgrade_service,
+)
 from utils.btd6 import difficulty_costs, tier_codes
 from utils.btd6 import paragon_math as pm
 from utils.btd6.keywords import DEGREE_CUE_RE, degree_in_text
@@ -470,6 +475,14 @@ def _dart_range() -> float:
     return float((tier or {}).get("range") or 32)
 
 
+def _named_upgrade_code(text: str, tower_id: str) -> str | None:
+    """The code of an upgrade named by its own name ("tack zone" is 0-0-5)."""
+    upgrade = btd6_upgrade_service.resolve_upgrade(text).upgrade
+    if upgrade is None or upgrade.tower_id != tower_id:
+        return None
+    return upgrade.code
+
+
 def tower_dps_reply(text: str, tower: Any) -> str | None:
     """Damage, pierce and speed of one tower, and why that is not a DPS figure.
 
@@ -481,7 +494,7 @@ def tower_dps_reply(text: str, tower: Any) -> str | None:
     if degree_in_text(text) is not None:  # a paragon's DPS, which has its own facts
         return None
     stats = btd6_stats_service.get_tower_stats(tower.id)
-    code = _code_in(text)
+    code = _code_in(text) or _named_upgrade_code(text, tower.id)
     if code is None:
         return (
             f"I can't give a DPS figure for the {tower.canonical}: my game data has the "
@@ -503,6 +516,7 @@ def tower_dps_reply(text: str, tower: Any) -> str | None:
         bits.append(f"one attack every **{normal.cooldown:g}** seconds")
     if not bits:
         return None
+    bits += [f"{special} damage" for special in normal.specials if special[0] == "+"]
     return (
         f"The main attack of a **{tier_codes.format_code(code)} {tower.canonical}**: "
         + ", ".join(bits)

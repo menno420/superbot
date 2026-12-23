@@ -5127,7 +5127,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "Sign-ups for events",
     "changes": [
       {
@@ -5139,7 +5139,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "The AI remembers 10 messages",
     "changes": [
       {
@@ -5151,7 +5151,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "The AI can look at pictures and GIFs",
     "changes": [
       {
@@ -5163,7 +5163,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "One answer when a feature is off",
     "changes": [
       {
@@ -5175,7 +5175,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "Readable text in every picture",
     "changes": [
       {
@@ -5187,7 +5187,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "Turning a feature off in a channel now works",
     "changes": [
       {
@@ -5199,7 +5199,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "The AI everywhere, but only when mentioned",
     "changes": [
       {
@@ -5211,7 +5211,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "Old buttons tell you they expired",
     "changes": [
       {
@@ -5223,7 +5223,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "A rank picture you can read",
     "changes": [
       {
@@ -5235,7 +5235,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "Light speech styles show too",
     "changes": [
       {
@@ -5247,7 +5247,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "Setup names your new Staff role",
     "changes": [
       {
@@ -5259,7 +5259,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "A speech lock always shows",
     "changes": [
       {
@@ -5271,7 +5271,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "Back works on the self-roles page",
     "changes": [
       {
@@ -5283,7 +5283,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "Start a giveaway from !giveaway",
     "changes": [
       {
@@ -5295,7 +5295,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "One switch for the AI, and an answer for the owner",
     "changes": [
       {
@@ -5307,7 +5307,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -5319,7 +5319,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -5331,7 +5331,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -5343,7 +5343,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -5355,7 +5355,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "New public bot website",
     "changes": [
       {
@@ -5367,7 +5367,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -5379,7 +5379,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "0c512c00",
+    "build": "d153438d",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -6808,9 +6808,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "0c512c00",
-  "subject": "Remember fixed answers, see the replied-to message, accept rounded numbers",
-  "committed_at": "2026-12-23T07:18:57Z"
+  "commit": "d153438d",
+  "subject": "Tell the model its earlier text is lost, and answer paragon prices",
+  "committed_at": "2026-12-23T07:21:42Z"
 };
 
 const COUNTS = {

@@ -160,3 +160,10 @@ def test_a_paragon_price_starts_with_medium() -> None:
     assert "**$150,000** on Medium" in reply
     assert all(price in reply for price in ("$127,500", "$162,000", "$180,000"))
     assert quick.paragon_price_reply("how much cash for a d100 dart paragon") is None
+
+
+def test_an_upgrade_named_by_its_name_has_its_own_stats() -> None:
+    from services import btd6_context_service
+
+    reply = btd6_context_service.deterministic_btd6_list_reply
+    assert "0-0-5 Tack Shooter" in (reply("how much dps does a tack zone do") or "")
