@@ -513,6 +513,13 @@ def _looks_like_conversation_followup(lowered: str) -> bool:
     )
 
 
+# "which paragon is the cheapest", "how much does a paragon cost".
+_PARAGON_PRICE_RE = re.compile(
+    r"^(?=.*\bparagons?\b)(?=.*\b(?:cheapest|expensive|costs?|prices?|priciest)\b)",
+    re.S,
+)
+
+
 def _looks_like_paragon_degree(lowered: str) -> bool:
     """A paragon-at-a-degree question ("d67 dart", "dart paragon at degree 67").
 
@@ -699,7 +706,9 @@ def classify(
     if not looks_btd6:
         looks_btd6 = _looks_like_farm_upgrade_money(lowered)
     if not looks_btd6:
-        looks_btd6 = _looks_like_paragon_degree(lowered)
+        looks_btd6 = _looks_like_paragon_degree(lowered) or bool(
+            _PARAGON_PRICE_RE.search(lowered),
+        )
     if not looks_btd6:
         looks_btd6 = _looks_like_mk_tower_question(lowered)
     if not looks_btd6:

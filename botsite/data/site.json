@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T07:21:42Z",
+    "generated_at": "2026-12-23T07:25:06Z",
     "build": {
-      "commit": "d153438d",
-      "subject": "Tell the model its earlier text is lost, and answer paragon prices",
-      "committed_at": "2026-12-23T07:21:42Z"
+      "commit": "8d9d8225",
+      "subject": "Give the stats of an upgrade named by its name",
+      "committed_at": "2026-12-23T07:25:06Z"
     }
   },
   "counts": {
