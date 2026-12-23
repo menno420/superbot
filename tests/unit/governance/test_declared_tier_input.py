@@ -23,8 +23,6 @@ tests pin the security-critical properties of that path:
 from __future__ import annotations
 
 from types import SimpleNamespace
-
-from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
