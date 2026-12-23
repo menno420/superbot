@@ -34,10 +34,12 @@ from views.quiz.render import (
     RemoveButton,
     answer_name,
     answer_text,
+    cleared_text,
     hearts,
     helps_left,
     plural,
     question_embed,
+    relative,
     reveal_buttons,
     solo_result_embed,
 )
@@ -123,7 +125,7 @@ class SoloQuizView(BaseView):
             deadline = _now() + timedelta(seconds=self.seconds + GRACE_SECONDS)
         if deadline is not None:
             self._start_clock(self.match.asked, deadline)
-        self._above = above
+        self._above = above or cleared_text(self.match)
         self._deadline = deadline
         return self._question_screen()
 
@@ -205,7 +207,7 @@ class SoloQuizView(BaseView):
             return
         player = self.match.players[self._author.id]
         parts = [f"{player.correct} right"]
-        if self.mode.lives:
+        if self.match.lives:
             parts.append(plural(player.lives, "life left", "lives left"))
         if player.streak >= 3:
             parts.append(f"{player.streak} in a row")
@@ -219,8 +221,8 @@ class SoloQuizView(BaseView):
     def _status(self) -> list[str]:
         player = self.match.players[self._author.id]
         parts = [f"✅ {player.correct}"]
-        if self.mode.lives:
-            parts.append(hearts(player, self.mode))
+        if self.match.lives:
+            parts.append(hearts(player, self.match.lives))
         if player.streak >= 3:
             parts.append(f"🔥 {player.streak} in a row")
         if self.match.helps.limit:
@@ -328,6 +330,11 @@ class SoloQuizView(BaseView):
         # land on it.
         self.add_item(_StopButton(self))
         self.add_item(_NextButton(self))
+        ending = []
+        if self.match.lives and not self.match.players[self._author.id].lives:
+            ending = ["", "💔 That was your last life."]
+        elif self.level.pause and self.mode.timed:
+            ending = ["", f"⏳ {relative(self._go_on_after(self.level.pause))}"]
         await self._draw(
             discord.Embed(
                 title=f"🧠 Question {self.match.asked}",
@@ -339,11 +346,29 @@ class SoloQuizView(BaseView):
                         answer_text(question),
                         "",
                         *self._status(),
+                        *ending,
                     ],
                 ),
                 color=RIGHT_COLOR if right else WRONG_COLOR,
             ),
         )
+
+    def _go_on_after(self, seconds: int) -> datetime:
+        """Ask the next question by itself; Next does it sooner."""
+        number, moment = self.match.asked, _now() + timedelta(seconds=seconds)
+
+        async def _go_on() -> None:
+            await asyncio.sleep(seconds)
+            if self.finished or self.match.is_open or self.match.asked != number:
+                return
+            embed = self._ask()
+            if embed is None:
+                await self._finish()
+            else:
+                await self._draw(embed)
+
+        self._clock = tasks.spawn("quiz:solo_clock", _go_on())
+        return moment
 
     async def next_question(self, interaction: discord.Interaction) -> None:
         # Two quick presses: the first opens the round, the second finds it open.
@@ -370,7 +395,9 @@ class SoloQuizView(BaseView):
             return
         self.finished = True
         self._stop_clock()
-        xp_lines: list[str] = []
+        if self.match.ran_out:
+            note = "🎉 You answered every question there is!"
+        xp_lines = await self._record_lines()
         # Stopped before the first answer: there is nothing to keep.
         if self.match.players[self._author.id].asked:
             try:
@@ -405,6 +432,22 @@ class SoloQuizView(BaseView):
 
         add_after_quiz_buttons(self)
         await self._draw(embed)
+
+    async def _record_lines(self) -> list[str]:
+        """How an endless run compares with this member's best one before it."""
+        right = self.match.players[self._author.id].correct
+        if not self.mode.endless or not right:
+            return []
+        try:
+            runs = await quiz_service.best_runs(self.guild_id, self._author.id)
+        except Exception:  # noqa: BLE001 — the score itself is still shown
+            logger.warning("quiz: could not read the records", exc_info=True)
+            return []
+        best = runs.get(self.level.key, 0)
+        if right > best:
+            before = f" It was {best}." if best else ""
+            return [f"🥇 **New record on {self.level.label}!**{before}"]
+        return [f"Your record on {self.level.label}: {best} right"]
 
     async def on_timeout(self) -> None:
         """Nobody pressed anything for three minutes."""

@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-23 — Endless runs in the quiz (feature)
+
+How far do you get? In an **Endless run** you answer every question of a topic, and then go on with a random other one, until your lives are gone. Easy gives you three lives, Normal and Hard two. On Hard the next question comes after five seconds, ready or not. Finish a whole topic and you get a life and your helps back. The bot keeps your record per level, and there is a new leaderboard for it. Endless run replaces the old Survival mode.
+
 ## 2026-12-23 — Easy, Normal and Hard in the quiz (feature)
 
 Pick your level when you start a quiz. **Easy** gives more time and help on every question, **Normal** gives three helps per quiz, and **Hard** is fast and has no help. Help means removing a wrong answer, or seeing the English names. A right answer is worth 1, 2 or 3 points on the leaderboard, and the bot remembers your level. Did you do well? Then you can go straight to the next level. Made mistakes? Press **Practise my mistakes**. There are 25 new easy questions about Norse mythology too.

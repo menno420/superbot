@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T19:12:05Z",
+    "generated_at": "2026-12-23T19:30:50Z",
     "build": {
-      "commit": "75397743",
-      "subject": "Quiz: original Norse names, with a button for the English ones",
-      "committed_at": "2026-12-23T19:12:05Z"
+      "commit": "2bb5fd88",
+      "subject": "Quiz levels: Easy, Normal and Hard, with help and points",
+      "committed_at": "2026-12-23T19:30:50Z"
     }
   },
   "counts": {
@@ -16465,6 +16465,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Endless runs in the quiz",
+      "kind": "feature",
+      "summary": "How far do you get? In an Endless run you answer every question of a topic, and then go on with a random other one, until your lives are gone. Easy gives you three lives, Normal and Hard two. On Hard the next question comes after five seconds, ready or not. Finish a whole topic and you get a life and your helps back. The bot keeps your record per level, and there is a new leaderboard for it. Endless run replaces the old Survival mode."
+    },
     {
       "date": "2026-12-23",
       "title": "Easy, Normal and Hard in the quiz",

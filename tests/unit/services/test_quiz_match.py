@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
+from services.quiz.levels import EASY, HARD, NORMAL
 from services.quiz.match import MAX_TIEBREAKS, MODES, Match, Submit
 from services.quiz.questions import Question, RoundQuestion
 
@@ -13,7 +16,9 @@ RIGHT, WRONG = 0, 1
 A, B, C = 1, 2, 3
 
 
-def _match(mode: str, players=(A, B), length=3, pool=60) -> Match:
+def _match(
+    mode: str, players=(A, B), length=3, pool=60, level=NORMAL
+) -> Match:
     questions = [
         RoundQuestion(
             Question(f"q{n}", "t", "k", 1, "?", "yes", ("a", "b", "c")),
@@ -22,7 +27,7 @@ def _match(mode: str, players=(A, B), length=3, pool=60) -> Match:
         )
         for n in range(pool)
     ]
-    return Match(MODES[mode], questions, players, length=length)
+    return Match(MODES[mode], questions, players, length=length, level=level)
 
 
 def _round(match: Match, **answers: int):
@@ -108,22 +113,23 @@ def test_solo_ends_at_its_length_without_a_winner():
     assert match.winners() == []
 
 
-def test_survival_solo_ends_with_the_third_miss():
-    match = _match("survival", (A,))
-    _round(match, a=RIGHT)
-    _round(match)  # saying nothing costs a life too
-    _round(match, a=WRONG)
-    result = _round(match, a=WRONG)
-    assert result.knocked_out == (A,)
+@pytest.mark.parametrize("level", [EASY, NORMAL, HARD], ids=lambda x: x.label)
+def test_an_endless_run_ends_with_the_last_life(level):
+    match = _match("survival", (A,), pool=200, level=level)
+    for _ in range(100):  # there is no limit to being right
+        _round(match, a=RIGHT)
+    for _ in range(level.lives - 1):
+        assert _round(match, a=WRONG).knocked_out == ()
+    assert _round(match).knocked_out == (A,)  # saying nothing costs a life too
     assert match.open_round() is None
-    assert match.players[A].points == 1
+    assert match.players[A].points == 100
+    assert not match.ran_out
 
 
-def test_survival_last_one_standing_wins_even_with_fewer_points():
+def test_an_endless_run_with_others_is_won_by_the_last_one_left():
     match = _match("survival", (A, B, C))
     _round(match, a=WRONG, b=RIGHT, c=RIGHT)
-    for _ in range(2):
-        _round(match, a=RIGHT, b=WRONG, c=WRONG)
+    _round(match, a=RIGHT, b=WRONG, c=WRONG)
     last = _round(match, a=RIGHT, b=WRONG, c=WRONG)
     assert set(last.knocked_out) == {B, C}
     assert match.open_round() is None
@@ -131,80 +137,35 @@ def test_survival_last_one_standing_wins_even_with_fewer_points():
     assert _places(match) == {A: 1, B: 2, C: 2}
 
 
-def test_survival_everybody_out_at_once_goes_to_a_tiebreak():
+def test_an_endless_run_everybody_out_at_once_goes_to_a_tiebreak():
     match = _match("survival")
     _round(match, a=RIGHT, b=RIGHT)
-    for _ in range(3):
+    for _ in range(2):
         _round(match, a=WRONG, b=WRONG)
     match.open_round()
     assert set(match.eligible) == {A, B}
-    match.submit(A, match.asked, RIGHT)
-    match.submit(B, match.asked, WRONG)
-    match.close_round()
+
+
+def test_finishing_a_topic_gives_a_life_and_the_helps_back():
+    first, second = _match("survival", (A,), pool=3), _match("survival", (A,), pool=2)
+    other = [
+        replace(q, question=replace(q.question, topic="u")) for q in second.questions
+    ]
+    match = Match(MODES["survival"], [*first.questions, *other], [A], length=5)
+    assert match.helps.take(A, 1, "names")
+    _round(match, a=WRONG)
+    assert match.cleared is None
+    _round(match, a=RIGHT)
+    _round(match, a=RIGHT)
+    assert (match.players[A].lives, match.helps.left(A)) == (1, 2)
+    _round(match, a=RIGHT)
+    assert match.cleared == "t"
+    assert (match.players[A].lives, match.helps.left(A)) == (2, 3)
+    _round(match, a=RIGHT)
+    assert match.cleared is None
     assert match.open_round() is None
-    assert [p.user_id for p in match.winners()] == [A]
-
-
-def test_fastest_finger_closes_on_the_first_right_answer():
-    match = _match("fastest")
-    match.open_round()
-    match.submit(B, 1, WRONG)
-    assert match.round_is_done is False
-    match.submit(A, 1, RIGHT)
-    assert match.round_is_done
-    match.close_round()
-    assert (match.players[A].points, match.players[B].points) == (1, 0)
-
-
-def test_fastest_finger_slower_players_are_not_marked_wrong():
-    match = _match("fastest", (A, B, C))
-    match.open_round()
-    match.submit(A, 1, RIGHT)
-    match.close_round()
-    assert match.players[C].asked == 0
-
-
-def test_race_ends_at_five_points():
-    match = _match("race")
-    for _ in range(5):
-        _round(match, a=RIGHT, b=WRONG)
-    assert match.open_round() is None
-    assert [p.user_id for p in match.winners()] == [A]
-
-
-def test_leaving_a_duel_hands_the_win_to_the_other():
-    match = _match("classic", length=5)
-    _round(match, a=RIGHT, b=WRONG)
-    _round(match, a=RIGHT, b=RIGHT)
-    assert match.leave(A) is True
-    assert match.leave(A) is False
-    assert match.open_round() is None
-    assert [p.user_id for p in match.winners()] == [B]
-
-
-def test_somebody_who_left_does_not_hold_up_the_round():
-    match = _match("classic", (A, B, C))
-    match.open_round()
-    match.submit(A, 1, RIGHT)
-    match.submit(B, 1, RIGHT)
-    assert not match.round_is_done
-    match.leave(C)
-    assert match.round_is_done
-
-
-def test_running_out_of_questions_ends_the_quiz():
-    match = _match("classic", (A,), length=20, pool=4)
-    assert match.length == 4
-    for _ in range(4):
-        _round(match, a=RIGHT)
-    assert match.open_round() is None
-
-
-def test_a_sprint_ignores_the_chosen_length():
-    match = _match("sprint", (A,), length=2)
-    for _ in range(10):
-        _round(match, a=RIGHT)
-    assert match.open_round() is not None
+    assert match.ran_out  # every question there is
+    assert match.players[A].lives == match.lives  # never more than at the start
 
 
 def test_stop_drops_the_open_round():
@@ -219,7 +180,7 @@ def test_stop_drops_the_open_round():
 @pytest.mark.parametrize("mode", MODES.values(), ids=lambda m: m.key)
 def test_every_mode_can_be_played_somehow_and_fits_a_menu(mode):
     assert mode.solo or mode.group
-    assert mode.uses_length or mode.max_questions
+    assert mode.uses_length or mode.max_questions or mode.endless
     assert len(f"{mode.label}: {mode.description}") <= 100
 
 

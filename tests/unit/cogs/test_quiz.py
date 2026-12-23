@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+from dataclasses import replace
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -455,6 +456,53 @@ async def test_the_level_is_remembered_and_sets_the_time(stored):
 
 
 @pytest.mark.asyncio
+async def test_an_endless_run_shows_lives_and_the_record(stored):
+    for best, said in ((0, "New record on Normal!**"), (9, "record on Normal: 9")):
+        view = _solo(mode="survival")
+        view.first_screen()
+        with patch.object(quiz_service, "best_runs", AsyncMock(return_value={2: best})):
+            press = await _click(view, "yes")
+            text = press.edit_original_response.await_args.kwargs["embed"].description
+            assert "❤️❤️" in text
+            await _click(view, "Next")
+            await _click(view, "a")
+            await _click(view, "Next")
+            press = await _click(view, "a")
+            text = press.edit_original_response.await_args.kwargs["embed"].description
+            assert "last life" in text and "🖤🖤" in text
+            press = await _click(view, "Next")
+        text = press.edit_original_response.await_args.kwargs["embed"].description
+        assert "1 of 3 right" in text and said in text
+
+
+@pytest.mark.asyncio
+async def test_hard_goes_on_by_itself(stored, fast):
+    view = _solo(length=3, level=replace(HARD, pause=0.05))
+    view.first_screen()
+    press = await _click(view, "yes")
+    text = press.edit_original_response.await_args.kwargs["embed"].description
+    assert "⏳" in text
+    await _until(lambda: view.match.asked == 2 and view.match.is_open)
+    await _click(view, "yes")
+    await _click(view, "Next")  # sooner by hand, and only once
+    assert view.match.asked == 3
+    await asyncio.sleep(0.1)
+    assert view.match.asked == 3 and view.match.is_open
+    await _click(view, "yes")
+    await _until(lambda: view.finished)
+    stored.alone.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_easy_and_practice_wait_for_next(stored, fast):
+    for view in (_solo(level=EASY), _solo(mode="practice", level=HARD)):
+        view.first_screen()
+        press = await _click(view, "yes")
+        text = press.edit_original_response.await_args.kwargs["embed"].description
+        assert "⏳" not in text and view._clock is None
+
+
+@pytest.mark.asyncio
 async def test_the_invitation_says_what_you_get_into(stored):
     quiz = await _open(_cog(), level=EASY)
     text = quiz.lobby_embed().description
@@ -899,17 +947,18 @@ async def test_the_home_page_and_the_boards(stored):
     assert "Norse mythology" in text and "Bloons" not in text
     menu.QuizHomeView(_member(1), 42, _cog(), policy).to_components()
     menu.LeaderboardView(_member(1), 42, _cog(), policy).to_components()
-    empty = menu.profile_embed(_member(1), quiz_service.Profile(0, 0, 0, 0, 0, ()))
+    empty = menu.profile_embed(_member(1), quiz_service.Profile(0, 0, 0, 0, 0, {}, ()))
     assert "not finished" in empty.description
     full = menu.profile_embed(
         _member(1),
-        quiz_service.Profile(4, 2, 1, 6, 50, (("btd6", 30, 20), ("general", 10, 5))),
+        quiz_service.Profile(4, 2, 1, 6, 50, {1: 12, 3: 7}, (("btd6", 30, 20), ("general", 10, 5))),
     )
     assert "**25** right answers (62%)" in full.description
     assert "Won 1 of 2" in full.description
     assert "50 points" in full.description
+    assert "Best endless run: 🟢 12 · 🔴 7" in full.description
     text = menu.home_embed(policy, HARD).description
-    assert "🔴 **Hard** · 12 seconds · no help · 3 points" in text
+    assert "🔴 **Hard** · 12 seconds · no help · 5 seconds between" in text
 
 
 @pytest.mark.asyncio
@@ -1215,6 +1264,39 @@ async def test_a_level_is_kept_per_member(quiz_db):
     await quiz_service.save_level(_GUILD, 10, HARD)
     assert await quiz_service.saved_level(_GUILD, 10) is HARD
     assert await quiz_service.saved_level(_GUILD, 11) is NORMAL
+
+
+@pytest.mark.asyncio
+async def test_records_are_kept_per_level(quiz_db):
+    from services.rank_providers import get_provider
+
+    async def _run(user, right, level):
+        match = Match(
+            MODES["survival"], _questions(20), [user], length=1, level=level
+        )
+        while match.open_round() is not None:
+            option = RIGHT if match.asked <= right else WRONG
+            match.submit(user, match.asked, option)
+            match.close_round()
+        await quiz_service.record_solo(_GUILD, "general", match)
+
+    for user, right, level in (
+        (10, 4, EASY), (10, 7, EASY), (10, 2, HARD), (11, 5, HARD), (12, 0, HARD)
+    ):
+        await _run(user, right, level)
+    await quiz_service.record_solo(_GUILD, "general", _played({12: 4}))  # classic
+    assert await quiz_service.best_runs(_GUILD, 10) == {1: 7, 3: 2}
+    assert await quiz_service.best_runs(_GUILD, 12) == {}
+
+    board = get_provider("runs")
+    guild = MagicMock(id=_GUILD, chunked=False)
+    rows = await board.standings(guild)
+    assert [(r.user_id, r.text) for r in rows] == [
+        (11, "5 right on Hard"),
+        (10, "7 right on Easy"),
+    ]
+    rows = await board.standings(guild, detail="3")
+    assert [(r.user_id, r.text) for r in rows] == [(11, "5 right"), (10, "2 right")]
 
 
 @pytest.mark.asyncio

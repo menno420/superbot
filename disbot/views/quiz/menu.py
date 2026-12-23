@@ -131,7 +131,12 @@ class QuizHomeView(HubView):
         self.policy = policy
         self.level = level
 
-    async def _setup(self, interaction: discord.Interaction, purpose: str) -> None:
+    async def _setup(
+        self,
+        interaction: discord.Interaction,
+        purpose: str,
+        mode: str = "classic",
+    ) -> None:
         view = QuizSetupView(
             interaction.user,
             self.guild_id,
@@ -139,6 +144,7 @@ class QuizHomeView(HubView):
             self.policy,
             purpose=purpose,
             level=self.level,
+            mode=mode,
         )
         view.message = interaction.message
         await safe_edit(interaction, embed=view.build_embed(), view=view)
@@ -161,6 +167,19 @@ class QuizHomeView(HubView):
             mode="classic",
             length=DEFAULT_LENGTH,
         )
+
+    @discord.ui.button(
+        label="Endless run",
+        emoji="🏃",
+        style=discord.ButtonStyle.success,
+        row=0,
+    )
+    async def endless(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,
+    ) -> None:
+        await self._setup(interaction, SOLO, "survival")
 
     @discord.ui.button(
         label="Choose",
@@ -449,6 +468,7 @@ class QuizSetupView(BaseView):
         *,
         purpose: str,
         level: Level = NORMAL,
+        mode: str = "classic",
         wait_seconds: int = LOBBY_SECONDS,
     ) -> None:
         super().__init__(author, timeout=300)
@@ -458,7 +478,7 @@ class QuizSetupView(BaseView):
         self.purpose = purpose
         self.wait_seconds = wait_seconds
         self.topic = topics.MIXED
-        self.mode = MODES["classic"]
+        self.mode = MODES[mode]
         self.length = DEFAULT_LENGTH
         self.level = level
         self.opponent: discord.Member | None = None
@@ -496,6 +516,8 @@ class QuizSetupView(BaseView):
                 if self.opponent
                 else "⚔️ Pick who you want to challenge",
             )
+        if self.mode.endless and self.topic != topics.MIXED:
+            lines.append("-# Finished a topic? Then a random other one follows.")
         if self.purpose == GROUP:
             lines += ["", "I post an invitation in this channel. Everybody can join."]
         if self.purpose == PLAN:
@@ -912,6 +934,13 @@ def profile_embed(user: discord.abc.User, profile: Profile) -> discord.Embed:
             lines.append(
                 f"🏆 Won {profile.wins} of {profile.group_quizzes} with others"
             )
+        if profile.runs:
+            runs = [
+                f"{level.emoji} {profile.runs[key]}"
+                for key, level in LEVELS.items()
+                if key in profile.runs
+            ]
+            lines.append(f"🏃 Best endless run: {' · '.join(runs)}")
         if profile.best_streak:
             lines.append(f"🔥 Best streak: {profile.best_streak} in a row")
     embed = discord.Embed(
