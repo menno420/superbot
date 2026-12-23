@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T09:29:46Z",
+    "generated_at": "2026-12-23T09:49:58Z",
     "build": {
-      "commit": "7ec8c65",
-      "subject": "Help says 'also a menu button' instead of 'opens panel'",
-      "committed_at": "2026-12-23T09:29:46Z"
+      "commit": "0a671071",
+      "subject": "Merge pull request #2544 from menno420/claude/next-tasks-refresh",
+      "committed_at": "2026-12-23T09:49:58Z"
     }
   },
   "counts": {
@@ -11260,7 +11260,7 @@
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "text": "",
       "usage": "Per-strategy audit log.",
       "description": null,
@@ -11307,7 +11307,7 @@
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "text": "",
       "usage": "Show the per-strategy audit log.",
       "description": null,
@@ -11354,7 +11354,7 @@
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "text": "",
       "usage": "Show the per-strategy audit log (PR-F).",
       "description": "Show the per-strategy audit log (PR-F).",
@@ -11872,7 +11872,7 @@
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "text": "",
       "usage": "Recent BTD6 denials/skips for this guild.",
       "description": null,
@@ -11919,7 +11919,7 @@
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "text": "",
       "usage": "Show the most recent BTD6 denials / skips for this guild.",
       "description": null,
@@ -11966,7 +11966,7 @@
       "aliases": [],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
+      "permissions": "manage_guild",
       "text": "",
       "usage": "Show the most recent BTD6 denials / skips for this guild.",
       "description": "Show the most recent BTD6 denials / skips for this guild.",

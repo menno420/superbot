@@ -713,21 +713,6 @@ class RockPaperScissorsCog(
     # Error handlers + help/settings + quickplay
     # ------------------------------------------------------------------
 
-    @rps_register.error
-    async def rps_register_error(self, ctx, error):
-        """Handles errors for rps_register command."""
-        await ctx.send(f"An error occurred: {str(error)}")
-        logger.exception(f"Error in rps_register command: {error}")
-
-    @rps_start.error
-    async def rps_start_error(self, ctx, error):
-        """Handles errors for rps_start command."""
-        if isinstance(error, commands.MissingPermissions):
-            await ctx.send("You do not have permission to start the tournament.")
-        else:
-            await ctx.send(f"An error occurred: {str(error)}")
-        logger.exception(f"Error in rps_start command: {error}")
-
     @commands.command(name="rpshelp")
     async def rps_help(self, ctx):
         """Displays help information for RPS tournament commands."""

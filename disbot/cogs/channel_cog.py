@@ -75,10 +75,14 @@ class ChannelCog(commands.Cog):
         """Check if the user is an administrator or the server owner."""
 
         async def predicate(ctx):
-            return (
+            if ctx.guild is None:
+                raise commands.NoPrivateMessage()
+            if (
                 member_has_perms_or_owner(ctx.author, administrator=True)
                 or ctx.author.id == ctx.guild.owner_id
-            )
+            ):
+                return True
+            raise commands.MissingPermissions(["administrator"])
 
         return commands.check(predicate)
 

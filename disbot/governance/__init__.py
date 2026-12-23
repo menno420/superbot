@@ -11,8 +11,6 @@ Layer order (no circular imports):
 
 from __future__ import annotations
 
-import time as _time
-
 import discord
 
 # NOTE: ``from core.runtime import resources`` deliberately omitted at
@@ -56,7 +54,11 @@ from governance.models import (  # noqa: F401
     SubsystemState,
     VisibilityResult,
 )
-from governance.resolver import get_visible_subsystems, resolve_visibility  # noqa: F401
+from governance.resolver import (  # noqa: F401
+    _resolve_member_tier,
+    get_visible_subsystems,
+    resolve_visibility,
+)
 from governance.snapshot import (  # noqa: F401
     build_governance_snapshot,
     diff_governance_snapshots,
@@ -84,6 +86,7 @@ from utils.subsystem_registry import (
     SUBSYSTEMS,
     get_subsystem_for_command,
 )
+from utils.visibility_rules import is_tier_sufficient
 
 # ---------------------------------------------------------------------------
 # Composite public functions that span multiple layers
@@ -135,11 +138,13 @@ async def resolve_command_policy(
     guild = ctx.member.guild if ctx.member else None
     redirect = _find_redirect_channel(guild, subsystem_meta)
 
-    send_fb = cleanup.send_feedback and _should_send_feedback(
-        ctx.channel_id or 0,
-        subsystem_name,
-    )
-    feedback = _build_feedback(subsystem_meta, redirect) if send_fb else None
+    feedback = None
+    if cleanup.send_feedback:
+        needed = subsystem_meta.get("visibility_tier", "user")
+        if is_tier_sufficient(await _resolve_member_tier(ctx), needed):
+            feedback = _build_feedback(subsystem_meta, redirect)
+        else:
+            feedback = f"❌ **{subsystem_meta['display_name']}** is for staff."
 
     return CommandPolicy(
         allowed=False,
@@ -206,26 +211,6 @@ async def resolve_subsystem_state(
 # ---------------------------------------------------------------------------
 # Internal helpers (re-used by resolve_command_policy)
 # ---------------------------------------------------------------------------
-
-_FEEDBACK_COOLDOWN: dict[tuple[int, str], float] = {}
-_FEEDBACK_COOLDOWN_SECS = 10
-
-
-def _should_send_feedback(channel_id: int, subsystem: str) -> bool:
-    key = (channel_id, subsystem)
-    now = _time.monotonic()
-    if now - _FEEDBACK_COOLDOWN.get(key, 0.0) > _FEEDBACK_COOLDOWN_SECS:
-        _FEEDBACK_COOLDOWN[key] = now
-        if len(_FEEDBACK_COOLDOWN) > 500:
-            expired = [
-                k
-                for k, ts in _FEEDBACK_COOLDOWN.items()
-                if now - ts > _FEEDBACK_COOLDOWN_SECS
-            ]
-            for k in expired:
-                del _FEEDBACK_COOLDOWN[k]
-        return True
-    return False
 
 
 def _find_redirect_channel(

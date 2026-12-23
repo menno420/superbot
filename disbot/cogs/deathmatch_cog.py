@@ -532,18 +532,6 @@ class Deathmatch(commands.Cog):
     ) -> None:
         await db.update_deathmatch(winner_id, loser_id, guild_id)
 
-    @challenge.error
-    async def challenge_error(self, ctx, error):
-        if isinstance(error, commands.CommandOnCooldown):
-            await ctx.send(
-                f"You're on cooldown! Please try again in {int(error.retry_after)} seconds.",
-            )
-        elif isinstance(error, commands.BadArgument):
-            await ctx.send("Couldn't find the user. Please mention a valid member.")
-        else:
-            await ctx.send("An error occurred while processing the command.")
-            raise error
-
     @commands.command(name="dm_help", aliases=["deathmatch_help"])
     async def dm_help(self, ctx: commands.Context):
         """Display help information for Deathmatch commands."""

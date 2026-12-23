@@ -202,6 +202,22 @@ async def test_detail_missing_strategy(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
+async def _strategy_of_guild_1(_sid):
+    return {"origin_guild_id": 1, "current_guild_id": 1}
+
+
+@pytest.mark.asyncio
+async def test_audit_embed_hides_another_servers_strategy(monkeypatch):
+    async def _audit(_sid):
+        raise AssertionError("must not read another server's log")
+
+    monkeypatch.setattr(btd6_strategy_service, "audit_for", _audit)
+    monkeypatch.setattr(btd6_strategy_service, "get", _strategy_of_guild_1)
+
+    embed = await build_audit_embed(7, viewer_guild_id=2)
+    assert "No audit rows" in (embed.description or "")
+
+
 @pytest.mark.asyncio
 async def test_audit_embed_renders_each_row(monkeypatch):
     async def _audit(_sid):
@@ -222,8 +238,9 @@ async def test_audit_embed_renders_each_row(monkeypatch):
         ]
 
     monkeypatch.setattr(btd6_strategy_service, "audit_for", _audit)
+    monkeypatch.setattr(btd6_strategy_service, "get", _strategy_of_guild_1)
 
-    embed = await build_audit_embed(7)
+    embed = await build_audit_embed(7, viewer_guild_id=1)
     names = {f.name for f in embed.fields}
     assert any("submitted" in n for n in names)
     assert any("ai_approved" in n for n in names)
@@ -235,6 +252,7 @@ async def test_audit_embed_empty(monkeypatch):
         return []
 
     monkeypatch.setattr(btd6_strategy_service, "audit_for", _audit)
+    monkeypatch.setattr(btd6_strategy_service, "get", _strategy_of_guild_1)
 
-    embed = await build_audit_embed(7)
+    embed = await build_audit_embed(7, viewer_guild_id=1)
     assert "No audit rows" in (embed.description or "")

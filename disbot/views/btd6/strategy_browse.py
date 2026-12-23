@@ -199,10 +199,22 @@ async def build_detail_embed(
 # ---------------------------------------------------------------------------
 
 
-async def build_audit_embed(strategy_id: int) -> discord.Embed:
+async def build_audit_embed(
+    strategy_id: int,
+    *,
+    viewer_guild_id: int | None,
+) -> discord.Embed:
+    """The log of one strategy, only for a server the strategy belongs to.
+
+    A strategy of another server looks the same as one that does not exist.
+    """
     from services import btd6_strategy_service
 
-    rows = await btd6_strategy_service.audit_for(strategy_id)
+    strategy = await btd6_strategy_service.get(strategy_id) or {}
+    homes = {strategy.get("origin_guild_id"), strategy.get("current_guild_id")}
+    rows = []
+    if viewer_guild_id is not None and viewer_guild_id in homes:
+        rows = await btd6_strategy_service.audit_for(strategy_id)
     embed = discord.Embed(
         title=f"🐵 BTD6 — Strategy #{strategy_id} audit",
         description=f"Showing {len(rows)} audit row(s).",

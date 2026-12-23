@@ -172,7 +172,6 @@ class SwearjarCog(commands.Cog):
         name="reset", description="Empty the jar, or one member's tally."
     )
     @app_commands.describe(member="Only this member (default: the whole jar).")
-    @app_commands.default_permissions(manage_guild=True)
     @app_perms_or_owner(manage_guild=True)
     async def reset_slash(
         self,

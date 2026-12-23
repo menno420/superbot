@@ -5,7 +5,6 @@ import logging
 
 import discord
 from discord.ext import commands
-from discord.ext.commands import MissingPermissions
 
 from core.runtime import resources
 from core.runtime.interaction_helpers import help_ctx_shim
@@ -124,19 +123,6 @@ class ChainCog(commands.Cog):
             f"✅ Chain created in {target_channel.mention}. Only the word `{result.new_value}` is allowed in this channel.",
         )
 
-    @create_chain.error
-    async def create_chain_error(self, ctx, error):
-        """Handle errors for the create_chain command."""
-        if isinstance(error, MissingPermissions):
-            await ctx.send("❌ You do not have permission to use this command.")
-        elif isinstance(error, commands.BadArgument):
-            await ctx.send(
-                "❌ Invalid channel specified. Please mention a valid text channel.",
-            )
-        else:
-            await ctx.send(f"❌ An error occurred: {str(error)}")
-            logger.error(f"Error in create_chain command: {error}")
-
     @chain.command(name="delete")  # type: ignore[arg-type]
     @admin_or_owner()
     async def delete_chain(self, ctx, channel: discord.TextChannel = None):
@@ -156,19 +142,6 @@ class ChainCog(commands.Cog):
             return
 
         await ctx.send(f"✅ Chain deleted from {target_channel.mention}.")
-
-    @delete_chain.error
-    async def delete_chain_error(self, ctx, error):
-        """Handle errors for the delete_chain command."""
-        if isinstance(error, MissingPermissions):
-            await ctx.send("❌ You do not have permission to use this command.")
-        elif isinstance(error, commands.BadArgument):
-            await ctx.send(
-                "❌ Invalid channel specified. Please mention a valid text channel.",
-            )
-        else:
-            await ctx.send(f"❌ An error occurred: {str(error)}")
-            logger.error(f"Error in delete_chain command: {error}")
 
     @chain.command(name="setlimit")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -206,19 +179,6 @@ class ChainCog(commands.Cog):
             f"✅ Word limit of {limit} has been set in {target_channel.mention}.",
         )
 
-    @set_limit.error
-    async def set_limit_error(self, ctx, error):
-        """Handle errors for the set_limit command."""
-        if isinstance(error, MissingPermissions):
-            await ctx.send("❌ You do not have permission to use this command.")
-        elif isinstance(error, commands.BadArgument):
-            await ctx.send(
-                "❌ Invalid input. Please mention a valid channel and specify a numerical limit.",
-            )
-        else:
-            await ctx.send(f"❌ An error occurred: {str(error)}")
-            logger.error(f"Error in set_limit command: {error}")
-
     @chain.command(name="removelimit")  # type: ignore[arg-type]
     @admin_or_owner()
     async def remove_limit(self, ctx, channel: discord.TextChannel = None):
@@ -241,19 +201,6 @@ class ChainCog(commands.Cog):
         else:
             # not_found / no_change — nothing was set, matching legacy copy.
             await ctx.send(f"ℹ️ No word limit is set in {target_channel.mention}.")
-
-    @remove_limit.error
-    async def remove_limit_error(self, ctx, error):
-        """Handle errors for the remove_limit command."""
-        if isinstance(error, MissingPermissions):
-            await ctx.send("❌ You do not have permission to use this command.")
-        elif isinstance(error, commands.BadArgument):
-            await ctx.send(
-                "❌ Invalid channel specified. Please mention a valid text channel.",
-            )
-        else:
-            await ctx.send(f"❌ An error occurred: {str(error)}")
-            logger.error(f"Error in remove_limit command: {error}")
 
     @commands.cooldown(rate=2, per=10, type=commands.BucketType.user)
     @commands.command(name="chainmenu", aliases=["wordchain"])

@@ -23,6 +23,7 @@ tests pin the security-critical properties of that path:
 from __future__ import annotations
 
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -199,3 +200,25 @@ async def test_declared_tier_matches_real_member_resolution(mock_db):
     )
     assert declared.visible_subsystems == real.visible_subsystems
     assert declared.member_tier == real.member_tier == "user"
+
+
+@pytest.mark.asyncio
+async def test_a_member_is_told_that_a_staff_command_is_for_staff(monkeypatch):
+    """Not "disabled in this channel": nothing is disabled (live, 2026-12-23)."""
+    import governance
+
+    monkeypatch.setattr(
+        governance, "get_visible_subsystems", AsyncMock(return_value=set())
+    )
+    monkeypatch.setattr(
+        governance,
+        "resolve_cleanup_policy",
+        AsyncMock(return_value=SimpleNamespace(send_feedback=True)),
+    )
+    ctx = SimpleNamespace(member=None, channel_id=1)
+    for tier, words in (("user", "is for staff"), ("owner", "disabled")):
+        monkeypatch.setattr(
+            governance, "_resolve_member_tier", AsyncMock(return_value=tier)
+        )
+        policy = await governance.resolve_command_policy(ctx, "modmenu")
+        assert words in policy.feedback

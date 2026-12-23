@@ -29,8 +29,9 @@ old **slash** groups are removed in favour of this tree.
 
 Subcommand caveat (Discord limitation): ``guild_only`` / ``default_permissions``
 only take effect on a *top-level* command, not on subcommands. The ops actions
-therefore can't hide themselves from non-staff via the picker — but every ops
-handler re-checks ``is_staff_member`` / ``is_administrator_member`` inline (the
+therefore can't hide themselves from non-staff via the picker, so a staff-only
+subcommand carries a real check (``app_perms_or_owner``) and every ops handler
+re-checks ``is_staff_member`` / ``is_administrator_member`` inline (the
 same defense-in-depth the standalone cog used), so this is a UI-hint change
 only, never a privilege change.
 """
@@ -52,7 +53,7 @@ from cogs.btd6._embeds import (
 from cogs.btd6._embeds import response_to_embed as _response_to_embed
 from cogs.btd6._reply import reply_ephemeral
 from core.runtime.interaction_helpers import safe_defer, safe_followup
-from core.runtime.permission_checks import perms_or_owner
+from core.runtime.permission_checks import app_perms_or_owner, perms_or_owner
 from services import btd6_ai_service
 from utils.discord_permissions import is_administrator_member, is_staff_member
 from views.base import send_panel
@@ -490,6 +491,7 @@ async def strat_strategy_prefix(ctx: commands.Context, strategy_id: int) -> None
 
 
 @strat_app.command(name="strategy-audit", description="Per-strategy audit log.")
+@app_perms_or_owner(manage_guild=True)
 @app_commands.describe(strategy_id="The number of the strategy.")
 async def strat_audit_slash(
     interaction: discord.Interaction,
@@ -497,14 +499,24 @@ async def strat_audit_slash(
 ) -> None:
     if not await safe_defer(interaction, ephemeral=True):
         return
-    embed = await strategy_browse.build_audit_embed(strategy_id)
+    embed = await strategy_browse.build_audit_embed(
+        strategy_id,
+        viewer_guild_id=interaction.guild_id,
+    )
     await safe_followup(interaction, embed=embed, ephemeral=True)
 
 
 @strat_prefix.command(name="strategy-audit")  # type: ignore[arg-type]
+@commands.guild_only()
+@perms_or_owner(manage_guild=True)
 async def strat_audit_prefix(ctx: commands.Context, strategy_id: int) -> None:
     """Show the per-strategy audit log."""
-    await ctx.send(embed=await strategy_browse.build_audit_embed(strategy_id))
+    await ctx.send(
+        embed=await strategy_browse.build_audit_embed(
+            strategy_id,
+            viewer_guild_id=ctx.guild.id,
+        ),
+    )
 
 
 @strat_app.command(name="submit", description="Submit a BTD6 strategy.")
@@ -533,7 +545,7 @@ async def strat_submit_prefix(ctx: commands.Context) -> None:
     name="pending",
     description="List pending strategy submissions (staff-only).",
 )
-@app_commands.default_permissions(manage_guild=True)
+@app_perms_or_owner(manage_guild=True)
 @app_commands.describe(limit="How many to show.")
 async def strat_pending_slash(
     interaction: discord.Interaction,
@@ -603,6 +615,7 @@ async def strat_strategies_prefix(ctx: commands.Context) -> None:
     name="why-no-response",
     description="Recent BTD6 denials/skips for this guild.",
 )
+@app_perms_or_owner(manage_guild=True)
 @app_commands.describe(limit="How many to show.")
 async def strat_why_no_response_slash(
     interaction: discord.Interaction,
@@ -621,6 +634,7 @@ async def strat_why_no_response_slash(
 
 
 @strat_prefix.command(name="why-no-response")  # type: ignore[arg-type]
+@perms_or_owner(manage_guild=True)
 async def strat_why_no_response_prefix(
     ctx: commands.Context,
     limit: int = 10,
@@ -992,7 +1006,7 @@ async def events_latest_data_prefix(ctx: commands.Context) -> None:
     name="refresh-source",
     description="Manually refresh one Ninja Kiwi source (staff-only).",
 )
-@app_commands.default_permissions(manage_guild=True)
+@app_perms_or_owner(manage_guild=True)
 @app_commands.describe(source_key="The source, as shown by /btd6 events sources.")
 async def events_refresh_source_slash(
     interaction: discord.Interaction,
