@@ -1,0 +1,1 @@
+- `claude/btd6-dan-projectile-counts` · Bloons hero Dan D'Monke, projectile counts, DPS answer · `scripts/parse_gamedata.py`, `disbot/data/btd6/`, `btd6_quick_answer_service.py` · 2026-12-23
