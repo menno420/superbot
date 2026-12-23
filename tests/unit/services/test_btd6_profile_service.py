@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import traceback
@@ -168,3 +169,17 @@ async def test_a_database_error_does_not_show_the_key(monkeypatch, caplog, name,
     assert KEY not in "".join(traceback.format_exception(err.value))
     assert KEY not in caplog.text
     assert "RuntimeError" in caplog.text
+
+
+async def test_a_slow_database_does_not_hold_up_the_click(monkeypatch):
+    async def stuck(_user_id):
+        await asyncio.sleep(60)
+
+    monkeypatch.setattr(profiles.btd6_player_keys, "get_key", stuck)
+    monkeypatch.setattr(profiles, "_KEY_READ_TIMEOUT", 0.01)
+    with pytest.raises(profiles.KeyStorageError):
+        await profiles.remembered_key(1)
+
+
+def test_the_key_read_leaves_time_to_answer():
+    assert profiles._KEY_READ_TIMEOUT <= 2

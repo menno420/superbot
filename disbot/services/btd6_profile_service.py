@@ -33,6 +33,8 @@ _ATTEMPTS = 3
 _RETRY_PAUSE = 1.0
 _COOLDOWN_SECONDS = 15.0
 _MAX_PARALLEL = 4
+# A click must be answered within three seconds, and this read comes first.
+_KEY_READ_TIMEOUT = 1.5
 
 _slots = asyncio.Semaphore(_MAX_PARALLEL)
 _last_lookup: dict[int, float] = {}
@@ -143,7 +145,10 @@ async def remembered_key(user_id: int) -> str | None:
     """The key the member asked the bot to remember, if any."""
     failure: KeyStorageError
     try:
-        return await btd6_player_keys.get_key(user_id)
+        return await asyncio.wait_for(
+            btd6_player_keys.get_key(user_id),
+            _KEY_READ_TIMEOUT,
+        )
     except Exception as exc:  # noqa: BLE001 - reported without its text
         failure = _storage_error("read", exc)
     raise failure
