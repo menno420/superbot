@@ -217,10 +217,10 @@ async def _open_bloon_modal(interaction: discord.Interaction) -> None:
     await interaction.response.send_modal(_BloonModal())
 
 
-async def _open_profile_modal(interaction: discord.Interaction) -> None:
-    from views.btd6.profile_view import PlayerKeyModal
+async def _open_profile(interaction: discord.Interaction) -> None:
+    from views.btd6.profile_view import open_profile
 
-    await interaction.response.send_modal(PlayerKeyModal())
+    await open_profile(interaction)
 
 
 # ---------------------------------------------------------------------------
@@ -293,13 +293,14 @@ _CATEGORIES: dict[
         "your Ninja Kiwi account.\n"
         "2. Choose **Open Data API** at the bottom right.\n"
         "3. Generate a key and copy it.\n\n"
-        "**Your key stays private.** Enter it with the button below, never in "
-        "a channel. Only you see the result. The bot uses the key once and "
-        "does not save it.\n\n"
+        "**Your key stays private.** The button below opens a private form for "
+        "it; never put it in a channel. Only you see the result. The bot saves your key only "
+        "if you then choose **Remember my key**, and you can have it forgotten "
+        "at any time.\n\n"
         "-# Keys are not available on Netflix, Apple Arcade (BTD6+) or the "
         "Epic Games Store.",
         [
-            ("🔑", "Enter my key", _P, _open_profile_modal),
+            ("👤", "Show my stats", _P, _open_profile),
         ],
     ),
     "status": (
@@ -358,6 +359,11 @@ async def open_category(interaction: discord.Interaction, category_id: str) -> N
     emoji, label, blurb, entries = entry
     if not await safe_defer(interaction, ephemeral=True):
         return
+    if category_id == "profile":
+        from views.btd6.profile_view import show_remembered_stats
+
+        if await show_remembered_stats(interaction):
+            return
     await safe_followup(
         interaction,
         embed=_category_embed(emoji, label, blurb),

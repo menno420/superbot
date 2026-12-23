@@ -102,15 +102,39 @@ def test_foreign_picture_addresses_are_ignored():
     assert embed.thumbnail.url is None
 
 
-def _interaction():
+def _interaction(done=True):
     return SimpleNamespace(
         user=SimpleNamespace(id=7),
         response=SimpleNamespace(
-            is_done=lambda: True,
+            is_done=lambda: done,
+            defer=AsyncMock(),
             edit_message=AsyncMock(),
+            send_modal=AsyncMock(),
+            send_message=AsyncMock(),
         ),
         followup=SimpleNamespace(send=AsyncMock()),
+        original_response=AsyncMock(),
+        edit_original_response=AsyncMock(),
     )
+
+
+@pytest.fixture(autouse=True)
+def keys(monkeypatch):
+    """The database table, as a dict."""
+    rows: dict[int, str] = {}
+
+    async def upsert(user_id, key):
+        rows[user_id] = key
+
+    async def get(user_id):
+        return rows.get(user_id)
+
+    async def delete(user_id):
+        rows.pop(user_id, None)
+
+    for name, fake in (("upsert_key", upsert), ("get_key", get), ("delete_key", delete)):
+        monkeypatch.setattr(profiles.btd6_player_keys, name, fake)
+    return rows
 
 
 async def _submit(monkeypatch, outcome):
@@ -128,7 +152,8 @@ async def _submit(monkeypatch, outcome):
 async def test_the_form_answers_privately(monkeypatch):
     sent = await _submit(monkeypatch, profiles.PlayerProfile(SAVE, PUBLIC))
     assert "Test" in sent["embed"].title
-    assert [b.label for b in sent["view"].children] == ["Overview", "Monkeys", "Maps", "Events", "Collection"]
+    assert [b.label for b in sent["view"].children] == ["Overview", "Monkeys", "Maps", "Events", "Collection", "Remember my key"]
+    assert "not saved" in sent["embed"].footer.text
 
 
 @pytest.mark.parametrize(
@@ -144,7 +169,7 @@ async def test_the_form_explains_a_failure(monkeypatch, error, says):
 
 
 async def test_a_page_button_switches_the_page():
-    view = profile_view.PlayerStatsView(SimpleNamespace(id=7), profiles.PlayerProfile(SAVE, PUBLIC))
+    view = profile_view.PlayerStatsView(SimpleNamespace(id=7), profiles.PlayerProfile(SAVE, PUBLIC), KEY)
     interaction = _interaction()
     await view._buttons["maps"].callback(interaction)
     assert "Maps" in interaction.response.edit_message.await_args.kwargs["embed"].title
@@ -164,8 +189,132 @@ async def test_a_key_typed_in_the_channel_is_removed(can_delete):
     first = ctx.send.await_args_list[0].args[0]
     assert ("I removed" in first) is can_delete
     assert KEY not in first
-    assert ctx.send.await_args.kwargs["view"].children[0].label == "Enter my key"
+    assert ctx.send.await_args.kwargs["view"].children[0].label == "Show my stats"
 
 
 def test_the_slash_command_has_no_key_option():
     assert _unified.profile_slash.parameters == []
+
+
+# --- remember and forget ------------------------------------------------------
+
+
+async def test_looking_alone_saves_nothing(monkeypatch, keys):
+    await _submit(monkeypatch, profiles.PlayerProfile(SAVE, PUBLIC))
+    assert keys == {}
+
+
+async def test_remember_then_forget(keys):
+    view = profile_view.PlayerStatsView(
+        SimpleNamespace(id=7), profiles.PlayerProfile(SAVE, PUBLIC), KEY
+    )
+    interaction = _interaction()
+    await view._key_button.callback(interaction)
+    assert keys == {7: KEY}
+    assert view._key_button.label == "Forget my key"
+    assert "is saved" in view.embed().footer.text
+    assert interaction.followup.send.await_args.kwargs["ephemeral"] is True
+
+    await view._key_button.callback(interaction)
+    assert keys == {}
+    assert view._key is None
+    assert view._key_button not in view.children
+    assert "not saved" in view.embed().footer.text
+    assert KEY not in repr(interaction.followup.send.await_args_list)
+
+
+@pytest.mark.parametrize("remembered", [True, False])
+async def test_a_failed_change_is_said_and_keeps_the_button(monkeypatch, remembered):
+    async def broken(*_args):
+        raise RuntimeError("down")
+
+    for name in ("upsert_key", "delete_key"):
+        monkeypatch.setattr(profiles.btd6_player_keys, name, broken)
+    view = profile_view.PlayerStatsView(
+        SimpleNamespace(id=7),
+        profiles.PlayerProfile(SAVE, PUBLIC),
+        KEY,
+        remembered=remembered,
+    )
+    interaction = _interaction()
+    await view._key_button.callback(interaction)
+    assert "couldn't" in interaction.followup.send.await_args.kwargs["content"]
+    assert view._remembered is remembered
+    interaction.edit_original_response.assert_not_awaited()
+
+
+async def test_a_remembered_key_skips_the_form(monkeypatch, keys):
+    keys[7] = KEY
+    load = AsyncMock(return_value=profiles.PlayerProfile(SAVE, PUBLIC))
+    monkeypatch.setattr(profiles, "load_profile", load)
+    interaction = _interaction()
+    await profile_view.open_profile(interaction)
+    interaction.response.send_modal.assert_not_awaited()
+    load.assert_awaited_once_with(7, KEY)
+    sent = interaction.followup.send.await_args.kwargs
+    assert sent["ephemeral"] is True
+    assert sent["view"]._key_button.label == "Forget my key"
+
+
+async def test_without_a_remembered_key_the_form_opens():
+    interaction = _interaction(done=False)
+    await profile_view.open_profile(interaction)
+    assert isinstance(
+        interaction.response.send_modal.await_args.args[0], profile_view.PlayerKeyModal
+    )
+    assert await profile_view.show_remembered_stats(interaction) is False
+
+
+async def test_the_form_opens_when_the_database_is_down(monkeypatch):
+    async def broken(*_args):
+        raise RuntimeError("down")
+
+    monkeypatch.setattr(profiles.btd6_player_keys, "get_key", broken)
+    interaction = _interaction(done=False)
+    await profile_view.open_profile(interaction)
+    interaction.response.send_modal.assert_awaited_once()
+
+
+async def test_a_remembered_key_that_stopped_working_can_be_replaced_or_forgotten(
+    monkeypatch, keys
+):
+    keys[7] = KEY
+    monkeypatch.setattr(
+        profiles, "load_profile", AsyncMock(side_effect=profiles.InvalidKeyError())
+    )
+    interaction = _interaction()
+    assert await profile_view.show_remembered_stats(interaction) is True
+    sent = interaction.followup.send.await_args.kwargs
+    assert "no longer works" in sent["content"]
+    assert keys == {7: KEY}  # never deleted without the member's click
+    enter, forget = sent["view"].children
+    assert (enter.label, forget.label) == ("Enter another key", "Forget my key")
+    await forget.callback(interaction)
+    assert keys == {}
+
+
+async def test_the_view_drops_the_key_when_it_times_out():
+    view = profile_view.PlayerStatsView(
+        SimpleNamespace(id=7), profiles.PlayerProfile(SAVE, PUBLIC), KEY
+    )
+    await view.on_timeout()
+    assert view._key is None
+
+
+async def test_panel_button_and_slash_command_go_straight_to_the_stats(monkeypatch, keys):
+    from views.btd6.hub_panels import open_category
+
+    keys[7] = KEY
+    monkeypatch.setattr(
+        profiles,
+        "load_profile",
+        AsyncMock(return_value=profiles.PlayerProfile(SAVE, PUBLIC)),
+    )
+    for opener in (
+        lambda i: open_category(i, "profile"),
+        _unified.profile_slash.callback,
+    ):
+        interaction = _interaction()
+        await opener(interaction)
+        interaction.followup.send.assert_awaited_once()
+        assert "Overview" in interaction.followup.send.await_args.kwargs["embed"].title

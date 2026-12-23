@@ -3,8 +3,9 @@
 Migration 040 kept ``/btd6/save/:oakID`` out of the source registry until the
 key had a privacy design. This is it:
 
-* the key comes from a private form and lives only for the request;
-* it is never stored, logged, cached or put in an error (see
+* the key comes from a private form and is stored only when the member asks for
+  it, in a table of its own that "forget" really deletes from;
+* it is never logged, audited or put in an error (see
   :func:`services.btd6_fetch_service.fetch_player_document`);
 * the documents are not written to the facts tables either; the caller keeps
   the parsed numbers in memory while the member looks at them.
@@ -24,6 +25,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from services import btd6_fetch_service
+from utils.db import btd6_player_keys
 
 logger = logging.getLogger("bot.services.btd6_profile")
 
@@ -31,6 +33,8 @@ _ATTEMPTS = 3
 _RETRY_PAUSE = 1.0
 _COOLDOWN_SECONDS = 15.0
 _MAX_PARALLEL = 4
+# A click must be answered within three seconds, and this read comes first.
+_KEY_READ_TIMEOUT = 1.5
 
 _slots = asyncio.Semaphore(_MAX_PARALLEL)
 _last_lookup: dict[int, float] = {}
@@ -46,6 +50,10 @@ class InvalidKeyError(ProfileError):
 
 class ProfileUnavailableError(ProfileError):
     """Ninja Kiwi gave no usable answer; trying later may work."""
+
+
+class KeyStorageError(ProfileError):
+    """The database could not read or change the remembered key."""
 
 
 class LookupCooldownError(ProfileError):
@@ -127,11 +135,59 @@ async def load_profile(user_id: int, raw_key: str) -> PlayerProfile:
     )
 
 
+def _storage_error(action: str, exc: Exception) -> KeyStorageError:
+    # Only the type: a database error's text can quote the key.
+    logger.warning("btd6 player key: %s failed (%s)", action, type(exc).__name__)
+    return KeyStorageError(action)
+
+
+async def remembered_key(user_id: int) -> str | None:
+    """The key the member asked the bot to remember, if any."""
+    failure: KeyStorageError
+    try:
+        return await asyncio.wait_for(
+            btd6_player_keys.get_key(user_id),
+            _KEY_READ_TIMEOUT,
+        )
+    except Exception as exc:  # noqa: BLE001 - reported without its text
+        failure = _storage_error("read", exc)
+    raise failure
+
+
+async def remember_key(user_id: int, raw_key: str) -> None:
+    """Remember a key. Only call this when the member asked for it."""
+    key = raw_key.strip()
+    if not btd6_fetch_service.is_player_key(key):
+        raise InvalidKeyError
+    failure: KeyStorageError
+    try:
+        await btd6_player_keys.upsert_key(user_id, key)
+        return
+    except Exception as exc:  # noqa: BLE001 - reported without its text
+        failure = _storage_error("save", exc)
+    raise failure
+
+
+async def forget_key(user_id: int) -> None:
+    """Delete the member's remembered key."""
+    failure: KeyStorageError
+    try:
+        await btd6_player_keys.delete_key(user_id)
+        return
+    except Exception as exc:  # noqa: BLE001 - reported without its text
+        failure = _storage_error("delete", exc)
+    raise failure
+
+
 __all__ = [
     "InvalidKeyError",
+    "KeyStorageError",
     "LookupCooldownError",
     "PlayerProfile",
     "ProfileError",
     "ProfileUnavailableError",
+    "forget_key",
     "load_profile",
+    "remember_key",
+    "remembered_key",
 ]

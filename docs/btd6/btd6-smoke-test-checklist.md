@@ -142,13 +142,15 @@ guard work (the systemic open item).
 
 ## 8. My Stats (`/btd6 profile`, or 👤 My Stats on the panel)
 
-The member enters their Open Access Key in a private form. The key is used for one lookup and is not
-stored or logged; design in `disbot/services/btd6_profile_service.py`.
+The member enters their Open Access Key in a private form. The key is stored only when the
+member presses 💾 Remember my key, and is never logged; design in `disbot/services/btd6_profile_service.py`.
 
 | Do | ✅ Expect |
 |---|---|
 | Enter a working key | A private reply with five pages: Overview, Monkeys, Maps, Events, Collection |
 | Enter `oak_00000000000000000000` | "That key doesn't work", with where to make a new one |
+| 💾 Remember my key, then open My Stats again after 15 seconds | The stats open right away, without the form |
+| 🗑️ Forget my key, then open My Stats again | The explanation and the form are back |
 | Look again within 15 seconds | A request to wait |
 | `!btd6 profile oak_…` in a channel | The message is removed, then the button for the private form |
 

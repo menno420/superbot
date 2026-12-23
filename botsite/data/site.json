@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-22T22:32:58Z",
+    "generated_at": "2026-12-23T03:12:08Z",
     "build": {
-      "commit": "116109a9",
-      "subject": "Merge main into the Bloons stats",
-      "committed_at": "2026-12-22T22:32:58Z"
+      "commit": "d04e033a",
+      "subject": "Remember a Bloons key when a member asks for it",
+      "committed_at": "2026-12-23T03:12:08Z"
     }
   },
   "counts": {

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import traceback
@@ -121,3 +122,64 @@ async def test_only_the_two_known_documents(monkeypatch):
     _answers(monkeypatch)
     with pytest.raises(fetch.BTD6FetchRefusedError):
         await fetch.fetch_player_document("races", KEY)
+
+
+# --- the remembered key -------------------------------------------------------
+
+
+async def test_remember_read_and_forget_go_to_the_members_own_row(monkeypatch):
+    rows: dict[int, str] = {}
+
+    async def upsert(user_id, key):
+        rows[user_id] = key
+
+    async def get(user_id):
+        return rows.get(user_id)
+
+    async def delete(user_id):
+        rows.pop(user_id, None)
+
+    monkeypatch.setattr(profiles.btd6_player_keys, "upsert_key", upsert)
+    monkeypatch.setattr(profiles.btd6_player_keys, "get_key", get)
+    monkeypatch.setattr(profiles.btd6_player_keys, "delete_key", delete)
+    await profiles.remember_key(1, f" {KEY} ")
+    assert await profiles.remembered_key(1) == KEY
+    assert await profiles.remembered_key(2) is None
+    await profiles.forget_key(1)
+    assert rows == {}
+    with pytest.raises(profiles.InvalidKeyError):
+        await profiles.remember_key(1, "hello")
+
+
+@pytest.mark.parametrize(
+    "name,call",
+    [
+        ("get_key", lambda: profiles.remembered_key(1)),
+        ("upsert_key", lambda: profiles.remember_key(1, KEY)),
+        ("delete_key", lambda: profiles.forget_key(1)),
+    ],
+)
+async def test_a_database_error_does_not_show_the_key(monkeypatch, caplog, name, call):
+    async def broken(*_args):
+        raise RuntimeError(f"row contains {KEY}")
+
+    monkeypatch.setattr(profiles.btd6_player_keys, name, broken)
+    with pytest.raises(profiles.KeyStorageError) as err:
+        await call()
+    assert KEY not in "".join(traceback.format_exception(err.value))
+    assert KEY not in caplog.text
+    assert "RuntimeError" in caplog.text
+
+
+async def test_a_slow_database_does_not_hold_up_the_click(monkeypatch):
+    async def stuck(_user_id):
+        await asyncio.sleep(60)
+
+    monkeypatch.setattr(profiles.btd6_player_keys, "get_key", stuck)
+    monkeypatch.setattr(profiles, "_KEY_READ_TIMEOUT", 0.01)
+    with pytest.raises(profiles.KeyStorageError):
+        await profiles.remembered_key(1)
+
+
+def test_the_key_read_leaves_time_to_answer():
+    assert profiles._KEY_READ_TIMEOUT <= 2

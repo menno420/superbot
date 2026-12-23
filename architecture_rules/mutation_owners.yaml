@@ -80,6 +80,11 @@ domains:
     db_module: utils.db.btd6
     description: BTD6 strategy submissions and source records
 
+  btd6_player_keys:
+    owner_module: services.btd6_profile_service
+    db_module: utils.db.btd6_player_keys
+    description: BTD6 keys that members asked the bot to remember
+
 
 # Raw-write violations that exist today and are tracked for cleanup.
 # Listed here so the architecture checker reports them as WARN not ERROR.
