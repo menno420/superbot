@@ -163,9 +163,9 @@ def test_generated_at_is_deterministic_not_wall_clock(mod, monkeypatch):
     monkeypatch.setattr(mod, "_git_meta", lambda repo_root: dict(fixed_build))
     first = mod.build_data()["meta"]
     second = mod.build_data()["meta"]
-    assert (
-        first["generated_at"] == second["generated_at"]
-    ), "generated_at changed between runs at the same commit (not deterministic)"
+    assert first["generated_at"] == second["generated_at"], (
+        "generated_at changed between runs at the same commit (not deterministic)"
+    )
     # generated_at anchors to the commit's committed_at — never wall-clock when a build is present.
     assert first["generated_at"] == fixed_build["committed_at"]
     assert second["build"] == fixed_build
@@ -182,7 +182,6 @@ def test_generated_at_falls_back_to_wall_clock_when_git_unavailable(mod, monkeyp
     import datetime as _dt
 
     _dt.datetime.fromisoformat(meta["generated_at"].replace("Z", "+00:00"))
-
 
 
 def test_build_data_includes_env_usage_section(mod):
@@ -228,6 +227,11 @@ The help menu opens faster now.
 
 No kind tag here.
 """
+
+
+def test_a_bot_changelog_text_is_the_whole_first_paragraph(mod):
+    text = "## 2026-12-23 — Title (fix)\n\nFirst line\nsecond line.\n\nOther text.\n"
+    assert mod.parse_bot_changelog(text)[0]["summary"] == "First line second line."
 
 
 def test_parse_bot_changelog_extracts_date_title_kind_summary(mod):
@@ -522,12 +526,12 @@ def test_site_subset_command_enrichment_shapes_are_honest(mod):
             assert set(idea) == {"title", "status"}
     # The real repo has at least some enrichment (proves the wiring is live, not inert).
     assert any(c["examples"] for c in cmds), "expected some commands to expose examples"
-    assert any(
-        c["description"] for c in cmds
-    ), "expected some commands to have a description"
-    assert any(
-        c["status"] == mod.COMMAND_STATUS_IN_PROGRESS for c in cmds
-    ), "expected some commands flagged in-progress by linked open work"
+    assert any(c["description"] for c in cmds), (
+        "expected some commands to have a description"
+    )
+    assert any(c["status"] == mod.COMMAND_STATUS_IN_PROGRESS for c in cmds), (
+        "expected some commands flagged in-progress by linked open work"
+    )
 
 
 def test_build_site_subset_degrades_without_repo_docstrings(mod, tmp_path):
@@ -802,6 +806,6 @@ def test_cli_does_not_clobber_tracked_data_js_when_redirected(mod, tmp_path):
     )
     assert rc == 0
     after = tracked.read_text(encoding="utf-8") if tracked.exists() else None
-    assert (
-        after == before
-    ), "main() with redirected outputs must not rewrite the tracked data.js"
+    assert after == before, (
+        "main() with redirected outputs must not rewrite the tracked data.js"
+    )

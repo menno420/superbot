@@ -303,6 +303,50 @@
    ]
   },
   {
+   "id": "bloons",
+   "emoji": "🐵",
+   "title": "Get help with Bloons",
+   "blurb": "Towers, rounds, paragons and your own stats.",
+   "commands": [
+    {
+     "command": "btd6",
+     "does": "Opens the Bloons TD 6 menu.",
+     "example": "!btd6",
+     "words": "bloons ninja kiwi btd6 tower defense"
+    },
+    {
+     "command": "btd6 ask",
+     "does": "Answers a question about the game.",
+     "example": "!btd6 ask which rounds have camo leads",
+     "words": "bloons question"
+    },
+    {
+     "command": "btd6 tower",
+     "does": "Shows prices, upgrades and stats of a tower.",
+     "example": "!btd6 tower dart monkey",
+     "words": "bloons monkey upgrade price"
+    },
+    {
+     "command": "btd6 income",
+     "does": "Shows how much money rounds give.",
+     "example": "!btd6 income 40 60",
+     "words": "bloons cash round money"
+    },
+    {
+     "command": "paragon",
+     "does": "Calculates which degree your paragon gets.",
+     "example": "!paragon",
+     "words": "bloons degree"
+    },
+    {
+     "command": "btd6 profile",
+     "does": "Shows your own stats. Only you see them.",
+     "example": "!btd6 profile",
+     "words": "bloons stats my"
+    }
+   ]
+  },
+  {
    "id": "coins",
    "emoji": "🪙",
    "title": "Run a small economy",
@@ -344,7 +388,7 @@
    "id": "events",
    "emoji": "🎉",
    "title": "Organise something",
-   "blurb": "Giveaways, polls and reminders.",
+   "blurb": "Giveaways, sign-ups, polls and reminders.",
    "commands": [
     {
      "command": "giveaway start",
@@ -353,6 +397,11 @@
      "see": "A message with a button to enter. After two hours the bot picks one winner. Switch giveaways on first in !settings.",
      "words": "raffle prize win winner draw contest",
      "scene": "giveaway"
+    },
+    {
+     "command": "signup",
+     "does": "Asks who joins an event. Everyone sees the count.",
+     "example": "!signup"
     },
     {
      "command": "poll",
@@ -399,44 +448,31 @@
   }
  ],
  "games": {
-  "btd6": {
-   "command": "btd6",
-   "how_to": [
-    "Type !btd6 to open the menu.",
-    "Pick a tower, a hero or a round.",
-    "Or ask directly: !btd6 tower dart monkey."
-   ]
-  },
   "blackjack": {
    "command": "blackjack",
    "how_to": [
     "Type !blackjack 50 to bet 50 coins, or !blackjack @Robin to play a member.",
     "Press Hit for a card, Stand to stop.",
     "Closest to 21 wins. Over 21 loses."
-   ]
+   ],
+   "text": "Beat the bot or another member to 21, for coins."
   },
-  "casino": {
-   "command": "poker",
+  "fishing": {
+   "command": "fish",
    "how_to": [
-    "Type !poker to open a table in the channel.",
-    "Others press Join to take a seat.",
-    "The bot deals, and everyone sees their own cards privately."
-   ]
+    "Type !fish to cast your line.",
+    "Wait. When it bites, press the button quickly.",
+    "See everything you caught with !fishlog."
+   ],
+   "text": "Cast a line, react when it bites, and collect every fish."
   },
-  "farm": {
-   "command": "farm",
+  "mining": {
+   "command": "mine",
+   "text": "Walk through a mine, dig for ore and use what you find.",
    "how_to": [
-    "Type !farm to see your farm.",
-    "Come back later: hens lay eggs while you are away.",
-    "Sell the eggs and buy more hens."
-   ]
-  },
-  "counting": {
-   "command": "count_rules",
-   "how_to": [
-    "Staff start a match, for example !start_match normal.",
-    "Members count up in that channel, one number at a time.",
-    "Type !count_rules in that channel to see how it is played."
+    "Type !mine to enter the mine.",
+    "Use the buttons to walk and dig.",
+    "See what you found with !inventory."
    ]
   },
   "creature": {
@@ -445,7 +481,18 @@
     "Type !catch to go looking.",
     "Press the button to try to catch what you find.",
     "See your collection with !dex."
-   ]
+   ],
+   "text": "Go looking for creatures, catch them and fill your collection."
+  },
+  "casino": {
+   "command": "poker",
+   "how_to": [
+    "Type !poker to open a table in the channel.",
+    "Others press Join to take a seat.",
+    "The bot deals, and everyone sees their own cards privately."
+   ],
+   "text": "A Texas Hold'em table in the channel, for several players.",
+   "name": "Poker"
   },
   "deathmatch": {
    "command": "dm_challenge",
@@ -453,29 +500,8 @@
     "Type !dm_challenge @Robin.",
     "Robin accepts with a button.",
     "Take turns until one of you is out."
-   ]
-  },
-  "fishing": {
-   "command": "fish",
-   "how_to": [
-    "Type !fish to cast your line.",
-    "Wait. When it bites, press the button quickly.",
-    "See everything you caught with !fishlog."
-   ]
-  },
-  "games": {
-   "command": "games",
-   "how_to": [
-    "Type !games.",
-    "Pick a game from the menu."
-   ]
-  },
-  "project_moon": {
-   "command": "pm",
-   "how_to": [
-    "Type !pm to open the menu.",
-    "Or look something up: !pm lookup burn."
-   ]
+   ],
+   "text": "Challenge a member and take turns until one of you is out."
   },
   "rps_tournament": {
    "command": "rps",
@@ -483,7 +509,26 @@
     "Type !rps to play the bot, or !rps @Robin for a member.",
     "Pick rock, paper or scissors.",
     "For a whole group, staff start a tournament with !rpsregister."
-   ]
+   ],
+   "text": "Against the bot, a member, or the whole server in a tournament."
+  },
+  "farm": {
+   "command": "farm",
+   "how_to": [
+    "Type !farm to see your farm.",
+    "Come back later: hens lay eggs while you are away.",
+    "Sell the eggs and buy more hens."
+   ],
+   "text": "Hens lay eggs while you are away. Sell them and buy more hens."
+  },
+  "counting": {
+   "command": "count_rules",
+   "how_to": [
+    "Staff start a match, for example !start_match normal.",
+    "Members count up in that channel, one number at a time.",
+    "Type !count_rules in that channel to see how it is played."
+   ],
+   "text": "Count up together in one channel, from simple counting to number puzzles."
   },
   "chain": {
    "command": "chain create",
@@ -491,7 +536,8 @@
     "An administrator starts it with a channel and a word: !chain create #hug hug.",
     "In that channel only that word is allowed.",
     "The bot removes everything else, so the chain never breaks."
-   ]
+   ],
+   "text": "A channel where only one word is allowed. Keep the chain going."
   }
  },
  "problems": [
@@ -570,5 +616,213 @@
    "say": "!help",
    "label": "!help"
   }
- ]
+ ],
+ "helpers": {
+  "btd6": {
+   "command": "btd6",
+   "how_to": [
+    "Type !btd6 to open the menu.",
+    "Pick a tower, a hero, a round or a live event.",
+    "Or just ask: !btd6 ask how much money does round 60 give."
+   ],
+   "name": "Bloons TD 6",
+   "text": "Ask about towers, heroes, rounds, paragons and live events, or look at your own stats."
+  },
+  "project_moon": {
+   "command": "pm",
+   "how_to": [
+    "Type !pm to open the menu.",
+    "Or look something up: !pm lookup burn."
+   ],
+   "name": "Limbus Company",
+   "text": "Look up Sinners, Sins, status effects, damage types and E.G.O grades."
+  }
+ },
+ "features": {
+  "btd6": {
+   "name": "Bloons TD 6",
+   "area": "utility",
+   "text": "Ask about towers, heroes, rounds, paragons and live events, or look at your own stats."
+  },
+  "project_moon": {
+   "name": "Limbus Company",
+   "area": "utility",
+   "text": "Look up Sinners, Sins, status effects, damage types and E.G.O grades."
+  },
+  "mining": {
+   "area": "games",
+   "text": "Walk through a mine, dig for ore and use what you find."
+  },
+  "blackjack": {
+   "text": "Beat the bot or another member to 21, for coins."
+  },
+  "casino": {
+   "text": "A Texas Hold'em table in the channel, for several players.",
+   "name": "Poker",
+   "emoji": "♠️"
+  },
+  "farm": {
+   "text": "Hens lay eggs while you are away. Sell them and buy more hens."
+  },
+  "counting": {
+   "text": "Count up together in one channel, from simple counting to number puzzles."
+  },
+  "creature": {
+   "text": "Go looking for creatures, catch them and fill your collection."
+  },
+  "deathmatch": {
+   "text": "Challenge a member and take turns until one of you is out."
+  },
+  "fishing": {
+   "text": "Cast a line, react when it bites, and collect every fish."
+  },
+  "rps_tournament": {
+   "text": "Against the bot, a member, or the whole server in a tournament."
+  },
+  "chain": {
+   "text": "A channel where only one word is allowed. Keep the chain going."
+  },
+  "ai": {
+   "text": "Optional AI answers: choose where the bot may answer, and check that it works."
+  },
+  "logging": {
+   "text": "Writes down what happens in the server, in a channel for staff."
+  },
+  "server_management": {
+   "text": "One menu for moderation, channels, roles, cleaning up and setup."
+  },
+  "settings": {
+   "name": "Settings",
+   "text": "Change every setting of the bot, and see who changed what."
+  },
+  "automod": {
+   "text": "Removes spam, invite links, shouting in capitals and mass pings."
+  },
+  "cleanup": {
+   "text": "Blocks words you choose and tidies up old commands and messages."
+  },
+  "proof_channel": {
+   "text": "Run giveaways, collect proof and give winners a private channel."
+  },
+  "image_moderation": {
+   "text": "Checks uploaded pictures for sexual, violent or hateful content."
+  },
+  "moderation": {
+   "text": "Warnings, timeouts, kicks and bans, with a record for every member."
+  },
+  "security": {
+   "text": "Notices raids and brand-new accounts when people join."
+  },
+  "economy": {
+   "text": "Members earn coins every day or by working, and spend them in the shop."
+  },
+  "inventory": {
+   "text": "Everything you own in one place. Combine items into new ones."
+  },
+  "treasury": {
+   "text": "A shared pot of coins for the server. Everyone gives, managers hand out."
+  },
+  "community": {
+   "text": "One menu for levels, roles, the starboard and other member activities."
+  },
+  "community_spotlight": {
+   "text": "Shows who is active, who levelled up and who plays the most."
+  },
+  "event_signup": {
+   "text": "Ask who joins an event. Everyone sees the count for each answer."
+  },
+  "counters": {
+   "text": "Shows how many members, people and bots you have, in the channel list."
+  },
+  "ticket": {
+   "text": "Members open a private channel with your staff, with a button."
+  },
+  "welcome": {
+   "text": "Greets new members, says goodbye, and can give a first role."
+  },
+  "karma": {
+   "text": "Thank somebody who helped you with !thanks. Everyone can see the total."
+  },
+  "leaderboard": {
+   "text": "Who is on top in XP, coins and games."
+  },
+  "xp": {
+   "text": "Members earn XP by taking part, and go up in level."
+  },
+  "four_twenty": {
+   "text": "A small joke page with 420 wisdom and number facts."
+  },
+  "general": {
+   "text": "Small extras, such as trivia and information about the bot."
+  },
+  "help": {
+   "text": "Finds the right command when you say what you want to do."
+  },
+  "swearjar": {
+   "text": "Counts how often members swear."
+  },
+  "utility": {
+   "text": "Polls, reminders and information about the server."
+  },
+  "channel": {
+   "text": "Make, copy, lock and delete channels and categories."
+  },
+  "role": {
+   "text": "Gives roles automatically, by level or by time in the server."
+  }
+ },
+ "commands": {
+  "420": "Opens the 420 page: wisdom and number facts.",
+  "admin": "Opens everything for administrators.",
+  "adminmenu": "Opens everything for administrators.",
+  "ai settings": "Opens the settings for AI answers.",
+  "ai why-no-response": "Shows why the AI did not answer lately.",
+  "btd6": "Opens the Bloons TD 6 menu: towers, rounds, events and your stats.",
+  "btd6 ask": "Answers a question about Bloons TD 6.",
+  "btd6 hero": "Shows a hero: price, levels and abilities.",
+  "btd6 tower": "Shows a tower: prices, upgrades and stats.",
+  "btd6 status": "Shows which Bloons data the bot has and how new it is.",
+  "btd6 events": "Shows live Bloons events and their leaderboards.",
+  "btd6 income": "Shows how much money a round, or a range of rounds, gives.",
+  "btd6 rbe": "Shows how many pops it takes to clear a round, or a range of rounds.",
+  "btd6 round": "Shows what a round sends, or compares a range of rounds.",
+  "btd6 strat": "Strategies from members: look, send in or review.",
+  "btd6 strat mine": "Lists the strategies you sent in.",
+  "btd6 strat strategies": "Lists the strategies in this server.",
+  "btd6 strat submit": "Send in your own strategy.",
+  "btd6 strat pending": "Lists strategies waiting for staff.",
+  "casino": "Opens the card game menu, with poker.",
+  "chainmenu": "Opens the menu for word chains.",
+  "channelmenu": "Opens the menu for channels.",
+  "cleanup": "Opens everything for cleaning up messages.",
+  "community": "Opens the community menu: levels, roles and activities.",
+  "countingmenu": "Opens the menu for counting games.",
+  "creatures": "Opens the creatures menu: catch, look at your collection, battle.",
+  "economy": "Opens the coin menu: daily, work, shop and balance.",
+  "economymenu": "Opens the coin menu.",
+  "generalmenu": "Opens the menu with general commands.",
+  "inventory": "Shows everything you own.",
+  "logging status": "Shows what is written down, and where.",
+  "logging test": "Sends a test message to the log channel.",
+  "minemenu": "Opens the mining menu.",
+  "moderation": "Opens everything for moderators.",
+  "modmenu": "Opens the moderation menu.",
+  "paragon": "Calculates the degree of a Bloons paragon.",
+  "ping": "Shows how fast the bot reacts.",
+  "pm": "Opens the Limbus Company menu.",
+  "prizemenu": "Opens the menu for prize channels.",
+  "reset_inventory": "Empties a member's inventory in this server.",
+  "rolecreator": "Opens the role menu.",
+  "rolesettings": "Opens the role menu.",
+  "server-management": "Opens the menu for running the server.",
+  "servermanagement": "Opens the menu for running the server.",
+  "setup-hub": "Opens the older setup menu.",
+  "starboard panel": "Opens the settings for the starboard.",
+  "utility": "Opens the menu with server info, polls and reminders.",
+  "utilitymenu": "Opens the menu with server info, polls and reminders.",
+  "wordmenu": "Opens the menu for blocked words.",
+  "world": "Opens the world you can explore: mining and fishing.",
+  "xpconfig": "Opens the settings for XP.",
+  "xpmenu": "Shows your level and XP."
+ }
 }

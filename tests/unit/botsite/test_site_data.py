@@ -92,7 +92,9 @@ def test_validator_flags_a_missing_top_level_key(mod, payload):
 def test_validator_flags_an_unexpected_top_level_key(mod, payload):
     broken = {**payload, "secretTotals": 9001}
     problems = mod.validate_site_data_payload(broken)
-    assert any("unexpected top-level key" in p and "secretTotals" in p for p in problems)
+    assert any(
+        "unexpected top-level key" in p and "secretTotals" in p for p in problems
+    )
 
 
 def test_validator_flags_a_missing_entry_subkey(mod, payload):
@@ -258,7 +260,9 @@ def test_derived_from_real_site_json_not_sample(proto, site):
     # The generator must reflect the actual bot, not the handoff's sample content.
     names = {c["name"] for c in proto["commands"]}
     assert "blackjack" in names
-    real = {" ".join(x for x in (c["parent"], c["name"]) if x) for c in site["commands"]}
+    real = {
+        " ".join(x for x in (c["parent"], c["name"]) if x) for c in site["commands"]
+    }
     assert names <= real
     # What is left out is maintenance of the bot itself.
     for left_out in ("platform", "restart", "loglevel", "btd6 ops runs"):
@@ -279,18 +283,44 @@ def test_the_guide_only_names_commands_that_exist(proto):
     assert set(proto["guide"]["games"]) == {g["id"] for g in proto["games"]}
 
 
+def test_the_games_page_lists_only_what_you_play_in_discord(proto):
+    # Owner, 2026-12-23: Bloons and Limbus are helpers for games played elsewhere,
+    # and the games menu is not a game. Mining is one, whatever its category.
+    games = {g["id"] for g in proto["games"]}
+    helpers = set(proto["guide"]["helpers"])
+    assert helpers == {"btd6", "project_moon"}
+    assert "mining" in games
+    assert not games & (helpers | {"games"})
+
+
+def test_the_plain_texts_belong_to_something(proto):
+    names = {c["name"] for c in proto["commands"]}
+    keys = {f["key"] for f in proto["features"]}
+    guide = proto["guide"]
+    assert set(guide["commands"]) <= names
+    assert set(guide["features"]) <= keys
+    for helper in guide["helpers"].values():
+        assert helper["command"] in names
+
+
 def test_every_preview_button_leads_somewhere(proto):
     for scene in proto["preview"]["scenes"].values():
         assert "start" in scene
         for step in scene.values():
-            nexts = [b["next"] for b in step.get("buttons", [])] + [step.get("then", "")]
+            nexts = [b["next"] for b in step.get("buttons", [])] + [
+                step.get("then", "")
+            ]
             assert {n for n in nexts if n} <= set(scene)
 
 
 @pytest.mark.parametrize(
     ("brief", "summary", "usage"),
     [
-        ("Lock a channel. Usage: !lock <name|id>", "Lock a channel.", "!lock <name|id>"),
+        (
+            "Lock a channel. Usage: !lock <name|id>",
+            "Lock a channel.",
+            "!lock <name|id>",
+        ),
         ("Close it (PR-D): ``!lock now``.", "Close it.", "!lock now"),
         ("Just closes it", "Just closes it.", "!lock"),
     ],
