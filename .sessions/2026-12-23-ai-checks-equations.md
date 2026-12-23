@@ -28,6 +28,11 @@ Twelve answers from `gpt-4o-mini` (the bot's own test key; the free Gemini key w
 algebra, proof, code, money and temperature answers. The first run found a harmful mistake in the check
 itself (LaTeX cut in half), which is now a test. Not tried in Discord.
 
+## Review
+
+One Codex round on the draft: seven P2 findings, all real, all fixed with its examples as tests. Among them
+a correct `2 * 3 = 2 (1 + 2)`, `3!! = 3` and `- 2 + 1 = -1` that would have been changed. No second round.
+
 ## Limits
 
 - Only equations with an `=`. "17 times 23 is 401" in words is not checked.

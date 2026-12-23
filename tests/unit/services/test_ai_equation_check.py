@@ -99,6 +99,10 @@ async def test_a_fault_never_costs_the_answer(monkeypatch) -> None:
         (r"\( 5! + 120 = 145 \)", " 5! + 120 = 240 "),
         (r"\( \sqrt{14400} + 1 = 145 \)", " √(14400) + 1 = 121 "),
         (r"\[ \frac{10}{4} = 3 \times 2 \]", " ((10)/(4)) ≠ 3 × 2 "),
+        ("2 + 2 = 10; `3 + 3 = 10`", "2 + 2 = 4; `3 + 3 = 6`"),
+        ("4 = 2 + 3 = 5", "4 ≠ 2 + 3 = 5"),
+        ("(7! - 460) = 140 (5040 - 4900)", "(7! - 460) = 4580 (5040 - 4900)"),
+        ("9 + 9 = 19 (nine twice)", "9 + 9 = 18 (nine twice)"),
         ("Total = €500 + €15 = €520", "Total = €500 + €15 = €515"),
         ("Tip: 87.50 + 13.13 = 101.00", "Tip: 87.50 + 13.13 = 100.63"),
     ],
@@ -123,6 +127,11 @@ def test_wrong_equations_are_corrected(text: str, fixed: str) -> None:
         r"\( 100.63 \div 4 = 25.1575 \)",
         "Interest = €530.45 * 0.03 = €15.91",
         "Each = 100 / 7 = 14.29",
+        "2 * 3 = 2 (1 + 2)",
+        "2 * 3 = 2 (1 + 7)",
+        r"\[ - 2 + 1 = -1 \]",
+        "- 2 + 1 = -1",
+        "3!! = 3",
         # Not a sum, or only a part of one.
         r"7! = 7 \foo 6",
         r"c^2 = 3^{2} + 4^{2}",
@@ -159,6 +168,11 @@ def test_anything_doubtful_is_left_alone(text: str) -> None:
 
 def test_the_members_own_equation_is_a_quote() -> None:
     assert review("You wrote 7! - 460 = 140: off!", "is 7!-460=140 right?").wrong == []
+
+
+def test_the_members_latex_is_a_quote_too() -> None:
+    question = r"Is \frac{1}{2} + 1 = 9 correct?"
+    assert review(r"You wrote `\frac{1}{2} + 1 = 9`. No!", question).wrong == []
 
 
 def test_a_long_answer_is_checked_quickly() -> None:

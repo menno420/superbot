@@ -117,7 +117,7 @@ _CONTINUES = re.compile(
 )
 # Notation that people read in more than one way.
 _AMBIGUOUS = re.compile(
-    r"%|\blog\s*\(|\b(?:sin|cos|tan)|\s!=|!=\s|[/÷]\s*[\d.]+\s*[(√π]|\d\.\d{3}(?!\d)"
+    r"%|!\s*!|\blog\s*\(|\b(?:sin|cos|tan)|\s!=|!=\s|[/÷]\s*[\d.]+\s*[(√π]|\d\.\d{3}(?!\d)"
     r"|^\s*[-−–]\s*\d+\s*(?:\^|\*\*|[⁰¹²³⁴⁵⁶⁷⁸⁹])",
 )
 _OPERATOR = re.compile(
@@ -149,7 +149,7 @@ def review(answer: str, question: str = "") -> Review:
 
     An equation that the member wrote (*question*) is a quote, not a claim.
     """
-    asked = _squeezed(question)
+    asked = _squeezed(_without_latex(question))
     wrong: list[Wrong] = []
     right_lines: set[int] = set()
     seen = 0
@@ -161,11 +161,16 @@ def review(answer: str, question: str = "") -> Review:
             continue
         if in_code or "=" not in line:
             continue
-        for start, text in _equations(line):
+        mark = _LIST_MARK.match(raw)
+        first = mark.end() if mark else 0
+        for start, text in _equations(line, first):
             seen += 1
             if seen > _MAX_EQUATIONS:
                 return Review(wrong, right_lines)
             fixed = _corrected(text)
+            if fixed != text and start == first and raw.lstrip().startswith("-"):
+                # "- 2 + 1 = -1" is a list item or a negative number.
+                fixed = text if _corrected(f"-{text}") == f"-{text}" else fixed
             if fixed is None:
                 continue
             if fixed == text:
@@ -179,6 +184,9 @@ def _without_latex(line: str) -> str:
     r"""*line* with ``\sqrt{81} \times 2`` as ``√(81) × 2``."""
     if "\\" not in line and "log_" not in line:
         return line
+    mark = _LIST_MARK.match(line)
+    if mark:  # its "-" is no minus once the brackets around the maths are gone
+        return line[: mark.end()] + _without_latex(line[mark.end() :])
     for _ in range(3):  # a root in a fraction in a power
         for pattern, plain in _LATEX:
             line = pattern.sub(
@@ -192,11 +200,9 @@ def _squeezed(text: str) -> str:
     return re.sub(r"[\s`*\\]", "", text).lower()
 
 
-def _equations(line: str) -> list[tuple[int, str]]:
+def _equations(line: str, first: int) -> list[tuple[int, str]]:
     """``(position, text)`` of each stretch of *line* that is only maths."""
     found: list[tuple[int, str]] = []
-    mark = _LIST_MARK.match(line)
-    first = mark.end() if mark else 0
     spans = [(m.start(1), m.end(1)) for m in _CODE_SPAN.finditer(line)]
     for start, end in spans:
         if "=" in line[start:end]:
@@ -238,7 +244,11 @@ def _pieces(run: str) -> list[tuple[int, int]]:
     pieces = []
     for start, end in zip(cuts, [*cuts[1:], len(run)], strict=True):
         note = _NOTE.search(run, max(run.rfind("=", start, end), start), end)
-        end = note.start() if note else end
+        if note:
+            cut = _before_note(run[start:end], note.start() - start)
+            if cut is None:
+                continue
+            end = start + cut
         bold = _BOLD_END.search(run, start, end)
         end = bold.start() if bold else end
         while start < end and run[start] in " \t*.,;":
@@ -247,6 +257,20 @@ def _pieces(run: str) -> list[tuple[int, int]]:
             end -= 1
         pieces.append((start, end))
     return pieces
+
+
+def _before_note(text: str, cut: int) -> int | None:
+    """Where the equation ends when brackets follow it: "= 140 (120 + 20)" is
+    an explanation, "= 2 (1 + 2)" is a multiplication.  ``None``: can't tell.
+    """
+    whole = text.rstrip(" \t*.,;")
+    if _corrected(whole.lstrip()) == whole.lstrip():
+        return len(whole)
+    inside = equation_values(whole[cut:])
+    if not inside or inside[0] is None:
+        return cut  # words: "= 136 (the sum of 1-16)"
+    sides = equation_values(text[:cut])
+    return cut if inside[0] in sides else None
 
 
 def _stands_alone(text: str, first: int, start: int, end: int) -> bool:
@@ -301,7 +325,25 @@ def _corrected(text: str) -> str | None:
             exact = abs(value - round(value, 4)) <= rounding_error(value)
             sign, written = ("=", f"{value:.4f}") if exact else ("≈", f"{value:.2f}")
             return f"{head}{sign}{_NUMBER.sub(written.rstrip('0'), tail, count=1)}"
-    return f"{head}≠{tail}"
+    # Only the "=" that is wrong: "4 = 2 + 3 = 5" becomes "4 ≠ 2 + 3 = 5".
+    signs = _outer_equals(text)
+    if len(signs) != len(values) - 1:
+        return None
+    for place, a, b in zip(signs, values, values[1:], strict=False):
+        if not _agree(a, b, plain):
+            text = f"{text[:place]}≠{text[place + 1 :]}"
+    return text
+
+
+def _outer_equals(text: str) -> list[int]:
+    """Positions of every ``=`` outside brackets (not the one in Σ(n=1 …))."""
+    depth = 0
+    found = []
+    for position, character in enumerate(text):
+        depth += (character == "(") - (character == ")")
+        if character == "=" and depth == 0:
+            found.append(position)
+    return found
 
 
 def _agree(left: float | None, right: float | None, text: str) -> bool:
@@ -344,7 +386,9 @@ def _repair(answer: str, question: str) -> str:
     """Make what is still wrong true, without the model."""
     answer, _ = _drop_list_items(answer, review(answer, question))
     lines = answer.split("\n")
-    for item in reversed(review(answer, question).wrong):
+    # From right to left, so that a change never moves the next one.
+    wrong = sorted(review(answer, question).wrong, reverse=True)
+    for item in wrong:
         line = _without_latex(lines[item.line])
         lines[item.line] = line[: item.start] + item.fixed + line[item.end :]
     return "\n".join(lines)

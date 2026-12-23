@@ -942,6 +942,7 @@ class AINaturalLanguageStage:
                         built,
                         ctx,
                         ledger=ledger,
+                        tool_events=tool_events,
                         grounding_constraint=correction,
                         pictures=pictures,
                     )
