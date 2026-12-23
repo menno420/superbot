@@ -397,7 +397,8 @@ _PARAGON_LIST_RE = re.compile(
 )
 _PARAGON_LIST_DEFER_RE = re.compile(
     r"\bupgrades?\b|\btier\b|\bsacrific\w*\b|\bpops?\b|\bdps\b|\bdamage\b|\bincome\b"
-    r"|\bbest\b|\bworth\b|\bcompare\w*\b|\bvs\b|\bversus\b|\bpower\b|\btotems?\b",
+    r"|\bbest\b|\bworth\b|\bcompare\w*\b|\bvs\b|\bversus\b|\bpower\b|\btotems?\b"
+    r"|\bxp\b|\bunlock\w*\b|\bsell\w*\b|\bsold\b|\bdiscount\w*\b|\bearn\w*\b|\bmake\b",
     re.I,
 )
 

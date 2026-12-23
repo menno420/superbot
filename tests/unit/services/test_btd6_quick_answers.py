@@ -198,3 +198,12 @@ def test_questions_about_the_paragon_itself_are_left_alone() -> None:
         "Calculate the DPS of a d100 ace paragon",
     ):
         assert quick.paragon_requirement_reply(question) is None
+
+
+def test_the_paragon_price_list_leaves_xp_and_selling_alone() -> None:
+    for question in (
+        "how much xp do paragons cost to unlock",
+        "how much do you get for selling a paragon",
+        "how much money does a paragon make",
+    ):
+        assert quick.paragon_price_list_reply(question) is None
