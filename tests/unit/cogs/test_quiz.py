@@ -1320,6 +1320,59 @@ async def test_records_are_kept_per_level(quiz_db):
 
 
 @pytest.mark.asyncio
+async def test_trivia_scores_but_is_not_a_quiz(quiz_db):
+    from services.quiz.match import TRIVIA
+    from utils.db import quiz as db
+
+    asked = _questions(30)
+
+    async def _ask(number: int) -> None:
+        match_id = await quiz_service.start_group(
+            guild_id=_GUILD, channel_id=1, host_id=10, mode=TRIVIA, topic="general"
+        )
+        match = Match(TRIVIA, [asked[number]], [11, 10], length=1)
+        match.open_round()
+        match.submit(11, 1, WRONG)
+        match.submit(10, 1, RIGHT)
+        match.close_round()
+        await quiz_service.record_group(match_id, _GUILD, match)
+
+    await quiz_service.record_solo(_GUILD, "general", _played({10: 4}))
+    for number in range(4, 24):
+        await _ask(number)
+    mine = await quiz_service.profile(_GUILD, 10)
+    assert (mine.quizzes, mine.wins) == (1, 0)
+    assert mine.points == 8 + 20 * NORMAL.points
+    assert (await quiz_service.profile(_GUILD, 11)).points == 0
+    # Twenty trivia questions do not push the quiz out of the memory.
+    recent = set(await db.recent_question_ids(_GUILD, [10], 2))
+    assert recent == {f"q{n}" for n in range(24)}
+
+
+@pytest.mark.asyncio
+async def test_the_best_duel_run_is_kept(quiz_db):
+    from services import game_run_service as runs
+    from services.rank_providers import get_provider
+    from utils.db import game_runs
+
+    try:
+        for user, amount, level in ((10, 3, EASY), (10, 7, EASY), (10, 5, EASY), (11, 4, HARD)):
+            assert await runs.keep_best(_GUILD, user, runs.DEATHMATCH, level, amount)
+        assert await runs.keep_best(_GUILD, 12, runs.DEATHMATCH, EASY, 0)
+        assert await runs.best(_GUILD, 10, runs.DEATHMATCH) == {1: 7}
+        assert await runs.best(_GUILD, 10, "chess") == {}
+        board = get_provider("duelruns")
+        rows = await board.standings(MagicMock(id=_GUILD, chunked=False))
+        assert [(r.user_id, r.text) for r in rows] == [
+            (11, "4 beaten on Hard"),
+            (10, "7 beaten on Easy"),
+        ]
+    finally:
+        await game_runs.delete_for_guild(_GUILD)
+    assert await game_runs.best(_GUILD, runs.DEATHMATCH) == []
+
+
+@pytest.mark.asyncio
 async def test_old_answers_count_as_normal(quiz_db):
     """Migration 118 on rows from before; undone afterwards."""
     from utils.db import pool

@@ -215,6 +215,9 @@ async def teardown(guild_id: int) -> None:
     # 38. Scorebook — every member's totals and days in this guild.
     await _teardown_scores(guild_id)
 
+    # 39. Records of endless runs.
+    await _teardown_game_runs(guild_id)
+
     logger.info("guild_lifecycle.teardown: complete for guild=%d", guild_id)
 
 
@@ -952,6 +955,20 @@ async def _teardown_scores(guild_id: int) -> None:
     except Exception as exc:
         logger.warning(
             "guild_lifecycle: scorebook teardown failed for guild=%d: %s",
+            guild_id,
+            exc,
+        )
+
+
+async def _teardown_game_runs(guild_id: int) -> None:
+    """Delete the departed guild's records of endless runs."""
+    try:
+        from utils.db.game_runs import delete_for_guild as _runs_delete
+
+        await _runs_delete(guild_id)
+    except Exception as exc:
+        logger.warning(
+            "guild_lifecycle: game runs teardown failed for guild=%d: %s",
             guild_id,
             exc,
         )

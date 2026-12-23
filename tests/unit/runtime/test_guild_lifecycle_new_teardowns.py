@@ -29,6 +29,7 @@ _STEPS = [
     ("_teardown_swear_jar", "utils.db.swearjar.delete_for_guild"),
     ("_teardown_giveaways", "utils.db.giveaways.delete_for_guild"),
     ("_teardown_event_signups", "utils.db.event_signups.delete_for_guild"),
+    ("_teardown_game_runs", "utils.db.game_runs.delete_for_guild"),
     ("_teardown_quiz", "utils.db.quiz.delete_for_guild"),
     (
         "_teardown_proof_channel_snapshots",

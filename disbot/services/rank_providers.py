@@ -25,12 +25,13 @@ from dataclasses import dataclass
 import discord
 
 from core.runtime import resources
-from services import score_service
+from services import game_run_service, score_service
 from services.game_xp_service import game_display
 from services.quiz import topics as quiz_topics
 from services.quiz.levels import LEVELS, level_of
 from utils import db
 from utils.creatures import creature_names
+from utils.db import game_runs as game_runs_db
 from utils.db import quiz as quiz_db
 from utils.fishing import fish_names
 from utils.scenes import DEFAULT as DEFAULT_SCENE
@@ -472,16 +473,15 @@ class QuizProvider(RankProvider):
         ]
 
 
-class QuizRunProvider(RankProvider):
-    """The longest endless run. A record is not a sum, so it has no periods."""
+class RunProvider(RankProvider):
+    """The best endless run. A record is not a sum, so it has no periods."""
 
-    name = "runs"
-    display_title = "🏃 Endless Run Records"
-    scene = "questions"
-    select_label = "Quiz: endless run"
-    select_emoji = "🏃"
-    empty_hint = "Nobody has a record yet. Press **Endless run** in `!quiz`."
+    unit: str  # what a run counts, e.g. "right"
     detail_label = "All levels"
+
+    @abstractmethod
+    async def runs(self, guild: discord.Guild) -> list[tuple[int, int, int]]:
+        """``(user_id, level, amount)``: everybody's best run per level."""
 
     async def details(self, guild: discord.Guild) -> list[str]:
         return [str(key) for key in LEVELS]
@@ -505,20 +505,52 @@ class QuizRunProvider(RankProvider):
         guild: discord.Guild,
         detail: str | None,
     ) -> list[Standing]:
-        """One level by right answers; all levels by what those are worth."""
+        """One level by how far it went; all levels by what that is worth."""
         best: dict[int, Standing] = {}
-        for row in await quiz_db.best_runs(guild.id):
-            level, right = level_of(row["level"]), int(row["correct"])
+        for user_id, key, amount in await self.runs(guild):
+            level = level_of(key)
             if detail is not None and str(level.key) != detail:
                 continue
-            text = f"{right:,} right"
+            text = f"{amount:,} {self.unit}"
             if detail is None:
                 text += f" on {level.label}"
-            score = right if detail is not None else right * level.points
-            before = best.get(row["user_id"])
+            score = amount if detail is not None else amount * level.points
+            before = best.get(user_id)
             if before is None or score > before.score:
-                best[row["user_id"]] = Standing(row["user_id"], score, text, text)
+                best[user_id] = Standing(user_id, score, text, text)
         return sorted(best.values(), key=lambda s: (-s.score, s.user_id))
+
+
+class QuizRunProvider(RunProvider):
+    name = "runs"
+    display_title = "🏃 Endless Run Records"
+    scene = "questions"
+    select_label = "Quiz: endless run"
+    select_emoji = "🏃"
+    empty_hint = "Nobody has a record yet. Press **Endless run** in `!quiz`."
+    unit = "right"
+
+    async def runs(self, guild: discord.Guild) -> list[tuple[int, int, int]]:
+        return [
+            (row["user_id"], row["level"], int(row["correct"]))
+            for row in await quiz_db.best_runs(guild.id)
+        ]
+
+
+class DuelRunProvider(RunProvider):
+    name = "duelruns"
+    display_title = "🏃 Endless Duel Records"
+    scene = "forge"
+    select_label = "Deathmatch: endless run"
+    select_emoji = "🏃"
+    empty_hint = "Nobody has a record yet. Press **Endless run** in `!deathmatch`."
+    unit = "beaten"
+
+    async def runs(self, guild: discord.Guild) -> list[tuple[int, int, int]]:
+        return [
+            (row["user_id"], row["level"], row["best"])
+            for row in await game_runs_db.best(guild.id, game_run_service.DEATHMATCH)
+        ]
 
 
 class GameXpProvider(RankProvider):
@@ -689,6 +721,7 @@ _PROVIDERS: dict[str, RankProvider] = {
         JobsProvider(),
         QuizProvider(),
         QuizRunProvider(),
+        DuelRunProvider(),
         MiningProvider(),
         FishingProvider(),
         CreaturesProvider(),
@@ -716,6 +749,8 @@ ALIASES: dict[str, str] = {
     "trivia": "quiz",
     "run": "runs",
     "endless": "runs",
+    "duelrun": "duelruns",
+    "duels": "duelruns",
     "minelb": "mining",
     "miningleaderboard": "mining",
     "creature": "creatures",

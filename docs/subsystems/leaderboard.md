@@ -27,6 +27,9 @@
 2. A provider: subclass `ScorebookProvider`, set the texts and `stat`, and `detail_label` when it splits
    up. Periods, details, hiding, own place and the picture card come with it.
 
+A record ("how far in one run") is not a score: it has no weeks. Those boards are a `RunProvider`
+(`!lb runs` for the quiz, `!lb duelruns` for duels), per level or all levels compared by points.
+
 ## Rules
 
 - **A score only goes up.** Selling ore or spending coins never costs a place. The all-time coin board is

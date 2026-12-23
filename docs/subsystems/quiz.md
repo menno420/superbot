@@ -76,6 +76,16 @@ never.*
   end, under **My scores**, and on the board *Quiz: endless run* (`!lb runs`), where all levels together
   are compared by points. A record is not a sum, so that board has no weeks and no weekly winner.
 
+## Trivia (owner-directed, 2026-12-23)
+
+- `!trivia` (or `!trivia norse`, or the button on `!generalmenu`) posts one question for the whole channel:
+  `views/quiz/trivia.py`, mode `TRIVIA`. Nobody joins; everybody has one try for 60 seconds.
+- The first right answer gets the points of Normal (2), on the quiz board and its topic. Wrong answers count
+  as asked, as in every quiz.
+- One open question per channel. **Another one** asks the next, once per question.
+- It is stored as a group quiz, so the restart clean-up is the same. It does not count as a quiz in **My
+  scores**, and a member's last 80 trivia questions are avoided next to their last 8 quizzes.
+
 ## Names in other languages (owner-directed, 2026-12-23)
 
 - A question writes names in the language they come from (Óðinn, Víðarr). `data/quiz/names/<topic>.json`
@@ -128,8 +138,7 @@ never.*
 
 - Every member may start a channel quiz; staff can change that (`members_can_host`).
 - Multiple choice only, no stakes, and no coins as a reward.
-- `!trivia` stays as it was and points to `!quiz`. Its 25 lines have no wrong answers, so they were not
-  converted; the general pack was written anew.
+- `!trivia` had 25 lines without wrong answers; since 2026-12-23 it asks a quiz question (see *Trivia*).
 - The text about Sinking in the Limbus data is not used in questions: it reads the same as Burn and
   needs a check against the game.
 
