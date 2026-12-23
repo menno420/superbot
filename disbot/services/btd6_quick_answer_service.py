@@ -369,6 +369,32 @@ def _code_in(text: str) -> str | None:
     return codes.pop() if len(codes) == 1 else None
 
 
+_PARAGON_PRICE_DEFER_RE = re.compile(
+    _PRICE_DEFER_RE.pattern.replace(r"|\bparagons?\b", "") + r"|\bsacrific\w*\b",
+    re.I,
+)
+
+
+def paragon_price_reply(text: str) -> str | None:
+    """What one named paragon costs, on all four difficulties."""
+    if not re.search(r"\bparagon\b", text, re.I) or not _PRICE_RE.search(text):
+        return None
+    if _PARAGON_PRICE_DEFER_RE.search(text) or degree_in_text(text) is not None:
+        return None
+    paragon = pm.resolve_paragon(btd6_stats_service.resolve_paragon(text) or text)
+    if paragon is None:
+        return None
+    prices = {
+        name: f"**${pm.base_price(paragon, name):,}**"
+        for name in ("easy", "medium", "hard", "impoppable")
+    }
+    return (
+        f"The **{paragon.name}** ({paragon.tower} paragon) costs {prices['medium']} on "
+        f"Medium.\nEasy {prices['easy']}, Hard {prices['hard']}, Impoppable "
+        f"{prices['impoppable']}.\n_(On top of the three tier 5s you need first.)_"
+    )
+
+
 def tower_price_reply(text: str, tower: Any) -> str | None:
     """The full price of one tower at a named crosspath ("420 sniper cost")."""
     if not _PRICE_RE.search(text) or _PRICE_DEFER_RE.search(text):

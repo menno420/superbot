@@ -120,6 +120,26 @@ class ToolLoopState:
                 return False
         return True
 
+    def note_for_next_hop(self, hop: int, *, wrote_text: bool) -> str:
+        """What the model has to know before it writes on, or ``""``.
+
+        Only the last message reaches the member. A price written next to a tool call
+        was lost ("On other difficulties: ..."), and a model that did not know its
+        calls were used up stopped at "Let me push it to max:" (2026-12-23).
+        """
+        notes = []
+        if wrote_text:
+            notes.append(
+                "The member cannot see what you wrote before this result. Put the "
+                "complete answer in your final message.",
+            )
+        if not self.may_offer_tools(hop + 1):
+            notes.append(
+                "No more tool calls are possible. Answer now from the results you "
+                "have; do not announce another step.",
+            )
+        return "".join(f"\n[note: {note}]" for note in notes)
+
     def record_call(self) -> None:
         """Count one dispatched tool call against the budget."""
         self.calls_made += 1
