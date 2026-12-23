@@ -37,6 +37,7 @@ from utils.settings_keys import ai as ai_keys
 
 logger = logging.getLogger("bot.cogs.ai_review")
 
+_MAX_RESOLVE = 50
 _THUMBS_DOWN = "👎"
 _REVIEW_COLOR = discord.Color.dark_red()
 _CORRECTION_COLOR = discord.Color.orange()
@@ -331,20 +332,30 @@ class AIReviewCog(commands.Cog):
 
     @aireview_group.command(name="resolve")  # type: ignore[arg-type]
     @perms_or_owner(manage_guild=True)
-    async def aireview_resolve(self, ctx: commands.Context, entry_id: int) -> None:
-        """Mark one review entry reviewed: ``!aireview resolve <id>``."""
+    async def aireview_resolve(self, ctx: commands.Context, *entry_ids: int) -> None:
+        """Mark review entries reviewed: ``!aireview resolve <id> [<id> ...]``."""
         guild = ctx.guild
         if guild is None:
             await ctx.send("This command needs a server context.")
             return
-        ok = await review.mark_reviewed(guild.id, entry_id)
-        await ctx.send(
-            (
-                f"✅ Entry #{entry_id} marked reviewed."
-                if ok
-                else f"⚠️ No entry `#{entry_id}` in this server."
-            ),
-        )
+        if not entry_ids:
+            await ctx.send("Name at least one entry, like `!aireview resolve 12 15`.")
+            return
+        done: list[str] = []
+        missing: list[str] = []
+        for entry_id in dict.fromkeys(entry_ids[:_MAX_RESOLVE]):
+            ok = await review.mark_reviewed(guild.id, entry_id)
+            (done if ok else missing).append(f"#{entry_id}")
+        lines = []
+        if done:
+            word = "Entry" if len(done) == 1 else "Entries"
+            lines.append(f"✅ {word} {', '.join(done)} marked reviewed.")
+        if missing:
+            word = "entry" if len(missing) == 1 else "entries"
+            lines.append(f"⚠️ No {word} {', '.join(missing)} in this server.")
+        if len(entry_ids) > _MAX_RESOLVE:
+            lines.append(f"Only the first {_MAX_RESOLVE} were read.")
+        await ctx.send("\n".join(lines))
 
     # ------------------------------------------------------- preset subgroup
 

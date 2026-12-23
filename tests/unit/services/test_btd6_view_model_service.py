@@ -479,6 +479,9 @@ async def test_live_overview_groups_only_live_events(monkeypatch) -> None:
         AsyncMock(return_value=headlines),
     )
     monkeypatch.setattr(
+        btd6_live_query_service, "get_upcoming_events", AsyncMock(return_value=())
+    )
+    monkeypatch.setattr(
         btd6_db, "latest_fact_per_entity_kind", AsyncMock(return_value={})
     )
 
@@ -509,6 +512,9 @@ async def test_live_overview_empty_when_nothing_live(monkeypatch) -> None:
 
     monkeypatch.setattr(
         btd6_live_query_service, "get_active_events", AsyncMock(return_value=())
+    )
+    monkeypatch.setattr(
+        btd6_live_query_service, "get_upcoming_events", AsyncMock(return_value=())
     )
     monkeypatch.setattr(
         btd6_db, "latest_fact_per_entity_kind", AsyncMock(return_value={})

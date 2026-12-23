@@ -149,11 +149,19 @@ _SHOULD_FIRE: tuple[tuple[str, str], ...] = (
         "deterministic_boss_crossing_reply",
     ),
     ("how to deal with ddts", "deterministic_ddt_reply"),
+    (
+        "how much does a 0-4-1 desperado cost on impoppable",
+        "deterministic_tower_price_reply",
+    ),
+    ("420 sniper cost", "deterministic_tower_price_reply"),
+    ("what is the range of a sniper", "deterministic_tower_range_reply"),
+    ("how much dps does a 0-2-5 tack do", "deterministic_tower_dps_reply"),
+    ("most expensive upgrade in btd6", "deterministic_upgrade_price_ranking_reply"),
+    ("what is half cash", "deterministic_mode_reply"),
 )
 
 # Ordinary BTD6 questions / strategy / single-entity lookups — zero builders fire.
 _SHOULD_DEFER: tuple[str, ...] = (
-    "how much does a 0-4-1 desperado cost on impoppable",
     "what is the hp of elite lych per tier",
     "what does the genie bottle do",
     "which tower is best against ddts",

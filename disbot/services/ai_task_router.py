@@ -315,6 +315,7 @@ _BLOONS_PHRASE_RE = re.compile(
     r"|\b(?:cheapest|strongest|best|most expensive) (?:t5|tier (?:5|five))s?\b"
     r"|\b(?:cheapest|strongest|most expensive|weakest) paragons?\b"
     r"|\b(?:what|which|how many|list|all)\b.{0,20}\bparagons\b"
+    r"|\b(?:which|what) (?:banana )?farm is (?:the )?best\b|\bbest banana farm\b"
     r"|\bpops? (?:lead|purple|black|white|zebra|ceramic|camo)s?\b"
     r"|\b(?:comes?|is|spawns?|beat|on|at|by|past) (?:on )?r\d{2,3}\b(?! hard)",
 )

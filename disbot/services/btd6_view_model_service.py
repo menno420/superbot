@@ -660,6 +660,7 @@ class LiveOverviewKind:
     label: str
     live: tuple[LiveOverviewItem, ...]
     freshness: DataFreshness
+    upcoming: LiveOverviewItem | None = None
 
 
 @dataclass(frozen=True)
@@ -673,6 +674,12 @@ class LiveOverviewViewModel:
     def all_live(self) -> tuple[LiveOverviewItem, ...]:
         """Every currently-live event, flattened in useful-first order."""
         return tuple(item for kind in self.kinds for item in kind.live)
+
+    @property
+    def all_items(self) -> tuple[LiveOverviewItem, ...]:
+        """Live events first, then the next one of each kind."""
+        coming = tuple(kind.upcoming for kind in self.kinds if kind.upcoming)
+        return self.all_live + coming
 
     @property
     def total_live(self) -> int:
@@ -719,40 +726,48 @@ async def build_live_overview_view_model() -> LiveOverviewViewModel:
 
     entity_kinds = tuple(ek for ek, _, _, _ in _OVERVIEW_KINDS)
     headlines = await btd6_live_query_service.get_active_events(entity_kinds)
+    planned = await btd6_live_query_service.get_upcoming_events(entity_kinds)
     rows = await btd6_db.latest_fact_per_entity_kind(list(entity_kinds))
     now_ms = int(datetime.now(tz=timezone.utc).timestamp() * 1000)
 
     label_by_kind = {
         ek: (short, emoji, label) for ek, short, emoji, label in _OVERVIEW_KINDS
     }
+
+    def to_item(headline: Any) -> LiveOverviewItem | None:
+        meta = label_by_kind.get(headline.entity_kind)
+        if meta is None or not headline.entity_key:
+            return None
+        short, emoji, label = meta
+        try:
+            ctx = make_context_handle(short, headline.entity_key)  # type: ignore[arg-type]
+        except ValueError:
+            return None
+        return LiveOverviewItem(
+            entity_kind=headline.entity_kind,
+            short_kind=short,
+            emoji=emoji,
+            label=label,
+            entity_key=headline.entity_key,
+            name=headline.name or headline.entity_key,
+            end_ms=headline.end_ms,
+            window=format_window(headline.start_ms, headline.end_ms),
+            context=ctx,
+        )
+
     live_by_kind: dict[str, list[LiveOverviewItem]] = {}
     for headline in headlines:
         # Strict filter: only an explicit future end_ms counts as live.
         if headline.end_ms is None or headline.end_ms <= now_ms:
             continue
-        meta = label_by_kind.get(headline.entity_kind)
-        if meta is None:
-            continue
-        short, emoji, label = meta
-        if not headline.entity_key:
-            continue
-        try:
-            ctx = make_context_handle(short, headline.entity_key)  # type: ignore[arg-type]
-        except ValueError:
-            continue
-        live_by_kind.setdefault(headline.entity_kind, []).append(
-            LiveOverviewItem(
-                entity_kind=headline.entity_kind,
-                short_kind=short,
-                emoji=emoji,
-                label=label,
-                entity_key=headline.entity_key,
-                name=headline.name or headline.entity_key,
-                end_ms=headline.end_ms,
-                window=format_window(headline.start_ms, headline.end_ms),
-                context=ctx,
-            ),
-        )
+        item = to_item(headline)
+        if item is not None:
+            live_by_kind.setdefault(headline.entity_kind, []).append(item)
+    next_by_kind: dict[str, LiveOverviewItem] = {}
+    for headline in planned:  # soonest first
+        item = to_item(headline)
+        if item is not None:
+            next_by_kind.setdefault(headline.entity_kind, item)
 
     kinds: list[LiveOverviewKind] = []
     for entity_kind, short, emoji, label in _OVERVIEW_KINDS:
@@ -778,6 +793,7 @@ async def build_live_overview_view_model() -> LiveOverviewViewModel:
                 label=label,
                 live=tuple(live_by_kind.get(entity_kind, ())),
                 freshness=freshness,
+                upcoming=next_by_kind.get(entity_kind),
             ),
         )
 

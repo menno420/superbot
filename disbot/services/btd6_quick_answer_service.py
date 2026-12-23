@@ -10,10 +10,13 @@ hurt a DDT. Pure data and arithmetic; no Discord, no network.
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from services import btd6_data_service, btd6_estimator_service, btd6_stats_service
+from utils.btd6 import difficulty_costs, tier_codes
 from utils.btd6 import paragon_math as pm
 from utils.btd6.keywords import degree_in_text
+from utils.btd6.quantities import quantity_before
 
 _DIFFICULTY_RE = re.compile(r"\b(easy|medium|hard|impoppable|impop)\b", re.I)
 
@@ -279,9 +282,257 @@ def _names_an_entity(text: str) -> bool:
     return False
 
 
+# --- one tower at one upgrade -------------------------------------------------
+
+_CODE_RE = re.compile(r"(?<![\d-])([0-5])-?([0-5])-?([0-5])(?![\d-])")
+_PRICE_RE = re.compile(
+    r"\bcosts?\b|\bprices?\b|\bhow much (?:is|are|for|does it cost)\b|\bexpensive\b",
+    re.I,
+)
+_PRICE_DEFER_RE = re.compile(
+    r"\bcheap\w*\b|\bcompare\w*\b|\bvs\b|\bversus\b|\bmore\b|\bless\b|\bdiscount\w*\b"
+    r"|\bsell\w*\b|\bparagons?\b|\bmk\b|\bknowledges?\b|\bxp\b|\bwith(?:out)?\b"
+    r"|\bdamage\b|\bdps\b|\bincome\b|\bmake\b|\bearn\w*\b|\bbattles\b|\bshould\b"
+    r"|\bbest\b|\bworth\b|\bhp\b|\bhealth\b|\bfrom\b|\bupgrade (?:a|my|to)\b",
+    re.I,
+)
+_GLOBAL_RANGE = {
+    "sniper_monkey": "can hit any Bloon on the map",
+    "mortar_monkey": "can aim at any spot on the map",
+    "dartling_gunner": "shoots across the whole map, toward your cursor or a locked spot",
+    "monkey_ace": "flies over the map, so it is not tied to a range circle",
+    "heli_pilot": "flies where you send it, so it is not tied to a range circle",
+}
+_RANGE_RE = re.compile(r"\brange\b", re.I)
+_RANGE_DEFER_RE = re.compile(
+    r"\bincreas\w*\b|\bbuff\w*\b|\bboost\w*\b|\bextra\b|\bmore\b|\bin range\b|\bbest\b"
+    r"|\blongest\b|\bmost\b|\blargest\b|\bbiggest\b|\bparagons?\b|\bprice\b|\bvs\b",
+    re.I,
+)
+_DPS_RE = re.compile(r"\bdps\b|\bdamage per second\b", re.I)
+
+
+def _code_in(text: str) -> str | None:
+    codes = {
+        code
+        for match in _CODE_RE.finditer(text)
+        if tier_codes.is_legal(code := "".join(match.groups()))
+    }
+    return codes.pop() if len(codes) == 1 else None
+
+
+def tower_price_reply(text: str, tower: Any) -> str | None:
+    """The full price of one tower at a named crosspath ("420 sniper cost")."""
+    if not _PRICE_RE.search(text) or _PRICE_DEFER_RE.search(text):
+        return None
+    code = _code_in(text)
+    if code is None or code == "000":
+        return None
+    match = _CODE_RE.search(text)
+    quantity = quantity_before(text, match.start()) if match else None
+    priced = btd6_data_service.crosspath_cost(tower.canonical, code)
+    if not priced.get("found"):
+        return None
+    unit = priced["unit_costs_by_difficulty"]
+    many = quantity if quantity and quantity > 1 else 1
+    wanted = _difficulty_in(text)
+    shown = wanted or "medium"
+    names = " + ".join(priced["upgrade_names"])
+    head = f"**{priced['code']} {tower.canonical}** ({names})"
+    if many > 1:
+        lines = [
+            f"**{many}** × {head} cost **${unit[shown] * many:,}** on "
+            f"{shown.capitalize()} (${unit[shown]:,} each).",
+        ]
+    else:
+        lines = [f"{head} costs **${unit[shown]:,}** on {shown.capitalize()}."]
+    others = [
+        f"{name.capitalize()} ${cost * many:,}"
+        for name, cost in unit.items()
+        if name != shown
+    ]
+    lines.append("• " + " · ".join(others) + ".")
+    lines.append(
+        f"_(The whole tower with every upgrade, no discounts. Game data {_version()}.)_",
+    )
+    return "\n".join(lines)
+
+
+def _difficulty_in(text: str) -> str | None:
+    match = _DIFFICULTY_RE.search(text)
+    if match is None:
+        return None
+    return difficulty_costs.normalize_difficulty(match.group(1).lower())
+
+
+def tower_range_reply(text: str, tower: Any) -> str | None:
+    """How far one tower reaches, with the towers that reach everywhere named so."""
+    if not _RANGE_RE.search(text) or _RANGE_DEFER_RE.search(text):
+        return None
+    reach = _GLOBAL_RANGE.get(tower.id)
+    if reach:
+        return f"The **{tower.canonical}** {reach}.\n_(Game data {_version()}.)_"
+    stats = btd6_stats_service.get_tower_stats(tower.id)
+    code = _code_in(text) or "000"
+    tier = stats.tier(code) if stats is not None else None
+    if not tier or not tier.get("range"):
+        return None
+    base = stats.tier("000") if stats is not None else None
+    line = (
+        f"A **{tier_codes.format_code(code)} {tower.canonical}** has a range of "
+        f"**{tier['range']:g}**."
+    )
+    if code != "000" and base and base.get("range"):
+        line += f" Without upgrades it is {base['range']:g}."
+    scale = (
+        "" if tower.id == "dart_monkey" else f" A Dart Monkey has {_dart_range():g}."
+    )
+    return f"{line}{scale}\n_(In the game's own units. Game data {_version()}.)_"
+
+
+def _dart_range() -> float:
+    stats = btd6_stats_service.get_tower_stats("dart_monkey")
+    tier = stats.tier("000") if stats is not None else None
+    return float((tier or {}).get("range") or 32)
+
+
+def tower_dps_reply(text: str, tower: Any) -> str | None:
+    """Damage, pierce and speed of one tower, and why that is not a DPS figure.
+
+    The data does not say how many projectiles leave per shot, so a sum would be far
+    off: the model called a Tack Zone "~45 DPS" in the live test of 2026-12-23.
+    """
+    if not _DPS_RE.search(text) or re.search(r"\bparagons?\b", text, re.I):
+        return None
+    stats = btd6_stats_service.get_tower_stats(tower.id)
+    code = _code_in(text)
+    if code is None:
+        return (
+            f"I can't give a DPS figure for the {tower.canonical}: my game data has the "
+            "damage of one projectile, not how many are fired at once.\n"
+            f"Ask about one upgrade, like “0-2-4 {tower.canonical.lower()} stats”, for "
+            f"its damage, pierce and attack speed. _(Game data {_version()}.)_"
+        )
+    tier = stats.tier(code) if stats is not None else None
+    if not tier:
+        return None
+    normal = btd6_stats_service.normal_stats(tier)
+    bits = []
+    if normal.damage is not None:
+        kind = f" ({normal.damage_type})" if normal.damage_type else ""
+        bits.append(f"**{normal.damage}** damage{kind}")
+    if normal.pierce is not None:
+        bits.append(f"**{normal.pierce}** pierce")
+    if normal.cooldown:
+        bits.append(f"one attack every **{normal.cooldown:g}** seconds")
+    if not bits:
+        return None
+    return (
+        f"The main attack of a **{tier_codes.format_code(code)} {tower.canonical}**: "
+        + ", ".join(bits)
+        + ".\nThat is per projectile. My game data doesn't say how many are fired at "
+        f"once, so I won't guess a DPS total. _(Game data {_version()}.)_"
+    )
+
+
+# --- the most and least expensive upgrades ------------------------------------
+
+_SUPERLATIVE_RE = re.compile(
+    r"\b(most expensive|priciest|highest priced|cheapest|least expensive)\b[^?]*?"
+    r"\b(?:(upgrade)s?|t([1-5])s?|tier[ -]?([1-5]|one|two|three|four|five)s?)\b",
+    re.I,
+)
+_SUPERLATIVE_DEFER_RE = re.compile(
+    r"\bparagons?\b|\bknowledges?\b|\bmk\b|\bheroe?s?\b|\bfor (?:chimps|round|r\d)"
+    r"|\bdps\b|\bagainst\b|\bcamo\b|\blead\b|\bbeat\b|\bto win\b|\bvs\b|\bthan\b",
+    re.I,
+)
+_TIER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+
+
+def upgrade_price_ranking_reply(text: str, towers: list[Any]) -> str | None:
+    """The most or least expensive upgrades, for the game or for one tower."""
+    match = _SUPERLATIVE_RE.search(text)
+    if match is None or _SUPERLATIVE_DEFER_RE.search(text) or len(towers) > 1:
+        return None
+    raw_tier = match.group(3) or match.group(4)
+    if raw_tier is None:
+        tier_match = re.search(r"\b(?:t|tier[ -]?)([1-5])\b", text, re.I)
+        raw_tier = tier_match.group(1) if tier_match else None
+    tier = None
+    if raw_tier:
+        tier = _TIER_WORDS.get(raw_tier.lower()) or int(raw_tier)
+    cheap = match.group(1).lower() in {"cheapest", "least expensive"}
+    rows = []
+    for tower in towers or btd6_data_service.get_dataset().towers:
+        for path, costs in (tower.upgrade_costs or {}).items():
+            names = (tower.upgrade_paths or {}).get(path, ())
+            for index, (name, cost) in enumerate(zip(names, costs, strict=False), 1):
+                if cost and tier in (None, index):
+                    rows.append((cost, name, tower.canonical, index))
+    if not rows:
+        return None
+    rows.sort(key=lambda row: row[0], reverse=not cheap)
+    where = f" of the {towers[0].canonical}" if towers else " in the game"
+    what = f"tier {tier} upgrade" if tier else "upgrade"
+    word = "cheapest" if cheap else "most expensive"
+    cost, name, owner, index = rows[0]
+    owner_text = "" if towers else f" ({owner})"
+    lines = [
+        f"The {word} {what}{where} is **{name}**{owner_text}: **${cost:,}** on Medium.",
+        "• Next: "
+        + ", ".join(
+            f"{n}{'' if towers else f' ({o})'} ${c:,}" for c, n, o, _i in rows[1:4]
+        )
+        + ".",
+        f"_(The upgrade alone, paragons not counted. Game data {_version()}.)_",
+    ]
+    return "\n".join(lines)
+
+
+# --- one game mode --------------------------------------------------------------
+
+_MODE_QUESTION_RE = re.compile(
+    r"^\W*(?:hey |yo )?(?:what(?:'s|s| is| are| does)?|explain|how does|tell me about)\s+"
+    r"(?:the )?(.+?)(?: mode| modifier)?(?: rules?| mean| work| do)?"
+    r"(?: (?:in|on) (?:btd ?6|bloons))?\W*$",
+    re.I,
+)
+# Everyday words that are also a short name for a mode.
+_PLAIN_WORDS = frozenset(
+    {"half", "magic", "military", "primary", "normal", "alternate", "practice"}
+    | {"reverse", "reversed", "backwards", "standard", "std", "easy", "medium", "hard"},
+)
+
+
+def mode_reply(text: str) -> str | None:
+    """What one game mode or modifier does ("what is half cash")."""
+    match = _MODE_QUESTION_RE.match(re.sub(r"<@[!&]?\d+>", " ", text).strip())
+    if match is None:
+        return None
+    wanted = match.group(1).strip().lower()
+    says_mode = re.search(r"\bmode\b|\bmodifier\b", text, re.I)
+    if wanted in _PLAIN_WORDS and not says_mode:
+        return None
+    for mode in btd6_data_service.get_dataset().modes:
+        names = {mode.canonical.lower(), mode.id.replace("_", " ")}
+        names |= {alias.lower() for alias in mode.aliases}
+        names |= {name.removesuffix(" mode") for name in names}
+        if wanted in names:
+            return (
+                f"**{mode.canonical}**: {mode.description}\n_(Game data {_version()}.)_"
+            )
+    return None
+
+
 __all__ = [
     "alphabetical_reply",
     "boss_crossing_reply",
     "ddt_reply",
+    "mode_reply",
     "paragon_requirement_reply",
+    "tower_dps_reply",
+    "tower_price_reply",
+    "tower_range_reply",
+    "upgrade_price_ranking_reply",
 ]

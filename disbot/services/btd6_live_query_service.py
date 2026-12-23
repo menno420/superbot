@@ -143,6 +143,14 @@ _CHOSEN_PRIMARY_HERO_KEY = "ChosenPrimaryHero"
 # ---------------------------------------------------------------------------
 
 
+def _is_upcoming(body: dict[str, Any]) -> bool:
+    """True when the event's ``start_ms`` is still ahead of us."""
+    start_ms = body.get("start_ms")
+    if not isinstance(start_ms, (int, float)) or start_ms <= 0:
+        return False
+    return start_ms > datetime.now(tz=timezone.utc).timestamp() * 1000
+
+
 def _is_active_window(body: dict[str, Any]) -> bool:
     """Return True unless the event's ``end_ms`` is clearly in the past.
 
@@ -270,9 +278,26 @@ async def get_active_events(
 
     ``kinds=None`` covers race / boss / CT / odyssey / event / challenge.
     Within each kind, rows are ordered newest-fetched first; the result
-    is the concatenation across kinds in input order. Events whose
-    ``end_ms`` is clearly past are excluded.
+    is the concatenation across kinds in input order. Events that ended or
+    have not started yet are excluded: Ninja Kiwi publishes weeks ahead, so
+    an index row alone says nothing about today.
     """
+    return await _index_headlines(kinds, upcoming=False)
+
+
+async def get_upcoming_events(
+    kinds: Sequence[str] | None = None,
+) -> tuple[ActiveEventHeadline, ...]:
+    """Published events that have not started yet, soonest first."""
+    found = await _index_headlines(kinds, upcoming=True)
+    return tuple(sorted(found, key=lambda event: event.start_ms or 0))
+
+
+async def _index_headlines(
+    kinds: Sequence[str] | None,
+    *,
+    upcoming: bool,
+) -> tuple[ActiveEventHeadline, ...]:
     from utils.db import btd6_sources as btd6_db
 
     selected = tuple(kinds) if kinds else _DEFAULT_ACTIVE_KINDS
@@ -286,7 +311,7 @@ async def get_active_events(
         )
         for row in rows:
             body = _coerce_body(row.get("body_json"))
-            if not _is_active_window(body):
+            if not _is_active_window(body) or _is_upcoming(body) != upcoming:
                 continue
             start_ms = (
                 body.get("start_ms") if isinstance(body.get("start_ms"), int) else None
@@ -980,6 +1005,7 @@ __all__ = [
     "get_active_event_restrictions_for_hero",
     "get_active_event_restrictions_for_tower",
     "get_active_events",
+    "get_upcoming_events",
     "get_ct_tiles",
     "get_all_active_restrictions",
     "get_boss_leaderboard",

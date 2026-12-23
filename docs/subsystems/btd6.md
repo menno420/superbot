@@ -52,20 +52,15 @@ files, `disbot/services/btd6_*`, `disbot/views/btd6/`, `disbot/utils/db/btd6_*`,
   seed-data **applies immediately** (re-warms + drops the dataset cache; no
   restart), and version drift between bundled files and the store is surfaced
   in the boot log + a `!btd6 status` ⚠️ field.
-- **Auto-seed-on-boot (Q-0077(b), PR #1255):** `cog_load` re-seeds the postgres
-  store from the deployed files **when they carry a strictly newer `game_version`**
-  (`auto_seed_enabled()` + `bundled_newer_than_served()` → `seed_postgres_from_files()`;
-  defensive, kill-switch `BTD6_AUTO_SEED=0`). So a **version bump** is zero-touch
-  (merge → deploy → current). **A same-`version` data edit (e.g. a buff-stat fix
-  with no version bump) is NOT auto-applied** — by the owner's strict-(b) choice
-  (2026-06-21) it still needs a one-time `!btd6 ops seed-data`. Code deploys
-  themselves are Railway auto-deploy-on-merge; `!restart` exits nonzero since
-  PR #675 so the platform relaunches it.
-- **Same-version drift is now surfaced (PR #1258):** since strict (b) ignores
-  same-`version` edits and `served_data_drift()` is version-only, a buff/stat fix
-  with no version bump used to stay stale silently. `content_drift()` (sha over the
-  canonical JSON, the seed digest) now flags those at boot **and** in `!btd6 status`
-  with a "run `!btd6 ops seed-data`" reminder — warn-only, no auto-write.
+- **Auto-seed-on-boot (Q-0077, widened by Q-0277):** `cog_load` copies the deployed
+  files into the postgres store when `store_needs_seed()` says so: the files carry a newer
+  `game_version`, or the same version with other content (a corrected stat). A store that
+  serves a *newer* version than the files is left alone. So a merged data PR is live after
+  the deploy. Kill-switch `BTD6_AUTO_SEED=0`; `!btd6 ops seed-data` still works by hand.
+- **Drift that remains is shown (PR #1258):** if the auto-seed is off or fails,
+  `served_data_drift()` (version) and `content_drift()` (sha over the canonical JSON) are
+  reported at boot and in `!btd6 status`. Code deploys are Railway auto-deploy-on-merge;
+  `!restart` exits nonzero since PR #675 so the platform relaunches it.
 
 ## Plans / pending approval
 

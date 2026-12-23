@@ -190,3 +190,36 @@ async def test_non_thumbsdown_reaction_is_ignored(_capture) -> None:
     payload = SimpleNamespace(guild_id=1, user_id=55, message_id=701, emoji="👍")
     await _cog().on_raw_reaction_add(payload)
     assert _capture == []
+
+
+# --------------------------------------------------------------- resolve
+
+
+async def _resolve(monkeypatch, *ids: int) -> str:
+    known = {1, 5, 6}
+
+    async def mark(_guild_id: int, entry_id: int) -> bool:
+        return entry_id in known
+
+    monkeypatch.setattr(cog_mod.review, "mark_reviewed", mark)
+    sent: list[str] = []
+
+    async def send(text: str) -> None:
+        sent.append(text)
+
+    ctx = SimpleNamespace(guild=SimpleNamespace(id=1), send=send)
+    cog = cog_mod.AIReviewCog.__new__(cog_mod.AIReviewCog)
+    await cog_mod.AIReviewCog.aireview_resolve.callback(cog, ctx, *ids)
+    assert len(sent) == 1
+    return sent[0]
+
+
+async def test_resolve_takes_one_or_several_entries(monkeypatch) -> None:
+    assert await _resolve(monkeypatch, 1) == "✅ Entry #1 marked reviewed."
+    several = await _resolve(monkeypatch, 1, 5, 5, 99)
+    assert "✅ Entries #1, #5 marked reviewed." in several
+    assert "⚠️ No entry #99 in this server." in several
+
+
+async def test_resolve_without_a_number_explains_itself(monkeypatch) -> None:
+    assert "!aireview resolve 12 15" in await _resolve(monkeypatch)

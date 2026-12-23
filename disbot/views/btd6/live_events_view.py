@@ -30,6 +30,7 @@ from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followu
 from services.btd6_view_model_service import (
     EventDetailViewModel,
     EventListViewModel,
+    LiveOverviewItem,
     LiveOverviewViewModel,
     build_event_detail_view_model,
     build_event_list_view_model,
@@ -55,6 +56,13 @@ _KIND_LABELS: tuple[tuple[str, str, str], ...] = (
 # ---------------------------------------------------------------------------
 # Embeds
 # ---------------------------------------------------------------------------
+
+
+def _timing(item: LiveOverviewItem) -> str:
+    """``ends 5d`` for a running event, ``starts in 1d 4h`` for a planned one."""
+    if item.window.state == "upcoming":
+        return item.window.human.rpartition("· ")[2]
+    return item.window.relative.removeprefix("·").strip()
 
 
 def build_live_overview_embed(vm: LiveOverviewViewModel) -> discord.Embed:
@@ -88,12 +96,14 @@ def build_live_overview_embed(vm: LiveOverviewViewModel) -> discord.Embed:
         if kind.live:
             lines = []
             for item in kind.live:
-                ends = item.window.relative.removeprefix("·").strip()
+                ends = _timing(item)
                 suffix = f" — {ends}" if ends else ""
                 lines.append(f"**{item.name}**{suffix}")
             value = "\n".join(lines)
         else:
             value = "_nothing live_"
+        if kind.upcoming:
+            value += f"\nNext: {kind.upcoming.name}, {_timing(kind.upcoming)}"
         embed.add_field(
             name=f"{kind.emoji} {kind.label} {badge}",
             value=value[:1024],
@@ -249,7 +259,7 @@ class _LiveOverviewSelect(discord.ui.Select):
     """Select of the currently-live events across all kinds."""
 
     def __init__(self, vm: LiveOverviewViewModel) -> None:
-        live = vm.all_live
+        live = vm.all_items
         empty = not live
         if empty:
             options = [discord.SelectOption(label="(nothing live)", value="__none__")]
@@ -258,9 +268,7 @@ class _LiveOverviewSelect(discord.ui.Select):
                 discord.SelectOption(
                     label=f"{item.emoji} {item.name}"[:100],
                     value=f"{item.short_kind}:{item.entity_key}"[:100],
-                    description=(
-                        f"{item.label} · {item.window.relative.removeprefix('·').strip()}"
-                    )[:100],
+                    description=(f"{item.label} · {_timing(item)}")[:100],
                 )
                 for item in live[:25]
             ]

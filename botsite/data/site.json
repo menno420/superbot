@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T04:42:42Z",
+    "generated_at": "2026-12-23T05:47:59Z",
     "build": {
-      "commit": "47d6c228",
-      "subject": "Stop false button warnings and name failed import errors",
-      "committed_at": "2026-12-23T04:42:42Z"
+      "commit": "07d31026",
+      "subject": "Merge pull request #2531 from menno420/claude/btd6-answers",
+      "committed_at": "2026-12-23T05:47:59Z"
     }
   },
   "counts": {
@@ -14189,11 +14189,11 @@
       "category": "other",
       "cooldown": null,
       "permissions": "manage_guild",
-      "usage": "Mark one review entry reviewed: ``!aireview resolve <id>``.",
-      "description": "Mark one review entry reviewed: !aireview resolve <id>.",
+      "usage": "Mark review entries reviewed: ``!aireview resolve <id> [<id> ...]``.",
+      "description": "Mark review entries reviewed: !aireview resolve <id> [<id> ...].",
       "use_cases": null,
       "examples": [
-        "!aireview resolve <id>"
+        "!aireview resolve <id> [<id> ...]"
       ],
       "status": "finished",
       "linked_ideas": [],
