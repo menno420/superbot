@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T20:11:39Z",
+    "generated_at": "2026-12-23T20:32:38Z",
     "build": {
-      "commit": "bd1f609f",
-      "subject": "Quiz: fixes from the live test of levels and endless runs",
-      "committed_at": "2026-12-23T20:11:39Z"
+      "commit": "2170a2e3",
+      "subject": "Merge pull request #2563 from menno420/claude/trivia-and-duel-runs",
+      "committed_at": "2026-12-23T20:32:38Z"
     }
   },
   "counts": {
@@ -16465,6 +16465,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Old menus stay away",
+      "kind": "fix",
+      "summary": "When you opened a game from a menu, the greyed-out buttons of that menu could come back a few minutes later, in the middle of your game. That no longer happens, in any menu of the bot. In endless duels the big hit now comes at least every fourth turn, so Defend always matters."
+    },
     {
       "date": "2026-12-23",
       "title": "Trivia for everybody, and endless duels",

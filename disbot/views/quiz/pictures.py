@@ -65,9 +65,13 @@ def banner(
     if scene is None:
         return None
     total = match.length if match.mode.uses_length and not match.tiebreaks else 0
+    if total == 1:  # trivia: one question has no progress
+        total = 0
     progress = (
         "Tiebreak"
         if match.tiebreaks
+        else match.mode.label
+        if match.mode.uses_length and match.length == 1
         else f"Question {match.asked} of {total}"
         if total
         else f"Question {match.asked}"

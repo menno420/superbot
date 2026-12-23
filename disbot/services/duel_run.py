@@ -5,8 +5,8 @@ stronger than the last, and the lives come from the level.
 
 A plain duel has no real choice (attacking is always best). Here the opponent
 sometimes winds up for a big hit, and **Defend** blocks that one completely.
-Simulated without gear, half of the runs that react to it beat 12 (Easy), 8
-(Normal) or 5 (Hard) opponents; only attacking gives 8, 5 and 3. Gear does not
+Simulated without gear, half of the runs that react to it beat 13 (Easy), 10
+(Normal) or 7 (Hard) opponents; only attacking gives 8, 5 and 3. Gear does not
 count: a full diamond set would triple a record.
 """
 
@@ -25,6 +25,7 @@ DEFEND = "defend"
 TURN_SECONDS = 20  # on Normal; the level stretches or shortens it
 
 _WIND_UP_CHANCE = 0.3
+_MOST_CALM_TURNS = 3  # then it winds up for sure: no fight without a choice
 _DEFEND_CHANCE = 0.1
 _BIG_HIT = 2  # times a normal hit
 _MORE_HP = 6  # per opponent that was beaten
@@ -42,6 +43,7 @@ class DuelRun:
     lives: int = 0
     beaten: int = 0
     winding_up: bool = False  # the big hit comes in the opponent's next turn
+    calm_turns: int = 0  # answers since the last time it wound up
 
     def __post_init__(self) -> None:
         self.lives = self.level.lives
@@ -86,9 +88,11 @@ class DuelRun:
             hit = _words(*duel.attack(other, me, times=_BIG_HIT))
             return f"💥 The big hit lands: **{hit}**!"
         chance = random.random()  # noqa: S311 — a game, not a secret
-        if chance < _WIND_UP_CHANCE:
+        if chance < _WIND_UP_CHANCE or self.calm_turns >= _MOST_CALM_TURNS:
             self.winding_up = True
+            self.calm_turns = 0
             return "⚠️ **The bot winds up for a big hit!** Defend to block it."
+        self.calm_turns += 1
         if chance < _WIND_UP_CHANCE + _DEFEND_CHANCE:
             duel.defend(other)
             return "🛡️ The bot defends: your next hit does half."

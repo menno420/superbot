@@ -71,7 +71,8 @@ def kept():
         patch.object(screens.pictures, "may_attach", lambda *_a: False),
     ):
         keep.level = level
-        yield keep
+        with patch.object(screens, "_LOOK_SECONDS", 0):
+            yield keep
 
 
 async def _started(level: str | None = None) -> _Screen:
@@ -149,6 +150,17 @@ async def test_a_double_click_on_next_does_not_stop_the_run(kept):
     _duel(screen).player2_hp = 1
     await screen.click("Attack")
     assert screen.labels == ["Stop", "Next opponent"]
+
+
+@pytest.mark.asyncio
+async def test_mashing_attack_does_not_skip_the_result(kept):
+    screen = await _started()
+    await screen.click("Stop")
+    with patch.object(screens, "_LOOK_SECONDS", 60):
+        await screen.click("Play again")
+        assert "0 beaten" in screen.text and "Play again" in screen.labels
+    await screen.click("Play again")
+    assert "Opponent 1" in screen.text
 
 
 @pytest.mark.asyncio

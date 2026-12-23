@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-23 — Old menus stay away (fix)
+
+When you opened a game from a menu, the greyed-out buttons of that menu could come back a few minutes later, in the middle of your game. That no longer happens, in any menu of the bot. In endless duels the big hit now comes at least every fourth turn, so Defend always matters.
+
 ## 2026-12-23 — Trivia for everybody, and endless duels (feature)
 
 `!trivia` now asks the whole channel a question with four answers. Everybody has one try, and the first right answer gets quiz points. You can pick a topic too, like `!trivia norse`. And in `!deathmatch` there is a new **Endless run**: beat the bot again and again until your lives are gone. Watch out when the bot winds up for a big hit, because Defend blocks it. Choose Easy, Normal or Hard; your record goes on a new leaderboard.

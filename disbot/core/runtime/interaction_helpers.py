@@ -71,6 +71,23 @@ def was_replaced(message_id: int, view: discord.ui.View, made_at: int) -> bool:
     return view_id != view.id and shown_at > made_at
 
 
+def has_other_view(message: Any, view: discord.ui.View) -> bool:
+    """Whether buttons of another live view are on ``message`` now.
+
+    Many screens are drawn without :func:`safe_edit`, so this asks discord.py,
+    which keeps the items it listens to per message. It reads a private field
+    (there is no public one); without it the answer is ``False``.
+    """
+    store = getattr(getattr(message, "_state", None), "_view_store", None)
+    listening = getattr(store, "_views", None)
+    if not isinstance(listening, dict):
+        return False
+    return any(
+        item.view is not None and item.view is not view and not item.view.is_finished()
+        for item in listening.get(message.id, {}).values()
+    )
+
+
 def help_ctx_shim(interaction: discord.Interaction) -> SimpleNamespace:
     """Build a ctx-like object from an interaction for help-menu view dispatch.
 
