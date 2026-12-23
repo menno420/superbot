@@ -20,6 +20,8 @@ It is written for two people: somebody who has never seen the bot, and somebody 
 - **`data/guide.json`** is hand-written: the jobs the bot does ("Welcome new people"), the commands for
   each, an example, what happens, and the everyday words people search with. Every command in it must
   exist (`tests/unit/botsite/test_site_data.py`).
+- **The one-line text of every command** is shared with `!help` in Discord:
+  `disbot/data/json/command_texts.json`. Change it there and run `scripts/export_dashboard_data.py`.
 - **`data/preview.json`** holds the bot's real answers for the preview chat, made by
   `python3.10 scripts/export_site_preview.py` from the bot's own code. Members and server are made up, no
   AI is called. The same script writes `dashboard/data/demo.json`.

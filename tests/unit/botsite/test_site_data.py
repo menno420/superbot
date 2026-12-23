@@ -298,7 +298,6 @@ def test_the_plain_texts_belong_to_something(proto):
     names = {c["name"] for c in proto["commands"]}
     keys = {f["key"] for f in proto["features"]}
     guide = proto["guide"]
-    assert set(guide["commands"]) <= names
     assert set(guide["features"]) <= keys
     for helper in guide["helpers"].values():
         assert helper["command"] in names

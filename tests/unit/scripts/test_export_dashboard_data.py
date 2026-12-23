@@ -316,6 +316,7 @@ def test_site_subset_commands_carry_no_per_guild_value(mod):
             "category",
             "cooldown",
             "permissions",
+            "text",
             "usage",
             # S1.1 enrichment fields (the interactive browser):
             "description",

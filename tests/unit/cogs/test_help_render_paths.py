@@ -250,9 +250,9 @@ def test_generic_embed_caps_fields_and_notes_overflow():
 
 
 def test_single_command_embed_shape():
-    cmd = _command("ping", help="Pong.", aliases=["p"])
+    cmd = _command("brandnew", help="Pong.", aliases=["p"])
     embed = build_single_command_embed(cmd, "!")
-    assert embed.title == "`!ping`"
+    assert embed.title == "`!brandnew`"
     assert embed.description == "Pong."
     assert any("Aliases" == f.name for f in embed.fields)
     assert any("Usage" == f.name for f in embed.fields)
