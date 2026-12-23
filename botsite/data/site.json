@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T06:52:28Z",
+    "generated_at": "2026-12-23T07:15:15Z",
     "build": {
-      "commit": "666132ea",
-      "subject": "Merge pull request #2533 from menno420/claude/features-default-on",
-      "committed_at": "2026-12-23T06:52:28Z"
+      "commit": "d4540629",
+      "subject": "Remember fixed answers, see the replied-to message, accept rounded numbers",
+      "committed_at": "2026-12-23T07:15:15Z"
     }
   },
   "counts": {

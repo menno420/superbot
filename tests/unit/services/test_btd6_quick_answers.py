@@ -136,3 +136,13 @@ def test_player_questions_reach_the_bloons_data(question: str) -> None:
 )
 def test_ordinary_chat_stays_ordinary(text: str) -> None:
     assert ai_task_router.classify(text).task is AITask.GENERAL_NL_ANSWER
+
+
+def test_a_degree_is_not_read_as_upgrades() -> None:
+    from services import btd6_context_service
+
+    reply = btd6_context_service.deterministic_btd6_list_reply
+    balanced = reply("d100 ace balanced")
+    assert balanced is not None and "21,951,360" in balanced and "3,512,205" in balanced
+    assert reply("d100 ace dps") is None
+    assert "1-0-0 Monkey Ace" in (reply("100 ace dps") or "")

@@ -15,7 +15,7 @@ from typing import Any
 from services import btd6_data_service, btd6_estimator_service, btd6_stats_service
 from utils.btd6 import difficulty_costs, tier_codes
 from utils.btd6 import paragon_math as pm
-from utils.btd6.keywords import degree_in_text
+from utils.btd6.keywords import DEGREE_CUE_RE, degree_in_text
 from utils.btd6.quantities import quantity_before
 
 _DIFFICULTY_RE = re.compile(r"\b(easy|medium|hard|impoppable|impop)\b", re.I)
@@ -81,7 +81,9 @@ def alphabetical_reply(text: str) -> str | None:
 
 _REQUIREMENT_RE = re.compile(
     r"\brequire\w*\b|\bneed(?:s|ed)?\b|\bhow (?:do|can|to|would)\b.*\b(?:get|make|reach)\b"
-    r"|\bwhat does it take\b|\b(?:least|minimum|min|fewest|lowest)\b",
+    r"|\bwhat does it take\b|\b(?:least|minimum|min|fewest|lowest)\b"
+    r"|\bbalanc\w*\b|\bwell[- ]round\w*\b|\beven(?:ly)?\b|\bcalculate\b"
+    r"|\bhow (?:many|much) (?:pops|cash|money)\b",
     re.I,
 )
 _LEAST_RE = r"\b(?:least|less|minimum|min|fewest|lowest|cheapest)\b[^?]*"
@@ -108,6 +110,47 @@ def _build_line(title: str, solution: pm.RequirementSolution) -> str:
     return f"• **{title}:** " + " + ".join(bits or ["just the three tier 5s"]) + "."
 
 
+def any_paragon_line(degree: int) -> str:
+    """What a degree takes when no paragon is named.
+
+    The pops are the same for all of them and the cash scales with the paragon's own
+    price, so one paragon stands in for the rest (the Dart one has its own tier 5 rule).
+    """
+    sample = pm.PARAGONS[1]
+    price = pm.base_price(sample, "medium")
+    lines = [
+        f"**A Degree {degree} paragon** needs **{pm.threshold(degree):,} power**. The "
+        "pops are the same for every paragon; the cash depends on its price. Any one "
+        "of these gets there:",
+    ]
+    for title, strategy in (
+        ("Balanced", pm.SolveStrategy.BALANCED),
+        ("Least cash", pm.SolveStrategy.LEAST_CASH),
+        ("Fewest pops", pm.SolveStrategy.LEAST_POPS),
+    ):
+        need = pm.solve_requirements(
+            sample,
+            degree,
+            strategy,
+            player_count=1,
+            difficulty="medium",
+        ).inputs
+        bits = []
+        if need.pops:
+            bits.append(f"**{need.pops:,}** pops")
+        if need.cash_spent:
+            bits.append(
+                f"**{need.cash_spent / price:.2f}x** the paragon's price in sacrifices "
+                f"({sample.name}: ${need.cash_spent:,})",
+            )
+        lines.append(f"• **{title}:** {' + '.join(bits) or 'just the three tier 5s'}.")
+    lines.append(
+        "_(Solo, on top of the paragon itself and its three tier 5s. Geraldo totems, and "
+        "extra tier 5s in co-op, lower both. Name a paragon for its own amounts.)_",
+    )
+    return "\n".join(lines)
+
+
 def paragon_requirement_reply(text: str) -> str | None:
     """What a paragon needs for a named degree, from its power formula."""
     degree = degree_in_text(text.lower())
@@ -118,7 +161,11 @@ def paragon_requirement_reply(text: str) -> str | None:
     found = btd6_stats_service.resolve_paragon(text)
     paragon = pm.resolve_paragon(found or text)
     if paragon is None:
-        return None
+        return (
+            any_paragon_line(degree)
+            if re.search(r"\bparagons?\b", text, re.I)
+            else None
+        )
     match = _DIFFICULTY_RE.search(text)
     difficulty = match.group(1).lower() if match else "medium"
     if difficulty == "impop":
@@ -313,9 +360,10 @@ _DPS_RE = re.compile(r"\bdps\b|\bdamage per second\b", re.I)
 
 
 def _code_in(text: str) -> str | None:
+    # "d100 ace" names a paragon degree, not a 1-0-0 ace.
     codes = {
         code
-        for match in _CODE_RE.finditer(text)
+        for match in _CODE_RE.finditer(DEGREE_CUE_RE.sub(" ", text))
         if tier_codes.is_legal(code := "".join(match.groups()))
     }
     return codes.pop() if len(codes) == 1 else None
@@ -403,6 +451,8 @@ def tower_dps_reply(text: str, tower: Any) -> str | None:
     off: the model called a Tack Zone "~45 DPS" in the live test of 2026-12-23.
     """
     if not _DPS_RE.search(text) or re.search(r"\bparagons?\b", text, re.I):
+        return None
+    if degree_in_text(text) is not None:  # a paragon's DPS, which has its own facts
         return None
     stats = btd6_stats_service.get_tower_stats(tower.id)
     code = _code_in(text)
