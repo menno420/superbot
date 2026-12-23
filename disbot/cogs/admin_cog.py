@@ -281,6 +281,9 @@ class AdminCog(commands.Cog):
             return
 
         try:
+            from services.command_tree_sync import use_plain_texts
+
+            use_plain_texts(self.bot.tree)
             self.bot.tree.copy_global_to(guild=guild)
             synced = await self.bot.tree.sync(guild=guild)
         except discord.HTTPException as exc:

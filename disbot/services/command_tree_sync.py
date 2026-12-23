@@ -3,17 +3,19 @@
 After a command change (e.g. the BTD6 unification, #1419) Discord's registered
 slash commands lag the bot's local tree until someone runs ``!syncslash``. This
 service closes that gap automatically **and safely**: on startup it fetches the
-live global commands from Discord and compares their *structure* — the set of
-qualified command paths — to the local tree, and calls ``tree.sync()`` **only**
-when they differ. An unchanged tree never burns a (rate-limited) global sync.
+live global commands from Discord and compares them to the local tree: the set of
+qualified command paths, and the text of every command and parameter. It calls
+``tree.sync()`` **only** when they differ. An unchanged tree never burns a
+(rate-limited) global sync.
 
-Conservative on purpose: it compares command **paths** (add / remove / rename of
-commands and subcommands), not parameter or description details, because Discord
-normalises option payloads and a fuller comparison would false-positive and
-re-sync on every boot. Parameter/description-only changes still use manual
-``!syncslash``. This bias — *miss a cosmetic change rather than re-sync every
-boot* — is deliberate: an auto sync that fires spuriously would be worse than
-none (it would chew the global-sync rate limit).
+Conservative on purpose: other parameter details (types, limits, required) are not
+compared, because Discord normalises option payloads and a fuller comparison would
+false-positive and re-sync on every boot. Those changes still use manual
+``!syncslash``. Texts are plain strings that Discord returns as sent; whitespace is
+levelled out before comparing.
+
+The menu's texts are the shared plain ones (:mod:`utils.command_texts`);
+:func:`use_plain_texts` puts them on the tree before every compare or sync.
 
 Wiring: called once per process from ``bot1.on_ready`` (reconnect-safe one-shot).
 Kill-switch: ``AUTO_SYNC_COMMANDS=0`` (env; default on). Every failure path is
@@ -33,6 +35,8 @@ from dataclasses import dataclass
 
 import discord
 from discord import app_commands
+
+from utils.command_texts import slash_text
 
 logger = logging.getLogger("bot.command_sync")
 
@@ -83,6 +87,46 @@ def _remote_paths(commands: Iterable[object], prefix: str = "") -> set[str]:
     return out
 
 
+def use_plain_texts(tree: object) -> None:
+    """Give every command in the ``/`` menu its shared plain text."""
+    for cmd in tree.walk_commands():  # type: ignore[attr-defined]
+        text = slash_text(cmd.qualified_name)
+        if text and isinstance(cmd, (app_commands.Command, app_commands.Group)):
+            cmd.description = text
+
+
+def _words(text: object) -> str:
+    return " ".join(str(text or "").split())
+
+
+def _local_texts(commands: Iterable[object], prefix: str = "") -> dict[str, str]:
+    """The text of every LOCAL command, and of its parameters (``path:parameter``)."""
+    out: dict[str, str] = {}
+    for cmd in commands:
+        path = f"{prefix}{cmd.name}"  # type: ignore[attr-defined]
+        out[path] = _words(getattr(cmd, "description", ""))
+        if isinstance(cmd, app_commands.Group):
+            out |= _local_texts(cmd.commands, prefix=f"{path} ")
+        elif isinstance(cmd, app_commands.Command):
+            for param in cmd.parameters:
+                out[f"{path}:{param.display_name}"] = _words(param.description)
+    return out
+
+
+def _remote_texts(commands: Iterable[object], prefix: str = "") -> dict[str, str]:
+    """The same map as :func:`_local_texts`, from the commands Discord returned."""
+    out: dict[str, str] = {}
+    for cmd in commands:
+        path = f"{prefix}{cmd.name}"  # type: ignore[attr-defined]
+        out[path] = _words(getattr(cmd, "description", ""))
+        for opt in getattr(cmd, "options", None) or []:
+            if getattr(opt, "type", None) in _SUBCOMMAND_TYPES:
+                out |= _remote_texts([opt], prefix=f"{path} ")
+            else:
+                out[f"{path}:{opt.name}"] = _words(getattr(opt, "description", ""))
+    return out
+
+
 @dataclass(frozen=True)
 class SyncOutcome:
     """What the auto-sync did, for logging + tests (it never raises)."""
@@ -91,10 +135,11 @@ class SyncOutcome:
     reason: str  # disabled | fetch_failed | unchanged | sync_failed | synced
     added: tuple[str, ...] = ()  # paths now present locally but not on Discord
     removed: tuple[str, ...] = ()  # paths on Discord but gone locally
+    reworded: tuple[str, ...] = ()  # commands/parameters with another text
 
 
 async def auto_sync_if_changed(bot: object, *, enabled: bool) -> SyncOutcome:
-    """Sync the global command tree iff its paths differ from Discord's.
+    """Sync the global command tree iff its paths or texts differ from Discord's.
 
     Returns a :class:`SyncOutcome`; never raises (a fetch/sync failure is logged
     and reported so it cannot crash startup).
@@ -105,13 +150,18 @@ async def auto_sync_if_changed(bot: object, *, enabled: bool) -> SyncOutcome:
 
     tree = bot.tree  # type: ignore[attr-defined]
     try:
-        local = _local_paths(tree.get_commands())
-        remote = _remote_paths(await tree.fetch_commands())
+        use_plain_texts(tree)
+        local_commands = tree.get_commands()
+        remote_commands = await tree.fetch_commands()
+        local = _local_paths(local_commands)
+        remote = _remote_paths(remote_commands)
+        now, before = _local_texts(local_commands), _remote_texts(remote_commands)
+        reworded = tuple(sorted(k for k in now if k in before and now[k] != before[k]))
     except Exception:
         logger.warning("auto-sync: fetch/compare failed (non-fatal)", exc_info=True)
         return SyncOutcome(False, "fetch_failed")
 
-    if local == remote:
+    if local == remote and not reworded:
         logger.info(
             "auto-sync: command tree already in sync (%d commands) — skipped",
             len(local),
@@ -124,15 +174,17 @@ async def auto_sync_if_changed(bot: object, *, enabled: bool) -> SyncOutcome:
         synced = await tree.sync()
     except discord.HTTPException as exc:
         logger.warning("auto-sync: tree.sync() failed (non-fatal): %s", exc)
-        return SyncOutcome(False, "sync_failed", added, removed)
+        return SyncOutcome(False, "sync_failed", added, removed, reworded)
 
     logger.info(
-        "auto-sync: tree changed (+%d/-%d) — synced %d global commands. "
-        "added=%s removed=%s",
+        "auto-sync: tree changed (+%d/-%d, %d texts) — synced %d global commands. "
+        "added=%s removed=%s reworded=%s",
         len(added),
         len(removed),
+        len(reworded),
         len(synced),
         list(added[:8]),
         list(removed[:8]),
+        list(reworded[:8]),
     )
-    return SyncOutcome(True, "synced", added, removed)
+    return SyncOutcome(True, "synced", added, removed, reworded)

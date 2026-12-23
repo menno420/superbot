@@ -39,6 +39,7 @@ async def run_global_sync(bot: object, *, force: bool) -> str:
 
     if force:
         try:
+            command_tree_sync.use_plain_texts(tree)
             synced = await tree.sync()
         except discord.HTTPException as exc:
             return f"⚠️ Global sync failed: `{type(exc).__name__}`: {exc}"
@@ -56,11 +57,13 @@ async def run_global_sync(bot: object, *, force: bool) -> str:
     if outcome.reason == "unchanged":
         return (
             "✅ Global command tree already in sync — nothing to do. "
-            "(Use `!syncslash global force` to resync param/description-only "
-            "changes the path diff doesn't see.)"
+            "(Use `!syncslash global force` to resync changes to a "
+            "parameter's type or limits, which the diff doesn't see.)"
         )
 
     diff = format_sync_diff(outcome.added, outcome.removed)
+    if outcome.reworded:
+        diff += f", {len(outcome.reworded)} texts changed"
     if outcome.reason == "sync_failed":
         return (
             f"⚠️ The tree changed ({diff}) but `tree.sync()` failed (logged). "

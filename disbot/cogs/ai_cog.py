@@ -592,9 +592,7 @@ class AICog(commands.Cog):
         name="readiness",
         description="Run the AI readiness chain check (provider, policy, perms, memory).",
     )
-    @app_commands.describe(
-        channel="Channel to dry-run the resolver against (defaults to here).",
-    )
+    @app_commands.describe(channel="The channel to look at (default: here).")
     @app_admin_or_owner()
     async def ai_readiness_slash(
         self,
@@ -648,6 +646,7 @@ class AICog(commands.Cog):
         name="routing",
         description="Show the routing table for AI tasks.",
     )
+    @app_commands.describe(task="Only this job (default: all of them).")
     @app_admin_or_owner()
     async def ai_routing_slash(
         self,
@@ -716,9 +715,7 @@ class AICog(commands.Cog):
         name="policy",
         description=("Show the effective AI policy for a channel (dry-run resolver)."),
     )
-    @app_commands.describe(
-        channel="Channel to dry-run against (defaults to here).",
-    )
+    @app_commands.describe(channel="The channel to look at (default: here).")
     @app_admin_or_owner()
     async def ai_policy_slash(
         self,

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T08:44:06Z",
+    "generated_at": "2026-12-23T08:55:24Z",
     "build": {
-      "commit": "d494183",
-      "subject": "Merge pull request #2539 from menno420/claude/site-command-texts",
-      "committed_at": "2026-12-23T08:44:06Z"
+      "commit": "0199dc7",
+      "subject": "!help and the website share one list of plain texts",
+      "committed_at": "2026-12-23T08:55:24Z"
     }
   },
   "counts": {
@@ -16360,7 +16360,7 @@
       "date": "2026-12-23",
       "title": "Help in plain words",
       "kind": "improvement",
-      "summary": "!help now says in plain words what a command does, the same as this website. !help with the name of a command also shows its options and an example where that helps."
+      "summary": "!help now says in plain words what a command does, the same as this website. !help with the name of a command also shows its options and an example where that helps. The menu you get when you type / uses the same texts, and tells what to fill in."
     },
     {
       "date": "2026-12-23",

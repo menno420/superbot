@@ -1,5 +1,5 @@
 {
- "_about": "Plain words for every command: !help shows them, and the website gets them through scripts/export_dashboard_data.py. \"more\" is shown only by !help <command>.",
+ "_about": "Plain words for every command: !help and the / menu show them, and the website gets them through scripts/export_dashboard_data.py. \"more\" is shown only by !help <command>. \"slash\" is for the / menu, where it differs or the command is only for the people who run the bot. At most 100 characters there.",
  "texts": {
   "+prize": "Lets a winner into the #proof channel to post proof.",
   "-prize": "Ends a winner's turn in #proof and puts the channel back as it was.",
@@ -348,5 +348,35 @@
   "ticketsetup": "Or in one go: `!ticketsetup @StaffRole #log-channel`. Type `none` for no log channel.",
   "tidepool": "Coral sometimes comes up when you fish in deep water (`!sail`).",
   "xpimport": "`!xpimport arcane #level-ups` · also `mee6`, `superbot` or `generic`. Without a channel, it reads this one.\nYou see the result first and then confirm. Add a number to read only that many messages. `!xpimport help` lists the bots it can read."
+ },
+ "slash": {
+  "help": "Shows what the bot can do. Say what you want, like: block a word.",
+  "platform": "Shows how the bot itself is doing. For administrators.",
+  "ai readiness": "Checks everything the AI needs to be able to answer.",
+  "ai diagnostics": "Shows all technical details of the AI.",
+  "ai providers": "Shows which AI companies the bot can use.",
+  "ai routing": "Shows which AI does which job.",
+  "ai support-report": "Makes a report about the AI that you can copy. Nothing is sent.",
+  "aimenu": "Opens the menu for AI answers.",
+  "btd6menu": "Opens the Bloons TD 6 menu.",
+  "btd6 diagnostics": "Shows the technical details of the Bloons data.",
+  "btd6 test-intent": "Shows what the bot understands from a Bloons question.",
+  "btd6 strat strategy-audit": "Shows what was changed on a strategy, and by whom.",
+  "btd6 strat why-no-response": "Shows why the AI did not answer Bloons questions lately.",
+  "btd6 ops": "Looks after the Bloons data. For the people who run the bot.",
+  "btd6 ops readiness": "Checks whether the bot can fetch new Bloons data.",
+  "btd6 ops runs": "Shows the last times the bot fetched Bloons data.",
+  "btd6 ops source_enable": "Switches a source of Bloons data on.",
+  "btd6 ops source_disable": "Switches a source of Bloons data off.",
+  "btd6 ops seed-data": "Loads the Bloons data that comes with the bot into the database.",
+  "btd6 ops announcechannel": "Picks the channel where new Bloons versions are announced, or stops it.",
+  "btd6 events sources": "Shows where the Bloons event data comes from.",
+  "btd6 events source-health": "Shows how new the data from each source is.",
+  "btd6 events latest-data": "Shows the newest Bloons data of each kind.",
+  "btd6 events refresh-source": "Fetches one source of Bloons data again.",
+  "btd6 events grounding": "Shows which facts the AI used for an answer.",
+  "bugreport": "Report something that is broken. An AI developer tries to fix it.",
+  "dispatch": "Sends a job to the AI developer. Only the owner of the bot can use this.",
+  "uxlab": "Shows examples of menus and buttons. For administrators."
  }
 }

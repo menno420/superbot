@@ -553,7 +553,7 @@ class UwulockCog(commands.Cog):
 
     @uwulock_app.command(name="add", description="Uwulock a member for a while.")
     @app_commands.describe(
-        member="Who to uwulock.",
+        member="Who has to talk like that.",
         minutes="How long (minutes). Leave empty for the server's default.",
         style="How they talk. Leave empty for the server's default.",
     )
@@ -590,7 +590,7 @@ class UwulockCog(commands.Cog):
         )
 
     @uwulock_app.command(name="remove", description="End a member's uwulock early.")
-    @app_commands.describe(member="Whose uwulock to end.")
+    @app_commands.describe(member="Who may talk normally again.")
     @app_perms_or_owner(manage_messages=True)
     async def remove_slash(
         self,

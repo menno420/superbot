@@ -119,6 +119,9 @@ class _Tree:
         self.sync_calls = 0
         self.fetch_calls = 0
 
+    def walk_commands(self):
+        return iter(())
+
     def get_commands(self):
         return self._local
 
@@ -192,3 +195,82 @@ async def test_sync_failure_is_non_fatal():
     assert out.synced is False and out.reason == "sync_failed"
     assert tree.sync_calls == 1
     assert out.added == ("new",)
+
+
+# ---------------------------------------------------------------------------
+# texts — a changed description reaches Discord too, and only once
+# ---------------------------------------------------------------------------
+
+
+def _tree_with(*commands):
+    from discord import app_commands
+
+    tree = _Tree(local=list(commands), remote=[])
+
+    def walk():
+        for cmd in commands:
+            yield cmd
+            if isinstance(cmd, app_commands.Group):
+                yield from cmd.walk_commands()
+
+    tree.walk_commands = walk
+    return tree
+
+
+def _fetched(cmd):
+    """What Discord returns for ``cmd``: its own payload, as fetched objects."""
+    from discord import app_commands
+
+    anywhere = SimpleNamespace(
+        allowed_contexts=app_commands.AppCommandContext(),
+        allowed_installs=app_commands.AppInstallationType(),
+    )
+    data = cmd if isinstance(cmd, dict) else cmd.to_dict(anywhere)
+    return SimpleNamespace(
+        name=data["name"],
+        description=data["description"],
+        type=discord.AppCommandOptionType(data["type"]) if "type" in data else None,
+        options=[_fetched(o) for o in data.get("options", [])],
+    )
+
+
+@pytest.mark.asyncio
+async def test_new_texts_sync_once_and_then_stay_quiet():
+    from cogs.btd6 import _unified
+
+    tree = _tree_with(_unified.btd6_app)
+    old = _unified.btd6_app.get_command("tower")
+    old.description = "Look up a tower."
+    tree._remote = [_fetched(_unified.btd6_app)]
+
+    out = await cts.auto_sync_if_changed(_bot(tree), enabled=True)
+    assert out.reason == "synced"
+    assert "btd6 tower" in out.reworded
+    assert (out.added, out.removed) == ((), ())
+
+    tree._remote = [_fetched(_unified.btd6_app)]
+    again = await cts.auto_sync_if_changed(_bot(tree), enabled=True)
+    assert again.reason == "unchanged"
+    assert tree.sync_calls == 1
+
+
+@pytest.mark.asyncio
+async def test_a_changed_parameter_text_is_a_change():
+    from cogs.btd6 import _unified
+
+    tree = _tree_with(_unified.btd6_app)
+    cts.use_plain_texts(tree)
+    remote = _fetched(_unified.btd6_app)
+    next(o for o in remote.options if o.name == "tower").options[0].description = "…"
+    tree._remote = [remote]
+    out = await cts.auto_sync_if_changed(_bot(tree), enabled=True)
+    assert out.reworded == ("btd6 tower:name",)
+
+
+def test_the_menu_shows_the_shared_texts():
+    from cogs.btd6 import _unified
+    from utils.command_texts import slash_text
+
+    cts.use_plain_texts(_tree_with(_unified.btd6_app))
+    for cmd in _unified.btd6_app.walk_commands():
+        assert cmd.description == slash_text(cmd.qualified_name)
