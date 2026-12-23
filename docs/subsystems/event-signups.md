@@ -15,7 +15,8 @@ press it again to take it back, until the sign-up closes. The message shows a co
 - **Views:** `disbot/views/event_signups.py`: `SignupView` (static custom_ids, works after a restart),
   the organiser's private view, the panel and its two forms.
 - **Cog:** `disbot/cogs/event_signup_cog.py`: commands, closing timers, the boot sweep, and the count
-  update (one edit per 3 seconds, however many clicks).
+  update (one edit per 3 seconds, however many clicks; tried again when Discord drops the connection,
+  which the first live test ran into).
 
 ## Commands (Manage Channels)
 
