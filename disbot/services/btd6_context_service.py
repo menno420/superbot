@@ -4753,6 +4753,13 @@ def deterministic_paragon_requirement_reply(message_text: str) -> str | None:
     return btd6_quick_answer_service.paragon_requirement_reply(message_text or "")
 
 
+def deterministic_paragon_price_list_reply(message_text: str) -> str | None:
+    """All paragon prices, when no paragon is named, or ``None``."""
+    from services import btd6_quick_answer_service
+
+    return btd6_quick_answer_service.paragon_price_list_reply(message_text or "")
+
+
 def deterministic_paragon_price_reply(message_text: str) -> str | None:
     """What one named paragon costs, or ``None``."""
     from services import btd6_quick_answer_service
@@ -4869,6 +4876,7 @@ _BTD6_LIST_BUILDERS: tuple[Callable[[str], str | None], ...] = (
     deterministic_alphabetical_reply,
     deterministic_paragon_requirement_reply,
     deterministic_paragon_price_reply,
+    deterministic_paragon_price_list_reply,
     deterministic_boss_crossing_reply,
     deterministic_ddt_reply,
     deterministic_tower_price_reply,

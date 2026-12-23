@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T07:21:42Z",
+    "generated_at": "2026-12-23T07:29:09Z",
     "build": {
-      "commit": "d153438d",
-      "subject": "Tell the model its earlier text is lost, and answer paragon prices",
-      "committed_at": "2026-12-23T07:21:42Z"
+      "commit": "ea95c71c",
+      "subject": "Answer which paragon is cheapest or most expensive",
+      "committed_at": "2026-12-23T07:29:09Z"
     }
   },
   "counts": {
