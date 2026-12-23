@@ -27,8 +27,9 @@ def _reply(question: str) -> str:
         ("how much do 3 204 ninjas cost", ("**3** ×", "$27,300", "$9,100 each")),
         ("what is the range of a sniper", ("any Bloon on the map",)),
         ("range of a 0-2-0 tack", ("30.82", "Without upgrades it is 23")),
-        ("how much dps does a 0-2-5 tack zone do", ("per projectile", "won't guess")),
-        ("sniper dps", ("can't give a DPS figure",)),
+        ("how much dps does a 0-2-5 tack zone do", ("**143 damage per second**", "maximum")),
+        ("sniper dps", ("**1.3 damage per second**",)),  # 2 / 1.59
+        ("alchemist dps", ("can't give a DPS figure",)),
         ("most expensive upgrade in btd6", ("**True Sun God**", "$500,000")),
         ("cheapest tier 5", ("**Monkeyopolis**", "$5,000")),
         ("most expensive ninja upgrade", ("**Master Bomber**", "$40,000")),
