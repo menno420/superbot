@@ -70,6 +70,15 @@ options, or an answer that does not fit on a button. A new **mode** is one `Mode
 - The text about Sinking in the Limbus data is not used in questions: it reads the same as Burn and
   needs a check against the game.
 
+## Live walkthrough (2026-12-23, test server, an owner and an ordinary member)
+
+- Played: solo with right, wrong and late answers; sprint; a channel quiz with join, leave and result; a
+  duel; a planned Knockout that the clock started and that moved on to its next time; remove a plan.
+- Also seen: my scores, leaderboard, `/quiz`, staff-only on and off, a member refused on staff actions.
+- Found and fixed: an expired menu painted its buttons over the screen after it (all menus); stopping
+  between two questions asked one more.
+- Not tried live: a restart during a quiz or with a plan waiting (covered by tests), more than two players.
+
 ## Next candidates
 
 1. **A server's own questions**, added by staff.

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T15:39:53Z",
+    "generated_at": "2026-12-23T16:02:44Z",
     "build": {
-      "commit": "7bdd4f17",
-      "subject": "docs(site): the quiz in the website's game guide",
-      "committed_at": "2026-12-23T15:39:53Z"
+      "commit": "6a6c4bab",
+      "subject": "Merge pull request #2551 from menno420/claude/quiz-schedule",
+      "committed_at": "2026-12-23T16:02:44Z"
     }
   },
   "counts": {

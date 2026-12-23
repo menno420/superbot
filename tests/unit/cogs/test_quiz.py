@@ -467,6 +467,24 @@ async def test_a_quiz_nobody_answers_stops_after_three_questions(stored, fast):
 
 
 @pytest.mark.asyncio
+async def test_stopping_between_two_questions_asks_no_other(stored, fast):
+    quiz = await _open(_cog(), opponent=_member(2), length=5)
+    await quiz._view.accept.callback(_press(_member(2)))
+    await _until(_asking(quiz, 1))
+    with patch.object(group, "REVEAL_SECONDS", 30):
+        for uid in (1, 2):
+            await quiz.answer(_press(_member(uid)), 1, RIGHT if uid == 1 else WRONG)
+        await _until(lambda: not quiz.match.is_open)
+        await asyncio.sleep(0.02)
+        quiz.call_off("<@1> stopped the quiz.")
+        await _until(lambda: not quiz.cog.quizzes)
+        await asyncio.sleep(0.02)
+    assert quiz.match.asked == 1
+    assert "stopped the quiz" in _shown(quiz).description
+    stored.record.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 async def test_leaving_a_duel_ends_it(stored, fast):
     quiz = await _open(_cog(), opponent=_member(2), length=5)
     await quiz._view.accept.callback(_press(_member(2)))
