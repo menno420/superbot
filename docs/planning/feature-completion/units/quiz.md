@@ -21,5 +21,5 @@
 - [x] **Authority** — the admin page and stopping somebody's quiz need Manage Channels.
 - [x] **No pings** — only the member who is challenged.
 - [x] **Behavior tests** — `tests/unit/cogs/test_quiz.py`, `tests/unit/services/test_quiz_*.py`.
-- [ ] **Live walkthrough recorded** — see the folio.
+- [x] **Live walkthrough recorded** — 2026-12-23, two accounts, see the folio.
 - [ ] **Owner ✔** — pending.
