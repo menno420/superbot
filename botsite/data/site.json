@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T16:49:44Z",
+    "generated_at": "2026-12-23T17:03:56Z",
     "build": {
-      "commit": "a1766d35",
-      "subject": "feat(leaderboard): one scorebook for every leaderboard",
-      "committed_at": "2026-12-23T16:49:44Z"
+      "commit": "37b0ed90",
+      "subject": "Merge pull request #2553 from menno420/claude/scorebook",
+      "committed_at": "2026-12-23T17:03:56Z"
     }
   },
   "counts": {

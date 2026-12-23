@@ -17,7 +17,7 @@ from __future__ import annotations
 import math
 import re
 
-from utils.card_render import RGB, get_theme, new_canvas
+from utils.card_render import RGB, get_theme, image_safe, new_canvas
 
 # The welcome card graduated to a real feature; re-export the production
 # renderer so the UX-lab gallery previews the exact card members receive.
@@ -49,10 +49,8 @@ _LB_W = 760
 _LB_PAD = 32
 _LB_ROW_H = 64
 _LB_TOP = 100
-_LB_BAR_X0 = 220
-_LB_VALUE_W = 160
-_LB_BAR_X1 = _LB_W - _LB_PAD - _LB_VALUE_W
-_LB_BAR_MAXW = _LB_BAR_X1 - _LB_BAR_X0
+_LB_BAR_X0 = 280
+_LB_VALUE_GAP = 16
 _LB_NAME_X = _LB_PAD + 46
 _LB_NAME_MAX = _LB_BAR_X0 - _LB_NAME_X - 12
 
@@ -130,6 +128,21 @@ def render_leaderboard_image(
     )
     canvas.draw.rectangle((_LB_PAD, 84, _LB_W - _LB_PAD, 87), fill=t.accent)
 
+    values = [
+        (
+            value_texts[i]
+            if value_texts is not None and i < len(value_texts)
+            else f"{score:,.0f}"
+        )
+        for i, (_, score) in enumerate(rows)
+    ]
+    # The bars end where the widest value begins, however long that text is.
+    widest = max(
+        canvas.draw.textlength(image_safe(value), font=canvas.font(23, bold=True))
+        for value in values
+    )
+    bar_room = max(80, _LB_W - _LB_PAD - int(widest) - _LB_VALUE_GAP - _LB_BAR_X0)
+
     top = max((s for _, s in rows), default=0.0) or 1.0
     for i, (name, score) in enumerate(rows):
         cy = _LB_TOP + i * _LB_ROW_H + _LB_ROW_H // 2
@@ -155,7 +168,7 @@ def render_leaderboard_image(
         )
 
         # Bar — outlier-safe length; podium colour for the top three.
-        width = int(_LB_BAR_MAXW * _bar_fraction(score, top))
+        width = int(bar_room * _bar_fraction(score, top))
         if width >= 6:
             canvas.draw.rounded_rectangle(
                 (_LB_BAR_X0, cy - 15, _LB_BAR_X0 + width, cy + 15),
@@ -164,14 +177,9 @@ def render_leaderboard_image(
             )
 
         # Value — right-aligned in its reserved column, so it never clips.
-        value = (
-            value_texts[i]
-            if value_texts is not None and i < len(value_texts)
-            else f"{score:,.0f}"
-        )
         canvas.text(
             (_LB_W - _LB_PAD, cy),
-            value,
+            values[i],
             size=23,
             bold=i < 3,
             color=t.text,
