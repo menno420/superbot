@@ -167,3 +167,43 @@ def test_an_upgrade_named_by_its_name_has_its_own_stats() -> None:
 
     reply = btd6_context_service.deterministic_btd6_list_reply
     assert "0-0-5 Tack Shooter" in (reply("how much dps does a tack zone do") or "")
+
+
+def test_the_paragon_price_list_runs_from_cheap_to_dear() -> None:
+    reply = quick.paragon_price_list_reply("which paragon is the cheapest") or ""
+    assert reply.startswith("Cheapest paragon: **Apex Plasma Master**")
+    assert "Goliath Doomship** (Monkey Ace), **$900,000**" in reply
+    assert reply.count("•") == len(quick.pm.PARAGONS)
+    assert quick.paragon_price_list_reply("most expensive tier 5 upgrade") is None
+
+
+def test_the_general_recipe_really_reaches_the_degree() -> None:
+    import re
+
+    pm = quick.pm
+    for degree in (40, 76, 99, 100):
+        for line in quick.any_paragon_line(degree).splitlines():
+            if not line.startswith("•"):
+                continue
+            pops = re.search(r"([\d,]+)\*\* pops", line)
+            times = re.search(r"([\d.]+)x", line)
+            power = int(pops[1].replace(",", "")) // pm.POPS_PER_POWER if pops else 0
+            power += float(times[1]) * pm.CASH_POWER_NUMERATOR if times else 0
+            assert pm.degree_from_power(int(power)) >= degree, line
+
+
+def test_questions_about_the_paragon_itself_are_left_alone() -> None:
+    for question in (
+        "Is a d100 dart paragon even worth it?",
+        "Calculate the DPS of a d100 ace paragon",
+    ):
+        assert quick.paragon_requirement_reply(question) is None
+
+
+def test_the_paragon_price_list_leaves_xp_and_selling_alone() -> None:
+    for question in (
+        "how much xp do paragons cost to unlock",
+        "how much do you get for selling a paragon",
+        "how much money does a paragon make",
+    ):
+        assert quick.paragon_price_list_reply(question) is None

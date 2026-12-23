@@ -149,3 +149,10 @@ async def test_a_fixed_answer_is_remembered(monkeypatch, question: str) -> None:
     turns = ai_conversation_service.recent_turns(99, 1)
     assert [turn.role for turn in turns] == ["user", "assistant"]
     assert "21,951,360" in turns[1].text
+
+
+def test_the_general_paragon_answer_counts_as_a_bloons_answer() -> None:
+    from services import btd6_quick_answer_service
+
+    answer = btd6_quick_answer_service.any_paragon_line(100)
+    assert ai_task_router.classify(answer).task.value == "btd6.answer"

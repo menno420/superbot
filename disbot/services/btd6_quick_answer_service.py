@@ -9,6 +9,7 @@ hurt a DDT. Pure data and arithmetic; no Discord, no network.
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -88,8 +89,14 @@ def alphabetical_reply(text: str) -> str | None:
 _REQUIREMENT_RE = re.compile(
     r"\brequire\w*\b|\bneed(?:s|ed)?\b|\bhow (?:do|can|to|would)\b.*\b(?:get|make|reach)\b"
     r"|\bwhat does it take\b|\b(?:least|minimum|min|fewest|lowest)\b"
-    r"|\bbalanc\w*\b|\bwell[- ]round\w*\b|\beven(?:ly)?\b|\bcalculate\b"
+    r"|\bbalanc\w*\b|\bwell[- ]round\w*\b"
+    r"|\b(?:even(?:ly)?|calculate)\b(?=.*\b(?:pops?|cash|money|sacrific\w*|power)\b)"
     r"|\bhow (?:many|much) (?:pops|cash|money)\b",
+    re.I,
+)
+# These ask about the paragon itself, not about what it takes to get there.
+_NOT_REQUIREMENT_RE = re.compile(
+    r"\bdps\b|\bdamage\b|\bworth\b|\bstats?\b|\bstrong\w*\b|\bbeat\b|\bkill\b",
     re.I,
 )
 _LEAST_RE = r"\b(?:least|less|minimum|min|fewest|lowest|cheapest)\b[^?]*"
@@ -146,7 +153,8 @@ def any_paragon_line(degree: int) -> str:
             bits.append(f"**{need.pops:,}** pops")
         if need.cash_spent:
             bits.append(
-                f"**{need.cash_spent / price:.2f}x** the paragon's price in sacrifices "
+                # Rounded up: 3.90x instead of 3.902x would stop at degree 99.
+                f"**{math.ceil(need.cash_spent / price * 100) / 100:.2f}x** the paragon's price in sacrifices "
                 f"({sample.name}: ${need.cash_spent:,})",
             )
         lines.append(f"• **{title}:** {' + '.join(bits) or 'just the three tier 5s'}.")
@@ -163,6 +171,8 @@ def paragon_requirement_reply(text: str) -> str | None:
     if degree is None or not 1 <= degree <= pm.MAX_DEGREE:
         return None
     if not _REQUIREMENT_RE.search(text) and not _LEAST_POPS_RE.search(text):
+        return None
+    if _NOT_REQUIREMENT_RE.search(text):
         return None
     found = btd6_stats_service.resolve_paragon(text)
     paragon = pm.resolve_paragon(found or text)
@@ -379,6 +389,43 @@ _PARAGON_PRICE_DEFER_RE = re.compile(
     _PRICE_DEFER_RE.pattern.replace(r"|\bparagons?\b", "") + r"|\bsacrific\w*\b",
     re.I,
 )
+
+
+_PARAGON_LIST_RE = re.compile(
+    r"\b(?:cheapest|least expensive|most expensive|priciest)\b"
+    r"|\b(?:costs?|prices?|how much)\b",
+    re.I,
+)
+_PARAGON_LIST_DEFER_RE = re.compile(
+    r"\bupgrades?\b|\btier\b|\bsacrific\w*\b|\bpops?\b|\bdps\b|\bdamage\b|\bincome\b"
+    r"|\bbest\b|\bworth\b|\bcompare\w*\b|\bvs\b|\bversus\b|\bpower\b|\btotems?\b"
+    r"|\bxp\b|\bunlock\w*\b|\bsell\w*\b|\bsold\b|\bdiscount\w*\b|\bearn\w*\b|\bmake\b",
+    re.I,
+)
+
+
+def paragon_price_list_reply(text: str) -> str | None:
+    """Every paragon with its price, cheapest first, when none is named."""
+    if not re.search(r"\bparagons?\b", text, re.I) or not _PARAGON_LIST_RE.search(text):
+        return None
+    if _PARAGON_LIST_DEFER_RE.search(text) or degree_in_text(text) is not None:
+        return None
+    if pm.resolve_paragon(btd6_stats_service.resolve_paragon(text) or text):
+        return None
+    difficulty = _difficulty_in(text) or "medium"
+    ranked = sorted(
+        (pm.base_price(paragon, difficulty), paragon.name, paragon.tower)
+        for paragon in pm.PARAGONS
+    )
+    cheap, dear = ranked[0], ranked[-1]
+    lines = [
+        f"Cheapest paragon: **{cheap[1]}** ({cheap[2]}), **${cheap[0]:,}**. "
+        f"Most expensive: **{dear[1]}** ({dear[2]}), **${dear[0]:,}**.",
+        *(f"• {name} ({tower}): ${price:,}" for price, name, tower in ranked),
+        f"_({difficulty.capitalize()} prices, on top of the three tier 5s you need "
+        "first.)_",
+    ]
+    return "\n".join(lines)
 
 
 def paragon_price_reply(text: str) -> str | None:

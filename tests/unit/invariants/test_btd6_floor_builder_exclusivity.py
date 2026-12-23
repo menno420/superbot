@@ -152,6 +152,8 @@ _SHOULD_FIRE: tuple[tuple[str, str], ...] = (
         "what price is the dart monkey paragon",
         "deterministic_paragon_price_reply",
     ),
+    ("which paragon is the cheapest", "deterministic_paragon_price_list_reply"),
+    ("how much does a paragon cost", "deterministic_paragon_price_list_reply"),
     (
         "how long does tier 5 bloonarius take to cross monkey meadow",
         "deterministic_boss_crossing_reply",
