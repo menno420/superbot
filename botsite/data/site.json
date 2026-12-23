@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T18:24:20Z",
+    "generated_at": "2026-12-23T18:54:59Z",
     "build": {
-      "commit": "bbb7bf3d",
-      "subject": "Merge pull request #2556 from menno420/claude/quiz-pictures-live",
-      "committed_at": "2026-12-23T18:24:20Z"
+      "commit": "42c306b5",
+      "subject": "Merge pull request #2557 from menno420/claude/weekly-winners",
+      "committed_at": "2026-12-23T18:54:59Z"
     }
   },
   "counts": {

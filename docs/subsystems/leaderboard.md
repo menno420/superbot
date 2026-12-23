@@ -70,6 +70,9 @@
   members share a place. Best overall: 3, 2 and 1 points for the first three places of each ranking.
 - "Hide me" and members who left are left out, as on the boards. Nobody is pinged; a week without
   scores is not posted.
+- Seen live (2026-12-23): the page, the example, choosing a channel and turning off as an admin; no
+  button for an ordinary member; `/leaderboard`. Found and fixed: the ✕ in the channel box changed
+  nothing. Not seen live: the real Monday post (first one 2026-12-28).
 - The automation template `weekly-leaderboard` is an older placeholder that posts nothing.
 
 ## The plan (owner asked for all of it, 2026-12-23)

@@ -332,6 +332,9 @@ class _ChannelSelect(discord.ui.ChannelSelect):
                 if channel_id
                 else []
             ),
+            # Discord puts a ✕ in the box; without this it empties the box but
+            # never tells us, and the post would stay on.
+            min_values=0,
             row=0,
         )
 
@@ -339,7 +342,7 @@ class _ChannelSelect(discord.ui.ChannelSelect):
         view = self.view
         if not await safe_defer(interaction) or not isinstance(view, WinnersView):
             return
-        await view.store(interaction, self.values[0].id)
+        await view.store(interaction, self.values[0].id if self.values else None)
 
 
 class WinnersButton(discord.ui.Button):

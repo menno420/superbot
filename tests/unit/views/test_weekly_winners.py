@@ -297,6 +297,22 @@ async def test_choosing_and_turning_off_are_saved():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("picked", [7, None])
+async def test_emptying_the_channel_box_turns_it_off(picked):
+    press = _press(_guild(_channel()))
+    view = page.WinnersView(press.user, 7)
+    box = next(c for c in view.children if isinstance(c, discord.ui.ChannelSelect))
+    assert box.min_values == 0
+    values = [MagicMock(id=picked)] if picked else []
+    with (
+        patch.object(type(box), "values", values),
+        patch.object(view, "store", AsyncMock()) as store,
+    ):
+        await box.callback(press)
+    store.assert_awaited_once_with(press, picked)
+
+
+@pytest.mark.asyncio
 async def test_a_refused_change_is_said_and_changes_nothing():
     press = _press(_guild(_channel()))
     view = page.WinnersView(press.user, None)
