@@ -20,7 +20,7 @@ from core.runtime.interaction_helpers import safe_defer
 from services import quiz_service
 from services.quiz.match import Match, Mode, Submit
 from services.quiz.questions import RoundQuestion
-from utils.discord_retry import DISCORD_ERRORS
+from utils.discord_retry import DISCORD_ERRORS, retry_connection
 from views.base import BaseView
 from views.quiz.render import (
     RIGHT_COLOR,
@@ -122,12 +122,17 @@ class SoloQuizView(BaseView):
         A private message can only be edited through an interaction, so the
         last press is kept; a normal message before the first press has none.
         """
-        async with self._draw_lock:
+        press, message = self._last, self.message
+
+        async def _edit() -> None:
+            if press is not None:
+                await press.edit_original_response(embed=embed, view=self)
+            elif message is not None:
+                await message.edit(embed=embed, view=self)
+
+        async with self._draw_lock:  # in order, also when one is tried again
             try:
-                if self._last is not None:
-                    await self._last.edit_original_response(embed=embed, view=self)
-                elif self.message is not None:
-                    await self.message.edit(embed=embed, view=self)
+                await retry_connection(_edit)
             except DISCORD_ERRORS as exc:
                 logger.info("quiz: solo screen could not be updated: %s", exc)
 
