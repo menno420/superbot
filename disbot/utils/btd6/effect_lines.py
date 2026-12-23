@@ -205,6 +205,11 @@ def zone_text(zone: dict[str, Any]) -> str:
     slow = _num_field(zone, "multiplier")
     if slow is not None:
         bits.append(f"slows bloons to x{_fmt_buff_num(slow)} speed")
+    blowback = _num_field(zone, "blowbackMultiplier")
+    if blowback is not None:
+        bits.append(
+            f"wind effects of all Monkeys blow Bloons back x{_fmt_buff_num(blowback)}",
+        )
     moab_slow = _num_field(zone, "multiplierForMoabs")
     if moab_slow is not None:
         bits.append(f"MOABs to x{_fmt_buff_num(moab_slow)} speed")

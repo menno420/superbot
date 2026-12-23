@@ -2963,3 +2963,113 @@ def test_buff_window_only_decoded_for_buff_attacks(mod):
     out = mod._clean_attack(attack, 0)
     assert "buff_duration" not in out
     assert "buff_attack_cap" not in out
+
+
+# --- projectiles per shot -----------------------------------------------------
+
+
+def _weapon(emission: dict, projectile: dict, *, rate=1.0, behaviors=()) -> dict:
+    return {
+        "$type": _t("WeaponModel"),
+        "rate": rate,
+        "emission": emission,
+        "projectile": projectile,
+        "behaviors": [{"$type": _t(name)} for name in behaviors],
+    }
+
+
+def _emission(cls: str, **fields) -> dict:
+    return {"$type": _t(cls), **fields}
+
+
+def _raw_projectile(damage: float = 1.0, *, pierce=1.0, behaviors=()) -> dict:
+    return {
+        "$type": _t("ProjectileModel"),
+        "id": "Projectile",
+        "pierce": pierce,
+        "behaviors": [_damage_model(damage), *behaviors],
+    }
+
+
+@pytest.mark.parametrize(
+    ("emission", "count"),
+    [
+        (_emission("SingleEmissionModel"), 1),
+        (_emission("ArcEmissionModel", count=32), 32),
+        (_emission("EmissionWithOffsetsModel", projectileCount=2), 2),
+        (_emission("NecromancerEmissionModel"), None),
+    ],
+)
+def test_attack_count_comes_from_the_emission(mod, emission, count):
+    attack = {"weapons": [_weapon(emission, _raw_projectile())]}
+    assert mod._clean_attack(attack, 0)["count"] == count
+
+
+def test_weapons_only_add_up_when_they_fire_together(mod):
+    pair = _emission("EmissionWithOffsetsModel", projectileCount=2)
+    together = [_weapon(pair, _raw_projectile()) for _ in range(2)]
+    assert mod._attack_count(together) == 4
+    speeds = [_weapon(pair, _raw_projectile(), rate=r) for r in (1.0, 2.0)]
+    assert mod._attack_count(speeds) is None
+    turns = [
+        _weapon(pair, _raw_projectile(), behaviors=("FireAlternateWeaponModel",))
+        for _ in range(2)
+    ]
+    assert mod._attack_count(turns) is None
+
+
+def test_known_shots_hold_count_damage_rate_and_bonus(mod):
+    bonus = {
+        "$type": _t("DamageModifierForTagModel"),
+        "tag": "Moabs",
+        "damageMultiplier": 1.0,
+        "damageAddative": 1.0,
+    }
+    weapon = _weapon(
+        _emission("ArcEmissionModel", count=32),
+        _raw_projectile(behaviors=(bonus,)),
+        rate=0.224,
+    )
+    assert mod._known_shots([weapon]) == [
+        {"count": 32, "damage": 1, "bonus": {"Moabs": 1}, "rate": 0.224},
+    ]
+
+
+def test_an_unread_model_makes_the_damage_unknown(mod):
+    single = _emission("SingleEmissionModel")
+    burn = {"$type": _t("AddBehaviorToBloonModel")}
+    assert mod._known_shots([_weapon(single, _raw_projectile(behaviors=(burn,)))]) is None
+    crit = _weapon(single, _raw_projectile(), behaviors=("CritMultiplierModel",))
+    assert mod._known_shots([crit]) is None
+
+
+def test_an_explosion_counts_once_only_at_pierce_one(mod):
+    def bomb(pierce: float) -> dict:
+        shell = {
+            "$type": _t("ProjectileModel"),
+            "pierce": pierce,
+            "behaviors": [
+                {
+                    "$type": _t("CreateProjectileOnContactModel"),
+                    "projectile": _raw_projectile(4.0, pierce=22.0),
+                    "emission": _emission("SingleEmissionModel"),
+                },
+            ],
+        }
+        return _weapon(_emission("SingleEmissionModel"), shell, rate=1.5)
+
+    assert mod._known_shots([bomb(1.0)]) == [{"count": 1, "damage": 4, "rate": 1.5}]
+    assert mod._known_shots([bomb(2.0)]) is None
+
+
+def test_hero_folder_name_drops_the_apostrophe(mod):
+    assert mod._pascal("Dan D'Monke") == "DanDMonke"
+
+
+def test_stronger_wind_is_not_a_slow_on_bloons(mod):
+    model = {
+        "behaviors": [{"$type": _t("BuffBlowbackZoneModel"), "multiplier": 1.4}],
+    }
+    zone = mod._zones(model)[0]
+    assert zone["blowbackMultiplier"] == 1.4
+    assert "multiplier" not in zone

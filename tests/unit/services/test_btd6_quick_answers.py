@@ -21,7 +21,7 @@ def test_all_monkeys_alphabetically_holds_every_tower_and_hero() -> None:
     reply = quick.alphabetical_reply("list all monkeys in alphabetical order")
     assert "**Towers (27)**\n1. Alchemist\n2. Banana Farm" in reply
     assert "27. Wizard Monkey" in reply
-    assert "**Heroes (17)**\n1. Admiral Brickell" in reply
+    assert "**Heroes (18)**\n1. Admiral Brickell" in reply
 
 
 @pytest.mark.parametrize("subject", ["towers", "heroes", "maps", "bosses", "paragons"])

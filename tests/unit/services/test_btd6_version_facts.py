@@ -56,6 +56,7 @@ def test_newest_heroes():
         for f in _facts("who is the newest hero")
         if f.startswith("[btd6_version] Newest heroes")
     )
+    assert line.index("Dan D'Monke (v55.0)") < line.index("Silas (v50.0)")
     assert line.index("Silas (v50.0)") < line.index("Rosalia (v43.0)")
 
 

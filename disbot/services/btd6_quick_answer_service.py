@@ -20,6 +20,7 @@ from services import (
 )
 from utils.btd6 import difficulty_costs, tier_codes
 from utils.btd6 import paragon_math as pm
+from utils.btd6.damage_types import DAMAGE_MODIFIER_LABELS
 from utils.btd6.keywords import DEGREE_CUE_RE, degree_in_text
 from utils.btd6.quantities import quantity_before
 
@@ -483,26 +484,89 @@ def _named_upgrade_code(text: str, tower_id: str) -> str | None:
     return upgrade.code
 
 
-def tower_dps_reply(text: str, tower: Any) -> str | None:
-    """Damage, pierce and speed of one tower, and why that is not a DPS figure.
+def _shot_groups(tier: dict[str, Any]) -> list[tuple[int, dict[str, Any]]]:
+    """The tier's shots with equal ones added together (quad darts are two pairs)."""
+    groups: dict[tuple[Any, ...], tuple[int, dict[str, Any]]] = {}
+    for attack in tier.get("attacks", []):
+        for shot in attack.get("shots", []):
+            bonus = shot.get("bonus") or {}
+            key = (shot["damage"], shot["rate"], tuple(sorted(bonus.items())))
+            count = groups[key][0] if key in groups else 0
+            groups[key] = (count + shot["count"], shot)
+    return list(groups.values())
 
-    The data does not say how many projectiles leave per shot, so a sum would be far
-    off: the model called a Tack Zone "~45 DPS" in the live test of 2026-12-23.
+
+def _dps_of(groups: list[tuple[int, dict[str, Any]]], tag: str | None = None) -> float:
+    """Count x damage / seconds between shots, summed; ``tag`` adds that bonus."""
+    return sum(
+        count
+        * (shot["damage"] + ((shot.get("bonus") or {}).get(tag, 0) if tag else 0))
+        / shot["rate"]
+        for count, shot in groups
+    )
+
+
+def _dps_text(value: float) -> str:
+    return f"{value:,.0f}" if value >= 20 else f"{value:,.1f}"
+
+
+def _maximum_dps_reply(name: str, tier: dict[str, Any], code: str) -> str | None:
+    """The highest possible DPS on one Bloon, for a tier whose damage is all known."""
+    groups = _shot_groups(tier) if tier.get("allDamageKnown") else []
+    if not groups:
+        return None
+    lines = [
+        f"A **{tier_codes.format_code(code)} {name}** does at most about "
+        f"**{_dps_text(_dps_of(groups))} damage per second**. That is the theoretical "
+        "maximum, when every projectile hits the same Bloon.",
+    ]
+    for count, shot in groups:
+        plural = "s" if count > 1 else ""
+        every = "second" if shot["rate"] == 1 else f"**{shot['rate']:g}** seconds"
+        lines.append(
+            f"• **{count}** projectile{plural} × **{shot['damage']:g}** damage, every "
+            f"{every}",
+        )
+    for field_name, label in DAMAGE_MODIFIER_LABELS:
+        tag = field_name.removeprefix("damageModifierFor")
+        if any(tag in (shot.get("bonus") or {}) for _count, shot in groups):
+            lines.append(
+                f"• With its bonus damage against {label}: at most about "
+                f"**{_dps_text(_dps_of(groups, tag))}**",
+            )
+    lines.append(
+        "In a real game it is lower, because projectiles miss. Hitting several Bloons "
+        f"at once, abilities and buffs are not counted. _(Game data {_version()}.)_",
+    )
+    return "\n".join(lines)
+
+
+def tower_dps_reply(text: str, tower: Any) -> str | None:
+    """The theoretical maximum DPS of one tower, or why there is no such figure.
+
+    A sum is only given where the import could read every part of the damage
+    (``allDamageKnown``). Burns, critical hits, minions and the like have no fixed
+    amount per shot, so those towers keep their damage, pierce and speed.
     """
     if not _DPS_RE.search(text) or re.search(r"\bparagons?\b", text, re.I):
         return None
     if degree_in_text(text) is not None:  # a paragon's DPS, which has its own facts
         return None
     stats = btd6_stats_service.get_tower_stats(tower.id)
-    code = _code_in(text) or _named_upgrade_code(text, tower.id)
-    if code is None:
+    named = _code_in(text) or _named_upgrade_code(text, tower.id)
+    code = named or "000"
+    tier = stats.tier(code) if stats is not None else None
+    if tier:
+        maximum = _maximum_dps_reply(tower.canonical, tier, code)
+        if maximum is not None:
+            return maximum
+    if named is None:
         return (
-            f"I can't give a DPS figure for the {tower.canonical}: my game data has the "
-            "damage of one projectile, not how many are fired at once.\n"
+            f"I can't give a DPS figure for the {tower.canonical}: part of its damage "
+            "has no fixed amount per shot in my game data.\n"
             f"Ask about one upgrade, like “0-2-4 {tower.canonical.lower()} stats”, for "
             f"its damage, pierce and attack speed. _(Game data {_version()}.)_"
         )
-    tier = stats.tier(code) if stats is not None else None
     if not tier:
         return None
     normal = btd6_stats_service.normal_stats(tier)
@@ -520,8 +584,9 @@ def tower_dps_reply(text: str, tower: Any) -> str | None:
     return (
         f"The main attack of a **{tier_codes.format_code(code)} {tower.canonical}**: "
         + ", ".join(bits)
-        + ".\nThat is per projectile. My game data doesn't say how many are fired at "
-        f"once, so I won't guess a DPS total. _(Game data {_version()}.)_"
+        + ".\nThat is per projectile. The rest of its damage (like burning, critical "
+        "hits, minions or extra attacks) has no fixed amount per shot in my game data, "
+        f"so I won't guess a DPS total. _(Game data {_version()}.)_"
     )
 
 
