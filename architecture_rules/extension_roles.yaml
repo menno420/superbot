@@ -90,6 +90,9 @@ extensions:
   swearjar:
     role: product_subsystem
     note: Swear jar — counts members' swearing per server (counts only, optional coin fine); swearjar_service seam.
+  event_signup:
+    role: product_subsystem
+    note: Event sign-ups — answer buttons, live counts, Bloons Social Season forecast; event_signup_service seam.
   ticket:
     role: product_subsystem
     note: Support tickets — private channels, claim/close/transcript; opens by command, panel, or AI.

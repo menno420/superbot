@@ -186,6 +186,15 @@ TASKS: tuple[Entry, ...] = (
         "",
         "🎉",
     ),
+    # --- event sign-ups
+    _task(
+        "See who is joining an event",
+        "panel:event_signup",
+        "event_signup",
+        "event sign up signup rsvp attendance who plays bloons social season team percent",
+        "Press Bloons Social Season or Another event.",
+        "📋",
+    ),
     # --- xp, economy, games
     _task(
         "See my rank, level and XP",

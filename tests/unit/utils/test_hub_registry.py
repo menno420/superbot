@@ -96,6 +96,7 @@ def test_community_hub_uses_new_cog():
         "karma",
         "uwulock",
         "swearjar",
+        "event_signup",
         "community_spotlight",
         "role",
         "welcome",

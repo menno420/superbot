@@ -231,6 +231,7 @@ A condensed version of `docs/help-command-surface-map.md` and
 | inventory | `cogs/inventory_cog.py` | — | direct CRUD | `utils/db/inventory.py` |
 | karma | `cogs/karma_cog.py` (+ `cogs/karma/`) | — | `services/karma_service.py` (peer reputation; audited seam) | `utils/db/karma.py` |
 | uwulock | `cogs/uwulock_cog.py` (+ `cogs/uwulock/`: schemas, relay, stage) | — | `services/uwulock_service.py` (timed speech lock, uwu / pirate / gangster; audited seam) | `utils/db/uwulock.py` |
+| event_signup | `cogs/event_signup_cog.py` (`views/event_signups.py`) | — | `services/event_signup_service.py` (sign-ups and answers; `event_signup_config.py`: answer sets + the Social Season forecast) | `utils/db/event_signups.py` |
 | swearjar | `cogs/swearjar_cog.py` (+ `cogs/swearjar/`: schemas, stage) | — | `services/swearjar_service.py` (swear counts + optional fine; `swearjar_config.py` policy) | `utils/db/swearjar.py` |
 | leaderboard | `cogs/leaderboard_cog.py` | — | read-only | reads multiple |
 | logging | `cogs/logging_cog.py` (+ `cogs/logging/`) | — | `services/server_logging.py` | `utils/db/settings.py` |

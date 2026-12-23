@@ -421,6 +421,15 @@
     "visibility_tier": "administrator"
    },
    {
+    "description": "Ask who joins an event, with a live count per answer",
+    "display_name": "Event sign-ups",
+    "emoji": "📋",
+    "key": "event_signup",
+    "parent_hub": "community",
+    "top_level": false,
+    "visibility_tier": "staff"
+   },
+   {
     "description": "Scan uploaded images for sexual, violent, harassment, or hate content",
     "display_name": "Image moderation",
     "emoji": "🖼️",

@@ -5,7 +5,7 @@
 > `architecture_rules/extension_roles.yaml`. Sources: `disbot/config.py` (`INITIAL_EXTENSIONS`),
 > `disbot/utils/subsystem_registry.py` (`SUBSYSTEMS`), and that overlay. `--check` guards staleness.
 
-_Generator:_ `scripts/extension_crosswalk.py` `v1`  ·  **61** extensions  ·  **45** registered subsystems  ·  **16** non-1:1 extensions.
+_Generator:_ `scripts/extension_crosswalk.py` `v1`  ·  **62** extensions  ·  **46** registered subsystems  ·  **16** non-1:1 extensions.
 
 Every loaded extension classified by **role** (editorial — in `architecture_rules/extension_roles.yaml`) and joined to the registry. A ✓ in *Registered* means the extension is a 1:1 subsystem identity; the non-1:1 rows are surfaces/maintenance/adapters that **back** a subsystem or the platform.
 
@@ -18,7 +18,7 @@ Every loaded extension classified by **role** (editorial — in `architecture_ru
 | `lab` | 1 | A development / UX laboratory surface; not a production product surface. |
 | `maintenance` | 3 | A background-loop cog (scheduled work) with no subsystem identity; runtime/ops, not a product surface. |
 | `operational_adapter` | 2 | A bridge to a control plane or external operation (not an in-guild product feature). |
-| `product_subsystem` | 37 | A feature vertical with its own owner, views, and tests. |
+| `product_subsystem` | 38 | A feature vertical with its own owner, views, and tests. |
 | `shared_platform` | 7 | A broad cross-cutting capability with high blast radius (admin, settings, AI, diagnostics, help, utility). |
 | `specialized_surface` | 5 | One of several surfaces within a single domain vertical (e.g. the BTD6 sub-cogs) — backs a registered subsystem rather than being its own. |
 
@@ -51,42 +51,43 @@ Every loaded extension classified by **role** (editorial — in `architecture_ru
 | 23 | `counting` | `product_subsystem` | ✓ |  | Counting game. |
 | 24 | `deathmatch` | `product_subsystem` | ✓ |  | Game (1v1 duels). |
 | 25 | `proof_channel` | `product_subsystem` | ✓ |  |  |
-| 26 | `mining` | `product_subsystem` | ✓ |  | Mining character platform (large vertical). |
-| 27 | `mining_relay` | `operational_adapter` | — | `mining` | Bot-to-web mineverse READ-relay push loop (mining snapshot v1 contract); dormant unless the relay env vars are set. |
-| 28 | `fishing` | `product_subsystem` | ✓ |  | Fishing minigame (ecosystem |
-| 29 | `creature` | `product_subsystem` | ✓ |  | Creature catch/collection game v1 (catch slice; level-normalized PvP later). |
-| 30 | `creature_battle` | `product_subsystem` | — |  | Creature PvP battle cog (!cbattle) — part of the Creatures subsystem (not a separate registered subsystem; surfaced via creature_cog's Help hook). |
-| 31 | `farm` | `product_subsystem` | ✓ |  | Idle egg/chicken farm — the bot's first idle (accrue-over-time) game. |
-| 32 | `diagnostic` | `shared_platform` | ✓ |  | `!platform` diagnostics; broad cross-subsystem read-model surface. |
-| 33 | `health_maintenance` | `maintenance` | — | `diagnostic` | Scheduled health-findings retention loop; no subsystem identity. |
-| 34 | `ai` | `shared_platform` | ✓ |  | AI orchestration / answerability; cross-cutting. |
-| 35 | `ai_review` | `shared_platform` | — |  | AI answer review log (didn't-know outcomes + user corrections); cross-cutting observability surface, no subsystem identity. |
-| 36 | `media_maintenance` | `maintenance` | — |  | Scheduled media/YouTube cache purge loop; no subsystem identity. |
-| 37 | `btd6` | `product_subsystem` | ✓ |  | BTD6 core data / answerability vertical. |
-| 38 | `btd6_reference` | `specialized_surface` | — | `btd6` | BTD6 reference lookups. |
-| 39 | `btd6_events` | `specialized_surface` | — | `btd6` | BTD6 live-events surface. |
-| 40 | `btd6_strategy` | `specialized_surface` | — | `btd6` |  |
-| 41 | `paragon` | `specialized_surface` | — | `btd6` | BTD6 paragon grounding surface. |
-| 42 | `project_moon` | `product_subsystem` | ✓ |  | Project Moon (Limbus) knowledge domain — read-only structural/lore reference; own data/identity (Q-0192). AI grounding path is a later PR. |
-| 43 | `btd6_ops` | `specialized_surface` | — | `btd6` | BTD6 data-ops (seed/refresh); operational flavor within the BTD6 vertical. |
-| 44 | `chain` | `product_subsystem` | ✓ |  | Command-chain subsystem. |
-| 45 | `general` | `product_subsystem` | ✓ |  | General-content commands. |
-| 46 | `four_twenty` | `product_subsystem` | ✓ |  | Novelty / community feature. |
-| 47 | `leaderboard` | `product_subsystem` | ✓ |  | Cross-subsystem leaderboards (reads XP/games). |
-| 48 | `settings` | `shared_platform` | ✓ |  | Settings hub; cross-cutting config surface. |
-| 49 | `logging` | `product_subsystem` | ✓ |  | Server-logging subsystem. |
-| 50 | `games` | `hub` | ✓ |  | Games hub (routes blackjack/deathmatch/counting/rps). |
-| 51 | `community` | `hub` | ✓ |  | Community hub. |
-| 52 | `community_spotlight` | `product_subsystem` | ✓ |  | Community Spotlight (community-hub child; registered subsystem). |
-| 53 | `welcome` | `product_subsystem` | ✓ |  | Welcome service (join embeds + optional PIL cards). |
-| 54 | `counters` | `product_subsystem` | ✓ |  | Dynamic server counters. |
-| 55 | `ticket` | `product_subsystem` | ✓ |  | Support tickets — private channels, claim/close/transcript; opens by command, panel, or AI. |
-| 56 | `security` | `product_subsystem` | ✓ |  | Security tiers 1+2 — raid detection + account-age filter (Q-0111). |
-| 57 | `setup` | `bootstrap` | — | `server_management` | Advanced setup wizard (!setupadvanced / /setup-advanced) + on-join launcher + /setup-* helpers; lifecycle-critical, load-order sensitive. |
-| 58 | `quicksetup` | `bootstrap` | — | `server_management` | Essential Setup — the primary setup front door (!setup / /setup); thin command surface over views.setup.essential_setup (the plain-language spine). |
-| 59 | `server_management` | `hub` | ✓ |  | Routing-only hub (moderation/channels/roles/cleanup/setup); holds no capability of its own. |
-| 60 | `hermes` | `operational_adapter` | — |  | Bridge to the Hermes control plane / external operation. |
-| 61 | `ux_lab` | `lab` | ✓ |  | Zero-write UX pattern gallery (admin-gated); design vocabulary, not a product surface. |
+| 26 | `event_signup` | `product_subsystem` | ✓ |  | Event sign-ups — answer buttons, live counts, Bloons Social Season forecast; event_signup_service seam. |
+| 27 | `mining` | `product_subsystem` | ✓ |  | Mining character platform (large vertical). |
+| 28 | `mining_relay` | `operational_adapter` | — | `mining` | Bot-to-web mineverse READ-relay push loop (mining snapshot v1 contract); dormant unless the relay env vars are set. |
+| 29 | `fishing` | `product_subsystem` | ✓ |  | Fishing minigame (ecosystem |
+| 30 | `creature` | `product_subsystem` | ✓ |  | Creature catch/collection game v1 (catch slice; level-normalized PvP later). |
+| 31 | `creature_battle` | `product_subsystem` | — |  | Creature PvP battle cog (!cbattle) — part of the Creatures subsystem (not a separate registered subsystem; surfaced via creature_cog's Help hook). |
+| 32 | `farm` | `product_subsystem` | ✓ |  | Idle egg/chicken farm — the bot's first idle (accrue-over-time) game. |
+| 33 | `diagnostic` | `shared_platform` | ✓ |  | `!platform` diagnostics; broad cross-subsystem read-model surface. |
+| 34 | `health_maintenance` | `maintenance` | — | `diagnostic` | Scheduled health-findings retention loop; no subsystem identity. |
+| 35 | `ai` | `shared_platform` | ✓ |  | AI orchestration / answerability; cross-cutting. |
+| 36 | `ai_review` | `shared_platform` | — |  | AI answer review log (didn't-know outcomes + user corrections); cross-cutting observability surface, no subsystem identity. |
+| 37 | `media_maintenance` | `maintenance` | — |  | Scheduled media/YouTube cache purge loop; no subsystem identity. |
+| 38 | `btd6` | `product_subsystem` | ✓ |  | BTD6 core data / answerability vertical. |
+| 39 | `btd6_reference` | `specialized_surface` | — | `btd6` | BTD6 reference lookups. |
+| 40 | `btd6_events` | `specialized_surface` | — | `btd6` | BTD6 live-events surface. |
+| 41 | `btd6_strategy` | `specialized_surface` | — | `btd6` |  |
+| 42 | `paragon` | `specialized_surface` | — | `btd6` | BTD6 paragon grounding surface. |
+| 43 | `project_moon` | `product_subsystem` | ✓ |  | Project Moon (Limbus) knowledge domain — read-only structural/lore reference; own data/identity (Q-0192). AI grounding path is a later PR. |
+| 44 | `btd6_ops` | `specialized_surface` | — | `btd6` | BTD6 data-ops (seed/refresh); operational flavor within the BTD6 vertical. |
+| 45 | `chain` | `product_subsystem` | ✓ |  | Command-chain subsystem. |
+| 46 | `general` | `product_subsystem` | ✓ |  | General-content commands. |
+| 47 | `four_twenty` | `product_subsystem` | ✓ |  | Novelty / community feature. |
+| 48 | `leaderboard` | `product_subsystem` | ✓ |  | Cross-subsystem leaderboards (reads XP/games). |
+| 49 | `settings` | `shared_platform` | ✓ |  | Settings hub; cross-cutting config surface. |
+| 50 | `logging` | `product_subsystem` | ✓ |  | Server-logging subsystem. |
+| 51 | `games` | `hub` | ✓ |  | Games hub (routes blackjack/deathmatch/counting/rps). |
+| 52 | `community` | `hub` | ✓ |  | Community hub. |
+| 53 | `community_spotlight` | `product_subsystem` | ✓ |  | Community Spotlight (community-hub child; registered subsystem). |
+| 54 | `welcome` | `product_subsystem` | ✓ |  | Welcome service (join embeds + optional PIL cards). |
+| 55 | `counters` | `product_subsystem` | ✓ |  | Dynamic server counters. |
+| 56 | `ticket` | `product_subsystem` | ✓ |  | Support tickets — private channels, claim/close/transcript; opens by command, panel, or AI. |
+| 57 | `security` | `product_subsystem` | ✓ |  | Security tiers 1+2 — raid detection + account-age filter (Q-0111). |
+| 58 | `setup` | `bootstrap` | — | `server_management` | Advanced setup wizard (!setupadvanced / /setup-advanced) + on-join launcher + /setup-* helpers; lifecycle-critical, load-order sensitive. |
+| 59 | `quicksetup` | `bootstrap` | — | `server_management` | Essential Setup — the primary setup front door (!setup / /setup); thin command surface over views.setup.essential_setup (the plain-language spine). |
+| 60 | `server_management` | `hub` | ✓ |  | Routing-only hub (moderation/channels/roles/cleanup/setup); holds no capability of its own. |
+| 61 | `hermes` | `operational_adapter` | — |  | Bridge to the Hermes control plane / external operation. |
+| 62 | `ux_lab` | `lab` | ✓ |  | Zero-write UX pattern gallery (admin-gated); design vocabulary, not a product surface. |
 
 ## Non-1:1 extensions (no registry identity)
 

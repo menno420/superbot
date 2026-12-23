@@ -487,6 +487,31 @@ SUBSYSTEMS: dict[str, dict] = {
             "swearjar.settings.configure",
         ],
     },
+    # Staff-only like the giveaways: members meet a sign-up as a message with
+    # buttons, never as a panel.
+    "event_signup": {
+        "display_name": "Event sign-ups",
+        "description": "Ask who joins an event, with a live count per answer",
+        "emoji": "\U0001f4cb",
+        "color": GENERAL_COLOR.value,
+        "visibility_tier": "staff",
+        "visibility_mode": "normal",
+        "category": "community",
+        "tags": ["event", "signup", "rsvp", "attendance", "bloons"],
+        "entry_points": ["signup"],
+        "default_channels": ["general"],
+        "related_subsystems": ["proof_channel", "btd6"],
+        "dependencies": [],
+        "soft_dependencies": [],
+        "supports_dm": False,
+        "has_cleanup_rules": False,
+        "ui_priority": 74,
+        "parent_hub": "community",
+        "capabilities": [
+            "event_signup.signup.open",
+            "event_signup.signup.close",
+        ],
+    },
     "role": {
         "display_name": "Roles",
         "description": "Time-based and XP-based automatic role assignment",

@@ -1,15 +1,15 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T03:12:08Z",
+    "generated_at": "2026-12-23T03:35:58Z",
     "build": {
-      "commit": "d04e033a",
-      "subject": "Remember a Bloons key when a member asks for it",
-      "committed_at": "2026-12-23T03:12:08Z"
+      "commit": "218468a3",
+      "subject": "Merge pull request #2524 from menno420/claude/bloons-remember-key",
+      "committed_at": "2026-12-23T03:35:58Z"
     }
   },
   "counts": {
-    "commands": 518,
-    "features": 45,
+    "commands": 525,
+    "features": 46,
     "games": 12
   },
   "catalogue": [
@@ -159,6 +159,24 @@
         "activity",
         "leaderboard",
         "community"
+      ],
+      "badges": [
+        "community"
+      ],
+      "is_game": false
+    },
+    {
+      "key": "event_signup",
+      "display_name": "Event sign-ups",
+      "description": "Ask who joins an event, with a live count per answer",
+      "emoji": "📋",
+      "category": "community",
+      "tags": [
+        "event",
+        "signup",
+        "rsvp",
+        "attendance",
+        "bloons"
       ],
       "badges": [
         "community"
@@ -2862,6 +2880,23 @@
       "notes": null
     },
     {
+      "name": "bloons",
+      "parent": "signup",
+      "type": "slash",
+      "feature": "event_signup",
+      "aliases": [],
+      "category": "community",
+      "cooldown": null,
+      "permissions": "manage_channels",
+      "usage": "Sign-up for a Bloons TD 6 Social Season, with the expected result.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
       "name": "claim",
       "parent": "ticket",
       "type": "prefix",
@@ -2872,6 +2907,40 @@
       "permissions": "staff",
       "usage": "Claim the ticket in this channel (staff).",
       "description": "Claim the ticket in this channel (staff).",
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "close",
+      "parent": "signup",
+      "type": "slash",
+      "feature": "event_signup",
+      "aliases": [],
+      "category": "community",
+      "cooldown": null,
+      "permissions": "manage_channels",
+      "usage": "Close a sign-up now.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "close",
+      "parent": "signup",
+      "type": "prefix",
+      "feature": "event_signup",
+      "aliases": [],
+      "category": "community",
+      "cooldown": null,
+      "permissions": "manage_channels",
+      "usage": "Close a sign-up now: ``!signup close <number>``.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -3028,6 +3097,40 @@
       "notes": null
     },
     {
+      "name": "event",
+      "parent": "signup",
+      "type": "slash",
+      "feature": "event_signup",
+      "aliases": [],
+      "category": "community",
+      "cooldown": null,
+      "permissions": "manage_channels",
+      "usage": "Sign-up for any event.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "list",
+      "parent": "signup",
+      "type": "slash",
+      "feature": "event_signup",
+      "aliases": [],
+      "category": "community",
+      "cooldown": null,
+      "permissions": "manage_channels",
+      "usage": "The open sign-ups in this server.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
       "name": "new",
       "parent": "ticket",
       "type": "prefix",
@@ -3079,6 +3182,44 @@
       "description": null,
       "use_cases": null,
       "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "signup",
+      "parent": "",
+      "type": "slash",
+      "feature": "event_signup",
+      "aliases": [],
+      "category": "community",
+      "cooldown": null,
+      "permissions": "staff",
+      "usage": "See who joins an event: a message with answer buttons.",
+      "description": "Post an event sign-up, or see the open ones: !signup.",
+      "use_cases": null,
+      "examples": [
+        "!signup"
+      ],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "signup",
+      "parent": "",
+      "type": "prefix",
+      "feature": "event_signup",
+      "aliases": [],
+      "category": "community",
+      "cooldown": null,
+      "permissions": "manage_channels",
+      "usage": "Post an event sign-up, or see the open ones: ``!signup``.",
+      "description": "Post an event sign-up, or see the open ones: !signup.",
+      "use_cases": null,
+      "examples": [
+        "!signup"
+      ],
       "status": "finished",
       "linked_ideas": [],
       "notes": null
@@ -15690,6 +15831,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Sign-ups for events",
+      "kind": "feature",
+      "summary": "Staff can now post a message with buttons to see who joins an event, with /signup or !signup. Everybody sees how many people gave each answer; only the organiser and staff see the names. For a Bloons TD 6 Social Season the answers are ready-made, and the message shows how much o…"
+    },
     {
       "date": "2026-12-22",
       "title": "The AI remembers 10 messages",

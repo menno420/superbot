@@ -207,6 +207,9 @@ async def teardown(guild_id: int) -> None:
     # 35. Proof-channel permission snapshots — open prize sessions' saved state.
     await _teardown_proof_channel_snapshots(guild_id)
 
+    # 36. Event sign-ups — the guild's sign-ups and (by cascade) their answers.
+    await _teardown_event_signups(guild_id)
+
     logger.info("guild_lifecycle.teardown: complete for guild=%d", guild_id)
 
 
@@ -921,6 +924,26 @@ async def _teardown_giveaways(guild_id: int) -> None:
     except Exception as exc:
         logger.warning(
             "guild_lifecycle: giveaway teardown failed for guild=%d: %s",
+            guild_id,
+            exc,
+        )
+
+
+async def _teardown_event_signups(guild_id: int) -> None:
+    """Delete every event sign-up (answers cascade) for the departed guild."""
+    try:
+        from utils.db.event_signups import delete_for_guild as _signup_delete
+
+        count = await _signup_delete(guild_id)
+        if count:
+            logger.debug(
+                "guild_lifecycle: deleted %d event sign-up(s) for guild=%d",
+                count,
+                guild_id,
+            )
+    except Exception as exc:
+        logger.warning(
+            "guild_lifecycle: event sign-up teardown failed for guild=%d: %s",
             guild_id,
             exc,
         )

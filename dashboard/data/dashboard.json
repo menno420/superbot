@@ -1,28 +1,28 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T03:12:08Z",
+    "generated_at": "2026-12-23T03:35:58Z",
     "build": {
-      "commit": "d04e033a",
-      "subject": "Remember a Bloons key when a member asks for it",
-      "committed_at": "2026-12-23T03:12:08Z"
+      "commit": "218468a3",
+      "subject": "Merge pull request #2524 from menno420/claude/bloons-remember-key",
+      "committed_at": "2026-12-23T03:35:58Z"
     },
     "schema_version": 1,
     "counts": {
-      "functions": 45,
+      "functions": 46,
       "ideas": 256,
       "bugs": 31,
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
       "env_vars": 40,
-      "cogs": 57,
-      "commands": 518,
+      "cogs": 58,
+      "commands": 525,
       "setting_keys": 137,
       "setting_domains": 20,
       "typed_settings": 117,
-      "visible_subsystems": 45,
+      "visible_subsystems": 46,
       "synonyms": 87,
-      "bot_changelog": 21
+      "bot_changelog": 22
     }
   },
   "catalogue": [
@@ -258,6 +258,33 @@
       ],
       "capabilities": [
         "community_spotlight.dashboard.view"
+      ]
+    },
+    {
+      "key": "event_signup",
+      "display_name": "Event sign-ups",
+      "description": "Ask who joins an event, with a live count per answer",
+      "emoji": "📋",
+      "visibility_tier": "staff",
+      "visibility_mode": "normal",
+      "category": "community",
+      "tags": [
+        "event",
+        "signup",
+        "rsvp",
+        "attendance",
+        "bloons"
+      ],
+      "entry_points": [
+        "signup"
+      ],
+      "related_subsystems": [
+        "proof_channel",
+        "btd6"
+      ],
+      "capabilities": [
+        "event_signup.signup.open",
+        "event_signup.signup.close"
       ]
     },
     {
@@ -3545,6 +3572,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-23-event-signups.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — sign-ups for events",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-22-who-said-what.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — the AI knows who said what, and bugs show their real status",
@@ -4015,17 +4050,15 @@
       "status": "complete",
       "run_type": "routine",
       "self_initiated": true
-    },
-    {
-      "file": "2026-07-27-reconcile.md",
-      "date": "2026-07-27",
-      "title": "2026-07-27 — fifty-second Q-0107 docs reconciliation pass (band-#2250)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": true
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Sign-ups for events",
+      "kind": "feature",
+      "summary": "Staff can now post a message with buttons to see who joins an event, with /signup or !signup. Everybody sees how many people gave each answer; only the organiser and staff see the names. For a Bloons TD 6 Social Season the answers are ready-made, and the message shows how much o…"
+    },
     {
       "date": "2026-12-22",
       "title": "The AI remembers 10 messages",
@@ -6421,6 +6454,20 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-23-event-signups",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -6489,7 +6536,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 238,
+          "line": 239,
           "layer": "config",
           "has_default": true
         },
@@ -6511,7 +6558,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 237,
+          "line": 238,
           "layer": "config",
           "has_default": true
         }
@@ -6544,7 +6591,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 221,
+          "line": 222,
           "layer": "config",
           "has_default": true
         },
@@ -6582,7 +6629,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 284,
+          "line": 285,
           "layer": "config",
           "has_default": true
         }
@@ -6630,7 +6677,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 276,
+          "line": 277,
           "layer": "config",
           "has_default": true
         }
@@ -6678,7 +6725,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 264,
+          "line": 265,
           "layer": "config",
           "has_default": true
         }
@@ -6694,7 +6741,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 267,
+          "line": 268,
           "layer": "config",
           "has_default": true
         }
@@ -6710,7 +6757,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 270,
+          "line": 271,
           "layer": "config",
           "has_default": true
         }
@@ -6870,7 +6917,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 183,
+          "line": 184,
           "layer": "config",
           "has_default": true
         }
@@ -6966,7 +7013,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 184,
+          "line": 185,
           "layer": "config",
           "has_default": true
         }
@@ -6984,7 +7031,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 220,
+          "line": 221,
           "layer": "config",
           "has_default": true
         },
@@ -7025,7 +7072,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 247,
+          "line": 248,
           "layer": "config",
           "has_default": true
         },
@@ -7048,7 +7095,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 251,
+          "line": 252,
           "layer": "config",
           "has_default": true
         },
@@ -7087,7 +7134,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 219,
+          "line": 220,
           "layer": "config",
           "has_default": true
         },
@@ -7111,7 +7158,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 218,
+          "line": 219,
           "layer": "config",
           "has_default": true
         },
@@ -10393,6 +10440,98 @@
           "access": "",
           "aliases": [],
           "brief": "Open the job selector and earn coins + XP (1 h cooldown).",
+          "classification": "",
+          "has_panel": true,
+          "button_backed": true
+        }
+      ]
+    },
+    {
+      "cog": "EventSignupCog",
+      "file": "disbot/cogs/event_signup_cog.py",
+      "subsystem": "event_signup",
+      "is_cog": true,
+      "commands": [
+        {
+          "name": "signup",
+          "type": "slash",
+          "is_group": true,
+          "parent": null,
+          "access": "",
+          "aliases": [],
+          "brief": "See who joins an event: a message with answer buttons.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "signup",
+          "type": "prefix",
+          "is_group": true,
+          "parent": null,
+          "access": "manage_channels",
+          "aliases": [],
+          "brief": "Post an event sign-up, or see the open ones: ``!signup``.",
+          "classification": "",
+          "has_panel": true,
+          "button_backed": true
+        },
+        {
+          "name": "bloons",
+          "type": "slash",
+          "is_group": false,
+          "parent": "signup",
+          "access": "manage_channels",
+          "aliases": [],
+          "brief": "Sign-up for a Bloons TD 6 Social Season, with the expected result.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "close",
+          "type": "slash",
+          "is_group": false,
+          "parent": "signup",
+          "access": "manage_channels",
+          "aliases": [],
+          "brief": "Close a sign-up now.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "close",
+          "type": "prefix",
+          "is_group": false,
+          "parent": "signup",
+          "access": "manage_channels",
+          "aliases": [],
+          "brief": "Close a sign-up now: ``!signup close <number>``.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "event",
+          "type": "slash",
+          "is_group": false,
+          "parent": "signup",
+          "access": "manage_channels",
+          "aliases": [],
+          "brief": "Sign-up for any event.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "list",
+          "type": "slash",
+          "is_group": false,
+          "parent": "signup",
+          "access": "manage_channels",
+          "aliases": [],
+          "brief": "The open sign-ups in this server.",
           "classification": "",
           "has_panel": true,
           "button_backed": true
@@ -15405,6 +15544,12 @@
         "discord_permission": "manage_guild",
         "subsystems": [
           {
+            "key": "event_signup",
+            "display_name": "Event sign-ups",
+            "category": "community",
+            "emoji": "📋"
+          },
+          {
             "key": "proof_channel",
             "display_name": "Giveaways & Prizes",
             "category": "moderation",
@@ -15526,7 +15671,7 @@
         "subsystems": []
       }
     ],
-    "total_visible": 45,
+    "total_visible": 46,
     "internal_count": 0
   },
   "synonyms": [

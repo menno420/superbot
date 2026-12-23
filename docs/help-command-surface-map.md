@@ -23,7 +23,7 @@ Post-PR-#142 routing summary (relevant to every row in §2):
   routes call the host cog's `build_help_menu_view` hook for hub +
   subsystem destinations and fall back to a command-list embed only
   when the hook is missing or raises.
-- 45 of the 61 loaded extensions (`config.INITIAL_EXTENSIONS`) define
+- 46 of the 62 loaded extensions (`config.INITIAL_EXTENSIONS`) define
   `build_help_menu_view` — equivalently, 43 of the 44 subsystem-owning
   cogs expose it. The 16 extensions without the hook: the bootstrap
   access guard (not a Help surface), `help_cog` itself (it IS the Help
@@ -95,8 +95,8 @@ so every feature is reachable in ≤ 3 clicks with no paginated-Advanced detour.
 
 ## 2. Subsystem inventory
 
-45 registered subsystems in `utils/subsystem_registry.py` (one row
-each below); 61 loaded extensions in `config.INITIAL_EXTENSIONS` (the
+46 registered subsystems in `utils/subsystem_registry.py` (one row
+each below); 62 loaded extensions in `config.INITIAL_EXTENSIONS` (the
 extension↔subsystem mapping is many-to-one — see the routing summary
 above for the 15 extensions without a hook). Every subsystem's host cog
 defines `build_help_menu_view` except `help` itself, so the Help route
@@ -148,6 +148,7 @@ falls back to the command-list embed when the hook is missing or raises.
 | `xp` | `xp_cog.py` | `xpmenu`, `rank`, `givexp`, `resetxp`, `xpconfig`, `xpimport` | — | `_XpHubView` | `!help xp` → opens XP panel (shared resolver) | reached via Community; `parent_hub="community"` since PR #3 | hub child (Community) — declared; admin controls live in panel |
 | `karma` | `karma_cog.py` | `thanks` (aliases `rep`/`thank`), `karma`, `karma give`, `/karma` | — | `HubView` (karma card) | `!help karma` → karma card (shared resolver) | reached via Community; `parent_hub="community"` (2026-06-22) | hub child (Community) — peer reputation; audited `karma_service` seam + `karma` leaderboard category |
 | `uwulock` | `uwulock_cog.py` | `uwulock` (group: `add`/`remove`/`server`), `/uwulock add`/`remove`/`list`/`server start`/`server stop`, member menu **Uwulock** | — | `SpeechPanelView` (try a style, who is locked, end a lock) | `!help uwulock` → locked-members list (shared resolver) | reached via Community; `parent_hub="community"` (2026-12-21) | hub child (Community) — timed speech lock (uwu / pirate / gangster; webhook relay); off by default; audited `uwulock_service` seam |
+| `event_signup` | `event_signup_cog.py` | `signup` (group: `close`), `/signup bloons`/`event`/`close`/`list` | — | `SignupPanelView` | `!help signup` → opens the sign-up panel (shared resolver) | reached via Community; `parent_hub="community"` (2026-12-23), staff tier | hub child (Community) — event sign-ups with answer buttons |
 | `swearjar` | `swearjar_cog.py` | `swearjar` (group: `reset`), `/swearjar show`/`reset` | — | `HubView` (the jar) | `!help swearjar` → the jar embed (shared resolver) | reached via Community; `parent_hub="community"` (2026-12-21) | hub child (Community) — counts swearing per member (counts only, optional coin fine); off by default; `swearjar_service` seam |
 | `ticket` | `ticket_cog.py` | `ticket` (group: `new`/`close`/`claim`/`add`/`remove`), `ticketpanel`, `ticketsetup`, `ticketlimit`, `ticketblacklist` | — | `TicketHubView` | `!help ticket` → opens the ticket hub (shared resolver) | reached via Community; `parent_hub="community"` (user tier); also via the public launcher panel + the AI `open_support_ticket` tool | hub child (Community) — private support tickets, open by command, panel button, or natural language; audited `ticket_mutation` seam; claim/close/transcript |
 
