@@ -134,6 +134,10 @@ _SHOULD_FIRE: tuple[tuple[str, str], ...] = (
         "what's the total rbe from rounds 29 to 63",
         "deterministic_round_economy_reply",
     ),
+    ("how much cash do i earn from rounds 20-40", "deterministic_round_money_reply"),
+    ("can i afford a 050 boat by round 60", "deterministic_afford_reply"),
+    ("which rounds have camo leads", "deterministic_bloon_rounds_reply"),
+    ("what bloons are on round 63", "deterministic_round_content_reply"),
     ("how much money does a 420 farm make", "deterministic_farm_income_reply"),
     (
         "how much does a 2-0-3 farm earn from round 20 to 50",
@@ -165,7 +169,6 @@ _SHOULD_DEFER: tuple[str, ...] = (
     "what is the hp of elite lych per tier",
     "what does the genie bottle do",
     "which tower is best against ddts",
-    "how much cash do i earn from rounds 20-40",
     "should i play a dart monkey on easy or hard",
     "what is the navarch of the seas paragon",
     "does the dartling gunner detect camo",
@@ -201,9 +204,9 @@ def _firing_builders(phrase: str) -> list[str]:
 @pytest.mark.parametrize(("phrase", "expected"), _SHOULD_FIRE)
 def test_exactly_one_builder_owns_each_should_fire_phrase(phrase: str, expected: str):
     firing = _firing_builders(phrase)
-    assert firing == [
-        expected
-    ], f"{phrase!r}: expected only {expected} to fire, got {firing}"
+    assert firing == [expected], (
+        f"{phrase!r}: expected only {expected} to fire, got {firing}"
+    )
     # The dispatcher serves that same builder's answer (order never masks it).
     assert btd6_context_service.deterministic_btd6_list_reply(phrase) is not None
 

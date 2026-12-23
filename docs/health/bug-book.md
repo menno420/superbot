@@ -23,6 +23,21 @@
 > later empty-fire dispatch run can pick them up instead of them sitting un-promoted (the
 > trap BUG-0018 hit). Advisory by default; `--strict` exits 1 on a non-empty backlog.
 
+## BUG-0034 — Bloons: wrong rounds for a Bloon, money between rounds half answered
+
+- **Reported:** 2026-12-23, live test (owner: "this is wrong, r59 has camo leads")
+- **Surface:** AI answers about rounds · round descriptions · Banana Farm list
+- **Symptom:** the first BFB was put on round 100 (it is round 60); Camo Leads were said not to exist
+  (rounds 59, 90 and 95); "r60→r80" and "xp from round 40 to 60" answered the first round only; money in
+  Hard, Impoppable and CHIMPS counted rounds nobody plays there; "can I afford a 050 boat" read $50.
+- **Root cause:** a fact line said every blimp "first appears on round 100"; six written round
+  descriptions (10, 21, 28, 40, 78, 100) named Bloons the round does not have; the rest was left to the model.
+- **Fix:** fixed answers in `btd6_round_money_service.py` and `btd6_round_bloon_service.py`, read from
+  the round data; the fact line and the descriptions corrected.
+- **Regression tests:** `test_btd6_round_money.py` · `test_btd6_round_bloons.py` (one test compares every
+  description with its round).
+- **Status:** FIXED
+
 ## BUG-0033 — Bloons: wrong crosspath priced, five "current" races, corrections not live
 
 - **Reported:** 2026-12-23, live test in "SuperBot Test 2026-12-21" after PR #2531

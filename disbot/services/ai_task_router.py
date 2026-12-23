@@ -245,10 +245,28 @@ _MONEY_CUE_RE = re.compile(
 )
 
 
+# "How much money rounds 81 till 100" and "total cash earned in rounds 1 through 100"
+# reached the general path (live test 2026-12-23).
+_ROUND_NUMBER_RE = re.compile(r"\brounds?\s?\d{1,3}\b")
+# "Which rounds have camo leads" reached the general path, and the model said they do
+# not exist (2026-12-23).
+_ROUND_BLOON_RE = re.compile(
+    r"\brounds?\b.*\b(?:camos?|(?:camo |first )lead|leads|purples?|ceramics?|regrows?|fortified|moabs?|bfbs?"
+    r"|zomgs?|ddts?|bads|blimps?|rainbows?|zebras?)\b"
+    r"|\b(?:camos?|leads|first lead|ceramics?|moabs?|bfbs?|zomgs?|ddts?|blimps?)\b.*\brounds?\b",
+)
+_GAIN_RE = re.compile(r"\bearned\b|\bgain(?:ed|s)?\b|\bafford\b")
+
+
 def _looks_like_round_shorthand(lowered: str) -> bool:
     hits = _R_ROUND_RE.findall(lowered)
     if len(hits) >= 2:
         return True
+    if _ROUND_BLOON_RE.search(lowered):
+        return True
+    if _ROUND_NUMBER_RE.search(lowered) or hits:
+        if _MONEY_CUE_RE.search(lowered) or _GAIN_RE.search(lowered):
+            return True
     return bool(hits) and _MONEY_CUE_RE.search(lowered) is not None
 
 

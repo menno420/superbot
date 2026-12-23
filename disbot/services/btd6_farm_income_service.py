@@ -394,16 +394,16 @@ def _best_lines() -> list[str]:
     quick = sorted(farms, key=lambda farm: farm[:2])[:3]
     rich = max(farms, key=lambda farm: farm[2].earning_rate())
     lines = ["**The best Banana Farm depends on how many rounds are left.**"]
-    lines.append("• Pays for itself fastest:")
+    lines.append("Pays for itself fastest:")
     lines += [
-        f"  - **{_label(income.code)}**: {rounds} rounds, costs ${cost:,}, makes "
+        f"- **{_label(income.code)}**: {rounds} rounds, costs ${cost:,}, makes "
         f"${income.earning_rate():,} per round"
         + (" with interest" if income.is_bank else "")
         for rounds, cost, income in quick
     ]
     rounds, cost, income = rich
     lines.append(
-        f"• Most income: **{_label(income.code)}**, ${income.earning_rate():,} per "
+        f"Most income: **{_label(income.code)}**, ${income.earning_rate():,} per "
         f"round, costs ${cost:,}, back in {rounds} rounds.",
     )
     return lines
