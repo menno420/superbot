@@ -122,9 +122,9 @@ class QuizAdminView(HubView):
         if plans:
             self.add_item(_RemovePlanSelect(self, plans))
         self.host.label = (
-            "Only staff may start quizzes"
+            "Let only staff start quizzes"
             if policy.members_can_host
-            else "Every member may start quizzes"
+            else "Let every member start quizzes"
         )
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:

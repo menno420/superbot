@@ -96,6 +96,7 @@ class GroupQuiz:
         self.stopped_by: str | None = None
         self._gathered = asyncio.Event()
         self._round_done = asyncio.Event()
+        self._called_off = asyncio.Event()
         self._view: discord.ui.View | None = None
         self._edit_lock = asyncio.Lock()
         self._count_pending = False
@@ -250,8 +251,17 @@ class GroupQuiz:
             if silent >= MAX_SILENT_ROUNDS:
                 match.stop()
                 note = "Nobody was answering any more, so the quiz stopped."
-            await asyncio.sleep(REVEAL_SECONDS)
+            if await self._reveal_pause():
+                match.stop()
         await self._end(match, note or self.stopped_by or "")
+
+    async def _reveal_pause(self) -> bool:
+        """Time to read the answer; ``True`` when the quiz was called off."""
+        try:
+            await asyncio.wait_for(self._called_off.wait(), timeout=REVEAL_SECONDS)
+        except asyncio.TimeoutError:
+            return False
+        return True
 
     async def _ask(self, match: Match, seconds: int) -> None:
         self._round_done.clear()
@@ -413,6 +423,7 @@ class GroupQuiz:
     def call_off(self, reason: str) -> None:
         """Stop, before or during the game."""
         self.stopped_by = reason
+        self._called_off.set()
         self._gathered.set()
         self._round_done.set()
 

@@ -300,7 +300,9 @@ class Match:
     def stop(self) -> None:
         """End now. An open round is dropped, not scored."""
         self.stopped = True
-        self._open = False
+        if self._open:
+            self._open = False
+            self.asked -= 1
 
     @staticmethod
     def _mark(player: Player, topic: str, is_right: bool) -> None:
