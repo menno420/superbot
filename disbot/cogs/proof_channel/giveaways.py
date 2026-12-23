@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import secrets
 from collections.abc import Sequence
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Optional
@@ -35,6 +36,7 @@ from services.giveaway_config import (
     load_policy,
 )
 from services.giveaway_service import Giveaway, GiveawayError
+from utils.discord_retry import CONNECTION_ERRORS, DISCORD_ERRORS, retry_connection
 from utils.duration import format_duration, parse_duration
 from utils.ui_constants import ECONOMY_COLOR
 from views.giveaways import (
@@ -167,7 +169,11 @@ class GiveawayCommandsMixin(_MixinBase):
 
         async def _refresh() -> None:
             try:
-                await asyncio.sleep(_REFRESH_DELAY_SECONDS)
+                try:
+                    await asyncio.sleep(_REFRESH_DELAY_SECONDS)
+                finally:
+                    # Before the read: a click from here on gets its own update.
+                    self._refresh_pending.discard(giveaway_id)
                 async with self._message_lock(giveaway_id):
                     giveaway = await giveaway_service.get(giveaway_id)
                     if giveaway is None or not giveaway.running:
@@ -175,16 +181,18 @@ class GiveawayCommandsMixin(_MixinBase):
                     message = self._giveaway_message(giveaway)
                     if message is None:
                         return
-                    count = await giveaway_service.entry_count(giveaway_id)
-                    await message.edit(embed=running_embed(giveaway, count))
+
+                    async def _edit() -> None:
+                        count = await giveaway_service.entry_count(giveaway_id)
+                        await message.edit(embed=running_embed(giveaway, count))
+
+                    await retry_connection(_edit)
             except asyncio.CancelledError:
                 raise
             except Exception:  # noqa: BLE001 — a stale count is harmless
-                logger.debug(
+                logger.warning(
                     "giveaway: refresh failed for #%s", giveaway_id, exc_info=True
                 )
-            finally:
-                self._refresh_pending.discard(giveaway_id)
 
         tasks.spawn(f"giveaway:refresh:{giveaway_id}", _refresh())
 
@@ -247,6 +255,9 @@ class GiveawayCommandsMixin(_MixinBase):
                 view=GiveawayEntryView(),
                 allowed_mentions=discord.AllowedMentions.none(),
             )
+        except CONNECTION_ERRORS as exc:
+            await giveaway_service.discard(giveaway.id)
+            raise GiveawayError("Discord didn't answer. Please try again.") from exc
         except discord.HTTPException as exc:
             await giveaway_service.discard(giveaway.id)
             raise GiveawayError(f"I couldn't post in {channel.mention}.") from exc
@@ -383,16 +394,15 @@ class GiveawayCommandsMixin(_MixinBase):
 
         Each step is best-effort and independent: a deleted message still
         gets the announcement, a missing permission on the proof channel
-        still announces the winners.
+        still announces the winners. A dropped connection is tried again: the
+        winners are already drawn, so nothing else would announce them.
         """
         message = self._giveaway_message(giveaway)
         if message is not None:
             try:
-                await message.edit(
-                    embed=ended_embed(giveaway, entries, winner_ids, rerolled=rerolled),
-                    view=None,
-                )
-            except discord.HTTPException:
+                embed = ended_embed(giveaway, entries, winner_ids, rerolled=rerolled)
+                await retry_connection(lambda: message.edit(embed=embed, view=None))
+            except DISCORD_ERRORS:
                 logger.info("giveaway: could not edit message of #%s", giveaway.id)
 
         proof_line = ""
@@ -418,20 +428,25 @@ class GiveawayCommandsMixin(_MixinBase):
             )
         if proof_line:
             text += f"\n{proof_line}"
+        # The same nonce on every try: Discord never posts it twice.
+        nonce = secrets.randbits(64)
         try:
-            await channel.send(
-                text,
-                reference=message.to_reference(fail_if_not_exists=False)
-                if message is not None
-                else None,
-                allowed_mentions=discord.AllowedMentions(
-                    everyone=False,
-                    roles=False,
-                    users=[discord.Object(id=w) for w in winner_ids],
-                    replied_user=False,
+            await retry_connection(
+                lambda: channel.send(
+                    text,
+                    reference=message.to_reference(fail_if_not_exists=False)
+                    if message is not None
+                    else None,
+                    allowed_mentions=discord.AllowedMentions(
+                        everyone=False,
+                        roles=False,
+                        users=[discord.Object(id=w) for w in winner_ids],
+                        replied_user=False,
+                    ),
+                    nonce=nonce,
                 ),
             )
-        except discord.HTTPException:
+        except DISCORD_ERRORS:
             logger.info("giveaway: could not announce #%s", giveaway.id)
 
     async def _grant_giveaway_winners(
@@ -452,10 +467,13 @@ class GiveawayCommandsMixin(_MixinBase):
             proof = await self.get_proof_channel(guild)
             if proof is None:
                 return ""
-            await self._grant(
-                proof, winners, actor_id=None, minutes=policy.proof_minutes
+            # Safe to repeat: the channel's own permissions are saved only once.
+            await retry_connection(
+                lambda: self._grant(
+                    proof, winners, actor_id=None, minutes=policy.proof_minutes
+                ),
             )
-        except discord.HTTPException:
+        except DISCORD_ERRORS:
             logger.warning(
                 "giveaway: could not open the proof channel for #%s",
                 giveaway.id,
@@ -484,9 +502,10 @@ class GiveawayCommandsMixin(_MixinBase):
                 raise GiveawayError("That giveaway isn't running.")
             message = self._giveaway_message(giveaway)
             if message is not None:
+                embed = cancelled_embed(giveaway)
                 try:
-                    await message.edit(embed=cancelled_embed(giveaway), view=None)
-                except discord.HTTPException:
+                    await retry_connection(lambda: message.edit(embed=embed, view=None))
+                except DISCORD_ERRORS:
                     logger.info("giveaway: could not edit message of #%s", giveaway.id)
         return giveaway
 

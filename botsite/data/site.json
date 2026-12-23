@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T04:05:45Z",
+    "generated_at": "2026-12-23T04:20:15Z",
     "build": {
-      "commit": "46607062",
-      "subject": "Merge pull request #2525 from menno420/claude/event-signups",
-      "committed_at": "2026-12-23T04:05:45Z"
+      "commit": "73134d95",
+      "subject": "Merge pull request #2526 from menno420/claude/signup-count-retry",
+      "committed_at": "2026-12-23T04:20:15Z"
     }
   },
   "counts": {

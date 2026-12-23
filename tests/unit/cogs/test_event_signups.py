@@ -384,7 +384,7 @@ async def test_a_dropped_connection_does_not_lose_the_count(closing):
     edit.side_effect = [aiohttp.ClientOSError(104, "reset"), None]
     with (
         patch.object(event_signup_cog, "_REFRESH_DELAY_SECONDS", 0),
-        patch.object(event_signup_cog, "_REPAINT_RETRY_SECONDS", (0,)),
+        patch("utils.discord_retry.RETRY_SECONDS", (0,)),
         patch.multiple(
             service,
             get=AsyncMock(return_value=_signup()),
@@ -408,7 +408,7 @@ async def test_closing_succeeds_while_discord_stays_away():
     edit = channel.get_partial_message.return_value.edit
     edit.side_effect = aiohttp.ClientOSError(104, "reset")
     with (
-        patch.object(event_signup_cog, "_REPAINT_RETRY_SECONDS", (0,)),
+        patch("utils.discord_retry.RETRY_SECONDS", (0,)),
         patch.multiple(
             service,
             answers=AsyncMock(return_value=[]),

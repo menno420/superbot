@@ -10,7 +10,6 @@ import asyncio
 import logging
 from datetime import datetime, timezone
 
-import aiohttp
 import discord
 from discord import app_commands
 from discord.ext import commands
@@ -29,6 +28,7 @@ from services.event_signup_config import (
     social_season_options,
 )
 from services.event_signup_service import Answer, Signup, SignupError
+from utils.discord_retry import CONNECTION_ERRORS, DISCORD_ERRORS, retry_connection
 from utils.duration import parse_duration
 from views.base import send_panel
 from views.event_signups import (
@@ -45,13 +45,6 @@ logger = logging.getLogger("bot.cogs.event_signup")
 _REFRESH_DELAY_SECONDS = 3
 # A timed close that failed (a database hiccup) is tried again after this.
 _CLOSE_RETRY_SECONDS = 60
-# Discord sometimes drops a connection; discord.py does not retry all of those.
-_CONNECTION_ERRORS = (
-    aiohttp.ClientError,
-    asyncio.TimeoutError,
-    discord.DiscordServerError,
-)
-_REPAINT_RETRY_SECONDS = (1, 5, 15)
 
 
 class EventSignupCog(commands.Cog):
@@ -120,18 +113,15 @@ class EventSignupCog(commands.Cog):
         message = self._message(signup)
         if message is None:
             return
-        for wait in (*_REPAINT_RETRY_SECONDS, None):
-            try:
-                await message.edit(
-                    embed=signup_embed(signup, await self._answers(signup)),
-                    view=SignupView(signup),
-                    allowed_mentions=discord.AllowedMentions.none(),
-                )
-                return
-            except _CONNECTION_ERRORS:
-                if wait is None:
-                    raise
-                await asyncio.sleep(wait)
+
+        async def _edit() -> None:
+            await message.edit(
+                embed=signup_embed(signup, await self._answers(signup)),
+                view=SignupView(signup),
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+
+        await retry_connection(_edit)
 
     def request_refresh(self, signup_id: int) -> None:
         """Update the counts soon; a burst of clicks becomes one edit."""
@@ -221,7 +211,7 @@ class EventSignupCog(commands.Cog):
                 view=SignupView(signup),
                 allowed_mentions=discord.AllowedMentions.none(),
             )
-        except _CONNECTION_ERRORS as exc:
+        except CONNECTION_ERRORS as exc:
             await event_signup_service.discard(signup.id)
             raise SignupError("Discord didn't answer. Please try again.") from exc
         except discord.HTTPException as exc:
@@ -271,7 +261,7 @@ class EventSignupCog(commands.Cog):
                 timer.cancel()
             try:
                 await self._repaint(signup)
-            except (discord.HTTPException, *_CONNECTION_ERRORS):
+            except DISCORD_ERRORS:
                 logger.info("event_signup: could not edit message of #%s", signup_id)
         return signup
 
