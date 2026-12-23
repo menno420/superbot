@@ -231,6 +231,7 @@ def _fetched(cmd):
         description=data["description"],
         type=discord.AppCommandOptionType(data["type"]) if "type" in data else None,
         options=[_fetched(o) for o in data.get("options", [])],
+        choices=[SimpleNamespace(**c) for c in data.get("choices", [])],
     )
 
 
@@ -265,6 +266,37 @@ async def test_a_changed_parameter_text_is_a_change():
     tree._remote = [remote]
     out = await cts.auto_sync_if_changed(_bot(tree), enabled=True)
     assert out.reworded == ("btd6 tower:name",)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("what", ["new option", "gone option", "choice", "new choice"])
+async def test_a_changed_option_or_choice_syncs_once(what):
+    # /quiz got a level and a renamed mode, and Discord kept showing the old ones.
+    from cogs.quiz_cog import QuizCog
+
+    quiz = next(
+        c for c in QuizCog.__cog_app_commands__ if c.qualified_name == "quiz"
+    )
+    tree = _tree_with(quiz)
+    cts.use_plain_texts(tree)
+    remote = _fetched(quiz)
+    mode = next(o for o in remote.options if o.name == "mode")
+    if what == "new option":
+        remote.options = [o for o in remote.options if o.name != "level"]
+    elif what == "gone option":
+        remote.options.append(_opt("speed", _STR))
+    elif what == "choice":
+        mode.choices[0].name = "Old name"
+    else:
+        mode.choices.pop()
+    tree._remote = [remote]
+    out = await cts.auto_sync_if_changed(_bot(tree), enabled=True)
+    assert out.reason == "synced" and out.reworded
+
+    tree._remote = [_fetched(quiz)]
+    again = await cts.auto_sync_if_changed(_bot(tree), enabled=True)
+    assert again.reason == "unchanged"
+    assert tree.sync_calls == 1
 
 
 def test_the_menu_shows_the_shared_texts():

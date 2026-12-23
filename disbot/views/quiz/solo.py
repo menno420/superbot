@@ -143,14 +143,15 @@ class SoloQuizView(BaseView):
                 button.style = discord.ButtonStyle.secondary
                 button.emoji = "✂️"
             self.add_item(button)
-        self.add_item(_StopButton(self))
+        # Chat is lined up at the bottom, so the last row stays where Next was:
+        # only Stop is there, and a double click on Next does not cost a help.
+        self.add_item(_StopButton(self, row=3))
         if helps.limit == 0:
             return self._question_text(shown)
-        # On their own row: a double click on Next must not land on them.
         self.add_item(
             RemoveButton(
                 self.remove_wrong,
-                row=3,
+                row=2,
                 disabled=removed is not None or helps.left(me) == 0,
             ),
         )
@@ -159,7 +160,7 @@ class SoloQuizView(BaseView):
                 NamesButton(
                     language,
                     self.switch_names,
-                    row=3,
+                    row=2,
                     shown=language == self.language,
                     disabled=(helps.left(me) == 0 and not helps.has(me, number, NAMES)),
                 ),
@@ -326,15 +327,18 @@ class SoloQuizView(BaseView):
         self.clear_items()
         for button in reveal_buttons(question, chosen):
             self.add_item(button)
+        out = self.match.lives and not self.match.players[self._author.id].lives
         # Stop keeps its place on every screen: a double click on Next must not
         # land on it.
-        self.add_item(_StopButton(self))
-        self.add_item(_NextButton(self))
+        if not out:
+            self.add_item(_StopButton(self))
+        self.add_item(_NextButton(self, "See the result" if out else "Next"))
         ending = []
-        if self.match.lives and not self.match.players[self._author.id].lives:
+        if out:
             ending = ["", "💔 That was your last life."]
         elif self.level.pause and self.mode.timed:
-            ending = ["", f"⏳ {relative(self._go_on_after(self.level.pause))}"]
+            moment = self._go_on_after(self.level.pause)
+            ending = ["", f"⏳ Next question {relative(moment)}"]
         await self._draw(
             discord.Embed(
                 title=f"🧠 Question {self.match.asked}",
@@ -467,8 +471,8 @@ class SoloQuizView(BaseView):
 
 
 class _NextButton(discord.ui.Button):
-    def __init__(self, quiz: SoloQuizView) -> None:
-        super().__init__(label="Next", emoji="▶️", row=2)
+    def __init__(self, quiz: SoloQuizView, label: str = "Next") -> None:
+        super().__init__(label=label, emoji="▶️", row=2)
         self.style = discord.ButtonStyle.primary
         self.quiz = quiz
 
@@ -477,8 +481,8 @@ class _NextButton(discord.ui.Button):
 
 
 class _StopButton(discord.ui.Button):
-    def __init__(self, quiz: SoloQuizView) -> None:
-        super().__init__(label="Stop", style=discord.ButtonStyle.secondary, row=2)
+    def __init__(self, quiz: SoloQuizView, *, row: int = 2) -> None:
+        super().__init__(label="Stop", style=discord.ButtonStyle.secondary, row=row)
         self.quiz = quiz
 
     async def callback(self, interaction: discord.Interaction) -> None:

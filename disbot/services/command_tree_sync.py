@@ -4,7 +4,7 @@ After a command change (e.g. the BTD6 unification, #1419) Discord's registered
 slash commands lag the bot's local tree until someone runs ``!syncslash``. This
 service closes that gap automatically **and safely**: on startup it fetches the
 live global commands from Discord and compares them to the local tree: the set of
-qualified command paths, and the text of every command and parameter. It calls
+qualified command paths, their parameters and choices, and all their texts. It calls
 ``tree.sync()`` **only** when they differ. An unchanged tree never burns a
 (rate-limited) global sync.
 
@@ -99,8 +99,16 @@ def _words(text: object) -> str:
     return " ".join(str(text or "").split())
 
 
+def _choice_texts(key: str, parameter: object) -> dict[str, str]:
+    """What the choices of a parameter are called, on either side."""
+    choices = getattr(parameter, "choices", None) or []
+    return {f"{key}={choice.value}": _words(choice.name) for choice in choices}
+
+
 def _local_texts(commands: Iterable[object], prefix: str = "") -> dict[str, str]:
-    """The text of every LOCAL command, and of its parameters (``path:parameter``)."""
+    """The text of every LOCAL command, of its parameters (``path:parameter``) and
+    of their choices (``path:parameter=value``).
+    """
     out: dict[str, str] = {}
     for cmd in commands:
         path = f"{prefix}{cmd.name}"  # type: ignore[attr-defined]
@@ -109,7 +117,9 @@ def _local_texts(commands: Iterable[object], prefix: str = "") -> dict[str, str]
             out |= _local_texts(cmd.commands, prefix=f"{path} ")
         elif isinstance(cmd, app_commands.Command):
             for param in cmd.parameters:
-                out[f"{path}:{param.display_name}"] = _words(param.description)
+                key = f"{path}:{param.display_name}"
+                out[key] = _words(param.description)
+                out |= _choice_texts(key, param)
     return out
 
 
@@ -123,7 +133,9 @@ def _remote_texts(commands: Iterable[object], prefix: str = "") -> dict[str, str
             if getattr(opt, "type", None) in _SUBCOMMAND_TYPES:
                 out |= _remote_texts([opt], prefix=f"{path} ")
             else:
-                out[f"{path}:{opt.name}"] = _words(getattr(opt, "description", ""))
+                key = f"{path}:{opt.name}"
+                out[key] = _words(getattr(opt, "description", ""))
+                out |= _choice_texts(key, opt)
     return out
 
 
@@ -135,11 +147,11 @@ class SyncOutcome:
     reason: str  # disabled | fetch_failed | unchanged | sync_failed | synced
     added: tuple[str, ...] = ()  # paths now present locally but not on Discord
     removed: tuple[str, ...] = ()  # paths on Discord but gone locally
-    reworded: tuple[str, ...] = ()  # commands/parameters with another text
+    reworded: tuple[str, ...] = ()  # texts, parameters and choices that differ
 
 
 async def auto_sync_if_changed(bot: object, *, enabled: bool) -> SyncOutcome:
-    """Sync the global command tree iff its paths or texts differ from Discord's.
+    """Sync the global command tree iff its paths, parameters or texts differ from Discord's.
 
     Returns a :class:`SyncOutcome`; never raises (a fetch/sync failure is logged
     and reported so it cannot crash startup).
@@ -156,7 +168,15 @@ async def auto_sync_if_changed(bot: object, *, enabled: bool) -> SyncOutcome:
         local = _local_paths(local_commands)
         remote = _remote_paths(remote_commands)
         now, before = _local_texts(local_commands), _remote_texts(remote_commands)
-        reworded = tuple(sorted(k for k in now if k in before and now[k] != before[k]))
+        # Also a parameter or choice that is new or gone, on a command both have.
+        reworded = tuple(
+            sorted(
+                key
+                for key in now.keys() | before.keys()
+                if now.get(key) != before.get(key)
+                and key.partition(":")[0] in local & remote
+            ),
+        )
     except Exception:
         logger.warning("auto-sync: fetch/compare failed (non-fatal)", exc_info=True)
         return SyncOutcome(False, "fetch_failed")

@@ -295,7 +295,10 @@ class GroupQuiz:
     async def _reveal_pause(self) -> bool:
         """Time to read the answer; ``True`` when the quiz was called off."""
         try:
-            await asyncio.wait_for(self._called_off.wait(), timeout=REVEAL_SECONDS)
+            await asyncio.wait_for(
+                self._called_off.wait(),
+                timeout=self.level.pause or REVEAL_SECONDS,
+            )
         except asyncio.TimeoutError:
             return False
         return True
