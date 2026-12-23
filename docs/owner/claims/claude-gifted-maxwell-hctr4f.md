@@ -1,0 +1,1 @@
+- `claude/gifted-maxwell-hctr4f` · counting parser accepts written maths · `disbot/cogs/counting/`, its tests · 2026-12-23
