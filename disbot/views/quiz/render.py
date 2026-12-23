@@ -49,12 +49,16 @@ def level_text(level: Level, mode: Mode, seconds: int) -> str:
     parts = [f"{level.emoji} **{level.label}**"]
     if mode.timed:
         parts.append(f"{level.seconds(seconds)} seconds")
+    if mode.endless:
+        parts.append(f"{level.lives} lives")
     if level.helps is None or not mode.counts:
         parts.append("help on every question")
     elif level.helps:
         parts.append(f"{level.helps} helps")
     else:
         parts.append("no help")
+    if mode.timed and level.pause:
+        parts.append(f"{level.pause} seconds between questions")
     if mode.counts:
         parts.append(plural(level.points, "point", "points"))
     return " · ".join(parts)
@@ -239,8 +243,18 @@ def helps_left(match: Match, user_id: int) -> str:
     return "" if left is None else f"{plural(left, 'help', 'helps')} left."
 
 
-def hearts(player: Player, mode: Mode) -> str:
-    return "❤️" * player.lives + "🖤" * (mode.lives - player.lives)
+def cleared_text(match: Match) -> str:
+    """What to say when an endless run moves on to the next topic."""
+    if match.cleared is None:
+        return ""
+    return (
+        f"🎉 **{label(match.cleared)} is finished!** You get a life and your helps "
+        f"back. Next: **{label(match.current.question.topic)}**"
+    )
+
+
+def hearts(player: Player, lives: int) -> str:
+    return "❤️" * player.lives + "🖤" * (lives - player.lives)
 
 
 def names(user_ids: Sequence[int]) -> str:
@@ -249,7 +263,7 @@ def names(user_ids: Sequence[int]) -> str:
     return f"{shown} and {more} more" if more > 0 else shown
 
 
-def standing_lines(standings: Sequence[Standing], mode: Mode) -> list[str]:
+def standing_lines(standings: Sequence[Standing], lives: int) -> list[str]:
     """Places, best first."""
     lines = []
     for standing in standings[:_SHOWN_PLAYERS]:
@@ -258,8 +272,8 @@ def standing_lines(standings: Sequence[Standing], mode: Mode) -> list[str]:
         note = ""
         if player.left:
             note = " · left"
-        elif mode.lives:
-            note = f" · {hearts(player, mode)}"
+        elif lives:
+            note = f" · {hearts(player, lives)}"
         lines.append(
             f"{medal} <@{player.user_id}> · **{player.points}** "
             f"{'point' if player.points == 1 else 'points'}{note}",
@@ -286,7 +300,7 @@ def round_embed(match: Match, result: RoundResult) -> discord.Embed:
     )
     embed.add_field(
         name="Score",
-        value="\n".join(standing_lines(match.standings()[:5], match.mode)),
+        value="\n".join(standing_lines(match.standings()[:5], match.lives)),
         inline=False,
     )
     return embed
@@ -362,7 +376,7 @@ def group_result_embed(
     else:
         headline = "## Nobody scored this time"
     lines = [note, headline] if note else [headline]
-    lines += ["", *standing_lines(match.standings(), match.mode)]
+    lines += ["", *standing_lines(match.standings(), match.lives)]
     if xp_lines:
         lines += ["", *xp_lines]
     embed = discord.Embed(

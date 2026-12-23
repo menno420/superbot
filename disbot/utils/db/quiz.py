@@ -24,14 +24,15 @@ async def start(
     host_id: int,
     mode: str,
     topic: str,
+    level: int,
 ) -> int:
     """Insert a running group quiz (no message yet); return its id."""
     row = await pool.fetchone(
         """
-        INSERT INTO quiz_matches (guild_id, channel_id, host_id, mode, topic)
-        VALUES ($1, $2, $3, $4, $5) RETURNING id
+        INSERT INTO quiz_matches (guild_id, channel_id, host_id, mode, topic, level)
+        VALUES ($1, $2, $3, $4, $5, $6) RETURNING id
         """,
-        (guild_id, channel_id, host_id, mode, topic),
+        (guild_id, channel_id, host_id, mode, topic, level),
     )
     if row is None:  # INSERT … RETURNING always yields a row
         raise RuntimeError("quiz insert returned no row")
@@ -93,6 +94,7 @@ async def insert_finished(
     host_id: int,
     mode: str,
     topic: str,
+    level: int,
     question_ids: Sequence[str],
     conn: asyncpg.Connection,
 ) -> int:
@@ -100,10 +102,10 @@ async def insert_finished(
     row = await pool.fetchone(
         """
         INSERT INTO quiz_matches
-            (guild_id, host_id, mode, topic, question_ids, status, ended_at)
-        VALUES ($1, $2, $3, $4, $5::text[], 'finished', NOW()) RETURNING id
+            (guild_id, host_id, mode, topic, question_ids, level, status, ended_at)
+        VALUES ($1, $2, $3, $4, $5::text[], $6, 'finished', NOW()) RETURNING id
         """,
-        (guild_id, host_id, mode, topic, list(question_ids)),
+        (guild_id, host_id, mode, topic, list(question_ids), level),
         conn=conn,
     )
     if row is None:  # INSERT … RETURNING always yields a row
@@ -240,6 +242,23 @@ async def set_level(guild_id: int, user_id: int, level: int) -> None:
         ON CONFLICT (guild_id, user_id) DO UPDATE SET level = EXCLUDED.level
         """,
         (guild_id, user_id, level),
+    )
+
+
+async def best_runs(guild_id: int, user_id: int | None = None) -> list[dict[str, Any]]:
+    """The longest endless run per member and level. Only runs alone count: with
+    others it also depends on how long they hold out.
+    """
+    return await pool.fetchall(
+        """
+        SELECT r.user_id, m.level, MAX(r.correct) AS correct
+          FROM quiz_results r JOIN quiz_matches m ON m.id = r.match_id
+         WHERE r.guild_id=$1 AND ($2::bigint IS NULL OR r.user_id=$2)
+           AND r.players = 1 AND m.mode = 'survival' AND m.level IS NOT NULL
+         GROUP BY r.user_id, m.level
+        HAVING MAX(r.correct) > 0
+        """,
+        (guild_id, user_id),
     )
 
 
