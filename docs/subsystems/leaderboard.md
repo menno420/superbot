@@ -15,7 +15,10 @@
   (podium, quiz banner, quiz result), `disbot/services/score_picture_service.py` (the server's style,
   avatars), `disbot/views/score_style.py` (the style page).
 
-`!leaderboard`, `!leaderboard fishing week`, and the old short names (`!minelb`, `!rpslb`, …).
+- **Weekly winners:** `disbot/services/weekly_winners_service.py` (when, who, points),
+  `disbot/views/weekly_winners.py` (the post and the staff page), migration `117_winner_posts.sql`.
+
+`/leaderboard`, `!leaderboard`, `!leaderboard fishing week`, and the old short names (`!minelb`, `!rpslb`, …).
 
 ## Add a score
 
@@ -51,8 +54,23 @@
   a leaderboard and on `!quizadmin` shows an example first and saves only on **Use this style**.
 - Without Attach Files in a channel, or when drawing fails, the text goes out alone.
 - Seen live (2026-12-23, an ordinary member): the quiz and mining boards, a Norse quiz with a right and a
-  wrong answer and its result, a Bloons question. Not seen live: the style page, a group quiz.
+  wrong answer and its result, a Bloons question. As an admin: the style page (example, save, back to
+  automatic) and a quiz with two players, stopped between two questions.
 - Next: members choose their own background (some earned by playing), and staff upload one.
+
+## Weekly winners (owner-directed, 2026-12-23)
+
+- Off until an admin chooses a channel: **Weekly winners** under a leaderboard, or the binding
+  `leaderboard.winners_channel` (`!settings`; the website shows no bindings). **Show an example** shows this week so far, privately.
+- Goes out on Monday from 09:00 UTC, about the week before (Monday to Sunday, UTC). A bot that was down
+  still posts until Wednesday 09:00 UTC; after that the week is skipped.
+- `winner_posts` holds the weeks that were taken. Taking comes before posting, so a crash skips one post
+  and never doubles it. A missing channel or permission does not take the week.
+- First place of every ranking with days (crafting is left out: it is part of the game level). Level
+  members share a place. Best overall: 3, 2 and 1 points for the first three places of each ranking.
+- "Hide me" and members who left are left out, as on the boards. Nobody is pinged; a week without
+  scores is not posted.
+- The automation template `weekly-leaderboard` is an older placeholder that posts nothing.
 
 ## The plan (owner asked for all of it, 2026-12-23)
 
@@ -63,7 +81,7 @@
 3. **All servers, and server against server.** Off for a member until they say yes, and off for a server
    until its staff say yes. A server ranks by total and by average per active member. XP is left out:
    every server sets its own speed (and so messages need one fixed cooldown there).
-4. **Battles, seasons, weekly winners.** One server challenges another on one category for some days; the
+4. **Battles and seasons** (weekly winners are built). One server challenges another on one category for some days; the
    other accepts first.
 
 ### Names in other servers (decided by the owner, 2026-12-23)

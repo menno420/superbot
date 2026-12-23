@@ -30,6 +30,7 @@ NOT_STAFF_ONLY: dict[str, str] = {
     "counters.total_channel": "a number in the channel's name",
     "counters.humans_channel": "a number in the channel's name",
     "counters.bots_channel": "a number in the channel's name",
+    "leaderboard.winners_channel": "the winners of the week, for everybody",
     "moderation.public_log_channel": "public on purpose; its help text says what it shows",
     "proof_channel.proof_channel": "locked to the winner by the feature itself",
     "security.raid_slowmode_channel": "nothing is posted; only its slowmode changes",

@@ -9,17 +9,22 @@ who opened it sees their own place and what the next place takes.
 
 from __future__ import annotations
 
+import asyncio
 import io
+import logging
+from datetime import datetime, timezone
 
 import discord
+from discord import app_commands
 from discord.ext import commands
 
 from core.runtime import resources, tasks
-from core.runtime.interaction_helpers import safe_defer, safe_edit
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.participation_schema import ParticipationSchema, VisibilityIntent
 from core.runtime.participation_schema import register as register_participation
 from services import score_picture_service as pictures
 from services import score_service
+from services import weekly_winners_service as winners
 from services.participation_mutation import ParticipationMutationPipeline
 from services.rank_providers import (
     ALIASES,
@@ -35,6 +40,9 @@ from utils.ui_constants import ECONOMY_COLOR, UTILITY_COLOR
 from utils.ux_patterns.image_builders import render_leaderboard_image
 from views.base import BaseView
 from views.score_style import StyleButton
+from views.weekly_winners import WinnersButton, post_last_week
+
+logger = logging.getLogger("bot.leaderboard")
 
 MEDALS = ["🥇", "🥈", "🥉"]
 
@@ -55,6 +63,7 @@ _PERIOD_WORDS = {
     "alltime": score_service.ALL_TIME,
 }
 _ON_PICTURE = 5  # the text above it lists ten
+_CLOCK_SECONDS = 600  # how often to see whether the weekly winners are due
 _EVERYTHING = "*"  # the menu value for "all details"
 
 PARTICIPATION = ParticipationSchema(
@@ -306,6 +315,7 @@ class LeaderboardView(BaseView):
         self.add_item(_HideButton(hidden=hidden))
         if may_style:
             self.add_item(StyleButton(row=3))
+            self.add_item(WinnersButton(row=3))
 
     async def show(
         self,
@@ -520,6 +530,7 @@ class LeaderboardCog(commands.Cog, name="Leaderboard"):  # type: ignore[call-arg
 
     def __init__(self, bot: commands.Bot):
         self.bot = bot
+        self._clock_runs = False
 
     async def cog_load(self) -> None:
         from cogs.leaderboard.schemas import register_schemas
@@ -527,6 +538,44 @@ class LeaderboardCog(commands.Cog, name="Leaderboard"):  # type: ignore[call-arg
         register_schemas()
         register_participation(PARTICIPATION)
         tasks.spawn("leaderboard:forget_old_days", score_service.forget_old_days())
+        # A reload while connected gets no new on_ready.
+        if self.bot.is_ready():
+            self._start_clock()
+
+    def cog_unload(self) -> None:
+        tasks.cancel_by_prefix("leaderboard:")
+
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        self._start_clock()
+
+    # ------------------------------------------------------- the weekly winners
+
+    def _start_clock(self) -> None:
+        if not self._clock_runs:
+            self._clock_runs = True
+            tasks.spawn("leaderboard:winners", self._clock())
+
+    async def _clock(self) -> None:
+        while True:
+            try:
+                await self.post_winners(datetime.now(timezone.utc))
+            except Exception:  # noqa: BLE001 — one bad moment must not stop the clock
+                logger.exception("weekly winners: could not look what is due")
+            await asyncio.sleep(_CLOCK_SECONDS)
+
+    async def post_winners(self, now: datetime) -> None:
+        """Post last week's winners where that is on and not done yet."""
+        if not winners.is_time(now):
+            return
+        for guild_id in await winners.waiting([g.id for g in self.bot.guilds], now):
+            guild = self.bot.get_guild(guild_id)
+            if guild is None or guild.unavailable:
+                continue
+            try:
+                await post_last_week(guild, now)
+            except Exception:  # noqa: BLE001 — the other servers go on
+                logger.exception("weekly winners: guild %s broke off", guild_id)
 
     @commands.cooldown(rate=2, per=10, type=commands.BucketType.user)
     @commands.command(
@@ -585,6 +634,57 @@ class LeaderboardCog(commands.Cog, name="Leaderboard"):  # type: ignore[call-arg
             view.message = await ctx.send(embed=embed, view=view, file=card)
         else:
             view.message = await ctx.send(embed=embed, view=view)
+
+    @app_commands.command(
+        name="leaderboard",
+        description="Shows who is on top: this week, this month or ever.",
+    )
+    @app_commands.guild_only()
+    @app_commands.describe(
+        board="What it is about, such as messages, fishing or the quiz.",
+        period="Which time it is about (default: all time).",
+    )
+    @app_commands.choices(
+        board=[
+            app_commands.Choice(name=option.label, value=option.value)
+            for option in _select_options()
+        ],
+        period=[
+            app_commands.Choice(name=label, value=key)
+            for key, label in PERIOD_LABELS.items()
+        ],
+    )
+    async def leaderboard_slash(
+        self,
+        interaction: discord.Interaction,
+        board: str = "",
+        period: str = score_service.ALL_TIME,
+    ) -> None:
+        if interaction.guild is None or not await safe_defer(interaction):
+            return
+        guild, channel, user = interaction.guild, interaction.channel, interaction.user
+        provider = get_provider(board) if board else None
+        if provider is None:
+            view = LeaderboardView(guild, channel, user, period=period)  # type: ignore[arg-type]
+            view.message = await safe_followup(
+                interaction,
+                embed=_build_overview_embed(),
+                view=view,
+            )
+            return
+        embed, view, card = await build_screen(
+            guild,
+            channel,  # type: ignore[arg-type]
+            user,
+            provider,
+            period=period,
+        )
+        view.message = await safe_followup(
+            interaction,
+            embed=embed,
+            view=view,
+            file=card,
+        )
 
     async def build_help_menu_view(
         self,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 from datetime import date
 from pathlib import Path
@@ -136,3 +137,24 @@ async def test_the_migration_takes_over_the_old_counts_once(database):
     expected = {"xp": 90, "messages": 7, "jobs": 5, "fish": 6, "ores": 10}
     for stat, amount in expected.items():
         assert await scores.ranking(_GUILD, stat, None, None) == [(1, amount)], stat
+
+
+@pytest.mark.asyncio
+async def test_a_week_ends_and_is_taken_once(database):
+    monday, next_monday = date(2026, 12, 14), date(2026, 12, 21)
+    await scores.add(_GUILD, 1, "fish", "pike", 2, monday)
+    await scores.add(_GUILD, 1, "fish", "pike", 9, next_monday)
+    await scores.add(_GUILD, 2, "fish", "pike", 3, date(2026, 12, 20))
+    assert await scores.ranking(_GUILD, "fish", None, monday, next_monday) == [
+        (2, 3),
+        (1, 2),
+    ]
+    assert _GUILD not in await scores.posted_winners(monday)
+    taken = await asyncio.gather(
+        *(scores.claim_winners(_GUILD, monday) for _ in range(5)),
+    )
+    assert sorted(taken) == [False] * 4 + [True]
+    assert _GUILD in await scores.posted_winners(monday)
+    assert await scores.claim_winners(_GUILD, next_monday)
+    await scores.delete_for_guild(_GUILD)
+    assert _GUILD not in await scores.posted_winners(monday)

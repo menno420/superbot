@@ -49,6 +49,7 @@ WEEK = "week"
 MONTH = "month"
 ALL_TIME = "all"
 PERIODS = (WEEK, MONTH, ALL_TIME)
+LAST_WEEK = "last_week"  # the week before this one; for the weekly winners
 
 # "Hide me" on the leaderboards themselves; a stat may add its own subsystem.
 HIDE_EVERYWHERE = "leaderboard"
@@ -70,9 +71,16 @@ def since(period: str, today: date | None = None) -> date | None:
     today = today or _today()
     if period == WEEK:
         return today - timedelta(days=today.weekday())
+    if period == LAST_WEEK:
+        return today - timedelta(days=today.weekday() + 7)
     if period == MONTH:
         return today.replace(day=1)
     return None
+
+
+def until(period: str, today: date | None = None) -> date | None:
+    """The first day after the period; ``None`` when it is still going on."""
+    return since(WEEK, today) if period == LAST_WEEK else None
 
 
 def is_earned(reason: str) -> bool:
@@ -114,7 +122,7 @@ async def ranking(
     period: str = ALL_TIME,
 ) -> list[tuple[int, int]]:
     """``[(user_id, amount)]``, highest first, hidden members included."""
-    return await db.ranking(guild_id, stat, detail, since(period))
+    return await db.ranking(guild_id, stat, detail, since(period), until(period))
 
 
 async def details(guild_id: int, stat: str) -> list[str]:
@@ -163,6 +171,7 @@ __all__ = [
     "HIDE_EVERYWHERE",
     "JOBS",
     "KARMA",
+    "LAST_WEEK",
     "MESSAGES",
     "MONTH",
     "ORES",
@@ -180,4 +189,5 @@ __all__ = [
     "reset_member",
     "since",
     "top_shown",
+    "until",
 ]
