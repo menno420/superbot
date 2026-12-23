@@ -776,7 +776,7 @@ def parse_bot_changelog(text: str) -> list[dict]:
                 "date": date,
                 "title": _strip_md(title),
                 "kind": kind if kind in _VALID_CHANGELOG_KINDS else "",
-                "summary": _truncate(_changelog_summary(lines, index), 280),
+                "summary": _truncate(_changelog_summary(lines, index), 900),
             },
         )
     entries.sort(key=lambda e: e["date"], reverse=True)
@@ -785,14 +785,17 @@ def parse_bot_changelog(text: str) -> list[dict]:
 
 def _changelog_summary(lines: list[str], start: int) -> str:
     """Return the first body paragraph beneath a changelog heading."""
+    paragraph: list[str] = []
     for line in lines[start + 1 : start + 30]:
         if line.startswith("## "):
             break
         stripped = line.strip()
         if not stripped or stripped[0] in "#>-*":
+            if paragraph:
+                break
             continue
-        return _strip_md(stripped)
-    return ""
+        paragraph.append(stripped)
+    return _strip_md(" ".join(paragraph))
 
 
 def _git_meta(repo_root: Path) -> dict[str, str]:
@@ -979,6 +982,10 @@ def build_data(repo_root: Path = REPO_ROOT) -> dict:
 # `/features` page merges the function catalogue + games; the public counts
 # expose only catalogue counts, never server/user totals — plan layout note).
 _GAME_CATEGORIES: frozenset[str] = frozenset({"games"})
+# In the "games" category, but nothing you play in Discord: the menu itself, and the
+# helpers for games played elsewhere. Mining is a game that lives under "economy".
+_NOT_PLAYED_HERE: frozenset[str] = frozenset({"games", "btd6", "project_moon"})
+_GAMES_ELSEWHERE: frozenset[str] = frozenset({"mining"})
 # Public catalogue fields — declared metadata only (name/description/category/
 # badges). Omits internal-only fields like ``capabilities`` and ``entry_points``
 # (operator wiring, not user marketing) and ``visibility_mode`` (an internal flag).
@@ -999,7 +1006,10 @@ def _site_catalogue(catalogue: list[dict]) -> list[dict]:
         projected = {f: entry.get(f) for f in SITE_CATALOGUE_ENTRY_FIELDS if f in entry}
         category = entry.get("category")
         projected["badges"] = [category] if category else []
-        projected["is_game"] = category in _GAME_CATEGORIES
+        key = entry.get("key")
+        projected["is_game"] = key in _GAMES_ELSEWHERE or (
+            category in _GAME_CATEGORIES and key not in _NOT_PLAYED_HERE
+        )
         out.append(projected)
     return out
 

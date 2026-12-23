@@ -20,10 +20,12 @@
   /* additive families may be absent if a stale data.js is loaded — degrade */
   const ALL_FEATURES = D.FEATURES || [];
   /* maintenance of the bot itself: reachable by link, not advertised */
-  const FEATURES = ALL_FEATURES.filter((f) => !["admin", "diagnostic", "ux_lab"].includes(f.key));
+  const FEATURES = ALL_FEATURES.filter((f) => !["admin", "diagnostic", "ux_lab", "games"].includes(f.key));
   const BUILD = D.BUILD || {};
   const ADD_URL = D.ADD_URL || "#/start";
   const GUIDE = D.GUIDE || { goals: [], problems: [], scenes: [] };
+  /* not played in Discord: knowledge about games people play elsewhere */
+  const HELPERS = Object.entries(GUIDE.helpers || {}).map(([id, h]) => ({ id, ...h }));
   const SCENES = (D.PREVIEW || {}).scenes || {};
   const MANAGE_URL = D.MANAGE_URL || "";
   const byGoal = (id) => GUIDE.goals.find((g) => g.id === id);
@@ -93,14 +95,17 @@
     </a>`;
   };
 
-  const gameCard = (g) => `
-    <a class="sb-card sb-card-hover sb-feat" href="#/game/${encodeURIComponent(g.id)}" style="--c:${g.color}">
+  const emojiTile = (key) => `<span class="sb-tile"><span class="emoji" aria-hidden="true">${esc((byFeature(key) || {}).emoji || "🎮")}</span></span>`;
+  const playCard = (href, color, key, name, text, command, go) => `
+    <a class="sb-card sb-card-hover sb-feat v2-feature-card" href="${href}" style="--c:${color}">
       <span class="corner" aria-hidden="true"></span>
-      <div class="sb-feat-top"><span class="sb-tile">${icon(g.icon)}</span><span class="sb-feat-cat">Game</span></div>
-      <h3>${esc(g.name)}</h3>
-      <p>${esc(g.tagline)}</p>
-      <div class="meta"><code class="sb-mono" style="color:var(--sb-brand-ink)">!${esc(g.command)}</code><span class="go">Play →</span></div>
+      <div class="sb-feat-top">${emojiTile(key)}</div>
+      <h3>${esc(name)}</h3>
+      <p>${esc(text)}</p>
+      <div class="meta"><code class="sb-mono" style="color:var(--sb-brand-ink)">!${esc(command)}</code><span class="go">${go} →</span></div>
     </a>`;
+  const gameCard = (g) => playCard(`#/game/${encodeURIComponent(g.id)}`, g.color, g.id, g.name, g.tagline, g.command, "How to play");
+  const helperCard = (h) => playCard(`#/feature/${encodeURIComponent(h.id)}`, "var(--sb-brand)", h.id, h.name, h.text, h.command, "How it works");
 
   const cap = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1);
   function clip(s, n) {
@@ -141,12 +146,13 @@
   }
   const line = (name, face, cls, body) => `<div class="v2-msg"><span class="v2-face ${cls}" aria-hidden="true">${face}</span><div class="v2-body"><span class="v2-name">${esc(name)}${cls === "bot" ? ` <span class="v2-app">APP</span>` : ""}</span>${body}</div></div>`;
 
-  function previewChat(first) {
+  function previewChat(first, only) {
+    const scenes = GUIDE.scenes.filter((x) => !only || only.includes(x.scene));
     return `<div class="v2-chat" data-chat="${esc(first)}">
       <div class="v2-chat-top"><span># general</span><span class="v2-label">Preview: real replies, made-up members</span></div>
       <div class="v2-chat-log" aria-live="polite" data-log></div>
       <div class="v2-chat-pick" role="group" aria-label="Try a command">
-        ${GUIDE.scenes.map((x) => `<button type="button" class="sb-pill" data-scene="${esc(x.scene)}" aria-pressed="false">${esc(x.label)}</button>`).join("")}
+        ${scenes.map((x) => `<button type="button" class="sb-pill" data-scene="${esc(x.scene)}" aria-pressed="false">${esc(x.label)}</button>`).join("")}
       </div>
     </div>`;
   }
@@ -224,7 +230,8 @@
         ${step(3, "Type <code>!help</code> when you need something", `<p>Say it in your own words, like <code>!help block a word</code>. Or look here, under <a href="#/commands">Commands</a>.</p>`)}
       </ol>
       <div class="sb-panel"><h2>Good to know</h2><ul class="sb-bullets">
-        <li>Most things that act by themselves, such as greetings, filters and AI answers, are off until you switch them on.</li>
+        <li>Greetings, giveaways, member counts and logs are ready to use. The bot starts posting them when you have picked a channel.</li>
+        <li>Spam filters and AI answers stay off until you switch them on.</li>
         <li>Commands start with an exclamation mark, like <code>!rank</code>. The main menus also work with a slash, like <code>/help</code>.</li>
         <li>AI answers are optional. They can be wrong, and in a busy channel the AI can mix up who said what.</li>
       </ul></div>
@@ -285,8 +292,8 @@
         <div class="sb-search">${icon("search", "var(--sb-ink-4)", 16)}<input data-q placeholder="Search features…" aria-label="Search features" value="${esc(fstate.q)}" /></div>
       </div>
       <div class="sb-filterbar" role="group" aria-label="Filter by area">
-        <button class="sb-pill" data-f="" aria-pressed="${fstate.area === ""}">all</button>
-        ${D.AREAS.map((a) => `<button class="sb-pill" data-f="${a.id}" aria-pressed="${fstate.area === a.id}">${esc(a.name)}</button>`).join("")}
+        <button class="sb-pill" data-f="" aria-pressed="${fstate.area === ""}">All</button>
+        ${D.AREAS.filter((a) => featuresInArea(a.id).length).map((a) => `<button class="sb-pill" data-f="${a.id}" aria-pressed="${fstate.area === a.id}">${esc(cap(a.name))}</button>`).join("")}
       </div>
       <span class="v2-count" aria-live="polite" data-count>${esc(featureCount())}</span>
       <div data-results>${featureResults()}</div>
@@ -321,6 +328,7 @@
     const a = D.byArea(f.area);
     const color = a ? a.color : "var(--sb-brand)";
     const game = f.is_game ? D.byGame(f.key) : null;
+    const helper = HELPERS.find((h) => h.id === f.key);
     const cmds = D.COMMANDS.filter((c) => c.feature === f.key);
     const main = cmds.filter((c) => guided.has(c.name));
     const list = main.concat(cmds.filter((c) => !guided.has(c.name)));
@@ -332,6 +340,7 @@
         <p class="tagline">${esc(f.description)}</p>
       </div>
       ${game ? `<div class="sb-panel"><h2>How to play</h2><ol class="sb-bullets">${game.howTo.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
+      ${helper ? `<div class="sb-panel"><h2>How it works</h2><ol class="sb-bullets">${helper.how_to.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
       ${list.length ? `<div class="sb-panel"><h2>Commands</h2><div class="sb-cmdlist">${list.map(cmdRow).join("")}</div></div>` : ""}
       ${MANAGE_URL ? `<p><a class="sb-btn sb-btn-ghost sb-btn-sm" href="${esc(MANAGE_URL)}/demo">See its settings in the demo server</a></p>` : ""}
       ${suggestCta("feature:" + f.key)}
@@ -487,14 +496,18 @@
     return `<div class="sb-view"><section class="sb-section sb-section-top"><div class="sb-dots" aria-hidden="true"></div><div class="sb-wrap">
       ${crumb([{ label: "Home", href: "#/" }, { label: "Games" }])}
       ${pageHero("", "Games", "Played right in the chat, alone or against each other.")}
-      <div class="v2-try">${previewChat("blackjack")}</div>
+      <div class="v2-try">${previewChat("blackjack", ["blackjack", "fish"])}</div>
       <div class="sb-grid-3">${D.GAMES.map(gameCard).join("")}</div>
+      ${HELPERS.length ? `<div class="v2-group-head"><h2>Help with other games</h2></div>
+      <p class="sb-lead">You play these outside Discord. SuperBot knows a lot about them.</p>
+      <div class="sb-grid-3">${HELPERS.map(helperCard).join("")}</div>` : ""}
     </div></section>${footer}</div>`;
   }
 
   function viewGame(id) {
     const g = D.byGame(id);
-    if (!g) return notFound("That game doesn't exist.");
+    /* helpers and the games menu used to live here: old links keep working */
+    if (!g) return byFeature(id) ? viewFeature(id) : notFound("That game doesn't exist.");
     const c = D.byCommand(g.command);
     const f = byFeature(g.id);
     return `<div class="sb-view"><section class="sb-section"><div class="sb-wrap-narrow">
@@ -533,13 +546,14 @@
       </div>`).join("")}</div>`;
   }
   function viewChangelog() {
-    const kinds = ["added", "improved", "fixed", "removed"];
+    const kinds = ["added", "improved", "fixed", "removed"]
+      .filter((k) => D.CHANGELOG.some((rel) => rel.changes.some((c) => c.type === k)));
     return `<div class="sb-view"><section class="sb-section sb-section-top"><div class="sb-dots" aria-hidden="true"></div><div class="sb-wrap-narrow">
       ${crumb([{ label: "Home", href: "#/" }, { label: "What's new" }])}
       ${pageHero("", "What's new", "The latest changes, newest first.")}
       <div class="sb-filterbar" role="group" aria-label="Filter by change type">
-        <button class="sb-pill" data-k="" aria-pressed="${lstate.kind === ""}">all</button>
-        ${kinds.map((k) => `<button class="sb-pill" data-k="${k}" aria-pressed="${lstate.kind === k}">${k}</button>`).join("")}
+        <button class="sb-pill" data-k="" aria-pressed="${lstate.kind === ""}">All</button>
+        ${kinds.map((k) => `<button class="sb-pill" data-k="${k}" aria-pressed="${lstate.kind === k}">${cap(k)}</button>`).join("")}
       </div>
       <div data-results>${changelogEntries()}</div>
     </div></section>${footer}</div>`;

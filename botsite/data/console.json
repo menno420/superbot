@@ -1,18 +1,42 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T04:42:42Z",
+    "generated_at": "2026-12-23T07:46:02Z",
     "build": {
-      "commit": "47d6c228",
-      "subject": "Stop false button warnings and name failed import errors",
-      "committed_at": "2026-12-23T04:42:42Z"
+      "commit": "71e07cb5",
+      "subject": "Merge pull request #2536 from menno420/claude/paragon-price-list",
+      "committed_at": "2026-12-23T07:46:02Z"
     },
     "schema_version": 1
   },
   "sessions": [
     {
+      "file": "2026-12-23-site-games-tab.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — The website's Games tab, and plain texts",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-23-settings-move-all-servers.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — move old settings in all servers at once",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-paragon-price-list.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — A price list for paragons",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-features-default-on.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — More features on by default",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -29,6 +53,38 @@
       "file": "2026-12-23-event-signups-live-test.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — event sign-ups, tried in Discord",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-btd6-round-money.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — Round answers: money between rounds, and which round has what",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-btd6-live-round.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — Bloons answers: what the live test found",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-btd6-answers.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — Bloons answers: farm income and the review log",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-ai-remembers-replies.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — The bot remembers its fixed answers and sees what you reply to",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -432,62 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-16-btd6-version-facts.md",
-      "date": "2026-12-16",
-      "title": "2026-12-16 — BTD6: the bot states its live data version; newest towers/heroes from dump history",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-16-btd6-prices-routing.md",
-      "date": "2026-12-16",
-      "title": "2026-12-16 — BTD6: game-data prices for heroes/paragons + paragon/map question routing",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-16-btd6-data-v58-1.md",
-      "date": "2026-12-16",
-      "title": "2026-12-16 — BTD6 data refresh to game v58.1 (BTD Mod Helper dump)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-16-ai-followup-meta-route.md",
-      "date": "2026-12-16",
-      "title": "2026-12-16 — AI router: conversation-meta questions never ride the BTD6 follow-up leg",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-08-13-substrate-kit-v1-21-0.md",
-      "date": "2026-08-13",
-      "title": "2026-08-13 — adopt substrate-kit v1.21.0 + disposition the 14 false-wall findings",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-08-10-reconcile.md",
-      "date": "2026-08-10",
-      "title": "2026-08-10 — fifty-sixth Q-0107 docs reconciliation pass (band-#2370)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-08-05-reconcile.md",
-      "date": "2026-08-05",
-      "title": "2026-08-05 — fifty-fifth Q-0107 docs reconciliation pass (band-#2340)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": true
     }
   ],
   "ideas": {
@@ -499,10 +499,10 @@
     }
   },
   "bugs": {
-    "total": 31,
+    "total": 35,
     "by_status": {
       "expected": 1,
-      "fixed": 27,
+      "fixed": 31,
       "open": 1,
       "partially fixed": 2
     },
@@ -528,21 +528,39 @@
   "bot_changelog": [
     {
       "date": "2026-12-23",
+      "title": "Many more Bloons answers",
+      "kind": "feature",
+      "summary": "Ask what a Banana Farm earns, how much money you get from one round to another, which rounds have a certain Bloon, what a paragon costs, or how many pops and how much cash a degree takes. The bot now answers these straight from the game data. It used to refuse some of them, and got a few wrong."
+    },
+    {
+      "date": "2026-12-23",
+      "title": "The bot knows what you reply to",
+      "kind": "fix",
+      "summary": "Press Reply on an answer and ask further, like \"and for the ninja?\". The bot now sees which message you mean, and remembers its own ready-made answers too."
+    },
+    {
+      "date": "2026-12-23",
+      "title": "More is ready from the start",
+      "kind": "improvement",
+      "summary": "Greetings, giveaways and member counts no longer have to be switched on first. In a server the bot joins from now on, goodbyes and logs are ready too. Nothing is posted until you have picked a channel. Spam filters and AI answers stay off until you switch them on."
+    },
+    {
+      "date": "2026-12-23",
       "title": "Sign-ups for events",
       "kind": "feature",
-      "summary": "Staff can now post a message with buttons to see who joins an event, with /signup or !signup. Everybody sees how many people gave each answer; only the organiser and staff see the names. For a Bloons TD 6 Social Season the answers are ready-made, and the message shows how much o…"
+      "summary": "Staff can now post a message with buttons to see who joins an event, with /signup or !signup. Everybody sees how many people gave each answer; only the organiser and staff see the names. For a Bloons TD 6 Social Season the answers are ready-made, and the message shows how much of the event your team can expect to finish. For any other event you write your own answers."
     },
     {
       "date": "2026-12-22",
       "title": "The AI remembers 10 messages",
       "kind": "fix",
-      "summary": "In a longer conversation the AI could think that you had said what it had said itself. That happens less now: it keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago. It ca…"
+      "summary": "In a longer conversation the AI could think that you had said what it had said itself. That happens less now: it keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago. It can still mix up who said something."
     },
     {
       "date": "2026-12-22",
       "title": "The AI can look at pictures and GIFs",
       "kind": "feature",
-      "summary": "!ai → Turn on or off → Pictures. When an admin turns it on, the bot can answer about a picture in your message or in the message you reply to. Of a GIF it sees a few moments; of one from Discord's GIF picker, one. Pictures are sent to the AI company the bot uses, the bot keeps n…"
+      "summary": "!ai → Turn on or off → Pictures. When an admin turns it on, the bot can answer about a picture in your message or in the message you reply to. Of a GIF it sees a few moments; of one from Discord's GIF picker, one. Pictures are sent to the AI company the bot uses, the bot keeps no copy, and there is a daily limit per member and per server."
     },
     {
       "date": "2026-12-22",
@@ -644,19 +662,19 @@
       "date": "2026-06-19",
       "title": "New public bot website",
       "kind": "improvement",
-      "summary": "A brand-new public website for the bot is taking shape — a marketing + reference site"
+      "summary": "A brand-new public website for the bot is taking shape — a marketing + reference site (features, command reference, changelog, status) separate from the developer dashboard, plus a public form to send in bugs and suggestions. More to come as it rolls out."
     },
     {
       "date": "2026-06-12",
       "title": "Owner review inbox on the dashboard",
       "kind": "improvement",
-      "summary": "The developer dashboard now surfaces an owner review inbox, so feedback and review"
+      "summary": "The developer dashboard now surfaces an owner review inbox, so feedback and review notes have a durable home instead of getting lost in chat."
     },
     {
       "date": "2026-06-08",
       "title": "Command-alias suggestions",
       "kind": "feature",
-      "summary": "You can now suggest a friendly alias for any command from the dashboard's Aliases page,"
+      "summary": "You can now suggest a friendly alias for any command from the dashboard's Aliases page, with a live check that the alias doesn't collide with an existing command or synonym."
     }
   ],
   "telemetry": [
@@ -2962,6 +2980,104 @@
       "model": "claude",
       "effort": "high",
       "task_class": "fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-btd6-answers",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": 2531,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-btd6-live-round",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-features-default-on",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-btd6-round-money",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-ai-remembers-replies",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-paragon-price-list",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-site-games-tab",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "feature",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

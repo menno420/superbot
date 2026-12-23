@@ -32,6 +32,18 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-23 — Many more Bloons answers (feature)
+
+Ask what a Banana Farm earns, how much money you get from one round to another, which rounds have a certain Bloon, what a paragon costs, or how many pops and how much cash a degree takes. The bot now answers these straight from the game data. It used to refuse some of them, and got a few wrong.
+
+## 2026-12-23 — The bot knows what you reply to (fix)
+
+Press Reply on an answer and ask further, like "and for the ninja?". The bot now sees which message you mean, and remembers its own ready-made answers too.
+
+## 2026-12-23 — More is ready from the start (improvement)
+
+Greetings, giveaways and member counts no longer have to be switched on first. In a server the bot joins from now on, goodbyes and logs are ready too. Nothing is posted until you have picked a channel. Spam filters and AI answers stay off until you switch them on.
+
 ## 2026-12-23 — Sign-ups for events (feature)
 
 Staff can now post a message with buttons to see who joins an event, with `/signup` or `!signup`. Everybody sees how many people gave each answer; only the organiser and staff see the names. For a Bloons TD 6 Social Season the answers are ready-made, and the message shows how much of the event your team can expect to finish. For any other event you write your own answers.

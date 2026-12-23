@@ -81,8 +81,8 @@ const AREAS = [
     "icon": "cpu",
     "color": "var(--g-bright)",
     "title": "Run the bot with confidence",
-    "tagline": "Diagnostics, settings and control for server owners.",
-    "description": "Operator tooling: cog management, server diagnostics, the settings manager and the AI platform readout — the control surface for your bot.",
+    "tagline": "Settings, logs and control for server owners.",
+    "description": "For administrators: every setting, the logs, and where the AI may answer.",
     "points": [
       "AI Platform",
       "Administration",
@@ -201,8 +201,8 @@ const COMMANDS = [
     "area": "utility",
     "feature": "four_twenty",
     "status": "finished",
-    "summary": "Open the 🍃 420 panel — rotating wisdom and number trivia.",
-    "description": "Open the 🍃 420 panel — rotating wisdom and number trivia.",
+    "summary": "Opens the 420 page: wisdom and number facts.",
+    "description": "Opens the 420 page: wisdom and number facts.",
     "usage": "!420",
     "aliases": [
       "fourtwenty",
@@ -218,8 +218,8 @@ const COMMANDS = [
     "area": "admin",
     "feature": "admin",
     "status": "in-progress",
-    "summary": "Open the Admin control panel (administrator only).",
-    "description": "Open the Admin control panel (administrator only).",
+    "summary": "Opens everything for administrators.",
+    "description": "Opens everything for administrators.",
     "usage": "/admin",
     "aliases": [],
     "permissions": "Administrators",
@@ -232,8 +232,8 @@ const COMMANDS = [
     "area": "admin",
     "feature": "admin",
     "status": "in-progress",
-    "summary": "Open the interactive admin control panel.",
-    "description": "Open the interactive admin control panel.",
+    "summary": "Opens everything for administrators.",
+    "description": "Opens everything for administrators.",
     "usage": "!adminmenu",
     "aliases": [],
     "permissions": "Administrators",
@@ -288,8 +288,8 @@ const COMMANDS = [
     "area": "admin",
     "feature": "ai",
     "status": "in-progress",
-    "summary": "Open the AI Platform settings panel directly.",
-    "description": "Open the AI Platform settings panel directly.",
+    "summary": "Opens the settings for AI answers.",
+    "description": "Opens the settings for AI answers.",
     "usage": "!ai settings",
     "aliases": [],
     "permissions": "Administrators",
@@ -316,8 +316,8 @@ const COMMANDS = [
     "area": "admin",
     "feature": "ai",
     "status": "in-progress",
-    "summary": "Show the most recent denials / skips for this guild.",
-    "description": "Show the most recent denials / skips for this guild.",
+    "summary": "Shows why the AI did not answer lately.",
+    "description": "Shows why the AI did not answer lately.",
     "usage": "!ai why-no-response",
     "aliases": [],
     "permissions": "Administrators",
@@ -327,7 +327,7 @@ const COMMANDS = [
   },
   {
     "name": "ascend",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Climb one mining band back toward the surface.",
@@ -528,11 +528,11 @@ const COMMANDS = [
   },
   {
     "name": "btd6",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
-    "summary": "BTD6 Assistant — open the panel, or run a subcommand (income/round/…).",
-    "description": "BTD6 Assistant — open the panel, or run a subcommand (income/round/…).",
+    "summary": "Opens the Bloons TD 6 menu: towers, rounds, events and your stats.",
+    "description": "Opens the Bloons TD 6 menu: towers, rounds, events and your stats.",
     "usage": "!btd6",
     "aliases": [],
     "permissions": "anyone",
@@ -542,11 +542,11 @@ const COMMANDS = [
   },
   {
     "name": "btd6 ask",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
-    "summary": "Deterministic Q&A (with optional AI augmentation).",
-    "description": "Deterministic Q&A (with optional AI augmentation).",
+    "summary": "Answers a question about Bloons TD 6.",
+    "description": "Answers a question about Bloons TD 6.",
     "usage": "!btd6 ask",
     "aliases": [],
     "permissions": "anyone",
@@ -556,7 +556,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 ct",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Browse active Contested Territory events and their relic tiles.",
@@ -570,7 +570,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 ctteam",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "View or set this server's CT team (paste the bracket group id / URL).",
@@ -584,7 +584,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 estimate",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Estimate a boss fight: <tower> vs <boss> [tier], or counters <boss>.",
@@ -598,11 +598,11 @@ const COMMANDS = [
   },
   {
     "name": "btd6 events",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
-    "summary": "BTD6 live events, leaderboards, and data-source diagnostics.",
-    "description": "BTD6 live events, leaderboards, and data-source diagnostics.",
+    "summary": "Shows live Bloons events and their leaderboards.",
+    "description": "Shows live Bloons events and their leaderboards.",
     "usage": "!btd6 events",
     "aliases": [],
     "permissions": "anyone",
@@ -612,7 +612,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 events event",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Show one specific BTD6 event with its tower restrictions.",
@@ -626,7 +626,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 events leaderboard",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Top-N race or boss leaderboard. No event_id = newest active.",
@@ -640,7 +640,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 events live",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Show recent live events for kind (race / boss / ct / odyssey / event).",
@@ -654,11 +654,11 @@ const COMMANDS = [
   },
   {
     "name": "btd6 hero",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
-    "summary": "The btd6 hero command.",
-    "description": "The btd6 hero command.",
+    "summary": "Shows a hero: price, levels and abilities.",
+    "description": "Shows a hero: price, levels and abilities.",
     "usage": "!btd6 hero",
     "aliases": [],
     "permissions": "anyone",
@@ -668,11 +668,11 @@ const COMMANDS = [
   },
   {
     "name": "btd6 income",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
-    "summary": "Verified cash per round — single round or an inclusive range.",
-    "description": "Verified cash per round — single round or an inclusive range.",
+    "summary": "Shows how much money a round, or a range of rounds, gives.",
+    "description": "Shows how much money a round, or a range of rounds, gives.",
     "usage": "!btd6 income",
     "aliases": [],
     "permissions": "anyone",
@@ -682,7 +682,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 profile",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "See your own BTD6 stats. Opens a private form for your key.",
@@ -696,11 +696,11 @@ const COMMANDS = [
   },
   {
     "name": "btd6 rbe",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
-    "summary": "RBE per round (base + freeplay-scaled) — single round or a range.",
-    "description": "RBE per round (base + freeplay-scaled) — single round or a range.",
+    "summary": "Shows how many pops it takes to clear a round, or a range of rounds.",
+    "description": "Shows how many pops it takes to clear a round, or a range of rounds.",
     "usage": "!btd6 rbe",
     "aliases": [],
     "permissions": "anyone",
@@ -710,7 +710,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 relic",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "CT relic effect + current tile (by name / abbrev e.g. SMS / alias).",
@@ -724,11 +724,11 @@ const COMMANDS = [
   },
   {
     "name": "btd6 round",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
-    "summary": "A single round's detail, or a values table across a round range.",
-    "description": "A single round's detail, or a values table across a round range.",
+    "summary": "Shows what a round sends, or compares a range of rounds.",
+    "description": "Shows what a round sends, or compares a range of rounds.",
     "usage": "!btd6 round",
     "aliases": [],
     "permissions": "anyone",
@@ -738,11 +738,11 @@ const COMMANDS = [
   },
   {
     "name": "btd6 status",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
-    "summary": "The btd6 status command.",
-    "description": "The btd6 status command.",
+    "summary": "Shows which Bloons data the bot has and how new it is.",
+    "description": "Shows which Bloons data the bot has and how new it is.",
     "usage": "!btd6 status",
     "aliases": [],
     "permissions": "anyone",
@@ -752,11 +752,11 @@ const COMMANDS = [
   },
   {
     "name": "btd6 strat",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
-    "summary": "BTD6 strategy memory (browse / submit / review).",
-    "description": "BTD6 strategy memory (browse / submit / review).",
+    "summary": "Strategies from members: look, send in or review.",
+    "description": "Strategies from members: look, send in or review.",
     "usage": "!btd6 strat",
     "aliases": [],
     "permissions": "anyone",
@@ -766,7 +766,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 strat browse",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Browse published BTD6 strategies.",
@@ -780,11 +780,11 @@ const COMMANDS = [
   },
   {
     "name": "btd6 strat mine",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
-    "summary": "List my own strategy submissions in this guild.",
-    "description": "List my own strategy submissions in this guild.",
+    "summary": "Lists the strategies you sent in.",
+    "description": "Lists the strategies you sent in.",
     "usage": "!btd6 strat mine",
     "aliases": [],
     "permissions": "anyone",
@@ -794,11 +794,11 @@ const COMMANDS = [
   },
   {
     "name": "btd6 strat pending",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
-    "summary": "List pending strategy submissions with review buttons (staff-only).",
-    "description": "List pending strategy submissions with review buttons (staff-only).",
+    "summary": "Lists strategies waiting for staff.",
+    "description": "Lists strategies waiting for staff.",
     "usage": "!btd6 strat pending",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -808,11 +808,11 @@ const COMMANDS = [
   },
   {
     "name": "btd6 strat strategies",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
-    "summary": "List strategy memory entries available in this guild.",
-    "description": "List strategy memory entries available in this guild.",
+    "summary": "Lists the strategies in this server.",
+    "description": "Lists the strategies in this server.",
     "usage": "!btd6 strat strategies",
     "aliases": [],
     "permissions": "anyone",
@@ -822,7 +822,7 @@ const COMMANDS = [
   },
   {
     "name": "btd6 strat strategy",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
     "summary": "Show one strategy in detail.",
@@ -836,11 +836,11 @@ const COMMANDS = [
   },
   {
     "name": "btd6 strat submit",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
-    "summary": "Open a strategy submission modal (slash-only on Discord).",
-    "description": "Open a strategy submission modal (slash-only on Discord).",
+    "summary": "Send in your own strategy.",
+    "description": "Send in your own strategy.",
     "usage": "!btd6 strat submit",
     "aliases": [],
     "permissions": "anyone",
@@ -850,11 +850,11 @@ const COMMANDS = [
   },
   {
     "name": "btd6 tower",
-    "area": "games",
+    "area": "utility",
     "feature": "btd6",
     "status": "in-progress",
-    "summary": "The btd6 tower command.",
-    "description": "The btd6 tower command.",
+    "summary": "Shows a tower: prices, upgrades and stats.",
+    "description": "Shows a tower: prices, upgrades and stats.",
     "usage": "!btd6 tower",
     "aliases": [],
     "permissions": "anyone",
@@ -864,7 +864,7 @@ const COMMANDS = [
   },
   {
     "name": "build",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Build / craft an item from recipes (one shared, atomic implementation).",
@@ -880,7 +880,7 @@ const COMMANDS = [
   },
   {
     "name": "buildable",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Lists only what the user can currently build based on their inventory.",
@@ -894,7 +894,7 @@ const COMMANDS = [
   },
   {
     "name": "buildlist",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Shows all craftable structures from recipes.json.",
@@ -936,7 +936,7 @@ const COMMANDS = [
   },
   {
     "name": "buy",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Buy gear with coins (e.g. !buy iron sword).",
@@ -955,8 +955,8 @@ const COMMANDS = [
     "area": "games",
     "feature": "casino",
     "status": "finished",
-    "summary": "Open the Casino hub — group card games like poker.",
-    "description": "Open the Casino hub — group card games like poker.",
+    "summary": "Opens the card game menu, with poker.",
+    "description": "Opens the card game menu, with poker.",
     "usage": "!casino",
     "aliases": [],
     "permissions": "anyone",
@@ -1128,8 +1128,8 @@ const COMMANDS = [
     "area": "games",
     "feature": "chain",
     "status": "finished",
-    "summary": "Open the interactive chain management panel.",
-    "description": "Open the interactive chain management panel.",
+    "summary": "Opens the menu for word chains.",
+    "description": "Opens the menu for word chains.",
     "usage": "!chainmenu",
     "aliases": [
       "wordchain"
@@ -1158,8 +1158,8 @@ const COMMANDS = [
     "area": "management",
     "feature": "channel",
     "status": "in-progress",
-    "summary": "Open the interactive channel management panel.",
-    "description": "Open the interactive channel management panel.",
+    "summary": "Opens the menu for channels.",
+    "description": "Opens the menu for channels.",
     "usage": "!channelmenu",
     "aliases": [],
     "permissions": "Administrators",
@@ -1169,7 +1169,7 @@ const COMMANDS = [
   },
   {
     "name": "character",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Show your full mining character — the paper-doll, location, stats, wealth.",
@@ -1186,7 +1186,7 @@ const COMMANDS = [
   },
   {
     "name": "chop",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Chop wood. If you have an 'axe', you'll collect double.",
@@ -1203,8 +1203,8 @@ const COMMANDS = [
     "area": "moderation",
     "feature": "cleanup",
     "status": "finished",
-    "summary": "Open the Cleanup hub panel — overview + routing to subviews.",
-    "description": "Open the Cleanup hub panel — overview + routing to subviews.",
+    "summary": "Opens everything for cleaning up messages.",
+    "description": "Opens everything for cleaning up messages.",
     "usage": "!cleanup",
     "aliases": [],
     "permissions": "Administrators",
@@ -1275,8 +1275,8 @@ const COMMANDS = [
     "area": "community",
     "feature": "community",
     "status": "in-progress",
-    "summary": "Open the Community hub — XP, Roles, and community activities.",
-    "description": "Open the Community hub — XP, Roles, and community activities.",
+    "summary": "Opens the community menu: levels, roles and activities.",
+    "description": "Opens the community menu: levels, roles and activities.",
     "usage": "!community",
     "aliases": [],
     "permissions": "anyone",
@@ -1286,7 +1286,7 @@ const COMMANDS = [
   },
   {
     "name": "cook",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Cook a caught fish into food at your campfire (refills mining energy).",
@@ -1388,8 +1388,8 @@ const COMMANDS = [
     "area": "games",
     "feature": "counting",
     "status": "finished",
-    "summary": "Open the interactive counting game management panel.",
-    "description": "Open the interactive counting game management panel.",
+    "summary": "Opens the menu for counting games.",
+    "description": "Opens the menu for counting games.",
     "usage": "!countingmenu",
     "aliases": [
       "cm",
@@ -1546,8 +1546,8 @@ const COMMANDS = [
     "area": "games",
     "feature": "creature",
     "status": "in-progress",
-    "summary": "Open the interactive Creatures panel — catch, browse your dex, battle.",
-    "description": "Open the interactive Creatures panel — catch, browse your dex, battle.",
+    "summary": "Opens the creatures menu: catch, look at your collection, battle.",
+    "description": "Opens the creatures menu: catch, look at your collection, battle.",
     "usage": "!creatures",
     "aliases": [
       "creaturemenu",
@@ -1622,7 +1622,7 @@ const COMMANDS = [
   },
   {
     "name": "descend",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Descend one mining band deeper (gated by your equipped light).",
@@ -1725,8 +1725,8 @@ const COMMANDS = [
     "area": "economy",
     "feature": "economy",
     "status": "in-progress",
-    "summary": "Open the Economy hub (daily, work, shop, balance).",
-    "description": "Open the Economy hub (daily, work, shop, balance).",
+    "summary": "Opens the coin menu: daily, work, shop and balance.",
+    "description": "Opens the coin menu: daily, work, shop and balance.",
     "usage": "/economy",
     "aliases": [],
     "permissions": "anyone",
@@ -1739,8 +1739,8 @@ const COMMANDS = [
     "area": "economy",
     "feature": "economy",
     "status": "in-progress",
-    "summary": "Open the interactive economy control panel.",
-    "description": "Open the interactive economy control panel.",
+    "summary": "Opens the coin menu.",
+    "description": "Opens the coin menu.",
     "usage": "!economymenu",
     "aliases": [
       "economy"
@@ -1784,7 +1784,7 @@ const COMMANDS = [
   },
   {
     "name": "equip",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Equip a tool, light, or charm so its stats apply to your character.",
@@ -1812,7 +1812,7 @@ const COMMANDS = [
   },
   {
     "name": "explore",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Discover random events or items (driven by your gear and depth).",
@@ -1857,7 +1857,7 @@ const COMMANDS = [
   },
   {
     "name": "fastmine",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "One quick mining swing — no buttons (the old !fastmine, reborn).",
@@ -1972,7 +1972,7 @@ const COMMANDS = [
   },
   {
     "name": "forge",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Open the Forge — build it to unlock higher-tier gear crafting.",
@@ -2000,7 +2000,7 @@ const COMMANDS = [
   },
   {
     "name": "gear",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Show your equipped gear, its condition, and the stats it grants.",
@@ -2017,8 +2017,8 @@ const COMMANDS = [
     "area": "utility",
     "feature": "general",
     "status": "finished",
-    "summary": "Open the interactive General panel.",
-    "description": "Open the interactive General panel.",
+    "summary": "Opens the menu with general commands.",
+    "description": "Opens the menu with general commands.",
     "usage": "!generalmenu",
     "aliases": [
       "gmenu"
@@ -2160,7 +2160,7 @@ const COMMANDS = [
   },
   {
     "name": "home",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Open the Home — build it to personalize your Character card.",
@@ -2205,8 +2205,8 @@ const COMMANDS = [
     "area": "economy",
     "feature": "inventory",
     "status": "in-progress",
-    "summary": "Show your (or another user's) unified inventory hub.",
-    "description": "Show your (or another user's) unified inventory hub.",
+    "summary": "Shows everything you own.",
+    "description": "Shows everything you own.",
     "usage": "!inventory",
     "aliases": [
       "inv"
@@ -2366,7 +2366,7 @@ const COMMANDS = [
   },
   {
     "name": "loadout",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Save / swap named gear loadouts (e.g. mining, combat, fishing).",
@@ -2461,8 +2461,8 @@ const COMMANDS = [
     "area": "admin",
     "feature": "logging",
     "status": "in-progress",
-    "summary": "Show this guild's server-logging configuration + counters.",
-    "description": "Show this guild's server-logging configuration + counters.",
+    "summary": "Shows what is written down, and where.",
+    "description": "Shows what is written down, and where.",
     "usage": "!logging status",
     "aliases": [],
     "permissions": "Administrators",
@@ -2475,8 +2475,8 @@ const COMMANDS = [
     "area": "admin",
     "feature": "logging",
     "status": "in-progress",
-    "summary": "Send a synthetic warn embed to the configured log channel.",
-    "description": "Send a synthetic warn embed to the configured log channel.",
+    "summary": "Sends a test message to the log channel.",
+    "description": "Sends a test message to the log channel.",
     "usage": "!logging test",
     "aliases": [],
     "permissions": "Administrators",
@@ -2486,7 +2486,7 @@ const COMMANDS = [
   },
   {
     "name": "market",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Show the mining market — sellable resources + the gear shop.",
@@ -2516,7 +2516,7 @@ const COMMANDS = [
   },
   {
     "name": "mine",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Open the grid Mine navigator — roam the world and dig.",
@@ -2530,7 +2530,7 @@ const COMMANDS = [
   },
   {
     "name": "mineinv",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Show your unified inventory (compatibility alias for !inventory).",
@@ -2546,11 +2546,11 @@ const COMMANDS = [
   },
   {
     "name": "minemenu",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
-    "summary": "Open the mining hub panel.",
-    "description": "Open the mining hub panel.",
+    "summary": "Opens the mining menu.",
+    "description": "Opens the mining menu.",
     "usage": "!minemenu",
     "aliases": [],
     "permissions": "anyone",
@@ -2560,7 +2560,7 @@ const COMMANDS = [
   },
   {
     "name": "minestats",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Shows your total mining items and number of unique items.",
@@ -2574,7 +2574,7 @@ const COMMANDS = [
   },
   {
     "name": "mineworld",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Show this server's mining world seed; admins reseed (!mineworld 12345).",
@@ -2593,8 +2593,8 @@ const COMMANDS = [
     "area": "moderation",
     "feature": "moderation",
     "status": "in-progress",
-    "summary": "Open the Moderation hub (moderator only).",
-    "description": "Open the Moderation hub (moderator only).",
+    "summary": "Opens everything for moderators.",
+    "description": "Opens everything for moderators.",
     "usage": "/moderation",
     "aliases": [],
     "permissions": "Moderators",
@@ -2623,8 +2623,8 @@ const COMMANDS = [
     "area": "moderation",
     "feature": "moderation",
     "status": "in-progress",
-    "summary": "Show the interactive moderation action panel.",
-    "description": "Show the interactive moderation action panel.",
+    "summary": "Opens the moderation menu.",
+    "description": "Opens the moderation menu.",
     "usage": "!modmenu",
     "aliases": [],
     "permissions": "Moderators",
@@ -2679,8 +2679,8 @@ const COMMANDS = [
     "area": "other",
     "feature": "paragon",
     "status": "finished",
-    "summary": "Open the BTD6 Paragon degree calculator.",
-    "description": "Open the BTD6 Paragon degree calculator.",
+    "summary": "Calculates the degree of a Bloons paragon.",
+    "description": "Calculates the degree of a Bloons paragon.",
     "usage": "!paragon",
     "aliases": [],
     "permissions": "anyone",
@@ -2723,8 +2723,8 @@ const COMMANDS = [
     "area": "utility",
     "feature": "utility",
     "status": "finished",
-    "summary": "Check the bot's responsiveness — gateway + message round-trip.",
-    "description": "Check the bot's responsiveness — gateway + message round-trip.",
+    "summary": "Shows how fast the bot reacts.",
+    "description": "Shows how fast the bot reacts.",
     "usage": "!ping",
     "aliases": [],
     "permissions": "anyone",
@@ -2736,11 +2736,11 @@ const COMMANDS = [
   },
   {
     "name": "pm",
-    "area": "games",
+    "area": "utility",
     "feature": "project_moon",
     "status": "in-progress",
-    "summary": "Open the Project Moon (Limbus) browse panel.",
-    "description": "Open the Project Moon (Limbus) browse panel.",
+    "summary": "Opens the Limbus Company menu.",
+    "description": "Opens the Limbus Company menu.",
     "usage": "!pm",
     "aliases": [
       "limbus",
@@ -2753,7 +2753,7 @@ const COMMANDS = [
   },
   {
     "name": "pm damage",
-    "area": "games",
+    "area": "utility",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Look up a damage type (Slash / Pierce / Blunt) (or list them all).",
@@ -2769,7 +2769,7 @@ const COMMANDS = [
   },
   {
     "name": "pm ego",
-    "area": "games",
+    "area": "utility",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Look up an E.G.O grade (ZAYIN…ALEPH) (or list them all).",
@@ -2785,7 +2785,7 @@ const COMMANDS = [
   },
   {
     "name": "pm list",
-    "area": "games",
+    "area": "utility",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "List a whole category (sinners / sins / damage / ego / statuses).",
@@ -2799,7 +2799,7 @@ const COMMANDS = [
   },
   {
     "name": "pm lookup",
-    "area": "games",
+    "area": "utility",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Resolve any Limbus name/term across every category.",
@@ -2816,7 +2816,7 @@ const COMMANDS = [
   },
   {
     "name": "pm mechanic",
-    "area": "games",
+    "area": "utility",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Look up a combat mechanic (Clash / Speed / Sanity / …) (or list them all).",
@@ -2833,7 +2833,7 @@ const COMMANDS = [
   },
   {
     "name": "pm origins",
-    "area": "games",
+    "area": "utility",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Show every Sinner ↔ the literary work it is drawn from.",
@@ -2850,7 +2850,7 @@ const COMMANDS = [
   },
   {
     "name": "pm sin",
-    "area": "games",
+    "area": "utility",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Look up one of the 7 Sin affinities (or list them all).",
@@ -2867,7 +2867,7 @@ const COMMANDS = [
   },
   {
     "name": "pm sinner",
-    "area": "games",
+    "area": "utility",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Look up one of the 12 Sinners (or list them all).",
@@ -2883,7 +2883,7 @@ const COMMANDS = [
   },
   {
     "name": "pm status",
-    "area": "games",
+    "area": "utility",
     "feature": "project_moon",
     "status": "in-progress",
     "summary": "Look up a status keyword like Burn / Bleed / Sinking (or list them all).",
@@ -2933,8 +2933,8 @@ const COMMANDS = [
     "area": "moderation",
     "feature": "proof_channel",
     "status": "finished",
-    "summary": "Open the interactive prize channel management panel.",
-    "description": "Open the interactive prize channel management panel.",
+    "summary": "Opens the menu for prize channels.",
+    "description": "Opens the menu for prize channels.",
     "usage": "!prizemenu",
     "aliases": [],
     "permissions": "Members with Manage Channels",
@@ -2958,7 +2958,7 @@ const COMMANDS = [
   },
   {
     "name": "quickcraft",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Re-craft the last gear item that broke and equip it.",
@@ -3065,7 +3065,7 @@ const COMMANDS = [
   },
   {
     "name": "repair",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Repair a worn gear item for coins (e.g. !repair pickaxe).",
@@ -3097,11 +3097,11 @@ const COMMANDS = [
   },
   {
     "name": "reset_inventory",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
-    "summary": "Admin-only: reset a user's inventory in THIS guild.",
-    "description": "Admin-only: reset a user's inventory in THIS guild.",
+    "summary": "Empties a member's inventory in this server.",
+    "description": "Empties a member's inventory in this server.",
     "usage": "!reset_inventory",
     "aliases": [],
     "permissions": "Staff",
@@ -3162,8 +3162,8 @@ const COMMANDS = [
     "area": "management",
     "feature": "role",
     "status": "in-progress",
-    "summary": "Open the role hub (use !roles instead).",
-    "description": "Open the role hub (use !roles instead).",
+    "summary": "Opens the role menu.",
+    "description": "Opens the role menu.",
     "usage": "!rolecreator",
     "aliases": [],
     "permissions": "Members with Manage Roles",
@@ -3222,8 +3222,8 @@ const COMMANDS = [
     "area": "management",
     "feature": "role",
     "status": "in-progress",
-    "summary": "Open the role management hub (alias for !roles).",
-    "description": "Open the role management hub (alias for !roles).",
+    "summary": "Opens the role menu.",
+    "description": "Opens the role menu.",
     "usage": "!rolesettings",
     "aliases": [],
     "permissions": "Administrators",
@@ -3367,7 +3367,7 @@ const COMMANDS = [
   },
   {
     "name": "sell",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Sell raw resources for coins (e.g. !sell diamond 5).",
@@ -3383,7 +3383,7 @@ const COMMANDS = [
   },
   {
     "name": "sellall",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Sell every raw resource in your inventory for coins.",
@@ -3400,8 +3400,8 @@ const COMMANDS = [
     "area": "admin",
     "feature": "server_management",
     "status": "finished",
-    "summary": "Open the Server Management hub (moderation, channels, roles, cleanup, setup).",
-    "description": "Open the Server Management hub (moderation, channels, roles, cleanup, setup).",
+    "summary": "Opens the menu for running the server.",
+    "description": "Opens the menu for running the server.",
     "usage": "/server-management",
     "aliases": [],
     "permissions": "Administrators",
@@ -3428,8 +3428,8 @@ const COMMANDS = [
     "area": "admin",
     "feature": "server_management",
     "status": "finished",
-    "summary": "Open the unified Server Management hub.",
-    "description": "Open the unified Server Management hub.",
+    "summary": "Opens the menu for running the server.",
+    "description": "Opens the menu for running the server.",
     "usage": "!servermanagement",
     "aliases": [
       "servermenu",
@@ -3620,8 +3620,8 @@ const COMMANDS = [
     "area": "other",
     "feature": "setup",
     "status": "finished",
-    "summary": "Open the legacy section-list hub (compat).",
-    "description": "Open the legacy section-list hub (compat).",
+    "summary": "Opens the older setup menu.",
+    "description": "Opens the older setup menu.",
     "usage": "/setup-hub",
     "aliases": [],
     "permissions": "Administrators",
@@ -3840,7 +3840,7 @@ const COMMANDS = [
   },
   {
     "name": "skill",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Spend a skill point into a branch (e.g. !skill mining).",
@@ -3856,7 +3856,7 @@ const COMMANDS = [
   },
   {
     "name": "skills",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Open your skill tree — spend points to specialize your character.",
@@ -3951,8 +3951,8 @@ const COMMANDS = [
     "area": "other",
     "feature": "starboard",
     "status": "finished",
-    "summary": "Open the interactive starboard config panel.",
-    "description": "Open the interactive starboard config panel.",
+    "summary": "Opens the settings for the starboard.",
+    "description": "Opens the settings for the starboard.",
     "usage": "!starboard panel",
     "aliases": [],
     "permissions": "Members with Manage Server",
@@ -4010,7 +4010,7 @@ const COMMANDS = [
   },
   {
     "name": "stash",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Deposit an item into your vault (e.g. !stash diamond 5).",
@@ -4342,7 +4342,7 @@ const COMMANDS = [
   },
   {
     "name": "titles",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Open your titles — equip an earned title on your Character card.",
@@ -4500,7 +4500,7 @@ const COMMANDS = [
   },
   {
     "name": "unequip",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Clear an equipment slot (tool, light, charm, or a combat piece).",
@@ -4542,7 +4542,7 @@ const COMMANDS = [
   },
   {
     "name": "unstash",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Withdraw an item from your vault (e.g. !unstash diamond 5).",
@@ -4558,7 +4558,7 @@ const COMMANDS = [
   },
   {
     "name": "use",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Use a special item from your inventory (e.g., torch, dynamite).",
@@ -4589,8 +4589,8 @@ const COMMANDS = [
     "area": "utility",
     "feature": "utility",
     "status": "finished",
-    "summary": "Open the Utility hub (server info, polls, reminders).",
-    "description": "Open the Utility hub (server info, polls, reminders).",
+    "summary": "Opens the menu with server info, polls and reminders.",
+    "description": "Opens the menu with server info, polls and reminders.",
     "usage": "/utility",
     "aliases": [],
     "permissions": "anyone",
@@ -4603,8 +4603,8 @@ const COMMANDS = [
     "area": "utility",
     "feature": "utility",
     "status": "finished",
-    "summary": "Open the interactive utility panel.",
-    "description": "Open the interactive utility panel.",
+    "summary": "Opens the menu with server info, polls and reminders.",
+    "description": "Opens the menu with server info, polls and reminders.",
     "usage": "!utilitymenu",
     "aliases": [],
     "permissions": "anyone",
@@ -4719,7 +4719,7 @@ const COMMANDS = [
   },
   {
     "name": "vault",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Open your vault — a safe stash separate from your mining pack.",
@@ -4733,7 +4733,7 @@ const COMMANDS = [
   },
   {
     "name": "vaultupgrade",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Buy one vault-capacity tier with coins (e.g. more room to stash).",
@@ -4834,8 +4834,8 @@ const COMMANDS = [
     "area": "moderation",
     "feature": "cleanup",
     "status": "finished",
-    "summary": "Open the interactive prohibited words management panel.",
-    "description": "Open the interactive prohibited words management panel.",
+    "summary": "Opens the menu for blocked words.",
+    "description": "Opens the menu for blocked words.",
     "usage": "!wordmenu",
     "aliases": [],
     "permissions": "Administrators",
@@ -4859,7 +4859,7 @@ const COMMANDS = [
   },
   {
     "name": "workshop",
-    "area": "economy",
+    "area": "games",
     "feature": "mining",
     "status": "in-progress",
     "summary": "Open the workshop — repair worn gear, craft replacements.",
@@ -4876,8 +4876,8 @@ const COMMANDS = [
     "area": "games",
     "feature": "games",
     "status": "in-progress",
-    "summary": "Open the Explore world hub — the open-world town square (Mine · Fish).",
-    "description": "Open the Explore world hub — the open-world town square (Mine · Fish).",
+    "summary": "Opens the world you can explore: mining and fishing.",
+    "description": "Opens the world you can explore: mining and fishing.",
     "usage": "!world",
     "aliases": [],
     "permissions": "anyone",
@@ -4911,8 +4911,8 @@ const COMMANDS = [
     "area": "progression",
     "feature": "xp",
     "status": "finished",
-    "summary": "Open the XP configuration panel (admin only).",
-    "description": "Open the XP configuration panel (admin only).",
+    "summary": "Opens the settings for XP.",
+    "description": "Opens the settings for XP.",
     "usage": "!xpconfig",
     "aliases": [],
     "permissions": "Administrators",
@@ -4943,8 +4943,8 @@ const COMMANDS = [
     "area": "progression",
     "feature": "xp",
     "status": "finished",
-    "summary": "Open the XP panel showing your rank and quick admin actions.",
-    "description": "Open the XP panel showing your rank and quick admin actions.",
+    "summary": "Shows your level and XP.",
+    "description": "Shows your level and XP.",
     "usage": "!xpmenu",
     "aliases": [],
     "permissions": "anyone",
@@ -4956,27 +4956,13 @@ const COMMANDS = [
 
 const GAMES = [
   {
-    "id": "btd6",
-    "name": "BTD6 Assistant",
-    "icon": "gamepad",
-    "color": "var(--g)",
-    "command": "btd6",
-    "tagline": "Deterministic Bloons Tower Defense 6 assistant — tower/hero/map lookups, round threat…",
-    "description": "Deterministic Bloons Tower Defense 6 assistant — tower/hero/map lookups, round threat summaries, and CHIMPS-mode guidance. Built on validated fixtures; consumes the AI gateway only when explicitly enabled (Module 5).",
-    "howTo": [
-      "Type !btd6 to open the menu.",
-      "Pick a tower, a hero or a round.",
-      "Or ask directly: !btd6 tower dart monkey."
-    ]
-  },
-  {
     "id": "blackjack",
     "name": "Blackjack",
     "icon": "gamepad",
-    "color": "var(--sky)",
+    "color": "var(--g)",
     "command": "blackjack",
-    "tagline": "Blackjack card game",
-    "description": "Blackjack card game",
+    "tagline": "Beat the bot or another member to 21, for coins.",
+    "description": "Beat the bot or another member to 21, for coins.",
     "howTo": [
       "Type !blackjack 50 to bet 50 coins, or !blackjack @Robin to play a member.",
       "Press Hit for a card, Stand to stop.",
@@ -4984,13 +4970,55 @@ const GAMES = [
     ]
   },
   {
-    "id": "casino",
-    "name": "Casino",
+    "id": "fishing",
+    "name": "Fishing",
+    "icon": "gamepad",
+    "color": "var(--sky)",
+    "command": "fish",
+    "tagline": "Cast a line, react when it bites, and collect every fish.",
+    "description": "Cast a line, react when it bites, and collect every fish.",
+    "howTo": [
+      "Type !fish to cast your line.",
+      "Wait. When it bites, press the button quickly.",
+      "See everything you caught with !fishlog."
+    ]
+  },
+  {
+    "id": "mining",
+    "name": "Mining",
     "icon": "gamepad",
     "color": "var(--g-bright)",
+    "command": "mine",
+    "tagline": "Walk through a mine, dig for ore and use what you find.",
+    "description": "Walk through a mine, dig for ore and use what you find.",
+    "howTo": [
+      "Type !mine to enter the mine.",
+      "Use the buttons to walk and dig.",
+      "See what you found with !inventory."
+    ]
+  },
+  {
+    "id": "creature",
+    "name": "Creatures",
+    "icon": "gamepad",
+    "color": "var(--pink)",
+    "command": "catch",
+    "tagline": "Go looking for creatures, catch them and fill your collection.",
+    "description": "Go looking for creatures, catch them and fill your collection.",
+    "howTo": [
+      "Type !catch to go looking.",
+      "Press the button to try to catch what you find.",
+      "See your collection with !dex."
+    ]
+  },
+  {
+    "id": "casino",
+    "name": "Poker",
+    "icon": "gamepad",
+    "color": "var(--amber)",
     "command": "poker",
-    "tagline": "Group card games like multiplayer poker",
-    "description": "Group card games like multiplayer poker",
+    "tagline": "A Texas Hold'em table in the channel, for several players.",
+    "description": "A Texas Hold'em table in the channel, for several players.",
     "howTo": [
       "Type !poker to open a table in the channel.",
       "Others press Join to take a seat.",
@@ -4998,13 +5026,41 @@ const GAMES = [
     ]
   },
   {
+    "id": "deathmatch",
+    "name": "Deathmatch",
+    "icon": "gamepad",
+    "color": "var(--indigo)",
+    "command": "dm_challenge",
+    "tagline": "Challenge a member and take turns until one of you is out.",
+    "description": "Challenge a member and take turns until one of you is out.",
+    "howTo": [
+      "Type !dm_challenge @Robin.",
+      "Robin accepts with a button.",
+      "Take turns until one of you is out."
+    ]
+  },
+  {
+    "id": "rps_tournament",
+    "name": "Rock Paper Scissors",
+    "icon": "gamepad",
+    "color": "var(--g)",
+    "command": "rps",
+    "tagline": "Against the bot, a member, or the whole server in a tournament.",
+    "description": "Against the bot, a member, or the whole server in a tournament.",
+    "howTo": [
+      "Type !rps to play the bot, or !rps @Robin for a member.",
+      "Pick rock, paper or scissors.",
+      "For a whole group, staff start a tournament with !rpsregister."
+    ]
+  },
+  {
     "id": "farm",
     "name": "Chicken Farm",
     "icon": "gamepad",
-    "color": "var(--pink)",
+    "color": "var(--sky)",
     "command": "farm",
-    "tagline": "Idle egg farm — hens lay eggs over time; collect, sell, grow",
-    "description": "Idle egg farm — hens lay eggs over time; collect, sell, grow",
+    "tagline": "Hens lay eggs while you are away. Sell them and buy more hens.",
+    "description": "Hens lay eggs while you are away. Sell them and buy more hens.",
     "howTo": [
       "Type !farm to see your farm.",
       "Come back later: hens lay eggs while you are away.",
@@ -5015,10 +5071,10 @@ const GAMES = [
     "id": "counting",
     "name": "Counting",
     "icon": "gamepad",
-    "color": "var(--amber)",
+    "color": "var(--g-bright)",
     "command": "count_rules",
-    "tagline": "Collaborative counting game",
-    "description": "Collaborative counting game",
+    "tagline": "Count up together in one channel, from simple counting to number puzzles.",
+    "description": "Count up together in one channel, from simple counting to number puzzles.",
     "howTo": [
       "Staff start a match, for example !start_match normal.",
       "Members count up in that channel, one number at a time.",
@@ -5026,95 +5082,13 @@ const GAMES = [
     ]
   },
   {
-    "id": "creature",
-    "name": "Creatures",
-    "icon": "gamepad",
-    "color": "var(--indigo)",
-    "command": "catch",
-    "tagline": "Catch original creatures and build your collection dex",
-    "description": "Catch original creatures and build your collection dex",
-    "howTo": [
-      "Type !catch to go looking.",
-      "Press the button to try to catch what you find.",
-      "See your collection with !dex."
-    ]
-  },
-  {
-    "id": "deathmatch",
-    "name": "Deathmatch",
-    "icon": "gamepad",
-    "color": "var(--g)",
-    "command": "dm_challenge",
-    "tagline": "1v1 duel battles",
-    "description": "1v1 duel battles",
-    "howTo": [
-      "Type !dm_challenge @Robin.",
-      "Robin accepts with a button.",
-      "Take turns until one of you is out."
-    ]
-  },
-  {
-    "id": "fishing",
-    "name": "Fishing",
-    "icon": "gamepad",
-    "color": "var(--sky)",
-    "command": "fish",
-    "tagline": "Fishing minigame — cast a line, build your collection",
-    "description": "Fishing minigame — cast a line, build your collection",
-    "howTo": [
-      "Type !fish to cast your line.",
-      "Wait. When it bites, press the button quickly.",
-      "See everything you caught with !fishlog."
-    ]
-  },
-  {
-    "id": "games",
-    "name": "Games",
-    "icon": "gamepad",
-    "color": "var(--g-bright)",
-    "command": "games",
-    "tagline": "Competitive games and channel activities",
-    "description": "Competitive games and channel activities",
-    "howTo": [
-      "Type !games.",
-      "Pick a game from the menu."
-    ]
-  },
-  {
-    "id": "project_moon",
-    "name": "Project Moon",
-    "icon": "gamepad",
-    "color": "var(--pink)",
-    "command": "pm",
-    "tagline": "Browsable Limbus Company knowledge — the 12 Sinners, the 7 Sins, status keywords, damage…",
-    "description": "Browsable Limbus Company knowledge — the 12 Sinners, the 7 Sins, status keywords, damage types, and E.G.O grades. Read-only, deterministic reference built on committed structural facts.",
-    "howTo": [
-      "Type !pm to open the menu.",
-      "Or look something up: !pm lookup burn."
-    ]
-  },
-  {
-    "id": "rps_tournament",
-    "name": "Rock Paper Scissors",
-    "icon": "gamepad",
-    "color": "var(--amber)",
-    "command": "rps",
-    "tagline": "Rock Paper Scissors: quick play, PvP, bot matches, tournaments",
-    "description": "Rock Paper Scissors: quick play, PvP, bot matches, tournaments",
-    "howTo": [
-      "Type !rps to play the bot, or !rps @Robin for a member.",
-      "Pick rock, paper or scissors.",
-      "For a whole group, staff start a tournament with !rpsregister."
-    ]
-  },
-  {
     "id": "chain",
     "name": "Word Chain",
     "icon": "gamepad",
-    "color": "var(--indigo)",
+    "color": "var(--pink)",
     "command": "chain create",
-    "tagline": "Word-chaining game",
-    "description": "Word-chaining game",
+    "tagline": "A channel where only one word is allowed. Keep the chain going.",
+    "description": "A channel where only one word is allowed. Keep the chain going.",
     "howTo": [
       "An administrator starts it with a channel and a word: !chain create #hug hug.",
       "In that channel only that word is allowed.",
@@ -5127,43 +5101,79 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
+    "title": "Many more Bloons answers",
+    "changes": [
+      {
+        "type": "added",
+        "text": "Ask what a Banana Farm earns, how much money you get from one round to another, which rounds have a certain Bloon, what a paragon costs, or how many pops and how much cash a degree takes. The bot now answers these straight from the game data. It used to refuse some of them, and got a few wrong."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.23",
+    "date": "Dec 23, 2026",
+    "build": "71e07cb5",
+    "title": "The bot knows what you reply to",
+    "changes": [
+      {
+        "type": "fixed",
+        "text": "Press Reply on an answer and ask further, like \"and for the ninja?\". The bot now sees which message you mean, and remembers its own ready-made answers too."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.23",
+    "date": "Dec 23, 2026",
+    "build": "71e07cb5",
+    "title": "More is ready from the start",
+    "changes": [
+      {
+        "type": "improved",
+        "text": "Greetings, giveaways and member counts no longer have to be switched on first. In a server the bot joins from now on, goodbyes and logs are ready too. Nothing is posted until you have picked a channel. Spam filters and AI answers stay off until you switch them on."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.23",
+    "date": "Dec 23, 2026",
+    "build": "71e07cb5",
     "title": "Sign-ups for events",
     "changes": [
       {
         "type": "added",
-        "text": "Staff can now post a message with buttons to see who joins an event, with /signup or !signup. Everybody sees how many people gave each answer; only the organiser and staff see the names. For a Bloons TD 6 Social Season the answers are ready-made, and the message shows how much o…"
+        "text": "Staff can now post a message with buttons to see who joins an event, with /signup or !signup. Everybody sees how many people gave each answer; only the organiser and staff see the names. For a Bloons TD 6 Social Season the answers are ready-made, and the message shows how much of the event your team can expect to finish. For any other event you write your own answers."
       }
     ]
   },
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "The AI remembers 10 messages",
     "changes": [
       {
         "type": "fixed",
-        "text": "In a longer conversation the AI could think that you had said what it had said itself. That happens less now: it keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago. It ca…"
+        "text": "In a longer conversation the AI could think that you had said what it had said itself. That happens less now: it keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago. It can still mix up who said something."
       }
     ]
   },
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "The AI can look at pictures and GIFs",
     "changes": [
       {
         "type": "added",
-        "text": "!ai → Turn on or off → Pictures. When an admin turns it on, the bot can answer about a picture in your message or in the message you reply to. Of a GIF it sees a few moments; of one from Discord's GIF picker, one. Pictures are sent to the AI company the bot uses, the bot keeps n…"
+        "text": "!ai → Turn on or off → Pictures. When an admin turns it on, the bot can answer about a picture in your message or in the message you reply to. Of a GIF it sees a few moments; of one from Discord's GIF picker, one. Pictures are sent to the AI company the bot uses, the bot keeps no copy, and there is a daily limit per member and per server."
       }
     ]
   },
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "One answer when a feature is off",
     "changes": [
       {
@@ -5175,7 +5185,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "Readable text in every picture",
     "changes": [
       {
@@ -5187,7 +5197,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "Turning a feature off in a channel now works",
     "changes": [
       {
@@ -5199,7 +5209,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "The AI everywhere, but only when mentioned",
     "changes": [
       {
@@ -5211,7 +5221,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "Old buttons tell you they expired",
     "changes": [
       {
@@ -5223,7 +5233,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "A rank picture you can read",
     "changes": [
       {
@@ -5235,7 +5245,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "Light speech styles show too",
     "changes": [
       {
@@ -5247,7 +5257,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "Setup names your new Staff role",
     "changes": [
       {
@@ -5259,7 +5269,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "A speech lock always shows",
     "changes": [
       {
@@ -5271,7 +5281,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "Back works on the self-roles page",
     "changes": [
       {
@@ -5283,7 +5293,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "Start a giveaway from !giveaway",
     "changes": [
       {
@@ -5295,7 +5305,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "One switch for the AI, and an answer for the owner",
     "changes": [
       {
@@ -5307,7 +5317,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -5319,7 +5329,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -5331,7 +5341,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -5343,7 +5353,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -5355,36 +5365,36 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "New public bot website",
     "changes": [
       {
         "type": "improved",
-        "text": "A brand-new public website for the bot is taking shape — a marketing + reference site"
+        "text": "A brand-new public website for the bot is taking shape — a marketing + reference site (features, command reference, changelog, status) separate from the developer dashboard, plus a public form to send in bugs and suggestions. More to come as it rolls out."
       }
     ]
   },
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
         "type": "improved",
-        "text": "The developer dashboard now surfaces an owner review inbox, so feedback and review"
+        "text": "The developer dashboard now surfaces an owner review inbox, so feedback and review notes have a durable home instead of getting lost in chat."
       }
     ]
   },
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "ea95c71c",
+    "build": "71e07cb5",
     "title": "Command-alias suggestions",
     "changes": [
       {
         "type": "added",
-        "text": "You can now suggest a friendly alias for any command from the dashboard's Aliases page,"
+        "text": "You can now suggest a friendly alias for any command from the dashboard's Aliases page, with a live check that the alias doesn't collide with an existing command or synonym."
       }
     ]
   }
@@ -5676,7 +5686,7 @@ const STATUS = {
     {
       "name": "Admin",
       "area": "admin",
-      "desc": "Diagnostics, settings and control for server owners.",
+      "desc": "Settings, logs and control for server owners.",
       "state": "operational",
       "uptime": "99.9%",
       "latency": "56ms",
@@ -6172,7 +6182,7 @@ const FEATURES = [
     "name": "AI Platform",
     "emoji": "🤖",
     "area": "admin",
-    "description": "Turn AI replies on or off for this server and see which provider answers and whether it is working.",
+    "description": "Optional AI answers: choose where the bot may answer, and check that it works.",
     "tags": [
       "ai",
       "platform",
@@ -6214,7 +6224,7 @@ const FEATURES = [
     "name": "Server Logging",
     "emoji": "📝",
     "area": "admin",
-    "description": "Where SuperBot posts moderation, cleanup and server-event logs. Keep these channels staff-only.",
+    "description": "Writes down what happens in the server, in a channel for staff.",
     "tags": [
       "logging",
       "audit",
@@ -6228,7 +6238,7 @@ const FEATURES = [
     "name": "Server Management",
     "emoji": "🧭",
     "area": "admin",
-    "description": "Unified hub for moderation, channels, roles, cleanup, setup",
+    "description": "One menu for moderation, channels, roles, cleaning up and setup.",
     "tags": [
       "admin",
       "hub",
@@ -6239,10 +6249,10 @@ const FEATURES = [
   },
   {
     "key": "settings",
-    "name": "Settings Manager",
+    "name": "Settings",
     "emoji": "⚙️",
     "area": "admin",
-    "description": "Change any setting, channel or role SuperBot uses, and see who changed what",
+    "description": "Change every setting of the bot, and see who changed what.",
     "tags": [
       "settings",
       "configuration",
@@ -6270,7 +6280,7 @@ const FEATURES = [
     "name": "Community",
     "emoji": "🌱",
     "area": "community",
-    "description": "Starboard, progression, roles and community activities",
+    "description": "One menu for levels, roles, the starboard and other member activities.",
     "tags": [
       "community",
       "hub",
@@ -6283,7 +6293,7 @@ const FEATURES = [
     "name": "Community Spotlight",
     "emoji": "🌟",
     "area": "community",
-    "description": "Live server activity dashboard — leaders, level-ups, game stats",
+    "description": "Shows who is active, who levelled up and who plays the most.",
     "tags": [
       "spotlight",
       "activity",
@@ -6297,7 +6307,7 @@ const FEATURES = [
     "name": "Event sign-ups",
     "emoji": "📋",
     "area": "community",
-    "description": "Ask who joins an event, with a live count per answer",
+    "description": "Ask who joins an event. Everyone sees the count for each answer.",
     "tags": [
       "event",
       "signup",
@@ -6312,7 +6322,7 @@ const FEATURES = [
     "name": "Server Counters",
     "emoji": "📊",
     "area": "community",
-    "description": "Live member-count channels (total · humans · bots)",
+    "description": "Shows how many members, people and bots you have, in the channel list.",
     "tags": [
       "counters",
       "stats",
@@ -6326,7 +6336,7 @@ const FEATURES = [
     "name": "Support Tickets",
     "emoji": "🎫",
     "area": "community",
-    "description": "Private support tickets — open by command, panel, or the AI",
+    "description": "Members open a private channel with your staff, with a button.",
     "tags": [
       "tickets",
       "support",
@@ -6340,7 +6350,7 @@ const FEATURES = [
     "name": "Welcome",
     "emoji": "👋",
     "area": "community",
-    "description": "Member greetings, farewells, and an optional entry role",
+    "description": "Greets new members, says goodbye, and can give a first role.",
     "tags": [
       "welcome",
       "greeting",
@@ -6354,7 +6364,7 @@ const FEATURES = [
     "name": "Economy",
     "emoji": "💰",
     "area": "economy",
-    "description": "Daily coins, work, shop, balance",
+    "description": "Members earn coins every day or by working, and spend them in the shop.",
     "tags": [
       "economy",
       "currency",
@@ -6368,7 +6378,7 @@ const FEATURES = [
     "name": "Inventory",
     "emoji": "🎒",
     "area": "economy",
-    "description": "Item management and crafting",
+    "description": "Everything you own in one place. Combine items into new ones.",
     "tags": [
       "inventory",
       "items",
@@ -6380,21 +6390,21 @@ const FEATURES = [
     "key": "mining",
     "name": "Mining",
     "emoji": "⛏️",
-    "area": "economy",
-    "description": "Mining minigame and resource collection",
+    "area": "games",
+    "description": "Walk through a mine, dig for ore and use what you find.",
     "tags": [
       "mining",
       "resources",
       "minigame"
     ],
-    "is_game": false
+    "is_game": true
   },
   {
     "key": "treasury",
     "name": "Treasury",
     "emoji": "🏛️",
     "area": "economy",
-    "description": "Server-owned coin pool — contribute coins; managers disburse",
+    "description": "A shared pot of coins for the server. Everyone gives, managers hand out.",
     "tags": [
       "treasury",
       "economy",
@@ -6405,24 +6415,24 @@ const FEATURES = [
   },
   {
     "key": "btd6",
-    "name": "BTD6 Assistant",
+    "name": "Bloons TD 6",
     "emoji": "🐵",
-    "area": "games",
-    "description": "Deterministic Bloons Tower Defense 6 assistant — tower/hero/map lookups, round threat summaries, and CHIMPS-mode guidance. Built on validated fixtures; consumes the AI gateway only when explicitly enabled (Module 5).",
+    "area": "utility",
+    "description": "Ask about towers, heroes, rounds, paragons and live events, or look at your own stats.",
     "tags": [
       "games",
       "btd6",
       "bloons",
       "tower defense"
     ],
-    "is_game": true
+    "is_game": false
   },
   {
     "key": "blackjack",
     "name": "Blackjack",
     "emoji": "🃏",
     "area": "games",
-    "description": "Blackjack card game",
+    "description": "Beat the bot or another member to 21, for coins.",
     "tags": [
       "games",
       "blackjack",
@@ -6432,10 +6442,10 @@ const FEATURES = [
   },
   {
     "key": "casino",
-    "name": "Casino",
-    "emoji": "🎰",
+    "name": "Poker",
+    "emoji": "♠️",
     "area": "games",
-    "description": "Group card games like multiplayer poker",
+    "description": "A Texas Hold'em table in the channel, for several players.",
     "tags": [
       "games",
       "casino",
@@ -6450,7 +6460,7 @@ const FEATURES = [
     "name": "Chicken Farm",
     "emoji": "🐔",
     "area": "games",
-    "description": "Idle egg farm — hens lay eggs over time; collect, sell, grow",
+    "description": "Hens lay eggs while you are away. Sell them and buy more hens.",
     "tags": [
       "farm",
       "idle",
@@ -6465,7 +6475,7 @@ const FEATURES = [
     "name": "Counting",
     "emoji": "🔢",
     "area": "games",
-    "description": "Collaborative counting game",
+    "description": "Count up together in one channel, from simple counting to number puzzles.",
     "tags": [
       "games",
       "counting",
@@ -6478,7 +6488,7 @@ const FEATURES = [
     "name": "Creatures",
     "emoji": "🐾",
     "area": "games",
-    "description": "Catch original creatures and build your collection dex",
+    "description": "Go looking for creatures, catch them and fill your collection.",
     "tags": [
       "creatures",
       "minigame",
@@ -6491,7 +6501,7 @@ const FEATURES = [
     "name": "Deathmatch",
     "emoji": "⚔️",
     "area": "games",
-    "description": "1v1 duel battles",
+    "description": "Challenge a member and take turns until one of you is out.",
     "tags": [
       "games",
       "duel",
@@ -6505,7 +6515,7 @@ const FEATURES = [
     "name": "Fishing",
     "emoji": "🎣",
     "area": "games",
-    "description": "Fishing minigame — cast a line, build your collection",
+    "description": "Cast a line, react when it bites, and collect every fish.",
     "tags": [
       "fishing",
       "minigame",
@@ -6524,28 +6534,28 @@ const FEATURES = [
       "hub",
       "activities"
     ],
-    "is_game": true
+    "is_game": false
   },
   {
     "key": "project_moon",
-    "name": "Project Moon",
+    "name": "Limbus Company",
     "emoji": "🌑",
-    "area": "games",
-    "description": "Browsable Limbus Company knowledge — the 12 Sinners, the 7 Sins, status keywords, damage types, and E.G.O grades. Read-only, deterministic reference built on committed structural facts.",
+    "area": "utility",
+    "description": "Look up Sinners, Sins, status effects, damage types and E.G.O grades.",
     "tags": [
       "games",
       "project moon",
       "limbus",
       "reference"
     ],
-    "is_game": true
+    "is_game": false
   },
   {
     "key": "rps_tournament",
     "name": "Rock Paper Scissors",
     "emoji": "✂️",
     "area": "games",
-    "description": "Rock Paper Scissors: quick play, PvP, bot matches, tournaments",
+    "description": "Against the bot, a member, or the whole server in a tournament.",
     "tags": [
       "games",
       "rps",
@@ -6558,7 +6568,7 @@ const FEATURES = [
     "name": "Word Chain",
     "emoji": "🔗",
     "area": "games",
-    "description": "Word-chaining game",
+    "description": "A channel where only one word is allowed. Keep the chain going.",
     "tags": [
       "games",
       "words",
@@ -6571,7 +6581,7 @@ const FEATURES = [
     "name": "Channels",
     "emoji": "📐",
     "area": "management",
-    "description": "Channel and category creation, deletion, and restrictions",
+    "description": "Make, copy, lock and delete channels and categories.",
     "tags": [
       "channels",
       "management",
@@ -6584,7 +6594,7 @@ const FEATURES = [
     "name": "Roles",
     "emoji": "🎭",
     "area": "management",
-    "description": "Time-based and XP-based automatic role assignment",
+    "description": "Gives roles automatically, by level or by time in the server.",
     "tags": [
       "roles",
       "assignment",
@@ -6597,7 +6607,7 @@ const FEATURES = [
     "name": "Automod",
     "emoji": "🛡️",
     "area": "moderation",
-    "description": "Spam, invite links, excessive caps, and mass-mention filtering",
+    "description": "Removes spam, invite links, shouting in capitals and mass pings.",
     "tags": [
       "automod",
       "moderation",
@@ -6612,7 +6622,7 @@ const FEATURES = [
     "name": "Cleanup",
     "emoji": "🧹",
     "area": "moderation",
-    "description": "Prohibited words, command deletion, channel hygiene",
+    "description": "Blocks words you choose and tidies up old commands and messages.",
     "tags": [
       "cleanup",
       "words",
@@ -6626,7 +6636,7 @@ const FEATURES = [
     "name": "Giveaways & Prizes",
     "emoji": "📋",
     "area": "moderation",
-    "description": "Proof submission, exclusive access sessions and giveaways",
+    "description": "Run giveaways, collect proof and give winners a private channel.",
     "tags": [
       "proof",
       "events",
@@ -6640,7 +6650,7 @@ const FEATURES = [
     "name": "Image moderation",
     "emoji": "🖼️",
     "area": "moderation",
-    "description": "Scan uploaded images for sexual, violent, harassment, or hate content",
+    "description": "Checks uploaded pictures for sexual, violent or hateful content.",
     "tags": [
       "image",
       "moderation",
@@ -6655,7 +6665,7 @@ const FEATURES = [
     "name": "Moderation",
     "emoji": "🔨",
     "area": "moderation",
-    "description": "Warnings, timeouts, bans, mod logs",
+    "description": "Warnings, timeouts, kicks and bans, with a record for every member.",
     "tags": [
       "moderation",
       "safety",
@@ -6670,7 +6680,7 @@ const FEATURES = [
     "name": "Server Security",
     "emoji": "🛡️",
     "area": "moderation",
-    "description": "Raid detection + account-age screening on member join",
+    "description": "Notices raids and brand-new accounts when people join.",
     "tags": [
       "security",
       "raid",
@@ -6684,7 +6694,7 @@ const FEATURES = [
     "name": "Karma",
     "emoji": "✨",
     "area": "progression",
-    "description": "Peer reputation — thank helpful members with !thanks",
+    "description": "Thank somebody who helped you with !thanks. Everyone can see the total.",
     "tags": [
       "karma",
       "reputation",
@@ -6699,7 +6709,7 @@ const FEATURES = [
     "name": "Leaderboard",
     "emoji": "🏆",
     "area": "progression",
-    "description": "Server leaderboards for XP, coins, and games",
+    "description": "Who is on top in XP, coins and games.",
     "tags": [
       "leaderboard",
       "rankings",
@@ -6712,7 +6722,7 @@ const FEATURES = [
     "name": "XP & Levels",
     "emoji": "⭐",
     "area": "progression",
-    "description": "Experience points, levels, and leaderboards",
+    "description": "Members earn XP by taking part, and go up in level.",
     "tags": [
       "xp",
       "levels",
@@ -6726,7 +6736,7 @@ const FEATURES = [
     "name": "420",
     "emoji": "🍃",
     "area": "utility",
-    "description": "A leafy little easter-egg panel — wisdom and number trivia",
+    "description": "A small joke page with 420 wisdom and number facts.",
     "tags": [
       "fun",
       "easter-egg",
@@ -6739,7 +6749,7 @@ const FEATURES = [
     "name": "General",
     "emoji": "💬",
     "area": "utility",
-    "description": "General bot commands and information",
+    "description": "Small extras, such as trivia and information about the bot.",
     "tags": [
       "general",
       "info",
@@ -6752,7 +6762,7 @@ const FEATURES = [
     "name": "Help",
     "emoji": "📚",
     "area": "utility",
-    "description": "Interactive help menu and command discovery",
+    "description": "Finds the right command when you say what you want to do.",
     "tags": [
       "help",
       "commands",
@@ -6782,7 +6792,7 @@ const FEATURES = [
     "name": "Swear jar",
     "emoji": "🫙",
     "area": "utility",
-    "description": "Count the server's swearing, per member",
+    "description": "Counts how often members swear.",
     "tags": [
       "swearjar",
       "swear",
@@ -6797,7 +6807,7 @@ const FEATURES = [
     "name": "Utility",
     "emoji": "🔧",
     "area": "utility",
-    "description": "General utility commands",
+    "description": "Polls, reminders and information about the server.",
     "tags": [
       "utility",
       "tools",
@@ -6808,15 +6818,15 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "ea95c71c",
-  "subject": "Answer which paragon is cheapest or most expensive",
-  "committed_at": "2026-12-23T07:29:09Z"
+  "commit": "71e07cb5",
+  "subject": "Merge pull request #2536 from menno420/claude/paragon-price-list",
+  "committed_at": "2026-12-23T07:46:02Z"
 };
 
 const COUNTS = {
   "commands": 525,
   "features": 46,
-  "games": 12
+  "games": 10
 };
 
 const ADD_URL = "https://discord.com/oauth2/authorize?client_id=1403818430758654132";
@@ -7126,6 +7136,50 @@ const GUIDE = {
       ]
     },
     {
+      "id": "bloons",
+      "emoji": "🐵",
+      "title": "Get help with Bloons",
+      "blurb": "Towers, rounds, paragons and your own stats.",
+      "commands": [
+        {
+          "command": "btd6",
+          "does": "Opens the Bloons TD 6 menu.",
+          "example": "!btd6",
+          "words": "bloons ninja kiwi btd6 tower defense"
+        },
+        {
+          "command": "btd6 ask",
+          "does": "Answers a question about the game.",
+          "example": "!btd6 ask which rounds have camo leads",
+          "words": "bloons question"
+        },
+        {
+          "command": "btd6 tower",
+          "does": "Shows prices, upgrades and stats of a tower.",
+          "example": "!btd6 tower dart monkey",
+          "words": "bloons monkey upgrade price"
+        },
+        {
+          "command": "btd6 income",
+          "does": "Shows how much money rounds give.",
+          "example": "!btd6 income 40 60",
+          "words": "bloons cash round money"
+        },
+        {
+          "command": "paragon",
+          "does": "Calculates which degree your paragon gets.",
+          "example": "!paragon",
+          "words": "bloons degree"
+        },
+        {
+          "command": "btd6 profile",
+          "does": "Shows your own stats. Only you see them.",
+          "example": "!btd6 profile",
+          "words": "bloons stats my"
+        }
+      ]
+    },
+    {
       "id": "coins",
       "emoji": "🪙",
       "title": "Run a small economy",
@@ -7167,7 +7221,7 @@ const GUIDE = {
       "id": "events",
       "emoji": "🎉",
       "title": "Organise something",
-      "blurb": "Giveaways, polls and reminders.",
+      "blurb": "Giveaways, sign-ups, polls and reminders.",
       "commands": [
         {
           "command": "giveaway start",
@@ -7176,6 +7230,11 @@ const GUIDE = {
           "see": "A message with a button to enter. After two hours the bot picks one winner. Switch giveaways on first in !settings.",
           "words": "raffle prize win winner draw contest",
           "scene": "giveaway"
+        },
+        {
+          "command": "signup",
+          "does": "Asks who joins an event. Everyone sees the count.",
+          "example": "!signup"
         },
         {
           "command": "poll",
@@ -7222,44 +7281,31 @@ const GUIDE = {
     }
   ],
   "games": {
-    "btd6": {
-      "command": "btd6",
-      "how_to": [
-        "Type !btd6 to open the menu.",
-        "Pick a tower, a hero or a round.",
-        "Or ask directly: !btd6 tower dart monkey."
-      ]
-    },
     "blackjack": {
       "command": "blackjack",
       "how_to": [
         "Type !blackjack 50 to bet 50 coins, or !blackjack @Robin to play a member.",
         "Press Hit for a card, Stand to stop.",
         "Closest to 21 wins. Over 21 loses."
-      ]
+      ],
+      "text": "Beat the bot or another member to 21, for coins."
     },
-    "casino": {
-      "command": "poker",
+    "fishing": {
+      "command": "fish",
       "how_to": [
-        "Type !poker to open a table in the channel.",
-        "Others press Join to take a seat.",
-        "The bot deals, and everyone sees their own cards privately."
-      ]
+        "Type !fish to cast your line.",
+        "Wait. When it bites, press the button quickly.",
+        "See everything you caught with !fishlog."
+      ],
+      "text": "Cast a line, react when it bites, and collect every fish."
     },
-    "farm": {
-      "command": "farm",
+    "mining": {
+      "command": "mine",
+      "text": "Walk through a mine, dig for ore and use what you find.",
       "how_to": [
-        "Type !farm to see your farm.",
-        "Come back later: hens lay eggs while you are away.",
-        "Sell the eggs and buy more hens."
-      ]
-    },
-    "counting": {
-      "command": "count_rules",
-      "how_to": [
-        "Staff start a match, for example !start_match normal.",
-        "Members count up in that channel, one number at a time.",
-        "Type !count_rules in that channel to see how it is played."
+        "Type !mine to enter the mine.",
+        "Use the buttons to walk and dig.",
+        "See what you found with !inventory."
       ]
     },
     "creature": {
@@ -7268,7 +7314,18 @@ const GUIDE = {
         "Type !catch to go looking.",
         "Press the button to try to catch what you find.",
         "See your collection with !dex."
-      ]
+      ],
+      "text": "Go looking for creatures, catch them and fill your collection."
+    },
+    "casino": {
+      "command": "poker",
+      "how_to": [
+        "Type !poker to open a table in the channel.",
+        "Others press Join to take a seat.",
+        "The bot deals, and everyone sees their own cards privately."
+      ],
+      "text": "A Texas Hold'em table in the channel, for several players.",
+      "name": "Poker"
     },
     "deathmatch": {
       "command": "dm_challenge",
@@ -7276,29 +7333,8 @@ const GUIDE = {
         "Type !dm_challenge @Robin.",
         "Robin accepts with a button.",
         "Take turns until one of you is out."
-      ]
-    },
-    "fishing": {
-      "command": "fish",
-      "how_to": [
-        "Type !fish to cast your line.",
-        "Wait. When it bites, press the button quickly.",
-        "See everything you caught with !fishlog."
-      ]
-    },
-    "games": {
-      "command": "games",
-      "how_to": [
-        "Type !games.",
-        "Pick a game from the menu."
-      ]
-    },
-    "project_moon": {
-      "command": "pm",
-      "how_to": [
-        "Type !pm to open the menu.",
-        "Or look something up: !pm lookup burn."
-      ]
+      ],
+      "text": "Challenge a member and take turns until one of you is out."
     },
     "rps_tournament": {
       "command": "rps",
@@ -7306,7 +7342,26 @@ const GUIDE = {
         "Type !rps to play the bot, or !rps @Robin for a member.",
         "Pick rock, paper or scissors.",
         "For a whole group, staff start a tournament with !rpsregister."
-      ]
+      ],
+      "text": "Against the bot, a member, or the whole server in a tournament."
+    },
+    "farm": {
+      "command": "farm",
+      "how_to": [
+        "Type !farm to see your farm.",
+        "Come back later: hens lay eggs while you are away.",
+        "Sell the eggs and buy more hens."
+      ],
+      "text": "Hens lay eggs while you are away. Sell them and buy more hens."
+    },
+    "counting": {
+      "command": "count_rules",
+      "how_to": [
+        "Staff start a match, for example !start_match normal.",
+        "Members count up in that channel, one number at a time.",
+        "Type !count_rules in that channel to see how it is played."
+      ],
+      "text": "Count up together in one channel, from simple counting to number puzzles."
     },
     "chain": {
       "command": "chain create",
@@ -7314,7 +7369,8 @@ const GUIDE = {
         "An administrator starts it with a channel and a word: !chain create #hug hug.",
         "In that channel only that word is allowed.",
         "The bot removes everything else, so the chain never breaks."
-      ]
+      ],
+      "text": "A channel where only one word is allowed. Keep the chain going."
     }
   },
   "problems": [
@@ -7393,7 +7449,215 @@ const GUIDE = {
       "say": "!help",
       "label": "!help"
     }
-  ]
+  ],
+  "helpers": {
+    "btd6": {
+      "command": "btd6",
+      "how_to": [
+        "Type !btd6 to open the menu.",
+        "Pick a tower, a hero, a round or a live event.",
+        "Or just ask: !btd6 ask how much money does round 60 give."
+      ],
+      "name": "Bloons TD 6",
+      "text": "Ask about towers, heroes, rounds, paragons and live events, or look at your own stats."
+    },
+    "project_moon": {
+      "command": "pm",
+      "how_to": [
+        "Type !pm to open the menu.",
+        "Or look something up: !pm lookup burn."
+      ],
+      "name": "Limbus Company",
+      "text": "Look up Sinners, Sins, status effects, damage types and E.G.O grades."
+    }
+  },
+  "features": {
+    "btd6": {
+      "name": "Bloons TD 6",
+      "area": "utility",
+      "text": "Ask about towers, heroes, rounds, paragons and live events, or look at your own stats."
+    },
+    "project_moon": {
+      "name": "Limbus Company",
+      "area": "utility",
+      "text": "Look up Sinners, Sins, status effects, damage types and E.G.O grades."
+    },
+    "mining": {
+      "area": "games",
+      "text": "Walk through a mine, dig for ore and use what you find."
+    },
+    "blackjack": {
+      "text": "Beat the bot or another member to 21, for coins."
+    },
+    "casino": {
+      "text": "A Texas Hold'em table in the channel, for several players.",
+      "name": "Poker",
+      "emoji": "♠️"
+    },
+    "farm": {
+      "text": "Hens lay eggs while you are away. Sell them and buy more hens."
+    },
+    "counting": {
+      "text": "Count up together in one channel, from simple counting to number puzzles."
+    },
+    "creature": {
+      "text": "Go looking for creatures, catch them and fill your collection."
+    },
+    "deathmatch": {
+      "text": "Challenge a member and take turns until one of you is out."
+    },
+    "fishing": {
+      "text": "Cast a line, react when it bites, and collect every fish."
+    },
+    "rps_tournament": {
+      "text": "Against the bot, a member, or the whole server in a tournament."
+    },
+    "chain": {
+      "text": "A channel where only one word is allowed. Keep the chain going."
+    },
+    "ai": {
+      "text": "Optional AI answers: choose where the bot may answer, and check that it works."
+    },
+    "logging": {
+      "text": "Writes down what happens in the server, in a channel for staff."
+    },
+    "server_management": {
+      "text": "One menu for moderation, channels, roles, cleaning up and setup."
+    },
+    "settings": {
+      "name": "Settings",
+      "text": "Change every setting of the bot, and see who changed what."
+    },
+    "automod": {
+      "text": "Removes spam, invite links, shouting in capitals and mass pings."
+    },
+    "cleanup": {
+      "text": "Blocks words you choose and tidies up old commands and messages."
+    },
+    "proof_channel": {
+      "text": "Run giveaways, collect proof and give winners a private channel."
+    },
+    "image_moderation": {
+      "text": "Checks uploaded pictures for sexual, violent or hateful content."
+    },
+    "moderation": {
+      "text": "Warnings, timeouts, kicks and bans, with a record for every member."
+    },
+    "security": {
+      "text": "Notices raids and brand-new accounts when people join."
+    },
+    "economy": {
+      "text": "Members earn coins every day or by working, and spend them in the shop."
+    },
+    "inventory": {
+      "text": "Everything you own in one place. Combine items into new ones."
+    },
+    "treasury": {
+      "text": "A shared pot of coins for the server. Everyone gives, managers hand out."
+    },
+    "community": {
+      "text": "One menu for levels, roles, the starboard and other member activities."
+    },
+    "community_spotlight": {
+      "text": "Shows who is active, who levelled up and who plays the most."
+    },
+    "event_signup": {
+      "text": "Ask who joins an event. Everyone sees the count for each answer."
+    },
+    "counters": {
+      "text": "Shows how many members, people and bots you have, in the channel list."
+    },
+    "ticket": {
+      "text": "Members open a private channel with your staff, with a button."
+    },
+    "welcome": {
+      "text": "Greets new members, says goodbye, and can give a first role."
+    },
+    "karma": {
+      "text": "Thank somebody who helped you with !thanks. Everyone can see the total."
+    },
+    "leaderboard": {
+      "text": "Who is on top in XP, coins and games."
+    },
+    "xp": {
+      "text": "Members earn XP by taking part, and go up in level."
+    },
+    "four_twenty": {
+      "text": "A small joke page with 420 wisdom and number facts."
+    },
+    "general": {
+      "text": "Small extras, such as trivia and information about the bot."
+    },
+    "help": {
+      "text": "Finds the right command when you say what you want to do."
+    },
+    "swearjar": {
+      "text": "Counts how often members swear."
+    },
+    "utility": {
+      "text": "Polls, reminders and information about the server."
+    },
+    "channel": {
+      "text": "Make, copy, lock and delete channels and categories."
+    },
+    "role": {
+      "text": "Gives roles automatically, by level or by time in the server."
+    }
+  },
+  "commands": {
+    "420": "Opens the 420 page: wisdom and number facts.",
+    "admin": "Opens everything for administrators.",
+    "adminmenu": "Opens everything for administrators.",
+    "ai settings": "Opens the settings for AI answers.",
+    "ai why-no-response": "Shows why the AI did not answer lately.",
+    "btd6": "Opens the Bloons TD 6 menu: towers, rounds, events and your stats.",
+    "btd6 ask": "Answers a question about Bloons TD 6.",
+    "btd6 hero": "Shows a hero: price, levels and abilities.",
+    "btd6 tower": "Shows a tower: prices, upgrades and stats.",
+    "btd6 status": "Shows which Bloons data the bot has and how new it is.",
+    "btd6 events": "Shows live Bloons events and their leaderboards.",
+    "btd6 income": "Shows how much money a round, or a range of rounds, gives.",
+    "btd6 rbe": "Shows how many pops it takes to clear a round, or a range of rounds.",
+    "btd6 round": "Shows what a round sends, or compares a range of rounds.",
+    "btd6 strat": "Strategies from members: look, send in or review.",
+    "btd6 strat mine": "Lists the strategies you sent in.",
+    "btd6 strat strategies": "Lists the strategies in this server.",
+    "btd6 strat submit": "Send in your own strategy.",
+    "btd6 strat pending": "Lists strategies waiting for staff.",
+    "casino": "Opens the card game menu, with poker.",
+    "chainmenu": "Opens the menu for word chains.",
+    "channelmenu": "Opens the menu for channels.",
+    "cleanup": "Opens everything for cleaning up messages.",
+    "community": "Opens the community menu: levels, roles and activities.",
+    "countingmenu": "Opens the menu for counting games.",
+    "creatures": "Opens the creatures menu: catch, look at your collection, battle.",
+    "economy": "Opens the coin menu: daily, work, shop and balance.",
+    "economymenu": "Opens the coin menu.",
+    "generalmenu": "Opens the menu with general commands.",
+    "inventory": "Shows everything you own.",
+    "logging status": "Shows what is written down, and where.",
+    "logging test": "Sends a test message to the log channel.",
+    "minemenu": "Opens the mining menu.",
+    "moderation": "Opens everything for moderators.",
+    "modmenu": "Opens the moderation menu.",
+    "paragon": "Calculates the degree of a Bloons paragon.",
+    "ping": "Shows how fast the bot reacts.",
+    "pm": "Opens the Limbus Company menu.",
+    "prizemenu": "Opens the menu for prize channels.",
+    "reset_inventory": "Empties a member's inventory in this server.",
+    "rolecreator": "Opens the role menu.",
+    "rolesettings": "Opens the role menu.",
+    "server-management": "Opens the menu for running the server.",
+    "servermanagement": "Opens the menu for running the server.",
+    "setup-hub": "Opens the older setup menu.",
+    "starboard panel": "Opens the settings for the starboard.",
+    "utility": "Opens the menu with server info, polls and reminders.",
+    "utilitymenu": "Opens the menu with server info, polls and reminders.",
+    "wordmenu": "Opens the menu for blocked words.",
+    "world": "Opens the world you can explore: mining and fishing.",
+    "xpconfig": "Opens the settings for XP.",
+    "xpmenu": "Shows your level and XP."
+  }
 };
 
 const PREVIEW = {

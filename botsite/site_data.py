@@ -131,8 +131,8 @@ _AREA_COPY: dict[str, dict[str, str]] = {
         "icon": "cpu",
         "color": "var(--g-bright)",
         "title": "Run the bot with confidence",
-        "tagline": "Diagnostics, settings and control for server owners.",
-        "description": "Operator tooling: cog management, server diagnostics, the settings manager and the AI platform readout — the control surface for your bot.",
+        "tagline": "Settings, logs and control for server owners.",
+        "description": "For administrators: every setting, the logs, and where the AI may answer.",
     },
     "community": {
         "name": "community",
@@ -357,6 +357,9 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
     * every ``icon`` is a key in ``ICONS``; every ``color`` is a real CSS var.
     """
     guide = load_guide()
+    # Plain words for visitors, over the bot's own one-line notes.
+    own = guide.get("features", {})
+    plain = guide.get("commands", {})
     catalogue = site.get("catalogue", []) or []
     raw_commands = site.get("commands", []) or []
     build = (site.get("meta", {}) or {}).get("build", {}) or {}
@@ -382,10 +385,13 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
         summary, usage = _summary_and_usage(c.get("usage") or "", typed)
         if not summary:
             summary = _clip(c.get("description"), 120) or f"The {name} command."
+        summary = plain.get(name, summary)
         commands.append(
             {
                 "name": name,
-                "area": c.get("category") or "other",
+                "area": own.get(c.get("feature") or "", {}).get("area")
+                or c.get("category")
+                or "other",
                 "feature": c.get("feature") or "",
                 "status": _status(c.get("status")),
                 "summary": summary,
@@ -437,7 +443,11 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
 
     # --- GAMES (the is_game catalogue entries, each pointed at a real command). ---
     games: list[dict] = []
-    game_entries = [c for c in catalogue if c.get("is_game")]
+    listed = list(guide["games"])  # the guide decides the order
+    game_entries = sorted(
+        (c for c in catalogue if c.get("is_game")),
+        key=lambda c: listed.index(c["key"]) if c["key"] in listed else len(listed),
+    )
     for i, g in enumerate(game_entries):
         key = g.get("key") or ""
         play = guide["games"].get(key, {})
@@ -448,13 +458,13 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
                 if "games" in command_names
                 else (next(iter(command_names), command))
             )
-        desc = (
+        desc = play.get("text") or (
             " ".join((g.get("description") or "").split())
             or f"Play {g.get('display_name') or key} in chat."
         )
         entry = {
             "id": key,
-            "name": g.get("display_name") or key.title(),
+            "name": play.get("name") or g.get("display_name") or key.title(),
             "icon": "gamepad",
             "color": _PALETTE[i % len(_PALETTE)],
             "command": command,
@@ -476,14 +486,18 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
         key = c.get("key") or ""
         if not key:
             continue
-        category = c.get("category")
+        mine = own.get(key, {})
+        category = mine.get("area") or c.get("category")
         features.append(
             {
                 "key": key,
-                "name": c.get("display_name") or key.replace("_", " ").title(),
-                "emoji": c.get("emoji") or "",
+                "name": mine.get("name")
+                or c.get("display_name")
+                or key.replace("_", " ").title(),
+                "emoji": mine.get("emoji") or c.get("emoji") or "",
                 "area": category if category in area_ids else feature_fallback_area,
-                "description": " ".join((c.get("description") or "").split()),
+                "description": mine.get("text")
+                or " ".join((c.get("description") or "").split()),
                 "tags": list(c.get("tags") or []),
                 "is_game": bool(c.get("is_game")),
             },
