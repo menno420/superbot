@@ -594,6 +594,16 @@ def test_attention_names_what_can_not_work(app_module, demo):
     assert app_module.plain.attention({}) == []
 
 
+@pytest.mark.parametrize(("provenance", "lines"), [("default", 0), ("legacy_kv", 1)])
+def test_attention_skips_a_feature_nobody_touched(app_module, provenance, lines):
+    counters = [
+        {"name": "enabled", "value": True, "valid": True, "provenance": provenance},
+        {"name": "total_channel", "value": "", "valid": True},
+    ]
+    found = app_module.plain.attention({"settings": {"counters": counters}})
+    assert len(found) == lines
+
+
 def test_demo_server_needs_no_login_and_says_it_is_made_up(client, demo):
     resp = client.get("/demo")
     assert resp.status_code == 200

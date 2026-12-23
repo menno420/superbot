@@ -170,8 +170,16 @@ def attention(current: dict[str, Any]) -> list[dict[str, str]]:
         for item in items
     }
 
+    # On by default and still without a channel is a feature nobody has touched yet.
+    untouched = {
+        key
+        for key, items in settings.items()
+        for item in items
+        if item.get("name") == "enabled" and item.get("provenance") == "default"
+    }
+
     def on(key: str, *names: str) -> bool:
-        return all(value.get((key, name)) for name in names)
+        return key not in untouched and all(value.get((key, name)) for name in names)
 
     out: list[dict[str, str]] = []
 

@@ -915,14 +915,14 @@
    {
     "allowed_values": [],
     "capability_required": "counters.settings.configure",
-    "default": false,
-    "hint": "Master switch for server counters.  When off, no channel is renamed regardless of the bindings; each keeps the last count it showed.  Off by default — a fresh server is unaffected.",
+    "default": true,
+    "hint": "Master switch for server counters.  When off, no channel is renamed regardless of the bindings; each keeps the last count it showed.  On by default: pick a channel and it starts.",
     "input_hint": "",
     "name": "enabled",
     "provenance": "default",
     "settings_key": "counters_enabled",
     "valid": true,
-    "value": false,
+    "value": true,
     "value_type": "bool"
    },
    {
@@ -1556,14 +1556,14 @@
    {
     "allowed_values": [],
     "capability_required": "proof_channel.settings.configure",
-    "default": false,
-    "hint": "Lets staff (Manage Channels) run giveaways with /giveaway start: members click Enter, and the bot draws the winners when the time runs out. Off by default; turning it off stops new giveaways, not ones already running.",
+    "default": true,
+    "hint": "Lets staff (Manage Channels) run giveaways with /giveaway start: members click Enter, and the bot draws the winners when the time runs out. On by default; turning it off stops new giveaways, not ones already running.",
     "input_hint": "",
     "name": "giveaways_enabled",
     "provenance": "default",
     "settings_key": "giveaways_enabled",
     "valid": true,
-    "value": false,
+    "value": true,
     "value_type": "bool"
    },
    {
@@ -1943,8 +1943,8 @@
    {
     "allowed_values": [],
     "capability_required": "welcome.settings.configure",
-    "default": false,
-    "hint": "Master switch for welcome.  When off, no greeting posts and no entry role is granted regardless of the per-event toggles.  Off by default — a fresh server is unaffected.",
+    "default": true,
+    "hint": "Master switch for welcome.  When off, no greeting posts and no entry role is granted regardless of the per-event toggles.  On by default: pick a channel or an entry role and it starts.",
     "input_hint": "",
     "name": "enabled",
     "provenance": "legacy_kv",
@@ -1970,7 +1970,7 @@
     "allowed_values": [],
     "capability_required": "welcome.settings.configure",
     "default": false,
-    "hint": "Post a farewell embed in the welcome channel when a member leaves.",
+    "hint": "Post a farewell embed in the welcome channel when a member leaves.  Switched on for servers that add SuperBot from 2026-12-23.",
     "input_hint": "",
     "name": "leave_enabled",
     "provenance": "default",

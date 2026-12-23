@@ -350,8 +350,9 @@ def build_logging_presets_embed(
     embed.add_field(
         name="🔒 Privacy — server event logging",
         value=(
-            "Server event logging (message edits/deletions, joins/leaves, "
-            "role changes) is **off by default**.  If you enable message "
+            "Joins/leaves, role changes, moderation, channel and server changes "
+            "are logged once a log channel is chosen.  Message edits/deletions "
+            "and voice are **off by default**.  If you enable message "
             "logging, **staff can see the content of messages members "
             "edited or deleted**.  Turn categories on per-server in "
             "`!settings → Logging`."

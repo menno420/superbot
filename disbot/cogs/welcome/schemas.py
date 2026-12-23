@@ -138,8 +138,8 @@ WELCOME_SETTINGS: tuple[SettingSpec, ...] = (
         capability_required=_WELCOME_CAPABILITY,
         hint=(
             "Master switch for welcome.  When off, no greeting posts and no "
-            "entry role is granted regardless of the per-event toggles.  Off "
-            "by default — a fresh server is unaffected."
+            "entry role is granted regardless of the per-event toggles.  On by "
+            "default: pick a channel or an entry role and it starts."
         ),
         validator=_validate_bool,
     ),
@@ -158,7 +158,10 @@ WELCOME_SETTINGS: tuple[SettingSpec, ...] = (
         default=DEFAULT_LEAVE_ENABLED,
         settings_key=WELCOME_LEAVE_ENABLED,
         capability_required=_WELCOME_CAPABILITY,
-        hint="Post a farewell embed in the welcome channel when a member leaves.",
+        hint=(
+            "Post a farewell embed in the welcome channel when a member leaves.  "
+            "Switched on for servers that add SuperBot from 2026-12-23."
+        ),
         validator=_validate_bool,
     ),
     SettingSpec(

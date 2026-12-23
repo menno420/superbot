@@ -77,14 +77,14 @@ def test_action_predicates_require_master_and_resource():
     assert not WelcomePolicy(enabled=True).dm_on_join
 
 
-def test_defaults_master_off_join_on():
+def test_defaults_are_on_but_silent():
     pol = WelcomePolicy()
-    assert pol.enabled is False  # master off — a fresh guild is unaffected
-    assert pol.join_enabled is True  # but join greeting is the sensible default
+    assert pol.enabled is True
+    assert pol.join_enabled is True
     assert pol.leave_enabled is False
     assert pol.channel_id is None
     assert pol.entry_role_id is None
-    assert not pol.any_action_enabled  # gated by the master switch
+    assert not pol.any_action_enabled  # no channel and no role chosen yet
 
 
 @pytest.mark.asyncio

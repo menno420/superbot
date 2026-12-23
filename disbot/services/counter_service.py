@@ -9,7 +9,7 @@ channel renames to ~2 per 10 minutes per channel; a lazy loop + change-detection
 that cap (see ``docs/operations/discord-platform-limits.md`` and the
 ``mock_counters`` exhibit note).
 
-Design (family-plan §3): off by default, fail-open (a count or rename fault on
+Design (family-plan §3): silent until a channel is bound, fail-open (a count or rename fault on
 one guild/channel never stops the loop), one advisory ``counters.updated`` event.
 The counts are computed from the live member cache — no DB writes.
 """

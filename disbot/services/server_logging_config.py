@@ -77,9 +77,9 @@ VALID_ROUTING: frozenset[str] = frozenset({ROUTING_COMBINED, ROUTING_PER_CATEGOR
 # ``cogs/logging/schemas.py`` imports these for its SettingSpec ``default=``
 # values; :func:`load_policy` uses them as the ``resolve_value`` fallback, so
 # a spec default and a policy default can never silently drift (pinned by the
-# schema test).  Every category defaults OFF so a fresh guild — and a guild
-# that already enables ``logging.enabled`` for moderation logging — behaves
-# exactly as it does today.
+# schema test).  Every category defaults OFF, so a running server never sees its
+# log channel fill up by itself.  A server that adds the bot gets most of them
+# switched on once (``services.new_server_defaults``, Q-0278).
 # ---------------------------------------------------------------------------
 
 DEFAULT_ENABLED = False  # master switch (the existing logging.enabled key)

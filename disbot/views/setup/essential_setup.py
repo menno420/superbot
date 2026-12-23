@@ -590,6 +590,7 @@ class GreetMembersStep(_StepView):
         # The stored role, so un-picking it here takes it away.
         self.saved_role_id: int | None = None
         self.already_on = False
+        self.says_goodbye = False
         super().__init__(flow)
 
     def build_items(self) -> None:
@@ -613,9 +614,13 @@ class GreetMembersStep(_StepView):
 
         guild = self.flow.guild
         policy = await load_policy(guild.id)
-        self.already_on = policy.enabled
         if policy.channel_id and guild.get_channel(policy.channel_id):
             self.channel_id = policy.channel_id
+        # The switch is on by default; greetings run once there is a channel or role.
+        self.already_on = policy.enabled and bool(
+            self.channel_id or policy.entry_role_id,
+        )
+        self.says_goodbye = policy.leave_enabled
         self.saved_role_id = policy.entry_role_id
         if resources.resolve_role(guild, role_id=policy.entry_role_id):
             self.entry_role_id = policy.entry_role_id
@@ -629,6 +634,12 @@ class GreetMembersStep(_StepView):
                 "give every newcomer a role automatically.\n\n"
                 "Pick a channel for the welcome message below, then press "
                 "**Save & continue**."
+                + (
+                    "\n\nThe same channel also gets a short goodbye when someone "
+                    "leaves. You can switch that off in `!settings` → Welcome."
+                    if self.says_goodbye
+                    else ""
+                )
                 + (
                     "\n\nGreetings are already on. Below is how they are set up now."
                     if self.already_on
@@ -1041,6 +1052,9 @@ _NEW_ACTIVITY_CHANNEL_NAME = "server-log"
 _ACTIVITY_TYPES: list[tuple[str, str, bool]] = [
     ("members_enabled", "Members joining & leaving", True),
     ("roles_enabled", "Role changes", True),
+    ("moderation_enabled", "Bans, kicks & timeouts by anyone", True),
+    ("channels_enabled", "Channel changes", True),
+    ("server_enabled", "Server changes", True),
     ("messages_enabled", "Message edits & deletions", False),
 ]
 _DEFAULT_ACTIVITY: set[str] = {flag for flag, _, on in _ACTIVITY_TYPES if on}
@@ -1226,7 +1240,7 @@ class LogChannelStep(_StepView):
         policy = await load_policy(guild.id)
         self.mod_channel_id = mod.id if mod else None
         self.activity_channel_id = activity.id if activity else None
-        if policy.enabled:
+        if policy.enabled and (mod or activity):
             # Already running: show what is on now, not what we'd suggest.
             self.already_on = True
             self.activity = {

@@ -6,8 +6,8 @@ farewell on leave, optionally granting an entry role the moment a member joins.
 
 Design (family-plan §3, ``docs/planning/safety-community-family-plan-2026-06-13.md``):
 
-* **Off by default.** :class:`WelcomePolicy` gates every action behind the
-  master ``enabled`` flag (see :mod:`services.welcome_config`).
+* **Silent until set up.** :class:`WelcomePolicy` gates every action behind the
+  master ``enabled`` flag (on by default) and a chosen channel or role (see :mod:`services.welcome_config`).
 * **Fail open.** A config-read fault, a missing channel, or a send error must
   never raise into the gateway's ``on_member_join`` dispatch — each step is
   isolated and logged, never propagated.
