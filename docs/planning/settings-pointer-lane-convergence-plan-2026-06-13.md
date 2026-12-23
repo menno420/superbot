@@ -305,5 +305,6 @@ migration that can never reach "done".
 
 **Operator action (clears the warning for good):** run `!platform backfill` then
 `!platform backfill apply` in each guild that still shows the Config-arbitration
-fallback. Until apply runs, the startup `degraded — attention: consistency` is
+fallback. Since 2026-12-23 the bot owner can do all servers at once: `!platform backfill all`
+previews (names of servers go to a DM) and `!platform backfill apply all` moves them. Until apply runs, the startup `degraded — attention: consistency` is
 expected and benign (legacy KV is the correct fallback).

@@ -894,3 +894,33 @@ def test_readiness_provider_registered_in_diagnostics():
     # Calling it must return a dict synchronously (no coroutine).
     snap = diagnostics_service.snapshot("platform_readiness")
     assert isinstance(snap, dict)
+
+
+# ---------------------------------------------------------------------------
+# Config arbitration: an unset option is normal, an old or broken one is not
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("by_source", "by_binding_status", "status"),
+    [
+        ({"missing": 3}, {"unresolved": 3}, pc.SectionStatus.CLEAN),
+        ({"fallback": 1}, {"unresolved": 1}, pc.SectionStatus.WARNING),
+        ({"missing": 1}, {"missing": 1}, pc.SectionStatus.WARNING),
+        ({"missing": 1}, {"invalid": 1}, pc.SectionStatus.WARNING),
+    ],
+)
+def test_config_arbitration_warns_only_about_real_problems(
+    by_source, by_binding_status, status,
+):
+    snap = {
+        "arbitration": {
+            "calls_total": 3,
+            "by_source": by_source,
+            "by_binding_status": by_binding_status,
+        },
+        "attribution": [],
+    }
+    with patch("services.diagnostics_service.snapshot", return_value=snap):
+        result = asyncio.run(pc._collect_config_arbitration())
+    assert result.status == status

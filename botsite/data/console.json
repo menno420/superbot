@@ -1,14 +1,22 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T04:20:15Z",
+    "generated_at": "2026-12-23T04:31:53Z",
     "build": {
-      "commit": "73134d95",
-      "subject": "Merge pull request #2526 from menno420/claude/signup-count-retry",
-      "committed_at": "2026-12-23T04:20:15Z"
+      "commit": "73cbf621",
+      "subject": "Merge pull request #2527 from menno420/claude/giveaway-count-retry",
+      "committed_at": "2026-12-23T04:31:53Z"
     },
     "schema_version": 1
   },
   "sessions": [
+    {
+      "file": "2026-12-23-settings-move-all-servers.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — move old settings in all servers at once",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
     {
       "file": "2026-12-23-event-signups.md",
       "date": "2026-12-23",
@@ -477,14 +485,6 @@
       "file": "2026-08-05-reconcile.md",
       "date": "2026-08-05",
       "title": "2026-08-05 — fifty-fifth Q-0107 docs reconciliation pass (band-#2340)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-08-03-reconcile.md",
-      "date": "2026-08-03",
-      "title": "2026-08-03 — fifty-fourth Q-0107 docs reconciliation pass (band-#2310)",
       "status": "complete",
       "run_type": "routine",
       "self_initiated": true
@@ -2944,6 +2944,20 @@
     },
     {
       "session": "2026-12-23-event-signups-live-test",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-settings-move-all-servers",
       "date": "2026-12-23",
       "model": "claude",
       "effort": "high",
