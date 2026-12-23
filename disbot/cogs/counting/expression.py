@@ -47,13 +47,21 @@ _MAX_LOOP = 1_000  # terms in one Σ / ∏
 
 # A letter such as θ has no value.  The expression only counts when the
 # answer is the same whatever it is: sin²(θ) + cos²(θ) is 1, θ + 1 is nothing.
-_FREE_SAMPLES = (0.7345, 1.1873, 2.4519)
+# Samples can't prove that for a function with steps or corners (sign(θ) is 1
+# for every positive θ), so those are refused next to such a letter.
+_FREE_SAMPLES = (0.7345, -1.1873, 2.4519, -3.3071)
+_STEPPED = frozenset(
+    ("abs", "round", "min", "max", "floor", "ceil", "trunc", "sign", "fmod"),
+)
+_STEPPED_SYMBOLS = frozenset(("⌊", "⌈", "|", "//", "%"))
 
 _FACTOR_START = frozenset("(√∛∜⌊⌈∑∏∫")
 _CLOSING = {"(": ")", "⌊": "⌋", "⌈": "⌉", "|": "|"}
 
-# 5-point Gauss-Legendre nodes and weights, used on _PANELS slices.
-_PANELS = 16
+# 5-point Gauss-Legendre nodes and weights.  An integral is worked out with
+# both numbers of slices; when the answers differ, it has no reliable value
+# (∫ 1/x from 0, or a wave too fast for the slices).
+_PANELS = (16, 23)
 _GAUSS = (
     (0.0, 0.5688888888888889),
     (-0.5384693101056831, 0.4786286704993665),
@@ -66,6 +74,11 @@ _GAUSS = (
 def evaluate(tokens: list[Token]) -> int | float | None:
     """The value of *tokens*, or ``None`` when they don't make sense."""
     has_free = any(token.kind == "free" for token in tokens)
+    if has_free and any(
+        token.value in (_STEPPED if token.kind == "func" else _STEPPED_SYMBOLS)
+        for token in tokens
+    ):
+        return None
     samples = _FREE_SAMPLES if has_free else _FREE_SAMPLES[:1]
     try:
         results = [_Evaluator(tokens, sample).run() for sample in samples]
@@ -76,10 +89,16 @@ def evaluate(tokens: list[Token]) -> int | float | None:
     return None
 
 
+def rounding_error(value: float) -> float:
+    """How far a calculated *value* may be off the exact answer."""
+    size = abs(value)
+    return max(min(1e-9 * max(1.0, size), 1e-3), 64 * math.ulp(size))
+
+
 def _same(left: Any, right: Any) -> bool:
     if isinstance(left, int) and isinstance(right, int):
         return left == right
-    return math.isclose(left, right, rel_tol=1e-9, abs_tol=1e-9)
+    return abs(left - right) <= rounding_error(max(abs(left), abs(right)))
 
 
 class _Evaluator:
@@ -351,18 +370,25 @@ class _Evaluator:
         if name is None or name in self.bound:
             raise ExpressionError("an integral needs its own dx")
         body = self.pos
-        half = (high - low) / _PANELS / 2
-        total = 0.0
+        results = []
         try:
-            for panel in range(_PANELS):
-                middle = low + (2 * panel + 1) * half
-                for node, weight in _GAUSS:
-                    self.pos = body
-                    self.bound[name] = middle + half * node
-                    total += weight * self.sum()
-                    if self.current != Token("dvar", name):
-                        raise ExpressionError("expected dx")
+            for panels in _PANELS:
+                half = 1 / panels / 2
+                total = 0.0
+                for panel in range(panels):
+                    for node, weight in _GAUSS:
+                        # x = 3t² − 2t³ slows down near both ends, so √x from
+                        # 0 is as exact as a smooth function.
+                        t = (2 * panel + 1 + node) * half
+                        self.pos = body
+                        self.bound[name] = low + (high - low) * t * t * (3 - 2 * t)
+                        total += weight * 6 * t * (1 - t) * self.sum()
+                        if self.current != Token("dvar", name):
+                            raise ExpressionError("expected dx")
+                results.append(self.checked(total * half * (high - low)))
         finally:
             self.bound.pop(name, None)
+        if abs(results[0] - results[1]) > 1e-6 * max(1.0, abs(results[1])):
+            raise ExpressionError("the integral has no reliable value")
         self.pos += 1
-        return self.checked(total * half)
+        return self.checked(results[1])

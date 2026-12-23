@@ -34,6 +34,7 @@ from cogs.counting.rules import build_rules_embed
         ("∑_{n=1}^{16} n²", 1496),
         ("∏(n=1 to 5) n", 120),
         ("∫(0 to π) sin(x) dx", 2),
+        ("∫(0 to 9) √x dx", 18),
         ("2 + 4 + … + 10", 30),
         ("1 + 2 + ... + 16 + 4", 140),
         ("log2(64)", 6),
@@ -75,6 +76,11 @@ def test_every_example_in_the_rules_counts() -> None:
         ("-2^2", -4),
         ("e^ln(140)", 140),  # was 139: rounding dust was cut off
         ("7 / 2", 3),  # a real fraction is still cut off
+        ("floor(10^12 + 3/4) - 10^12 + 21", 21),  # a real fraction, not dust
+        ("ceil(10^12 + 1/4) - 10^12 + 20", 21),
+        ("10^12 + 3/4", 10**12),
+        ("floor((0.7 + 0.1) * 10)", 8),  # 7.999999999999999 is dust
+        ("e^ln(10^12)", 10**12),
         ("twenty 5", 25),  # was 205
         ("XIV-IV", 10),  # was 14 + 4
         ("twenty-one", 21),
@@ -95,6 +101,13 @@ def test_value_is_right(text: str, expected: int) -> None:
         "θ + 1",
         "θ - α",
         "θ = θ",
+        "sign(θ) + 20",  # one value for θ > 0, another for θ < 0
+        "floor(θ / 100) + 21",
+        "⌊θ / 1000000⌋ + 21",
+        "√(θ²) / θ + 20",
+        "10^12 + 0.5 = 10^12",
+        "∫(0 to 1) 1/x dx",  # infinite
+        "∫(0 to 1) 100 * cos(64 * pi * x) dx",  # too fast to add up
         "1 + 2 + 4 + ... + 16",  # not evenly spaced
         "16 + 15 + ... + 20",
         "Σ(n=5 to 1) n",

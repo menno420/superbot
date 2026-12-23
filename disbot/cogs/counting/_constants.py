@@ -300,7 +300,8 @@ def _whole(x: Any) -> Any:
     """*x* without floating-point dust: 4.999999999999999 → 5."""
     if isinstance(x, float) and math.isfinite(x):
         nearest = round(x)
-        if math.isclose(x, nearest, rel_tol=1e-12, abs_tol=1e-12):
+        # A few rounding steps, never a real fraction such as 10**12 + 0.75.
+        if abs(x - nearest) <= min(1e-9, max(1e-15, 4 * math.ulp(x))):
             return nearest
     return x
 

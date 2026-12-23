@@ -42,7 +42,7 @@ from cogs.counting._constants import (
     TYPED_LIMITS,
     word_to_num,
 )
-from cogs.counting.expression import Token, evaluate
+from cogs.counting.expression import Token, evaluate, rounding_error
 
 # Longest message (after emoji became digits) that is read at all.
 MAX_LENGTH = 400
@@ -144,7 +144,7 @@ def parse_message(content: str) -> int | None:
         return value
     nearest = round(value)
     # 139.99999999999997 is 140; a real fraction is cut off (7 / 2 → 3).
-    if abs(value - nearest) <= 1e-9 * max(1, abs(nearest)):
+    if abs(value - nearest) <= min(0.01, rounding_error(value)):
         return nearest
     return int(value)
 
