@@ -458,6 +458,37 @@ coins into the jar. Counts only, never deletes. Seam `services/swearjar_service.
     `economy_service.debit` (audited there).
 21. **target_help_or_menu_route**: Community hub button, Settings → Swear jar group.
 
+### event_signup
+
+Event sign-ups (2026-12-23, owner-directed): staff post a message with answer buttons; everybody
+sees the counts, the organiser and staff see the names. Seam `services/event_signup_service.py`.
+
+1. **cog_module**: `disbot/cogs/event_signup_cog.py`.
+2. **subsystem**: `event_signup` (homed under the Community hub).
+3. **current_commands**: `/signup bloons`, `/signup event`, `/signup close`, `/signup list`,
+   `!signup`, `!signup close`.
+4. **current_command_groups**: `!signup` (`close`) and `/signup`.
+5. **current_command_panel_or_menu**: `SignupPanelView`.
+6. **help_menu_discoverable**: Yes — `SUBSYSTEMS["event_signup"]` + `build_help_menu_view`.
+7. **dedicated_panel_command**: `!signup`.
+8. **help_menu_direct_navigation_hook**: `build_help_menu_view` (the panel).
+9. **existing_SettingSpec_declarations**: none — nothing happens until staff post a sign-up.
+10. **existing_settings_keys**: none; sign-ups live in `event_signups` (migration 113).
+11. **existing_BindingSpec_entries**: none.
+12. **existing_ResourceRequirement_entries**: none.
+13. **current_access_policy_behavior**: posting needs Manage Channels (or the bot owner); names and
+    closing are for the organiser and staff.
+14. **hardcoded_or_env_only_behavior**: the limits and the Social Season numbers
+    (`services/event_signup_config.py`).
+15. **current_resource_dependencies**: View Channel, Send Messages and Embed Links in the channel.
+16. **target_settings_fields**: none.
+17. **target_bindings**: none.
+18. **target_access_controls**: Manage Channels.
+19. **acceptance_or_validation_rules**: 2 to 5 answers of at most 60 characters; open for 1 minute to
+    60 days; at most 25 open per server.
+20. **target_mutation_path**: `event_signup_service` (opening and closing audited).
+21. **target_help_or_menu_route**: Community hub button.
+
 ### image_moderation
 
 image moderation v1 (owner decision Q-0108) — the automated **image**-filter

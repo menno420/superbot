@@ -1073,6 +1073,7 @@ EXPECTED_SLASH_SURFACE: dict[str, str | None] = {
     "uwulock": None,  # timed uwu speech lock (add/remove/list), 2026-12-21
     "swearjar": None,  # swear jar (show/reset), 2026-12-21
     "giveaway": None,  # giveaways (start/end/reroll/cancel/list), 2026-12-21
+    "signup": None,  # event sign-ups (bloons/event/close/list), 2026-12-23
 }
 
 

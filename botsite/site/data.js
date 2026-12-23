@@ -102,9 +102,9 @@ const AREAS = [
     "points": [
       "Community",
       "Community Spotlight",
+      "Event sign-ups",
       "Server Counters",
-      "Support Tickets",
-      "Welcome"
+      "Support Tickets"
     ]
   },
   {
@@ -3767,6 +3767,78 @@ const COMMANDS = [
     "planned": []
   },
   {
+    "name": "signup",
+    "area": "community",
+    "feature": "event_signup",
+    "status": "finished",
+    "summary": "Post an event sign-up, or see the open ones.",
+    "description": "Post an event sign-up, or see the open ones.",
+    "usage": "!signup",
+    "aliases": [],
+    "permissions": "Members with Manage Channels",
+    "cooldown": null,
+    "examples": [
+      "!signup"
+    ],
+    "planned": []
+  },
+  {
+    "name": "signup bloons",
+    "area": "community",
+    "feature": "event_signup",
+    "status": "finished",
+    "summary": "Sign-up for a Bloons TD 6 Social Season, with the expected result.",
+    "description": "Sign-up for a Bloons TD 6 Social Season, with the expected result.",
+    "usage": "/signup bloons",
+    "aliases": [],
+    "permissions": "Members with Manage Channels",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "signup close",
+    "area": "community",
+    "feature": "event_signup",
+    "status": "finished",
+    "summary": "Close a sign-up now.",
+    "description": "Close a sign-up now.",
+    "usage": "!signup close <number>",
+    "aliases": [],
+    "permissions": "Members with Manage Channels",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "signup event",
+    "area": "community",
+    "feature": "event_signup",
+    "status": "finished",
+    "summary": "Sign-up for any event.",
+    "description": "Sign-up for any event.",
+    "usage": "/signup event",
+    "aliases": [],
+    "permissions": "Members with Manage Channels",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "signup list",
+    "area": "community",
+    "feature": "event_signup",
+    "status": "finished",
+    "summary": "The open sign-ups in this server.",
+    "description": "The open sign-ups in this server.",
+    "usage": "/signup list",
+    "aliases": [],
+    "permissions": "Members with Manage Channels",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
     "name": "skill",
     "area": "economy",
     "feature": "mining",
@@ -5053,9 +5125,21 @@ const GAMES = [
 
 const CHANGELOG = [
   {
+    "version": "2026.12.23",
+    "date": "Dec 23, 2026",
+    "build": "218468a3",
+    "title": "Sign-ups for events",
+    "changes": [
+      {
+        "type": "added",
+        "text": "Staff can now post a message with buttons to see who joins an event, with /signup or !signup. Everybody sees how many people gave each answer; only the organiser and staff see the names. For a Bloons TD 6 Social Season the answers are ready-made, and the message shows how much o…"
+      }
+    ]
+  },
+  {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "The AI remembers 10 messages",
     "changes": [
       {
@@ -5067,7 +5151,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "The AI can look at pictures and GIFs",
     "changes": [
       {
@@ -5079,7 +5163,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "One answer when a feature is off",
     "changes": [
       {
@@ -5091,7 +5175,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "Readable text in every picture",
     "changes": [
       {
@@ -5103,7 +5187,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "Turning a feature off in a channel now works",
     "changes": [
       {
@@ -5115,7 +5199,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "The AI everywhere, but only when mentioned",
     "changes": [
       {
@@ -5127,7 +5211,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "Old buttons tell you they expired",
     "changes": [
       {
@@ -5139,7 +5223,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "A rank picture you can read",
     "changes": [
       {
@@ -5151,7 +5235,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "Light speech styles show too",
     "changes": [
       {
@@ -5163,7 +5247,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "Setup names your new Staff role",
     "changes": [
       {
@@ -5175,7 +5259,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "A speech lock always shows",
     "changes": [
       {
@@ -5187,7 +5271,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "Back works on the self-roles page",
     "changes": [
       {
@@ -5199,7 +5283,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "Start a giveaway from !giveaway",
     "changes": [
       {
@@ -5211,7 +5295,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "One switch for the AI, and an answer for the owner",
     "changes": [
       {
@@ -5223,7 +5307,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -5235,7 +5319,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -5247,7 +5331,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -5259,7 +5343,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -5271,7 +5355,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "New public bot website",
     "changes": [
       {
@@ -5283,7 +5367,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -5295,7 +5379,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "d04e033a",
+    "build": "218468a3",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -6209,6 +6293,21 @@ const FEATURES = [
     "is_game": false
   },
   {
+    "key": "event_signup",
+    "name": "Event sign-ups",
+    "emoji": "📋",
+    "area": "community",
+    "description": "Ask who joins an event, with a live count per answer",
+    "tags": [
+      "event",
+      "signup",
+      "rsvp",
+      "attendance",
+      "bloons"
+    ],
+    "is_game": false
+  },
+  {
     "key": "counters",
     "name": "Server Counters",
     "emoji": "📊",
@@ -6709,14 +6808,14 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "d04e033a",
-  "subject": "Remember a Bloons key when a member asks for it",
-  "committed_at": "2026-12-23T03:12:08Z"
+  "commit": "218468a3",
+  "subject": "Merge pull request #2524 from menno420/claude/bloons-remember-key",
+  "committed_at": "2026-12-23T03:35:58Z"
 };
 
 const COUNTS = {
-  "commands": 518,
-  "features": 45,
+  "commands": 525,
+  "features": 46,
   "games": 12
 };
 

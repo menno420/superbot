@@ -202,6 +202,7 @@ HUBS: tuple[HubEntry, ...] = (
             "karma",
             "uwulock",
             "swearjar",
+            "event_signup",
             "community_spotlight",
             "role",
             "welcome",
