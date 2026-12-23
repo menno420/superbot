@@ -229,7 +229,7 @@ class SetupCog(commands.Cog):
         name="setup-depth",
         description="Pick the wizard depth (owner/delegated admin only).",
     )
-    @app_commands.describe(depth="Setup depth: quick, standard, or advanced.")
+    @app_commands.describe(depth="How long the setup is: quick, standard or advanced.")
     @app_commands.choices(
         depth=[
             app_commands.Choice(name="Quick (3 steps)", value="quick"),
@@ -314,7 +314,7 @@ class SetupCog(commands.Cog):
         description="Mark a setup section as skipped (owner/delegated admin only).",
     )
     @app_commands.describe(
-        section="Section slug (e.g. cleanup, channels, cog_routing).",
+        section="The part of the setup, like cleanup or channels.",
     )
     @app_commands.default_permissions(administrator=True)
     @app_admin_or_owner()
@@ -337,7 +337,7 @@ class SetupCog(commands.Cog):
         description="Remove a section from the skipped set (owner/delegated admin only).",
     )
     @app_commands.describe(
-        section="Section slug (e.g. cleanup, channels, cog_routing).",
+        section="The part of the setup, like cleanup or channels.",
     )
     @app_commands.default_permissions(administrator=True)
     @app_admin_or_owner()
@@ -487,7 +487,7 @@ class SetupCog(commands.Cog):
         description="Grant a member delegated setup-admin authority (owner only).",
     )
     @app_commands.describe(
-        member="Member to grant delegated setup-admin authority.",
+        member="The member who may do the setup.",
     )
     @app_commands.default_permissions(administrator=True)
     @app_admin_or_owner()
@@ -516,7 +516,7 @@ class SetupCog(commands.Cog):
         description="Revoke delegated setup-admin authority (owner only).",
     )
     @app_commands.describe(
-        member="Member to revoke delegated setup-admin authority from.",
+        member="The member who may no longer do the setup.",
     )
     @app_commands.default_permissions(administrator=True)
     @app_admin_or_owner()

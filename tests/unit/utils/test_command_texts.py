@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from utils.command_texts import TEXTS_FILE, command_text
+from utils.command_texts import SLASH_LIMIT, TEXTS_FILE, command_text, slash_text
 
 SITE_JSON = Path(__file__).resolve().parents[3] / "botsite" / "data" / "site.json"
 _DATA = json.loads(TEXTS_FILE.read_text(encoding="utf-8"))
@@ -50,3 +50,11 @@ def test_the_texts_fit_in_a_help_message():
     # A list shows 24 commands in one message of at most 6,000 characters.
     assert max(map(len, _DATA["texts"].values())) <= 130
     assert max(map(len, _DATA["more"].values())) <= 500
+
+
+def test_no_text_is_too_long_for_the_slash_menu():
+    # Discord refuses the whole menu when one description is over 100 characters.
+    for name in {**_DATA["texts"], **_DATA["slash"]}:
+        assert len(slash_text(name) or "") <= SLASH_LIMIT
+    assert all(slash_text(name) == text for name, text in _DATA["slash"].items())
+    assert slash_text("cleanuphistory") is None  # 127 characters: keeps its own

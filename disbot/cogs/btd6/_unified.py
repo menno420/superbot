@@ -92,9 +92,9 @@ async def btd6_prefix(ctx: commands.Context) -> None:
     description="Verified cash earned per round (single round or a range).",
 )
 @app_commands.describe(
-    start_round="The round (or first round of a range).",
-    end_round="Last round of an inclusive range (omit for a single round).",
-    roundset="Round set: 'default' (standard) or 'abr' (alternate).",
+    start_round="The round, or the first one of a range.",
+    end_round="The last round of the range. Leave empty for one round.",
+    roundset="default for normal rounds, abr for Alternate Bloons Rounds.",
 )
 async def income_slash(
     interaction: discord.Interaction,
@@ -124,8 +124,8 @@ async def income_prefix(
     description="RBE per round — base + freeplay-scaled (single round or a range).",
 )
 @app_commands.describe(
-    start_round="The round (or first round of a range).",
-    end_round="Last round of an inclusive range (omit for a single round).",
+    start_round="The round, or the first one of a range.",
+    end_round="The last round of the range. Leave empty for one round.",
 )
 async def rbe_slash(
     interaction: discord.Interaction,
@@ -154,8 +154,8 @@ async def rbe_prefix(
     description="Look up a round, or a values table across a range of rounds.",
 )
 @app_commands.describe(
-    number="The round (or first round of a range).",
-    end_round="Last round of an inclusive range (omit for a single round).",
+    number="The round, or the first one of a range.",
+    end_round="The last round of the range. Leave empty for one round.",
 )
 async def round_slash(
     interaction: discord.Interaction,
@@ -180,6 +180,7 @@ async def round_prefix(
 
 
 @btd6_app.command(name="tower", description="Look up a tower.")
+@app_commands.describe(name="Which tower, like: dart monkey or 0-2-5 ninja.")
 async def tower_slash(interaction: discord.Interaction, name: str) -> None:
     await reply_ephemeral(interaction, _builders.build_tower_embed(name))
 
@@ -213,6 +214,7 @@ async def estimate_prefix(ctx: commands.Context, *, query: str = "") -> None:
 
 
 @btd6_app.command(name="hero", description="Look up a hero.")
+@app_commands.describe(name="Which hero, like: Quincy.")
 async def hero_slash(interaction: discord.Interaction, name: str) -> None:
     if not await safe_defer(interaction, ephemeral=True):
         return
@@ -232,6 +234,7 @@ async def hero_prefix(ctx: commands.Context, *, name: str) -> None:
     name="relic",
     description="Look up a Contested Territory relic's effect and tile.",
 )
+@app_commands.describe(name="Which relic. A short name works too, like SMS.")
 async def relic_slash(interaction: discord.Interaction, name: str) -> None:
     await reply_ephemeral(interaction, _builders.build_ct_relic_embed(name))
 
@@ -263,6 +266,7 @@ async def ct_prefix(ctx: commands.Context) -> None:
 
 
 @btd6_app.command(name="ask", description="Ask a BTD6 question.")
+@app_commands.describe(question="Your question, like: which rounds have camo leads?")
 async def ask_slash(interaction: discord.Interaction, question: str) -> None:
     if not await safe_defer(interaction, ephemeral=True):
         return
@@ -356,6 +360,7 @@ async def diagnostics_prefix(ctx: commands.Context) -> None:
     name="test-intent",
     description="Show what the resolver extracted from a message.",
 )
+@app_commands.describe(text="The question to test.")
 async def test_intent_slash(interaction: discord.Interaction, text: str) -> None:
     # Sync resolver work — safe to respond directly without defer.
     await interaction.response.send_message(
@@ -401,6 +406,7 @@ async def strat_prefix(ctx: commands.Context) -> None:
 
 
 @strat_app.command(name="browse", description="Browse published BTD6 strategies.")
+@app_commands.describe(limit="How many to show.")
 async def strat_browse_slash(
     interaction: discord.Interaction,
     limit: int = 10,
@@ -418,6 +424,7 @@ async def strat_browse_prefix(ctx: commands.Context, limit: int = 10) -> None:
     name="mine",
     description="List my own strategy submissions in this guild.",
 )
+@app_commands.describe(limit="How many to show.")
 async def strat_mine_slash(
     interaction: discord.Interaction,
     limit: int = 10,
@@ -454,6 +461,9 @@ async def strat_mine_prefix(ctx: commands.Context, limit: int = 10) -> None:
 
 
 @strat_app.command(name="strategy", description="Show one strategy in detail.")
+@app_commands.describe(
+    strategy_id="The number of the strategy, as shown by /btd6 strat browse."
+)
 async def strat_strategy_slash(
     interaction: discord.Interaction,
     strategy_id: int,
@@ -480,6 +490,7 @@ async def strat_strategy_prefix(ctx: commands.Context, strategy_id: int) -> None
 
 
 @strat_app.command(name="strategy-audit", description="Per-strategy audit log.")
+@app_commands.describe(strategy_id="The number of the strategy.")
 async def strat_audit_slash(
     interaction: discord.Interaction,
     strategy_id: int,
@@ -523,6 +534,7 @@ async def strat_submit_prefix(ctx: commands.Context) -> None:
     description="List pending strategy submissions (staff-only).",
 )
 @app_commands.default_permissions(manage_guild=True)
+@app_commands.describe(limit="How many to show.")
 async def strat_pending_slash(
     interaction: discord.Interaction,
     limit: int = 5,
@@ -591,6 +603,7 @@ async def strat_strategies_prefix(ctx: commands.Context) -> None:
     name="why-no-response",
     description="Recent BTD6 denials/skips for this guild.",
 )
+@app_commands.describe(limit="How many to show.")
 async def strat_why_no_response_slash(
     interaction: discord.Interaction,
     limit: int = 10,
@@ -662,7 +675,7 @@ async def ops_readiness_prefix(ctx: commands.Context) -> None:
 
 @ops_app.command(name="runs", description="Show recent BTD6 ingestion runs.")
 @app_commands.describe(
-    source_key="Limit to one source key (optional).",
+    source_key="Only this source (default: all of them).",
     limit="How many runs to show (max 25).",
 )
 async def ops_runs_slash(
@@ -697,6 +710,7 @@ async def ops_runs_prefix(
     name="source_enable",
     description="Enable a BTD6 ingestion source (administrator only).",
 )
+@app_commands.describe(source_key="The source, as shown by /btd6 events sources.")
 async def ops_source_enable_slash(
     interaction: discord.Interaction,
     source_key: str,
@@ -725,6 +739,7 @@ async def ops_source_enable_prefix(ctx: commands.Context, source_key: str) -> No
     name="source_disable",
     description="Disable a BTD6 ingestion source (administrator only).",
 )
+@app_commands.describe(source_key="The source, as shown by /btd6 events sources.")
 async def ops_source_disable_slash(
     interaction: discord.Interaction,
     source_key: str,
@@ -783,6 +798,7 @@ async def ops_seed_data_prefix(ctx: commands.Context) -> None:
     name="announcechannel",
     description="Set/clear the BTD6 new-version announcement channel (admin).",
 )
+@app_commands.describe(channel="The channel for the message. Leave empty to stop.")
 async def ops_announce_channel_slash(
     interaction: discord.Interaction,
     channel: discord.TextChannel | None = None,
@@ -838,6 +854,10 @@ async def events_prefix(ctx: commands.Context) -> None:
     name="live",
     description="Show recent live events (race/boss/ct/odyssey/event).",
 )
+@app_commands.describe(
+    kind="The kind of event: race, boss, ct, odyssey or event.",
+    limit="How many to show.",
+)
 async def events_live_slash(
     interaction: discord.Interaction,
     kind: str = "race",
@@ -863,6 +883,10 @@ async def events_live_prefix(
     name="event",
     description="Show one specific BTD6 event with tower restrictions.",
 )
+@app_commands.describe(
+    kind="The kind of event: race, boss, ct, odyssey or event.",
+    entity_key="The id of the event, as shown by /btd6 events live.",
+)
 async def events_event_slash(
     interaction: discord.Interaction,
     kind: str,
@@ -885,6 +909,11 @@ async def events_event_prefix(
 
 
 @events_app.command(name="leaderboard", description="Show race / boss leaderboard.")
+@app_commands.describe(
+    kind="The kind of event: race or boss.",
+    event_id="The id of the event. Leave empty for the newest one.",
+    limit="How many to show.",
+)
 async def events_leaderboard_slash(
     interaction: discord.Interaction,
     kind: str,
@@ -928,6 +957,7 @@ async def events_sources_prefix(ctx: commands.Context) -> None:
     name="source-health",
     description="BTD6 source registry freshness overview.",
 )
+@app_commands.describe(limit="How many to show.")
 async def events_source_health_slash(
     interaction: discord.Interaction,
     limit: int = 25,
@@ -963,6 +993,7 @@ async def events_latest_data_prefix(ctx: commands.Context) -> None:
     description="Manually refresh one Ninja Kiwi source (staff-only).",
 )
 @app_commands.default_permissions(manage_guild=True)
+@app_commands.describe(source_key="The source, as shown by /btd6 events sources.")
 async def events_refresh_source_slash(
     interaction: discord.Interaction,
     source_key: str,
@@ -996,6 +1027,7 @@ async def events_refresh_source_prefix(
     name="grounding",
     description="Grounding facts that fed an AI response.",
 )
+@app_commands.describe(message_id="The ID of the bot's message.")
 async def events_grounding_slash(
     interaction: discord.Interaction,
     message_id: str,
