@@ -5428,10 +5428,24 @@ const GAMES = [
     ]
   },
   {
+    "id": "quiz",
+    "name": "Quiz",
+    "icon": "gamepad",
+    "color": "var(--pink)",
+    "command": "quiz",
+    "tagline": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the…",
+    "description": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the whole channel.",
+    "howTo": [
+      "Type !quiz and pick a topic and a mode.",
+      "Tap the answer you think is right before the time is up.",
+      "To challenge a member or the whole channel, use the buttons in the same menu."
+    ]
+  },
+  {
     "id": "chain",
     "name": "Word Chain",
     "icon": "gamepad",
-    "color": "var(--pink)",
+    "color": "var(--amber)",
     "command": "chain create",
     "tagline": "A channel where only one word is allowed. Keep the chain going.",
     "description": "A channel where only one word is allowed. Keep the chain going.",
@@ -5439,18 +5453,6 @@ const GAMES = [
       "An administrator starts it with a channel and a word: !chain create #hug hug.",
       "In that channel only that word is allowed.",
       "The bot removes everything else, so the chain never breaks."
-    ]
-  },
-  {
-    "id": "quiz",
-    "name": "Quiz",
-    "icon": "gamepad",
-    "color": "var(--amber)",
-    "command": "quiz",
-    "tagline": "Quizzes on many topics: alone, as a duel or with everybody",
-    "description": "Quizzes on many topics: alone, as a duel or with everybody",
-    "howTo": [
-      "Type !quiz to start."
     ]
   }
 ];
@@ -6937,7 +6939,7 @@ const FEATURES = [
     "name": "Quiz",
     "emoji": "🧠",
     "area": "games",
-    "description": "Quizzes on many topics: alone, as a duel or with everybody",
+    "description": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the whole channel.",
     "tags": [
       "games",
       "quiz",
@@ -7762,6 +7764,15 @@ const GUIDE = {
       ],
       "text": "Count up together in one channel, from simple counting to number puzzles."
     },
+    "quiz": {
+      "command": "quiz",
+      "how_to": [
+        "Type !quiz and pick a topic and a mode.",
+        "Tap the answer you think is right before the time is up.",
+        "To challenge a member or the whole channel, use the buttons in the same menu."
+      ],
+      "text": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the whole channel."
+    },
     "chain": {
       "command": "chain create",
       "how_to": [
@@ -7910,6 +7921,9 @@ const GUIDE = {
     },
     "rps_tournament": {
       "text": "Against the bot, a member, or the whole server in a tournament."
+    },
+    "quiz": {
+      "text": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the whole channel."
     },
     "chain": {
       "text": "A channel where only one word is allowed. Keep the chain going."

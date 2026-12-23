@@ -530,6 +530,15 @@
    ],
    "text": "Count up together in one channel, from simple counting to number puzzles."
   },
+  "quiz": {
+   "command": "quiz",
+   "how_to": [
+    "Type !quiz and pick a topic and a mode.",
+    "Tap the answer you think is right before the time is up.",
+    "To challenge a member or the whole channel, use the buttons in the same menu."
+   ],
+   "text": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the whole channel."
+  },
   "chain": {
    "command": "chain create",
    "how_to": [
@@ -678,6 +687,9 @@
   },
   "rps_tournament": {
    "text": "Against the bot, a member, or the whole server in a tournament."
+  },
+  "quiz": {
+   "text": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the whole channel."
   },
   "chain": {
    "text": "A channel where only one word is allowed. Keep the chain going."
