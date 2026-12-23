@@ -144,11 +144,11 @@ async def test_create_refuses_past_the_per_server_cap():
 # ---------------------------------------------------------------- settings
 
 
-def test_giveaways_ship_off_and_specs_match_the_policy_defaults():
+def test_giveaways_ship_on_and_specs_match_the_policy_defaults():
     from cogs.proof_channel.schemas import PROOF_CHANNEL_CONFIG_SCHEMA
 
     specs = {s.name: s for s in PROOF_CHANNEL_CONFIG_SCHEMA.settings}
-    assert DEFAULT_ENABLED is False
+    assert DEFAULT_ENABLED is True
     assert specs["giveaways_enabled"].default is DEFAULT_ENABLED
     assert specs["giveaway_grant_proof"].default is DEFAULT_GRANT_PROOF
     assert specs["giveaway_proof_minutes"].default == DEFAULT_PROOF_MINUTES

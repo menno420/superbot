@@ -20,7 +20,7 @@ This declares the missing configuration (the Q-0064 / BTD6
   sessions are a niche feature, so a missing channel is info-only in
   readiness, never a warning.
 * **Settings** (version 2) — the giveaway switches: ``giveaways_enabled``
-  (off by default), ``giveaway_grant_proof`` and ``giveaway_proof_minutes``
+  (on by default), ``giveaway_grant_proof`` and ``giveaway_proof_minutes``
   (defaults and bounds in ``services/giveaway_config.py``).
 """
 
@@ -125,7 +125,7 @@ PROOF_CHANNEL_SETTINGS: tuple[SettingSpec, ...] = (
         hint=(
             "Lets staff (Manage Channels) run giveaways with /giveaway start: "
             "members click Enter, and the bot draws the winners when the time "
-            "runs out. Off by default; turning it off stops new giveaways, not "
+            "runs out. On by default; turning it off stops new giveaways, not "
             "ones already running."
         ),
         validator=_validate_bool,

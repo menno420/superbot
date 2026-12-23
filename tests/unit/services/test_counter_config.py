@@ -39,9 +39,9 @@ def test_active_requires_master_switch():
     assert bound  # constructed fine without enabled
 
 
-def test_defaults_master_off_unbound():
+def test_defaults_master_on_but_nothing_bound():
     pol = CounterPolicy()
-    assert pol.enabled is False
+    assert pol.enabled is True
     assert pol.total_channel_id is None
     assert not pol.any_bound
 

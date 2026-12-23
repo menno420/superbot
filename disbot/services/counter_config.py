@@ -54,11 +54,11 @@ MAX_CHANNEL_NAME_LENGTH = 100
 # ``cogs/counters/schemas.py`` imports these for its SettingSpec ``default=``
 # values; :func:`load_policy` uses them as the ``resolve_value`` fallback, so a
 # spec default and a policy default can never silently drift (pinned by the
-# schema test).  The master flag defaults OFF and every channel defaults
-# unbound so a fresh guild is unaffected.
+# schema test).  The master flag defaults ON (Q-0278) and every channel defaults
+# unbound, so nothing is renamed until a server picks a channel.
 # ---------------------------------------------------------------------------
 
-DEFAULT_ENABLED = False  # master switch
+DEFAULT_ENABLED = True  # master switch
 DEFAULT_CHANNEL = ""  # channel id string; empty = counter unbound
 DEFAULT_TOTAL_TEMPLATE = "👥 Members: {count}"
 DEFAULT_HUMANS_TEMPLATE = "🧑 Humans: {count}"

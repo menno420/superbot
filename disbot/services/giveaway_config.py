@@ -14,8 +14,8 @@ from dataclasses import dataclass
 
 SUBSYSTEM = "proof_channel"
 
-# Off until a server turns it on.
-DEFAULT_ENABLED = False
+# On since Q-0278: only staff can start one, so nothing shows until they do.
+DEFAULT_ENABLED = True
 
 # Winners get the proof channel (the same lock as ``+prize``) when drawn.
 DEFAULT_GRANT_PROOF = True

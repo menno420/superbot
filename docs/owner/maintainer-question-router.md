@@ -10000,3 +10000,20 @@ live by themselves after every update, which replaces your June choice."
 **What it means here.** At boot the store takes over the deployed files when they are a newer game
 version *or* the same version with other content. A store with a newer version than the files is still
 never overwritten, and `BTD6_AUTO_SEED=0` switches it off.
+
+### Q-0278 — Which features are on by default (2026-12-23)
+
+**Status:** Answered (owner, in chat): "Switch on as advised". Asked for in the same session: "I'd like to
+make more of the features default on instead of default off."
+
+| Feature | Decision |
+|---|---|
+| Giveaways, member counters, welcome message | on for everyone; silent until staff start one or pick a channel or role |
+| Goodbye message; logs of joins, roles, moderation, channels and server changes | on for new servers only, silent until a channel is chosen |
+| Raid alerts | off, offered in setup |
+| Voice logs, message edit/delete logs (Q-0203), AI chat, AI memory window (Q-0094), image moderation, automod, account age check, DMs, swear jar, speech lock, required reasons | stay off |
+
+**What it means here.** "Everyone" is a changed default, so a server that stored "off" keeps it off. "New
+servers" is `services.new_server_defaults`, written once when the bot joins a server it has no setup record
+of, and only where nothing is stored. Do not turn it into a changed default: a running server's log
+channel would fill up by itself.

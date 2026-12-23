@@ -56,11 +56,11 @@ def test_spec_defaults_match_config_defaults():
         assert by_name[name].default == expected
 
 
-def test_master_flag_defaults_off():
+def test_master_flag_defaults_on():
     from cogs.counters.schemas import COUNTERS_SETTINGS
 
     by_name = {s.name: s for s in COUNTERS_SETTINGS}
-    assert by_name["enabled"].default is False
+    assert by_name["enabled"].default is True
 
 
 def test_all_specs_require_the_counters_capability():

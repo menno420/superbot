@@ -39,13 +39,12 @@ SUBSYSTEM = "welcome"
 # ``cogs/welcome/schemas.py`` imports these for its SettingSpec ``default=``
 # values; :func:`load_policy` uses them as the ``resolve_value`` fallback, so a
 # spec default and a policy default can never silently drift (pinned by the
-# schema test).  The master switch defaults OFF so a fresh guild is unaffected;
-# join greeting defaults ON *under* the master switch (an operator who turns
-# welcome on almost always wants joins greeted), farewell defaults OFF (more
-# divisive — opt in).
+# schema test).  The master switch and the join greeting default ON (Q-0278):
+# nothing posts until a channel or entry role is chosen.  Farewell defaults OFF
+# here and is switched on for new servers only (``services.new_server_defaults``).
 # ---------------------------------------------------------------------------
 
-DEFAULT_ENABLED = False  # master switch
+DEFAULT_ENABLED = True  # master switch
 DEFAULT_JOIN_ENABLED = True
 DEFAULT_LEAVE_ENABLED = False
 DEFAULT_CHANNEL = ""  # channel id string; empty disables posting

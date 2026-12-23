@@ -46,7 +46,7 @@ from cogs.setup._helpers import resolve_hub_entry as _resolve_hub_entry
 from cogs.setup._helpers import setup_status_reply as _setup_status_reply
 from cogs.setup._helpers import toggle_delegate as _toggle_delegate
 from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
-from services import setup_access, setup_session
+from services import new_server_defaults, setup_access, setup_session
 from views.setup.essential_setup import EssentialSetupResumeView, revive_essential_flows
 from views.setup.launcher import (
     CARD_BUTTONS,
@@ -605,6 +605,8 @@ class SetupCog(commands.Cog):
         or DMs the owner.
         """
         try:
+            if await setup_session.resume_session(guild.id) is None:
+                await new_server_defaults.apply(guild)
             channel_id, message_id = await self._post_launcher_in_setup_channel(
                 guild,
             )

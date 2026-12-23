@@ -63,12 +63,12 @@ def test_spec_defaults_match_config_defaults():
         assert by_name[name].default == expected
 
 
-def test_master_flag_defaults_off():
-    """A fresh guild must be unaffected — the master switch defaults False."""
+def test_master_flag_defaults_on():
+    """On, yet silent: nothing posts until a channel or role is chosen (Q-0278)."""
     from cogs.welcome.schemas import WELCOME_SETTINGS
 
     by_name = {s.name: s for s in WELCOME_SETTINGS}
-    assert by_name["enabled"].default is False
+    assert by_name["enabled"].default is True
 
 
 def test_all_specs_require_the_welcome_capability():
