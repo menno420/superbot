@@ -239,7 +239,8 @@ async def test_the_solo_marks_follow_the_answers():
     view.message = MagicMock(edit=AsyncMock())
     view.first_screen()
     def _last_row() -> list[str]:
-        return [item.label for item in view.children if item.row == 2]
+        last = max(item.row for item in view.children)
+        return [item.label for item in view.children if item.row == last]
 
     assert _last_row() == ["Stop"]
     await view._settle(None)

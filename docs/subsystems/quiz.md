@@ -69,7 +69,8 @@ never.*
   helps are for one topic.
 - Finishing a topic gives one life and all helps back (never more than at the start).
 - **Hard does not wait**: after 5 seconds the next question comes by itself, in every solo quiz with a
-  clock. **Next** is still there for who is faster. Practice always waits.
+  clock. **Next** is still there for who is faster. Practice always waits. In a group quiz the pause is
+  5 seconds on Hard and 6 on the other levels.
 - With others the last one left wins, with the lives of the level.
 - The record is per level and only for runs alone (`quiz_matches.level`, migration 119). It shows at the
   end, under **My scores**, and on the board *Quiz: endless run* (`!lb runs`), where all levels together
@@ -139,6 +140,12 @@ never.*
 - Also seen: my scores, leaderboard, `/quiz`, staff-only on and off, a member refused on staff actions.
 - Found and fixed: an expired menu painted its buttons over the screen after it (all menus); stopping
   between two questions asked one more.
+- Played with levels: Easy, Normal and practice on Norse questions (both helps, names, points, **Try
+  Normal**, **Practise my mistakes**), an endless run on Hard until the last life, its record and board, and
+  an endless duel with private help.
+- Found and fixed: Discord kept the old options of `/quiz` (the startup sync did not compare options and
+  choices); a double click on **Next** could cost a help; after the last life it still said **Next**.
+- Not seen live: finishing a whole topic in a run (covered by tests).
 - Not tried live: a restart during a quiz or with a plan waiting (covered by tests), more than two players.
 
 ## Next candidates
