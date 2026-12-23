@@ -37,6 +37,7 @@ Public surface:
 from __future__ import annotations
 
 import logging
+import re
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -61,6 +62,11 @@ _handlers: dict[str, _Handler] = {}
 # prefix to avoid drowning the log file when a removed cog has buttons
 # sitting in old Discord messages.
 _WARNED_UNHANDLED: set[str] = set()
+
+# discord.py gives every button without its own custom_id a random one. Those
+# share one metric label: a label each would grow without end.
+_RANDOM_ID = re.compile(r"[0-9a-f]{32}")
+_RANDOM_LABEL = "random"
 
 # RC-3 / ADR-004: subsystem prefixes whose interactions FAIL CLOSED when the
 # governance gate itself throws (owner-scoped / mutating / admin surfaces).
@@ -115,11 +121,16 @@ async def dispatch(interaction: discord.Interaction) -> None:
     handler = _handlers.get(prefix)
     if handler is None:
         # Not a runtime-managed interaction.  The metric increments on
-        # every occurrence; the WARNING fires once per process per prefix
-        # so leftover buttons from a removed cog (or a typo'd register()
-        # call) surface without spamming the log on every click.
-        metrics.interaction_unhandled_total.labels(prefix=prefix).inc()
-        if prefix not in _WARNED_UNHANDLED:
+        # every occurrence; the WARNING fires once per process per prefix,
+        # and only when no view took the press either: a leftover button from
+        # a removed cog, or a typo'd register() call.
+        from core.runtime.expired_panels import answer_if_expired
+
+        is_random = _RANDOM_ID.fullmatch(custom_id) is not None
+        label = _RANDOM_LABEL if is_random else prefix
+        metrics.interaction_unhandled_total.labels(prefix=label).inc()
+        expired = await answer_if_expired(interaction, custom_id)
+        if expired and not is_random and prefix not in _WARNED_UNHANDLED:
             _WARNED_UNHANDLED.add(prefix)
             logger.warning(
                 "Unhandled interaction prefix %r — no handler registered "
@@ -128,9 +139,6 @@ async def dispatch(interaction: discord.Interaction) -> None:
                 "removed cog.",
                 prefix,
             )
-        from core.runtime.expired_panels import answer_if_expired
-
-        await answer_if_expired(interaction, custom_id)
         return
 
     request_id = str(uuid.uuid4())

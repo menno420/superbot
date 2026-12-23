@@ -58,6 +58,33 @@ async def test_a_public_message_is_left_alone():
 
 
 @pytest.mark.parametrize(
+    ("custom_id", "listening", "warns"),
+    [
+        ("removed_cog:open", False, True),
+        ("event_signup:answer", True, False),  # its own view took the press
+        ("ab" * 16, False, False),  # discord.py's random name for a button
+    ],
+)
+async def test_only_a_leftover_named_button_is_logged(
+    custom_id, listening, warns, caplog, monkeypatch
+):
+    monkeypatch.setattr(interaction_router, "_WARNED_UNHANDLED", set())
+    views = {None: {(BUTTON, custom_id): object()}} if listening else None
+    with caplog.at_level("WARNING", logger="bot.runtime.router"):
+        await interaction_router.dispatch(_press(views=views, custom_id=custom_id))
+    assert ("Unhandled interaction prefix" in caplog.text) is warns
+
+
+async def test_random_button_names_share_one_metric_label(monkeypatch):
+    metric = MagicMock()
+    monkeypatch.setattr(
+        interaction_router.metrics, "interaction_unhandled_total", metric
+    )
+    await interaction_router.dispatch(_press(custom_id="ab" * 16))
+    metric.labels.assert_called_once_with(prefix="random")
+
+
+@pytest.mark.parametrize(
     "case",
     [
         {"views": {10: {(BUTTON, "abc"): object()}}},  # a page that still listens
