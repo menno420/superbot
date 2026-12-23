@@ -131,6 +131,18 @@ async def test_the_first_right_answer_wins_and_wrong_ones_get_one_try(stored):
     assert running == {}
 
 
+def test_the_banner_does_not_count_to_one():
+    from services.quiz.match import TRIVIA, Match
+    from views.quiz import pictures
+
+    match = Match(TRIVIA, [_QUESTION], [1], length=1)
+    match.open_round()
+    with patch.object(pictures, "render_quiz_banner") as drawn:
+        pictures.banner(match, "auto", "First right answer wins")
+    assert drawn.call_args.args[1] == "Trivia"
+    assert drawn.call_args.kwargs["total"] == 0
+
+
 @pytest.mark.asyncio
 async def test_time_runs_out(stored):
     with patch.object(trivia, "OPEN_SECONDS", 0.01):

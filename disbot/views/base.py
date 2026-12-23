@@ -6,7 +6,7 @@ import discord
 from discord.ext import commands
 
 from config import is_platform_owner
-from core.runtime.interaction_helpers import next_tick, was_replaced
+from core.runtime.interaction_helpers import has_other_view, next_tick, was_replaced
 
 logger = logging.getLogger("bot.views")
 
@@ -185,8 +185,17 @@ class BaseView(discord.ui.View):
             return False
         return True
 
+    def lost_message(self, message: discord.Message | None) -> bool:
+        """Whether another screen took over ``message`` from this one."""
+        if message is None:
+            return False
+        return was_replaced(message.id, self, self._made_at) or has_other_view(
+            message,
+            self,
+        )
+
     async def on_timeout(self) -> None:
-        if self.message and was_replaced(self.message.id, self, self._made_at):
+        if self.lost_message(self.message):
             return  # the message shows another screen by now; leave that alone
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]

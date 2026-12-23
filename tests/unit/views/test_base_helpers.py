@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from unittest.mock import AsyncMock, MagicMock
 
 import discord
@@ -112,4 +113,28 @@ async def test_a_replaced_view_leaves_the_message_alone_when_it_times_out():
     await old.on_timeout()
     message.edit.assert_not_awaited()
     await new.on_timeout()
+    message.edit.assert_awaited_once_with(view=new)
+
+
+@pytest.mark.asyncio
+async def test_a_view_that_was_replaced_without_safe_edit_leaves_it_alone_too():
+    """Seen live: the panel's old buttons came over a fight that was going on."""
+    from discord.ui.view import ViewStore
+
+    store = ViewStore(MagicMock())
+    message = MagicMock(id=770_002, edit=AsyncMock())
+    message._state._view_store = store
+
+    def _panel() -> BaseView:
+        view = BaseView(MagicMock(id=1))
+        view.add_item(discord.ui.Button(label="x"))
+        view.message = message
+        store.add_view(view, message.id)
+        return view
+
+    old, new = _panel(), _panel()
+    for view in (old, new):
+        view._dispatch_timeout()  # as discord.py does it
+        for _ in range(5):
+            await asyncio.sleep(0)
     message.edit.assert_awaited_once_with(view=new)

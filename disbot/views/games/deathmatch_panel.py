@@ -53,11 +53,12 @@ def build_deathmatch_overview_embed() -> discord.Embed:
     embed = discord.Embed(
         title="⚔️ Deathmatch",
         description=(
-            "Turn-based 1v1 combat with attack and defend actions. "
-            "Fight Bot starts an immediate duel vs the bot (results "
-            "stay off the PvP leaderboard); Challenge Player opens a "
-            "PvP challenge to another member. Endless run: how many "
-            "bots can you beat before your lives are gone?"
+            "A duel in turns: attack or defend.\n\n"
+            "🤖 **Fight Bot:** one duel, just for fun.\n"
+            "🏃 **Endless run:** how many bots can you beat before your "
+            "lives are gone?\n"
+            "👤 **Challenge Player:** a duel with another member. Only these "
+            "count for the PvP leaderboard."
         ),
         color=GAME_COLOR,
     )

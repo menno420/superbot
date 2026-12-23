@@ -89,6 +89,18 @@ def test_the_big_hit_is_twice_a_normal_one():
     assert duel.player1_hp == 100 - 2 * (15 + run.opponent().damage)
 
 
+def test_the_big_hit_never_stays_away_for_long():
+    run = DuelRun(EASY)
+    with patch.object(duel_run.random, "random", return_value=0.9):
+        duel = _duel(run)
+        said = [run.turn(duel, DEFEND)[1] for _ in range(4)]
+    assert [run.winding_up, "big hit" in said[3], "big hit" in said[2]] == [
+        True,
+        True,
+        False,
+    ]
+
+
 def test_a_beaten_opponent_does_not_hit_back():
     run = DuelRun(EASY)
     duel = _duel(run)
