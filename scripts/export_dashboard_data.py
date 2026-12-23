@@ -199,6 +199,7 @@ SITE_COMMAND_FIELDS: tuple[str, ...] = (
     "category",
     "cooldown",
     "permissions",
+    "text",
     "usage",
     "description",
     "use_cases",
@@ -1233,12 +1234,21 @@ def _site_access(cmd: dict, siblings: dict[str, dict], tier: str) -> str:
     return tier
 
 
+def _command_texts(repo_root: Path) -> dict[str, str]:
+    """The plain one-line texts ``!help`` shows, by whole command name."""
+    path = repo_root / "disbot" / "data" / "json" / "command_texts.json"
+    if not path.is_file():
+        return {}
+    return dict(json.loads(path.read_text(encoding="utf-8")).get("texts") or {})
+
+
 def _site_commands(
     cogs: list[dict],
     catalogue: list[dict],
     *,
     docstrings: dict[tuple[str, str], str] | None = None,
     subsystem_work: dict[str, dict] | None = None,
+    texts: dict[str, str] | None = None,
 ) -> list[dict]:
     """Build the public command reference (no per-guild value, ever).
 
@@ -1247,7 +1257,8 @@ def _site_commands(
     subsystem catalogue entry (``category`` = the subsystem category). ``permissions``
     is what the command's own check asks for, else its group's, else the feature's
     ``visibility_tier`` (NOT a per-guild grant). ``parent`` is the full path in front of
-    the name, so ``!ticket add`` is never shown as ``!add``. ``usage`` is the one-line ``brief``; ``description`` /
+    the name, so ``!ticket add`` is never shown as ``!add``. ``text`` is the plain text
+    ``!help`` shows (``""`` without one). ``usage`` is the one-line ``brief``; ``description`` /
     ``examples`` come from the command's full docstring (``docstrings`` map, keyed by
     ``(file, name)``); ``status`` / ``linked_ideas`` come from the subsystem's open
     work (``subsystem_work`` map). ``use_cases`` / ``notes`` / ``cooldown`` are
@@ -1256,6 +1267,7 @@ def _site_commands(
     """
     docstrings = docstrings or {}
     subsystem_work = subsystem_work or {}
+    texts = texts or {}
     sysmap = {c.get("key"): c for c in catalogue}
     out: list[dict] = []
     for cog in cogs:
@@ -1271,10 +1283,11 @@ def _site_commands(
         for cmd in cog.get("commands", []):
             name = cmd.get("name")
             doc = docstrings.get((cog_file, name), "")
+            parent = _parent_path(cmd, siblings)
             out.append(
                 {
                     "name": name,
-                    "parent": _parent_path(cmd, siblings),
+                    "parent": parent,
                     "type": cmd.get("type") or "prefix",
                     "feature": subsystem,
                     "aliases": list(cmd.get("aliases") or []),
@@ -1285,6 +1298,7 @@ def _site_commands(
                         siblings,
                         sys_entry.get("visibility_tier") or "",
                     ),
+                    "text": texts.get(f"{parent or ''} {name}".strip(), ""),
                     "usage": cmd.get("brief") or "",
                     "description": _command_description(doc),
                     "use_cases": None,
@@ -1334,6 +1348,7 @@ def build_site_subset(data: dict, *, repo_root: Path = REPO_ROOT) -> dict:
         catalogue,
         docstrings=docstrings,
         subsystem_work=subsystem_work,
+        texts=_command_texts(repo_root),
     )
     games = sum(1 for e in site_catalogue if e.get("is_game"))
 

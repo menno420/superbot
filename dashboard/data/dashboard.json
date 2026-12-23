@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T08:19:32Z",
+    "generated_at": "2026-12-23T08:44:06Z",
     "build": {
-      "commit": "7d7454f",
-      "subject": "Merge pull request #2538 from menno420/claude/site-games-tab",
-      "committed_at": "2026-12-23T08:19:32Z"
+      "commit": "d494183",
+      "subject": "Merge pull request #2539 from menno420/claude/site-command-texts",
+      "committed_at": "2026-12-23T08:44:06Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 117,
       "visible_subsystems": 46,
       "synonyms": 87,
-      "bot_changelog": 25
+      "bot_changelog": 26
     }
   },
   "catalogue": [
@@ -3628,6 +3628,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-23-help-plain-texts.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — `!help` and the website use the same texts",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-23-features-default-on.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — More features on by default",
@@ -4066,17 +4074,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-17-prohibited-words-v2.md",
-      "date": "2026-12-17",
-      "title": "2026-12-17 — Prohibited-word filter: inflections, edits, stretched letters",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Help in plain words",
+      "kind": "improvement",
+      "summary": "!help now says in plain words what a command does, the same as this website. !help with the name of a command also shows its options and an example where that helps."
+    },
     {
       "date": "2026-12-23",
       "title": "Many more Bloons answers",
@@ -6657,6 +6663,20 @@
       "model": "claude",
       "effort": "high",
       "task_class": "docs",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-help-plain-texts",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "feature",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

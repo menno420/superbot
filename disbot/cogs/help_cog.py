@@ -19,6 +19,7 @@ from cogs.help.route import resolve_route as _resolve_route
 from services import governance_service, help_overlay
 from services.governance_service import GovernanceContext
 from services.help_projection import HelpProjection, is_command_displayable
+from utils.command_texts import command_text
 from utils.subsystem_registry import SUBSYSTEMS
 from utils.ui_constants import UTILITY_COLOR
 
@@ -122,7 +123,7 @@ def build_cog_embed(
         label_suffix = f"  ·  {label}" if label else ""
         embed.add_field(
             name=f"`{prefix}{cmd.name}`{label_suffix}{aliases}",
-            value=f"{cmd.help or 'No description.'}\nUsage: `{prefix}{cmd.name}{sig}`",
+            value=f"{command_text(cmd, prefix)}\nUsage: `{prefix}{cmd.name}{sig}`",
             inline=False,
         )
     if len(cmds) > _FIELD_CAP:

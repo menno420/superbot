@@ -359,7 +359,6 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
     guide = load_guide()
     # Plain words for visitors, over the bot's own one-line notes.
     own = guide.get("features", {})
-    plain = guide.get("commands", {})
     catalogue = site.get("catalogue", []) or []
     raw_commands = site.get("commands", []) or []
     build = (site.get("meta", {}) or {}).get("build", {}) or {}
@@ -386,7 +385,7 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
         if not summary:
             summary = _clip(c.get("description"), 120) or f"The {name} command."
         own_text = summary  # still searchable when the site shows plainer words
-        summary = plain.get(name, summary)
+        summary = c.get("text") or summary
         commands.append(
             {
                 "name": name,

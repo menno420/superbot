@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-23 — Help in plain words (improvement)
+
+`!help` now says in plain words what a command does, the same as this website. `!help` with the name of a command also shows its options and an example where that helps.
+
 ## 2026-12-23 — Many more Bloons answers (feature)
 
 Ask what a Banana Farm earns, how much money you get from one round to another, which rounds have a certain Bloon, what a paragon costs, or how many pops and how much cash a degree takes. The bot now answers these straight from the game data. It used to refuse some of them, and got a few wrong.

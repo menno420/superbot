@@ -36,6 +36,7 @@ import discord
 from discord.ext import commands
 
 from services.help_projection import HelpProjection, is_command_displayable
+from utils.command_texts import command_text
 from utils.hub_registry import HUBS, get_hub
 from utils.subsystem_registry import SUBSYSTEMS
 from utils.ui_constants import UTILITY_COLOR
@@ -172,7 +173,7 @@ def build_single_command_embed(
     title_suffix = f"  ·  {label}" if label else ""
     embed = discord.Embed(
         title=f"`{prefix}{cmd.qualified_name}`{title_suffix}",
-        description=cmd.help or "No description.",
+        description=command_text(cmd, prefix, details=True),
         color=UTILITY_COLOR,
     )
     if cmd.aliases:
