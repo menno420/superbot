@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T09:10:28Z",
+    "generated_at": "2026-12-23T09:24:39Z",
     "build": {
-      "commit": "bb95f4b",
-      "subject": "Merge pull request #2541 from menno420/claude/slash-plain-texts",
-      "committed_at": "2026-12-23T09:10:28Z"
+      "commit": "e4c7964",
+      "subject": "Merge pull request #2542 from menno420/claude/help-finds-every-command",
+      "committed_at": "2026-12-23T09:24:39Z"
     }
   },
   "counts": {
