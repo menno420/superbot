@@ -141,7 +141,17 @@
             "filterInvisible": false
           }
         ],
-        "count": 1,
+        "count": 2,
+        "shots": [
+          {
+            "count": 2,
+            "damage": 500,
+            "bonus": {
+              "Boss": 800
+            },
+            "rate": 0.1
+          }
+        ],
         "targetTypes": "Depends on targeting option",
         "range": 80,
         "attackThroughWalls": true,
@@ -287,7 +297,7 @@
                 "filterInvisible": false
               }
             ],
-            "count": 1,
+            "count": 8,
             "targetTypes": "Depends on targeting option",
             "range": 9999999,
             "attackThroughWalls": false,

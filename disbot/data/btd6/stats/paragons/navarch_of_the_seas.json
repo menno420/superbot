@@ -82,7 +82,27 @@
             "filterInvisible": false
           }
         ],
-        "count": 2,
+        "count": 9,
+        "shots": [
+          {
+            "count": 3,
+            "damage": 60,
+            "bonus": {
+              "Moabs": 60,
+              "Boss": 80
+            },
+            "rate": 0.25
+          },
+          {
+            "count": 6,
+            "damage": 25,
+            "bonus": {
+              "Moabs": 30,
+              "Boss": 30
+            },
+            "rate": 0.25
+          }
+        ],
         "targetTypes": "Depends on targeting option",
         "range": 60,
         "attackThroughWalls": false,
@@ -155,7 +175,27 @@
             "filterInvisible": false
           }
         ],
-        "count": 2,
+        "count": 9,
+        "shots": [
+          {
+            "count": 3,
+            "damage": 60,
+            "bonus": {
+              "Moabs": 60,
+              "Boss": 80
+            },
+            "rate": 0.25
+          },
+          {
+            "count": 6,
+            "damage": 25,
+            "bonus": {
+              "Moabs": 30,
+              "Boss": 30
+            },
+            "rate": 0.25
+          }
+        ],
         "targetTypes": "Depends on targeting option",
         "range": 60,
         "attackThroughWalls": false,
@@ -228,7 +268,27 @@
             "filterInvisible": false
           }
         ],
-        "count": 2,
+        "count": 9,
+        "shots": [
+          {
+            "count": 3,
+            "damage": 60,
+            "bonus": {
+              "Moabs": 60,
+              "Boss": 80
+            },
+            "rate": 0.25
+          },
+          {
+            "count": 6,
+            "damage": 25,
+            "bonus": {
+              "Moabs": 30,
+              "Boss": 30
+            },
+            "rate": 0.25
+          }
+        ],
         "targetTypes": "Depends on targeting option",
         "range": 60,
         "attackThroughWalls": false,
@@ -301,7 +361,27 @@
             "filterInvisible": false
           }
         ],
-        "count": 2,
+        "count": 9,
+        "shots": [
+          {
+            "count": 3,
+            "damage": 60,
+            "bonus": {
+              "Moabs": 60,
+              "Boss": 80
+            },
+            "rate": 0.25
+          },
+          {
+            "count": 6,
+            "damage": 25,
+            "bonus": {
+              "Moabs": 30,
+              "Boss": 30
+            },
+            "rate": 0.25
+          }
+        ],
         "targetTypes": "Depends on targeting option",
         "range": 60,
         "attackThroughWalls": false,
@@ -374,7 +454,27 @@
             "filterInvisible": false
           }
         ],
-        "count": 2,
+        "count": 9,
+        "shots": [
+          {
+            "count": 3,
+            "damage": 60,
+            "bonus": {
+              "Moabs": 60,
+              "Boss": 80
+            },
+            "rate": 0.25
+          },
+          {
+            "count": 6,
+            "damage": 25,
+            "bonus": {
+              "Moabs": 30,
+              "Boss": 30
+            },
+            "rate": 0.25
+          }
+        ],
         "targetTypes": "Depends on targeting option",
         "range": 60,
         "attackThroughWalls": false,
@@ -447,7 +547,27 @@
             "filterInvisible": false
           }
         ],
-        "count": 2,
+        "count": 9,
+        "shots": [
+          {
+            "count": 3,
+            "damage": 60,
+            "bonus": {
+              "Moabs": 60,
+              "Boss": 80
+            },
+            "rate": 0.25
+          },
+          {
+            "count": 6,
+            "damage": 25,
+            "bonus": {
+              "Moabs": 30,
+              "Boss": 30
+            },
+            "rate": 0.25
+          }
+        ],
         "targetTypes": "Depends on targeting option",
         "range": 60,
         "attackThroughWalls": false,
@@ -503,7 +623,7 @@
             "filterInvisible": false
           }
         ],
-        "count": 1,
+        "count": null,
         "targetTypes": "Depends on targeting option",
         "range": 9999999,
         "attackThroughWalls": true,
@@ -530,7 +650,7 @@
             "filterInvisible": false
           }
         ],
-        "count": 1,
+        "count": null,
         "targetTypes": "Depends on targeting option",
         "range": 9999999,
         "attackThroughWalls": true,
@@ -557,7 +677,7 @@
             "filterInvisible": false
           }
         ],
-        "count": 1,
+        "count": null,
         "targetTypes": "Depends on targeting option",
         "range": 9999999,
         "attackThroughWalls": true,
@@ -584,7 +704,7 @@
             "filterInvisible": false
           }
         ],
-        "count": 1,
+        "count": null,
         "targetTypes": "Depends on targeting option",
         "range": 9999999,
         "attackThroughWalls": true,
@@ -611,7 +731,7 @@
             "filterInvisible": false
           }
         ],
-        "count": 1,
+        "count": null,
         "targetTypes": "Depends on targeting option",
         "range": 9999999,
         "attackThroughWalls": true,
@@ -638,7 +758,7 @@
             "filterInvisible": false
           }
         ],
-        "count": 1,
+        "count": null,
         "targetTypes": "Depends on targeting option",
         "range": 9999999,
         "attackThroughWalls": true,
@@ -665,7 +785,7 @@
             "filterInvisible": false
           }
         ],
-        "count": 1,
+        "count": null,
         "targetTypes": "Depends on targeting option",
         "range": 9999999,
         "attackThroughWalls": true,
@@ -692,7 +812,7 @@
             "filterInvisible": false
           }
         ],
-        "count": 1,
+        "count": null,
         "targetTypes": "Depends on targeting option",
         "range": 9999999,
         "attackThroughWalls": true,
@@ -719,7 +839,7 @@
             "filterInvisible": false
           }
         ],
-        "count": 1,
+        "count": null,
         "targetTypes": "Depends on targeting option",
         "range": 9999999,
         "attackThroughWalls": true,
@@ -746,7 +866,7 @@
             "filterInvisible": false
           }
         ],
-        "count": 1,
+        "count": null,
         "targetTypes": "Depends on targeting option",
         "range": 9999999,
         "attackThroughWalls": true,
@@ -816,6 +936,16 @@
               }
             ],
             "count": 1,
+            "shots": [
+              {
+                "count": 1,
+                "damage": 44,
+                "bonus": {
+                  "Boss": 44
+                },
+                "rate": 0.18
+              }
+            ],
             "targetTypes": "Depends on targeting option",
             "range": 9999999,
             "attackThroughWalls": true,
@@ -864,7 +994,7 @@
                 "filterInvisible": false
               }
             ],
-            "count": 1,
+            "count": 4,
             "targetTypes": "Depends on targeting option",
             "range": 9999999,
             "attackThroughWalls": true,

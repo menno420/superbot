@@ -167,6 +167,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": false,
@@ -175,6 +182,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -221,6 +229,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": false,
@@ -229,6 +244,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -276,6 +292,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "bonus": {
+                "Camo": 1
+              },
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 53,
           "attackThroughWalls": false,
@@ -284,6 +310,7 @@
           "filterInvisible": false
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -332,6 +359,17 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "bonus": {
+                "Moabs": 2,
+                "Camo": 1
+              },
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 53,
           "attackThroughWalls": false,
@@ -346,6 +384,7 @@
           "cooldown": 20
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -522,6 +561,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 60,
           "attackThroughWalls": false,
@@ -530,6 +576,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -576,6 +623,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 60,
           "attackThroughWalls": false,
@@ -584,6 +638,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -631,6 +686,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "bonus": {
+                "Camo": 1
+              },
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 63,
           "attackThroughWalls": false,
@@ -639,6 +704,7 @@
           "filterInvisible": false
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -687,6 +753,17 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "bonus": {
+                "Moabs": 2,
+                "Camo": 1
+              },
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 63,
           "attackThroughWalls": false,
@@ -701,6 +778,7 @@
           "cooldown": 20
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -877,6 +955,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 72,
           "attackThroughWalls": false,
@@ -885,6 +970,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -931,6 +1017,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 72,
           "attackThroughWalls": false,
@@ -939,6 +1032,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -986,6 +1080,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "bonus": {
+                "Camo": 1
+              },
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 75,
           "attackThroughWalls": false,
@@ -994,6 +1098,7 @@
           "filterInvisible": false
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -1042,6 +1147,17 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "bonus": {
+                "Moabs": 2,
+                "Camo": 1
+              },
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 75,
           "attackThroughWalls": false,
@@ -1056,6 +1172,7 @@
           "cooldown": 20
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -2219,6 +2336,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": false,
@@ -2227,6 +2351,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -2273,6 +2398,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": false,
@@ -2281,6 +2413,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -2328,6 +2461,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "bonus": {
+                "Camo": 1
+              },
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 53,
           "attackThroughWalls": false,
@@ -2336,6 +2479,7 @@
           "filterInvisible": false
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -2384,6 +2528,17 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "bonus": {
+                "Moabs": 2,
+                "Camo": 1
+              },
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 53,
           "attackThroughWalls": false,
@@ -2398,6 +2553,7 @@
           "cooldown": 20
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -2574,6 +2730,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 60,
           "attackThroughWalls": false,
@@ -2582,6 +2745,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -2628,6 +2792,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "rate": 0.045
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 72,
           "attackThroughWalls": false,
@@ -2636,6 +2807,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -3009,6 +3181,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "rate": 0.03
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": false,
@@ -3017,6 +3196,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -3063,6 +3243,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "rate": 0.03
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": false,
@@ -3071,6 +3258,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -3118,6 +3306,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "bonus": {
+                "Camo": 1
+              },
+              "rate": 0.03
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 53,
           "attackThroughWalls": false,
@@ -3126,6 +3324,7 @@
           "filterInvisible": false
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -3174,6 +3373,17 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "bonus": {
+                "Moabs": 2,
+                "Camo": 1
+              },
+              "rate": 0.03
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 53,
           "attackThroughWalls": false,
@@ -3188,6 +3398,7 @@
           "cooldown": 20
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -3364,6 +3575,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "rate": 0.03
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 60,
           "attackThroughWalls": false,
@@ -3372,6 +3590,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -3418,6 +3637,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 1,
+              "rate": 0.03
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 72,
           "attackThroughWalls": false,
@@ -3426,6 +3652,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -3798,7 +4025,14 @@
               "filterInvisible": true
             }
           ],
-          "count": 1,
+          "count": 3,
+          "shots": [
+            {
+              "count": 3,
+              "damage": 1,
+              "rate": 0.03
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": false,
@@ -3807,6 +4041,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -3852,7 +4087,14 @@
               "filterInvisible": true
             }
           ],
-          "count": 1,
+          "count": 3,
+          "shots": [
+            {
+              "count": 3,
+              "damage": 1,
+              "rate": 0.03
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": false,
@@ -3861,6 +4103,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -3907,7 +4150,17 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": 3,
+          "shots": [
+            {
+              "count": 3,
+              "damage": 1,
+              "bonus": {
+                "Camo": 1
+              },
+              "rate": 0.03
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 53,
           "attackThroughWalls": false,
@@ -3916,6 +4169,7 @@
           "filterInvisible": false
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -3961,7 +4215,14 @@
               "filterInvisible": true
             }
           ],
-          "count": 1,
+          "count": 3,
+          "shots": [
+            {
+              "count": 3,
+              "damage": 1,
+              "rate": 0.03
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 60,
           "attackThroughWalls": false,
@@ -3970,6 +4231,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -4015,7 +4277,14 @@
               "filterInvisible": true
             }
           ],
-          "count": 1,
+          "count": 3,
+          "shots": [
+            {
+              "count": 3,
+              "damage": 1,
+              "rate": 0.03
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 72,
           "attackThroughWalls": false,
@@ -4024,6 +4293,7 @@
           "filterInvisible": true
         }
       ],
+      "allDamageKnown": true,
       "targetTypeFirst": true,
       "targetTypeLast": true,
       "targetTypeClose": true,
@@ -4289,7 +4559,14 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 3,
+              "shots": [
+                {
+                  "count": 3,
+                  "damage": 2,
+                  "rate": 0.03
+                }
+              ],
               "targetTypes": "Depends on targeting option",
               "range": 50,
               "attackThroughWalls": false,
@@ -4570,7 +4847,14 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 3,
+              "shots": [
+                {
+                  "count": 3,
+                  "damage": 2,
+                  "rate": 0.03
+                }
+              ],
               "targetTypes": "Depends on targeting option",
               "range": 50,
               "attackThroughWalls": false,
@@ -4852,7 +5136,14 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 3,
+              "shots": [
+                {
+                  "count": 3,
+                  "damage": 2,
+                  "rate": 0.03
+                }
+              ],
               "targetTypes": "Depends on targeting option",
               "range": 50,
               "attackThroughWalls": false,
@@ -5133,7 +5424,14 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 3,
+              "shots": [
+                {
+                  "count": 3,
+                  "damage": 2,
+                  "rate": 0.03
+                }
+              ],
               "targetTypes": "Depends on targeting option",
               "range": 50,
               "attackThroughWalls": false,
@@ -5414,7 +5712,14 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 3,
+              "shots": [
+                {
+                  "count": 3,
+                  "damage": 2,
+                  "rate": 0.03
+                }
+              ],
               "targetTypes": "Depends on targeting option",
               "range": 50,
               "attackThroughWalls": false,
@@ -5695,7 +6000,14 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 3,
+              "shots": [
+                {
+                  "count": 3,
+                  "damage": 2,
+                  "rate": 0.03
+                }
+              ],
               "targetTypes": "Depends on targeting option",
               "range": 50,
               "attackThroughWalls": false,
@@ -5976,7 +6288,14 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 3,
+              "shots": [
+                {
+                  "count": 3,
+                  "damage": 2,
+                  "rate": 0.03
+                }
+              ],
               "targetTypes": "Depends on targeting option",
               "range": 50,
               "attackThroughWalls": false,
@@ -6258,7 +6577,14 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 3,
+              "shots": [
+                {
+                  "count": 3,
+                  "damage": 2,
+                  "rate": 0.03
+                }
+              ],
               "targetTypes": "Depends on targeting option",
               "range": 50,
               "attackThroughWalls": false,
@@ -6539,7 +6865,14 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 3,
+              "shots": [
+                {
+                  "count": 3,
+                  "damage": 2,
+                  "rate": 0.03
+                }
+              ],
               "targetTypes": "Depends on targeting option",
               "range": 50,
               "attackThroughWalls": false,
@@ -6820,7 +7153,14 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 3,
+              "shots": [
+                {
+                  "count": 3,
+                  "damage": 2,
+                  "rate": 0.03
+                }
+              ],
               "targetTypes": "Depends on targeting option",
               "range": 50,
               "attackThroughWalls": false,

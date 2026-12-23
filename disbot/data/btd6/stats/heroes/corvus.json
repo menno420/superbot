@@ -19,6 +19,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -181,6 +182,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -343,6 +345,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -532,6 +535,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -721,6 +725,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -910,6 +915,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -1134,6 +1140,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -1213,6 +1220,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 50,
+              "rate": 1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -1249,6 +1263,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 2,
+              "bonus": {
+                "Ceramic": 1
+              },
+              "rate": 0.3
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -1444,6 +1468,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -1523,6 +1548,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 50,
+              "rate": 1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -1559,6 +1591,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 2,
+              "bonus": {
+                "Ceramic": 1
+              },
+              "rate": 0.3
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -1673,7 +1715,7 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 2,
               "targetTypes": "Depends on targeting option",
               "range": 999,
               "attackThroughWalls": true,
@@ -1791,6 +1833,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -1870,6 +1913,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 50,
+              "rate": 1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -1906,6 +1956,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 2,
+              "bonus": {
+                "Ceramic": 1
+              },
+              "rate": 0.3
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -2021,7 +2081,7 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 2,
               "targetTypes": "Depends on targeting option",
               "range": 999,
               "attackThroughWalls": true,
@@ -2139,6 +2199,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -2218,6 +2279,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 50,
+              "rate": 1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -2254,6 +2322,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 2,
+              "bonus": {
+                "Ceramic": 1
+              },
+              "rate": 0.3
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -2394,7 +2472,7 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 2,
               "targetTypes": "Depends on targeting option",
               "range": 999,
               "attackThroughWalls": true,
@@ -2512,6 +2590,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -2591,6 +2670,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 50,
+              "rate": 1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -2627,6 +2713,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 2,
+              "bonus": {
+                "Ceramic": 1
+              },
+              "rate": 0.3
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -2768,7 +2864,7 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 2,
               "targetTypes": "Depends on targeting option",
               "range": 999,
               "attackThroughWalls": true,
@@ -2886,6 +2982,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -2965,6 +3062,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 50,
+              "rate": 1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -3001,6 +3105,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 2,
+              "bonus": {
+                "Ceramic": 1
+              },
+              "rate": 0.3
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -3142,7 +3256,7 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 2,
               "targetTypes": "Depends on targeting option",
               "range": 999,
               "attackThroughWalls": true,
@@ -3260,6 +3374,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -3339,6 +3454,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 150,
+              "rate": 1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -3375,6 +3497,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 2,
+              "bonus": {
+                "Ceramic": 1
+              },
+              "rate": 0.3
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -3516,7 +3648,7 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 2,
               "targetTypes": "Depends on targeting option",
               "range": 999,
               "attackThroughWalls": true,
@@ -3634,6 +3766,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -3713,6 +3846,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 150,
+              "rate": 1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -3749,6 +3889,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 5,
+              "bonus": {
+                "Ceramic": 5
+              },
+              "rate": 0.3
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -3890,7 +4040,7 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 2,
               "targetTypes": "Depends on targeting option",
               "range": 999,
               "attackThroughWalls": true,
@@ -4008,6 +4158,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -4087,6 +4238,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 150,
+              "rate": 1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -4123,6 +4281,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 5,
+              "bonus": {
+                "Ceramic": 5
+              },
+              "rate": 0.3
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 50,
           "attackThroughWalls": true,
@@ -4264,7 +4432,7 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 2,
               "targetTypes": "Depends on targeting option",
               "range": 999,
               "attackThroughWalls": true,
@@ -4382,6 +4550,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 58,
           "attackThroughWalls": true,
@@ -4461,6 +4630,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 150,
+              "rate": 1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 58,
           "attackThroughWalls": true,
@@ -4497,6 +4673,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 5,
+              "bonus": {
+                "Ceramic": 5
+              },
+              "rate": 0.3
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 58,
           "attackThroughWalls": true,
@@ -4638,7 +4824,7 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 2,
               "targetTypes": "Depends on targeting option",
               "range": 999,
               "attackThroughWalls": true,
@@ -4756,6 +4942,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 58,
           "attackThroughWalls": true,
@@ -4835,6 +5022,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 150,
+              "rate": 1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 58,
           "attackThroughWalls": true,
@@ -4871,6 +5065,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 5,
+              "bonus": {
+                "Ceramic": 5
+              },
+              "rate": 0.3
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 58,
           "attackThroughWalls": true,
@@ -5012,7 +5216,7 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 2,
               "targetTypes": "Depends on targeting option",
               "range": 999,
               "attackThroughWalls": true,
@@ -5130,6 +5334,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 58,
           "attackThroughWalls": true,
@@ -5209,6 +5414,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 150,
+              "rate": 1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 58,
           "attackThroughWalls": true,
@@ -5245,6 +5457,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 5,
+              "bonus": {
+                "Ceramic": 5
+              },
+              "rate": 0.3
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 58,
           "attackThroughWalls": true,
@@ -5386,7 +5608,7 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 2,
               "targetTypes": "Depends on targeting option",
               "range": 999,
               "attackThroughWalls": true,
@@ -5504,6 +5726,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 58,
           "attackThroughWalls": true,
@@ -5583,6 +5806,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 150,
+              "rate": 1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 58,
           "attackThroughWalls": true,
@@ -5619,6 +5849,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 5,
+              "bonus": {
+                "Ceramic": 5
+              },
+              "rate": 0.3
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 58,
           "attackThroughWalls": true,
@@ -5760,7 +6000,7 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 2,
               "targetTypes": "Depends on targeting option",
               "range": 999,
               "attackThroughWalls": true,
@@ -5878,6 +6118,7 @@
           "name": "Attack",
           "projectiles": [],
           "count": 0,
+          "shots": [],
           "targetTypes": "Depends on targeting option",
           "range": 58,
           "attackThroughWalls": true,
@@ -5957,6 +6198,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 270,
+              "rate": 1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 58,
           "attackThroughWalls": true,
@@ -5993,6 +6241,16 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 5,
+              "bonus": {
+                "Ceramic": 5
+              },
+              "rate": 0.3
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 58,
           "attackThroughWalls": true,
@@ -6134,7 +6392,7 @@
                   "filterInvisible": true
                 }
               ],
-              "count": 1,
+              "count": 2,
               "targetTypes": "Depends on targeting option",
               "range": 999,
               "attackThroughWalls": true,

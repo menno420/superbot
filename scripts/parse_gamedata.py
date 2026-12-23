@@ -505,6 +505,254 @@ def _buff_window(
     return duration, cap, permanent, rebuff_block
 
 
+# --- Projectiles per shot, and which damage is fully known --------------------
+# An emission model says how many projectiles leave the weapon. The types below
+# were read off the 58.1 export (Tack Zone's ArcEmissionModel: count 32). The
+# "with offsets" kind names it ``projectileCount``: Heli Pilot fires 2 (quad
+# darts are two such weapons), the Mini-Comanche 3.
+_SINGLE_EMISSIONS: frozenset[str] = frozenset(
+    {
+        "SingleEmissionModel",
+        "SingleEmmisionTowardsTargetModel",  # sic
+        "SingleEmissionAtTowerModel",
+        "InstantDamageEmissionModel",
+        "EmissionClosestOffsetModel",
+        "RandomTargetSpreadModel",
+        "LineProjectileEmissionModel",
+    },
+)
+_COUNTED_EMISSIONS: dict[str, str] = {
+    "ArcEmissionModel": "count",
+    "RandomArcEmissionModel": "count",
+    "RandomEmissionModel": "count",
+    "ParallelEmissionModel": "count",
+    "AdoraEmissionModel": "count",
+    "EmissionOverTimeModel": "count",
+    "EmissionWithOffsetsModel": "projectileCount",
+}
+
+
+def _emission_count(emission: Any) -> int | None:
+    """How many projectiles one emission fires, or ``None`` when it varies."""
+    short = _short_type(emission)
+    if short in _SINGLE_EMISSIONS:
+        return 1
+    key = _COUNTED_EMISSIONS.get(short)
+    value = emission.get(key) if key else None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return int(value)
+
+
+# Weapon behaviors that take turns: the weapons of one attack do not all fire
+# together (Buccaneer's left and right guns), so their counts must not be added.
+_TURN_TAKING: frozenset[str] = frozenset(
+    {"FireAlternateWeaponModel", "FireWhenAlternateWeaponIsReadyModel"},
+)
+
+
+def _attack_count(weapons: list) -> int | None:
+    """Projectiles per shot over all weapons of an attack that fire together.
+
+    Weapons with their own speeds (Druid's thorns and lightning) have no shared
+    "shot", so there the number stays unknown.
+    """
+    counts = [_emission_count(w.get("emission")) for w in weapons]
+    if any(count is None for count in counts):
+        return None
+    if len(weapons) > 1:
+        if len({w.get("rate") for w in weapons}) > 1:
+            return None
+        if any(_behaviors(w, *_TURN_TAKING) for w in weapons):
+            return None
+    return sum(count for count in counts if count is not None)
+
+
+# The damage of an attack is only called known when every behavior on it is one
+# that cannot change a projectile's damage, the number of hits or the attack
+# speed. These are ALLOW lists on purpose: a model type nobody has looked at
+# (burns, crits, bouncing, repeat hits, ramping speed...) means "unknown".
+_HARMLESS_WEAPON: frozenset[str] = frozenset(
+    {
+        "ThrowMarkerOffsetModel",
+        "IgnoreThrowMarkerModel",
+        "FireFromAirUnitModel",
+        "WeaponRateMinModel",
+        "AlternateAnimationModel",
+        "CycleAnimationModel",
+        "AnimateAirUnitOnFireModel",
+        "SetTriggerOnAirUnitFireModel",
+        "EjectAnimationModel",
+        "RateBasedAnimationOffsetModel",
+        "RandomRotationWeaponBehaviorModel",
+        "RandomAngleOffsetModel",
+        "ZeroRotationModel",
+        "UseAttackRotationModel",
+        "OffsetModel",
+        "FlipFollowPathModel",
+        "ResetRateOnInitialiseModel",
+        "LineEffectModel",
+    },
+)
+_HARMLESS_PROJECTILE: frozenset[str] = frozenset(
+    {
+        "DamageModel",
+        "DamageModifierForTagModel",  # its bonus is reported next to the damage
+        "DamageImmunityBypassModel",
+        "ProjectileFilterModel",
+        "DisplayModel",
+        "AgeModel",
+        "InstantModel",
+        "TravelStraitModel",
+        "TravelStraitSlowdownModel",
+        "TravelCurvyModel",
+        "RandomRangeTravelStraitModel",
+        "ArriveAtTargetModel",
+        "FollowPathModel",
+        "TrackTargetModel",
+        "TrackTargetWithinTimeModel",
+        "RotateModel",
+        "HeightOffsetProjectileModel",
+        "ScaleProjectileModel",
+        "KnockbackModel",
+        "PushBackModel",
+        "WindModel",
+        "SlowModel",
+        "SlowModifierForTagModel",
+        "FreezeModel",
+        "FreezeModifierForTagsModel",
+        "RemoveBloonModifiersModel",
+        "RemoveMutatorsFromBloonModel",
+        "CollideExtraPierceReductionModel",
+        "ProjectileBlockerCollisionReboundModel",
+        "ExpireProjectileOnBossSpawnedModel",
+        "DestroyProjectileIfTowerDestroyedModel",
+        "CreateEffectFromCollisionToCollisionModel",
+        "WeaponRateAnimationSpeedModel",
+    },
+)
+_HARMLESS_TOWER: frozenset[str] = frozenset(
+    {
+        "AttackModel",
+        "AttackAirUnitModel",
+        "AirUnitModel",
+        "AbilityModel",  # reported apart: the figure is without abilities
+        "DisplayModel",
+        "PlayAnimationIndexModel",
+        "LinkProjectileRadiusToTowerRangeModel",
+        "LinkDisplayScaleToTowerRangeModel",
+        "RectangleFootprintModel",
+        "CircleFootprintModel",
+        "SyncTargetPriorityWithSubTowersModel",
+        "CanBuffIndicatorModel",
+        "FreezeNearbyWaterModel",
+        "SlowBloonsZoneModel",
+        "OverrideCamoDetectionModel",
+        "VisibilitySupportModel",
+        "TowerRadiusModel",
+        "DartlingMaintainLastPosModel",
+        "RotateToDefaultPositionTowerModel",
+        "SwitchTargetSupplierOnUpgradeModel",
+        "TargetSupplierSupportModel",
+        "RemoveMutatorOnUpgradeModel",
+        "PlacementAreaTypeRangeBuffModel",
+        "CreateEffectOnAirUnitModel",
+        "KeepTowerZAtTerrainHeightModel",
+        "MerchantShipModel",
+        "PerRoundCashBonusTowerModel",
+        "MoabShoveZoneModel",
+    },
+)
+# Sounds and pictures come in many model types; none of them deals damage.
+_COSMETIC_PREFIXES = ("CreateSound", "CreateEffect", "Eject", "AlternatingEjectEffect")
+_COSMETIC_SPAWNS = frozenset({"CreateEffectProjectileAfterTimeModel"})
+
+
+def _only_harmless(node: dict, allowed: frozenset[str]) -> bool:
+    for behavior in node.get("behaviors", []) or []:
+        short = _short_type(behavior)
+        if short in _COSMETIC_SPAWNS:
+            return False
+        if short not in allowed and not short.startswith(_COSMETIC_PREFIXES):
+            return False
+    return True
+
+
+def _known_hits(proj: dict, count: int) -> list[dict] | None:
+    """The hits of one projectile when each lands once, or ``None`` if unknown.
+
+    A bomb deals its damage through one explosion made on contact. That is
+    followed only where it can happen exactly once per projectile (pierce 1).
+    """
+    contact = _behaviors(proj, "CreateProjectileOnContactModel")
+    rest = {
+        **proj,
+        "behaviors": [b for b in proj.get("behaviors", []) or [] if b not in contact],
+    }
+    if len(contact) > 1 or not _only_harmless(rest, _HARMLESS_PROJECTILE):
+        return None
+    hits: list[dict] = []
+    damage_model = _first(proj, "DamageModel")
+    damage = _num((damage_model or {}).get("damage", 0))
+    bonus: dict[str, Any] = {}
+    for mod in _behaviors(proj, "DamageModifierForTagModel"):
+        if mod.get("damageMultiplier", 1.0) != 1.0:
+            return None
+        added = mod.get("damageAddative")
+        if isinstance(added, (int, float)) and added:
+            tag = str(mod.get("tag") or "")
+            if tag not in _TAG_TO_DAMAGE_MOD or tag in bonus:
+                return None
+            bonus[tag] = _num(added)
+    if damage or bonus:
+        hit: dict = {"count": count, "damage": damage}
+        if bonus:
+            hit["bonus"] = bonus
+        hits.append(hit)
+    for spawner in contact:
+        child = spawner.get("projectile")
+        made = _emission_count(spawner.get("emission"))
+        if proj.get("pierce") != 1 or not isinstance(child, dict) or made is None:
+            return None
+        inner = _known_hits(child, count * made)
+        if inner is None:
+            return None
+        hits.extend(inner)
+    return hits
+
+
+def _known_shots(weapons: list) -> list[dict] | None:
+    """Every hit an attack can land per shot, or ``None`` if any part is unknown.
+
+    One entry per damaging projectile kind: ``count`` per shot, ``rate`` (seconds
+    between shots), ``damage`` and the ``bonus`` per bloon tag.
+    """
+    shots: list[dict] = []
+    for weapon in weapons:
+        count = _emission_count(weapon.get("emission"))
+        proj = weapon.get("projectile")
+        rate = weapon.get("rate")
+        if count is None or not isinstance(proj, dict) or not rate or rate <= 0:
+            return None
+        if not _only_harmless(weapon, _HARMLESS_WEAPON):
+            return None
+        hits = _known_hits(proj, count)
+        if hits is None:
+            return None
+        shots.extend({**hit, "rate": _num(rate)} for hit in hits)
+    return shots
+
+
+def _all_damage_known(model: dict, attacks: list[dict], subtowers: list) -> bool:
+    """True when nothing on the tower deals or changes damage in an unread way."""
+    return (
+        not subtowers
+        and any(attack.get("shots") for attack in attacks)
+        and all("shots" in attack for attack in attacks)
+        and _only_harmless(model, _HARMLESS_TOWER)
+    )
+
+
 def _clean_attack(attack: dict, index: int) -> dict:
     """A raw ``AttackModel`` → cleaned attack node (one entry per weapon's projectile)."""
     out: dict = {"name": _clean_name(attack.get("name"), f"Attack {index + 1}")}
@@ -540,12 +788,12 @@ def _clean_attack(attack: dict, index: int) -> dict:
             for child in _spawned_projectiles(emission):
                 projectiles.extend(_collect_projectiles(child))
     out["projectiles"] = _dedupe_projectiles(projectiles)
-    # ``count`` (projectiles per shot) has no single reliable source in the dump
-    # — ``len(weapons)`` and the per-weapon ``emission.count`` each diverge from
-    # the trusted wiki value on a third of tiers (see the fidelity audit). Keep
-    # the historical ``len(weapons)`` so the mapper output is stable, and let the
-    # audit flag ``count`` as SUSPECT so the overlay never refreshes it.
-    out["count"] = len(weapons)
+    # Projectiles per shot, read from each weapon's emission. ``None`` where the
+    # model does not state a fixed number; never a guess.
+    out["count"] = _attack_count(weapons)
+    shots = _known_shots(weapons)
+    if shots is not None:
+        out["shots"] = shots
     out["targetTypes"] = "Depends on targeting option"
     if "range" in attack:
         out["range"] = _num(attack["range"])
@@ -949,6 +1197,10 @@ def _zones(model: dict) -> list[dict]:
             value = behavior.get(field_name)
             if isinstance(value, (int, float)) and not isinstance(value, bool):
                 entry[field_name] = _num(value)
+        if short == "BuffBlowbackZoneModel" and "multiplier" in entry:
+            # Dan D'Monke level 15: strengthens every Monkey's wind effects. A
+            # plain ``multiplier`` on a zone is read as a slow on Bloons.
+            entry["blowbackMultiplier"] = entry.pop("multiplier")
         for raw_field, schema_field in _ZONE_RENAME.items():
             value = behavior.get(raw_field)
             if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -1418,6 +1670,8 @@ def _map_tier(model: dict, _subtower: bool = False) -> dict:
         subtowers = _subtowers(model)
         if subtowers:
             tier["subtowers"] = subtowers
+        if _all_damage_known(model, tier["attacks"], subtowers):
+            tier["allDamageKnown"] = True
     zones = _zones(model)
     if zones:
         tier["zones"] = zones
@@ -1439,8 +1693,12 @@ def _map_tier(model: dict, _subtower: bool = False) -> dict:
 
 
 def _pascal(canonical: str) -> str:
-    """``"Captain Churchill"`` → ``"CaptainChurchill"`` (dump folder convention)."""
-    return "".join(part for part in canonical.replace("-", " ").split(" ") if part)
+    """``"Captain Churchill"`` → ``"CaptainChurchill"`` (dump folder convention).
+
+    An apostrophe is dropped: "Dan D'Monke" lives in ``DanDMonke``.
+    """
+    plain = canonical.replace("-", " ").replace("'", "")
+    return "".join(part for part in plain.split(" ") if part)
 
 
 def _load_catalog(name: str, id_key: str) -> dict[str, str]:
@@ -1767,6 +2025,27 @@ def map_tower(dump: Path, tower_id: str, canonical: str, version: str) -> MapRes
     return MapResult(payload=payload, warnings=warnings)
 
 
+# Heroes whose ability ``displayName`` is an internal id. The names players see
+# are the ones in the game's own level texts ("Rabble Rouser ability: ...").
+_HERO_ABILITY_NAMES: dict[str, dict[str, str]] = {
+    "dan_dmonke": {
+        "Transform Ability": "Transformation",
+        "Teleport": "Reposition",
+        "LeapingSmash": "Volant Strike",
+        "Battlecry": "Rabble Rouser",
+        "Warcry": "Berserk Frenzy",
+        "QuickThinking": "Quick Thinking",
+    },
+}
+
+
+def _rename_hero_abilities(node: dict, hero_id: str) -> None:
+    names = _HERO_ABILITY_NAMES.get(hero_id, {})
+    for form in (node, *node.get("subtowers", [])):
+        for ability in form.get("abilities", []):
+            ability["name"] = names.get(ability["name"], ability["name"])
+
+
 def map_hero(dump: Path, hero_id: str, canonical: str, version: str) -> MapResult:
     folder = _pascal(canonical)
     hdir = dump / "Towers" / folder
@@ -1785,6 +2064,7 @@ def map_hero(dump: Path, hero_id: str, canonical: str, version: str) -> MapResul
         if model is None:
             continue
         node = _map_tier(model)
+        _rename_hero_abilities(node, hero_id)
         node["level"] = level
         # Game-authored "what this level grants" prose, keyed by the internal
         # hero name (the dump's textTable prefix == the folder name).
@@ -2343,6 +2623,7 @@ _SUPPRESS_NOMINAL_ATTACKS: frozenset[str] = frozenset(
 # hero minions that never had a curated name. Two internals may share one
 # curated label (Ice's two slow zones are both the wiki's "Arctic Wind").
 _CURATED_EFFECT_NAMES: dict[str, dict[str, str]] = {
+    "dan_dmonke": {"MasquedMacaque": "The Masqued Macaque"},
     "adora": {"BallOfLightTower": "Ball of Light"},
     "alchemist": {"TransformedBaseMonkey": "Transformed Monkey"},
     "desperado": {"BuffIconVigilante": "Nomad buff"},

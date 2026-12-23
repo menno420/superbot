@@ -61,7 +61,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -140,7 +140,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -219,7 +219,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -304,7 +304,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -422,7 +422,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -544,7 +544,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -666,7 +666,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -792,7 +792,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -936,7 +936,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -1080,7 +1080,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -1228,7 +1228,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -1386,7 +1386,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -1544,7 +1544,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -1707,7 +1707,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -1870,7 +1870,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -2033,7 +2033,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -2196,7 +2196,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -2359,7 +2359,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -2522,7 +2522,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,
@@ -2685,7 +2685,7 @@
               "filterInvisible": false
             }
           ],
-          "count": 1,
+          "count": null,
           "targetTypes": "Depends on targeting option",
           "range": 55,
           "attackThroughWalls": false,

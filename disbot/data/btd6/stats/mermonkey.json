@@ -2743,7 +2743,7 @@
               ]
             }
           ],
-          "count": 2,
+          "count": 3,
           "targetTypes": "Depends on targeting option",
           "range": 40,
           "attackThroughWalls": false,
@@ -2899,7 +2899,7 @@
               ]
             }
           ],
-          "count": 2,
+          "count": 3,
           "targetTypes": "Depends on targeting option",
           "range": 40,
           "attackThroughWalls": false,
@@ -3055,7 +3055,7 @@
               ]
             }
           ],
-          "count": 2,
+          "count": 3,
           "targetTypes": "Depends on targeting option",
           "range": 40,
           "attackThroughWalls": false,
@@ -4199,7 +4199,7 @@
               ]
             }
           ],
-          "count": 2,
+          "count": 3,
           "targetTypes": "Depends on targeting option",
           "range": 40,
           "attackThroughWalls": false,
@@ -5335,7 +5335,7 @@
               ]
             }
           ],
-          "count": 2,
+          "count": 3,
           "targetTypes": "Depends on targeting option",
           "range": 40,
           "attackThroughWalls": false,

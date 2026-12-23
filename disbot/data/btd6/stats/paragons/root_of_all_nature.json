@@ -47,7 +47,7 @@
             "filterInvisible": false
           }
         ],
-        "count": 1,
+        "count": 7,
         "targetTypes": "Depends on targeting option",
         "range": 50,
         "attackThroughWalls": false,

@@ -45,6 +45,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 2,
+              "rate": 1.35
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -99,6 +106,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 2,
+              "rate": 1.35
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -161,6 +175,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 2,
+              "rate": 1.35
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -250,6 +271,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 2,
+              "rate": 1.35
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -327,6 +355,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -414,6 +443,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 2,
+              "rate": 1.1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -491,6 +527,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -584,6 +621,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 2,
+              "rate": 1.1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -661,6 +705,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -754,6 +799,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 2,
+              "rate": 1.1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -831,6 +883,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -924,6 +977,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 2,
+              "rate": 1.1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -1001,6 +1061,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -1100,6 +1161,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 4,
+              "rate": 1.1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -1177,6 +1245,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -1276,6 +1345,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 4,
+              "rate": 1.1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -1389,6 +1465,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -1488,6 +1565,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 4,
+              "rate": 1.1
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -1601,6 +1685,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -1714,6 +1799,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 4,
+              "rate": 0.8
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -1827,6 +1919,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -1940,6 +2033,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 4,
+              "rate": 0.8
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -2053,6 +2153,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -2166,6 +2267,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 6,
+              "rate": 0.8
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -2279,6 +2387,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -2392,6 +2501,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 6,
+              "rate": 0.8
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -2505,6 +2621,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -2618,6 +2735,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 6,
+              "rate": 0.8
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -2731,6 +2855,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -2844,6 +2969,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 6,
+              "rate": 0.5
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -2957,6 +3089,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -3070,6 +3203,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 6,
+              "rate": 0.5
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -3183,6 +3323,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -3296,6 +3437,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 8,
+              "rate": 0.5
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -3409,6 +3557,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,
@@ -3522,6 +3671,13 @@
             }
           ],
           "count": 1,
+          "shots": [
+            {
+              "count": 1,
+              "damage": 8,
+              "rate": 0.5
+            }
+          ],
           "targetTypes": "Depends on targeting option",
           "range": 43,
           "attackThroughWalls": true,
@@ -3635,6 +3791,7 @@
               "name": "SharedAttack",
               "projectiles": [],
               "count": 0,
+              "shots": [],
               "targetTypes": "Depends on targeting option",
               "range": 32,
               "attackThroughWalls": false,

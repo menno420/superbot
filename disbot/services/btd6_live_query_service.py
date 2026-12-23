@@ -133,6 +133,7 @@ _HERO_ID_TO_API_KEY: dict[str, str] = {
     "corvus": "Corvus",
     "rosalia": "Rosalia",
     "silas": "Silas",
+    "dan_dmonke": "DanDMonke",
 }
 
 _CHOSEN_PRIMARY_HERO_KEY = "ChosenPrimaryHero"

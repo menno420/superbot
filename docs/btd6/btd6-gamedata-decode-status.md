@@ -1945,7 +1945,8 @@ curator-supplied name is preserved, never regressed to an internal model string.
    answers keyed on (question, dataset version) — a served answer is now
    guaranteed faithful — and invalidate on a dataset-version bump.
 
-**Smaller standing notes:** `count` has no exact dump field (stays curated); the
+**Smaller standing notes:** `count` comes from each weapon's emission since 2026-12-23 (`null` where the export states no fixed number);
+`shots` + `allDamageKnown` mark the tiers whose damage is fully read, which is what a DPS answer may use; the
 2 roster-wide `damageMultiplier != 1` tag cases aren't emitted (we read the
 additive); bloons/bosses, Powers/Knowledge/Rounds/IncomeSets, and the paragon
 overlay/cutover remain wiki-sourced / un-ingested (see the 🔴 table).

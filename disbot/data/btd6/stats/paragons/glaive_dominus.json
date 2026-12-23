@@ -103,6 +103,18 @@
           }
         ],
         "count": 1,
+        "shots": [
+          {
+            "count": 1,
+            "damage": 42,
+            "bonus": {
+              "Ceramic": 20,
+              "Moabs": 20,
+              "Boss": 150
+            },
+            "rate": 0.1
+          }
+        ],
         "targetTypes": "Depends on targeting option",
         "range": 9999999,
         "attackThroughWalls": false,

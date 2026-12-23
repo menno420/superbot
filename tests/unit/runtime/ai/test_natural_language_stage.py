@@ -1573,7 +1573,7 @@ async def test_btd6_roster_question_serves_deterministic_list(
     assert "verified BTD6 data" not in sent  # NOT the refusal floor
     # The complete deterministic roster is served — including heroes the
     # hallucination omitted.
-    assert "17" in sent
+    assert "(18)" in sent
     assert "Benjamin" in sent and "Sauda" in sent and "Silas" in sent
     assert len(calls) == 2  # regenerate-once is still attempted first
     assert stub_services[-1]["decision"] == "replied"

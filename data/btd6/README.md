@@ -10,7 +10,7 @@ team is ready to ship.
 | File | Purpose |
 |---|---|
 | `towers.csv` | All 24 BTD6 towers. Identity columns prefilled (`id`, `canonical`, `category`, `aliases`, `wiki_url`). Content columns blank — your team fills these. |
-| `heroes.csv` | 16 heroes through Rosalia (v45.0). Identity columns prefilled. |
+| `heroes.csv` | 18 heroes through Dan D'Monke (v55.0). Identity columns prefilled. |
 | `README.md` | This file. |
 
 ## Workflow

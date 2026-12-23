@@ -464,11 +464,11 @@ async def test_build_grounds_hero_roster_with_costs():
 
     ctx = await btd6_context_service.build("which heroes are in the game?")
     blob = "\n".join(f for f in ctx.facts if "hero_roster" in f)
-    assert "17 heroes" in blob
+    assert "18 heroes" in blob
     assert "Quincy" in blob and "Gwendolin" in blob and "Benjamin" in blob
     assert "$540" in blob  # Quincy's base cost is grounded, not just the name
     # A realistic cost-listing answer now grounds end-to-end.
-    answer = "BTD6 has 17 heroes: Quincy ($540), Gwendolin ($725), Benjamin ($1200)."
+    answer = "BTD6 has 18 heroes: Quincy ($540), Gwendolin ($725), Benjamin ($1200)."
     verdict = btd6_grounding_service.validate_btd6_reply(
         answer,
         facts=tuple(ctx.facts),
@@ -515,8 +515,8 @@ def test_deterministic_roster_reply_lists_full_rosters():
     # code-built roster that is always correct (it IS the source).
     heroes = btd6_context_service.deterministic_roster_reply("list all heroes")
     assert heroes is not None
-    assert "17" in heroes
-    for name in ("Quincy", "Benjamin", "Sauda", "Silas"):
+    assert "(18)" in heroes
+    for name in ("Quincy", "Benjamin", "Sauda", "Silas", "Dan D'Monke"):
         assert name in heroes
     assert "$540" in heroes  # Quincy's cost is code-built
 

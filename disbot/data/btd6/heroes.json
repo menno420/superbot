@@ -400,6 +400,38 @@
         }
       ],
       "wiki_url": "https://www.bloonswiki.com/Silas_(BTD6)"
+    },
+    {
+      "id": "dan_dmonke",
+      "canonical": "Dan D'Monke",
+      "aliases": [
+        "dan d’monke",
+        "dan dmonke",
+        "dan d monke",
+        "dan de monke",
+        "dan monke",
+        "dandmonke",
+        "dmonke",
+        "masqued macaque",
+        "masked macaque",
+        "macaque"
+      ],
+      "base_cost": 650,
+      "added_in": "55.0",
+      "description": "A sword-fighting support hero with an alternate form: from level 3 he can switch to The Masqued Macaque, whose slashes lash Bloons with lightning.",
+      "abilities": [
+        {
+          "level": 3,
+          "name": "Transformation ability",
+          "summary": "Switches between Dan D'Monke and The Masqued Macaque with a surge of energy that damages nearby Bloons and briefly raises attack speed."
+        },
+        {
+          "level": 10,
+          "name": "Rabble Rouser ability",
+          "summary": "Rouses nearby Monkeys: they attack slower but deal more damage. The Masqued Macaque has Berserk Frenzy instead: very fast attacks in a wide area."
+        }
+      ],
+      "wiki_url": "https://www.bloonswiki.com/Dan_D%27Monke_(BTD6)"
     }
   ]
 }
