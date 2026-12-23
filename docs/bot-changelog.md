@@ -32,9 +32,13 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-23 — Easy, Normal and Hard in the quiz (feature)
+
+Pick your level when you start a quiz. **Easy** gives more time and help on every question, **Normal** gives three helps per quiz, and **Hard** is fast and has no help. Help means removing a wrong answer, or seeing the English names. A right answer is worth 1, 2 or 3 points on the leaderboard, and the bot remembers your level. Did you do well? Then you can go straight to the next level. Made mistakes? Press **Practise my mistakes**. There are 25 new easy questions about Norse mythology too.
+
 ## 2026-12-23 — Original and English names in the Norse quiz (feature)
 
-The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press **English names** under the question. Alone, the names change on the spot and stay that way for the whole quiz; in a quiz with others you get your own private copy. After each answer you see both names.
+The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press **English names** under the question. Alone, the names change on the spot; in a quiz with others you get your own private copy. After each answer you see both names.
 
 ## 2026-12-23 — Winners of the week, and /leaderboard (feature)
 

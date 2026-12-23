@@ -37,7 +37,7 @@ class Plan:
     topic: str
     mode: str
     length: int
-    difficulty: int | None
+    difficulty: int | None  # the level (services.quiz.levels); None is Normal
     join_seconds: int
     next_at: datetime
     every_seconds: int | None

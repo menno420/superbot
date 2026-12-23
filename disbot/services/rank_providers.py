@@ -438,7 +438,7 @@ class QuizProvider(RankProvider):
     detail_label = "All topics"
 
     def amount(self, amount: int) -> str:
-        return f"{amount:,} right"
+        return f"{amount:,} point" if amount == 1 else f"{amount:,} points"
 
     def detail_name(self, detail: str) -> str:
         topic = quiz_topics.TOPICS.get(detail)
@@ -453,9 +453,10 @@ class QuizProvider(RankProvider):
         return [
             Standing(
                 r["user_id"],
-                r["correct"],
-                f"{r['correct']:,} right ({round(100 * r['correct'] / max(1, r['asked']))}%)",
-                f"{r['correct']:,} right",
+                r["points"],
+                f"{self.amount(r['points'])} "
+                f"({round(100 * r['correct'] / max(1, r['asked']))}% right)",
+                self.amount(r["points"]),
             )
             for r in rows
         ]

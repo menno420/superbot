@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 from collections.abc import Sequence
 from typing import Any
 
@@ -13,8 +14,9 @@ from services import quiz_service
 from services import score_picture_service as pictures
 from services.quiz import topics
 from services.quiz.config import DEFAULT_LENGTH, QuizPolicy
+from services.quiz.levels import LEVELS, NORMAL, Level, next_level
 from services.quiz.match import LENGTHS, MODES
-from services.quiz.questions import DIFFICULTIES
+from services.quiz.questions import RoundQuestion, deal
 from services.quiz_service import Profile, QuizError, Rank
 from utils.score_pictures import PictureRow
 from views.base import BaseView, HubView
@@ -25,6 +27,7 @@ from views.quiz.plan import PlanModal
 from views.quiz.render import (
     QUIZ_COLOR,
     QUIZ_EMOJI,
+    level_text,
     mode_text,
     percent,
     plural,
@@ -41,7 +44,7 @@ _TITLES = {
     GROUP: "A quiz for everybody",
     PLAN: "Plan a quiz for everybody",
 }
-_ANY_DIFFICULTY = "any"
+_GOOD_ENOUGH = 80  # percent right, to be offered the next level
 _ON_PICTURE = 5
 STAFF_ONLY_TEXT = (
     "In this server only staff can start a quiz for everybody. "
@@ -57,7 +60,7 @@ def quiz_cog(interaction: discord.Interaction) -> Any:  # -> QuizCog | None
 # ------------------------------------------------------------------- the home
 
 
-def home_embed(policy: QuizPolicy) -> discord.Embed:
+def home_embed(policy: QuizPolicy, level: Level = NORMAL) -> discord.Embed:
     """What you can play, in one glance."""
     lines = ["Play alone, challenge a friend, or play with the whole channel.", ""]
     for key in policy.topics:
@@ -68,6 +71,11 @@ def home_embed(policy: QuizPolicy) -> discord.Embed:
                 f"{topic.emoji} **{topic.label}** · {count} questions\n"
                 f"-# {topic.description}",
             )
+    lines += [
+        "",
+        f"▶️ **Quick play:** {DEFAULT_LENGTH} mixed questions, on your last level",
+        level_text(level, MODES["classic"], policy.question_seconds),
+    ]
     return discord.Embed(
         title=f"{QUIZ_EMOJI} Quiz",
         description="\n".join(lines),
@@ -81,7 +89,11 @@ async def open_home(
     cog: Any,
 ) -> tuple[discord.Embed, QuizHomeView]:
     policy = await cog.policy(guild_id)
-    return home_embed(policy), QuizHomeView(user, guild_id, cog, policy)
+    level = await quiz_service.saved_level(guild_id, user.id)
+    return (
+        home_embed(policy, level),
+        QuizHomeView(user, guild_id, cog, policy, level),
+    )
 
 
 def _attach_home_button(view: discord.ui.View, guild_id: int, cog: Any) -> None:
@@ -111,11 +123,13 @@ class QuizHomeView(HubView):
         guild_id: int,
         cog: Any,
         policy: QuizPolicy,
+        level: Level = NORMAL,
     ) -> None:
         super().__init__(author)
         self.guild_id = guild_id
         self.cog = cog
         self.policy = policy
+        self.level = level
 
     async def _setup(self, interaction: discord.Interaction, purpose: str) -> None:
         view = QuizSetupView(
@@ -124,6 +138,7 @@ class QuizHomeView(HubView):
             self.cog,
             self.policy,
             purpose=purpose,
+            level=self.level,
         )
         view.message = interaction.message
         await safe_edit(interaction, embed=view.build_embed(), view=view)
@@ -239,7 +254,7 @@ async def start_solo(
     topic: str,
     mode: str,
     length: int,
-    difficulty: int | None = None,
+    level: Level | None = None,
 ) -> None:
     """Turn the pressed message into a solo quiz."""
     if interaction.guild is None or not await safe_defer(interaction):
@@ -252,12 +267,17 @@ async def start_solo(
             topic=topic,
             mode=mode,
             length=length,
-            difficulty=difficulty,
+            level=level,
             channel=interaction.channel,
         )
     except QuizError as exc:
         await safe_followup(interaction, f"❌ {exc}", ephemeral=True)
         return
+    await _show_solo(interaction, view)
+
+
+async def _show_solo(interaction: discord.Interaction, view: SoloQuizView) -> None:
+    """Put the first question on the pressed message (already deferred)."""
     view.message = interaction.message
     embed = view.first_screen()
     top, file = picture_parts(embed, view.picture)
@@ -278,12 +298,16 @@ async def build_solo(
     topic: str,
     mode: str,
     length: int,
-    difficulty: int | None = None,
+    level: Level | None = None,
     channel: Any = None,
 ) -> SoloQuizView:
-    """A solo quiz with its questions drawn (raises QuizError)."""
+    """A solo quiz with its questions drawn (raises QuizError).
+
+    Without a ``level`` it is the member's last one; a given one is remembered.
+    """
     policy = await cog.policy(guild_id)
     rules = MODES[mode]
+    chosen = level or await quiz_service.saved_level(guild_id, user.id)
     questions = await quiz_service.prepare(
         guild_id,
         [user.id],
@@ -291,16 +315,18 @@ async def build_solo(
         mode=rules,
         topic=topic,
         length=length,
-        difficulty=difficulty,
+        level=chosen,
     )
+    if level is not None:
+        await quiz_service.save_level(guild_id, user.id, level)
     return SoloQuizView(
         user,
         guild_id=guild_id,
         topic=topic,
         mode=rules,
         length=length,
-        difficulty=difficulty,
-        seconds=policy.question_seconds,
+        level=chosen,
+        seconds=chosen.seconds(policy.question_seconds),
         questions=questions,
         style=(
             policy.style
@@ -310,20 +336,61 @@ async def build_solo(
     )
 
 
+def _practice(quiz: SoloQuizView) -> SoloQuizView:
+    """The questions that went wrong once more: no clock, no score."""
+    rng = random.Random()  # noqa: S311 — a game, not a secret
+    again: list[RoundQuestion] = [deal(q.question, rng) for q in quiz.mistakes]
+    rng.shuffle(again)
+    view = SoloQuizView(
+        quiz.author,
+        guild_id=quiz.guild_id,
+        topic=quiz.topic,
+        mode=MODES["practice"],
+        length=len(again),
+        level=quiz.level,
+        seconds=quiz.seconds,
+        questions=again,
+        style=quiz.style,
+    )
+    view.again = quiz.again
+    return view
+
+
+def _offered_level(quiz: SoloQuizView) -> Level | None:
+    """The next level, for who has clearly outgrown this one."""
+    player = quiz.match.players[quiz.author.id]
+    if (
+        not quiz.mode.counts
+        or not quiz.mode.uses_length
+        or quiz.stopped_early
+        or player.asked < min(LENGTHS)
+        or percent(player.correct, player.asked) < _GOOD_ENOUGH
+    ):
+        return None
+    return next_level(quiz.level)
+
+
 def add_after_quiz_buttons(quiz: SoloQuizView) -> None:
-    """Under a finished solo quiz: once more, or back to the menu."""
+    """Under a finished solo quiz: what makes sense to do next."""
 
     class _Again(discord.ui.Button):
+        def __init__(self, level: Level, **look: Any) -> None:
+            super().__init__(**look)
+            self.level = level
+
         async def callback(self, interaction: discord.Interaction) -> None:
             await start_solo(
                 interaction,
                 quiz_cog(interaction),
-                topic=quiz.topic,
-                mode=quiz.mode.key,
-                length=quiz.length,
-                difficulty=quiz.difficulty,
+                **{**quiz.again, "level": self.level},
             )
             quiz.stop()
+
+    class _Practise(discord.ui.Button):
+        async def callback(self, interaction: discord.Interaction) -> None:
+            if await safe_defer(interaction):
+                await _show_solo(interaction, _practice(quiz))
+                quiz.stop()
 
     class _Menu(discord.ui.Button):
         async def callback(self, interaction: discord.Interaction) -> None:
@@ -339,13 +406,36 @@ def add_after_quiz_buttons(quiz: SoloQuizView) -> None:
             quiz.stop()
 
     quiz.add_item(
-        _Again(label="Play again", emoji="🔁", style=discord.ButtonStyle.success),
+        _Again(
+            quiz.level,
+            label="Play again",
+            emoji="🔁",
+            style=discord.ButtonStyle.success,
+        ),
     )
+    harder = _offered_level(quiz)
+    if harder is not None:
+        quiz.add_item(
+            _Again(
+                harder,
+                label=f"Try {harder.label}",
+                emoji=harder.emoji,
+                style=discord.ButtonStyle.primary,
+            ),
+        )
+    if quiz.mistakes:
+        quiz.add_item(
+            _Practise(
+                label="Practise my mistakes",
+                emoji="📖",
+                style=discord.ButtonStyle.primary,
+            ),
+        )
     quiz.add_item(_Menu(label="↩ Quiz menu", style=discord.ButtonStyle.secondary))
 
 
 class QuizSetupView(BaseView):
-    """Pick topic, mode and length; then who you play with, or how hard."""
+    """Pick topic, mode, length and level; and who you challenge."""
 
     SUBSYSTEM = "quiz"
     STANDARD_NAV = False  # the way back is the quiz menu
@@ -358,6 +448,7 @@ class QuizSetupView(BaseView):
         policy: QuizPolicy,
         *,
         purpose: str,
+        level: Level = NORMAL,
         wait_seconds: int = LOBBY_SECONDS,
     ) -> None:
         super().__init__(author, timeout=300)
@@ -369,7 +460,7 @@ class QuizSetupView(BaseView):
         self.topic = topics.MIXED
         self.mode = MODES["classic"]
         self.length = DEFAULT_LENGTH
-        self.difficulty: int | None = None
+        self.level = level
         self.opponent: discord.Member | None = None
         self._lay_out()
 
@@ -382,8 +473,10 @@ class QuizSetupView(BaseView):
             self.add_item(_LengthSelect(self))
         if self.purpose == DUEL:
             self.add_item(_OpponentSelect(self))
-        else:
-            self.add_item(_DifficultySelect(self))
+        # A duel needs the row above for the opponent; five buttons fit in one.
+        row = 4 if self.purpose == DUEL else 3
+        for level in LEVELS.values():
+            self.add_item(_LevelButton(self, level, row=row))
         self.add_item(_StartButton(self))
         _attach_home_button(self, self.guild_id, self.cog)
 
@@ -393,22 +486,15 @@ class QuizSetupView(BaseView):
             mode_text(self.mode, self.length),
             f"-# {self.mode.description}",
         ]
-        if self.mode.timed:
-            lines.append(f"⏳ {self.policy.question_seconds} seconds per question")
+        lines += [
+            "",
+            level_text(self.level, self.mode, self.policy.question_seconds),
+        ]
         if self.purpose == DUEL:
             lines.append(
                 f"⚔️ Against {self.opponent.mention}"
                 if self.opponent
                 else "⚔️ Pick who you want to challenge",
-            )
-        else:
-            lines.append(
-                "🎚️ "
-                + (
-                    DIFFICULTIES[self.difficulty]
-                    if self.difficulty
-                    else "Easy and hard mixed"
-                ),
             )
         if self.purpose == GROUP:
             lines += ["", "I post an invitation in this channel. Everybody can join."]
@@ -439,7 +525,7 @@ class QuizSetupView(BaseView):
                 topic=self.topic,
                 mode=self.mode.key,
                 length=self.length,
-                difficulty=self.difficulty,
+                level=self.level,
             )
             return
         if self.purpose == DUEL and self.opponent is None:
@@ -460,7 +546,7 @@ class QuizSetupView(BaseView):
                 topic=self.topic,
                 mode=self.mode.key,
                 length=self.length,
-                difficulty=self.difficulty,
+                level=self.level,
                 opponent=self.opponent,
                 wait_seconds=self.wait_seconds,
             )
@@ -486,12 +572,15 @@ async def start_group(
     topic: str,
     mode: str,
     length: int,
-    difficulty: int | None = None,
+    level: Level | None = None,
     opponent: discord.Member | None = None,
     wait_seconds: int = LOBBY_SECONDS,
     planned: bool = False,
 ) -> str:
-    """Post a duel or a quiz for everybody; return its link (raises QuizError)."""
+    """Post a duel or a quiz for everybody; return its link (raises QuizError).
+
+    The level works as in :func:`build_solo`, for the host.
+    """
     if guild is None or not hasattr(channel, "permissions_for"):
         raise QuizError("Do this in a channel of a server.")
     if opponent is not None:
@@ -504,6 +593,7 @@ async def start_group(
     policy = await cog.policy(guild.id)
     if topic != topics.MIXED and topic not in policy.topics:
         raise QuizError(f"{topics.label(topic)} is turned off in this server.")
+    chosen = level or await quiz_service.saved_level(guild.id, host.id)
     quiz = GroupQuiz(
         cog,
         channel,
@@ -512,12 +602,14 @@ async def start_group(
         topic=topic,
         mode=MODES[mode],
         length=length,
-        difficulty=difficulty,
+        level=chosen,
         opponent=opponent,
         wait_seconds=wait_seconds,
         planned=planned,
     )
     message = await quiz.open()
+    if level is not None and not planned:
+        await quiz_service.save_level(guild.id, host.id, level)
     return message.jump_url
 
 
@@ -594,32 +686,23 @@ class _LengthSelect(discord.ui.Select):
         await self.setup.redraw(interaction)
 
 
-class _DifficultySelect(discord.ui.Select):
-    def __init__(self, setup: QuizSetupView) -> None:
+class _LevelButton(discord.ui.Button):
+    def __init__(self, setup: QuizSetupView, level: Level, *, row: int) -> None:
+        chosen = setup.level is level
         super().__init__(
-            placeholder="How hard",
-            options=[
-                discord.SelectOption(
-                    label="Easy and hard mixed",
-                    value=_ANY_DIFFICULTY,
-                    default=setup.difficulty is None,
-                ),
-                *(
-                    discord.SelectOption(
-                        label=name,
-                        value=str(level),
-                        default=setup.difficulty == level,
-                    )
-                    for level, name in DIFFICULTIES.items()
-                ),
-            ],
-            row=3,
+            label=level.label,
+            emoji=level.emoji,
+            style=(
+                discord.ButtonStyle.primary if chosen else discord.ButtonStyle.secondary
+            ),
+            disabled=chosen,
+            row=row,
         )
         self.setup = setup
+        self.level = level
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        value = self.values[0]
-        self.setup.difficulty = None if value == _ANY_DIFFICULTY else int(value)
+        self.setup.level = self.level
         await self.setup.redraw(interaction)
 
 
@@ -679,8 +762,9 @@ def rank_lines(guild: discord.Guild | None, ranks: Sequence[Rank]) -> list[str]:
             else f"<@{rank.user_id}>"
         )
         lines.append(
-            f"{medals.get(place, f'{place}.')} **{name}** · {rank.correct:,} right "
-            f"({percent(rank.correct, rank.asked)}%)",
+            f"{medals.get(place, f'{place}.')} **{name}** · "
+            f"{plural(rank.points, 'point', 'points')} "
+            f"({percent(rank.correct, rank.asked)}% right)",
         )
     return lines
 
@@ -713,7 +797,7 @@ async def show_leaderboard(
                     PictureRow(
                         place,
                         resources.member_display(guild, rank.user_id),
-                        f"{rank.correct:,} right",
+                        plural(rank.points, "point", "points"),
                         own=rank.user_id == interaction.user.id,
                     ),
                 )
@@ -751,7 +835,7 @@ def leaderboard_embed(
 
 
 class LeaderboardView(BaseView):
-    """Most right answers, for everything or for one topic."""
+    """Most points, for everything or for one topic."""
 
     SUBSYSTEM = "quiz"
     STANDARD_NAV = False  # the way back is the quiz menu
@@ -821,6 +905,7 @@ def profile_embed(user: discord.abc.User, profile: Profile) -> discord.Embed:
         correct = sum(c for _, _, c in profile.topics)
         lines = [
             f"**{correct:,}** right answers ({percent(correct, asked)}%)",
+            f"🏆 {plural(profile.points, 'point', 'points')} on the leaderboard",
             f"{plural(profile.quizzes, 'quiz', 'quizzes')} played",
         ]
         if profile.group_quizzes:

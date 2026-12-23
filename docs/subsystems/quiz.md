@@ -11,9 +11,10 @@
   `disbot/data/quiz/*.json`; `btd6_questions.py` and `limbus_questions.py` make questions from the bot's
   own data, so a new game version changes them by itself.
 - **Rules (pure):** `disbot/services/quiz/match.py`: the modes (`MODES`) and the scoring of one match.
+- **Levels and help (pure):** `disbot/services/quiz/levels.py`.
 - **Server settings:** `disbot/services/quiz/config.py` + `disbot/cogs/quiz/schemas.py`.
 - **Rows (the only write seam):** `disbot/services/quiz_service.py`, `disbot/utils/db/quiz.py`,
-  migration `114_quiz.sql`.
+  migrations `114_quiz.sql` and `118_quiz_levels.sql`.
 - **Screens:** `disbot/views/quiz/`: `menu.py`, `solo.py`, `group.py` (duel and channel quiz),
   `admin.py`, `render.py`.
 
@@ -35,14 +36,39 @@
 The menus, modes, settings and tests pick it up. A test fails when a question has too few or double
 options, or an answer that does not fit on a button. A new **mode** is one `Mode(...)` row.
 
+## Levels (owner-directed, 2026-12-23)
+
+One choice decides everything, so nobody has to read up: *Easy always helps, Normal helps three times, Hard
+never.*
+
+| | Easy | Normal | Hard |
+|---|---|---|---|
+| Questions (their own difficulty) | 1, 2 | all | 2, 3 |
+| Time, with the server's 20 seconds | 30 | 20 | 12 |
+| Help per quiz | every question | 3 | none |
+| Points per right answer | 1 | 2 | 3 |
+
+- **Help** is *Remove a wrong answer* and *English names*. Each kind costs one per question; asking for the
+  same one again is free. Practice always has help, because it has no score. Every player has their own.
+- In a group, help comes as a private copy. On Easy the names in it follow the quiz; on Normal the copy
+  goes away with its question. A removed answer that is pressed anyway is refused, not counted.
+- A member's last level is kept (`quiz_levels`) and used by Quick play, `!quiz bloons` and `/quiz`. A
+  planned quiz keeps its own level and never changes somebody's.
+- **The leaderboard counts points**, not right answers. What was answered before levels counts as Normal
+  (migration 118 doubled it). During a match a right answer is still one point, because all play the same
+  level; *Race to 5* depends on that.
+- After a quiz with a set number of questions and 80% or more right: **Try Normal** or **Try Hard**. After
+  any mistake: **Practise my mistakes**, the same questions without clock or score.
+- `quiz_plans.difficulty` holds the level; empty and 2 are Normal.
+
 ## Names in other languages (owner-directed, 2026-12-23)
 
 - A question writes names in the language they come from (Óðinn, Víðarr). `data/quiz/names/<topic>.json`
   has the same names in other languages; `services/quiz/names.py` puts them in. The match, the scores and
   the stored questions never change.
-- **English names** is under a question when something on it would change. Alone, it swaps the names in
-  place until the quiz ends. In a group it gives a private copy that follows the quiz, because everybody
-  shares one message; after 15 minutes Discord closes that copy and the button gives a new one.
+- **English names** is under a question when something on it would change. It is one of the two helps, so
+  the level says how often (see below). Alone, it swaps the names in place. In a group it gives a private
+  copy, because everybody shares one message; after 15 minutes Discord closes that copy.
 - After each answer both names are shown: *"The answer is **Víðarr** (English: Vidar)."*
 - Only the name goes in the file, never its meaning: that could give the answer away. A test checks that
   no name does, and that none is missing.
@@ -102,6 +128,8 @@ options, or an answer that does not fit on a button. A new **mode** is one `Mode
 - Not tried live: a restart during a quiz or with a plan waiting (covered by tests), more than two players.
 
 ## Next candidates
+
+0. Count per question how many had it right, so a wrong difficulty shows (needs many players first).
 
 1. **A server's own questions**, added by staff.
 2. A role to ping, and a prize, for a planned quiz.

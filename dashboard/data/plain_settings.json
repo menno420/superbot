@@ -91,7 +91,7 @@
   "picture_style": ["How rankings and quizzes look", "Examples: press Style under !leaderboard.", {"auto": "Automatic: each its own background", "sky": "Night sky", "aurora": "Northern lights", "balloons": "Balloons", "city": "Night city", "questions": "Question marks", "cave": "Crystal cave", "sea": "Under the sea", "forest": "Forest", "fields": "Farm fields", "forge": "Forge", "plain": "Plain background", "bars": "Plain bars", "none": "No pictures"}]}},
  "quiz": {"title": "🧠 Quiz", "words": "trivia questions game play topics bloons limbus mythology", "settings": {
   "members_can_host": ["Every member may start a quiz for the channel", "Off: only staff. Playing alone and challenging one member always work."],
-  "question_seconds": ["Seconds to answer a question", "10 to 60."],
+  "question_seconds": ["Seconds to answer a question on Normal", "10 to 60. Easy gives half as much more, Hard 40% less."],
   "topics_off": ["Topics that can't be played", "general, norse, btd6, limbus, with commas between them. Leave empty to allow all."]}},
  "role": {"title": "🎭 Roles", "words": "automatic level time reaction pick", "settings": {
   "time_roles_stack": ["Keep earlier roles for time in the server", "Off: a member has only the newest one."],

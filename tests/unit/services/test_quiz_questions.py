@@ -184,5 +184,5 @@ def test_one_fact_is_asked_once_per_quiz():
 
 def test_difficulty_is_respected():
     pool = [_question(n, difficulty=1 + n % 3) for n in range(9)]
-    drawn = draw(pool, 9, rng=random.Random(1), difficulty=3)
+    drawn = draw(pool, 9, rng=random.Random(1), difficulties={3})
     assert [q.question.difficulty for q in drawn] == [3, 3, 3]

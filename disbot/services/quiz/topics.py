@@ -176,7 +176,7 @@ def draw_for(
     count: int,
     *,
     allowed: Iterable[str],
-    difficulty: int | None = None,
+    difficulties: AbstractSet[int] | None = None,
     avoid: AbstractSet[str] = frozenset(),
     rng: random.Random | None = None,
 ) -> list[RoundQuestion]:
@@ -188,5 +188,5 @@ def draw_for(
         count,
         rng=rng or random.Random(),  # noqa: S311 — a game, not a secret
         avoid=avoid,
-        difficulty=difficulty,
+        difficulties=difficulties,
     )

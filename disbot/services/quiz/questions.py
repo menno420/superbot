@@ -81,7 +81,7 @@ def draw(
     *,
     rng: random.Random,
     avoid: AbstractSet[str] = frozenset(),
-    difficulty: int | None = None,
+    difficulties: AbstractSet[int] | None = None,
 ) -> list[RoundQuestion]:
     """Draw up to ``count`` questions, spread over the topics and kinds.
 
@@ -89,7 +89,7 @@ def draw(
     the seven about bosses. Questions in ``avoid`` (asked recently) are used
     only when the rest runs out.
     """
-    wanted = [q for q in pool if difficulty is None or q.difficulty == difficulty]
+    wanted = [q for q in pool if difficulties is None or q.difficulty in difficulties]
     rng.shuffle(wanted)
     picked: list[Question] = []
     facts: set[str] = set()
