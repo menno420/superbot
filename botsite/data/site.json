@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T07:46:02Z",
+    "generated_at": "2026-12-23T08:19:32Z",
     "build": {
-      "commit": "71e07cb5",
-      "subject": "Merge pull request #2536 from menno420/claude/paragon-price-list",
-      "committed_at": "2026-12-23T07:46:02Z"
+      "commit": "7d7454f",
+      "subject": "Merge pull request #2538 from menno420/claude/site-games-tab",
+      "committed_at": "2026-12-23T08:19:32Z"
     }
   },
   "counts": {
