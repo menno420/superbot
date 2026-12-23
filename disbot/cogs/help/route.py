@@ -144,7 +144,7 @@ class HelpOpener:
 # a command is surfaced.  Read-only over the command-surface classification; the
 # default ``primary_entrypoint`` gets no label.
 _DISCOVERY_LABELS: dict[str, str] = {
-    "panel_action": "opens panel",
+    "panel_action": "also a menu button",
     "power_user_shortcut": "typed-only",
     "internal_admin": "admin-only",
     "legacy_duplicate": "legacy",
@@ -153,7 +153,7 @@ _DISCOVERY_LABELS: dict[str, str] = {
 
 
 def discovery_label(cmd: commands.Command) -> str:
-    """Return a short discovery label for ``cmd`` (e.g. ``"opens panel"``), or
+    """Return a short discovery label for ``cmd`` (e.g. ``"also a menu button"``), or
     ``""`` for the default ``primary_entrypoint`` classification.
 
     Discovery-only: reads the command-surface classification via

@@ -19,7 +19,7 @@ def _cmd(classification=None):
     [
         (None, ""),  # no extras -> default -> no label
         ("primary_entrypoint", ""),  # canonical default -> no label
-        ("panel_action", "opens panel"),
+        ("panel_action", "also a menu button"),
         ("power_user_shortcut", "typed-only"),
         ("internal_admin", "admin-only"),
         ("legacy_duplicate", "legacy"),
