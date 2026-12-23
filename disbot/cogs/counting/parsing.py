@@ -8,52 +8,52 @@ The pipeline ``parse_message(content)`` accepts any user-typed string
 and returns either an integer count or ``None`` (unrecognised input).
 It tolerates word numbers ("twenty-one"), phrases ("a dozen"), Roman
 numerals, number emoji (keycaps, clock faces, 💯, circled digits — see
-``normalize_number_symbols``), and arithmetic expressions ("3 + 4 = 7").
-
-Expressions go well beyond the four basic operators: alongside
-``+ - * /`` it understands integer/float division (``//``), modulo
-(``%``), exponentiation (``**`` / ``^``), postfix factorial (``5!``),
-named constants (``pi``, ``e``, ``tau``), and a whitelist of math
-functions (``sqrt``, ``floor``, ``gcd``, ``comb``, ``min``/``max``, …
-— see ``_constants.MATH_FUNCTIONS``).  Evaluation walks a hardened AST
-(never ``eval``); exponentiation and factorial are bounded so a crafted
-message cannot stall the on_message hot path.
-
-Originally adopted from the previous CountingCog instance methods of
-the same names (only ``self`` was removed); later extended with the
-function / constant / factorial support described above.
+``normalize_number_symbols``), and maths the way people write it
+("(5! + 3⁴ − √81) / 2 = 96").  This module turns the text into tokens;
+``expression`` works them out and lists the notation it knows.
 """
 
 from __future__ import annotations
 
-import ast
 import difflib
-import logging
 import re
 import unicodedata
-from typing import Any
 
 from cogs.counting._constants import (
     CUSTOM_EMOTE_PATTERN,
     EMOJI_NUMBER_MAPPING,
+    FREE_LETTERS,
     INVISIBLE_CHARS,
     KEYCAP_PATTERN,
+    LOG_SUBSCRIPT,
     MATH_CONSTANTS,
     MATH_FUNCTIONS,
     NUMBER_WORDS_SET,
     OPERATOR_MAPPING,
-    OPERATORS,
     ORDINAL_MAPPING,
     PHRASE_NUMBER_MAPPING,
+    PHRASE_OPERATORS,
     PICTOGRAPH_NUMBER_MAPPING,
     ROMAN_NUMERAL_MAPPING,
+    SMALL_LIMITS,
     SPACED_NUMBER_SYMBOLS,
-    SUPERSCRIPT_DIGITS,
     SUPERSCRIPT_RUN,
+    SYMBOL_REPLACEMENTS,
+    TYPED_LIMITS,
     word_to_num,
 )
+from cogs.counting.expression import Token, evaluate
 
-logger = logging.getLogger("CountingCog.parsing")
+# Longest message (after emoji became digits) that is read at all.
+MAX_LENGTH = 400
+
+_LONGEST_NUMBER_WORD = max(map(len, NUMBER_WORDS_SET))
+_THOUSANDS = re.compile(r"\d{1,3}(?:,\d{3})+")
+_SERIES_LETTER = re.compile(r"[∑∏]\s*\(\s*([a-z])\s*=")
+_INTEGRAL_LETTER = re.compile(r"(?<![a-z])d([a-z])(?![a-z])")
+_TOKEN = re.compile(
+    r"\d+\.\d+|(?<![\d.])\.\d+|\d+\.?|\*\*|//|=+|[^\W\d_]+|[^\w\s]",
+)
 
 
 def _custom_emote_text(match: re.Match[str]) -> str:
@@ -75,6 +75,22 @@ def _glyph_digits(ch: str) -> str:
     if value is None or value != int(value) or value < 0:
         return ch  # not a number, or a fraction like ½
     return str(int(value))
+
+
+def _plain(text: str) -> str:
+    """Small characters as normal ones: ``ₙ₌₁`` → ``n=1``, ``¹⁶`` → ``16``."""
+    return unicodedata.normalize("NFKC", text).replace("−", "-")
+
+
+def _limits_text(match: re.Match[str]) -> str:
+    symbol, *limits = (part for part in match.groups() if part)
+    low, high = map(_plain, limits)
+    return f"{symbol}({low} to {high}) "
+
+
+def _power_text(match: re.Match[str]) -> str:
+    power = _plain(match.group(0))
+    return f"**{power}" if power.isdigit() else f"**({power})"
 
 
 def normalize_number_symbols(content: str) -> str:
@@ -100,10 +116,11 @@ def normalize_number_symbols(content: str) -> str:
         content = content.replace(emote, num_str)
     for symbol, num_str in PICTOGRAPH_NUMBER_MAPPING.items():
         content = content.replace(symbol, num_str)
-    content = SUPERSCRIPT_RUN.sub(
-        lambda m: "**" + "".join(SUPERSCRIPT_DIGITS[c] for c in m.group(0)),
-        content,
-    )
+    content = content.translate(SYMBOL_REPLACEMENTS)
+    content = SMALL_LIMITS.sub(_limits_text, content)
+    content = TYPED_LIMITS.sub(_limits_text, content)
+    content = LOG_SUBSCRIPT.sub(lambda m: f"{m[1]}[{_plain(m[2])}]", content)
+    content = SUPERSCRIPT_RUN.sub(_power_text, content)
     # Any other non-ASCII glyph whose Unicode value is a whole number
     # becomes that number's digits — directly, not via NFKC, which would
     # turn ⑴ into "(1)" and Ⅹ into the letter X (read as ×).
@@ -117,123 +134,121 @@ def normalize_number_symbols(content: str) -> str:
 def parse_message(content: str) -> int | None:
     """Parse user-typed text and return the embedded number, or None."""
     content = normalize_number_symbols(content).strip().lower()
+    if len(content) > MAX_LENGTH:
+        return None
+    if _THOUSANDS.fullmatch(content):
+        return int(content.replace(",", ""))
+    tokens = tokenise(content)
+    value = evaluate(tokens) if tokens else None
+    if value is None or isinstance(value, int):
+        return value
+    nearest = round(value)
+    # 139.99999999999997 is 140; a real fraction is cut off (7 / 2 → 3).
+    if abs(value - nearest) <= 1e-9 * max(1, abs(nearest)):
+        return nearest
+    return int(value)
 
-    # Replace phrases with their numeric equivalents
+
+def tokenise(content: str) -> list[Token] | None:
+    """Split normalised, lower-case text into tokens, or None if a word in it
+    means nothing here.
+    """
     for phrase, num in PHRASE_NUMBER_MAPPING.items():
-        pattern = r"\b" + re.escape(phrase) + r"\b"
-        content = re.sub(pattern, str(num), content)
+        content = re.sub(rf"\b{re.escape(phrase)}\b", str(num), content)
+    for phrase, symbol in PHRASE_OPERATORS.items():
+        content = re.sub(rf"\b{re.escape(phrase)}\b", f" {symbol} ", content)
+    content = re.sub(r"\.{2,}", " … ", content)
 
-    # Replace hyphens within words (e.g. "twenty-one") with spaces
-    # but keep hyphens used as operators intact.
-    content = re.sub(r"(?<=[a-zA-Z])-(?=[a-zA-Z])", " ", content)
+    # The letters Σ, ∏ and ∫ give a value to; elsewhere x is "times".
+    letters = set(_SERIES_LETTER.findall(content))
+    integral = set(_INTEGRAL_LETTER.findall(content)) if "∫" in content else set()
+    letters |= integral
+    has_limits = bool(letters)
 
-    # Split concatenated number words
+    # "twenty-one" is one number, but "pi-e" and "x-v" are subtractions.
+    content = re.sub(
+        r"(?<![a-z])([a-z]+)-(?=([a-z]+))",
+        lambda m: (
+            f"{m[1]} - "
+            if any(_is_value(w, letters) for w in m.groups())
+            else f"{m[1]} "
+        ),
+        content,
+    )
     content = split_concatenated_numbers(content)
 
-    # Define all operator symbols, including '×' and 'x'.  ',' separates
-    # function arguments, '%' is modulo, and '!' is postfix factorial.
-    operator_symbols = "+-*/^()=.×x,%!"
+    tokens: list[Token] = []
+    words: list[str] = []  # number words waiting to become one number
 
-    # Tokenize the content into numbers, words, and operators
-    tokens = re.findall(r"\d+|[^\W\d_]+|[^\w\s]", content, re.UNICODE)
+    def add_number(value: int | float) -> None:
+        # Two numbers side by side add up: "100 25" is 125.
+        if tokens and tokens[-1].kind in ("num", "const"):
+            tokens.append(Token("op", "+"))
+        tokens.append(Token("num", value))
 
-    processed_tokens: list[str] = []
-    number_word_tokens: list[str] = []
-    prev_token_type: str | None = None
+    def finish_words() -> bool:
+        if words:
+            number = parse_number_word(" ".join(words))
+            words.clear()
+            if number is None:
+                return False
+            add_number(number)
+        return True
 
-    for token in tokens:
-        lower_token = token.lower()
-
-        if lower_token in OPERATOR_MAPPING or token in operator_symbols:
-            if number_word_tokens:
-                number_word_str = " ".join(number_word_tokens)
-                number = parse_number_word(number_word_str)
-                if number is None:
-                    return None
-                processed_tokens.append(str(number))
-                number_word_tokens = []
-                prev_token_type = "number"
-            if lower_token in OPERATOR_MAPPING:
-                processed_tokens.append(OPERATOR_MAPPING[lower_token])
-            else:
-                processed_tokens.append(token)
-            prev_token_type = "operator"
-        elif lower_token.isdigit() or token.isdigit():
-            if number_word_tokens:
-                number_word_str = " ".join(number_word_tokens)
-                number = parse_number_word(number_word_str)
-                if number is None:
-                    return None
-                processed_tokens.append(str(number))
-                number_word_tokens = []
-            if prev_token_type == "number":
-                processed_tokens.append("+")
-            processed_tokens.append(token)
-            prev_token_type = "number"
-        elif lower_token in MATH_FUNCTIONS:
-            # A function name (``sqrt``, ``gcd``, …).  Flush any pending
-            # number words, then emit the name so the AST sees an ast.Call.
-            if number_word_tokens:
-                number_word_str = " ".join(number_word_tokens)
-                number = parse_number_word(number_word_str)
-                if number is None:
-                    return None
-                processed_tokens.append(str(number))
-                number_word_tokens = []
-                prev_token_type = "number"
-            if prev_token_type == "number":
-                processed_tokens.append("+")
-            processed_tokens.append(lower_token)
-            prev_token_type = "function"
-        elif lower_token in MATH_CONSTANTS:
-            # A named constant (``pi``, ``e``, ``tau``) — behaves like a number.
-            if number_word_tokens:
-                number_word_str = " ".join(number_word_tokens)
-                number = parse_number_word(number_word_str)
-                if number is None:
-                    return None
-                processed_tokens.append(str(number))
-                number_word_tokens = []
-            if prev_token_type == "number":
-                processed_tokens.append("+")
-            processed_tokens.append(lower_token)
-            prev_token_type = "number"
-        elif lower_token in NUMBER_WORDS_SET:
-            number_word_tokens.append(lower_token)
-            prev_token_type = "number_word"
-        else:
-            # Try fuzzy matching for misspellings
-            close_matches = difflib.get_close_matches(
-                lower_token,
-                NUMBER_WORDS_SET,
-                n=1,
-                cutoff=0.8,
-            )
-            if close_matches:
-                number_word_tokens.append(close_matches[0])
-                prev_token_type = "number_word"
-            else:
-                roman_value = roman_to_int(lower_token.upper())
-                if roman_value is not None:
-                    if prev_token_type == "number":
-                        processed_tokens.append("+")
-                    processed_tokens.append(str(roman_value))
-                    prev_token_type = "number"
-                else:
-                    return None
-
-    if number_word_tokens:
-        number_word_str = " ".join(number_word_tokens)
-        number = parse_number_word(number_word_str)
-        if number is None:
+    for text in _TOKEN.findall(
+        re.sub(f"([{''.join(FREE_LETTERS)}])", r" \1 ", content)
+    ):
+        word = _number_word(text, letters, has_limits)
+        if word:
+            words.append(word)
+            continue
+        if not finish_words():
             return None
-        processed_tokens.append(str(number))
+        if text[0].isdigit() or (text[0] == "." and len(text) > 1):
+            add_number(float(text) if "." in text else int(text))
+        elif text in letters:
+            tokens.append(Token("var", text))
+        elif text[0] == "d" and text[1:] in integral:
+            tokens.append(Token("dvar", text[1:]))
+        elif text in FREE_LETTERS:
+            tokens.append(Token("free", text))
+        elif text in OPERATOR_MAPPING:
+            tokens.append(Token("op", OPERATOR_MAPPING[text]))
+        elif text in MATH_FUNCTIONS:
+            tokens.append(Token("func", text))
+        elif text in MATH_CONSTANTS:
+            tokens.append(Token("const", text))
+        elif not text[0].isalpha():
+            tokens.append(Token("op", "=" if text[0] == "=" else text))
+        elif has_limits and text == "to":
+            tokens.append(Token("op", "to"))
+        else:
+            roman = roman_to_int(text.upper())
+            if roman is None:
+                return None
+            add_number(roman)
+    return tokens if finish_words() else None
 
-    expr = "".join(processed_tokens)
-    result = eval_expr(expr)
-    if result is not None:
-        return int(result)
-    return None
+
+def _is_value(word: str, letters: set[str]) -> bool:
+    """True for a word that is a value on its own: ``pi``, ``xv``, Σ's ``n``."""
+    if word in letters or word in MATH_CONSTANTS or word in MATH_FUNCTIONS:
+        return True
+    return word not in OPERATOR_MAPPING and roman_to_int(word.upper()) is not None
+
+
+def _number_word(text: str, letters: set[str], has_limits: bool) -> str | None:
+    """*text* as a number word, also when it is misspelled ("twnety")."""
+    if text in NUMBER_WORDS_SET:
+        return text
+    if not text[0].isalpha() or (has_limits and text == "to"):
+        return None
+    if text in OPERATOR_MAPPING or text in FREE_LETTERS or text in letters:
+        return None
+    if text in MATH_FUNCTIONS or text in MATH_CONSTANTS:
+        return None
+    matches = difflib.get_close_matches(text, NUMBER_WORDS_SET, n=1, cutoff=0.8)
+    return matches[0] if matches else None
 
 
 def parse_number_word(text: str) -> int | None:
@@ -251,7 +266,7 @@ def split_concatenated_numbers(text: str) -> str:
     i = 0
     while i < len(text_lower):
         match_found = False
-        for j in range(len(text_lower), i, -1):
+        for j in range(min(len(text_lower), i + _LONGEST_NUMBER_WORD), i, -1):
             substr = text_lower[i:j]
             if substr in NUMBER_WORDS_SET:
                 result += substr + " "
@@ -278,118 +293,3 @@ def roman_to_int(s: str) -> int | None:
         else:
             return None
     return num
-
-
-def eval_expr(expr: str) -> int | float | None:
-    """Safely evaluate an arithmetic expression.  Returns a number or None.
-
-    Supports ``+ - * / // % ** ^``, parentheses, postfix factorial (``5!``),
-    named constants (``pi``, ``e``, ``tau``), and the whitelisted callables in
-    ``MATH_FUNCTIONS`` (``sqrt``, ``gcd``, ``comb``, …).  Evaluation is done
-    over a hardened AST walk — never ``eval`` — and exponentiation / factorial
-    are bounded so a crafted message cannot stall the event loop.
-    """
-    try:
-        expr = expr.replace(" ", "")
-        # Coarse gate: lowercase letters (function/constant names) plus the
-        # arithmetic symbols.  The AST walk below is the real safety boundary.
-        if not re.match(r"^[0-9a-z+\-*/^%!().,=]+$", expr):
-            return None
-        if len(expr) > 120:
-            return None
-        if "=" in expr:
-            left_expr, right_expr = expr.split("=", 1)
-            left_val = safe_eval(left_expr)
-            right_val = safe_eval(right_expr)
-            if left_val is not None and left_val == right_val:
-                return right_val
-            return None
-        return safe_eval(expr)
-    except Exception as exc:
-        logger.error("Error evaluating expression %r: %s", expr, exc)
-        return None
-
-
-def safe_eval(expr: str) -> int | float | None:
-    """Parse + evaluate ``expr`` via the AST whitelist in OPERATORS."""
-    try:
-        expr = _expand_factorials(expr)
-        node = ast.parse(expr, mode="eval").body
-        return _eval_ast(node)
-    except Exception as exc:
-        logger.error("Error in safe_eval with expression %r: %s", expr, exc)
-        return None
-
-
-def _expand_factorials(expr: str) -> str:
-    """Rewrite postfix factorial (``5!``, ``(2+3)!``) into ``factorial(...)``.
-
-    Python's grammar has no ``!`` operator, so the postfix form is desugared
-    to a call before ``ast.parse`` sees it.  The factorial binds to the
-    immediately preceding number or parenthesised group; ``5!!`` becomes
-    ``factorial(factorial(5))``.
-    """
-    while "!" in expr:
-        idx = expr.index("!")
-        end = idx  # operand is expr[start:end]
-        if end == 0:
-            raise ValueError("'!' has no operand")
-        if expr[end - 1] == ")":
-            # Walk back over the balanced parenthesised group.
-            depth = 0
-            k = end - 1
-            while k >= 0:
-                if expr[k] == ")":
-                    depth += 1
-                elif expr[k] == "(":
-                    depth -= 1
-                    if depth == 0:
-                        break
-                k -= 1
-            if depth != 0:
-                raise ValueError("unbalanced parentheses before '!'")
-            start = k
-        else:
-            # Walk back over a run of digits / decimal point.
-            k = end - 1
-            while k >= 0 and (expr[k].isdigit() or expr[k] == "."):
-                k -= 1
-            start = k + 1
-            if start == end:
-                raise ValueError("'!' has no numeric operand")
-        operand = expr[start:end]
-        expr = f"{expr[:start]}factorial({operand}){expr[idx + 1 :]}"
-    return expr
-
-
-def _eval_ast(node: ast.AST) -> Any:
-    if isinstance(node, ast.Constant):
-        return node.value
-    if isinstance(node, ast.Num):  # Python < 3.8 compat
-        return node.n
-    if isinstance(node, ast.Name):
-        if node.id in MATH_CONSTANTS:
-            return MATH_CONSTANTS[node.id]
-        raise NameError(f"Unknown name: {node.id}")
-    if isinstance(node, ast.Call):
-        if node.keywords or not isinstance(node.func, ast.Name):
-            raise TypeError("Unsupported call")
-        func = MATH_FUNCTIONS.get(node.func.id)
-        if func is None:
-            raise NameError(f"Unknown function: {node.func.id}")
-        args = [_eval_ast(arg) for arg in node.args]
-        return func(*args)
-    if isinstance(node, ast.BinOp):
-        left = _eval_ast(node.left)
-        right = _eval_ast(node.right)
-        operator = OPERATORS.get(type(node.op))
-        if operator is None:
-            raise TypeError(f"Unsupported operator: {node.op}")
-        return operator(left, right)
-    if isinstance(node, ast.UnaryOp):
-        operand = _eval_ast(node.operand)
-        operator = OPERATORS.get(type(node.op))
-        if operator is None:
-            raise TypeError(f"Unsupported operator: {node.op}")
-        return operator(operand)
-    raise TypeError(f"Unsupported expression: {node}")

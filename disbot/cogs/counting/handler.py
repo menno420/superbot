@@ -271,10 +271,12 @@ def _decide_random(
     n_lo, n_hi = game_logic.narrow_random_range(lo, hi, target)
     channel_data["range_lo"], channel_data["range_hi"] = n_lo, n_hi
     direction = "Higher" if parsed < target else "Lower"
+    # A guess such as 999! is longer than a Discord message may be.
+    guess = f"**{parsed}**" if abs(parsed) < 10**20 else "that"
     return CountingDecision(
         accepted=False,
         state_mutated=True,
-        reply=f"❌ Not **{parsed}**. {direction} — it's between **{n_lo}–{n_hi}**.",
+        reply=f"❌ Not {guess}. {direction} — it's between **{n_lo}–{n_hi}**.",
         reply_delete_after=None,
     )
 
