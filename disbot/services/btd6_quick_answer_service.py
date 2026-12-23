@@ -9,6 +9,7 @@ hurt a DDT. Pure data and arithmetic; no Discord, no network.
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -87,8 +88,14 @@ def alphabetical_reply(text: str) -> str | None:
 _REQUIREMENT_RE = re.compile(
     r"\brequire\w*\b|\bneed(?:s|ed)?\b|\bhow (?:do|can|to|would)\b.*\b(?:get|make|reach)\b"
     r"|\bwhat does it take\b|\b(?:least|minimum|min|fewest|lowest)\b"
-    r"|\bbalanc\w*\b|\bwell[- ]round\w*\b|\beven(?:ly)?\b|\bcalculate\b"
+    r"|\bbalanc\w*\b|\bwell[- ]round\w*\b"
+    r"|\b(?:even(?:ly)?|calculate)\b(?=.*\b(?:pops?|cash|money|sacrific\w*|power)\b)"
     r"|\bhow (?:many|much) (?:pops|cash|money)\b",
+    re.I,
+)
+# These ask about the paragon itself, not about what it takes to get there.
+_NOT_REQUIREMENT_RE = re.compile(
+    r"\bdps\b|\bdamage\b|\bworth\b|\bstats?\b|\bstrong\w*\b|\bbeat\b|\bkill\b",
     re.I,
 )
 _LEAST_RE = r"\b(?:least|less|minimum|min|fewest|lowest|cheapest)\b[^?]*"
@@ -145,7 +152,8 @@ def any_paragon_line(degree: int) -> str:
             bits.append(f"**{need.pops:,}** pops")
         if need.cash_spent:
             bits.append(
-                f"**{need.cash_spent / price:.2f}x** the paragon's price in sacrifices "
+                # Rounded up: 3.90x instead of 3.902x would stop at degree 99.
+                f"**{math.ceil(need.cash_spent / price * 100) / 100:.2f}x** the paragon's price in sacrifices "
                 f"({sample.name}: ${need.cash_spent:,})",
             )
         lines.append(f"• **{title}:** {' + '.join(bits) or 'just the three tier 5s'}.")
@@ -162,6 +170,8 @@ def paragon_requirement_reply(text: str) -> str | None:
     if degree is None or not 1 <= degree <= pm.MAX_DEGREE:
         return None
     if not _REQUIREMENT_RE.search(text) and not _LEAST_POPS_RE.search(text):
+        return None
+    if _NOT_REQUIREMENT_RE.search(text):
         return None
     found = btd6_stats_service.resolve_paragon(text)
     paragon = pm.resolve_paragon(found or text)

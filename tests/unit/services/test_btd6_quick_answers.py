@@ -175,3 +175,26 @@ def test_the_paragon_price_list_runs_from_cheap_to_dear() -> None:
     assert "Goliath Doomship** (Monkey Ace), **$900,000**" in reply
     assert reply.count("•") == len(quick.pm.PARAGONS)
     assert quick.paragon_price_list_reply("most expensive tier 5 upgrade") is None
+
+
+def test_the_general_recipe_really_reaches_the_degree() -> None:
+    import re
+
+    pm = quick.pm
+    for degree in (40, 76, 99, 100):
+        for line in quick.any_paragon_line(degree).splitlines():
+            if not line.startswith("•"):
+                continue
+            pops = re.search(r"([\d,]+)\*\* pops", line)
+            times = re.search(r"([\d.]+)x", line)
+            power = int(pops[1].replace(",", "")) // pm.POPS_PER_POWER if pops else 0
+            power += float(times[1]) * pm.CASH_POWER_NUMERATOR if times else 0
+            assert pm.degree_from_power(int(power)) >= degree, line
+
+
+def test_questions_about_the_paragon_itself_are_left_alone() -> None:
+    for question in (
+        "Is a d100 dart paragon even worth it?",
+        "Calculate the DPS of a d100 ace paragon",
+    ):
+        assert quick.paragon_requirement_reply(question) is None

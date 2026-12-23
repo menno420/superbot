@@ -11,6 +11,9 @@
 - "Which paragon is the cheapest", "most expensive paragon" and "how much does a paragon cost" are
   answered with all paragon prices from the game data. They found no facts before.
 
+- Three review points on PR 2535 fixed: the general recipe reaches the named degree (3.91x, not 3.90x),
+  a reply to it counts as a Bloons question, and "worth it" or DPS questions no longer get the recipe.
+
 ## Open
 
 - Hero Dan D'Monke and the number of projectiles per shot are missing from the Bloons data.

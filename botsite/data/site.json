@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T07:25:06Z",
+    "generated_at": "2026-12-23T07:29:09Z",
     "build": {
-      "commit": "8d9d8225",
-      "subject": "Give the stats of an upgrade named by its name",
-      "committed_at": "2026-12-23T07:25:06Z"
+      "commit": "ea95c71c",
+      "subject": "Answer which paragon is cheapest or most expensive",
+      "committed_at": "2026-12-23T07:29:09Z"
     }
   },
   "counts": {

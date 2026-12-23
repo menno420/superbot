@@ -401,7 +401,10 @@ class AINaturalLanguageStage:
         if reply_target is not None and reply_target.is_own:
             from utils.btd6.keywords import has_btd6_context
 
-            replies_to_btd6 = has_btd6_context(reply_target.text)
+            # The keyword list leaves out "paragon"; the router knows more shapes.
+            replies_to_btd6 = has_btd6_context(reply_target.text) or (
+                ai_task_router.classify(reply_target.text).task is AITask.BTD6_ANSWER
+            )
         routed = ai_task_router.classify(
             raw_text,
             conversation_btd6_context=conversation_btd6,
