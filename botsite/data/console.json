@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T16:49:44Z",
+    "generated_at": "2026-12-23T17:03:56Z",
     "build": {
-      "commit": "a1766d35",
-      "subject": "feat(leaderboard): one scorebook for every leaderboard",
-      "committed_at": "2026-12-23T16:49:44Z"
+      "commit": "37b0ed90",
+      "subject": "Merge pull request #2553 from menno420/claude/scorebook",
+      "committed_at": "2026-12-23T17:03:56Z"
     },
     "schema_version": 1
   },
@@ -45,6 +45,14 @@
       "file": "2026-12-23-scorebook.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — one scorebook for every leaderboard",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-scorebook-live-fixes.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — leaderboards: what the live test found",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -477,14 +485,6 @@
       "file": "2026-12-21-reaction-roles-entry.md",
       "date": "2026-12-21",
       "title": "2026-12-21 — reaction roles without a message ID; transcript shows names",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-live-test-3-privacy.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — live test 3, batch 1: ticket transcripts and `#proof` permissions",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -3318,6 +3318,20 @@
       "model": "claude",
       "effort": "low",
       "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-scorebook-live-fixes",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bugfix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

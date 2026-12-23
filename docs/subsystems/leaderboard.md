@@ -25,7 +25,7 @@
 - **A score only goes up.** Selling ore or spending coins never costs a place. The all-time coin board is
   still the balance; its week and month show coins *earned* (work, daily, ore sold, eggs), never bets,
   gifts or refunds, because two friends could make those up.
-- **Messages:** only chat that earns XP counts, so one per cooldown. Work shifts and staff gifts are not
+- **Messages:** only chat that earns XP counts, so one per cooldown, and no commands. Work shifts and staff gifts are not
   messages; `xp.messages` did count those, and the migration took the shifts off.
 - **Hide me** (`user_visibility_overrides`, subsystem `leaderboard`; `xp` hides XP and messages only) holds
   on every board, the small ones too (`!fishtop`, `!dextop`, `!counttop`, `!cbattletop`, `!trophies`,
@@ -57,6 +57,13 @@
   staff or the bot (also with look-alike letters).
 - *Agent default, open to change:* only staff of the member's **own** server see the account. Another
   server's staff can block or report the alias.
+
+## Live check (2026-12-23, test server, second account)
+
+Seen: old quiz, message and job scores taken over; topic menu; week empty at first and filled by a real dig;
+Hide me and Show me on two boards; `!lb mining week`. Found and fixed: a long value ran over its bar, and
+commands counted as messages. Not seen live: two members racing in a week, a staff reset, `!rank` of a
+hidden member.
 
 ## Next candidates
 
