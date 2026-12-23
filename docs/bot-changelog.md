@@ -34,7 +34,7 @@ kind, and the first description line; everything else is for humans.
 
 ## 2026-12-23 — Help in plain words (improvement)
 
-`!help` now says in plain words what a command does, the same as this website. `!help` with the name of a command also shows its options and an example where that helps. The menu you get when you type `/` uses the same texts, and tells what to fill in.
+`!help` now says in plain words what a command does, the same as this website. `!help` with the name of a command also shows its options and an example where that helps. The menu you get when you type `/` uses the same texts, and tells what to fill in. `!help ban` and 47 other commands used to answer that the command does not exist; that is fixed.
 
 ## 2026-12-23 — Many more Bloons answers (feature)
 

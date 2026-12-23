@@ -36,7 +36,7 @@ import discord
 from discord.ext import commands
 
 from services.help_projection import HelpProjection, is_command_displayable
-from utils.command_texts import command_text
+from utils.command_texts import command_text, has_text
 from utils.hub_registry import HUBS, get_hub
 from utils.subsystem_registry import SUBSYSTEMS
 from utils.ui_constants import UTILITY_COLOR
@@ -330,9 +330,12 @@ async def open_route(
         cmd = opener.client.get_command(route.target)
         if cmd is None:
             return build_not_found_embed(route.key), None
-        # Same display filter as the command-list embed (pre-seam, typed
-        # single-command help skipped it — audit §3 divergence).
-        if not is_command_displayable(cmd):
+        # The lists leave out commands that a panel button also does (``!ban``,
+        # ``!sell``), to stay short. Somebody who asks for one by name gets its
+        # help: "Missing argument … Use `!help ban`" sends people here. Commands
+        # without a public text (maintenance) and disabled ones stay unknown.
+        public = cmd.enabled and has_text(cmd.qualified_name)
+        if not public and not is_command_displayable(cmd):
             return build_not_found_embed(route.key), None
         return build_single_command_embed(cmd, prefix), None
 

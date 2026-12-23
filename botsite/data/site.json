@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T08:55:24Z",
+    "generated_at": "2026-12-23T09:10:28Z",
     "build": {
-      "commit": "0199dc7",
-      "subject": "!help and the website share one list of plain texts",
-      "committed_at": "2026-12-23T08:55:24Z"
+      "commit": "bb95f4b",
+      "subject": "Merge pull request #2541 from menno420/claude/slash-plain-texts",
+      "committed_at": "2026-12-23T09:10:28Z"
     }
   },
   "counts": {
@@ -16360,7 +16360,7 @@
       "date": "2026-12-23",
       "title": "Help in plain words",
       "kind": "improvement",
-      "summary": "!help now says in plain words what a command does, the same as this website. !help with the name of a command also shows its options and an example where that helps. The menu you get when you type / uses the same texts, and tells what to fill in."
+      "summary": "!help now says in plain words what a command does, the same as this website. !help with the name of a command also shows its options and an example where that helps. The menu you get when you type / uses the same texts, and tells what to fill in. !help ban and 47 other commands used to answer that the command does not exist; that is fixed."
     },
     {
       "date": "2026-12-23",
