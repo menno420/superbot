@@ -29,6 +29,7 @@ async def send_panel(
     embed: discord.Embed,
     view: BaseView,
     file: discord.File | None = None,
+    top: discord.Embed | None = None,
 ) -> discord.Message:
     """Send ``embed`` + ``view`` in ``ctx.channel`` and bind the message to view.
 
@@ -39,12 +40,14 @@ async def send_panel(
 
     *file* is an optional attachment (e.g. a rendered hero-card image the embed
     references via ``attachment://``); omitted keeps the embed-only behaviour
-    byte-identical.
+    byte-identical. *top* is an extra embed above it, for a picture.
 
     Returns the sent message so callers that still need the reference can
     use it directly.
     """
-    if file is not None:
+    if file is not None and top is not None:
+        msg = await ctx.send(embeds=[top, embed], view=view, file=file)
+    elif file is not None:
         msg = await ctx.send(embed=embed, view=view, file=file)
     else:
         msg = await ctx.send(embed=embed, view=view)

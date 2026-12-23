@@ -23,6 +23,7 @@ from pathlib import Path
 
 from services.quiz import btd6_questions, limbus_questions
 from services.quiz.questions import Question, RoundQuestion, draw, problem
+from utils.scenes import DEFAULT as DEFAULT_SCENE
 
 logger = logging.getLogger("bot.services.quiz")
 
@@ -44,6 +45,7 @@ class Topic:
     build: Callable[[], Iterable[Question]]
     version: Callable[[], str] = lambda: "1"
     words: tuple[str, ...] = ()  # other names a member may type
+    scene: str = DEFAULT_SCENE  # the background, a name in utils.scenes.SCENES
 
 
 def _pack(key: str) -> Callable[[], Iterable[Question]]:
@@ -74,6 +76,7 @@ TOPICS: dict[str, Topic] = {
             "Space, animals, history, food and more",
             _pack("general"),
             words=("general", "trivia", "gk"),
+            scene="questions",
         ),
         Topic(
             "norse",
@@ -82,6 +85,7 @@ TOPICS: dict[str, Topic] = {
             "Gods, creatures, treasures and Ragnarök",
             _pack("norse"),
             words=("norse", "mythology", "myth", "viking", "vikings"),
+            scene="aurora",
         ),
         Topic(
             "btd6",
@@ -91,6 +95,7 @@ TOPICS: dict[str, Topic] = {
             btd6_questions.build,
             btd6_questions.version,
             words=("btd6", "bloons", "btd"),
+            scene="balloons",
         ),
         Topic(
             "limbus",
@@ -99,6 +104,7 @@ TOPICS: dict[str, Topic] = {
             "Sinners and their books, Sins, E.G.O and combat",
             limbus_questions.build,
             words=("limbus", "project moon", "pm", "projectmoon"),
+            scene="city",
         ),
     )
 }
@@ -146,6 +152,12 @@ def label(key: str) -> str:
         return f"{MIXED_EMOJI} {MIXED_LABEL}"
     topic = TOPICS.get(key)
     return f"{topic.emoji} {topic.label}" if topic else key
+
+
+def scene(key: str) -> str:
+    """The background of a topic; the mix has its own."""
+    topic = TOPICS.get(key)
+    return topic.scene if topic else "questions"
 
 
 def find(text: str) -> str | None:

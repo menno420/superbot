@@ -30,7 +30,7 @@
 
 1. A file `disbot/data/quiz/<key>.json` (copy the shape of `norse.json`), or a function that returns
    `Question`s from data the bot already has.
-2. One `Topic(...)` line in `topics.py`.
+2. One `Topic(...)` line in `topics.py`, with a `scene` for its background.
 
 The menus, modes, settings and tests pick it up. A test fails when a question has too few or double
 options, or an answer that does not fit on a button. A new **mode** is one `Mode(...)` row.
@@ -46,6 +46,14 @@ options, or an answer that does not fit on a button. A new **mode** is one `Mode
 - A running quiz does not survive a restart (ADR-002): it is cancelled, nothing is counted, and its
   message says so. Results are stored once, together with the game XP (1 + right answers, from three
   right, under the shared daily cap). Practice counts for nothing.
+
+## Pictures
+
+- Above a question: the topic's background, how far the quiz is, and the score. A mixed quiz changes
+  background with each question. The question itself stays text.
+- A sprint has no picture during play, because sending one costs time; every quiz gets a result picture.
+- The answer count is an edit without the file: Discord keeps the picture that is there.
+- The style is the server's, shared with the leaderboards: see [`leaderboard.md`](leaderboard.md).
 
 ## Planned quizzes
 

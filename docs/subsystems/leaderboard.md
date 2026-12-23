@@ -11,6 +11,10 @@
 - **Categories:** `disbot/services/rank_providers.py`, one `RankProvider` each.
 - **Screen:** `disbot/cogs/leaderboard_cog.py`: category, detail, period, own place, "Hide me".
 
+- **Pictures:** `disbot/utils/scenes.py` (backgrounds, drawn in code), `disbot/utils/score_pictures.py`
+  (podium, quiz banner, quiz result), `disbot/services/score_picture_service.py` (the server's style,
+  avatars), `disbot/views/score_style.py` (the style page).
+
 `!leaderboard`, `!leaderboard fishing week`, and the old short names (`!minelb`, `!rpslb`, …).
 
 ## Add a score
@@ -35,6 +39,18 @@
 - Members who left are not shown once the bot has the whole member list.
 - Weeks start on Monday, days are UTC. Days are kept 400 days; totals stay.
 - Older all-time boards still read their own feature's table, which also knows levels, losses or species.
+
+## Pictures and style (owner-directed, 2026-12-23)
+
+- A board shows a podium with avatars, places 4 and 5, and the row of the member who opened it. The text
+  still lists ten, so nobody needs the picture.
+- Every board and quiz topic names its background: `scene` on a `RankProvider` or a `Topic`. A new
+  background is one function and one line in `SCENES`; the menus follow.
+- One setting per server, `leaderboard.picture_style`: automatic, one background everywhere, plain bars,
+  or no pictures. Changing it needs `leaderboard.settings.configure` (admins); the button **Style** under
+  a leaderboard and on `!quizadmin` shows an example first and saves only on **Use this style**.
+- Without Attach Files in a channel, or when drawing fails, the text goes out alone.
+- Next: members choose their own background (some earned by playing), and staff upload one.
 
 ## The plan (owner asked for all of it, 2026-12-23)
 

@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-23 — Backgrounds for quizzes and rankings (feature)
+
+Every quiz topic now has its own background, such as northern lights for Norse mythology and balloons for Bloons TD 6. The picture shows how far you are and your score, and you get a result picture at the end. Leaderboards show a podium with profile pictures and your own row. Server admins can pick one look for the whole server, or turn pictures off, with the **Style** button under `!leaderboard`.
+
 ## 2026-12-23 — New leaderboards (feature)
 
 `!leaderboard` now shows who leads this week, this month and of all time. There are new boards for messages, jobs, the quiz and creature battles, and you can pick one fish, one ore, one job or one quiz topic. You always see your own place and how far the next one is. Mining now ranks the ore you dug up, so selling no longer costs you your place. Weeks and months start counting today.

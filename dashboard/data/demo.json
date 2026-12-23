@@ -1188,6 +1188,36 @@
     "value_type": "str"
    }
   ],
+  "leaderboard": [
+   {
+    "allowed_values": [
+     "auto",
+     "sky",
+     "aurora",
+     "balloons",
+     "city",
+     "questions",
+     "cave",
+     "sea",
+     "forest",
+     "fields",
+     "forge",
+     "plain",
+     "bars",
+     "none"
+    ],
+    "capability_required": "leaderboard.settings.configure",
+    "default": "auto",
+    "hint": "The background of rankings and quizzes. auto: every board and topic has its own; bars: plain bars; none: no pictures. With examples: press Style under a leaderboard.",
+    "input_hint": "",
+    "name": "picture_style",
+    "provenance": "default",
+    "settings_key": "leaderboard_picture_style",
+    "valid": true,
+    "value": "auto",
+    "value_type": "str"
+   }
+  ],
   "logging": [
    {
     "allowed_values": [],

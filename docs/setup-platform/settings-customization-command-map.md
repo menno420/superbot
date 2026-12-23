@@ -508,7 +508,7 @@ whole channel. Seam `services/quiz_service.py`; rules and questions in `services
 11. **existing_BindingSpec_entries**: none.
 12. **existing_ResourceRequirement_entries**: none.
 13. **current_access_policy_behavior**: everybody plays; the admin page needs Manage Channels; changing
-    a setting needs `quiz.settings.configure`.
+    a setting needs `quiz.settings.configure`; the shared style `leaderboard.settings.configure`.
 14. **hardcoded_or_env_only_behavior**: player and quiz limits (`services/quiz/config.py`).
 15. **current_resource_dependencies**: View Channel, Send Messages and Embed Links in the channel.
 16. **target_settings_fields**: as built.
@@ -1597,12 +1597,12 @@ deliberately absent — no external calls, no PII stored.
 6. **help_menu_discoverable**: Yes.
 7. **dedicated_panel_command**: `none`.
 8. **help_menu_direct_navigation_hook**: `none`.
-9. **existing_SettingSpec_declarations**: none.
-10. **existing_settings_keys**: none.
+9. **existing_SettingSpec_declarations**: `picture_style` (`disbot/cogs/leaderboard/schemas.py`).
+10. **existing_settings_keys**: `LEADERBOARD_PICTURE_STYLE` (`leaderboard_picture_style`).
 11. **existing_BindingSpec_entries**: none.
 12. **existing_ResourceRequirement_entries**: none.
 13. **current_access_policy_behavior**: `visibility_tier=user`; capabilities
-    `leaderboard.xp.view`, `leaderboard.economy.view`.
+    `leaderboard.xp.view`, `leaderboard.economy.view`, `leaderboard.settings.configure`.
 14. **hardcoded_or_env_only_behavior**: page size, default sort axis.
 15. **missing_customization_commands**: page-size / default-axis selector.
 16. **missing_settings_pages**: Settings Manager leaderboard page (`P2`).

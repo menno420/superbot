@@ -15,10 +15,11 @@ from typing import Any
 
 import discord
 
-from core.runtime import tasks
+from core.runtime import resources, tasks
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.permission_checks import member_has_perms_or_owner
 from services import quiz_service
+from services import score_picture_service as pictures
 from services.quiz.config import (
     MAX_GROUP_QUIZZES,
     MAX_PLAYERS,
@@ -30,6 +31,7 @@ from services.quiz.topics import label
 from services.quiz_service import QuizError
 from utils.discord_retry import DISCORD_ERRORS, retry_connection
 from views.base import BaseView
+from views.quiz.pictures import banner, edit_fields, group_result, picture_parts
 from views.quiz.render import (
     NO_PINGS,
     QUIZ_COLOR,
@@ -38,6 +40,7 @@ from views.quiz.render import (
     group_result_embed,
     mode_text,
     names,
+    plural,
     question_embed,
     relative,
     reveal_buttons,
@@ -102,6 +105,9 @@ class GroupQuiz:
         self._count_pending = False
         self._deadline = _now()
         self._acks: dict[int, discord.Interaction] = {}
+        self.style = pictures.NONE  # until the quiz starts
+        self._marks: list[bool | None] = []  # per round: did anybody have it
+        self._top: discord.Embed | None = None  # the picture on the screen now
 
     # --------------------------------------------------------------- the start
 
@@ -231,6 +237,8 @@ class GroupQuiz:
             await quiz_service.cancel(self.match_id)
             await self._close_message(str(exc))
             return
+        if pictures.may_attach(self.channel, self.guild):
+            self.style = policy.style
         match = Match(self.mode, questions, self.player_ids, length=self.length)
         self.match = match
         silent = 0
@@ -244,9 +252,11 @@ class GroupQuiz:
             answered = match.answered
             result = match.close_round()
             silent = 0 if answered else silent + 1
+            self._marks.append(bool(result.right))
             await self._show(
                 round_embed(match, result),
                 _RevealView(self.host, result.question),
+                self._banner(match),
             )
             if silent >= MAX_SILENT_ROUNDS:
                 match.stop()
@@ -265,13 +275,28 @@ class GroupQuiz:
 
     async def _ask(self, match: Match, seconds: int) -> None:
         self._round_done.clear()
+        picture = self._banner(match)  # before the clock starts
         self._deadline = _now() + timedelta(seconds=seconds + GRACE_SECONDS)
-        await self._show(self._question_embed(match), RoundView(self, match))
+        await self._show(self._question_embed(match), RoundView(self, match), picture)
         left = (self._deadline - _now()).total_seconds()
         try:
             await asyncio.wait_for(self._round_done.wait(), timeout=max(1.0, left))
         except asyncio.TimeoutError:
             pass
+
+    def _banner(self, match: Match) -> bytes | None:
+        """The picture of this round, with who leads."""
+        count = plural(len(match.players), "player", "players")
+        lead = match.standings()[0].player
+        leaders = [p for p in match.players.values() if p.points == lead.points]
+        score = f"{count} · all level"
+        if lead.points and len(leaders) == 1:
+            name = resources.member_display(self.guild, lead.user_id)
+            score = f"{name} leads with {lead.points}"
+        elif lead.points:
+            score = f"{len(leaders)} players lead with {lead.points}"
+        marks = [*self._marks, None] if match.is_open else self._marks
+        return banner(match, self.style, score, marks=marks)
 
     def _question_embed(self, match: Match) -> discord.Embed:
         status = []
@@ -303,22 +328,29 @@ class GroupQuiz:
         await self._show(
             group_result_embed(match, self.topic, note=note, xp_lines=xp_lines),
             view,
+            await group_result(self.guild, match, self.topic, self.style),
         )
         view.message = self.message
 
     # -------------------------------------------------------------- the message
 
-    async def _show(self, embed: discord.Embed, view: discord.ui.View) -> None:
+    async def _show(
+        self,
+        embed: discord.Embed,
+        view: discord.ui.View,
+        picture: bytes | None = None,
+    ) -> None:
         """Replace the screen; the buttons of the old one stop working."""
         message = self.message
         if message is None:
             return
         old, self._view = self._view, view
         async with self._edit_lock:
+            self._top = picture_parts(embed, picture)[0]
             await retry_connection(
                 lambda: message.edit(
                     content=None,
-                    embed=embed,
+                    **edit_fields(embed, picture),
                     view=view,
                     allowed_mentions=NO_PINGS,
                 ),
@@ -394,7 +426,11 @@ class GroupQuiz:
                 ):
                     return
                 try:
-                    await self.message.edit(embed=self._question_embed(match))
+                    embed = self._question_embed(match)
+                    if self._top is None:
+                        await self.message.edit(embed=embed)
+                    else:  # the picture stays; it is not sent again
+                        await self.message.edit(embeds=[self._top, embed])
                 except DISCORD_ERRORS as exc:
                     logger.debug("quiz: count update failed: %s", exc)
 

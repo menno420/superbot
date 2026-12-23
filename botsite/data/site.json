@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T17:03:56Z",
+    "generated_at": "2026-12-23T17:15:44Z",
     "build": {
-      "commit": "37b0ed90",
-      "subject": "Merge pull request #2553 from menno420/claude/scorebook",
-      "committed_at": "2026-12-23T17:03:56Z"
+      "commit": "a25a68b8",
+      "subject": "Merge pull request #2554 from menno420/claude/scorebook-live-fixes",
+      "committed_at": "2026-12-23T17:15:44Z"
     }
   },
   "counts": {
@@ -16448,6 +16448,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Backgrounds for quizzes and rankings",
+      "kind": "feature",
+      "summary": "Every quiz topic now has its own background, such as northern lights for Norse mythology and balloons for Bloons TD 6. The picture shows how far you are and your score, and you get a result picture at the end. Leaderboards show a podium with profile pictures and your own row. Server admins can pick one look for the whole server, or turn pictures off, with the Style button under !leaderboard."
+    },
     {
       "date": "2026-12-23",
       "title": "New leaderboards",

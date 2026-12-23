@@ -30,6 +30,7 @@ from views.base import send_panel
 from views.quiz.admin import open_admin
 from views.quiz.group import GroupQuiz, is_quiz_staff
 from views.quiz.menu import build_solo, home_embed, open_home, start_group
+from views.quiz.pictures import picture_parts
 
 logger = logging.getLogger("bot.cogs.quiz")
 
@@ -148,6 +149,7 @@ class QuizCog(commands.Cog):
                         color=discord.Color.dark_grey(),
                     ),
                     view=None,
+                    attachments=[],
                 )
             except DISCORD_ERRORS as exc:
                 logger.info("quiz: message of #%s not updated: %s", row["id"], exc)
@@ -203,11 +205,14 @@ class QuizCog(commands.Cog):
                 topic=key,
                 mode="classic",
                 length=DEFAULT_LENGTH,
+                channel=ctx.channel,
             )
         except QuizError as exc:
             await ctx.send(f"❌ {exc}")
             return
-        await send_panel(ctx, embed=quiz.first_screen(), view=quiz)
+        embed = quiz.first_screen()
+        top, file = picture_parts(embed, quiz.picture)
+        await send_panel(ctx, embed=embed, view=quiz, file=file, top=top)
 
     @app_commands.command(
         name="quiz",
@@ -286,13 +291,18 @@ class QuizCog(commands.Cog):
                 topic=key,
                 mode=mode,
                 length=DEFAULT_LENGTH,
+                channel=interaction.channel,
             )
         except QuizError as exc:
             await safe_followup(interaction, f"❌ {exc}", ephemeral=True)
             return
+        embed = quiz.first_screen()
+        top, file = picture_parts(embed, quiz.picture)
         quiz.message = await safe_followup(
             interaction,
-            embed=quiz.first_screen(),
+            embed=embed,
+            top=top,
+            file=file,
             view=quiz,
             ephemeral=True,
         )

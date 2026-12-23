@@ -22,6 +22,7 @@ from views.quiz.group import GroupQuiz, is_quiz_staff
 from views.quiz.menu import GROUP, PLAN, QuizSetupView
 from views.quiz.plan import plan_line
 from views.quiz.render import QUIZ_COLOR, QUIZ_EMOJI, mode_text
+from views.score_style import StyleButton, style_label
 
 
 def running_in(cog: Any, guild_id: int) -> list[GroupQuiz]:
@@ -74,6 +75,7 @@ def admin_embed(
             f"⏳ {policy.question_seconds} seconds per question\n"
             "👥 A quiz for everybody can be started by "
             + ("every member" if policy.members_can_host else "staff only")
+            + f"\n🎨 Style: {style_label(policy.style)}"
         ),
         inline=False,
     )
@@ -121,6 +123,7 @@ class QuizAdminView(HubView):
             self.add_item(_StopSelect(self, running))
         if plans:
             self.add_item(_RemovePlanSelect(self, plans))
+        self.add_item(StyleButton(row=2))
         self.host.label = (
             "Let only staff start quizzes"
             if policy.members_can_host

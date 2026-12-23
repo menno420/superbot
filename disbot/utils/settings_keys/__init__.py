@@ -93,6 +93,7 @@ from utils.settings_keys.karma import (
     KARMA_ENABLED,
     KARMA_REACTION_EMOJI,
 )
+from utils.settings_keys.leaderboard import LEADERBOARD_PICTURE_STYLE
 from utils.settings_keys.logging import (
     DEFAULT_CLEANUP_CHANNEL_NAME,
     DEFAULT_EVENTS_CHANNEL_NAME,
@@ -261,6 +262,7 @@ __all__ = [
     "KARMA_DAILY_CAP",
     "KARMA_ENABLED",
     "KARMA_REACTION_EMOJI",
+    "LEADERBOARD_PICTURE_STYLE",
     "SWEARJAR_ENABLED",
     "SWEARJAR_EXTRA_WORDS",
     "SWEARJAR_FINE",

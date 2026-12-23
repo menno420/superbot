@@ -1055,6 +1055,7 @@ SUBSYSTEMS: dict[str, dict] = {
         "capabilities": [
             "leaderboard.xp.view",
             "leaderboard.economy.view",
+            "leaderboard.settings.configure",
         ],
     },
     "proof_channel": {
