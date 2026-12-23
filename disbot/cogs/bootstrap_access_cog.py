@@ -44,6 +44,7 @@ import discord
 from discord.ext import commands
 
 from core.runtime import command_access
+from core.runtime.refusals import mark_answered
 
 logger = logging.getLogger("bot.cogs.bootstrap_access")
 
@@ -164,12 +165,14 @@ class BootstrapAccessCog(commands.Cog):
             refusal = await _feature_refusal(command, ctx.channel, ctx.author)
             if refusal is None:
                 return True
+            mark_answered(ctx)
             try:
                 await ctx.send(refusal, delete_after=10)
             except Exception:
                 logger.debug("BootstrapAccessCog: feature-off notice failed")
             return False
 
+        mark_answered(ctx)
         # Surface the resolver's user-facing feedback before returning
         # False — otherwise the CheckFailure raised by discord.py
         # produces no reply and the operator sees the same "invoked
@@ -229,6 +232,7 @@ class BootstrapAccessCog(commands.Cog):
             )
             if refusal is None:
                 return True
+            mark_answered(interaction)
             # Suggestions while typing cannot carry a message; running it does.
             if (
                 interaction.type is not discord.InteractionType.autocomplete
@@ -240,6 +244,7 @@ class BootstrapAccessCog(commands.Cog):
                     logger.debug("BootstrapAccessCog: feature-off notice failed")
             return False
 
+        mark_answered(interaction)
         if decision.feedback is not None:
             try:
                 # interaction_check runs BEFORE the handler defers, so

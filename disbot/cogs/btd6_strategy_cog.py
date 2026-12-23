@@ -88,13 +88,20 @@ class BTD6StrategyCog(commands.Cog):
             await ctx.send(embed=payload)
 
     @btd6strat_group.command(name="strategy-audit")  # type: ignore[arg-type]
+    @commands.guild_only()
+    @perms_or_owner(manage_guild=True)
     async def btd6_strategy_audit(
         self,
         ctx: commands.Context,
         strategy_id: int,
     ) -> None:
         """Show the per-strategy audit log (PR-F)."""
-        await ctx.send(embed=await strategy_browse.build_audit_embed(strategy_id))
+        await ctx.send(
+            embed=await strategy_browse.build_audit_embed(
+                strategy_id,
+                viewer_guild_id=ctx.guild.id,
+            ),
+        )
 
     @btd6strat_group.command(name="submit")  # type: ignore[arg-type]
     async def btd6_submit(self, ctx: commands.Context) -> None:
@@ -142,6 +149,7 @@ class BTD6StrategyCog(commands.Cog):
         await ctx.send(await _builders.build_strategies_payload(ctx.guild.id))
 
     @btd6strat_group.command(name="why-no-response")  # type: ignore[arg-type]
+    @perms_or_owner(manage_guild=True)
     async def btd6_why_no_response(
         self,
         ctx: commands.Context,

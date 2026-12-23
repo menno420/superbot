@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T09:29:46Z",
+    "generated_at": "2026-12-23T09:49:58Z",
     "build": {
-      "commit": "7ec8c65",
-      "subject": "Help says 'also a menu button' instead of 'opens panel'",
-      "committed_at": "2026-12-23T09:29:46Z"
+      "commit": "0a671071",
+      "subject": "Merge pull request #2544 from menno420/claude/next-tasks-refresh",
+      "committed_at": "2026-12-23T09:49:58Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3644,6 +3644,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-23-member-refusals.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — SuperBot as an ordinary member: refusals that answer",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-23-help-plain-texts.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — `!help` and the website use the same texts",
@@ -4063,14 +4071,6 @@
       "file": "2026-12-20-test-report-b1-log-privacy.md",
       "date": "2026-12-20",
       "title": "2026-12-20 — fresh-server test report, batch 1: log privacy",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-20-counting-spaced-emoji.md",
-      "date": "2026-12-20",
-      "title": "2026-12-20 — counting: spaced number emoji (2️⃣ 0️⃣ = 20)",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -6740,6 +6740,20 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-23-member-refusals",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -7269,7 +7283,7 @@
       "usages": [
         {
           "file": "disbot/bot1.py",
-          "line": 198,
+          "line": 200,
           "layer": "bot1",
           "has_default": true
         }
@@ -7458,7 +7472,7 @@
       "usages": [
         {
           "file": "disbot/bot1.py",
-          "line": 195,
+          "line": 197,
           "layer": "bot1",
           "has_default": true
         }
@@ -8353,7 +8367,7 @@
           "type": "slash",
           "is_group": false,
           "parent": "strat",
-          "access": "",
+          "access": "manage_guild",
           "aliases": [],
           "brief": "Per-strategy audit log.",
           "classification": "",
@@ -8365,7 +8379,7 @@
           "type": "prefix",
           "is_group": false,
           "parent": "strat",
-          "access": "",
+          "access": "manage_guild",
           "aliases": [],
           "brief": "Show the per-strategy audit log.",
           "classification": "",
@@ -8401,7 +8415,7 @@
           "type": "slash",
           "is_group": false,
           "parent": "strat",
-          "access": "",
+          "access": "manage_guild",
           "aliases": [],
           "brief": "Recent BTD6 denials/skips for this guild.",
           "classification": "",
@@ -8413,7 +8427,7 @@
           "type": "prefix",
           "is_group": false,
           "parent": "strat",
-          "access": "",
+          "access": "manage_guild",
           "aliases": [],
           "brief": "Show the most recent BTD6 denials / skips for this guild.",
           "classification": "",
@@ -9461,7 +9475,7 @@
           "type": "prefix",
           "is_group": false,
           "parent": "btd6strat",
-          "access": "",
+          "access": "manage_guild",
           "aliases": [],
           "brief": "Show the per-strategy audit log (PR-F).",
           "classification": "",
@@ -9485,7 +9499,7 @@
           "type": "prefix",
           "is_group": false,
           "parent": "btd6strat",
-          "access": "",
+          "access": "manage_guild",
           "aliases": [],
           "brief": "Show the most recent BTD6 denials / skips for this guild.",
           "classification": "",

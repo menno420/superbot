@@ -10,10 +10,12 @@ import time
 import uuid
 
 import discord
+from discord import app_commands
 from discord.ext import commands
 
 import config
 from core.runtime import lifecycle as _lifecycle
+from core.runtime import refusals
 from services import runtime as _runtime
 from services.runtime import BOOT_ID, install_boot_id_logging
 from services.webhook_reporter import WebhookReporter
@@ -502,6 +504,15 @@ def _resolution_inputs() -> tuple[dict[str, str], frozenset[str]]:
     return _resolution_cache[1], _resolution_cache[2]
 
 
+_NOT_FOUND = (
+    commands.MemberNotFound,
+    commands.UserNotFound,
+    commands.RoleNotFound,
+    commands.ChannelNotFound,
+    commands.MessageNotFound,
+)
+
+
 @bot.event
 async def on_command_error(ctx: commands.Context, error: commands.CommandError) -> None:
     from services import metrics as _metrics
@@ -514,19 +525,16 @@ async def on_command_error(ctx: commands.Context, error: commands.CommandError) 
         await reporter.on_command_error(ctx, error)
 
     if isinstance(error, commands.CheckFailure):
-        # Check failures (channel-access denial, governance subsystem
-        # denial) produce their own user-facing message at the layer
-        # that raised them.  Stay silent here so the operator does
-        # not see a duplicate / generic "unexpected error" reply on
-        # top of the specific denial feedback.
+        # The gates that answer for themselves (command access, a feature that
+        # is off here) mark the context; every other refusal is answered here.
+        if not refusals.is_answered(ctx):
+            await ctx.send(refusals.refusal_text(error), delete_after=10)
         return
 
     # Log ALL non-check errors regardless of channel so bugs are never invisible.
     if not isinstance(
         error,
         (
-            commands.MissingPermissions,
-            commands.BotMissingPermissions,
             commands.CommandNotFound,
             commands.MissingRequiredArgument,
             commands.BadArgument,
@@ -551,17 +559,7 @@ async def on_command_error(ctx: commands.Context, error: commands.CommandError) 
     # now comes from the resolver layer with its own feedback, so the
     # error handler is free to surface every other failure mode.
 
-    if isinstance(error, commands.MissingPermissions):
-        await ctx.send(
-            "❌ You do not have permission to use this command.",
-            delete_after=10,
-        )
-    elif isinstance(error, commands.BotMissingPermissions):
-        await ctx.send(
-            f"❌ I'm missing permissions to do that: `{error.missing_permissions}`",
-            delete_after=10,
-        )
-    elif isinstance(error, commands.CommandNotFound):
+    if isinstance(error, commands.CommandNotFound):
         raw = ctx.invoked_with or ""
         token_map, auto_set = _resolution_inputs()
         resolution = command_resolution.classify(raw, token_map, auto_set)
@@ -613,7 +611,13 @@ async def on_command_error(ctx: commands.Context, error: commands.CommandError) 
             delete_after=10,
         )
     elif isinstance(error, commands.BadArgument):
-        await ctx.send(f"⚠️ Bad argument: {error}", delete_after=10)
+        # "Member "x" not found." reads fine; a failed number conversion does not.
+        found = isinstance(error, _NOT_FOUND)
+        what = str(error) if found else "I don't understand part of that."
+        await ctx.send(
+            f"⚠️ {what} Use `!help {ctx.command}` for an example.",
+            delete_after=10,
+        )
     elif isinstance(error, commands.CommandOnCooldown):
         await ctx.send(
             f"⏰ This command is on cooldown. Try again in **{error.retry_after:.1f}s**.",
@@ -624,6 +628,45 @@ async def on_command_error(ctx: commands.Context, error: commands.CommandError) 
             "⚠️ An unexpected error occurred. Please try again.",
             delete_after=10,
         )
+
+
+@bot.tree.error
+async def on_app_command_error(
+    interaction: discord.Interaction,
+    error: app_commands.AppCommandError,
+) -> None:
+    """Answer a refused or failed ``/`` command.
+
+    Without an answer Discord shows "The application did not respond", which
+    reads as a broken bot to a member who only lacks a permission.
+    """
+    if isinstance(error, app_commands.CheckFailure):
+        text = refusals.refusal_text(error)
+    elif isinstance(error, app_commands.CommandOnCooldown):
+        text = f"⏰ Not so fast. Try again in **{error.retry_after:.1f}s**."
+    else:
+        logger.error(
+            "SLASH ❌ | %s | %s: %s",
+            getattr(interaction.command, "qualified_name", None),
+            type(error).__name__,
+            error,
+            exc_info=error,
+        )
+        text = "⚠️ Something went wrong. Please try again."
+
+    # Suggestions while typing cannot carry a message.
+    if (
+        refusals.is_answered(interaction)
+        or interaction.type is discord.InteractionType.autocomplete
+    ):
+        return
+    try:
+        if interaction.response.is_done():
+            await interaction.followup.send(text, ephemeral=True)
+        else:
+            await interaction.response.send_message(text, ephemeral=True)
+    except discord.HTTPException as exc:
+        logger.warning("Could not answer a failed slash command: %s", exc)
 
 
 # ---------------------------------------------------------------------------
@@ -679,6 +722,7 @@ async def _governance_guard(ctx: commands.Context) -> None:
 
     # Send user-facing feedback before raising so the message arrives.
     if policy.feedback:
+        refusals.mark_answered(ctx)
         try:
             await ctx.send(
                 policy.feedback,

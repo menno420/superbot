@@ -534,11 +534,10 @@ def test_refresh_source_prefix_command_has_staff_check():
     assert len(cmd.checks) >= 1
 
 
-def test_refresh_source_slash_has_default_permissions():
+def test_refresh_source_slash_has_a_real_check():
+    """Discord ignores ``default_permissions`` on a command inside a group."""
     cmd = next(c for c in _unified.events_app.commands if c.name == "refresh-source")
-    perms = cmd.default_permissions
-    assert perms is not None
-    assert perms.manage_guild is True
+    assert len(cmd.checks) >= 1
 
 
 # ---------------------------------------------------------------------------

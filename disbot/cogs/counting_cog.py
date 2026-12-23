@@ -152,7 +152,7 @@ class CountingCog(commands.Cog):
 
         Security (BUG-0012): gate on **real Discord permissions** via the
         canonical governance visibility tier — never on role *names*.  The
-        previous implementation granted access to anyone holding a role merely
+        old version let in anyone with a role merely
         *named* ``"Admin"`` or ``"Moderator"``, regardless of whether that role
         carried any actual permissions, so a powerless cosmetic role with a
         matching name bypassed the permission system entirely.  Now a member
@@ -173,8 +173,9 @@ class CountingCog(commands.Cog):
         """Decorator to check if the user is staff or owner."""
 
         async def predicate(ctx):
-            cog = ctx.cog
-            return await cog.is_staff_or_owner(ctx)
+            if await ctx.cog.is_staff_or_owner(ctx):
+                return True
+            raise commands.MissingPermissions(["moderate_members"])
 
         return commands.check(predicate)
 

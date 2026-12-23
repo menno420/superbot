@@ -167,23 +167,6 @@ class RoleCog(commands.Cog):
         embed = build_role_info_embed(role, requested_by=ctx.author)
         await ctx.send(embed=embed)
 
-    @roleinfo.error
-    async def roleinfo_error(self, ctx: commands.Context, error: Exception) -> None:
-        """Friendly message when the role argument is missing or unresolved."""
-        if isinstance(
-            error,
-            (
-                commands.RoleNotFound,
-                commands.MissingRequiredArgument,
-                commands.BadArgument,
-            ),
-        ):
-            await ctx.send(
-                "Usage: `!roleinfo <@role|name|id>` — I couldn't find that role.",
-            )
-            return
-        raise error
-
     # ------------------------------------------------------------------ compatibility aliases (hidden)
 
     @commands.command(name="rolemenu", aliases=["selfroles"])

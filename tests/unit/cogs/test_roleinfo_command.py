@@ -12,7 +12,6 @@ from unittest.mock import AsyncMock, MagicMock
 
 import discord
 import pytest
-from discord.ext import commands
 
 from cogs.role_cog import RoleCog
 from views.roles.role_info import _yes_no, summarize_role_permissions
@@ -109,28 +108,3 @@ async def test_roleinfo_default_color_is_labelled():
     embed = ctx.send.await_args.kwargs["embed"]
     fields = {f.name: f.value for f in embed.fields}
     assert fields["Colour"] == "Default"
-
-
-@pytest.mark.asyncio
-async def test_roleinfo_error_handler_friendly_on_bad_role():
-    cog = RoleCog(MagicMock())
-    ctx = MagicMock()
-    ctx.send = AsyncMock()
-
-    await cog.roleinfo_error(ctx, commands.RoleNotFound("ghost"))
-
-    ctx.send.assert_awaited_once()
-    msg = ctx.send.await_args.args[0]
-    assert "couldn't find that role" in msg
-
-
-@pytest.mark.asyncio
-async def test_roleinfo_error_handler_reraises_unexpected():
-    cog = RoleCog(MagicMock())
-    ctx = MagicMock()
-    ctx.send = AsyncMock()
-
-    boom = RuntimeError("unexpected")
-    with pytest.raises(RuntimeError):
-        await cog.roleinfo_error(ctx, boom)
-    ctx.send.assert_not_awaited()
