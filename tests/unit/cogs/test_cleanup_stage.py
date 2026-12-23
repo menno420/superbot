@@ -135,15 +135,12 @@ class TestRemoveUnwantedMessageRoutesToModerationService:
         assert "banned_cmd" in auto_delete.call_args.kwargs["reason"]
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize(
-        ("gate_answer", "notices"),
-        [("🔇 **Games** is turned off in this channel.", 0), (None, 1)],
-    )
-    async def test_a_turned_off_feature_is_explained_once(self, gate_answer, notices):
-        """Live 2026-12-22: the command gate and this step both answered."""
+    async def test_a_blocked_command_is_left_to_the_command_gates(self):
+        """Live 2026-12-22 and 2026-12-23: this step answered as well, and told a
+        member that staff commands "are disabled in this channel".
+        """
         cog = _make_cog()
         msg = _make_message(content="!blackjack")
-        msg.channel.send.return_value.delete = AsyncMock()
         policy = SimpleNamespace(
             allowed=False,
             feedback="**Blackjack** commands are disabled in this channel.",
@@ -155,10 +152,6 @@ class TestRemoveUnwantedMessageRoutesToModerationService:
                 AsyncMock(return_value=policy),
             ),
             patch(
-                "cogs.cleanup_cog.command_routing.command_refusal",
-                AsyncMock(return_value=gate_answer),
-            ),
-            patch(
                 "cogs.cleanup_cog.moderation_service.auto_delete",
                 AsyncMock(),
             ) as auto_delete,
@@ -166,12 +159,12 @@ class TestRemoveUnwantedMessageRoutesToModerationService:
             assert await cog.remove_unwanted_message(msg) is True
 
         auto_delete.assert_awaited_once()
-        assert msg.channel.send.await_count == notices
+        msg.channel.send.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_command_access_blocked_deletes_with_notice(self):
         """Toggle ON + Command Access denies (channel not allowed) → delete
-        on sight + brief notice, without consulting the governance path."""
+        on sight, without consulting the governance path."""
         from core.runtime.command_access import DecisionReason
 
         cog = _make_cog()
@@ -208,8 +201,8 @@ class TestRemoveUnwantedMessageRoutesToModerationService:
         assert handled is True
         auto_delete.assert_awaited_once()
         assert auto_delete.call_args.kwargs["rule"] == "cleanup.command_access"
-        # The brief notice was posted; governance path was never reached.
-        msg.channel.send.assert_awaited_once_with(decision.feedback)
+        # The command gate tells the member why; this step stays quiet.
+        msg.channel.send.assert_not_awaited()
         governance.assert_not_awaited()
 
     @pytest.mark.asyncio

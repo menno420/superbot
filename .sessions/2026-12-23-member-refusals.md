@@ -16,6 +16,8 @@ Owner: use SuperBot as an ordinary member and as the owner of a brand-new server
   200 staff commands stayed silent, and a refused `/` command showed "The application did not respond".
 - `/btd6 strat pending`, `/btd6 events refresh-source`, `strategy-audit` and `why-no-response` now need Manage
   Server. The first two were only marked with `default_permissions`, which Discord ignores inside a group.
+- The message clean-up no longer answers for the command gates. It told members that staff commands "are
+  disabled in this channel", and only once per ten seconds.
 - The log of a strategy is only shown in a server the strategy belongs to.
 
 ## Whole-bot tests

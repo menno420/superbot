@@ -33,13 +33,11 @@ def clear_cache():
     gs._CACHE_VERSION.clear()
     gs._guild_has_role_overrides.clear()
     gs._FAILED_SUBSYSTEMS.clear()
-    gs._FEEDBACK_COOLDOWN.clear()
     yield
     gs._CACHE.clear()
     gs._CACHE_VERSION.clear()
     gs._guild_has_role_overrides.clear()
     gs._FAILED_SUBSYSTEMS.clear()
-    gs._FEEDBACK_COOLDOWN.clear()
 
 
 @pytest.fixture

@@ -16,7 +16,6 @@ from core.runtime.message_pipeline import (
 )
 from core.runtime.permission_checks import admin_or_owner, perms_or_owner
 from services import (
-    command_routing,
     governance_service,
     moderation_service,
     prohibited_words_service,
@@ -38,8 +37,6 @@ CLEANUP_STAGE_NAME = "cleanup"
 CLEANUP_STAGE_ORDER = 10
 MAX_CLEANUP_HISTORY_LIMIT = 1000
 HELPER_DELETE_DELAY_SECONDS = 3
-# How long the "commands aren't allowed here" notice stays before self-deleting.
-_BLOCKED_COMMAND_NOTICE_SECONDS = 8
 
 
 def _extract_command_name(content: str, prefixes: list[str]) -> str | None:
@@ -176,8 +173,8 @@ class Cleanup(commands.Cog):
         Command Access policy.  Only deletes for a genuine channel/disabled
         denial (``CHANNEL_NOT_ALLOWED`` / ``COMMANDS_DISABLED``) — bootstrap
         commands by operators are admitted by the resolver and never reach
-        here, and DM/lifecycle denials are ignored.  A brief notice is posted
-        and auto-deleted so the user learns why their message vanished.
+        here, and DM/lifecycle denials are ignored.  The command gate runs too
+        and tells the user why.
 
         Returns ``True`` when it deleted the message (caller should stop).
         """
@@ -214,12 +211,6 @@ class Cleanup(commands.Cog):
             reason=f"Command not allowed in this channel: {command_name}",
             rule="cleanup.command_access",
         )
-        if decision.feedback:
-            try:
-                warn = await message.channel.send(decision.feedback)
-                await warn.delete(delay=_BLOCKED_COMMAND_NOTICE_SECONDS)
-            except discord.DiscordException as e:
-                self.logger.error("Cleanup command-access notice error: %s", e)
         return True
 
     async def remove_unwanted_message(self, message):
@@ -254,18 +245,8 @@ class Cleanup(commands.Cog):
                             reason=f"Blocked command: {command_name}",
                             rule="cleanup.command_policy",
                         )
-                    if policy.feedback and not await command_routing.command_refusal(
-                        self.bot.get_command(command_name),
-                        message.channel,
-                        message.author,
-                    ):  # A turned-off feature is already explained by the command gate.
-                        try:
-                            warn = await message.channel.send(policy.feedback)
-                            await warn.delete(
-                                delay=policy.cleanup.delete_after_seconds,
-                            )
-                        except discord.DiscordException as e:
-                            self.logger.error("Cleanup feedback error: %s", e)
+                    # Only clean up here. The command still runs into its own
+                    # gates, and those say why it is refused.
                     return True
                 return False
             # No guild or an unparseable command name: no policy decision, so no

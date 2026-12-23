@@ -129,7 +129,6 @@ async def teardown(guild_id: int) -> None:
     _teardown_scope_locks(guild_id)
 
     # 17. Governance feedback cooldown dict in governance/__init__.
-    _teardown_feedback_cooldown(guild_id)
 
     # 18. Setup session row (Phase 9e PR 8). The launcher cog re-creates
     #     it via ``services.setup_session.start_session`` on the next
@@ -546,17 +545,6 @@ def _teardown_scope_locks(guild_id: int) -> None:
             )
     except Exception as exc:
         logger.warning("guild_lifecycle: scope_locks teardown failed: %s", exc)
-
-
-def _teardown_feedback_cooldown(guild_id: int) -> None:
-    """Clear governance command-feedback rate-limit entries for the guild.
-
-    governance/__init__._FEEDBACK_COOLDOWN is keyed by (channel_id, subsystem).
-    We cannot enumerate guild→channel IDs here so we skip targeted cleanup;
-    entries expire naturally after _FEEDBACK_COOLDOWN_SECS (10 s).
-    The dict's own size guard (>500 entries → purge expired) handles unbounded
-    growth without per-guild teardown.
-    """
 
 
 async def _teardown_setup_session(guild_id: int) -> None:
