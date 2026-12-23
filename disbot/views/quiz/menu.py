@@ -10,14 +10,17 @@ import discord
 from core.runtime import resources
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import quiz_service
+from services import score_picture_service as pictures
 from services.quiz import topics
 from services.quiz.config import DEFAULT_LENGTH, QuizPolicy
 from services.quiz.match import LENGTHS, MODES
 from services.quiz.questions import DIFFICULTIES
 from services.quiz_service import Profile, QuizError, Rank
+from utils.score_pictures import PictureRow
 from views.base import BaseView, HubView
 from views.navigation import attach_back_button
 from views.quiz.group import LOBBY_SECONDS, GroupQuiz, is_quiz_staff
+from views.quiz.pictures import picture_parts
 from views.quiz.plan import PlanModal
 from views.quiz.render import (
     QUIZ_COLOR,
@@ -39,6 +42,7 @@ _TITLES = {
     PLAN: "Plan a quiz for everybody",
 }
 _ANY_DIFFICULTY = "any"
+_ON_PICTURE = 5
 STAFF_ONLY_TEXT = (
     "In this server only staff can start a quiz for everybody. "
     "You can still play alone or challenge someone."
@@ -200,11 +204,7 @@ class QuizHomeView(HubView):
             return
         view = LeaderboardView(interaction.user, self.guild_id, self.cog, self.policy)
         view.message = interaction.message
-        await safe_edit(
-            interaction,
-            embed=await leaderboard_embed(interaction.guild, None),
-            view=view,
-        )
+        await show_leaderboard(interaction, view, None)
 
     @discord.ui.button(
         label="My scores",
@@ -253,12 +253,21 @@ async def start_solo(
             mode=mode,
             length=length,
             difficulty=difficulty,
+            channel=interaction.channel,
         )
     except QuizError as exc:
         await safe_followup(interaction, f"❌ {exc}", ephemeral=True)
         return
     view.message = interaction.message
-    await safe_edit(interaction, embed=view.first_screen(), view=view)
+    embed = view.first_screen()
+    top, file = picture_parts(embed, view.picture)
+    await safe_edit(
+        interaction,
+        embed=embed,
+        view=view,
+        top=top,
+        attachments=[file] if file else [],
+    )
 
 
 async def build_solo(
@@ -270,6 +279,7 @@ async def build_solo(
     mode: str,
     length: int,
     difficulty: int | None = None,
+    channel: Any = None,
 ) -> SoloQuizView:
     """A solo quiz with its questions drawn (raises QuizError)."""
     policy = await cog.policy(guild_id)
@@ -292,6 +302,11 @@ async def build_solo(
         difficulty=difficulty,
         seconds=policy.question_seconds,
         questions=questions,
+        style=(
+            policy.style
+            if pictures.may_attach(channel, getattr(channel, "guild", None))
+            else pictures.NONE
+        ),
     )
 
 
@@ -320,7 +335,7 @@ def add_after_quiz_buttons(quiz: SoloQuizView) -> None:
                 quiz_cog(interaction),
             )
             home.message = interaction.message
-            await safe_edit(interaction, embed=embed, view=home)
+            await safe_edit(interaction, embed=embed, view=home, attachments=[])
             quiz.stop()
 
     quiz.add_item(
@@ -670,11 +685,58 @@ def rank_lines(guild: discord.Guild | None, ranks: Sequence[Rank]) -> list[str]:
     return lines
 
 
-async def leaderboard_embed(
+async def show_leaderboard(
+    interaction: discord.Interaction,
+    view: LeaderboardView,
+    topic: str | None,
+) -> None:
+    """Put the board on the message (already deferred), with its podium."""
+    guild = interaction.guild
+    ranks = await quiz_service.leaderboard(guild.id, topic) if guild else []
+    embed = leaderboard_embed(guild, topic, ranks)
+    own = topics.scene(topic or topics.MIXED)
+    scene = pictures.scene_for(view.policy.style, own)
+    picture = None
+    if (
+        guild is not None
+        and ranks
+        and scene is not None
+        and pictures.may_attach(interaction.channel, guild)
+    ):
+        title = topics.TOPICS[topic].label if topic else "All topics"
+        picture = await pictures.ranking(
+            guild,
+            f"Quiz · {title}",
+            [
+                (
+                    rank.user_id,
+                    PictureRow(
+                        place,
+                        resources.member_display(guild, rank.user_id),
+                        f"{rank.correct:,} right",
+                        own=rank.user_id == interaction.user.id,
+                    ),
+                )
+                for place, rank in enumerate(ranks, start=1)
+                if place <= _ON_PICTURE or rank.user_id == interaction.user.id
+            ],
+            scene,
+        )
+    top, file = picture_parts(embed, picture)
+    await safe_edit(
+        interaction,
+        embed=embed,
+        view=view,
+        top=top,
+        attachments=[file] if file else [],
+    )
+
+
+def leaderboard_embed(
     guild: discord.Guild | None,
     topic: str | None,
+    ranks: Sequence[Rank],
 ) -> discord.Embed:
-    ranks = await quiz_service.leaderboard(guild.id, topic) if guild else []
     return discord.Embed(
         title="🏆 Quiz leaderboard",
         description="\n".join(
@@ -747,11 +809,7 @@ class _BoardSelect(discord.ui.Select):
             topic,
         )
         view.message = interaction.message
-        await safe_edit(
-            interaction,
-            embed=await leaderboard_embed(interaction.guild, topic),
-            view=view,
-        )
+        await show_leaderboard(interaction, view, topic)
 
 
 def profile_embed(user: discord.abc.User, profile: Profile) -> discord.Embed:

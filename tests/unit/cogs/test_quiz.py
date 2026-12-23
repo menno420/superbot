@@ -127,6 +127,7 @@ def fast():
 
 def _cog(**policy) -> QuizCog:
     cog = QuizCog(MagicMock())
+    policy.setdefault("style", "none")  # the pictures have their own tests
     cog.policy = AsyncMock(return_value=config.QuizPolicy(**policy))
     return cog
 

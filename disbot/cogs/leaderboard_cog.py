@@ -14,10 +14,11 @@ import io
 import discord
 from discord.ext import commands
 
-from core.runtime import tasks
+from core.runtime import resources, tasks
 from core.runtime.interaction_helpers import safe_defer, safe_edit
 from core.runtime.participation_schema import ParticipationSchema, VisibilityIntent
 from core.runtime.participation_schema import register as register_participation
+from services import score_picture_service as pictures
 from services import score_service
 from services.participation_mutation import ParticipationMutationPipeline
 from services.rank_providers import (
@@ -29,9 +30,11 @@ from services.rank_providers import (
     get_provider,
     provider_names,
 )
+from utils.score_pictures import PictureRow
 from utils.ui_constants import ECONOMY_COLOR, UTILITY_COLOR
 from utils.ux_patterns.image_builders import render_leaderboard_image
 from views.base import BaseView
+from views.score_style import StyleButton
 
 MEDALS = ["🥇", "🥈", "🥉"]
 
@@ -51,6 +54,7 @@ _PERIOD_WORDS = {
     "all": score_service.ALL_TIME,
     "alltime": score_service.ALL_TIME,
 }
+_ON_PICTURE = 5  # the text above it lists ten
 _EVERYTHING = "*"  # the menu value for "all details"
 
 PARTICIPATION = ParticipationSchema(
@@ -135,6 +139,34 @@ def _render_card(
     return discord.File(io.BytesIO(jpeg), filename=_CARD_FILENAME)
 
 
+async def _podium(
+    guild: discord.Guild,
+    provider: RankProvider,
+    standings: list[Standing],
+    title: str,
+    scene: str,
+    viewer_id: int | None,
+) -> discord.File | None:
+    """The podium, the next places, and the row of the member who opened it."""
+    rows = [
+        (
+            row.user_id,
+            PictureRow(
+                place,
+                resources.member_display(guild, row.user_id),
+                row.short,
+                own=row.user_id == viewer_id,
+            ),
+        )
+        for place, row in enumerate(standings, start=1)
+        if place <= _ON_PICTURE or row.user_id == viewer_id
+    ]
+    picture = await pictures.ranking(guild, title, rows, scene) if rows else None
+    if picture is None:
+        return None
+    return discord.File(io.BytesIO(picture), filename=_CARD_FILENAME)
+
+
 def own_place(name: str, user_id: int, rows: list[Standing]) -> str:
     """One line for the member who opened the board: their place, and how far
     the next one is.
@@ -171,6 +203,7 @@ async def _build_provider_response(
     detail: str | None = None,
     viewer: discord.abc.User | None = None,
     viewer_hidden: bool = False,
+    style: str = pictures.BARS,
 ) -> tuple[discord.Embed, discord.File | None]:
     """Fetch once and return the embed plus an optional image card.
 
@@ -189,7 +222,15 @@ async def _build_provider_response(
                 else own_place(viewer.display_name, viewer.id, standings)
             ),
         )
-    card = _render_card(provider, rows, _title(provider, period, detail))
+    title = _title(provider, period, detail)
+    scene = pictures.scene_for(style, provider.scene_of(detail))
+    if scene is None:
+        card = None
+    elif style == pictures.BARS:
+        card = _render_card(provider, rows, title)
+    else:
+        viewer_id = viewer.id if viewer is not None else None
+        card = await _podium(guild, provider, standings, title, scene, viewer_id)
     if card is not None:
         embed.set_image(url=f"attachment://{_CARD_FILENAME}")
     return embed, card
@@ -244,6 +285,7 @@ class LeaderboardView(BaseView):
         detail: str | None = None,
         details: list[str] | None = None,
         hidden: bool = False,
+        may_style: bool = False,
     ):
         super().__init__(author, timeout=180)
         self.guild = guild
@@ -262,6 +304,8 @@ class LeaderboardView(BaseView):
             for key, label in PERIOD_LABELS.items():
                 self.add_item(_PeriodButton(key, label, chosen=key == period))
         self.add_item(_HideButton(hidden=hidden))
+        if may_style:
+            self.add_item(StyleButton(row=3))
 
     async def show(
         self,
@@ -304,6 +348,11 @@ async def build_screen(
     if not provider.stat:
         period = score_service.ALL_TIME
     hidden = author.id in await provider.hidden(guild)
+    style = (
+        await pictures.load_style(guild.id)
+        if pictures.may_attach(channel, guild)
+        else pictures.NONE
+    )
     embed, card = await _build_provider_response(
         provider,
         guild,
@@ -311,6 +360,7 @@ async def build_screen(
         detail=detail,
         viewer=author,
         viewer_hidden=hidden,
+        style=style,
     )
     view = LeaderboardView(
         guild,
@@ -321,6 +371,7 @@ async def build_screen(
         detail=detail,
         details=await provider.details(guild),
         hidden=hidden,
+        may_style=await pictures.may_choose(author, guild),
     )
     return embed, view, card
 
@@ -471,6 +522,9 @@ class LeaderboardCog(commands.Cog, name="Leaderboard"):  # type: ignore[call-arg
         self.bot = bot
 
     async def cog_load(self) -> None:
+        from cogs.leaderboard.schemas import register_schemas
+
+        register_schemas()
         register_participation(PARTICIPATION)
         tasks.spawn("leaderboard:forget_old_days", score_service.forget_old_days())
 

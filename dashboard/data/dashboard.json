@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T17:03:56Z",
+    "generated_at": "2026-12-23T17:15:44Z",
     "build": {
-      "commit": "37b0ed90",
-      "subject": "Merge pull request #2553 from menno420/claude/scorebook",
-      "committed_at": "2026-12-23T17:03:56Z"
+      "commit": "a25a68b8",
+      "subject": "Merge pull request #2554 from menno420/claude/scorebook-live-fixes",
+      "committed_at": "2026-12-23T17:15:44Z"
     },
     "schema_version": 1,
     "counts": {
@@ -17,12 +17,12 @@
       "env_vars": 40,
       "cogs": 59,
       "commands": 529,
-      "setting_keys": 140,
-      "setting_domains": 21,
-      "typed_settings": 120,
+      "setting_keys": 141,
+      "setting_domains": 22,
+      "typed_settings": 121,
       "visible_subsystems": 47,
       "synonyms": 87,
-      "bot_changelog": 30
+      "bot_changelog": 31
     }
   },
   "catalogue": [
@@ -1095,7 +1095,8 @@
       ],
       "capabilities": [
         "leaderboard.xp.view",
-        "leaderboard.economy.view"
+        "leaderboard.economy.view",
+        "leaderboard.settings.configure"
       ]
     },
     {
@@ -3698,6 +3699,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-23-quiz-pictures.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — backgrounds for quizzes and rankings",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-23-quiz-live-fixes.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — quiz: what the live test found",
@@ -4104,17 +4113,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-reaction-roles-entry.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — reaction roles without a message ID; transcript shows names",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-23",
+      "title": "Backgrounds for quizzes and rankings",
+      "kind": "feature",
+      "summary": "Every quiz topic now has its own background, such as northern lights for Norse mythology and balloons for Bloons TD 6. The picture shows how far you are and your score, and you get a result picture at the end. Leaderboards show a podium with profile pictures and your own row. Server admins can pick one look for the whole server, or turn pictures off, with the Style button under !leaderboard."
+    },
     {
       "date": "2026-12-23",
       "title": "New leaderboards",
@@ -6921,6 +6928,20 @@
       "model": "claude",
       "effort": "low",
       "task_class": "bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-quiz-pictures",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -15291,6 +15312,20 @@
           "hint": "React-to-thank: set an emoji (e.g. ✨) and reacting with it on a message grants karma to that message's author — same cooldown and daily cap as !thanks. Leave empty to disable (the default).",
           "allowed_values": [],
           "default": ""
+        }
+      ]
+    },
+    {
+      "domain": "leaderboard",
+      "purpose": "Settings keys owned by the leaderboard subsystem (cogs.leaderboard_cog).",
+      "keys": [
+        {
+          "constant": "LEADERBOARD_PICTURE_STYLE",
+          "key": "leaderboard_picture_style",
+          "type": "str",
+          "hint": "The background of rankings and quizzes. auto: every board and topic has its own; bars: plain bars; none: no pictures. With examples: press Style under a leaderboard.",
+          "allowed_values": [],
+          "default": "auto"
         }
       ]
     },

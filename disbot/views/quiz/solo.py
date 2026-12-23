@@ -18,16 +18,19 @@ import discord
 from core.runtime import tasks
 from core.runtime.interaction_helpers import safe_defer
 from services import quiz_service
+from services import score_picture_service as pictures
 from services.quiz.match import Match, Mode, Submit
 from services.quiz.questions import RoundQuestion
 from utils.discord_retry import DISCORD_ERRORS, retry_connection
 from views.base import BaseView
+from views.quiz.pictures import banner, edit_fields, solo_result
 from views.quiz.render import (
     RIGHT_COLOR,
     WRONG_COLOR,
     AnswerButton,
     answer_text,
     hearts,
+    plural,
     question_embed,
     reveal_buttons,
     solo_result_embed,
@@ -56,6 +59,7 @@ class SoloQuizView(BaseView):
         difficulty: int | None,
         seconds: int,
         questions: list[RoundQuestion],
+        style: str = pictures.NONE,
     ) -> None:
         super().__init__(author, timeout=180)
         self.guild_id = guild_id
@@ -67,6 +71,9 @@ class SoloQuizView(BaseView):
         self.match = Match(mode, questions, [author.id], length=length)
         self.mistakes: list[RoundQuestion] = []
         self.finished = False
+        self.style = style
+        self.picture: bytes | None = None  # belongs to the screen of now
+        self._marks: list[bool | None] = []
         self._last: discord.Interaction | None = None
         self._clock: asyncio.Task | None = None
         self._ends: datetime | None = None  # the one clock of a sprint
@@ -90,6 +97,7 @@ class SoloQuizView(BaseView):
         question = self.match.open_round()
         if question is None:
             return None
+        self._draw_banner(asking=True)
         number = self.match.asked
         self.clear_items()
         for option, text in enumerate(question.options):
@@ -107,6 +115,24 @@ class SoloQuizView(BaseView):
             above=above,
         )
 
+    def _draw_banner(self, *, asking: bool = False) -> None:
+        """The picture of this round. A sprint has none: it would cost time."""
+        self.picture = None
+        if self.mode.total_seconds:
+            return
+        player = self.match.players[self._author.id]
+        parts = [f"{player.correct} right"]
+        if self.mode.lives:
+            parts.append(plural(player.lives, "life left", "lives left"))
+        if player.streak >= 3:
+            parts.append(f"{player.streak} in a row")
+        self.picture = banner(
+            self.match,
+            self.style,
+            " · ".join(parts),
+            marks=[*self._marks, None] if asking else self._marks,
+        )
+
     def _status(self) -> list[str]:
         player = self.match.players[self._author.id]
         parts = [f"✅ {player.correct}"]
@@ -122,13 +148,15 @@ class SoloQuizView(BaseView):
         A private message can only be edited through an interaction, so the
         last press is kept; a normal message before the first press has none.
         """
-        press, message = self._last, self.message
+        press, message, picture = self._last, self.message, self.picture
 
         async def _edit() -> None:
             if press is not None:
-                await press.edit_original_response(embed=embed, view=self)
+                await press.edit_original_response(
+                    **edit_fields(embed, picture), view=self
+                )
             elif message is not None:
-                await message.edit(embed=embed, view=self)
+                await message.edit(**edit_fields(embed, picture), view=self)
 
         async with self._draw_lock:  # in order, also when one is tried again
             try:
@@ -181,6 +209,7 @@ class SoloQuizView(BaseView):
         self._stop_clock()
         result = self.match.close_round()
         right = bool(result.right)
+        self._marks.append(right)
         if not right:
             self.mistakes.append(result.question)
         return self._show_outcome(result.question, right, chosen)
@@ -205,6 +234,7 @@ class SoloQuizView(BaseView):
             else:
                 await self._draw(embed)
             return
+        self._draw_banner()
         self.clear_items()
         for button in reveal_buttons(question, chosen):
             self.add_item(button)
@@ -273,6 +303,13 @@ class SoloQuizView(BaseView):
             self.mistakes,
             note=note,
             xp_lines=xp_lines,
+        )
+        self.picture = await solo_result(
+            self._author,
+            self.match,
+            self.topic,
+            self.style,
+            self._marks,
         )
         self.clear_items()
         from views.quiz.menu import add_after_quiz_buttons

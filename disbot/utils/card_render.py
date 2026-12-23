@@ -459,6 +459,10 @@ class CardCanvas:
         self._img.paste(av, (cx - radius, cy - radius), mask)
         return True
 
+    def paste(self, img, xy: tuple[int, int], mask) -> None:  # noqa: ANN001 — PIL types
+        """Put another image on the card, see-through where the mask says so."""
+        self._img.paste(img, xy, mask)
+
     def to_png(self) -> bytes:
         buf = io.BytesIO()
         self._img.convert("RGB").save(buf, format="PNG")

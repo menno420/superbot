@@ -243,8 +243,11 @@ async def safe_followup(
     file: discord.File | None = None,
     ephemeral: bool = False,
     allowed_mentions: discord.AllowedMentions | None = None,
+    top: discord.Embed | None = None,
 ) -> discord.Message | None:
     """Send a response message regardless of deferred state.
+
+    ``top`` is an extra embed above ``embed`` (a picture, for example).
 
     If the interaction has already been responded to or deferred this
     routes through ``interaction.followup.send``; otherwise it uses
@@ -259,7 +262,9 @@ async def safe_followup(
     kwargs: dict[str, Any] = {}
     if content is not None:
         kwargs["content"] = content
-    if embed is not None:
+    if embed is not None and top is not None:
+        kwargs["embeds"] = [top, clamp_embed(embed)]
+    elif embed is not None:
         kwargs["embed"] = clamp_embed(embed)
     if view is not None:
         kwargs["view"] = view
@@ -296,8 +301,11 @@ async def safe_edit(
     embed: discord.Embed | None = None,
     view: discord.ui.View | None = None,
     attachments: list[discord.File] | None = None,
+    top: discord.Embed | None = None,
 ) -> bool:
     """Edit the original message regardless of deferred state.
+
+    ``top`` is an extra embed above ``embed`` (a picture, for example).
 
     If the interaction has been deferred (no response sent yet) this
     uses ``followup.edit_original_response``; otherwise it uses
@@ -324,7 +332,9 @@ async def safe_edit(
     kwargs: dict[str, Any] = {}
     if content is not None:
         kwargs["content"] = content
-    if embed is not None:
+    if embed is not None and top is not None:
+        kwargs["embeds"] = [top, clamp_embed(embed)]
+    elif embed is not None:
         kwargs["embed"] = clamp_embed(embed)
     if view is not None:
         kwargs["view"] = view

@@ -32,6 +32,7 @@ from utils import db
 from utils.creatures import creature_names
 from utils.db import quiz as quiz_db
 from utils.fishing import fish_names
+from utils.scenes import DEFAULT as DEFAULT_SCENE
 
 _TOP = 10
 _DEEP = 500  # how far down a member's own place is looked up
@@ -84,6 +85,8 @@ class RankProvider(ABC):
     # default ("midnight"); get_theme() falls back to the default skin on an
     # unknown key, so an override can never take a render down.
     card_theme: str = "midnight"
+    # The background of its picture (a name in utils.scenes.SCENES).
+    scene: str = DEFAULT_SCENE
     # The scorebook stat behind the periods; empty when there are none.
     stat: str = ""
     # A board about one detail only (crafting is one game of the game XP).
@@ -104,6 +107,10 @@ class RankProvider(ABC):
     def detail_name(self, detail: str) -> str:
         """What a member reads for a detail."""
         return detail.replace("_", " ").title()
+
+    def scene_of(self, detail: str | None) -> str:
+        """The background for this board, or for one detail of it."""
+        return self.scene
 
     async def details(self, guild: discord.Guild) -> list[str]:
         """The details somebody here has scored on."""
@@ -306,6 +313,7 @@ class MiningProvider(ScorebookProvider):
 
     name = "mining"
     display_title = "⛏️ Mining Leaderboard"
+    scene = "cave"
     select_label = "Ore mined"
     select_emoji = "⛏️"
     empty_hint = "No ore mined yet. Use `!mine` to start digging."
@@ -326,6 +334,7 @@ class CreaturesProvider(RankProvider):
 
     name = "creatures"
     display_title = "🐾 Creature Collector Leaderboard"
+    scene = "forest"
     select_label = "Creatures"
     select_emoji = "🐾"
     empty_hint = "No creatures caught yet. Use `!catch` to start your collection."
@@ -347,6 +356,7 @@ class CreaturesProvider(RankProvider):
 class BattlesProvider(ScorebookProvider):
     name = "battles"
     display_title = "⚔️ Creature Battle Leaderboard"
+    scene = "forest"
     select_label = "Creature battles"
     select_emoji = "🐲"
     empty_hint = "No creature battles won yet. Use `!cbattle` to challenge somebody."
@@ -366,6 +376,7 @@ class FishingProvider(RankProvider):
 
     name = "fishing"
     display_title = "🎣 Fishing Leaderboard"
+    scene = "sea"
     select_label = "Fishing"
     select_emoji = "🎣"
     empty_hint = "No one has cast a line yet. Use `!fish` to start fishing."
@@ -393,6 +404,7 @@ class FarmProvider(RankProvider):
 
     name = "farm"
     display_title = "🐔 Chicken Farm Leaderboard"
+    scene = "fields"
     select_label = "Farm"
     select_emoji = "🐔"
     empty_hint = "No farms yet. Use `!farm` to start your coop."
@@ -418,6 +430,7 @@ class FarmProvider(RankProvider):
 class QuizProvider(RankProvider):
     name = "quiz"
     display_title = "🧠 Quiz Leaderboard"
+    scene = "questions"
     select_label = "Quiz"
     select_emoji = "🧠"
     empty_hint = "Nobody has finished a quiz yet. Use `!quiz` to be the first."
@@ -430,6 +443,10 @@ class QuizProvider(RankProvider):
     def detail_name(self, detail: str) -> str:
         topic = quiz_topics.TOPICS.get(detail)
         return topic.label if topic else super().detail_name(detail)
+
+    def scene_of(self, detail: str | None) -> str:
+        topic = quiz_topics.TOPICS.get(detail or "")
+        return topic.scene if topic else self.scene
 
     async def all_time(self, guild: discord.Guild) -> list[Standing]:
         rows = await quiz_db.top(guild.id, None, _DEEP)
@@ -485,6 +502,7 @@ class CraftingProvider(RankProvider):
 
     name = "crafting"
     display_title = "🔧 Crafting Leaderboard"
+    scene = "forge"
     select_label = "Crafting"
     select_emoji = "🔧"
     empty_hint = "No crafting XP yet. Craft or repair gear at the 🔧 Workshop."
@@ -503,6 +521,7 @@ class CraftingProvider(RankProvider):
 class DeathmatchProvider(RankProvider):
     name = "deathmatch"
     display_title = "⚔️ Deathmatch Leaderboard"
+    scene = "forge"
     select_label = "Deathmatch"
     select_emoji = "⚔️"
     empty_hint = (
