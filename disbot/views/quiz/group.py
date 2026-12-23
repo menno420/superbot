@@ -26,6 +26,7 @@ from services.quiz.config import (
     MIN_PLAYERS,
 )
 from services.quiz.match import Match, Mode, Submit
+from services.quiz.names import languages, translated
 from services.quiz.questions import RoundQuestion
 from services.quiz.topics import label
 from services.quiz_service import QuizError
@@ -37,9 +38,11 @@ from views.quiz.render import (
     QUIZ_COLOR,
     QUIZ_EMOJI,
     AnswerButton,
+    NamesButton,
     group_result_embed,
     mode_text,
     names,
+    names_text,
     plural,
     question_embed,
     relative,
@@ -105,6 +108,8 @@ class GroupQuiz:
         self._count_pending = False
         self._deadline = _now()
         self._acks: dict[int, discord.Interaction] = {}
+        # Who reads along in other names: their private copy, and the language.
+        self._readers: dict[int, tuple[discord.Message, str]] = {}
         self.style = pictures.NONE  # until the quiz starts
         self._marks: list[bool | None] = []  # per round: did anybody have it
         self._top: discord.Embed | None = None  # the picture on the screen now
@@ -278,6 +283,8 @@ class GroupQuiz:
         picture = self._banner(match)  # before the clock starts
         self._deadline = _now() + timedelta(seconds=seconds + GRACE_SECONDS)
         await self._show(self._question_embed(match), RoundView(self, match), picture)
+        if self._readers:
+            tasks.spawn("quiz:names", self._update_readers(match, match.asked))
         left = (self._deadline - _now()).total_seconds()
         try:
             await asyncio.wait_for(self._round_done.wait(), timeout=max(1.0, left))
@@ -504,6 +511,44 @@ class GroupQuiz:
             }[outcome],
         )
 
+    # ---------------------------------------------------- names in other languages
+
+    async def show_names(self, interaction: discord.Interaction, language: str) -> None:
+        """A private copy of the question, which then follows the quiz."""
+        match, user_id = self.match, interaction.user.id
+        await safe_defer(interaction)
+        if match is None:
+            return
+        number = match.asked
+        text = names_text(match, translated(match.current, language), language)
+        sent = await safe_followup(interaction, text, ephemeral=True)
+        before = self._readers.pop(user_id, None)
+        if sent is not None:
+            self._readers[user_id] = (sent, language)
+            if match.asked != number:  # it was sent while the next one came
+                await self._update_readers(match, match.asked)
+        if before is not None:
+            try:
+                await before[0].delete()
+            except DISCORD_ERRORS as exc:
+                logger.debug("quiz: old names stayed: %s", exc)
+
+    async def _update_readers(self, match: Match, number: int) -> None:
+        """The new question for everybody who asked for other names."""
+
+        async def _one(user_id: int, sent: discord.Message, language: str) -> None:
+            text = names_text(match, translated(match.current, language), language)
+            try:
+                await sent.edit(content=text)
+            except DISCORD_ERRORS:  # after 15 minutes; the button brings it back
+                if self._readers.get(user_id, (None,))[0] is sent:
+                    del self._readers[user_id]
+
+        if match.asked == number:
+            await asyncio.gather(
+                *(_one(uid, *reader) for uid, reader in list(self._readers.items())),
+            )
+
     async def _tell(self, interaction: discord.Interaction, text: str) -> None:
         """A private line for one player; the same one is reused every round."""
         user_id = interaction.user.id
@@ -665,6 +710,8 @@ class RoundView(BaseView):
         self.quiz = quiz
         for option, text in enumerate(match.current.options):
             self.add_item(AnswerButton(text, option, match.asked, quiz.answer))
+        for language in languages(match.current):
+            self.add_item(NamesButton(language, quiz.show_names, row=2))
 
     @discord.ui.button(label="Leave", style=discord.ButtonStyle.secondary, row=2)
     async def leave(

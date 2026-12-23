@@ -8,6 +8,7 @@ from datetime import datetime
 import discord
 
 from services.quiz.match import Match, Mode, Player, RoundResult, Standing
+from services.quiz.names import LANGUAGES, translate
 from services.quiz.questions import DIFFICULTIES, RoundQuestion
 from services.quiz.topics import label
 
@@ -23,6 +24,7 @@ _SHOWN_PLAYERS = 15
 _SHOWN_MISTAKES = 5
 
 AnswerHandler = Callable[[discord.Interaction, int, int], Awaitable[None]]
+NamesHandler = Callable[[discord.Interaction, str], Awaitable[None]]
 
 
 def relative(when: datetime) -> str:
@@ -67,6 +69,30 @@ class AnswerButton(discord.ui.Button):
         await self.handler(interaction, self.round_number, self.option)
 
 
+class NamesButton(discord.ui.Button):
+    """Shows the names of a question in another language."""
+
+    def __init__(
+        self,
+        language: str,
+        handler: NamesHandler,
+        *,
+        row: int,
+        shown: bool = False,
+    ) -> None:
+        super().__init__(
+            label="Original names" if shown else f"{LANGUAGES[language]} names",
+            emoji="🔤",
+            style=discord.ButtonStyle.secondary,
+            row=row,
+        )
+        self.language = language
+        self.handler = handler
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        await self.handler(interaction, self.language)
+
+
 def reveal_buttons(
     question: RoundQuestion,
     chosen: int | None = None,
@@ -105,9 +131,10 @@ def question_embed(
     deadline: datetime | None,
     status: Sequence[str] = (),
     above: str = "",
+    shown: RoundQuestion | None = None,
 ) -> discord.Embed:
-    """The question that is being asked now."""
-    question = match.current.question
+    """The question that is being asked now; ``shown`` is it in other names."""
+    question = (shown or match.current).question
     lines = [above, ""] if above else []
     lines += [f"### {question.prompt}", ""]
     lines += status
@@ -126,8 +153,33 @@ def question_embed(
 
 
 def answer_text(question: RoundQuestion) -> str:
-    text = f"The answer is **{question.question.answer}**."
+    asked = question.question
+    others = [
+        f"{label_}: {other}"
+        for language, label_ in LANGUAGES.items()
+        for other in [translate(asked.topic, asked.answer, language)]
+        if other != asked.answer
+    ]
+    also = f" ({', '.join(others)})" if others else ""
+    text = f"The answer is **{asked.answer}**{also}."
     return f"{text}\n{question.question.why}" if question.question.why else text
+
+
+def names_text(match: Match, shown: RoundQuestion, language: str) -> str:
+    """The private copy of a question for who asked for other names."""
+    lines = [f"🔤 **{LANGUAGES[language]} names** · {_progress(match)}"]
+    if shown == match.current:
+        lines.append("Nothing changes in this question.")
+    else:
+        lines.append(f"### {shown.question.prompt}")
+        lines += [
+            f"• {original} → **{other}**" if other != original else f"• **{original}**"
+            for original, other in zip(
+                match.current.options, shown.options, strict=True
+            )
+        ]
+    lines.append("-# Press your answer above. The next questions come here too.")
+    return "\n".join(lines)
 
 
 def hearts(player: Player, mode: Mode) -> str:

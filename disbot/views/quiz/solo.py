@@ -20,6 +20,7 @@ from core.runtime.interaction_helpers import safe_defer
 from services import quiz_service
 from services import score_picture_service as pictures
 from services.quiz.match import Match, Mode, Submit
+from services.quiz.names import languages, translated
 from services.quiz.questions import RoundQuestion
 from utils.discord_retry import DISCORD_ERRORS, retry_connection
 from views.base import BaseView
@@ -28,6 +29,7 @@ from views.quiz.render import (
     RIGHT_COLOR,
     WRONG_COLOR,
     AnswerButton,
+    NamesButton,
     answer_text,
     hearts,
     plural,
@@ -73,6 +75,9 @@ class SoloQuizView(BaseView):
         self.finished = False
         self.style = style
         self.picture: bytes | None = None  # belongs to the screen of now
+        self.language: str | None = None  # of the names; None is the original
+        self._above = ""
+        self._deadline: datetime | None = None  # of the question that is open
         self._marks: list[bool | None] = []
         self._last: discord.Interaction | None = None
         self._clock: asyncio.Task | None = None
@@ -98,22 +103,52 @@ class SoloQuizView(BaseView):
         if question is None:
             return None
         self._draw_banner(asking=True)
-        number = self.match.asked
-        self.clear_items()
-        for option, text in enumerate(question.options):
-            self.add_item(AnswerButton(text, option, number, self._answer))
-        self.add_item(_StopButton(self))
         deadline = self._ends
         if self.mode.timed:
             deadline = _now() + timedelta(seconds=self.seconds + GRACE_SECONDS)
         if deadline is not None:
-            self._start_clock(number, deadline)
+            self._start_clock(self.match.asked, deadline)
+        self._above = above
+        self._deadline = deadline
+        return self._question_screen()
+
+    def _question_screen(self) -> discord.Embed:
+        """The open question and its buttons, with the names as chosen."""
+        question = self.match.current
+        shown = translated(question, self.language)
+        self.clear_items()
+        for option, text in enumerate(shown.options):
+            self.add_item(AnswerButton(text, option, self.match.asked, self._answer))
+        self.add_item(_StopButton(self))
+        for language in languages(question):
+            # On its own row: a double click on Next must not land on it.
+            self.add_item(
+                NamesButton(
+                    language,
+                    self.switch_names,
+                    row=3,
+                    shown=language == self.language,
+                ),
+            )
         return question_embed(
             self.match,
-            deadline=deadline,
+            deadline=self._deadline,
             status=self._status(),
-            above=above,
+            above=self._above,
+            shown=shown,
         )
+
+    async def switch_names(
+        self, interaction: discord.Interaction, language: str
+    ) -> None:
+        """Other names, or the original ones again, until the quiz ends."""
+        number = self.match.asked
+        await safe_defer(interaction)
+        self._last = interaction
+        self.language = None if language == self.language else language
+        # The round may have closed meanwhile: never paint over its answer.
+        if self.match.is_open and self.match.asked == number:
+            await self._draw(self._question_screen())
 
     def _draw_banner(self, *, asking: bool = False) -> None:
         """The picture of this round. A sprint has none: it would cost time."""
@@ -226,6 +261,7 @@ class SoloQuizView(BaseView):
             verdict = "⌛ **Too late.**"
         else:
             verdict = "❌ **Not quite.**"
+        question = translated(question, self.language)
         if self.mode.total_seconds:  # a sprint goes straight on
             above = verdict if right else f"❌ It was **{question.question.answer}**."
             embed = self._ask(above=above)
@@ -302,7 +338,7 @@ class SoloQuizView(BaseView):
         embed = solo_result_embed(
             self.match,
             self.topic,
-            self.mistakes,
+            [translated(question, self.language) for question in self.mistakes],
             note=note,
             xp_lines=xp_lines,
         )
