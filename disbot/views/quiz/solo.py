@@ -455,6 +455,8 @@ class SoloQuizView(BaseView):
         if not self.finished:
             self.match.stop()
             await self._finish("The quiz stopped because nothing happened.")
+        if self.lost_message(self._last.message if self._last else self.message):
+            return
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]
         async with self._draw_lock:

@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from time import monotonic
 from typing import Any
 
 import discord
@@ -30,6 +31,7 @@ _GAME = game_run_service.DEATHMATCH
 _SCENE = "forge"
 _BAR = 10
 _BREAK_SECONDS = 180
+_LOOK_SECONDS = 1.5  # before Play again works
 
 
 @dataclass
@@ -114,7 +116,7 @@ class _Run:
         else:
             last = [
                 note or f"💀 **Opponent {number} beat you.**",
-                "You lost a life, but you can try the same opponent again.",
+                "That costs a life. You can try the same opponent again.",
             ]
         text = [
             *self.lines,
@@ -372,7 +374,7 @@ class _FightView(BaseView):
             return
         self._over = True
         self.run.lines = []
-        await self.run.settle(won=False, note="⌛ **Too slow!** That costs a life.")
+        await self.run.settle(won=False, note="⌛ **Too slow!**")
 
 
 class _BreakView(BaseView):
@@ -432,9 +434,12 @@ class _ResultView(HubView):
     def __init__(self, run: _Run) -> None:
         super().__init__(run.user)
         self.run = run
+        self._shown = monotonic()
 
     async def on_timeout(self) -> None:
         """The score stays; only the buttons close."""
+        if self.lost_message(self.run.press.message):
+            return
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]
         try:
@@ -455,6 +460,8 @@ class _ResultView(HubView):
     ) -> None:
         if self.is_finished() or not await safe_defer(interaction):
             return
+        if monotonic() - self._shown < _LOOK_SECONDS:
+            return  # meant for Attack, which was in this place a moment ago
         self.stop()
         await _start(interaction, self.run.rules.level)
 
