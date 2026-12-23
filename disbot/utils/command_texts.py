@@ -49,6 +49,11 @@ def command_text(command: Any, prefix: str = "!", *, details: bool = False) -> s
     return _COMMAND_MARK.sub(lambda _: prefix, text)
 
 
+def has_text(name: str) -> bool:
+    """Whether ``name`` is a command for the public, with a plain text of its own."""
+    return name in _load()["texts"]
+
+
 def slash_text(name: str) -> str | None:
     """The ``/`` menu's text for a whole command name; ``None`` keeps its own."""
     texts = _load()
@@ -56,4 +61,4 @@ def slash_text(name: str) -> str | None:
     return text if text and len(text) <= SLASH_LIMIT else None
 
 
-__all__ = ["SLASH_LIMIT", "TEXTS_FILE", "command_text", "slash_text"]
+__all__ = ["SLASH_LIMIT", "TEXTS_FILE", "command_text", "has_text", "slash_text"]

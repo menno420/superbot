@@ -616,3 +616,29 @@ def test_home_message_customizes_the_home_frame():
     assert [(f.name, f.value) for f in custom_home.fields] == [
         (f.name, f.value) for f in default_home.fields
     ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("name", "enabled", "found"),
+    [("ban", True, True), ("ban", False, False), ("debugroles", True, False)],
+)
+async def test_help_by_name_answers_for_public_commands_the_lists_leave_out(
+    name,
+    enabled,
+    found,
+):
+    # Live test 2026-12-23: "!help sell" said the command does not exist.
+    from types import SimpleNamespace
+
+    from cogs.help.route import HelpRoute, open_route
+
+    cmd = _command(name, hidden=True, enabled=enabled)
+    embed, view = await open_route(
+        HelpRoute(key=name, kind="command", target=name),
+        SimpleNamespace(client=SimpleNamespace(get_command=lambda _: cmd)),
+        projection=None,
+    )
+    assert view is None
+    assert ("Bans a member" in embed.description) is found
+    assert ("No command" in embed.description) is not found
