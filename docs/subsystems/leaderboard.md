@@ -50,6 +50,8 @@
   or no pictures. Changing it needs `leaderboard.settings.configure` (admins); the button **Style** under
   a leaderboard and on `!quizadmin` shows an example first and saves only on **Use this style**.
 - Without Attach Files in a channel, or when drawing fails, the text goes out alone.
+- Seen live (2026-12-23, an ordinary member): the quiz and mining boards, a Norse quiz with a right and a
+  wrong answer and its result, a Bloons question. Not seen live: the style page, a group quiz.
 - Next: members choose their own background (some earned by playing), and staff upload one.
 
 ## The plan (owner asked for all of it, 2026-12-23)
