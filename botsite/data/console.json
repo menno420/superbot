@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T03:35:58Z",
+    "generated_at": "2026-12-23T04:05:45Z",
     "build": {
-      "commit": "218468a3",
-      "subject": "Merge pull request #2524 from menno420/claude/bloons-remember-key",
-      "committed_at": "2026-12-23T03:35:58Z"
+      "commit": "46607062",
+      "subject": "Merge pull request #2525 from menno420/claude/event-signups",
+      "committed_at": "2026-12-23T04:05:45Z"
     },
     "schema_version": 1
   },
@@ -13,6 +13,14 @@
       "file": "2026-12-23-event-signups.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — sign-ups for events",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-23-event-signups-live-test.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — event sign-ups, tried in Discord",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -477,14 +485,6 @@
       "file": "2026-08-03-reconcile.md",
       "date": "2026-08-03",
       "title": "2026-08-03 — fifty-fourth Q-0107 docs reconciliation pass (band-#2310)",
-      "status": "complete",
-      "run_type": "routine",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-07-31-reconcile.md",
-      "date": "2026-07-31",
-      "title": "2026-07-31 — fifty-third Q-0107 docs reconciliation pass (band-#2280)",
       "status": "complete",
       "run_type": "routine",
       "self_initiated": true
@@ -2934,6 +2934,20 @@
       "model": "claude",
       "effort": "high",
       "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-23-event-signups-live-test",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "high",
+      "task_class": "fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

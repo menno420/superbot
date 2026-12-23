@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import aiohttp
 import asyncpg
 import discord
 import pytest
@@ -371,6 +372,51 @@ async def test_many_clicks_become_one_edit_without_members_who_left():
         await asyncio.sleep(0.1)
     edit.assert_awaited_once()
     assert "100%: **1**" in edit.await_args.kwargs["embed"].description
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("closing", [False, True])
+async def test_a_dropped_connection_does_not_lose_the_count(closing):
+    # Seen live on 2026-12-23: the answer was saved, the message kept saying 0.
+    channel = _channel()
+    cog = _cog(channel, member_ids=(5,))
+    edit = channel.get_partial_message.return_value.edit
+    edit.side_effect = [aiohttp.ClientOSError(104, "reset"), None]
+    with (
+        patch.object(event_signup_cog, "_REFRESH_DELAY_SECONDS", 0),
+        patch.object(event_signup_cog, "_REPAINT_RETRY_SECONDS", (0,)),
+        patch.multiple(
+            service,
+            get=AsyncMock(return_value=_signup()),
+            answers=AsyncMock(return_value=[Answer(5, 0)]),
+            close=AsyncMock(return_value=_signup(status="closed")),
+        ),
+    ):
+        if closing:
+            await cog.close_signup(7, actor_id=1)
+        else:
+            cog.request_refresh(7)
+            await asyncio.sleep(0.05)
+    assert edit.await_count == 2
+    assert "100%: **1**" in edit.await_args.kwargs["embed"].description
+
+
+@pytest.mark.asyncio
+async def test_closing_succeeds_while_discord_stays_away():
+    channel = _channel()
+    cog = _cog(channel)
+    edit = channel.get_partial_message.return_value.edit
+    edit.side_effect = aiohttp.ClientOSError(104, "reset")
+    with (
+        patch.object(event_signup_cog, "_REPAINT_RETRY_SECONDS", (0,)),
+        patch.multiple(
+            service,
+            answers=AsyncMock(return_value=[]),
+            close=AsyncMock(return_value=_signup(status="closed")),
+        ),
+    ):
+        assert await cog.close_signup(7, actor_id=1) is not None
+    assert edit.await_count == 2
 
 
 @pytest.mark.asyncio

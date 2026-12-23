@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T03:35:58Z",
+    "generated_at": "2026-12-23T04:05:45Z",
     "build": {
-      "commit": "218468a3",
-      "subject": "Merge pull request #2524 from menno420/claude/bloons-remember-key",
-      "committed_at": "2026-12-23T03:35:58Z"
+      "commit": "46607062",
+      "subject": "Merge pull request #2525 from menno420/claude/event-signups",
+      "committed_at": "2026-12-23T04:05:45Z"
     }
   },
   "counts": {
