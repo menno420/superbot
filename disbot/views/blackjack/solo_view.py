@@ -21,18 +21,56 @@ never expose replay/back.
 
 from __future__ import annotations
 
+import logging
+
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
-from services import economy_service
+from services import economy_service, game_wager_workflow
 from services.blackjack_engine import hand_value as _hand_value
 from services.blackjack_engine import is_blackjack as _is_blackjack
 from services.blackjack_persistence import _clear_solo_game, _save_game_state
-from services.blackjack_state import FREE_WIN_COINS, _active, _Game
+from services.blackjack_state import (
+    BLACKJACK_SOLO_STAKE_SUBSYSTEM,
+    BLACKJACK_SOLO_STAKE_VERSION,
+    FREE_WIN_COINS,
+    _active,
+    _Game,
+)
 from utils import db
 from utils.ui_constants import ECONOMY_COLOR, ERROR_COLOR, GAME_COLOR, SUCCESS_COLOR
 from views.base import handle_view_error as _on_view_error
 from views.blackjack.embeds import _game_embed
+
+logger = logging.getLogger("bot.views.blackjack")
+
+
+async def settle_solo_hand(game: _Game, gain: int, reason: str) -> int:
+    """Pay what a hand against the dealer gave; return the new balance.
+
+    With a bet the stake was taken at the deal and comes back with the gain. Free
+    play has no stake, only a small prize for a win.
+    """
+    if game.bet > 0:
+        done = await game_wager_workflow.settle_solo(
+            guild_id=game.guild_id,
+            user_id=game.user_id,
+            channel_id=game.channel_id or 0,
+            subsystem=BLACKJACK_SOLO_STAKE_SUBSYSTEM,
+            gain=gain,
+            reason=reason,
+        )
+        if done.new_winner_balance is not None:
+            return done.new_winner_balance
+    elif gain > 0:
+        return await economy_service.credit(
+            game.guild_id,
+            game.user_id,
+            gain,
+            reason=reason,
+            actor_id=game.user_id,
+        )
+    return await db.get_coins(game.user_id, game.guild_id)
 
 
 class BlackjackView(discord.ui.View):
@@ -41,20 +79,30 @@ class BlackjackView(discord.ui.View):
         self.game = game
         self.on_finish = on_finish  # async callback(game, outcome_value)
         self.message: discord.Message | None = None
-        self.double_btn.disabled = game.bet == 0 or game.tournament_chips is not None
+        self._over = False  # set before anything waits: a hand ends once
+        # In a duel both stakes are already in the pot, so nobody can double.
+        self.double_btn.disabled = (
+            game.bet == 0 or game.tournament_chips is not None or on_finish is not None
+        )
+
+    def _ends_now(self) -> bool:
+        """True for the first press that ends the hand, False for every later one."""
+        if self._over:
+            return False
+        self._over = True
+        return True
 
     async def _finish(
         self,
-        interaction: discord.Interaction,
+        interaction: discord.Interaction | None,
         result: str,
         color: discord.Color,
         coin_delta: int,
         hand_value: int,
     ):
-        # Idempotent defer — protects the chain hit_btn/stand_btn/double_btn →
-        # _resolve → _finish, where balance writes precede the message edit.
-        if not await safe_defer(interaction):
-            return
+        if interaction is not None and not await safe_defer(interaction):
+            # Discord did not take our answer; the hand still ends and pays.
+            interaction = None
         key = (self.game.user_id, self.game.guild_id)
         _active.pop(key, None)
         await _clear_solo_game(self.game)  # PR G2 — game ended naturally
@@ -64,33 +112,20 @@ class BlackjackView(discord.ui.View):
         embed = _game_embed(self.game, reveal=True)
         embed.color = color
 
-        if self.game.tournament_chips is None:
-            # Solo blackjack: bet is not pre-escrowed, the outcome delta
-            # is applied directly. Sign decides credit vs debit; loss
-            # path keeps overdraft-tolerant flooring to preserve prior
-            # add_coins(GREATEST(0, …)) semantics.
-            if coin_delta > 0:
-                new_bal = await economy_service.credit(
-                    self.game.guild_id,
-                    self.game.user_id,
-                    coin_delta,
-                    reason="blackjack:solo_win",
-                    actor_id=self.game.user_id,
-                )
-            elif coin_delta < 0:
-                new_bal = await economy_service.debit(
-                    self.game.guild_id,
-                    self.game.user_id,
-                    -coin_delta,
-                    reason="blackjack:solo_loss",
-                    actor_id=self.game.user_id,
-                    allow_overdraft=True,
-                )
-            else:
-                new_bal = await db.get_coins(
-                    self.game.user_id,
-                    self.game.guild_id,
-                )
+        if self.on_finish is not None:
+            # A duel: the pot is paid once, by ``_resolve_pvp``, not per hand.
+            bust = hand_value < 0
+            embed.add_field(
+                name="💥 Bust!" if bust else f"✋ You stay at {hand_value}",
+                value="The result comes when both players are done.",
+                inline=False,
+            )
+        elif self.game.tournament_chips is None:
+            new_bal = await settle_solo_hand(
+                self.game,
+                coin_delta,
+                "blackjack:solo_win" if coin_delta > 0 else "blackjack:solo_push",
+            )
             delta_str = f"+{coin_delta}" if coin_delta >= 0 else str(coin_delta)
             embed.add_field(
                 name=result,
@@ -112,15 +147,32 @@ class BlackjackView(discord.ui.View):
                 self.game.bet,
                 self.game,
             )
-            await safe_edit(interaction, embed=embed, view=result_view)
-            result_view.message = interaction.message
+            result_view.message = self.message
+            await self._show(interaction, embed, result_view)
+            if interaction is not None:
+                result_view.message = interaction.message
         else:
-            await safe_edit(interaction, embed=embed, view=self)
+            await self._show(interaction, embed, self)
 
         self.stop()
 
         if self.on_finish:
             await self.on_finish(self.game, hand_value)
+
+    async def _show(
+        self,
+        interaction: discord.Interaction | None,
+        embed: discord.Embed,
+        view: discord.ui.View,
+    ) -> None:
+        """Change the message, also when the time ran out and nobody pressed."""
+        if interaction is not None:
+            await safe_edit(interaction, embed=embed, view=view)
+        elif self.message is not None:
+            try:
+                await self.message.edit(embed=embed, view=view)
+            except discord.HTTPException:
+                logger.info("blackjack: the message of a finished hand is gone")
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.game.user_id:
@@ -132,16 +184,21 @@ class BlackjackView(discord.ui.View):
         return True
 
     async def on_timeout(self):
+        if not self._ends_now():
+            return
+        if self.on_finish is None:
+            # You stand with what you have. Walking away from a bad hand used to
+            # be free, and a good one should not be lost to a slow phone.
+            await self._stand(None, "⏰ Time is up, so you stand. ")
+            return
         _active.pop((self.game.user_id, self.game.guild_id), None)
-        await _clear_solo_game(self.game)  # PR G2 — abandoned
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]
         try:
             await self.message.edit(content="Game timed out.", view=self)
         except Exception:
             pass
-        if self.on_finish:
-            await self.on_finish(self.game, -1)  # treat as bust on timeout
+        await self.on_finish(self.game, -1)  # treat as bust on timeout
 
     async def on_error(
         self,
@@ -157,9 +214,12 @@ class BlackjackView(discord.ui.View):
         # interaction token once the I/O completes.
         if not await safe_defer(interaction):
             return
+        if self._over:
+            return
         self.game.hit()
         pv = _hand_value(self.game.player)
         if pv > 21:
+            self._ends_now()
             effective = self.game.bet * 2 if self.game.doubled else self.game.bet
             await self._finish(
                 interaction,
@@ -188,11 +248,26 @@ class BlackjackView(discord.ui.View):
     async def double_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
         if not await safe_defer(interaction):
             return
-        bal = await db.get_coins(self.game.user_id, self.game.guild_id)
-        if bal < self.game.bet * 2:
+        if not self._ends_now():
+            return
+        try:
+            await game_wager_workflow.raise_stake(
+                guild_id=self.game.guild_id,
+                user_id=self.game.user_id,
+                channel_id=self.game.channel_id or 0,
+                subsystem=BLACKJACK_SOLO_STAKE_SUBSYSTEM,
+                version=BLACKJACK_SOLO_STAKE_VERSION,
+                extra=self.game.bet,
+                reason="blackjack:solo_double",
+            )
+        except Exception as exc:
+            self._over = False
+            if not isinstance(exc, economy_service.InsufficientFundsError):
+                raise
+            bal = await db.get_coins(self.game.user_id, self.game.guild_id)
             await safe_followup(
                 interaction,
-                f"❌ Need {self.game.bet * 2} 🪙 to double (you have {bal}).",
+                f"❌ Doubling costs another {self.game.bet} 🪙 (you have {bal}).",
                 ephemeral=True,
             )
             return
@@ -212,9 +287,17 @@ class BlackjackView(discord.ui.View):
         # mid-resolve the saved state survives and ``cog_load`` will
         # discard it.
         await _save_game_state(self.game)
-        await self._resolve(interaction)
+        await self._stand(interaction)
 
     async def _resolve(self, interaction: discord.Interaction):
+        if self._ends_now():
+            await self._stand(interaction)
+
+    async def _stand(
+        self,
+        interaction: discord.Interaction | None,
+        why: str = "",
+    ) -> None:
         self.game.dealer_play()
         pv = _hand_value(self.game.player)
         dv = _hand_value(self.game.dealer)
@@ -222,24 +305,30 @@ class BlackjackView(discord.ui.View):
 
         if _is_blackjack(self.game.player):
             payout = int(effective * 1.5) if effective else FREE_WIN_COINS
-            await self._finish(interaction, "🎉 Blackjack!", ECONOMY_COLOR, payout, pv)
+            await self._finish(
+                interaction, why + "🎉 Blackjack!", ECONOMY_COLOR, payout, pv
+            )
         elif dv > 21:
             payout = effective if effective else FREE_WIN_COINS
             await self._finish(
                 interaction,
-                "🎉 Dealer busts — you win!",
+                why + "🎉 Dealer busts, you win!",
                 SUCCESS_COLOR,
                 payout,
                 pv,
             )
         elif pv > dv:
             payout = effective if effective else FREE_WIN_COINS
-            await self._finish(interaction, "🎉 You win!", SUCCESS_COLOR, payout, pv)
+            await self._finish(
+                interaction, why + "🎉 You win!", SUCCESS_COLOR, payout, pv
+            )
         elif pv == dv:
-            await self._finish(interaction, "🤝 Push — tie.", GAME_COLOR, 0, pv)
+            await self._finish(interaction, why + "🤝 A tie.", GAME_COLOR, 0, pv)
         else:
             loss = -effective if effective else 0
-            await self._finish(interaction, "😞 Dealer wins.", ERROR_COLOR, loss, pv)
+            await self._finish(
+                interaction, why + "😞 Dealer wins.", ERROR_COLOR, loss, pv
+            )
 
 
 class _BlackjackSoloResultView(discord.ui.View):

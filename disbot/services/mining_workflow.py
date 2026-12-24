@@ -62,6 +62,7 @@ from utils.skill_trees import EXPLORE, FREE_DIG, WEAR, WOOD
 
 if TYPE_CHECKING:
     import asyncpg
+from utils.member_turns import one_at_a_time
 
 logger = logging.getLogger("bot.mining_workflow")
 
@@ -138,6 +139,7 @@ class DigResult:
     pack_warning: str | None = None
 
 
+@one_at_a_time
 async def wear_tick(
     user_id: int,
     guild_id: int,
@@ -230,6 +232,7 @@ async def _apply_wear_writes(
     return WearReport(broke=tuple(broke), notes=tuple(notes))
 
 
+@one_at_a_time
 async def repair(user_id: int, guild_id: int, item: str) -> TradeResult:
     """Repair *item* to full durability for coins — debit + wear clear atomically.
 
@@ -356,6 +359,7 @@ def _check_materials(
     return None
 
 
+@one_at_a_time
 async def craft(user_id: int, guild_id: int, item: str) -> TradeResult:
     """Craft *item* from its recipe — materials + product in one transaction."""
     item = item.strip().lower()
@@ -389,6 +393,7 @@ async def craft(user_id: int, guild_id: int, item: str) -> TradeResult:
     return TradeResult(True, message)
 
 
+@one_at_a_time
 async def quick_craft(user_id: int, guild_id: int) -> TradeResult:
     """Re-craft the last item that broke; auto-equip it if its slot is free.
 
@@ -444,6 +449,7 @@ async def quick_craft(user_id: int, guild_id: int) -> TradeResult:
 # ---------------------------------------------------------------------------
 
 
+@one_at_a_time
 async def sell(user_id: int, guild_id: int, item: str, qty: int) -> TradeResult:
     """Sell *qty* of *item* (a resource) for coins — both legs atomic."""
     item = item.strip().lower()
@@ -480,6 +486,7 @@ async def sell(user_id: int, guild_id: int, item: str, qty: int) -> TradeResult:
     )
 
 
+@one_at_a_time
 async def sell_all(user_id: int, guild_id: int) -> TradeResult:
     """Sell every sellable resource — all removals + one credit, atomic."""
     suid = str(user_id)
@@ -509,6 +516,7 @@ async def sell_all(user_id: int, guild_id: int) -> TradeResult:
     )
 
 
+@one_at_a_time
 async def buy(user_id: int, guild_id: int, item: str) -> TradeResult:
     """Buy one *item* from the gear shop — debit + grant atomic."""
     item = item.strip().lower()
@@ -568,6 +576,7 @@ async def _emit_balance(
 # ---------------------------------------------------------------------------
 
 
+@one_at_a_time
 async def vault_deposit(
     user_id: int,
     guild_id: int,
@@ -599,6 +608,7 @@ async def vault_deposit(
     )
 
 
+@one_at_a_time
 async def vault_withdraw(
     user_id: int,
     guild_id: int,
@@ -624,6 +634,7 @@ async def vault_withdraw(
     )
 
 
+@one_at_a_time
 async def vault_deposit_all_resources(user_id: int, guild_id: int) -> TradeResult:
     """Stash every raw resource into the vault in ONE transaction.
 
@@ -644,6 +655,7 @@ async def vault_deposit_all_resources(user_id: int, guild_id: int) -> TradeResul
     return TradeResult(True, f"Stashed {moved} into your vault.")
 
 
+@one_at_a_time
 async def vault_upgrade(user_id: int, guild_id: int) -> TradeResult:
     """Buy one vault-capacity tier — the §7.5 coin sink (Slice A).
 
@@ -725,6 +737,7 @@ def _build_success_suffix(structure: str, new_level: int) -> str:
     return ""
 
 
+@one_at_a_time
 async def build_structure(
     user_id: int,
     guild_id: int,
@@ -842,6 +855,7 @@ async def _count_ore(
         )
 
 
+@one_at_a_time
 async def mine(user_id: int, guild_id: int) -> MineResult:
     """One mining swing: roll loot, grant it, and tick wear — atomically."""
     suid = str(user_id)
@@ -888,6 +902,7 @@ async def mine(user_id: int, guild_id: int) -> MineResult:
     )
 
 
+@one_at_a_time
 async def harvest(user_id: int, guild_id: int) -> HarvestResult:
     """Chop wood (doubled with an axe in the inventory) and grant it."""
     suid = str(user_id)
@@ -913,6 +928,7 @@ async def harvest(user_id: int, guild_id: int) -> HarvestResult:
     )
 
 
+@one_at_a_time
 async def explore(user_id: int, guild_id: int) -> ExploreActionResult:
     """One exploration roll: outcome + loot grant + wear — atomically."""
     suid = str(user_id)
@@ -965,6 +981,7 @@ async def explore(user_id: int, guild_id: int) -> ExploreActionResult:
 # ---------------------------------------------------------------------------
 
 
+@one_at_a_time
 async def use_item(user_id: int, guild_id: int, item: str) -> TradeResult:
     """Consume one *item* from the inventory.
 
@@ -1018,6 +1035,7 @@ async def use_item(user_id: int, guild_id: int, item: str) -> TradeResult:
 COOKED_FISH = "cooked fish"
 
 
+@one_at_a_time
 async def cook(user_id: int, guild_id: int, fish: str, qty: int = 1) -> TradeResult:
     """Cook *qty* caught *fish* into ``cooked fish`` food at a built campfire.
 
@@ -1062,6 +1080,7 @@ async def cook(user_id: int, guild_id: int, fish: str, qty: int = 1) -> TradeRes
     )
 
 
+@one_at_a_time
 async def equip(user_id: int, guild_id: int, item: str) -> TradeResult:
     """Equip *item* into its slot (ownership + slot validation centralized)."""
     item = item.strip().lower()
@@ -1079,6 +1098,7 @@ async def equip(user_id: int, guild_id: int, item: str) -> TradeResult:
     )
 
 
+@one_at_a_time
 async def unequip(user_id: int, guild_id: int, slot: str) -> TradeResult:
     """Clear an equipment *slot*."""
     slot = slot.strip().lower()
@@ -1146,6 +1166,7 @@ async def save_loadout(user_id: int, guild_id: int, name: str) -> TradeResult:
     )
 
 
+@one_at_a_time
 async def apply_loadout(user_id: int, guild_id: int, name: str) -> TradeResult:
     """Restore the saved preset *name*: equip every still-owned item, clear the rest."""
     name = _clean_loadout_name(name)
@@ -1206,6 +1227,7 @@ async def delete_loadout(user_id: int, guild_id: int, name: str) -> TradeResult:
 # ---------------------------------------------------------------------------
 
 
+@one_at_a_time
 async def descend(user_id: int, guild_id: int) -> DescentResult:
     """Move one band deeper if the equipped light allows it."""
     suid = str(user_id)
@@ -1238,6 +1260,7 @@ async def descend(user_id: int, guild_id: int) -> DescentResult:
     )
 
 
+@one_at_a_time
 async def ascend(user_id: int, guild_id: int) -> DescentResult:
     """Climb one band toward the surface."""
     suid = str(user_id)
@@ -1310,6 +1333,7 @@ def _resolve_dig_target(
     )
 
 
+@one_at_a_time
 async def dig(user_id: int, guild_id: int, direction: str) -> DigResult:
     """Dig one cell in *direction* — move into it AND mine it (PR 3, owner model).
 

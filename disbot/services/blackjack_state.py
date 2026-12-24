@@ -49,6 +49,10 @@ TOURN_BET_PER_ROUND = 200
 BLACKJACK_SOLO_SUBSYSTEM = "blackjack_solo"
 BLACKJACK_SOLO_VERSION = 1
 
+# The stake of a hand against the dealer, taken when the cards are dealt.
+BLACKJACK_SOLO_STAKE_SUBSYSTEM = "blackjack_solo_stake"
+BLACKJACK_SOLO_STAKE_VERSION = 1
+
 BLACKJACK_PVP_SUBSYSTEM = "blackjack_pvp"
 BLACKJACK_PVP_VERSION = 1
 

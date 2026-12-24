@@ -64,8 +64,9 @@ async def _save_solo_game(game: _Game) -> None:
             user_id=game.user_id,
             channel_id=game.channel_id,
             subsystem=BLACKJACK_SOLO_SUBSYSTEM,
+            # Not "bet": the daily sweep pays that back, and the stake has its own row.
             state={
-                "bet": game.bet,
+                "wager": game.bet,
                 "doubled": game.doubled,
                 "deck": list(game.deck),
                 "player": list(game.player),

@@ -78,10 +78,9 @@ class TestCredit:
 class TestDebit:
     @pytest.mark.asyncio
     async def test_insufficient_funds_raises(self):
-        with patch(
-            "services.economy_service.db.get_coins",
-            new_callable=AsyncMock,
-            return_value=10,
+        with (
+            patch("services.economy_service.db.try_debit_coins", new=AsyncMock(return_value=None)),
+            patch("services.economy_service.db.get_coins", new=AsyncMock(return_value=10)),
         ):
             with pytest.raises(InsufficientFundsError):
                 await economy_service.debit(
@@ -91,11 +90,7 @@ class TestDebit:
     @pytest.mark.asyncio
     async def test_allow_overdraft_succeeds(self):
         with (
-            patch(
-                "services.economy_service.db.get_coins",
-                new_callable=AsyncMock,
-                return_value=10,
-            ),
+            patch("services.economy_service.db.try_debit_coins", new=AsyncMock(return_value=None)),
             patch(
                 "services.economy_service.db.add_coins",
                 new_callable=AsyncMock,
@@ -122,16 +117,7 @@ class TestDebit:
     @pytest.mark.asyncio
     async def test_sufficient_funds_succeeds_and_audits(self):
         with (
-            patch(
-                "services.economy_service.db.get_coins",
-                new_callable=AsyncMock,
-                return_value=100,
-            ),
-            patch(
-                "services.economy_service.db.add_coins",
-                new_callable=AsyncMock,
-                return_value=80,
-            ),
+            patch("services.economy_service.db.try_debit_coins", new=AsyncMock(return_value=80)),
             patch(
                 "services.economy_service.db.insert_economy_audit",
                 new_callable=AsyncMock,
@@ -153,32 +139,22 @@ class TestDebit:
 class TestTransfer:
     @pytest.mark.asyncio
     async def test_insufficient_funds_no_commit(self):
-        pool = MagicMock()
-        conn = MagicMock()
-        conn.fetchrow = AsyncMock(return_value={"coins": 5})
-        conn.execute = AsyncMock()
-        # Build an async context-manager chain for `pool.acquire() as conn`.
-        acquire_cm = AsyncMock()
-        acquire_cm.__aenter__ = AsyncMock(return_value=conn)
-        acquire_cm.__aexit__ = AsyncMock(return_value=None)
-        pool.acquire = MagicMock(return_value=acquire_cm)
-        tx_cm = AsyncMock()
-        tx_cm.__aenter__ = AsyncMock(return_value=None)
-        tx_cm.__aexit__ = AsyncMock(return_value=None)
-        conn.transaction = MagicMock(return_value=tx_cm)
-
-        with patch("services.economy_service.db.get", return_value=pool):
-            with pytest.raises(InsufficientFundsError):
-                await economy_service.transfer(
-                    guild_id=1,
-                    from_user=2,
-                    to_user=3,
-                    amount=10,
-                    reason="gift",
-                )
-        # Only the SELECT ran — no UPDATE/INSERT.
-        assert conn.fetchrow.await_count == 1
-        conn.execute.assert_not_awaited()
+        """Who can't pay: nothing is given and nothing is written down."""
+        given = AsyncMock(return_value=0)
+        with (
+            patch("services.economy_service.db.transaction", return_value=AsyncMock()),
+            patch("services.economy_service.db.credit_coins", new=given),
+            patch("services.economy_service.db.try_debit_coins", new=AsyncMock(return_value=None)),
+            patch("services.economy_service.db.get_coins", new=AsyncMock(return_value=5)),
+            patch("services.economy_service.db.insert_economy_audit", new=AsyncMock()) as audit,
+            pytest.raises(InsufficientFundsError),
+        ):
+            await economy_service.transfer(
+                guild_id=1, from_user=2, to_user=3, amount=10, reason="gift",
+            )
+        # Both rows are locked with a gift of nothing; no coins moved.
+        assert [c.args[2] for c in given.await_args_list] == [0, 0]
+        audit.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_same_user_rejected(self):

@@ -194,16 +194,15 @@ async def _blackjack(_images: dict[str, bytes]) -> dict[str, Any]:
         game.deck = ["K ♣", "9 ♦", "7 ♥"]  # drawn from the end: a 7 makes 20
         return solo_view.BlackjackView(game)
 
-    economy = SimpleNamespace(
-        credit=AsyncMock(return_value=800),
-        debit=AsyncMock(return_value=700),
-    )
+    async def settle(_game: Any, gain: int, _reason: str) -> int:
+        return 750 + gain
+
     with (
         patch.object(solo_view, "safe_edit", edit),
         patch.object(solo_view, "safe_defer", AsyncMock(return_value=True)),
         patch.object(solo_view, "_save_game_state", AsyncMock()),
         patch.object(solo_view, "_clear_solo_game", AsyncMock()),
-        patch.object(solo_view, "economy_service", economy),
+        patch.object(solo_view, "settle_solo_hand", settle),
     ):
         view = deal()
         start = {

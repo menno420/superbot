@@ -1,0 +1,124 @@
+"""The daily reward and a turn of work: check the wait, pay, note the time.
+
+The command and the button both come here. Each used to have its own copy, and
+both paid twice when somebody pressed twice at the same moment.
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass
+
+from services import economy_service, score_service, xp_service
+from services.economy_helpers import (
+    _DAILY_COOLDOWN,
+    _WORK_COOLDOWN,
+    JOBS,
+    _job_pay,
+    _pick_daily,
+)
+from utils import db
+from utils.cooldowns import check_cooldown
+from utils.member_turns import one_at_a_time
+
+
+@dataclass(frozen=True)
+class DailyClaim:
+    """What a claim gave, or only ``wait`` when it is too early."""
+
+    wait: int = 0
+    amount: int = 0
+    tier: str = ""
+    emoji: str = ""
+    balance: int = 0
+    streak: int = 0
+    claims: int = 0
+
+
+@dataclass(frozen=True)
+class WorkDone:
+    """What a turn of work gave, or only ``wait`` when it is too early."""
+
+    wait: int = 0
+    pay: int = 0
+    xp: int = 0
+    balance: int = 0
+    times_before: int = 0
+    times: int = 0
+    level: int = 0
+    leveled_up: bool = False
+
+
+@one_at_a_time
+async def claim_daily(user_id: int, guild_id: int) -> DailyClaim:
+    """Claim the daily reward; a streak ends after two days without one."""
+    now = int(time.time())
+    row = await db.ensure_and_get_economy(user_id, guild_id)
+    last = row["last_daily"]
+    too_early, seconds = check_cooldown(last, _DAILY_COOLDOWN)
+    if too_early:
+        return DailyClaim(wait=seconds)
+
+    kept = last > 0 and now - last <= _DAILY_COOLDOWN * 2
+    streak = (row["daily_streak"] if kept else 0) + 1
+    amount, tier, emoji = _pick_daily(streak)
+    claims = row["daily_count"] + 1
+    balance = await economy_service.credit(
+        guild_id,
+        user_id,
+        amount,
+        reason="daily",
+        actor_id=user_id,
+    )
+    await db.set_daily_claim(user_id, guild_id, now, streak, claims)
+    return DailyClaim(
+        amount=amount,
+        tier=tier,
+        emoji=emoji,
+        balance=balance,
+        streak=streak,
+        claims=claims,
+    )
+
+
+@one_at_a_time
+async def work(user_id: int, guild_id: int, job: str) -> WorkDone:
+    """Work once in *job*: coins, XP and one more turn of experience in it."""
+    now = int(time.time())
+    row = await db.ensure_and_get_economy(user_id, guild_id)
+    too_early, seconds = check_cooldown(row["last_worked"], _WORK_COOLDOWN)
+    if too_early:
+        return WorkDone(wait=seconds)
+
+    before = await db.get_job_times(user_id, guild_id, job)
+    pay = _job_pay(job, before)
+    xp = JOBS[job]["xp"]
+    times = await db.increment_job(user_id, guild_id, job)
+    await score_service.add(guild_id, user_id, score_service.JOBS, detail=job)
+    balance = await economy_service.credit(
+        guild_id,
+        user_id,
+        pay,
+        reason=f"work:{job}",
+        actor_id=user_id,
+    )
+    award = await xp_service.award(
+        guild_id=guild_id,
+        user_id=user_id,
+        amount=xp,
+        source=f"work:{job}",
+        now=now,
+    )
+    await db.set_last_worked(user_id, guild_id, now)
+    return WorkDone(
+        pay=pay,
+        xp=xp,
+        balance=balance,
+        times_before=before,
+        times=times,
+        level=award.new_level,
+        leveled_up=award.leveled_up,
+    )
+
+
+__all__ = ["DailyClaim", "WorkDone", "claim_daily", "work"]

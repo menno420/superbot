@@ -196,9 +196,12 @@ async def test_on_guild_remove_refunds_tournament_clears_solo_pvp():
         c.args[0] if c.args else c.kwargs.get("id") for c in clear.await_args_list
     }
     assert cleared_ids == {1, 2, 10, 20}
-    # Stranded PvP escrow recovered for the departing guild.
-    recover.assert_awaited_once()
-    assert recover.await_args.kwargs["guild_id"] == 7
+    # Held stakes go back for the departing guild: of duels and of hands alone.
+    assert {c.args[0] for c in recover.await_args_list} == {
+        cog_mod.BLACKJACK_PVP_ESCROW_SUBSYSTEM,
+        cog_mod.BLACKJACK_SOLO_STAKE_SUBSYSTEM,
+    }
+    assert all(c.kwargs["guild_id"] == 7 for c in recover.await_args_list)
 
 
 @pytest.mark.asyncio
@@ -241,7 +244,7 @@ async def test_on_guild_remove_survives_refund_failure():
     # The row is still cleared and escrow recovery still runs despite the
     # refund blowing up.
     clear.assert_awaited()
-    recover.assert_awaited_once()
+    assert recover.await_count == 2
 
 
 # ---------------------------------------------------------------------------
@@ -267,10 +270,12 @@ async def test_natural_blackjack_pays_out_and_clears_slot():
 
     with (
         patch.object(actions, "_is_blackjack", return_value=True),
+        patch.object(actions.game_wager_workflow, "enter_tournament", new=AsyncMock()) as stake,
         patch.object(
-            actions.economy_service, "credit", new=AsyncMock(return_value=160)
-        ) as credit,
-        patch.object(actions.db, "get_coins", new=AsyncMock(return_value=1000)),
+            actions.game_wager_workflow,
+            "settle_solo",
+            new=AsyncMock(return_value=MagicMock(new_winner_balance=1150)),
+        ) as settle,
     ):
         result = await actions.start_solo_blackjack(user, guild, channel, 100)
 
@@ -278,10 +283,11 @@ async def test_natural_blackjack_pays_out_and_clears_slot():
     assert result.embed is not None
     assert result.view is None
     assert result.game is None
-    # 1.5x the 100 bet credited via the audited economy seam.
-    credit.assert_awaited_once()
-    assert credit.await_args.args[2] == 150
-    assert credit.await_args.kwargs["reason"] == "blackjack:natural_blackjack"
+    # The stake went in first and comes back with 1.5x the bet.
+    assert stake.await_args.kwargs["fee"] == 100
+    settle.assert_awaited_once()
+    assert settle.await_args.kwargs["gain"] == 150
+    assert settle.await_args.kwargs["reason"] == "blackjack:natural_blackjack"
     # The active slot is released so the player can deal again.
     assert (42, 7) not in _active
 

@@ -1,9 +1,9 @@
 """PR G2 — blackjack solo persists hand state to game_state.
 
-Bets are NOT pre-debited (the outcome delta is applied at ``_finish``)
-so this mirrors the RPS PvP pattern from PR G1: save on every state
-change, clear on natural completion, clear-on-cog-load for stranded
-rows.  No refund is involved because no money was ever in escrow.
+This row holds the cards only: save on every state change, clear on natural
+completion, clear-on-cog-load for stranded rows.  The stake is taken at the
+deal and has its own row (``blackjack_solo_stake``), which is what a restart
+pays back.
 
 Tournament and PvP blackjack games run through the same _Game and
 view classes; persistence is gated to solo-only via the
@@ -60,7 +60,9 @@ async def test_save_solo_game_writes_state():
     assert kwargs["user_id"] == 222
     assert kwargs["channel_id"] == 333
     state = kwargs["state"]
-    assert state["bet"] == 50
+    assert state["wager"] == 50
+    # "bet" would make the daily sweep pay back a stake that has its own row.
+    assert "bet" not in state
     assert state["doubled"] is False
     assert isinstance(state["deck"], list)
     assert len(state["player"]) == 2

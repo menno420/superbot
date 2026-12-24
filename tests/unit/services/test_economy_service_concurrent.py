@@ -69,16 +69,7 @@ async def test_credit_under_concurrency_emits_per_call():
 @pytest.mark.asyncio
 async def test_debit_under_concurrency_emits_per_call():
     with (
-        patch(
-            "services.economy_service.db.get_coins",
-            new_callable=AsyncMock,
-            return_value=10_000,  # enough for every debit
-        ),
-        patch(
-            "services.economy_service.db.add_coins",
-            new_callable=AsyncMock,
-            return_value=0,
-        ),
+        patch("services.economy_service.db.try_debit_coins", new=AsyncMock(return_value=0)),
         patch("services.economy_service.db.insert_economy_audit", new_callable=AsyncMock),
         patch(
             "services.economy_service.bus.emit",
@@ -104,6 +95,7 @@ async def test_debit_under_concurrency_emits_per_call():
 async def test_debit_insufficient_funds_raises_before_emit():
     """A failed debit must NOT leak EVT_BALANCE_CHANGED."""
     with (
+        patch("services.economy_service.db.try_debit_coins", new=AsyncMock(return_value=None)),
         patch(
             "services.economy_service.db.get_coins",
             new_callable=AsyncMock,

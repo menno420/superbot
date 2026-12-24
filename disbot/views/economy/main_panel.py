@@ -1,7 +1,7 @@
 """EconomyPanelView — the persistent economy hub.
 
 PersistentView with SUBSYSTEM="economy"; six action buttons that
-route through ``services.economy_service`` for every balance
+route through ``services`` for every balance
 mutation.  Sub-views (work, shop) are spawned via local imports
 inside the button callbacks to keep the import graph acyclic.
 
@@ -15,21 +15,17 @@ and :func:`disbot.views.games.hub.attach_back_to_games_button`.
 
 from __future__ import annotations
 
-import time
-
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.persistent_views import PersistentView, register
-from services import economy_service
+from services import earning_service
 from services.economy_helpers import (
-    _DAILY_COOLDOWN,
     _WORK_COOLDOWN,
     JOBS,
     _available_jobs,
     _build_economy_embed,
     _job_pay,
-    _pick_daily,
     _shop_embed,
 )
 from utils import db
@@ -62,55 +58,37 @@ class EconomyPanelView(PersistentView):
             return
 
         uid, gid = interaction.user.id, interaction.guild_id
-        now = int(time.time())
-        row = await db.ensure_and_get_economy(uid, gid)
-        last = row["last_daily"]
-        streak = row["daily_streak"]
-
-        on_cd, secs = check_cooldown(last, _DAILY_COOLDOWN)
-        if on_cd:
+        claim = await earning_service.claim_daily(uid, gid)
+        if claim.wait:
             await safe_followup(
                 interaction,
-                f"⏰ Already claimed today! Come back in **{format_remaining(secs)}**.",
+                f"⏰ Already claimed today! Come back in **{format_remaining(claim.wait)}**.",
                 ephemeral=True,
             )
             return
 
-        if last > 0 and now - last > _DAILY_COOLDOWN * 2:
-            streak = 0
-        streak += 1
-
-        amount, tier_label, tier_emoji = _pick_daily(streak)
-        new_count = row["daily_count"] + 1
-        new_bal = await economy_service.credit(
-            gid,
-            uid,
-            amount,
-            reason="daily",
-            actor_id=uid,
-        )
-        await db.set_daily_claim(uid, gid, now, streak, new_count)
-
         embed = discord.Embed(
             title="🎁 Daily Reward",
-            description=f"{tier_emoji} **{tier_label}** reward!",
+            description=f"{claim.emoji} **{claim.tier}** reward!",
             color=ECONOMY_COLOR,
         )
         embed.set_author(
             name=interaction.user.display_name,
             icon_url=interaction.user.display_avatar.url,
         )
-        embed.add_field(name="Coins earned", value=f"**+{amount}** 🪙", inline=True)
-        embed.add_field(name="Balance", value=f"**{new_bal}** 🪙", inline=True)
-        embed.add_field(name="Streak", value=f"🔥 **{streak}** days", inline=True)
+        embed.add_field(
+            name="Coins earned", value=f"**+{claim.amount}** 🪙", inline=True
+        )
+        embed.add_field(name="Balance", value=f"**{claim.balance}** 🪙", inline=True)
+        embed.add_field(name="Streak", value=f"🔥 **{claim.streak}** days", inline=True)
         embed.set_footer(text="Click ↩ Overview to return.")
         await safe_edit(interaction, embed=embed, view=self)
 
         log_embed = discord.Embed(
             title="🎁 Daily Claimed",
             description=(
-                f"{interaction.user.mention} claimed **{tier_emoji} {tier_label}** "
-                f"— **+{amount}** 🪙  (streak: {streak})"
+                f"{interaction.user.mention} claimed **{claim.emoji} {claim.tier}** "
+                f"— **+{claim.amount}** 🪙  (streak: {claim.streak})"
             ),
             color=ECONOMY_COLOR,
         )

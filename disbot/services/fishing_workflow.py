@@ -44,6 +44,7 @@ from utils.fishing import rewards as rewards_mod
 from utils.fishing import rods as rods_mod
 from utils.fishing import venue as venue_mod
 from utils.fishing import weather as weather_mod
+from utils.member_turns import one_at_a_time
 from utils.mining import character
 from utils.mining import structures as structures_mod
 
@@ -171,6 +172,7 @@ async def roll_cast(
     )
 
 
+@one_at_a_time
 async def commit_catch(
     user_id: int,
     guild_id: int,
@@ -388,6 +390,7 @@ async def get_active_bait(
     return bait, charges
 
 
+@one_at_a_time
 async def begin_cast(user_id: int, guild_id: int) -> CastStart:
     """Energy-gate a cast: settle → (out of energy?) → spend → roll.
 
@@ -612,6 +615,7 @@ async def get_rod(user_id: int, guild_id: int) -> rods_mod.Rod:
     return rods_mod.rod_for_tier(tier)
 
 
+@one_at_a_time
 async def buy_rod(user_id: int, guild_id: int) -> RodPurchaseResult:
     """Buy the next rod up the ladder — an audited coin sink.
 
@@ -682,6 +686,7 @@ class BaitPurchaseResult:
     charges: int = 0
 
 
+@one_at_a_time
 async def buy_bait(
     user_id: int,
     guild_id: int,
@@ -831,6 +836,7 @@ def _plan_fish_spend(
     return spend
 
 
+@one_at_a_time
 async def craft_bait(
     user_id: int,
     guild_id: int,
@@ -890,6 +896,7 @@ async def craft_bait(
 # ---------------------------------------------------------------------------
 
 
+@one_at_a_time
 async def craft_pearl_bait(
     user_id: int,
     guild_id: int,
@@ -965,6 +972,7 @@ class CurioCraftResult:
     curio: curios_mod.Curio | None = None
 
 
+@one_at_a_time
 async def craft_curio(
     user_id: int,
     guild_id: int,
@@ -1042,6 +1050,7 @@ class CharmCraftResult:
     charm: str | None = None
 
 
+@one_at_a_time
 async def craft_charm(
     user_id: int,
     guild_id: int,
@@ -1106,6 +1115,7 @@ class RodCraftResult:
     tier: int
 
 
+@one_at_a_time
 async def craft_rod(user_id: int, guild_id: int) -> RodCraftResult:
     """Craft the next rod up the ladder from small caught fish.
 

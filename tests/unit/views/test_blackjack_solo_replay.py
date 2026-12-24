@@ -88,14 +88,8 @@ async def test_solo_finish_appends_replay_and_back_buttons():
 
     with (
         patch(
-            "views.blackjack.solo_view.economy_service.credit",
-            new_callable=AsyncMock,
-            return_value=500,
-        ),
-        patch(
-            "views.blackjack.solo_view.db.get_coins",
-            new_callable=AsyncMock,
-            return_value=500,
+            "views.blackjack.solo_view.settle_solo_hand",
+            new=AsyncMock(return_value=500),
         ),
         patch(
             "views.blackjack.solo_view._clear_solo_game",
@@ -126,20 +120,17 @@ async def test_pvp_finish_does_not_append_replay_row():
     game = _make_solo_game()
     on_finish = AsyncMock()
     view = BlackjackView(game, on_finish=on_finish)
+    assert view.double_btn.disabled  # both stakes are in the pot already
     interaction = _interaction()
 
     fake_edit, captured = _capture_safe_edit()
 
     with (
+        # The pot is paid once, by _resolve_pvp. A hand that also paid against the
+        # dealer moved the coins of a duel twice.
         patch(
-            "views.blackjack.solo_view.economy_service.credit",
-            new_callable=AsyncMock,
-            return_value=500,
-        ),
-        patch(
-            "views.blackjack.solo_view.db.get_coins",
-            new_callable=AsyncMock,
-            return_value=500,
+            "views.blackjack.solo_view.settle_solo_hand",
+            new=AsyncMock(side_effect=AssertionError("a duel hand moved coins")),
         ),
         patch(
             "views.blackjack.solo_view._clear_solo_game",
@@ -415,3 +406,22 @@ async def test_hit_btn_defers_before_save_game_state():
     # Defer must come before save (and edit).
     assert call_order.index("defer") < call_order.index("save")
     assert call_order.index("save") < call_order.index("edit")
+
+
+@pytest.mark.asyncio
+async def test_time_is_up_means_you_stand_and_a_hand_ends_once():
+    """Walking away from a bad hand was free; now the dealer plays it out."""
+    view = BlackjackView(_make_solo_game())
+    view.game.player, view.game.dealer = ["10 H", "6 S"], ["10 D", "9 C"]
+    view.message = MagicMock(edit=AsyncMock())
+    settle = AsyncMock(return_value=90)
+    with (
+        patch("views.blackjack.solo_view.settle_solo_hand", new=settle),
+        patch("views.blackjack.solo_view._clear_solo_game", new=AsyncMock()),
+    ):
+        await view.on_timeout()
+        await view._resolve(_interaction())
+        await view.on_timeout()
+    settle.assert_awaited_once()
+    assert settle.await_args.args[1] == -10
+    assert "Time is up" in view.message.edit.await_args.kwargs["embed"].fields[-1].name
