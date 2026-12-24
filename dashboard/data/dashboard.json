@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T20:06:55Z",
+    "generated_at": "2026-12-24T20:12:08Z",
     "build": {
-      "commit": "070f1273",
-      "subject": "Sync upstream #2588 from the merged GitHub diff",
-      "committed_at": "2026-12-24T20:06:55Z"
+      "commit": "81b862c4",
+      "subject": "Persist operations and provider observations with owner diagnostics and private self usage",
+      "committed_at": "2026-12-24T20:12:08Z"
     },
     "schema_version": 1,
     "counts": {
@@ -4426,20 +4426,6 @@
   ],
   "telemetry": [
     {
-      "session": "2026-07-10-shift-e2-coordinator-self-review",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
       "session": "2026-07-10-eap-verification-corrections",
       "date": "2026-07-10",
       "model": "fable-5",
@@ -7221,6 +7207,20 @@
       "outcome": {
         "ci_green_first_push": null,
         "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-usage-meter",
+      "date": "2026-12-24",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": 1,
         "merged_pr": null,
         "reverted_within_window": null
       }

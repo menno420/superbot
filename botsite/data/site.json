@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T20:06:55Z",
+    "generated_at": "2026-12-24T20:12:08Z",
     "build": {
-      "commit": "070f1273",
-      "subject": "Sync upstream #2588 from the merged GitHub diff",
-      "committed_at": "2026-12-24T20:06:55Z"
+      "commit": "81b862c4",
+      "subject": "Persist operations and provider observations with owner diagnostics and private self usage",
+      "committed_at": "2026-12-24T20:12:08Z"
     }
   },
   "counts": {
