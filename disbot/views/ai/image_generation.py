@@ -11,7 +11,7 @@ import discord
 from core.runtime import tasks
 from core.runtime.ai import image_budget
 from core.runtime.interaction_helpers import safe_defer
-from services import ai_gateway
+from services import ai_conversation_service, ai_gateway
 
 logger = logging.getLogger("bot.views.ai.image_generation")
 
@@ -171,6 +171,15 @@ async def deliver_requested(
     """
 
     async def explain(text: str) -> None:
+        # The AI remembers its "I'm making your picture"; without this it would
+        # later tell the member that it made one.
+        ai_conversation_service.append(
+            message.guild.id,
+            message.channel.id,
+            user_id=message.author.id,
+            role="assistant",
+            text=f'No picture was posted for "{prompt[:100]}": {text}',
+        )
         with contextlib.suppress(discord.HTTPException):
             if reply is not None:
                 await reply.edit(content=text)

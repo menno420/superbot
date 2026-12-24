@@ -1,6 +1,8 @@
 """One picture for each scene: made once, kept, and never in the way of the story."""
 
 import asyncio
+import json
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -8,9 +10,11 @@ import pytest
 
 from core.runtime.ai.image_contracts import GeneratedImage, ImageProfile, ImageResult
 from services.adventure import illustrations as art
+from services.adventure import story
+from services.adventure.looks import LOOKS
 
-FOREST = SimpleNamespace(key="forest", title="Forest", text="A misty woodland")
-CAVE = SimpleNamespace(key="cave", title="Cave", text="Dark")
+FOREST = SimpleNamespace(key="forest", title="Forest", text="A misty woodland", look="storybook", picture="")
+CAVE = SimpleNamespace(key="cave", title="Cave", text="Dark", look="dark", picture="")
 PICTURE = GeneratedImage(b"pixels", "image/jpeg", "model")
 
 
@@ -80,8 +84,41 @@ async def test_two_groups_at_the_same_moment_cost_one_picture(world):
 
 async def test_changed_words_get_a_new_picture(world):
     await art.make(42, "forest")
-    changed = SimpleNamespace(key="forest", title="Forest", text="It burned down")
+    changed = SimpleNamespace(key="forest", title="Forest", text="It burned down", look="storybook", picture="")
     assert await art.stored(game(scene=changed)) is None
+
+
+async def test_a_changed_look_or_picture_line_gets_a_new_picture(world):
+    await art.make(42, "forest")
+    for change in ({"look": "dark"}, {"picture": "Tall trees in mist"}):
+        scene = SimpleNamespace(**{**vars(FOREST), **change})
+        assert await art.stored(game(scene=scene)) is None
+        world.get.return_value = game(scene=scene)
+        assert await art.make(42, "forest") == PICTURE
+    assert world.generate.await_count == 3
+
+
+def test_the_prompt_has_the_look_and_the_picture_line_instead_of_the_text():
+    scene = SimpleNamespace(**{**vars(FOREST), "look": "dark", "picture": "Tall trees in mist"})
+    prompt = art._prompt(scene)
+    assert prompt.startswith(LOOKS["dark"]) and prompt.endswith("Tall trees in mist")
+    assert "woodland" not in prompt
+    assert art._prompt(FOREST).startswith(LOOKS["storybook"])
+
+
+def test_a_scene_takes_the_look_of_its_story_unless_it_names_one():
+    file = Path(story.__file__).parents[2] / "data" / "adventure" / "mountain.json"
+    raw = json.loads(file.read_text(encoding="utf-8"))
+    raw["look"] = "dark"
+    raw["scenes"]["camp"]["look"] = "storybook"
+    scenes = story.parse("tale", raw).scenes
+    assert (scenes["village"].look, scenes["camp"].look) == ("dark", "storybook")
+    raw["scenes"]["camp"]["look"] = "anime"
+    with pytest.raises(story.StoryError, match="camp: no look 'anime'"):
+        story.parse("tale", raw)
+    raw["scenes"]["camp"].update(look="dark", picture="x" * 401)
+    with pytest.raises(story.StoryError, match="picture line is too long"):
+        story.parse("tale", raw)
 
 
 async def test_a_refused_scene_is_not_tried_again_but_a_failure_is(world):

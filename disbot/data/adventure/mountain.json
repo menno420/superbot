@@ -4,6 +4,7 @@
   "teaser": "The mountain above the village has begun to breathe. Best with a team of different heroes.",
   "minutes": "15 to 30 minutes",
   "start": "village",
+  "look": "storybook",
   "items": {
     "hammer": {"label": "Smith's hammer", "emoji": "🔨"},
     "sketch": {"label": "Sketch of the tunnels", "emoji": "🗺️"},
@@ -44,6 +45,7 @@
     "village": {
       "title": "Warm snow",
       "text": "The snow on the roofs is melting from below. For a hundred years the mountain was asleep, and since last night it breathes: in, out, in, and with every breath the bells in the tower ring by themselves.\n\nPeople are loading their carts. The mayor gives you her own key to the old mine. \"Whatever is down there,\" she says, \"ask it to stop.\" There is time to prepare one thing.",
+      "picture": "A snowy mountain village where the snow melts from the roofs. A big mountain with thin steam above it. A bell tower. Villagers load furniture on carts. A mayor holds out a large old iron key.",
       "options": [
         {
           "key": "forge",
@@ -113,6 +115,7 @@
     "bridge": {
       "title": "The bridge that lets go",
       "text": "The mine lies behind a gorge. The rope bridge has waited a hundred years for somebody to step on it, and now it lets go: one rope snaps, the planks turn over, and the mule with your things stands in the middle and will not move.\n\nEverything has to happen at the same time.",
+      "picture": "A long rope bridge over a deep snowy gorge. One rope has snapped and the planks tilt. A stubborn mule with bags stands still in the middle of the bridge. A wooden mine entrance on the other side.",
       "together": {
         "hurt": 3,
         "tasks": [
@@ -164,6 +167,7 @@
     "gallery": {
       "title": "The green gallery",
       "text": "Behind the door the mine is warm and wet, and everything has grown. Moss covers the rails, the walls and the wagons. It breathes with the mountain.\n\nIn the main tunnel lies a hill of moss that was not there on the drawing next to the door.",
+      "picture": "An old mine tunnel completely overgrown with thick green moss: the rails, the walls and the mine wagons. A big round hill of moss blocks the main tunnel. Warm mist, soft green light.",
       "options": [
         {
           "key": "hidden",
@@ -218,6 +222,8 @@
     "giant": {
       "title": "The Moss Giant",
       "text": "What you cut off grows back while you watch. You have to give it something that moss does not grow over.",
+      "look": "dark",
+      "picture": "A huge giant made of thick green moss, roots and stones stands up in a dark mine tunnel, its head against the ceiling. Overgrown mine wagons at its feet.",
       "fight": {
         "enemy": "moss",
         "win": {
@@ -234,6 +240,7 @@
     "wheels": {
       "title": "The three wheels",
       "text": "A cave as big as a square. Three iron wheels once pumped cold water from the lake through the mountain. They stand still, and the pipes glow red.\n\nA fire spirit sits on the biggest pipe with its feet in the steam. It has the mine to itself and it likes that.",
+      "picture": "A huge cave with three enormous iron water wheels that stand still, and thick pipes that glow red. A small cheeky fire spirit made of flames sits on the biggest pipe, with its feet in the steam.",
       "together": {
         "hurt": 4,
         "tasks": [
@@ -284,6 +291,7 @@
     "camp": {
       "title": "The last quiet place",
       "text": "Before the deepest door the miners made a small room with a bench, a stove and a drawing of a sheep. Behind the door something turns over. The bench moves a little, and then it moves back.",
+      "picture": "A small cosy room cut out of rock in a mine, with a wooden bench, a burning stove and a simple drawing of a sheep on the wall. A heavy closed iron door at the back.",
       "options": [
         {
           "key": "rest",
@@ -331,6 +339,8 @@
     "dragon": {
       "title": "The Ember Dragon",
       "text": "She lies around the root of the mountain like a cat around a stove. She opens one eye, and it is as big as a door. Behind her something small and round glows in the ashes. She sees that you see it.",
+      "look": "dark",
+      "picture": "A gigantic ember dragon with large folded wings, dark scales and glowing orange cracks lies around a huge rock pillar in a cave. One enormous eye is open. Behind her something small and round glows in a heap of ashes.",
       "fight": {
         "enemy": "dragon",
         "weakened_by": "frost",
@@ -347,6 +357,7 @@
     "nest": {
       "title": "Something small and round",
       "text": "It is an egg. There is a crack in it, and it is cold on one side. That is why the mountain is so hot: she has been trying to warm it, and she is running out of fire.\n\nShe looks at you, and she moves her tail out of the way.",
+      "picture": "One large dragon egg with a thin crack lies in a nest of grey ashes in a warm cave. A gigantic tired dragon with folded wings lies around it and watches it gently. Soft orange light.",
       "options": [
         {
           "key": "fire",
@@ -385,21 +396,26 @@
     "pact": {
       "title": "The wood carriers",
       "text": "Every autumn the village now takes its best wood up the mountain, and every winter the snow stays away from the road. The children are not afraid. They bring marshmallows.",
+      "picture": "Villagers with sledges full of firewood walk up a mountain road in autumn. Children toast marshmallows at a campfire beside a big friendly dragon with folded wings.",
       "ending": {"key": "pact", "title": "The wood carriers", "emoji": "🪵"}
     },
     "hatch": {
       "title": "A baker's helper",
       "text": "The egg lay in the oven of the bakery for one week. What came out of it is as big as a goat, and it lights the oven every morning at five. Twice a year its mother comes to look. Nobody ever saw a village sweep its streets so fast.",
+      "picture": "A cosy village bakery early in the morning. A baby dragon with small wings, as big as a goat, breathes a little flame into the brick oven. A baker holds a tray with bread.",
       "ending": {"key": "hatch", "title": "The baker's helper", "emoji": "🐲"}
     },
     "dream": {
       "title": "The mountain dreams",
       "text": "The bells hang still, and the snow stays white. When you put your ear to the ground you can hear two of them breathing now: one very slow, and one a little faster.",
+      "picture": "A quiet snowy village at night under a big calm mountain covered in white snow. Bells hang still in the bell tower. A traveller kneels and holds an ear to the snow.",
       "ending": {"key": "dream", "title": "The mountain dreams", "emoji": "🌙"}
     },
     "ash": {
       "title": "A warm winter",
       "text": "The village moved to the other side of the river. The mountain still breathes, and at night there is a red light on top. Sometimes it looks as if somebody up there is waiting for you to try again.",
+      "look": "dark",
+      "picture": "An abandoned snowy village at night at the foot of a big mountain with a deep red glow on its top. On the other side of a river the small lit windows of a new village.",
       "ending": {"key": "ash", "title": "A warm winter", "emoji": "🌫️"}
     }
   }
