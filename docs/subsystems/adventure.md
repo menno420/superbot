@@ -10,6 +10,7 @@
 |---|---|---|
 | Stories | `disbot/data/adventure/*.json`, read and checked by `services/adventure/story.py` | text and odds |
 | Heroes | `services/adventure/heroes.py` | one row per hero |
+| Levels | `services/adventure/levels.py` | Easy, Normal, Hard and Legend: one row each |
 | One adventure | `services/adventure/state.py` | a value that goes to JSON and back |
 | **Rules** | `services/adventure/rules.py` | all dice, damage and decisions; no Discord, no database |
 | Rows | `services/adventure_service.py` (the only write seam), `utils/db/adventure.py`, migration 122 | locks and transactions |
@@ -30,7 +31,7 @@
 ## Add a story
 
 One JSON file in `disbot/data/adventure/`. Copy the shape of `aethermoor.json`. A scene has options, a fight or an
-ending. `story.check` refuses a dead end, a circle, an unknown name and a text that is too long; a test plays
+ending, or tasks to do together. `story.check` refuses a dead end, a circle, an unknown name and a text that is too long; a test plays
 every story 360 times at random to an ending. Then run `python tools/game_sim/adventure_sim.py` for the odds.
 
 - Everything somebody can have or know is an **item**. Items open options (`needs`), help a roll
@@ -58,7 +59,27 @@ needs its line in `EVENT_LINES`.
   When nobody chooses, the adventure pauses for up to 14 days.
 - Ten adventures per server, three per member. An invitation stays open for 30 minutes.
 
-## Balance (2026-12-24, simulated, last fight won)
+- **Together:** everybody takes a different task at the same time, one task per skill. Two on one task leave one
+  undone. Who is alone at something they are not good at (less than +2, die not trained to 5) rolls twice and keeps
+  the lower one. With three or more tasks one may go wrong; each one that does costs everybody health. Alone you
+  pick one task.
+- **Enemies with an answer:** `heals` and `scales` work until somebody hits the weak side, poisons or trips it; then it
+  is open for two rounds. A party of one meets 40% of it, two 70%, three 90%. `half` gives another weak side below
+  half of its health.
+- **Legend** is for a team that learned many skills. Losing costs nothing there either.
+
+## Mixed teams (2026-12-24, simulated, The Sleeping Mountain, dragon beaten)
+
+| Party | Hard, nothing learned | Legend, first rings | Legend, everything |
+|---|---|---|---|
+| one of each | 100% | 58% | 95% |
+| four of the same | 4 to 48% | 0 to 43% | 60 to 93% |
+| one hero | 73 to 93% | 35 to 47% | 87 to 96% |
+
+The bridge on Normal goes well for 75% of mixed teams and 20 to 25% of four of the same (Wanderers 60%). Again:
+`python tools/game_sim/adventure_sim.py 100`.
+
+## Balance (2026-12-24, simulated, last fight of Aethermoor won)
 
 | Party | Normal, thinking | Normal, only attacking | Hard, thinking |
 |---|---|---|---|

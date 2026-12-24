@@ -16,8 +16,8 @@ import discord
 from core.runtime.persistent_views import PersistentView
 from services.adventure import rules
 from services.adventure.heroes import HEROES, SKILLS, SPECIALS
-from services.adventure.state import Adventure, Hero
-from services.adventure.story import Enemy, Option, Story
+from services.adventure.state import Adventure, Foe, Hero
+from services.adventure.story import Enemy, Option, Story, Task, Together
 from services.adventure_service import (
     ACTIVE,
     CANCELLED,
@@ -90,6 +90,11 @@ def _roll(event: dict[str, Any], story: Story) -> str:
     )
     low = event.get("low", 1)
     trained = f" (from {low} to 20)" if low > 1 else ""
+    if event.get("other"):
+        trained += (
+            f" (not their thing: the lower of {event.get('first') or event['die']}"
+        )
+        trained += f" and {event['other']})"
     if event.get("first"):
         trained += f", a second try after {event['first']},"
     return (
@@ -150,6 +155,15 @@ def _enemy(event: dict[str, Any], story: Story) -> str:
 EVENT_LINES: dict[str, Any] = {
     "chosen": _chosen,
     "roll": _roll,
+    "task": lambda e, _s: f"**{e['label']}**: {_all(e['users'])}",
+    "told": lambda e, _s: f"-# {e['text']}",
+    "undone": lambda e, _s: (
+        f"🕳️ Some of you did the same, so {e['count']} "
+        f"{'task was' if e['count'] == 1 else 'tasks were'} left undone."
+    ),
+    "opened": lambda e, s: f"💥 That works! The {_enemy(e, s)} is open now.",
+    "regrows": lambda e, s: f"🌱 The {_enemy(e, s)} heals **{e['amount']}**.",
+    "changes": lambda e, s: f"\n⚡ {s.enemies[e['enemy']].half.text}\n",
     "text": lambda e, _s: f"\n{e['text']}\n",
     "found": lambda e, s: f"🎒 You now have: {_item(s, e['item'])}",
     "lost": lambda e, s: f"🎒 Used: {_item(s, e['item'])}",
@@ -276,12 +290,29 @@ def _choice_text(story: Story, state: Adventure, hero: Hero) -> str:
     return f" · ✅ {option.label}" if option else ""
 
 
-def _option_line(state: Adventure, option: Option) -> str:
+def _option_line(state: Adventure, option: Option | Task) -> str:
     line = f"{option.emoji} **{option.label}**"
+    if isinstance(option, Task):
+        emoji, skill = SKILLS[option.check.skill]
+        hero, chance = rules.best_for(state, option)
+        return f"{line} · {emoji} {skill}, {hero.hero_class.emoji} {chance}%"
     if option.check is None:
         return line
     emoji, skill = SKILLS[option.check.skill]
     return f"{line} · {emoji} {skill}, {rules.chance(state, option)}%"
+
+
+def _together_line(state: Adventure, both: Together) -> str:
+    size = min(len(state.party), len(both.tasks))
+    if size == 1:
+        return "🤝 **Take the task that suits you.**"
+    line = "🤝 **Everybody takes a different task.** "
+    line += "One of them may go wrong. " if rules.slips(size) else ""
+    return (
+        f"{line}Each one that goes wrong costs all of you {both.hurt} health.\n"
+        "-# The chance is for the hero who is best at it. Who is not good at "
+        "something rolls twice and keeps the lower one."
+    )
 
 
 def turn_embed(game: Game, deeds: Mapping[int, Deeds] | None = None) -> discord.Embed:
@@ -317,18 +348,20 @@ def turn_embed(game: Game, deeds: Mapping[int, Deeds] | None = None) -> discord.
                 f"{_bar(state.foe.health, state.foe.most)} "
                 f"{state.foe.health}/{state.foe.most}",
             )
-            parts += _sides(enemy)
+            parts += _sides(enemy, state.foe)
             if state.foe.status:
                 parts.append(statuses(state.foe.status))
             if state.foe.winding_up:
                 parts.append(
-                    f"⚠️ {enemy.wind_up} **A big hit on everybody is coming!** "
+                    f"⚠️ {_wind_up(enemy, state.foe)} **A big hit on everybody is coming!** "
                     "Defend stops it.",
                 )
             elif state.foe.guarding:
                 parts.append("🛡️ **It raises its guard.** Only a Trick gets past.")
             parts.append("")
         elif game.status == ACTIVE:
+            if scene.together is not None:
+                parts.append(_together_line(state, scene.together))
             parts += [_option_line(state, o) for o in rules.options(story, state)]
             parts.append("")
         parts += _party_lines(story, state)
@@ -340,7 +373,7 @@ def turn_embed(game: Game, deeds: Mapping[int, Deeds] | None = None) -> discord.
         description="\n".join(parts),
         color=OVER_COLOR if game.status in (CANCELLED, PAUSED) else color,
     )
-    if game.status == ACTIVE and state.foe is None and len(state.party) > 1:
+    if game.status == ACTIVE and scene.options and len(state.party) > 1:
         embed.set_footer(
             text="Most votes win. The chance is for when you all choose it.",
         )
@@ -352,14 +385,38 @@ def _plain_item(story: Story, key: str) -> str:
     return f"{item.emoji} {item.label}"
 
 
-def _sides(enemy: Enemy) -> list[str]:
-    """What an enemy is weak and strong against."""
+def _wind_up(enemy: Enemy, foe: Foe) -> str:
+    return enemy.half.wind_up if foe.changed and enemy.half else enemy.wind_up
+
+
+def _sides(enemy: Enemy, foe: Foe) -> list[str]:
+    """What an enemy is weak and strong against, and what it can do."""
+    weak, strong = rules.sides(enemy, foe)
     found = [
         f"{word} against {KINDS[kind][0]} {KINDS[kind][1]}"
-        for word, kind in (("weak", enemy.weak), ("strong", enemy.strong))
+        for word, kind in (("weak", weak), ("strong", strong))
         if kind
     ]
-    return [f"-# {' · '.join(found).capitalize()}"] if found else []
+    lines = [f"-# {' · '.join(found).capitalize()}"] if found else []
+    can = [
+        text
+        for has, text in (
+            (enemy.heals, "🌱 It heals every round"),
+            (enemy.scales, "🐲 Its scales stop a part of every hit"),
+        )
+        if has
+    ]
+    if can and foe.open:
+        lines.append(
+            f"💥 **It is open** for {foe.open} more "
+            f"{'round' if foe.open == 1 else 'rounds'}: hit it hard!",
+        )
+    elif can:
+        lines.append(
+            f"{'. '.join(can)}. **Hit its weak side, poison it or trip it** to "
+            "stop that.",
+        )
+    return lines
 
 
 def _status_lines(game: Game, state: Adventure) -> list[str]:

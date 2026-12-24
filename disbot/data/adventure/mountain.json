@@ -1,0 +1,406 @@
+{
+  "title": "The Sleeping Mountain",
+  "emoji": "🌋",
+  "teaser": "The mountain above the village has begun to breathe. Best with a team of different heroes.",
+  "minutes": "15 to 30 minutes",
+  "start": "village",
+  "items": {
+    "hammer": {"label": "Smith's hammer", "emoji": "🔨"},
+    "sketch": {"label": "Sketch of the tunnels", "emoji": "🗺️"},
+    "logbook": {"label": "The miners' logbook", "emoji": "📒"},
+    "song": {"label": "Old lullaby", "emoji": "🎵"},
+    "lamp": {"label": "Miner's lamp", "emoji": "🪔"},
+    "frost": {"label": "Breath of frost", "emoji": "❄️"},
+    "lullaby": {"label": "Whole lullaby", "emoji": "🎶"}
+  },
+  "enemies": {
+    "moss": {
+      "name": "Moss Giant",
+      "emoji": "🌿",
+      "health": 30,
+      "damage": 5,
+      "wind_up": "The giant pulls a whole tree root out of the wall.",
+      "weak": "magic",
+      "heals": 0.08
+    },
+    "dragon": {
+      "name": "Ember Dragon",
+      "emoji": "🐉",
+      "health": 46,
+      "damage": 6,
+      "wind_up": "The dragon breathes in. All the dust in the cave moves towards her.",
+      "weak": "magic",
+      "strong": "force",
+      "scales": 0.45,
+      "half": {
+        "text": "The dragon rears up against the ceiling and folds her wings in front of her. The runes on her neck begin to glow, and magic slides off them. Her wings are only skin, though.",
+        "wind_up": "The dragon lifts her tail. The whole floor is in its way.",
+        "weak": "force",
+        "strong": "magic"
+      }
+    }
+  },
+  "scenes": {
+    "village": {
+      "title": "Warm snow",
+      "text": "The snow on the roofs is melting from below. For a hundred years the mountain was asleep, and since last night it breathes: in, out, in, and with every breath the bells in the tower ring by themselves.\n\nPeople are loading their carts. The mayor gives you her own key to the old mine. \"Whatever is down there,\" she says, \"ask it to stop.\" There is time to prepare one thing.",
+      "options": [
+        {
+          "key": "forge",
+          "label": "Help the smith load her cart",
+          "emoji": "🛠️",
+          "check": {"skill": "might", "target": 11},
+          "win": {
+            "text": "You put the anvil on the cart as if it was a loaf of bread. The smith looks at you, and then at her best hammer. \"It is wasted on a cart,\" she says.",
+            "goto": "bridge",
+            "gain": ["hammer"]
+          },
+          "fail": {
+            "text": "The anvil wins. The smith is very polite about it, and so is your foot, after a while.",
+            "goto": "bridge",
+            "hurt": 3
+          }
+        },
+        {
+          "key": "tower",
+          "label": "Climb the bell tower",
+          "emoji": "🔔",
+          "check": {"skill": "agility", "target": 11},
+          "win": {
+            "text": "From the top you see where the snow melts first: a line of dark spots, like footprints. You draw them. They are the tunnels, and one of them is not on any map.",
+            "goto": "bridge",
+            "gain": ["sketch"]
+          },
+          "fail": {
+            "text": "Halfway up the mountain breathes out, and you are standing inside a bell. You will hear that note for a while.",
+            "goto": "bridge",
+            "hurt": 3
+          }
+        },
+        {
+          "key": "archive",
+          "label": "Read the miners' books",
+          "emoji": "📚",
+          "check": {"skill": "wits", "target": 11},
+          "win": {
+            "text": "The last page of the logbook says: \"She only sleeps when it is cold. Keep the three wheels turning.\" Under it, somebody drew the wheels.",
+            "goto": "bridge",
+            "gain": ["logbook"]
+          },
+          "fail": {
+            "text": "You read four hundred pages about the price of coal. The page that matters has been used to light a stove.",
+            "goto": "bridge"
+          }
+        },
+        {
+          "key": "singer",
+          "label": "Sit with the oldest woman",
+          "emoji": "👵",
+          "check": {"skill": "heart", "target": 11},
+          "win": {
+            "text": "She is not packing. \"My grandmother sang to it,\" she says, and she sings what she still knows. The bells ring softer for a moment.",
+            "goto": "bridge",
+            "gain": ["song"]
+          },
+          "fail": {
+            "text": "She thinks you are her nephew. You get soup, and a long story about a goat. It is good soup.",
+            "goto": "bridge",
+            "heal": 3
+          }
+        }
+      ]
+    },
+    "bridge": {
+      "title": "The bridge that lets go",
+      "text": "The mine lies behind a gorge. The rope bridge has waited a hundred years for somebody to step on it, and now it lets go: one rope snaps, the planks turn over, and the mule with your things stands in the middle and will not move.\n\nEverything has to happen at the same time.",
+      "together": {
+        "hurt": 3,
+        "tasks": [
+          {
+            "key": "hold",
+            "label": "Hold the last rope",
+            "emoji": "💪",
+            "check": {"skill": "might", "target": 10},
+            "win": "The rope burns, but it does not move.",
+            "fail": "The rope takes a step, and you take it too."
+          },
+          {
+            "key": "climb",
+            "label": "Tie the loose rope again",
+            "emoji": "🪢",
+            "check": {"skill": "agility", "target": 10},
+            "win": "Out over the gorge, one knot, and back. Nobody dared to look.",
+            "fail": "The knot was meant for shoes."
+          },
+          {
+            "key": "planks",
+            "label": "Find the planks that hold",
+            "emoji": "🧮",
+            "check": {"skill": "wits", "target": 10},
+            "win": "Every third plank is oak. You call out the numbers.",
+            "fail": "\"Four is safe!\" Four was not safe."
+          },
+          {
+            "key": "mule",
+            "label": "Talk to the mule",
+            "emoji": "🫏",
+            "check": {"skill": "heart", "target": 10, "helped_by": "song"},
+            "win": "You tell the mule it is the bravest of all of you. It agrees, and walks.",
+            "fail": "The mule has heard better speeches."
+          }
+        ],
+        "win": {
+          "text": "You all reach the other side, and only then the bridge falls. In the bag of the mule a lamp is still burning.",
+          "goto": "gallery",
+          "gain": ["lamp"],
+          "heal": 3
+        },
+        "fail": {
+          "text": "The bridge comes down with everybody on it. It swings against the other side like a ladder, and you climb out of the gorge one by one. The mule is already there.",
+          "goto": "gallery"
+        }
+      }
+    },
+    "gallery": {
+      "title": "The green gallery",
+      "text": "Behind the door the mine is warm and wet, and everything has grown. Moss covers the rails, the walls and the wagons. It breathes with the mountain.\n\nIn the main tunnel lies a hill of moss that was not there on the drawing next to the door.",
+      "options": [
+        {
+          "key": "hidden",
+          "label": "Take the tunnel from your sketch",
+          "emoji": "🗺️",
+          "needs": "sketch",
+          "win": {
+            "text": "It begins behind a cupboard. It is narrow and dry, and somebody has written \"well done\" on the wall at the end.",
+            "goto": "wheels",
+            "heal": 4
+          }
+        },
+        {
+          "key": "sneak",
+          "label": "Walk past it, very quietly",
+          "emoji": "🤫",
+          "check": {"skill": "agility", "target": 13, "helped_by": "lamp"},
+          "win": {
+            "text": "With the lamp low you step from rail to rail. The hill turns over in its sleep and hugs a wagon.",
+            "goto": "wheels"
+          },
+          "fail": {
+            "text": "You step on something that squeaks. It was a mushroom. The hill stands up.",
+            "goto": "giant"
+          }
+        },
+        {
+          "key": "lift",
+          "label": "Repair the miners' lift",
+          "emoji": "🛗",
+          "check": {"skill": "wits", "target": 14, "helped_by": "logbook"},
+          "win": {
+            "text": "Two wires and a spoon. The lift goes down with a song from a hundred years ago, and you are in it.",
+            "goto": "wheels"
+          },
+          "fail": {
+            "text": "The lift goes down without you, and lands on the hill of moss. It did not like that.",
+            "goto": "giant"
+          }
+        },
+        {
+          "key": "wake",
+          "label": "Wake it up on purpose",
+          "emoji": "📢",
+          "win": {
+            "text": "You clear your throat. The hill opens two eyes, as green as bottles, and it does not look like a morning person.",
+            "goto": "giant"
+          }
+        }
+      ]
+    },
+    "giant": {
+      "title": "The Moss Giant",
+      "text": "What you cut off grows back while you watch. You have to give it something that moss does not grow over.",
+      "fight": {
+        "enemy": "moss",
+        "win": {
+          "text": "The giant sits down, slowly, and becomes a hill again. A small flower opens on top of it. The air that comes out of it does you good.",
+          "goto": "wheels",
+          "heal": 8
+        },
+        "lose": {
+          "text": "The giant picks you up, one after the other, and puts you down the shaft like letters in a box. Moss makes a soft floor, but not that soft.",
+          "goto": "wheels"
+        }
+      }
+    },
+    "wheels": {
+      "title": "The three wheels",
+      "text": "A cave as big as a square. Three iron wheels once pumped cold water from the lake through the mountain. They stand still, and the pipes glow red.\n\nA fire spirit sits on the biggest pipe with its feet in the steam. It has the mine to itself and it likes that.",
+      "together": {
+        "hurt": 4,
+        "tasks": [
+          {
+            "key": "wheel",
+            "label": "Turn the big wheel",
+            "emoji": "☸️",
+            "check": {"skill": "might", "target": 11, "helped_by": "hammer"},
+            "win": "A hundred years of rust say goodbye, all at once.",
+            "fail": "It turns, but it turns you."
+          },
+          {
+            "key": "pipe",
+            "label": "Crawl through the cold pipe",
+            "emoji": "🧗",
+            "check": {"skill": "agility", "target": 11},
+            "win": "At the end sits a frog on a valve. You move both.",
+            "fail": "You find out where the pipe is not cold."
+          },
+          {
+            "key": "dials",
+            "label": "Read the dials",
+            "emoji": "🎛️",
+            "check": {"skill": "wits", "target": 11, "helped_by": "logbook"},
+            "win": "Left, left, right. Every needle goes to blue.",
+            "fail": "Left, right, left. Every needle goes to a colour you had not seen yet."
+          },
+          {
+            "key": "spirit",
+            "label": "Keep the fire spirit busy",
+            "emoji": "🔥",
+            "check": {"skill": "heart", "target": 11, "helped_by": "song"},
+            "win": "Nobody has asked it a question for years. It tells you everything.",
+            "fail": "It laughs at your joke, and that is the problem: it laughs flames."
+          }
+        ],
+        "win": {
+          "text": "Water roars through the pipes, and the whole mountain sighs. On the last wheel a ball of ice has grown, as light as a feather. It hums when you pick it up.",
+          "goto": "camp",
+          "gain": ["frost"]
+        },
+        "fail": {
+          "text": "One wheel turns, for a while. It is a little less hot now, and a lot more steamy. You find the way down with your hands.",
+          "goto": "camp"
+        }
+      }
+    },
+    "camp": {
+      "title": "The last quiet place",
+      "text": "Before the deepest door the miners made a small room with a bench, a stove and a drawing of a sheep. Behind the door something turns over. The bench moves a little, and then it moves back.",
+      "options": [
+        {
+          "key": "rest",
+          "label": "Sit down and eat",
+          "emoji": "🥖",
+          "win": {
+            "text": "Bread, cheese, and nobody who talks. When you stand up your legs belong to you again.",
+            "goto": "dragon",
+            "heal": 12
+          }
+        },
+        {
+          "key": "wall",
+          "label": "Read the scratches on the door",
+          "emoji": "🔍",
+          "check": {"skill": "wits", "target": 13},
+          "win": {
+            "text": "They are notes: music, scratched by a miner who could not sing. You put the lines together until they make a song.",
+            "goto": "dragon",
+            "gain": ["lullaby"]
+          },
+          "fail": {
+            "text": "You think about it so long that the bread is gone. It says something about cold, or about a cousin.",
+            "goto": "dragon"
+          }
+        },
+        {
+          "key": "hum",
+          "label": "Hum, and listen to the answer",
+          "emoji": "🎵",
+          "check": {"skill": "heart", "target": 13, "helped_by": "song"},
+          "win": {
+            "text": "You hum, and something behind the door hums the next line. You go on like that until you both reach the end.",
+            "goto": "dragon",
+            "gain": ["lullaby"]
+          },
+          "fail": {
+            "text": "Something behind the door coughs. The handle is very warm now.",
+            "goto": "dragon",
+            "hurt": 3
+          }
+        }
+      ]
+    },
+    "dragon": {
+      "title": "The Ember Dragon",
+      "text": "She lies around the root of the mountain like a cat around a stove. She opens one eye, and it is as big as a door. Behind her something small and round glows in the ashes. She sees that you see it.",
+      "fight": {
+        "enemy": "dragon",
+        "weakened_by": "frost",
+        "win": {
+          "text": "The dragon lays down her head. She is not beaten, you think, only so very tired. She has kept something warm for a hundred years, and she did not dare to sleep.",
+          "goto": "nest"
+        },
+        "lose": {
+          "text": "The dragon blows, once, as if you are candles. You roll through tunnel after tunnel, and you stop in the snow in front of the village.",
+          "goto": "ash"
+        }
+      }
+    },
+    "nest": {
+      "title": "Something small and round",
+      "text": "It is an egg. There is a crack in it, and it is cold on one side. That is why the mountain is so hot: she has been trying to warm it, and she is running out of fire.\n\nShe looks at you, and she moves her tail out of the way.",
+      "options": [
+        {
+          "key": "fire",
+          "label": "Build a fire around the egg",
+          "emoji": "🪵",
+          "win": {
+            "text": "You bring the benches, the wagons and the door. When it burns, the dragon closes both her eyes for the first time in a hundred years. You promise to come back with wood.",
+            "goto": "pact"
+          }
+        },
+        {
+          "key": "carry",
+          "label": "Carry the egg to the village",
+          "emoji": "🧺",
+          "win": {
+            "text": "She thinks about it for a very long time. Then she puts the egg in your arms herself, and she breathes on it once more, for the road.",
+            "goto": "hatch"
+          }
+        },
+        {
+          "key": "sing",
+          "label": "Sing them both to sleep",
+          "emoji": "🎶",
+          "check": {"skill": "heart", "target": 15, "helped_by": "lullaby"},
+          "win": {
+            "text": "You sing it to the end, and the mountain sings the last line with you. The crack in the egg closes. The breathing gets slow, and slower.",
+            "goto": "dream"
+          },
+          "fail": {
+            "text": "You forget the third line. The dragon opens one eye and hums it for you. She would rather have a fire, she lets you know, but it was nice of you.",
+            "goto": "pact"
+          }
+        }
+      ]
+    },
+    "pact": {
+      "title": "The wood carriers",
+      "text": "Every autumn the village now takes its best wood up the mountain, and every winter the snow stays away from the road. The children are not afraid. They bring marshmallows.",
+      "ending": {"key": "pact", "title": "The wood carriers", "emoji": "🪵"}
+    },
+    "hatch": {
+      "title": "A baker's helper",
+      "text": "The egg lay in the oven of the bakery for one week. What came out of it is as big as a goat, and it lights the oven every morning at five. Twice a year its mother comes to look. Nobody ever saw a village sweep its streets so fast.",
+      "ending": {"key": "hatch", "title": "The baker's helper", "emoji": "🐲"}
+    },
+    "dream": {
+      "title": "The mountain dreams",
+      "text": "The bells hang still, and the snow stays white. When you put your ear to the ground you can hear two of them breathing now: one very slow, and one a little faster.",
+      "ending": {"key": "dream", "title": "The mountain dreams", "emoji": "🌙"}
+    },
+    "ash": {
+      "title": "A warm winter",
+      "text": "The village moved to the other side of the river. The mountain still breathes, and at night there is a red light on top. Sometimes it looks as if somebody up there is waiting for you to try again.",
+      "ending": {"key": "ash", "title": "A warm winter", "emoji": "🌫️"}
+    }
+  }
+}

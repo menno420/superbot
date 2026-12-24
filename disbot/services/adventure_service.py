@@ -36,10 +36,10 @@ from services.adventure.heroes import (
     SKILL_STATS,
     TRIP,
 )
+from services.adventure.levels import LEVELS, Level, level_of
 from services.adventure.rules import RuleError
 from services.adventure.state import Adventure, Trained
 from services.adventure.story import Scene, Story, stories
-from services.quiz.levels import LEVELS, Level, level_of
 from utils.characters import AGILITY, HEART, MAGIC, STRENGTH, lowest_roll, spell_bonus
 from utils.db import adventure as db
 from utils.db import pool

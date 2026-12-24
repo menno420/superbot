@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-24 — A new story for mixed teams (feature)
+
+The Sleeping Mountain is a second adventure. In some scenes everybody does a different task at the same time, so a team with different heroes gets much further than four of the same. Some enemies heal or have hard scales until you find the right way to hit them. For who has learned many skills there is a new level: Legend.
+
 ## 2026-12-24 — Skill trees (feature)
 
 There is now a skill tree for each of your six stats, with 36 skills to learn. Every skill helps you in a small game and in fights. Learn twelve new special moves, like Drain, Poison blade and Coin toss, and take three of them into adventures and duels with your own gear. You get points by levelling up your stats and your game level. The points you spent before came back, so start with `!skills`.

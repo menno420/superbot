@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T17:31:56Z",
+    "generated_at": "2026-12-24T18:42:47Z",
     "build": {
-      "commit": "d92c255",
-      "subject": "Expand image quotas, prepare Adventure scene adapter, and repair CI invariants",
-      "committed_at": "2026-12-24T17:31:56Z"
+      "commit": "6d14beda",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/mixed-teams",
+      "committed_at": "2026-12-24T18:42:47Z"
     }
   },
   "counts": {
@@ -16817,6 +16817,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-24",
+      "title": "A new story for mixed teams",
+      "kind": "feature",
+      "summary": "The Sleeping Mountain is a second adventure. In some scenes everybody does a different task at the same time, so a team with different heroes gets much further than four of the same. Some enemies heal or have hard scales until you find the right way to hit them. For who has learned many skills there is a new level: Legend."
+    },
     {
       "date": "2026-12-24",
       "title": "Skill trees",

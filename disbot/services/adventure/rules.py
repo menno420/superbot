@@ -17,7 +17,15 @@ from collections import Counter
 from typing import Any
 
 from services.adventure.state import Adventure, Foe, Hero, Trained
-from services.adventure.story import Option, Outcome, Scene, Story
+from services.adventure.story import (
+    Enemy,
+    Option,
+    Outcome,
+    Scene,
+    Story,
+    Task,
+    Together,
+)
 from services.fights import engine, minds, words
 from services.fights.engine import SPECIAL_REST
 from services.fights.moves import (
@@ -25,11 +33,11 @@ from services.fights.moves import (
     BIG_HIT,
     DEFEND,
     MOVES,
+    POISON,
     SPECIAL,
     TRICK,
     WIND_UP,
 )
-from services.quiz.levels import EASY, HARD, NORMAL
 from utils.skill_trees import SECOND_CHANCE, SHARED_LUCK
 
 Event = dict[str, Any]
@@ -38,10 +46,13 @@ MAX_PARTY = 4
 HELP_BONUS = 2  # per other hero who chose the same
 ITEM_BONUS = 4
 
-_TARGET = {EASY.key: -2, NORMAL.key: 0, HARD.key: 2}
-_FOE_HEALTH = {EASY.key: 0.8, NORMAL.key: 1.1, HARD.key: 1.45}
-_FOE_DAMAGE = {EASY.key: -1, NORMAL.key: 0, HARD.key: 2}
-_PER_HERO = 1.15  # health for every hero after the first; a party also protects itself
+GOOD_AT = 2  # with less than this, a task needs luck twice
+_TRAINED = 5  # or a die that starts here
+_SLIPS_FROM = 3  # with this many tasks, one may go wrong
+_OPEN = 2  # rounds that an enemy is open after its weak side was hit
+# How much of its healing and scales an enemy uses, by the size of the party. Who is
+# alone can't have every answer.
+_USES = {1: 0.4, 2: 0.7, 3: 0.9, 4: 1.0}
 _CROWD = 3  # from this many heroes on, a normal hit lands on two of them
 _WEAKENED = 0.7
 _CRITICAL = 0.1
@@ -95,9 +106,11 @@ def fits(story: Story, state: Adventure) -> bool:
     return scene.fight is not None and scene.fight.enemy == state.foe.key
 
 
-def options(story: Story, state: Adventure) -> list[Option]:
+def options(story: Story, state: Adventure) -> list[Option] | list[Task]:
     """What the party can choose here, with what it carries."""
     scene = story.scenes[state.scene]
+    if scene.together is not None:
+        return list(scene.together.tasks)
     return [o for o in scene.options if o.needs is None or o.needs in state.items]
 
 
@@ -123,9 +136,9 @@ def choose(story: Story, state: Adventure, user_id: int, choice: str) -> None:
     state.choices[user_id] = choice
 
 
-def target(state: Adventure, option: Option) -> int:
+def target(state: Adventure, option: Option | Task) -> int:
     assert option.check is not None  # noqa: S101 — callers check
-    return option.check.target + _TARGET[state.level.key]
+    return option.check.target + state.level.target
 
 
 def chance(state: Adventure, option: Option) -> int | None:
@@ -135,6 +148,30 @@ def chance(state: Adventure, option: Option) -> int | None:
     best, bonus, _ = _bonus(state, option, state.party)
     low = lowest(best, option.check.skill)
     return round(100 * _works(target(state, option) - bonus, low))
+
+
+def best_for(state: Adventure, task: Task) -> tuple[Hero, int]:
+    """Who has the best chance to do a task alone, and that chance in percent."""
+
+    def value(hero: Hero) -> tuple[float, int]:
+        _, bonus, _ = _bonus(state, task, [hero])
+        works = _works(target(state, task) - bonus, lowest(hero, task.check.skill))
+        if not is_good_at(hero, task.check.skill):
+            works *= works
+        return works, skill_of(hero, task.check.skill)
+
+    best = max(state.party, key=value)
+    return best, round(100 * value(best)[0])
+
+
+def is_good_at(hero: Hero, skill: str) -> bool:
+    """Born for it, or trained in it."""
+    return skill_of(hero, skill) >= GOOD_AT or lowest(hero, skill) >= _TRAINED
+
+
+def slips(tasks: int) -> int:
+    """How many of so many tasks may go wrong."""
+    return 1 if tasks >= _SLIPS_FROM else 0
 
 
 def lowest(hero: Hero, skill: str) -> int:
@@ -157,6 +194,8 @@ def resolve(story: Story, state: Adventure, dice: random.Random) -> None:
     scene = story.scenes[state.scene]
     if state.foe is not None:
         _fight_round(story, scene, state, dice)
+    elif scene.together is not None:
+        _do_together(story, scene.together, state, dice)
     else:
         _decide(story, scene, state, dice)
     state.choices = {}
@@ -183,7 +222,7 @@ def leave(story: Story, state: Adventure, user_id: int) -> None:
 
 def _decide(story: Story, scene: Scene, state: Adventure, dice: random.Random) -> None:
     votes = Counter(state.choices.values())
-    open_ = options(story, state)
+    open_ = [o for o in options(story, state) if isinstance(o, Option)]
     # An option can be gone when the story was changed during this turn.
     most = max(votes[o.key] for o in open_)
     tied = [o for o in open_ if votes[o.key] == most]
@@ -205,18 +244,53 @@ def _decide(story: Story, scene: Scene, state: Adventure, dice: random.Random) -
     _apply(story, state, outcome)
 
 
+def _do_together(
+    story: Story,
+    both: Together,
+    state: Adventure,
+    dice: random.Random,
+) -> None:
+    """Every task that somebody took is tried; two on one task leave one undone."""
+    needed = min(len(state.choices), len(both.tasks))
+    tried = wrong = 0
+    for task in both.tasks:
+        chosen_by = [uid for uid, key in state.choices.items() if key == task.key]
+        if not chosen_by:
+            continue
+        tried += 1
+        state.events.append({"kind": "task", "label": task.label, "users": chosen_by})
+        won = _roll(state, task, chosen_by, dice, alone=len(chosen_by) == 1)
+        wrong += not won
+        state.events.append({"kind": "told", "text": task.win if won else task.fail})
+    if needed > tried:
+        state.events.append({"kind": "undone", "count": needed - tried})
+    wrong += needed - tried
+    if wrong:
+        _hurt(state, both.hurt * wrong)
+    _apply(story, state, both.win if wrong <= slips(needed) else both.fail)
+
+
 def _roll(
     state: Adventure,
-    option: Option,
+    option: Option | Task,
     chosen_by: list[int],
     dice: random.Random,
+    *,
+    alone: bool = False,
 ) -> bool:
-    """The best of those who chose it tries; the others and an item help."""
+    """The best of those who chose it tries; the others and an item help.
+
+    Who is *alone* at something they are not good at rolls twice and keeps the lower
+    one. Help makes up for that.
+    """
     assert option.check is not None  # noqa: S101 — the caller looked
     able = [x for x in state.party if x.user_id in chosen_by] or state.party
     best, bonus, item = _bonus(state, option, able)
     low = lowest(best, option.check.skill)
-    die = dice.randint(low, 20)
+    die, other = dice.randint(low, 20), None
+    if alone and not is_good_at(best, option.check.skill):
+        other = dice.randint(low, 20)
+        die, other = min(die, other), max(die, other)
     needed = target(state, option)
     won = die + bonus >= needed
     first = None
@@ -230,6 +304,7 @@ def _roll(
             "skill": option.check.skill,
             "die": die,
             "first": first,
+            "other": other,
             "low": low,
             "bonus": bonus,
             "target": needed,
@@ -242,7 +317,7 @@ def _roll(
 
 def _bonus(
     state: Adventure,
-    option: Option,
+    option: Option | Task,
     able: list[Hero],
 ) -> tuple[Hero, int, str | None]:
     """Who tries it, with which bonus, and the item that helps."""
@@ -277,16 +352,20 @@ def _apply(story: Story, state: Adventure, outcome: Outcome) -> None:
             state.items.append(item)
             state.events.append({"kind": "found", "item": item})
     if outcome.hurt:
-        # A choice never knocks anybody out; that is what fights are for.
-        for hero in state.party:
-            hero.health = max(1, hero.health - outcome.hurt)
-        state.events.append({"kind": "hurt_all", "amount": outcome.hurt})
+        _hurt(state, outcome.hurt)
     if outcome.heal:
         for hero in state.party:
             _heal(hero, outcome.heal)
         state.events.append({"kind": "healed_all", "amount": outcome.heal})
     state.scene = outcome.goto
     _enter(story, state)
+
+
+def _hurt(state: Adventure, amount: int) -> None:
+    """A choice never knocks anybody out; that is what fights are for."""
+    for hero in state.party:
+        hero.health = max(1, hero.health - amount)
+    state.events.append({"kind": "hurt_all", "amount": amount})
 
 
 def _heal(hero: Hero, amount: int) -> None:
@@ -300,8 +379,8 @@ def _enter(story: Story, state: Adventure) -> None:
     if scene.fight is None:
         return
     enemy = story.enemies[scene.fight.enemy]
-    size = 1 + _PER_HERO * (len(state.party) - 1)
-    health = enemy.health * size * _FOE_HEALTH[state.level.key]
+    size = 1 + state.level.per_hero * (len(state.party) - 1)
+    health = enemy.health * size * state.level.health
     if scene.fight.weakened_by in state.items:
         health *= _WEAKENED
         state.events.append({"kind": "weakened", "item": scene.fight.weakened_by})
@@ -325,14 +404,17 @@ def _fight_round(
     enemy = story.enemies[foe.key]
     acting = [hero for hero in state.party if hero.is_standing]
     fighters = [_fighter(state, hero) for hero in acting]
+    weak, strong = sides(enemy, foe)
+    uses = _USES[min(len(state.party), MAX_PARTY)]
     against = engine.Fighter(
         _FOE,
         _FOE,
         foe.health,
         foe.most,
-        enemy.damage + _FOE_DAMAGE[state.level.key],
-        weak=enemy.weak,
-        strong=enemy.strong,
+        enemy.damage + state.level.damage,
+        armour=0.0 if foe.open else enemy.scales * uses,
+        weak=weak,
+        strong=strong,
         status=foe.status,
     )
     # Who did not choose keeps their guard up.
@@ -373,6 +455,9 @@ def _fight_round(
         state.events.append({"kind": "beaten", "enemy": foe.key})
         _end_fight(story, state, fight.win)
         return
+    found = its.lost or bool(its.poison) or bool(foe.status.get(POISON))
+    found = found or any(blow.felt == "weak" for did_ in heroes for blow in did_.blows)
+    _show_its_answers(state, enemy, foe, found=found, uses=uses)
     minds.after(foe, move, its.lost, dice)
     if foe.guarding:
         state.events.append({"kind": "guards", "enemy": foe.key})
@@ -381,6 +466,35 @@ def _fight_round(
         _end_fight(story, state, fight.lose)
         return
     foe.round += 1
+
+
+def sides(enemy: Enemy, foe: Foe) -> tuple[str, str]:
+    """What it is weak and strong against now."""
+    now = enemy.half if foe.changed and enemy.half else enemy
+    return now.weak, now.strong
+
+
+def _show_its_answers(
+    state: Adventure,
+    enemy: Enemy,
+    foe: Foe,
+    *,
+    found: bool,
+    uses: float,
+) -> None:
+    """Its healing and scales, unless somebody *found* the answer to them."""
+    if (enemy.scales or enemy.heals) and found and not foe.open:
+        state.events.append({"kind": "opened", "enemy": foe.key})
+    foe.open = _OPEN if found else max(0, foe.open - 1)
+    if enemy.half and not foe.changed and foe.health * 2 <= foe.most:
+        # Before it heals: this happens once, and it starts closed.
+        foe.changed, foe.open = True, 0
+        state.events.append({"kind": "changes", "enemy": foe.key})
+    elif enemy.heals and not foe.open and foe.health < foe.most:
+        amount = max(1, round(foe.most * enemy.heals * uses))
+        amount = min(amount, foe.most - foe.health)
+        foe.health += amount
+        state.events.append({"kind": "regrows", "enemy": foe.key, "amount": amount})
 
 
 _PARTY, _FOE = 0, -1  # sides; the enemy's key too, because members have a real id
@@ -463,13 +577,17 @@ __all__ = [
     "TRICK",
     "RuleError",
     "begin",
+    "best_for",
     "chance",
     "choose",
     "fits",
+    "is_good_at",
     "leave",
     "lowest",
     "options",
     "resolve",
+    "sides",
     "skill_of",
+    "slips",
     "target",
 ]

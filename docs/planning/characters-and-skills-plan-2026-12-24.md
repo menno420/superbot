@@ -155,3 +155,14 @@ with 1200 to 1500 duels per number, 300 stories.
 - The points of the old four branches came back. Titles for a full branch belong to a full tree now.
 - Not in this step: enemies and obstacles that need certain skills. A party that learned everything wins every fight
   on Normal, so step 5 needs stronger enemies.
+
+## Built: mixed teams (2026-12-24)
+
+Step 5, without the staffs, bows and robes: tasks that a party does together, enemies that heal or have scales
+until somebody finds the answer, a boss that changes its weak side, the level Legend, and a second story that
+uses all of it (The Sleeping Mountain). Numbers and rules are in the [folio](../subsystems/adventure.md).
+
+- Heroes stay a free choice per adventure, so a group can always make a mixed team.
+- Alone you meet a small part of an enemy's healing and scales: one person can't have every answer.
+- Aethermoor did not change. It is the easy first story.
+- Left of the plan: staffs, bows and robes.

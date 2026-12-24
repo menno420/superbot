@@ -590,6 +590,50 @@ async def test_an_invitation_discord_refused_to_change_is_tried_again(store):
     assert game.shown == game.revision
 
 
+def _of(view, label: str) -> discord.ui.Button:
+    buttons = [b for b in view.children if isinstance(b, discord.ui.Button)]
+    return next(b for b in buttons if b.label == label)
+
+
+@pytest.mark.asyncio
+async def test_another_story_and_the_hardest_level_are_a_choice(monkeypatch):
+    post = AsyncMock(return_value=SimpleNamespace(jump_url="https://discord.com/x"))
+    monkeypatch.setattr(menu, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(menu, "safe_edit", AsyncMock())
+    monkeypatch.setattr(menu, "post_lobby", post)
+    setup = menu.SetupView(_user(ANN))
+    select = next(c for c in setup.children if isinstance(c, discord.ui.Select))
+    assert [o.value for o in select.options] == list(stories())
+    select._values = ["mountain"]
+    await select.callback(MagicMock())
+    await _of(setup, "Legend").callback(MagicMock())
+    text = setup.build_embed()
+    assert "Sleeping Mountain" in text.title and "**Legend**" in text.description
+    setup.to_components()
+    await _of(setup, "Post the invitation").callback(MagicMock())
+    chosen = post.await_args.kwargs
+    assert (chosen["story"], chosen["level"]) == ("mountain", 4)
+
+
+@pytest.mark.asyncio
+async def test_a_party_does_something_together(store):
+    world = World()
+    adventure_id = await _begin(world, ANN, BOB)
+    game = await service.get(adventure_id)
+    await store.change(adventure_id, story="mountain")
+    state = rules.begin(stories()["mountain"], 2, [(ANN, "warrior"), (BOB, "mage")])
+    state.scene = "bridge"
+    await store.change(adventure_id, state=state.to_json())
+    first = f"pick:{adventure_id}:{state.turn}"
+    await world.press(ANN, f"adventure:{first}:hold", world.thread)
+    await world.press(BOB, f"adventure:{first}:planks", world.thread)
+    after = (await service.get(adventure_id)).state
+    assert after.scene == "gallery" and after.turn == state.turn + 1
+    assert "Hold the last rope" in world.thread.newest.embed.description
+    done = await service.deeds(adventure_id)
+    assert set(done) <= {ANN, BOB} and game is not None
+
+
 @pytest.mark.asyncio
 async def test_two_quick_presses_post_one_invitation(monkeypatch):
     async def slow_defer(_interaction, **_options):
@@ -601,7 +645,7 @@ async def test_two_quick_presses_post_one_invitation(monkeypatch):
     monkeypatch.setattr(menu, "safe_edit", AsyncMock())
     monkeypatch.setattr(menu, "post_lobby", post)
     setup = menu.SetupView(_user(ANN))
-    button = next(b for b in setup.children if b.label == "Post the invitation")
+    button = _of(setup, "Post the invitation")
     await asyncio.gather(button.callback(MagicMock()), button.callback(MagicMock()))
     assert post.await_count == 1
 
