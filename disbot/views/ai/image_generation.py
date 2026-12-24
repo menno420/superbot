@@ -8,7 +8,7 @@ import logging
 
 import discord
 
-from core.runtime import tasks
+from core.runtime import tasks, usage
 from core.runtime.ai import image_budget
 from core.runtime.interaction_helpers import safe_defer
 from services import ai_gateway
@@ -101,6 +101,13 @@ async def submit_image(
         channel, interaction.permissions, interaction.app_permissions
     )
     if problem is not None or not isinstance(channel, discord.abc.Messageable):
+        usage.record(
+            "budget",
+            "image.permission",
+            "denied",
+            scope=usage.discord_scope(interaction.id, interaction.guild_id),
+            unique=True,
+        )
         await interaction.edit_original_response(content=problem)
         return
     result = await ai_gateway.execute_image(
@@ -115,7 +122,8 @@ async def submit_image(
     if result.image is None or result.status != "success":
         await interaction.edit_original_response(content=_denial(result.status))
         return
-    posted = await _publish(channel, interaction.user, profile, result)
+    with usage.bind(usage.discord_scope(interaction.id, interaction.guild_id)):
+        posted = await _publish(channel, interaction.user, profile, result)
     # Never retry generation or publishing after a delivery error.
     await interaction.edit_original_response(
         content="Image posted in this channel." if posted else _UNDELIVERED
@@ -141,14 +149,15 @@ async def _publish(
         stream, filename=f"superbot-{profile.value}.{image.extension}"
     )
     try:
-        await channel.send(
-            content=(
-                f"**{profile.value.title()} image** · asked for by "
-                f"{_requester(user)} · {seconds:.1f}s (including safety checks)"
-            ),
-            file=attachment,
-            allowed_mentions=discord.AllowedMentions.none(),
-        )
+        with usage.observe("delivery", f"image.{profile.value}", unique=True):
+            await channel.send(
+                content=(
+                    f"**{profile.value.title()} image** · asked for by "
+                    f"{_requester(user)} · {seconds:.1f}s (including safety checks)"
+                ),
+                file=attachment,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
     except discord.HTTPException as exc:
         logger.warning("image delivery failed: %s", type(exc).__name__)
         return False
@@ -187,6 +196,13 @@ async def deliver_requested(
             channel, channel.permissions_for(member), channel.permissions_for(guild.me)
         )
         if problem is not None:
+            usage.record(
+                "budget",
+                "image.permission",
+                "denied",
+                scope=usage.discord_scope(getattr(message, "id", None), guild.id),
+                unique=True,
+            )
             await explain(problem)
             return
         async with channel.typing():
@@ -201,8 +217,10 @@ async def deliver_requested(
             )
         if result.image is None or result.status != "success":
             await explain(_denial(result.status))
-        elif not await _publish(channel, member, profile, result):
-            await explain(_UNDELIVERED)
+        else:
+            with usage.bind(usage.discord_scope(message.id, guild.id)):
+                if not await _publish(channel, member, profile, result):
+                    await explain(_UNDELIVERED)
     except Exception as exc:
         # The member was told that a picture comes: never leave that standing.
         logger.warning("requested image failed: %s", type(exc).__name__)
@@ -237,7 +255,11 @@ class ImagePromptModal(discord.ui.Modal):
         self.profile = profile
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
-        await submit_image(interaction, self.profile, str(self.prompt.value))
+        with (
+            usage.bind(usage.discord_scope(interaction.id, interaction.guild_id)),
+            usage.observe("interaction", "image.modal", unique=True),
+        ):
+            await submit_image(interaction, self.profile, str(self.prompt.value))
 
 
 async def open_prompt(

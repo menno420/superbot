@@ -1,14 +1,22 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T19:38:39Z",
+    "generated_at": "2026-12-24T20:06:55Z",
     "build": {
-      "commit": "15a7013b",
-      "subject": "AI: a member can ask for a picture in ordinary words",
-      "committed_at": "2026-12-24T19:38:39Z"
+      "commit": "070f1273",
+      "subject": "Sync upstream #2588 from the merged GitHub diff",
+      "committed_at": "2026-12-24T20:06:55Z"
     },
     "schema_version": 1
   },
   "sessions": [
+    {
+      "file": "2026-12-24-usage-meter.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 - Persistent usage meter",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
     {
       "file": "2026-12-24-skill-trees.md",
       "date": "2026-12-24",
@@ -477,14 +485,6 @@
       "file": "2026-12-22-website-front-door.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — the website is for visitors and server owners now",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-timed-access-transcript-none.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — Timed Access works, and a transcript channel can be cleared",
       "status": "complete",
       "run_type": "",
       "self_initiated": false

@@ -21,6 +21,7 @@ from datetime import datetime
 from typing import Literal
 from urllib.parse import urlparse
 
+from core.runtime import usage
 from core.runtime.ai.feature_facts import FeatureFactRequest
 from core.runtime.feature_flags import is_enabled
 from services import video_reference_cache_service, youtube_fetch_service
@@ -253,6 +254,7 @@ async def _resolve_video(video_id: str) -> VideoContext | str | None:
     """Return VideoContext, an error_reason string, or None on transient failure."""
     cached = await video_reference_cache_service.get_cached(video_id)
     if cached is not None:
+        usage.record("task", "youtube.metadata", "cached")
         if cached.fetch_status != "ok":
             return cached.fetch_status
         return _build_video_context(

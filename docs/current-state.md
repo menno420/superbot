@@ -9,6 +9,10 @@
 > not started; its size is the owner's to set (`OQ-SUPERBOT-SUCCESSOR-SCOPE` in
 > [the owner queue](https://github.com/menno420/fleet-manager/blob/main/docs/owner-queue.md)).
 >
+> **2026-12-24 · Usage (#2589).** The owner can inspect recorded activity through
+> `/ai usage` or **Usage** in `!ai`. Members can check `/imagine usage`.
+> [Measured boundaries and remaining gaps](operations/usage-meter.md).
+>
 > ### History: 2026-07-17 — fresh-start cleanup, the autonomous apparatus winding down
 > *(Kept as written then. The freeze ended with the entry above, and `superbot-next` is parked.)*
 > superbot was frozen as the behavioral oracle for the `superbot-next` rebuild: no new feature work

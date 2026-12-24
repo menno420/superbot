@@ -33,6 +33,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
+from core.runtime import usage
 from core.runtime.ai import redaction
 from core.runtime.ai.contracts import AIRequest, AIResponse, AIResponseMode, AITask
 from core.runtime.ai.diagnostics import DiagnosticsCollector, get_default_collector
@@ -260,6 +261,35 @@ class AIGateway:
         with a model that provider actually serves (evals, A/B, fallback
         escalation). Defaults to the routed model.
         """
+        ctx = request.context
+        scope = usage.child(ctx.guild_id, "member" if ctx.actor_id else "unknown")
+        with usage.bind(scope), usage.observe("task", ctx.task.value) as observed:
+            result = await self._execute_text(
+                request,
+                provider_override=provider_override,
+                tool_handlers=tool_handlers,
+                model_override=model_override,
+            )
+            if result.degraded:
+                reason = result.fallback_reason or ""
+                if reason.startswith(("feature_flag:", GUILD_AI_OFF)):
+                    observed.outcome = "denied"
+                elif reason.startswith("timeout:"):
+                    observed.outcome = "timeout"
+                elif reason.startswith(("provider_missing:", "provider=")):
+                    observed.outcome = "unavailable"
+                else:
+                    observed.outcome = "degraded"
+            return result
+
+    async def _execute_text(
+        self,
+        request: AIRequest,
+        *,
+        provider_override: Provider | None = None,
+        tool_handlers: Mapping[str, ToolHandler] | None = None,
+        model_override: str | None = None,
+    ) -> AIResponse:
         target = resolve(request.context.task)
         if provider_override is None and request.context.guild_id is not None:
             if await _guild_ai_is_off(request.context.guild_id):

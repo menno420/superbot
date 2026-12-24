@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from core.runtime import usage
 from services.automation_executor import execute_rule
 from utils.db import automation as db
 
@@ -200,13 +201,20 @@ class AutomationScheduler:
         await db.mark_running(run_id)
 
         guild = self.bot.get_guild(guild_id) if self.bot is not None else None
-        result = await execute_rule(
-            rule,
-            dry_run=False,
-            bot=self.bot,
-            guild=guild,
-            actor_id=rule.get("created_by"),
-        )
+        scope = usage.Scope(usage.identity("automation", run_id), guild_id, "system")
+        with (
+            usage.bind(scope),
+            usage.observe("job", "automation.run", unique=True) as observed,
+        ):
+            result = await execute_rule(
+                rule,
+                dry_run=False,
+                bot=self.bot,
+                guild=guild,
+                actor_id=rule.get("created_by"),
+            )
+            if result.status != "success":
+                observed.outcome = "error"
         await db.finish_run(
             run_id=run_id,
             status=result.status,

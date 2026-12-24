@@ -32,6 +32,10 @@ names the entry instead of copying it.
    [`subsystems/`](subsystems/README.md) lists its own next candidates; the buildable plans are in
    [`planning/README.md`](planning/README.md).
 
+**Usage follow-up (PR #2589).** Compare seven UTC days of observed activity with existing
+diagnostics, especially direct panel callbacks, missing provider units and any writer gaps.
+Follow the [coverage matrix](operations/usage-meter.md#next-coverage-work) alongside new-server testing.
+
 **Texts:** what a command does is written once, in `disbot/data/json/command_texts.json`. `!help`, the `/` menu
 and the website all read it. A new command gets a line there; then run `scripts/export_dashboard_data.py`.
 

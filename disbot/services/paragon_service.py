@@ -33,6 +33,7 @@ import os
 import time
 from dataclasses import dataclass
 
+from core.runtime import usage as meter
 from utils.btd6 import paragon_math as pm
 from utils.btd6.paragon_math import (
     AxisBreakdown,
@@ -421,23 +422,27 @@ async def _http_post(payload: dict[str, object]) -> tuple[int, object]:
     url = f"{_BASE_URL.rstrip('/')}/api/paragon/calculate"
     headers = _build_headers()
     try:
-        async with (
-            aiohttp.ClientSession() as session,
-            session.post(
-                url,
-                json=payload,
-                headers=headers,
-                timeout=aiohttp.ClientTimeout(total=_TIMEOUT_SECONDS),
-            ) as resp,
-        ):
-            status = resp.status
-            try:
-                data = await resp.json(content_type=None)
-            except Exception as exc:  # noqa: BLE001 - any decode failure == unavailable
-                raise ParagonAPIUnavailableError(
-                    "non-JSON response from calculator",
-                ) from exc
-            return status, data
+        with meter.observe(
+            "provider", "paragon.calculate", provider="paragon"
+        ) as request_usage:
+            async with (
+                aiohttp.ClientSession() as session,
+                session.post(
+                    url,
+                    json=payload,
+                    headers=headers,
+                    timeout=aiohttp.ClientTimeout(total=_TIMEOUT_SECONDS),
+                ) as resp,
+            ):
+                request_usage.http_status(resp.status)
+                status = resp.status
+                try:
+                    data = await resp.json(content_type=None)
+                except Exception as exc:  # noqa: BLE001 - any decode failure == unavailable
+                    raise ParagonAPIUnavailableError(
+                        "non-JSON response from calculator",
+                    ) from exc
+                return status, data
     except ParagonAPIUnavailableError:
         raise
     except (aiohttp.ClientError, asyncio.TimeoutError) as exc:

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T19:38:39Z",
+    "generated_at": "2026-12-24T20:06:55Z",
     "build": {
-      "commit": "15a7013b",
-      "subject": "AI: a member can ask for a picture in ordinary words",
-      "committed_at": "2026-12-24T19:38:39Z"
+      "commit": "070f1273",
+      "subject": "Sync upstream #2588 from the merged GitHub diff",
+      "committed_at": "2026-12-24T20:06:55Z"
     },
     "schema_version": 1,
     "counts": {
@@ -16,7 +16,7 @@
       "updates": 60,
       "env_vars": 49,
       "cogs": 60,
-      "commands": 541,
+      "commands": 543,
       "setting_keys": 142,
       "setting_domains": 23,
       "typed_settings": 122,
@@ -3666,6 +3666,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-24-usage-meter.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 - Persistent usage meter",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-24-skill-trees.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — skill trees",
@@ -4133,14 +4141,6 @@
       "file": "2026-12-22-website-front-door.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — the website is for visitors and server owners now",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-timed-access-transcript-none.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — Timed Access works, and a transcript channel can be cleared",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -7237,13 +7237,13 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/providers/cloudflare_image.py",
-          "line": 86,
+          "line": 87,
           "layer": "core",
           "has_default": true
         },
         {
           "file": "disbot/core/runtime/ai/providers/cloudflare_image.py",
-          "line": 94,
+          "line": 95,
           "layer": "core",
           "has_default": false
         }
@@ -7259,13 +7259,13 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/providers/cloudflare_image.py",
-          "line": 87,
+          "line": 88,
           "layer": "core",
           "has_default": true
         },
         {
           "file": "disbot/core/runtime/ai/providers/cloudflare_image.py",
-          "line": 96,
+          "line": 97,
           "layer": "core",
           "has_default": false
         }
@@ -7319,7 +7319,7 @@
         },
         {
           "file": "disbot/services/youtube_fetch_service.py",
-          "line": 22,
+          "line": 23,
           "layer": "services",
           "has_default": false
         }
@@ -7422,7 +7422,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/image_gateway.py",
-          "line": 67,
+          "line": 68,
           "layer": "core",
           "has_default": true
         }
@@ -7509,7 +7509,7 @@
         },
         {
           "file": "disbot/core/runtime/ai/providers/anthropic_provider.py",
-          "line": 96,
+          "line": 97,
           "layer": "core",
           "has_default": true
         }
@@ -7525,7 +7525,7 @@
       "usages": [
         {
           "file": "disbot/services/automation_scheduler.py",
-          "line": 396,
+          "line": 404,
           "layer": "services",
           "has_default": true
         }
@@ -7909,7 +7909,7 @@
       "usages": [
         {
           "file": "disbot/bot1.py",
-          "line": 200,
+          "line": 207,
           "layer": "bot1",
           "has_default": true
         }
@@ -7949,13 +7949,13 @@
         },
         {
           "file": "disbot/core/runtime/ai/providers/openai_moderation.py",
-          "line": 68,
+          "line": 69,
           "layer": "core",
           "has_default": true
         },
         {
           "file": "disbot/core/runtime/ai/providers/openai_provider.py",
-          "line": 77,
+          "line": 78,
           "layer": "core",
           "has_default": true
         },
@@ -7990,7 +7990,7 @@
         },
         {
           "file": "disbot/services/paragon_service.py",
-          "line": 49,
+          "line": 50,
           "layer": "services",
           "has_default": true
         }
@@ -8013,7 +8013,7 @@
         },
         {
           "file": "disbot/services/paragon_service.py",
-          "line": 50,
+          "line": 51,
           "layer": "services",
           "has_default": true
         }
@@ -8098,7 +8098,7 @@
       "usages": [
         {
           "file": "disbot/bot1.py",
-          "line": 197,
+          "line": 204,
           "layer": "bot1",
           "has_default": true
         }
@@ -9365,6 +9365,18 @@
           "button_backed": false
         },
         {
+          "name": "usage",
+          "type": "slash",
+          "is_group": false,
+          "parent": "ai",
+          "access": "administrator",
+          "aliases": [],
+          "brief": "Bot owner only. View usage, calls and image capacity.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
           "name": "why-no-response",
           "type": "prefix",
           "is_group": false,
@@ -9396,6 +9408,18 @@
           "access": "",
           "aliases": [],
           "brief": "Generate a quick FLUX.1 Schnell image.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "usage",
+          "type": "slash",
+          "is_group": false,
+          "parent": "imagine",
+          "access": "",
+          "aliases": [],
+          "brief": "Check your own image allowance for today.",
           "classification": "",
           "has_panel": false,
           "button_backed": false

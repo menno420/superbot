@@ -5,6 +5,10 @@
 
 ## What & where
 
+For retained command, provider, image and job counts open **Usage** on `!ai` or run
+`/ai usage` as platform owner. See the [coverage matrix and runbook](../operations/usage-meter.md).
+Members can check their own admission count with `/imagine usage`.
+
 Health/diagnostics turns existing runtime, startup, consistency, resource, and AI
 signals into bounded operator-facing snapshots. Start in
 `disbot/services/health_contracts.py`, `disbot/services/health_snapshot_service.py`,

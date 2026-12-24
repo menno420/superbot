@@ -33,7 +33,7 @@ def interaction(member=MAY_POST, bot=MAY_POST):
 ])
 async def test_slash_registration_and_callback(monkeypatch, name, profile):
     commands = {cmd.name: cmd for cmd in AICog.imagine_app_group.commands}
-    assert set(commands) == {"quick", "quality"}
+    assert set(commands) == {"quick", "quality", "usage"}
     cmd = commands[name]
     assert cmd.parameters[0].min_value == 1
     assert cmd.parameters[0].max_value == 2048
@@ -93,6 +93,9 @@ async def test_panel_buttons_and_modal_gate(monkeypatch):
     assert modal.prompt.max_length == 2048
 
 async def test_delivery_failure_is_private_and_never_retries(monkeypatch):
+    from core.runtime import usage
+    events=[]
+    monkeypatch.setattr(usage,"sink",events.append)
     event = interaction()
     event.channel.send.side_effect = discord.Forbidden(
         Mock(status=403, reason="Forbidden"), "Missing Permissions"
@@ -104,6 +107,7 @@ async def test_delivery_failure_is_private_and_never_retries(monkeypatch):
     event.channel.send.assert_awaited_once()
     event.followup.send.assert_not_awaited()
     assert "could not deliver" in event.edit_original_response.await_args.kwargs["content"]
+    assert [(e.kind,e.outcome) for e in events]==[("delivery","error")]
 
 
 async def test_non_messageable_channel_does_not_consume_quota(monkeypatch):
