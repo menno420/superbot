@@ -261,6 +261,17 @@ def _details(r: Report, detail: str) -> tuple[Dial, Section, Section]:
     )
 
 
+def daily_card(report: Report, note: str) -> Card:
+    return Card(
+        "Daily report",
+        f"All servers  ·  {report.start:%d %b %Y} UTC",
+        _results(report.outcomes, "provider calls"),
+        _trend(report, "actions"),
+        _trend(report, "calls"),
+        note,
+    )
+
+
 def report_card(r: Report, detail: str) -> Card:
     scope = "This server" if r.guild_only else "All servers"
     end = r.start + timedelta(days=r.days - 1)

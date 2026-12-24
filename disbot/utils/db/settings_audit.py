@@ -108,6 +108,22 @@ async def set_value_with_audit(
 # ---------------------------------------------------------------------------
 
 
+async def recent_metadata(
+    guild_ids: list[int], limit: int = 12
+) -> list[dict[str, Any]]:
+    """Owner monitor projection. Never read or return values or member identities."""
+    rows = await pool.get().fetch(
+        """SELECT id, guild_id, subsystem, name, at, actor_type
+           FROM settings_mutation_audit
+           WHERE guild_id = ANY($1::bigint[])
+             AND prev_value_raw IS DISTINCT FROM new_value_raw
+           ORDER BY id DESC LIMIT $2""",
+        guild_ids,
+        max(1, min(25, limit)),
+    )
+    return [dict(row) for row in rows]
+
+
 async def count_for_guild(guild_id: int) -> int:
     """Return the audit row count for ``guild_id``.
 
@@ -179,6 +195,7 @@ async def list_recent_for_key(
 
 
 __all__ = [
+    "recent_metadata",
     "count_for_guild",
     "count_total",
     "list_recent_for_guild",

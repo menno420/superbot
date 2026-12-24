@@ -202,3 +202,116 @@ async def test_rejected_upload_retries_without_image(channel, monkeypatch):
     assert hook.send.await_count == 2
     assert not hook.send.await_args.kwargs["files"]
     assert not hook.send.await_args.kwargs["embed"].image.url
+
+
+async def test_daily_archive_and_live_board_resume_without_duplicates(
+    channel, monkeypatch
+):
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime(2026, 12, 25, 0, 10, tzinfo=timezone.utc)
+    monkeypatch.setattr(discord.utils, "utcnow", lambda: now)
+    hook = channel.webhooks.return_value[0]
+    hook.created_at = now - timedelta(hours=5)
+    live = reading()
+    yesterday = Report(1, now.replace(minute=0) - timedelta(days=1), False)
+    prior = Report(1, yesterday.start - timedelta(days=1), False)
+    yesterday.activity["ok"] = 10
+    yesterday.first = yesterday.last = yesterday.start
+    prior.first = prior.start
+    prior.activity["ok"] = 8
+    pair = AsyncMock(return_value=(yesterday, prior))
+    monkeypatch.setattr(service, "daily_pair", pair)
+    monkeypatch.setattr(service, "collect", AsyncMock(return_value=live))
+    monkeypatch.setattr(monitor, "render_chart", AsyncMock(return_value=None))
+    assert await monitor.refresh(None, channel)
+    assert hook.send.await_count == 2
+    archive, board = [c.kwargs["embed"] for c in hook.send.await_args_list]
+    assert "2026-12-24" in archive.title and "+2 actions" in archive.description
+    assert "Healthy" in board.title
+    channel.history.return_value.__aiter__.return_value = [
+        SimpleNamespace(webhook_id=3, id=5, embeds=[board]),
+        SimpleNamespace(webhook_id=3, id=4, embeds=[archive]),
+    ]
+    assert await monitor.refresh(None, channel)
+    pair.assert_awaited_once_with(1, now.replace(minute=0))
+    assert hook.send.await_count == 2
+    hook.edit_message.assert_awaited_once()
+
+
+async def test_audit_metadata_only(channel, monkeypatch):
+    bot = SimpleNamespace(guilds=[SimpleNamespace(id=12, name="QA")])
+    query = AsyncMock(
+        return_value=[
+            dict(
+                name="level",
+                at=discord.utils.utcnow(),
+                guild_id=12,
+                subsystem="log",
+                actor_type="admin",
+                new_value_raw="private",
+                actor_id=434343,
+            )
+        ]
+    )
+    monkeypatch.setattr(service.settings_audit, "recent_metadata", query)
+    with pytest.raises(PermissionError):
+        await service.recent_changes(bot, 99)
+    changes = await service.recent_changes(bot, 1)
+    query.assert_awaited_once_with([12, 0])
+    assert "QA" in changes[0] and "log.level" in changes[0]
+    assert "private" not in changes[0] and "434343" not in changes[0]
+
+
+async def test_costs_only_known_complete_groups_and_closed_day(channel, monkeypatch):
+    from datetime import datetime, timezone
+    from services import usage_service
+
+    end = datetime(2026, 12, 24, tzinfo=timezone.utc)
+    row = dict(
+        kind="provider",
+        feature="text.general",
+        outcome="ok",
+        provider="openai",
+        model="gpt-4o-mini",
+        n=1,
+        first_at=end,
+        last_at=end,
+        slowest_ms=None,
+        tenths=None,
+        incomplete=0,
+        fresh=100,
+        cached=100,
+        written=None,
+        output=50,
+        input_total=200,
+    )
+    summary = AsyncMock(
+        return_value=[
+            row,
+            dict(row, model="unknown"),
+            dict(row, incomplete=1, cached=None),
+            dict(
+                row,
+                provider="anthropic",
+                model="claude-haiku-4-5",
+                written=50,
+                input_total=250,
+            ),
+        ]
+    )
+    monkeypatch.setattr(usage_service.db, "summary", summary)
+    monkeypatch.setattr(
+        usage_service.db,
+        "reservations",
+        AsyncMock(return_value={"images": 2, "tenths": 150}),
+    )
+    with pytest.raises(PermissionError):
+        await usage_service.closed_day(99, end)
+    report = await usage_service.closed_day(1, end)
+    assert report.budget is None
+    assert report.start.day == 23
+    summary.assert_awaited_once_with(report.start, end, None)
+    assert report.estimated_nano_usd == 52500 + 422500
+    assert "2/4" in monitor.cost_label(report)
+    assert "15.0 neurons" in monitor.daily_embed(report).fields[0].value

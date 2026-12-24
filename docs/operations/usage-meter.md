@@ -58,6 +58,25 @@ A rejected output or failed Discord post leaves the earlier calls and reservatio
   basis and revision together. Future estimates need a dated rate source. Invoice comparisons
   must separate scope, basis and currency and preserve unknowns, including other account users.
 
+## Owner monitor estimates
+
+The [private monitor](admin-monitor.md) computes an optional text-only USD
+estimate at read time. Stored events retain unknown cost. The displayed fraction
+is priced text calls over all recorded text calls. Unknown models and groups
+with incomplete token breakdowns are excluded. Standard prices checked
+2026-12-24 in USD per million tokens, with five-minute Anthropic cache writes.
+
+| Source | Fresh input | Cache read | Cache write | Output |
+|---|---:|---:|---:|---:|
+| [GPT-4o mini](https://developers.openai.com/api/docs/models/gpt-4o-mini) | 0.15 | 0.075 | — | 0.60 |
+| [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) | 0.75 | 0.075 | — | 4.50 |
+| [Claude Haiku 4.5](https://platform.claude.com/docs/en/about-claude/pricing) | 1 | 0.10 | 1.25 | 5 |
+| [Claude Sonnet 4.6](https://platform.claude.com/docs/en/about-claude/pricing) | 3 | 0.30 | 3.75 | 15 |
+
+The estimate excludes images, non-text tasks, special rates, discounts and
+taxes. Review the dated rates in `services/usage_service.py` when models or
+prices change. Archived Discord reports retain the estimate shown when sent.
+
 ## Coverage matrix · v1
 
 | Feature and boundary | What is counted and how often | Attribution and authority | Durable coverage and gaps |

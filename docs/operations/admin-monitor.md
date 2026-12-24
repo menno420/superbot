@@ -47,9 +47,46 @@ again explicitly will recreate it. No URL is needed in the database, Railway or
 chat. The bot checks the webhook creator and channel on rediscovery. A name
 collision with another creator blocks activation. Other webhooks are untouched.
 
-## Follow-up
+## Daily report and history
 
-Review real incidents for noisy transitions before adding escalation thresholds.
-An independent missing-heartbeat alert belongs outside the worker. Consider an
-opt-in daily UTC digest and audited per-server configuration changes once the
-owner has specified which changes should generate a notification.
+The first refresh at or after 00:05 UTC archives the previous UTC day if
+monitoring was already enabled before midnight. The delay allows pending writes
+to flush. A new live board follows the archive. Keep the last 25 messages intact
+for restart deduplication. A missed day during a longer outage is not backfilled.
+The private **Daily preview** button in `/platform` shows today's data so far.
+
+The graph shows recorded activity and provider calls in 15-minute intervals.
+A difference against the previous day is a comparison of recorded counts only.
+Coverage may differ between days. See [rate assumptions](usage-meter.md).
+No provider calls are made to prepare a report.
+
+**Change history** shows up to 12 recent changes from the settings mutation
+audit across current servers and global defaults. The board also shows the
+latest change. Both show the setting, scope, timestamp and actor type. The
+database query omits values and actor IDs. Legacy writes outside the audit,
+Discord permission changes and arbitrary environment variables are out of scope.
+
+## Availability from the independent panel
+
+The separate Railway panel service checks the worker's existing private
+`/ready` endpoint once a minute when `WORKER_ALERT_WEBHOOK` is configured on the
+panel. Give it a dedicated Discord incoming webhook for this channel and no bot
+credentials. The panel only posts generic availability notices. It cannot
+recheck Discord membership. Remove its webhook separately before sharing the
+channel. Never paste the URL in chat, logs or source control.
+
+Three consecutive failed checks open an incident. Two consecutive healthy
+checks close it. A rejected notice retries at the next qualifying check.
+Restarting the panel clears this in-memory state, so a continuing outage can
+be reported again. Run one panel process. No alert is possible if the panel
+is also down or Discord cannot receive messages. Keep Railway's existing
+deployment notifications. Remove the panel variable to disable probes.
+
+## Bloons refreshes
+
+On startup the scheduler resumes the remaining interval of each successful
+scheduled parent from existing ingestion history. Manual or failed runs do
+not establish freshness. Interrupted dependency work is eligible for retry.
+If history is unavailable the regular startup refresh remains the fallback.
+Check worker logs for `BTD6 resumed` and compare the BTD6 provider breakdown
+over equivalent windows before tuning source intervals.

@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 import discord
 
@@ -20,6 +21,7 @@ from services.health_contracts import (
     HealthSnapshot,
     HealthSnapshotRequest,
 )
+from utils.db import settings_audit
 
 CHANNEL = "superbot-monitor"
 INTERVAL = 600
@@ -80,6 +82,34 @@ class Reading:
     health: HealthSnapshot | None
     usage: usage_service.Report | None
     settings: str
+    changes: tuple[str, ...] | None = ()
+
+
+async def recent_changes(bot: discord.Client, owner: int) -> tuple[str, ...] | None:
+    if not config.is_platform_owner(owner):
+        raise PermissionError
+    try:
+        servers = {g.id: g.name for g in bot.guilds}
+        servers[0] = "Global defaults"
+        rows = await asyncio.wait_for(settings_audit.recent_metadata(list(servers)), 4)
+        return tuple(
+            f"<t:{int(row['at'].timestamp())}:R> · {discord.utils.escape_markdown(servers[row['guild_id']][:40])} · "
+            f"`{row['subsystem'][:30]}.{row['name'][:42]}` · {row['actor_type']}"
+            for row in rows
+        )
+    except Exception as exc:
+        log.warning("Monitor audit unavailable (%s)", type(exc).__name__)
+        return None
+
+
+async def daily_pair(
+    owner: int, end: datetime
+) -> tuple[usage_service.Report, usage_service.Report]:
+    current, previous = await asyncio.gather(
+        usage_service.closed_day(owner, end),
+        usage_service.closed_day(owner, end - timedelta(days=1)),
+    )
+    return current, previous
 
 
 async def collect(bot: discord.Client, owner: int) -> Reading:
@@ -117,4 +147,5 @@ async def collect(bot: discord.Client, owner: int) -> Reading:
         health if isinstance(health, HealthSnapshot) else None,
         usage if isinstance(usage, usage_service.Report) else None,
         settings,
+        await recent_changes(bot, owner),
     )

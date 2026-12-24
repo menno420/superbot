@@ -53,6 +53,7 @@ import plain  # noqa: E402  - after the sys.path shim above
 import ratelimit  # noqa: E402  - after the sys.path shim above
 import submissions_db  # noqa: E402  - after the sys.path shim above
 import websession  # noqa: E402  - after the sys.path shim above
+import worker_watch  # noqa: E402  - after the sys.path shim above
 
 # Abuse-brakes for the public live surface (R3 hardening). Coarse + per-process;
 # the bot still authority-checks every write, so these only blunt bursts.
@@ -136,7 +137,12 @@ _EMPTY: dict[str, Any] = {
     "synonyms": [],
 }
 
-app = FastAPI(title="SuperBot Dashboard", docs_url=None, redoc_url=None)
+app = FastAPI(
+    title="SuperBot Dashboard",
+    docs_url=None,
+    redoc_url=None,
+    lifespan=worker_watch.lifespan,
+)
 
 
 def session_context(request: Request) -> dict[str, Any]:
