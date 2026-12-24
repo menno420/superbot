@@ -89,7 +89,7 @@ changed. Size: S is part of a session, M one session, L several.
 |---|---|---|---|---|---|
 | 1 | `core/runtime/ai/natural_language_stage.py`, one function of 1,030 lines | Every AI message passes through it, and it changed most of all files since 16 December (16 times) | Cut `process` into named steps, behaviour unchanged, tests first | M | high |
 | 2 | `services/btd6_context_service.py`, 6,052 lines | Changed 82 times since June; hard to read in one go | Split per kind of question behind the same entry point | L | high |
-| 3 | The test run, 6 to 7.5 minutes of every check | Every merge waits for it, and there were about 80 in four days | Run the tests in parallel parts; the tests with a real database stay in one part | S | high |
+| 3 | The test run, 6 to 7.5 minutes of every check | Every merge waits for it, and there were about 80 in four days | Split them over several machines; they already use every core of one. The tests with a real database stay together | S | high |
 | 4 | `utils/db/__init__.py`, `settings_keys/__init__.py`, `subsystem_registry.py` | Every new feature edits these same files, so two sessions collide | One small file per feature, collected automatically | M | medium |
 | 5 | `services/btd6_data_service.py` (3,498) and `ai_tools.py` (2,796) | Second and third most changed | Split after number 2, the same way | M | medium |
 | 6 | `bot1.py`, `main` of 474 lines | A mistake there stops the whole bot | Move the start-up steps into named functions | S | medium |

@@ -161,7 +161,9 @@
   warn→error** (#1375) once the `views/ai/` in-place-nav migration cleared its last findings
   ([plan, now historical](../archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md)).
 
-**▶ Next:** see [`NEXT-TASKS.md`](../NEXT-TASKS.md).
+**▶ Next** (from the ranked list, [`NEXT-TASKS.md`](../NEXT-TASKS.md)):
+
+- `[offline]` **Shorten what every session reads first** — parked, [plan](../planning/orientation-cost-reduction-plan-2026-06-30.md).
 
 **Next, as it was in the summer (do not work from it):**
 *(offline-fit tags — `[offline]` self-mergeable now · `[needs-live-bot]` needs a running bot / runtime

@@ -9,22 +9,23 @@ expects slow growth, "not beyond 10-20. so plan around that for now". So a new s
 early, and work for hundreds of servers is not on the list. The work is a careful mix: test what exists, finish
 it, add to it, and fix what turns up. Claude and ChatGPT do much of the testing by taking over his screen.
 
-**Being built now, in another session:** pictures in the adventure game. Asking the AI for a picture in ordinary
-words was merged on 2026-12-24 (#2587). The limit stays 10 pictures per member per day. Cost is not much of a
-problem for now.
+**Pictures:** asking the AI for a picture in ordinary words (#2587) and a picture for each adventure scene (#2588)
+were merged on 2026-12-24. The limit stays 10 pictures per member per day. Cost is not much of a problem for now.
+
+**Being built now:** item 4, by ChatGPT (#2589).
 
 Size: **S** is part of a session, **M** one session, **L** several.
 
 | # | Task | Size | Why it is here |
 |---|---|---|---|
-| 1 | **The AI tells the story in adventures**, directly after the image work: phase 2a of [the plan](planning/adventure-engine-plan-2026-12-24.md): it tells, the rules decide. Off by default, a limit per adventure and per day. Understanding typed text (2b) follows once 2a runs well | M | The owner said yes, right after the image work, "without waiting for a game night" (Q-0279). The session that made the adventures arranges it |
+| 1 | **The AI tells the story in adventures**, next now that the image work is merged: phase 2a of [the plan](planning/adventure-engine-plan-2026-12-24.md): it tells, the rules decide. Off by default, a limit per adventure and per day. Understanding typed text (2b) follows once 2a runs well | M | The owner said yes, right after the image work, "without waiting for a game night" (Q-0279). The session that made the adventures arranges it |
 | 2 | **Use the bot as an ordinary member, then in a brand-new server**, and fix what is wrong. Left as a member: Shop, Inventory, Treasury, a ticket, Poll, Remind Me, deeper Bloons screens, Project Moon. The new server is not started; the owner adds the bot there. Each kind of bug found becomes a test over the whole bot | M | New servers are coming, and nearly everything was only seen as the owner. The first half found counting open to every member |
 | 3 | **Library updates**: the 13 open dependabot pull requests, oldest from August. `certifi` (#2465) and `anyio` (#2455) in the dashboard first, small ones together, checked live; #2469 fails its checks | S | GitHub shows open security alerts, some critical: those two in the live dashboard, and tools of the design system that only builders use |
 | 4 | **Count which commands and buttons are used**, per server and per day, without names | S | Today nobody can say what is used. Every later choice needs it |
 | 5 | **Tidy the menus.** Into a bigger one: Diagnostics (Administration), Spotlight (Leaderboard), Inventory (character and mining bag), Treasury (Economy), Blackjack and Casino (one card menu), 420 and General (Utility). Hidden: UX Lab, Project Moon, Image moderation. Every command keeps working | M | The owner said yes. Fewer places to look, nothing deleted |
 | 6 | **Play the group games with several accounts**: poker, a tournament, a duel, an adventure party. Adjust the balance to what happens. Fix the chicken farm: two quick clicks can pay the same eggs twice, because the eggs are read before the lock | M | Balance was only simulated; poker and tournaments were never seen with a group |
-| 7 | **Deepen adventures and characters**: staffs, bows and robes ([plan](planning/characters-and-skills-plan-2026-12-24.md)), then a prepared picture for each scene, character and enemy where the image work leaves a gap | M | The last open parts of what was built this week |
-| 8 | **Make the work itself faster and safer**: run the tests in parallel parts, then cut the 1,030-line function every AI message passes through into steps. The 6,052-line Bloons file after that | M, then L | Every merge waits 6 to 7 minutes on the tests. That function changed 16 times in eight days |
+| 7 | **Deepen adventures and characters**: staffs, bows and robes ([plan](planning/characters-and-skills-plan-2026-12-24.md)), then a prepared picture for each character and enemy (scenes have theirs) | M | The last open parts of what was built this week |
+| 8 | **Make the work itself faster and safer**: split the tests over several machines (they already use every core of one), then cut the 1,030-line function every AI message passes through into steps. The 6,052-line Bloons file after that | M, then L | Every merge waits 6 to 7 minutes on the tests. That function changed 16 times in eight days |
 | 9 | **Leaderboard step 2**: Bloons numbers within a server, each member says yes first ([plan](subsystems/leaderboard.md)). Steps 3 and 4 compare servers and wait until more servers use the bot | M | Bloons is what members ask about most after chat |
 | 10 | **One small new feature**: away messages (AFK), first in the earlier ranking. Birthdays and automatic replies after it | M | New things belong in the mix, after the testing |
 

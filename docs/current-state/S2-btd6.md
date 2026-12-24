@@ -42,7 +42,9 @@
   (#1258), `!btd6ops seed-data` changed-report (#1263). **Closes the standing "owner must remember
   to run `seed-data`" manual step.**
 
-**▶ Next:** see [`NEXT-TASKS.md`](../NEXT-TASKS.md).
+**▶ Next** (from the ranked list, [`NEXT-TASKS.md`](../NEXT-TASKS.md)):
+
+- `[offline]` **Split `btd6_context_service.py` per kind of question** — item 8.
 
 **Next, as it was in the summer (do not work from it):**
 *(offline-fit tags — `[offline]` self-mergeable now · `[needs-live-bot]` needs a running bot / runtime

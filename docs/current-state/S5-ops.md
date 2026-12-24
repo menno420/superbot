@@ -25,7 +25,9 @@
   [Control-plane state table](../operations/autonomous-routines.md) (do not restate its verdict
   elsewhere).
 
-**▶ Next:** see [`NEXT-TASKS.md`](../NEXT-TASKS.md).
+**▶ Next** (from the ranked list, [`NEXT-TASKS.md`](../NEXT-TASKS.md)):
+
+- `[needs-live-bot]` **Library updates, the dashboard first** — item 3.
 
 **Next, as it was in the summer (do not work from it):**
 *(offline-fit tags — `[offline]` self-mergeable now · `[needs-live-bot]` needs a running bot / runtime

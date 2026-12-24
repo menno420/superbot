@@ -100,7 +100,9 @@
   isn't homed, and a **tool-pin CI guard (#1320)** closes the three-places-pin-drift class at the root.
 - **Ledger / docs in sync** — `check_current_state_ledger.py` and `check_docs.py` green.
 
-**▶ Next:** see [`NEXT-TASKS.md`](../NEXT-TASKS.md).
+**▶ Next** (from the ranked list, [`NEXT-TASKS.md`](../NEXT-TASKS.md)):
+
+- `[offline]` **Keep the ranked list and its pointers true** — after each merged item.
 
 **Next, as it was in the summer (do not work from it):**
 - **▶ Rebuild — (historical) the review-then-plan phase (owner-directed 2026-07-03; capstone #1674 merged):** the
