@@ -7,6 +7,7 @@ import logging
 
 import discord
 
+from core.runtime.ai import image_budget
 from core.runtime.interaction_helpers import safe_defer
 from services import ai_gateway
 
@@ -20,12 +21,65 @@ _STATUS_MESSAGES = {
     "invalid_prompt": "Please describe an image in 1–2048 characters.",
     "duplicate": "This request was already received. No second image was generated.",
     "busy": "The image queue is full or busy. Please try again in a moment.",
+    "monthly_limit": "The image budget of this month has been used up. It starts again on the first day of next month.",
+    "server_limit": "This server has used its share of today's images. It resets at midnight UTC.",
     "daily_limit": "The shared daily image budget has been reached. It resets at midnight UTC.",
     "source_limit": "The shared daily manual image budget has been reached. It resets at midnight UTC.",
-    "member_limit": "You have reached your daily image limit (10 attempts). It resets at midnight UTC.",
     "blocked": "The prompt or generated image did not pass the content safety check.",
     "unavailable": "Image generation or its safety check is temporarily unavailable.",
 }
+
+
+def _denial(status: str) -> str:
+    if status == "member_limit":
+        most = image_budget.current().member_images
+        return (
+            f"You have reached your daily image limit ({most} attempts). "
+            "It resets at midnight UTC."
+        )
+    return _STATUS_MESSAGES.get(status, _STATUS_MESSAGES["unavailable"])
+
+
+def _can_post_images(
+    permissions: discord.Permissions, channel: discord.abc.Messageable
+) -> bool:
+    if permissions.administrator:
+        return True
+    may_send = (
+        permissions.send_messages_in_threads
+        if isinstance(channel, discord.Thread)
+        else permissions.send_messages
+    )
+    return may_send and permissions.attach_files
+
+
+def _posting_problem(interaction: discord.Interaction) -> str | None:
+    """Why no image may be posted here, before anything is spent on one.
+
+    The bot posts with its own rights, so without this check a member could
+    get a picture into a channel where they may not post one themselves.
+    """
+    channel = interaction.channel
+    if not isinstance(channel, discord.abc.Messageable):
+        return "Images can only be posted in a messageable channel."
+    if not _can_post_images(interaction.permissions, channel):
+        return "You need permission to send messages and attach files in this channel."
+    if not _can_post_images(interaction.app_permissions, channel):
+        return "I can't post images here. I need to send messages and attach files."
+    return None
+
+
+def _plain(name: str) -> str:
+    """A name as text: no formatting, no mention and no link preview."""
+    name = " ".join(name.split()).replace("://", ":\u200b//")
+    return discord.utils.escape_mentions(discord.utils.escape_markdown(name))
+
+
+def _requester(user: discord.User | discord.Member) -> str:
+    """Who asked, for members and moderators; the username can't be imitated."""
+    if user.display_name == user.name:
+        return _plain(user.name)
+    return f"{_plain(user.display_name)} (`@{user.name}`)"
 
 
 async def submit_image(
@@ -37,10 +91,9 @@ async def submit_image(
     if not await safe_defer(interaction, ephemeral=True, thinking=True):
         return
     channel = interaction.channel
-    if not isinstance(channel, discord.abc.Messageable):
-        await interaction.edit_original_response(
-            content="Images can only be posted in a messageable channel."
-        )
+    problem = _posting_problem(interaction)
+    if problem is not None or not isinstance(channel, discord.abc.Messageable):
+        await interaction.edit_original_response(content=problem)
         return
     result = await ai_gateway.execute_image(
         ai_gateway.ImageRequest(
@@ -53,9 +106,7 @@ async def submit_image(
     )
     if result.image is None or result.status != "success":
         await interaction.edit_original_response(
-            content=_STATUS_MESSAGES.get(
-                result.status, _STATUS_MESSAGES["unavailable"]
-            ),
+            content=_denial(result.status),
         )
         return
     image = result.image
@@ -69,7 +120,11 @@ async def submit_image(
         # the public attachment has no reply reference to a private message.
         try:
             posted = await channel.send(
-                content=f"**{profile.value.title()} image** · {seconds:.1f}s (including safety checks)",
+                content=(
+                    f"**{profile.value.title()} image** · asked for by "
+                    f"{_requester(interaction.user)} · {seconds:.1f}s "
+                    "(including safety checks)"
+                ),
                 file=attachment,
                 allowed_mentions=discord.AllowedMentions.none(),
             )
@@ -92,7 +147,7 @@ async def submit_image(
 class ImagePromptModal(discord.ui.Modal):
     prompt: discord.ui.TextInput = discord.ui.TextInput(
         label="Describe your image (posted publicly)",
-        placeholder="Sent to Cloudflare and OpenAI for safety checks. Image posted here.",
+        placeholder="Posted here with your name. Sent to Cloudflare, and to OpenAI for safety checks.",
         style=discord.TextStyle.paragraph,
         min_length=1,
         max_length=2048,
@@ -115,5 +170,9 @@ async def open_prompt(
             _STATUS_MESSAGES["guild_restricted"],
             ephemeral=True,
         )
+        return
+    problem = _posting_problem(interaction)
+    if problem is not None:
+        await interaction.response.send_message(problem, ephemeral=True)
         return
     await interaction.response.send_modal(ImagePromptModal(profile))

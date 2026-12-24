@@ -29,7 +29,11 @@ from core.runtime.ai.image_contracts import (
     ImageRequest,
     ImageResult,
 )
-from core.runtime.ai.image_gateway import image_guild_admitted
+from core.runtime.ai.image_gateway import (
+    ImageUsageReport,
+    image_guild_admitted,
+    image_usage_report,
+)
 from core.runtime.ai.providers.base import ToolHandler
 
 __all__ = [
@@ -52,6 +56,8 @@ __all__ = [
     "execute_image",
     "execute_adventure_image",
     "image_guild_admitted",
+    "ImageUsageReport",
+    "image_usage_report",
 ]
 
 
