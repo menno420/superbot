@@ -226,6 +226,7 @@ class DuelRunSetupView(HubView):
         super().__init__(author)
         self.level = level
         self.records = records
+        self._starting = False
         self._levels = [_LevelButton(self, each) for each in LEVELS.values()]
         for button in self._levels:
             self.add_item(button)
@@ -287,12 +288,14 @@ class DuelRunSetupView(HubView):
         interaction: discord.Interaction,
         _button: discord.ui.Button,
     ) -> None:
-        if self.is_finished():
+        if self._starting or self.is_finished():
             await safe_defer(interaction)
             return
-        self.stop()  # before the first await: two presses start one run
+        self._starting = True  # before the first await: two presses start one run
         if not await safe_defer(interaction):
+            self._starting = False  # Discord refused this press; the next may work
             return
+        self.stop()
         await quiz_service.save_level(
             interaction.guild_id or 0,
             interaction.user.id,
@@ -438,6 +441,7 @@ class _ResultView(HubView):
         super().__init__(run.user)
         self.run = run
         self._shown = monotonic()
+        self._starting = False
 
     async def on_timeout(self) -> None:
         """The score stays; only the buttons close."""
@@ -462,12 +466,15 @@ class _ResultView(HubView):
         _button: discord.ui.Button,
     ) -> None:
         # A quick press is meant for Attack, which was in this place just now.
-        if self.is_finished() or monotonic() - self._shown < _LOOK_SECONDS:
+        look = monotonic() - self._shown < _LOOK_SECONDS
+        if look or self._starting or self.is_finished():
             await safe_defer(interaction)
             return
-        self.stop()  # before the first await: two presses start one run
+        self._starting = True  # before the first await: two presses start one run
         if not await safe_defer(interaction):
+            self._starting = False
             return
+        self.stop()
         await _start(interaction, self.run.rules.level)
 
     @discord.ui.button(
@@ -481,7 +488,7 @@ class _ResultView(HubView):
         interaction: discord.Interaction,
         _button: discord.ui.Button,
     ) -> None:
-        if self.is_finished():
+        if self._starting or self.is_finished():
             await safe_defer(interaction)
             return
         self.stop()
