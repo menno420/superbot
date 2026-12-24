@@ -119,6 +119,7 @@ def test_known_toolsets_are_the_declared_families():
         "diagnostics",
         "self_awareness",
         "support_ticket",
+        "chance",
     }
 
 

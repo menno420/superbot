@@ -39,6 +39,7 @@ from services import (
     ai_tool_catalogue,
 )
 from services.health_contracts import HealthAudience
+from utils import dice
 
 _NO_ARGS_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -126,6 +127,80 @@ async def _server_time(_arguments: dict[str, Any]) -> dict[str, Any]:
         "utc": now.isoformat(timespec="seconds"),
         "note": "Authoritative server clock; use instead of guessing dates.",
     }
+
+
+# --- roll_dice ---------------------------------------------------------
+
+_ROLL_DICE_SPEC = AIToolSpec(
+    name="roll_dice",
+    description=(
+        "The only source of chance. ALWAYS call this for a die roll, a random "
+        "number, a coin flip, a random pick or random teams, also inside a game "
+        "or story you tell. Never make up a random result yourself. You choose "
+        "the settings: 'low' and 'high' set the range, so somebody who is very "
+        "good at something can roll 10 to 20 instead of 1 to 20; 'keep' best or "
+        "worst rolls more dice and keeps one. The bot shows the result above "
+        "your reply, so react to it instead of listing the numbers again."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "kind": {"type": "string", "enum": ["dice", "coin", "pick", "teams"]},
+            "low": {"type": "integer", "description": "Lowest number (default 1)."},
+            "high": {"type": "integer", "description": "Highest number (default 6)."},
+            "count": {
+                "type": "integer",
+                "description": "How many dice (1 to 25), or how many teams.",
+            },
+            "bonus": {"type": "integer", "description": "Added to the total."},
+            "keep": {"type": "string", "enum": ["all", "best", "worst"]},
+            "options": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "What to pick from, or who to divide into teams.",
+            },
+        },
+        "required": ["kind"],
+        "additionalProperties": False,
+    },
+    min_scope=AIScope.USER,
+)
+
+
+async def _roll_dice(arguments: dict[str, Any]) -> dict[str, Any]:
+    kind = arguments.get("kind") or "dice"
+    options = arguments.get("options")
+    options = options if isinstance(options, list) else []
+
+    def number(key: str, default: int) -> int:
+        value = arguments.get(key)
+        return default if value is None else int(value)
+
+    result: Any
+    try:
+        if kind == "coin":
+            result, line = dice.flip()
+        elif kind == "pick":
+            result, line = dice.pick(options)
+        elif kind == "teams":
+            result, line = dice.teams(options, number("count", 2))
+        else:
+            rolled = dice.roll(
+                dice.Dice(
+                    low=number("low", 1),
+                    high=number("high", 6),
+                    count=number("count", 1),
+                    bonus=number("bonus", 0),
+                    keep=arguments.get("keep") or dice.KEEP_ALL,
+                ),
+            )
+            result, line = rolled.total, rolled.line
+            return {"result": result, "dice": list(rolled.faces), "line": line}
+    except dice.DiceError as exc:
+        return {"error": str(exc)}
+    except (TypeError, ValueError):
+        return {"error": "low, high, count and bonus must be whole numbers."}
+    return {"result": result, "line": line}
 
 
 # --- get_guild_ai_config (admin) ---------------------------------------
@@ -2525,6 +2600,7 @@ def _make_open_support_ticket(guild: Any, member: Any, channel: Any) -> ToolHand
 _ALL_TOOL_SPECS: tuple[AIToolSpec, ...] = (
     _USER_STANDING_SPEC,
     _SERVER_TIME_SPEC,
+    _ROLL_DICE_SPEC,
     _BTD6_LOOKUP_SPEC,
     _BTD6_LIST_ROSTER_SPEC,
     _BTD6_CAPABILITY_SPEC,
@@ -2627,6 +2703,7 @@ def build_registry(
     catalog: list[tuple[AIToolSpec, ToolHandler]] = [
         (_USER_STANDING_SPEC, _make_user_standing(guild_id, actor_id, member)),
         (_SERVER_TIME_SPEC, _server_time),
+        (_ROLL_DICE_SPEC, _roll_dice),
         (_BTD6_LOOKUP_SPEC, _btd6_lookup),
         (_BTD6_LIST_ROSTER_SPEC, _btd6_list_roster),
         (_BTD6_CAPABILITY_SPEC, _btd6_capability_lookup),

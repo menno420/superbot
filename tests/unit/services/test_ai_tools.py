@@ -27,6 +27,7 @@ def test_build_registry_returns_specs_and_matching_handlers():
     assert spec_names == {
         "get_user_standing",
         "get_server_time",
+        "roll_dice",
         "btd6_lookup",
         "btd6_list_roster",
         "btd6_capability_lookup",
@@ -401,6 +402,7 @@ def test_admin_scope_offers_all_read_only_tools():
     assert names == {
         "get_user_standing",
         "get_server_time",
+        "roll_dice",
         "btd6_lookup",
         "btd6_list_roster",
         "btd6_capability_lookup",

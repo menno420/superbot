@@ -51,6 +51,8 @@ TOOLSET_SELF_AWARENESS = "self_awareness"
 # (it opens a ticket through the audited mutation seam), unlike every other
 # catalogued tool, which is read-only.
 TOOLSET_TICKET = "support_ticket"
+# Dice, coins and picks: the model may not invent a random result.
+TOOLSET_CHANCE = "chance"
 
 # --- Scope ordering (canonical home; re-exported by ai_tools as _scope_allows) ----
 
@@ -134,6 +136,7 @@ CATALOGUE: dict[str, AIToolMetadata] = {
     # --- Server context (live Discord/runtime state; never a BTD6 grounding fact) ---
     "get_user_standing": _server(TOOLSET_SERVER_CONTEXT_BASIC),
     "get_server_time": _server(TOOLSET_SERVER_CONTEXT_BASIC),
+    "roll_dice": _server(TOOLSET_CHANCE),
     "get_server_overview": _server(TOOLSET_SERVER_CONTEXT_BASIC),
     "list_server_roles": _server(TOOLSET_SERVER_CONTEXT_BASIC),
     "list_server_channels": _server(TOOLSET_SERVER_CONTEXT_BASIC),

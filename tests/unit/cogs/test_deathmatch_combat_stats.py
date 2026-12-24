@@ -8,10 +8,10 @@ a bare fighter (no stats passed) duels at exactly the historical baseline.
 from __future__ import annotations
 
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from cogs.deathmatch_cog import BASE_ATTACK_DAMAGE, BASE_HP, _Duel
-from utils.equipment import EffectiveStats
+from utils.equipment import EffectiveStats, compute_stats
 
 
 def _player(id_: int, name: str = "P") -> SimpleNamespace:
@@ -68,3 +68,26 @@ def test_active_defend_and_armor_stack():
         damage, _ = duel.attack(p1.id, p2.id)
     # base 15 → halved by the defend stance to 7 → -2 armor = 5.
     assert damage == (BASE_ATTACK_DAMAGE // 2) - 2
+
+
+async def test_combat_points_count_in_a_duel():
+    # The Skills screen promises "damage and health in duels".
+    from services import character_service
+
+    with (
+        patch.object(
+            character_service.db,
+            "get_equipment",
+            AsyncMock(return_value={"weapon": "diamond sword"}),
+        ),
+        patch.object(
+            character_service.db,
+            "get_skills",
+            AsyncMock(return_value={"combat": 4}),
+        ),
+    ):
+        stats = await character_service.stats_of(1, 2)
+    sword = compute_stats({"weapon": "diamond sword"})
+    duel = _Duel(_player(1), _player(2), p1_stats=stats)
+    assert stats.damage == sword.damage + 2
+    assert duel.player1_max_hp == BASE_HP + sword.max_health + 8

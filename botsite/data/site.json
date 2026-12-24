@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T12:30:45Z",
+    "generated_at": "2026-12-24T13:38:49Z",
     "build": {
-      "commit": "1f2331e2",
-      "subject": "Adventure engine: claim and session card",
-      "committed_at": "2026-12-24T12:30:45Z"
+      "commit": "8186d9fc",
+      "subject": "Merge pull request #2574 from menno420/claude/adventure-live-fixes",
+      "committed_at": "2026-12-24T13:38:49Z"
     }
   },
   "counts": {
-    "commands": 532,
+    "commands": 537,
     "features": 48,
     "games": 12
   },
@@ -15869,6 +15869,26 @@
       "notes": null
     },
     {
+      "name": "flip",
+      "parent": "",
+      "type": "prefix",
+      "feature": "general",
+      "aliases": [
+        "coinflip"
+      ],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Flips a coin.",
+      "usage": "Flip a coin.",
+      "description": "Flip a coin.",
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
       "name": "generalmenu",
       "parent": "",
       "type": "prefix",
@@ -16091,6 +16111,26 @@
       "notes": null
     },
     {
+      "name": "pick",
+      "parent": "",
+      "type": "prefix",
+      "feature": "general",
+      "aliases": [
+        "choose"
+      ],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Picks one of the things you name. For example: !pick pizza, soup, salad.",
+      "usage": "Pick one of the things you name.",
+      "description": "Pick one of the things you name.",
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
       "name": "ping",
       "parent": "",
       "type": "prefix",
@@ -16229,6 +16269,44 @@
       "permissions": "manage_guild",
       "text": "Sets the swear jar back to zero, for everyone or for one member.",
       "usage": "Empty the jar or one tally: ``!swearjar reset [@member]``.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "roll",
+      "parent": "",
+      "type": "prefix",
+      "feature": "general",
+      "aliases": [
+        "dice"
+      ],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Rolls dice. For example: !roll d20, !roll 2d6+3, !roll 10-20 or !roll d20 best.",
+      "usage": "Roll dice: d20, 2d6+3, 10-20 or d20 best.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "roll",
+      "parent": "",
+      "type": "slash",
+      "feature": "general",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Rolls dice. For example: !roll d20, !roll 2d6+3, !roll 10-20 or !roll d20 best.",
+      "usage": "Roll dice, fairly.",
       "description": null,
       "use_cases": null,
       "examples": [],
@@ -16407,6 +16485,24 @@
       "notes": null
     },
     {
+      "name": "teams",
+      "parent": "",
+      "type": "prefix",
+      "feature": "general",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Divides names into random teams. For example: !teams 2 Ann, Bo, Cas, Dee.",
+      "usage": "Divide names into random teams.",
+      "description": "Divide names into random teams.",
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
       "name": "trivia",
       "parent": "",
       "type": "prefix",
@@ -16523,6 +16619,18 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-24",
+      "title": "Fair dice for everything",
+      "kind": "feature",
+      "summary": "You can now roll any dice with !roll d20, !roll 2d6+3 or !roll 10-20, flip a coin with !flip, choose with !pick and make random teams with !teams. Ask the AI for a roll and it uses the same dice."
+    },
+    {
+      "date": "2026-12-24",
+      "title": "Combat points count in duels",
+      "kind": "fix",
+      "summary": "Skill points in Combat now really give you extra damage and health in a Deathmatch."
+    },
     {
       "date": "2026-12-24",
       "title": "Adventures",
