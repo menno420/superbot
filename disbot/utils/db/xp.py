@@ -143,14 +143,15 @@ async def set_imported_xp(
     return new_xp, new_level, new_xp > old_xp
 
 
-async def delete_xp(user_id: int, guild_id: int) -> None:
-    """Remove a user's XP row entirely.
+async def clear_xp(user_id: int, guild_id: int) -> None:
+    """Set a user's XP, level and messages to zero; the row also holds their coins.
 
     Wrap through ``services.xp_service.reset`` for new code so
     EVT_XP_RESET fires.
     """
     await pool.execute(
-        "DELETE FROM xp WHERE user_id=$1 AND guild_id=$2",
+        "UPDATE xp SET xp=0, level=0, messages=0, last_xp=0 "
+        "WHERE user_id=$1 AND guild_id=$2",
         (user_id, guild_id),
     )
 

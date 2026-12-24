@@ -88,9 +88,9 @@ async def test_award_with_level_up_emits_two_events_per_call():
 async def test_reset_under_concurrency_emits_per_call():
     with (
         patch(
-            "services.xp_service.db.delete_xp",
+            "services.xp_service.db.clear_xp",
             new_callable=AsyncMock,
-        ) as delete_xp,
+        ) as clear_xp,
         patch(
             "services.xp_service.bus.emit",
             new_callable=AsyncMock,
@@ -107,7 +107,7 @@ async def test_reset_under_concurrency_emits_per_call():
             ),
         )
 
-    assert delete_xp.await_count == _N
+    assert clear_xp.await_count == _N
     assert emit.await_count == _N
     for call in emit.await_args_list:
         assert call.args[0] == EVT_XP_RESET

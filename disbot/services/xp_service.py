@@ -224,7 +224,7 @@ async def reset(
 
     Args:
         guild_id: discord guild.
-        user_id: target member whose XP row is removed.
+        user_id: target member whose XP, level and messages go to zero. Coins stay.
         source: short label for the reset ("admin:resetxp",
             "admin:modal_reset", ...).  Surfaces in the event payload
             so subscribers can attribute the action.
@@ -233,21 +233,19 @@ async def reset(
             event ("admin" for operator-initiated resets, "system" for
             scripted/automated purges).
 
-    Emits ``EVT_XP_RESET`` after the row is deleted so panel-refresh and
+    Emits ``EVT_XP_RESET`` after the row is cleared so panel-refresh and
     level-role subscribers can react, then publishes the generic
     ``audit.action_recorded`` event via :func:`emit_audit_action` so an
     XP wipe — a sensitive, operator-initiated mutation — reaches the
     shared audit stream that feeds server logging (it previously did
     not).
     """
-    await db.delete_xp(user_id, guild_id)
-    # The deleted row held the coins too.
+    await db.clear_xp(user_id, guild_id)
     await score_service.reset_member(
         guild_id,
         user_id,
         score_service.XP,
         score_service.MESSAGES,
-        score_service.COINS,
     )
     await bus.emit(
         EVT_XP_RESET,

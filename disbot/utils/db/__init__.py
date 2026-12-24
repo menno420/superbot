@@ -280,7 +280,7 @@ from utils.db.treasury import (
 )
 from utils.db.xp import (
     add_xp,
-    delete_xp,
+    clear_xp,
     get_guild_xp_totals,
     get_xp,
     level_progress,
@@ -300,7 +300,7 @@ __all__ = [
     "transaction",
     # xp
     "add_xp",
-    "delete_xp",
+    "clear_xp",
     "get_guild_xp_totals",
     "get_xp",
     "level_progress",
