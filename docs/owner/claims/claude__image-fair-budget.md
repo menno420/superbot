@@ -1,1 +1,0 @@
-- `claude/image-fair-budget` · **AI images: requester name, server share, budget settings, scene key** — follow-up on PRs 2580/2582/2584 · `disbot/core/runtime/ai/image_gateway.py` `disbot/utils/db/ai_image_usage.py` `disbot/views/ai/image_generation.py` `disbot/views/ai/panel.py` `disbot/services/adventure/illustrations.py` · 2026-12-24 · PR open

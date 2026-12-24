@@ -1,6 +1,6 @@
 # 2026-12-24 — fair and visible image budget
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed build
 
 - **📊 Model:** claude · opus-5.6 · low · feature build
