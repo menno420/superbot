@@ -10033,6 +10033,9 @@ what a player types (2b). Off by default per server, with a cap per adventure an
 
 **What it means here.** Phase 2a first: the AI only tells the story. Off by default, with a limit per adventure and per day.
 
+**Built** on 2026-12-24: it tells (#2591), understands typed choices (#2597) and invents stories (#2599). On only in
+the test server.
+
 ### Q-0280 — Characters, stats, skill trees, one fight engine and fair dice (2026-12-24)
 
 **Status:** Answered (owner, in chat): "Yes thats perfect. Go ahead", on the design in

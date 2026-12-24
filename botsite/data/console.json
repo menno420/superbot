@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T21:53:14Z",
+    "generated_at": "2026-12-24T22:00:42Z",
     "build": {
-      "commit": "4600abf7",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/adventure-storyteller-invents",
-      "committed_at": "2026-12-24T21:53:14Z"
+      "commit": "edfbe116",
+      "subject": "Merge pull request #2599 from menno420/claude/adventure-storyteller-invents",
+      "committed_at": "2026-12-24T22:00:42Z"
     },
     "schema_version": 1
   },
