@@ -27,7 +27,7 @@
 
 **▶ Next** (from the ranked list, [`NEXT-TASKS.md`](../NEXT-TASKS.md)):
 
-- `[needs-live-bot]` **Library updates, the dashboard first** — item 3.
+- `[owner]` **Discord login of the control panel** — four secrets only the owner can set, [how](../operations/botsite-deploy.md).
 
 **Next, as it was in the summer (do not work from it):**
 *(offline-fit tags — `[offline]` self-mergeable now · `[needs-live-bot]` needs a running bot / runtime
