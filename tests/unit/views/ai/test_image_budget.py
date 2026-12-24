@@ -32,7 +32,8 @@ def report(monkeypatch):
     return read
 
 
-async def test_owner_sees_today_and_this_month(report):
+async def test_owner_sees_today_and_this_month_in_fallback(report, monkeypatch):
+    monkeypatch.setattr("views.ai.usage_delivery.render_usage", lambda _: None)
     asked = event(OWNER)
     await page.open_image_budget(asked)
     asked.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
@@ -75,8 +76,9 @@ async def test_a_refused_setting_is_named(report, monkeypatch):
     report.return_value = ImageUsageReport(image_budget.current(), 0, 0, 0, 0, 0, 0)
     asked = event(OWNER)
     await page.open_image_budget(asked)
-    embed = asked.edit_original_response.await_args.kwargs["embed"]
-    assert "AI_IMAGE_DAILY_NEURONS" in embed.fields[-1].value
+    result = asked.edit_original_response.await_args.kwargs
+    assert "AI_IMAGE_DAILY_NEURONS" in result["content"]
+    assert result["attachments"][0].filename == "superbot-usage.png"
 
 
 async def test_panel_button_and_the_way_back_after_a_restart(monkeypatch):

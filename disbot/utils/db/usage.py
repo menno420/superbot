@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from utils.db import pool
@@ -34,9 +34,15 @@ async def prune(before: datetime) -> None:
 async def summary(
     start: datetime, end: datetime, guild: int | None
 ) -> list[dict[str, Any]]:
-    # Group in Postgres. Neither root IDs nor guild IDs leave the projection.
+    # One scan, two independent groupings. The timeline adds at most 96 rows,
+    # without multiplying every provider, feature and model by the time axis.
+    minutes = 15 if end - start <= timedelta(days=1) else 1440
     return await pool.fetchall(
         """SELECT kind, feature, outcome, provider, model, SUM(count) AS n,
+                  FLOOR(EXTRACT(EPOCH FROM (occurred - $1::timestamptz))
+                        / ($4::integer * 60))::integer AS bucket,
+                  SUM(count) FILTER (WHERE kind IN ('command','interaction','job')) AS actions,
+                  SUM(count) FILTER (WHERE kind='provider') AS calls,
                   MIN(occurred) AS first_at, MAX(occurred) AS last_at,
                   SUM(fresh) AS fresh, SUM(cached) AS cached, SUM(written) AS written,
                   SUM(output) AS output, SUM(input_total) AS input_total,
@@ -47,8 +53,8 @@ async def summary(
                   MAX(duration_ms) AS slowest_ms
              FROM usage_events WHERE occurred >= $1 AND occurred < $2
                AND ($3::bigint IS NULL OR guild=$3)
-             GROUP BY kind, feature, outcome, provider, model""",
-        (start, end, guild),
+             GROUP BY GROUPING SETS ((kind, feature, outcome, provider, model), (bucket))""",
+        (start, end, guild, minutes),
     )
 
 

@@ -50,6 +50,7 @@ async def test_nonowners_blocked_including_direct_callbacks_and_services(reads):
     for callback in (
         ui.open_usage,
         ui.UsageView().here.callback,
+        ui.UsageView().mode.callback,
         ui.UsageView().reload_data.callback,
         ui.UsageView().budget.callback,
         AIPanelView().usage_btn.callback,
@@ -99,6 +100,31 @@ async def test_member_self_only(reads, monkeypatch):
     assert "3 of 10" in content and "neurons" not in content
     assert "7 image attempts left today" in content
     assert "00:00 UTC" in content
+    files = request.edit_original_response.await_args.kwargs["attachments"]
+    assert len(files) == 1
+    assert "neurons" not in files[0].description
+
+
+async def test_switching_pages_replaces_image_and_text_mode_sticks(reads):
+    request = event()
+    await ui.open_usage(request)
+    result = request.edit_original_response.await_args.kwargs
+    assert len(result["attachments"]) == 1
+    assert result["embed"] is None
+    await result["view"].mode.callback(request)
+    text = request.edit_original_response.await_args.kwargs
+    assert text["attachments"] == []
+    assert text["embed"].title.endswith("SuperBot usage")
+    assert text["view"].mode.label == "Show chart"
+    await text["view"].week.callback(request)
+    week = request.edit_original_response.await_args.kwargs
+    assert week["attachments"] == []
+    await week["view"].mode.callback(request)
+    chart = request.edit_original_response.await_args.kwargs
+    assert len(chart["attachments"]) == 1
+    assert chart["attachments"][0] is not result["attachments"][0]
+    assert chart["view"].days == 7
+    assert chart["view"].mode.label == "Text report"
 
 
 @pytest.mark.parametrize(
@@ -129,8 +155,8 @@ async def test_refresh_keeps_scope_period_and_filter_even_when_empty(reads):
     new = result["view"]
     assert new.week.style == ui.discord.ButtonStyle.primary
     assert new.here.label == "All servers"
-    assert "This server" in result["embed"].description
-    assert "No records for this selection" in result["embed"].fields[0].value
+    assert "This server" in result["attachments"][0].description
+    assert "No records for this selection" in result["content"]
     active = [o for o in new.section.options if o.default]
     assert [(o.label, o.value) for o in active] == [
         ("Feature · Media cleanup", "Feature · media.purge")

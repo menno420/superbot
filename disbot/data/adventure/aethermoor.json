@@ -91,7 +91,7 @@
       "title": "The flooded passage",
       "text": "A stair goes down under the lake and ends at black water. The bridge across it has fallen in. On a rock in the middle lies a skeleton with something bronze around its neck. Loose stone is everywhere, and pieces of a wagon float by.",
       "look": "dark",
-      "picture": "A stone stair goes down into a dark flooded underground passage with black water. A broken stone bridge. On a rock in the middle of the water lies an old skeleton with something small and bronze around its neck, too far away to see what it is. Loose rubble, floating planks of a wagon.",
+      "picture": "A stone stair goes down into a dark flooded underground passage with black water. A broken stone bridge. On a rock in the middle of the water something small and bronze glints, too far away to see what it is. Loose rubble, floating planks of a wagon.",
       "options": [
         {
           "key": "mine",
