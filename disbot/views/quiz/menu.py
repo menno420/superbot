@@ -265,6 +265,8 @@ class QuizHomeView(HubView):
 
 # ------------------------------------------------------------ starting a quiz
 
+_starting: set[int] = set()  # messages on which a quiz is being drawn
+
 
 async def start_solo(
     interaction: discord.Interaction,
@@ -274,11 +276,20 @@ async def start_solo(
     mode: str,
     length: int,
     level: Level | None = None,
-) -> None:
-    """Turn the pressed message into a solo quiz."""
-    if interaction.guild is None or not await safe_defer(interaction):
-        return
+) -> bool:
+    """Turn the pressed message into a solo quiz; ``False`` when it did not.
+
+    Two presses at once start one: the clock of a second quiz would paint over
+    the first.
+    """
+    message_id = interaction.message.id if interaction.message else 0
+    if interaction.guild is None or message_id in _starting:
+        await safe_defer(interaction)
+        return False
+    _starting.add(message_id)  # before the first await
     try:
+        if not await safe_defer(interaction):
+            return False
         view = await build_solo(
             cog,
             interaction.user,
@@ -289,10 +300,13 @@ async def start_solo(
             level=level,
             channel=interaction.channel,
         )
+        await _show_solo(interaction, view)
     except QuizError as exc:
         await safe_followup(interaction, f"❌ {exc}", ephemeral=True)
-        return
-    await _show_solo(interaction, view)
+        return False
+    finally:
+        _starting.discard(message_id)
+    return True
 
 
 async def _show_solo(interaction: discord.Interaction, view: SoloQuizView) -> None:
@@ -398,12 +412,12 @@ def add_after_quiz_buttons(quiz: SoloQuizView) -> None:
             self.level = level
 
         async def callback(self, interaction: discord.Interaction) -> None:
-            await start_solo(
+            if await start_solo(
                 interaction,
                 quiz_cog(interaction),
                 **{**quiz.again, "level": self.level},
-            )
-            quiz.stop()
+            ):
+                quiz.stop()
 
     class _Practise(discord.ui.Button):
         async def callback(self, interaction: discord.Interaction) -> None:

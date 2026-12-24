@@ -437,6 +437,48 @@ async def test_practising_mistakes_then_the_quiz_again(stored):
     assert (again.mode.key, again.length, again.level) == ("classic", 2, NORMAL)
 
 
+def _slow_press() -> MagicMock:
+    """A press during whose answer to Discord another press can come in."""
+    press = _press(_member(1), _guild(), _cog())
+    answer = press.response.defer.side_effect
+
+    async def _defer(*args, **kwargs):
+        await asyncio.sleep(0)
+        await answer(*args, **kwargs)
+
+    press.response.defer.side_effect = _defer
+    return press
+
+
+@pytest.mark.asyncio
+async def test_two_presses_at_once_start_one_quiz(stored):
+    # Two quizzes on one message: the clock of the lost one paints over the other.
+    home = menu.QuizHomeView(_member(1), 42, _cog(), config.QuizPolicy())
+    presses = [_slow_press(), _slow_press()]
+    await asyncio.gather(*(home.quick.callback(p) for p in presses))
+    drawn = [p for p in presses if p.followup.edit_message.await_count]
+    assert len(drawn) == 1
+    view = drawn[0].followup.edit_message.await_args.kwargs["view"]
+    view._stop_clock()
+
+    later = _slow_press()  # the next quiz on the same message is fine
+    await home.quick.callback(later)
+    later.followup.edit_message.await_args.kwargs["view"]._stop_clock()
+
+
+@pytest.mark.asyncio
+async def test_play_again_still_works_after_a_refusal(stored):
+    view = _solo(length=1)
+    view.first_screen()
+    await _click(view, "yes")
+    await _click(view, "Next")
+    stored.prepare.side_effect = QuizError("That topic is turned off.")
+    refused = _slow_press()
+    await _buttons(view)["Play again"].callback(refused)
+    assert "turned off" in str(refused.followup.send.await_args)
+    assert not view.is_finished()
+
+
 @pytest.mark.asyncio
 async def test_the_level_is_remembered_and_sets_the_time(stored):
     saved = AsyncMock(return_value=EASY)
@@ -805,6 +847,25 @@ async def test_stopping_between_two_questions_asks_no_other(stored, fast):
     assert quiz.match.asked == 1
     assert "stopped the quiz" in _shown(quiz).description
     stored.record.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_stopping_while_the_questions_are_drawn_asks_nothing(stored, fast):
+    quiz = await _open(_cog(), opponent=_member(2))
+    drawn = stored.prepare.side_effect
+
+    def _stopped_meanwhile(*args, **kwargs):
+        quiz.call_off("<@9> stopped the quiz.")
+        return drawn(*args, **kwargs)
+
+    stored.prepare.side_effect = _stopped_meanwhile
+    await quiz._view.accept.callback(_press(_member(2)))
+    await _until(lambda: not quiz.cog.quizzes)
+    await asyncio.sleep(0.02)
+    assert quiz.match.asked == 0
+    assert "<@9> stopped the quiz." in _shown(quiz).description
+    stored.record.assert_not_awaited()
+    stored.cancel.assert_awaited_with(7)
 
 
 @pytest.mark.asyncio

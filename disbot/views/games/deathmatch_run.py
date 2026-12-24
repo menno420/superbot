@@ -287,9 +287,12 @@ class DuelRunSetupView(HubView):
         interaction: discord.Interaction,
         _button: discord.ui.Button,
     ) -> None:
-        if self.is_finished() or not await safe_defer(interaction):
+        if self.is_finished():
+            await safe_defer(interaction)
             return
-        self.stop()
+        self.stop()  # before the first await: two presses start one run
+        if not await safe_defer(interaction):
+            return
         await quiz_service.save_level(
             interaction.guild_id or 0,
             interaction.user.id,
@@ -458,11 +461,13 @@ class _ResultView(HubView):
         interaction: discord.Interaction,
         _button: discord.ui.Button,
     ) -> None:
-        if self.is_finished() or not await safe_defer(interaction):
+        # A quick press is meant for Attack, which was in this place just now.
+        if self.is_finished() or monotonic() - self._shown < _LOOK_SECONDS:
+            await safe_defer(interaction)
             return
-        if monotonic() - self._shown < _LOOK_SECONDS:
-            return  # meant for Attack, which was in this place a moment ago
-        self.stop()
+        self.stop()  # before the first await: two presses start one run
+        if not await safe_defer(interaction):
+            return
         await _start(interaction, self.run.rules.level)
 
     @discord.ui.button(
@@ -476,6 +481,9 @@ class _ResultView(HubView):
         interaction: discord.Interaction,
         _button: discord.ui.Button,
     ) -> None:
+        if self.is_finished():
+            await safe_defer(interaction)
+            return
         self.stop()
         await open_setup(interaction)
 
