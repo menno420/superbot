@@ -19,7 +19,7 @@
 ### A. Game-loop completeness — "all the functions"
 - [x] **Modes exist** — 11: normal · reverse · skip · random · multiples · prime · fibonacci ·
       squares · cubes · factorials · custom (`counting_cog.py:209-221`); math-expression parsing
-      (`cogs/counting/parsing.py` + `expression.py`: written maths such as √, log₂, Σ and ∫ since
+      (`utils/written_maths/`: written maths such as √, log₂, Σ and ∫ since
       2026-12-23). Far beyond a typical counting bot.
 - [x] **The core loop runs** — post the next number → `handler.compute_decision` validates against
       `game_logic.calculate_expected_count` → mutate/persist → `apply_decision` reacts/deletes

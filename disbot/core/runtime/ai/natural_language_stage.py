@@ -927,6 +927,33 @@ class AINaturalLanguageStage:
 
         reply_text = redact_text(reply_text).value
 
+        # ---- Equations ------------------------------------------------------
+        # Models are bad at sums, so the ones in a general answer are worked
+        # out before anyone sees them. Before the BTD6 guard, which then also
+        # reads a second answer. BTD6 answers keep their own number guard: game
+        # prices are rounded in ways that plain maths calls wrong.
+        if routed.task is AITask.GENERAL_NL_ANSWER and not tool_events:
+            from services import ai_equation_check
+
+            async def _ask_again(correction: str) -> str:
+                async with _maybe_typing(message.channel):
+                    second = await _invoke_gateway(
+                        stack,
+                        built,
+                        ctx,
+                        ledger=ledger,
+                        tool_events=tool_events,
+                        grounding_constraint=correction,
+                        pictures=pictures,
+                    )
+                return redact_text((second.text or "").strip()).value
+
+            reply_text = await ai_equation_check.checked(
+                reply_text,
+                raw_text,
+                _ask_again,
+            )
+
         # ---- BTD6 faithfulness guard ----------------------------------------
         # A BTD6 answer (or a BTD6-themed general reply that names an entity)
         # must not state names/numbers absent from the grounded payload

@@ -12,7 +12,7 @@ import time
 import pytest
 
 from cogs.counting.handler import _decide_random
-from cogs.counting.parsing import parse_message
+from utils.written_maths.parsing import parse_message
 from cogs.counting.rules import build_rules_embed
 
 
