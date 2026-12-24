@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T21:23:52Z",
+    "generated_at": "2026-12-24T21:27:34Z",
     "build": {
-      "commit": "8f172467",
-      "subject": "Keep the test file's own layout",
-      "committed_at": "2026-12-24T21:23:52Z"
+      "commit": "f7cd9a1f",
+      "subject": "Merge remote-tracking branch 'origin/claude/adventure-storyteller-listens' into claude/adventure-storyteller-listens",
+      "committed_at": "2026-12-24T21:27:34Z"
     },
     "schema_version": 1
   },
@@ -13,6 +13,14 @@
       "file": "2026-12-24-usage-meter.md",
       "date": "2026-12-24",
       "title": "2026-12-24 - Persistent usage meter",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-usage-display.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 - Readable Discord usage reports",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-btd6-answers.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — Bloons answers: farm income and the review log",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -804,20 +804,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-coordinator-close-out",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-round3-dispatch-coordination",
       "date": "2026-07-10",
@@ -3599,6 +3585,20 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-usage-display",
+      "date": "2026-12-24",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

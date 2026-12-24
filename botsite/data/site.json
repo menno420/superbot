@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T21:23:52Z",
+    "generated_at": "2026-12-24T21:27:34Z",
     "build": {
-      "commit": "8f172467",
-      "subject": "Keep the test file's own layout",
-      "committed_at": "2026-12-24T21:23:52Z"
+      "commit": "f7cd9a1f",
+      "subject": "Merge remote-tracking branch 'origin/claude/adventure-storyteller-listens' into claude/adventure-storyteller-listens",
+      "committed_at": "2026-12-24T21:27:34Z"
     }
   },
   "counts": {
