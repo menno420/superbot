@@ -12,8 +12,19 @@ from typing import Any
 
 from services.adventure.heroes import HEROES, HeroClass
 from services.quiz.levels import Level, level_of
+from utils.skill_trees import HEALTH
 
 VERSION = 1
+
+
+@dataclass(frozen=True)
+class Trained:
+    """What a member learned outside the story and brings along."""
+
+    lowest: dict[str, int] = field(default_factory=dict)  # their die, by skill
+    spell: int = 0  # added to a special move
+    perks: dict[str, int] = field(default_factory=dict)  # skill_trees.perks
+    moves: tuple[str, ...] = ()  # learned special moves
 
 
 @dataclass
@@ -25,6 +36,14 @@ class Hero:
     is_gone: bool = False  # left the adventure
     lowest: dict[str, int] = field(default_factory=dict)  # die, by skill
     spell: int = 0  # what trained Magic adds to a special move
+    perks: dict[str, int] = field(default_factory=dict)  # what their skills do
+    moves: list[str] = field(default_factory=list)  # learned special moves
+    status: dict[str, int] = field(default_factory=dict)  # rounds left
+
+    @property
+    def most(self) -> int:
+        """Their health when nothing hurts."""
+        return round(self.hero_class.health * (1 + self.perks.get(HEALTH, 0) / 100))
 
     @property
     def hero_class(self) -> HeroClass:
@@ -47,6 +66,7 @@ class Foe:
     calm: int = 0  # rounds since the last big hit
     seen: str = ""  # the last special move of the party, for who improvises
     guarding: bool = False  # it defends in the next round
+    status: dict[str, int] = field(default_factory=dict)  # rounds left
 
 
 @dataclass
@@ -98,4 +118,4 @@ class Adventure:
         return cls(**data)
 
 
-__all__ = ["VERSION", "Adventure", "Foe", "Hero"]
+__all__ = ["VERSION", "Adventure", "Foe", "Hero", "Trained"]

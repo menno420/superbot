@@ -53,7 +53,7 @@ async def build_titles_embed(
             inline=False,
         )
     embed.set_footer(
-        text="Earn titles by mastering skill branches, descending, and levelling up.",
+        text="Earn titles by learning whole skill trees, going deep, and levelling up.",
     )
     return embed
 

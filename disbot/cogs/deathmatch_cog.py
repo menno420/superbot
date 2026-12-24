@@ -8,7 +8,7 @@ import discord
 from discord.ext import commands
 from discord.ext.commands import BucketType, cooldown
 
-from core.runtime.interaction_helpers import safe_defer, safe_edit
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import (
     character_service,
     game_xp_service,
@@ -16,11 +16,17 @@ from services import (
     score_service,
 )
 from services.fights.duel import Duel, DuelError
-from services.fights.moves import SPECIAL
+from services.fights.moves import SPECIAL, SPECIALS
 from utils import db
 from utils.mining import workshop as mining_workshop
 from utils.terminal_guard import SettleOnceMixin
-from views.games.fight_screen import MoveButton, add_moves, rules_text, side
+from views.games.fight_screen import (
+    MoveButton,
+    SpecialPicker,
+    add_moves,
+    rules_text,
+    side,
+)
 
 logger = logging.getLogger("bot.cogs.deathmatch")
 
@@ -112,7 +118,11 @@ class _DuelView(SettleOnceMixin, discord.ui.View):
         add_moves(self, self._pressed)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        """Refusing here also keeps the clock of the turn running."""
+        """Refusing here also keeps the clock of the turn running.
+
+        So who learned more moves gets their own choice from here: opening it is
+        no move, and must not give more time.
+        """
         user, duel = interaction.user, self.duel
         problem = None
         if user not in self.players:
@@ -128,9 +138,46 @@ class _DuelView(SettleOnceMixin, discord.ui.View):
                 f"{'round' if rest == 1 else 'rounds'}."
             )
         if problem is None:
+            if self._wants_special(interaction) and duel.fighter(user.id).learned:
+                await self._offer_specials(interaction)
+                return False
             return True
         await interaction.response.send_message(problem, ephemeral=True)
         return False
+
+    async def _offer_specials(self, interaction: discord.Interaction) -> None:
+        if not await safe_defer(interaction):
+            return
+        fighter, round_ = self.duel.fighter(interaction.user.id), self.duel.round
+
+        async def picked(press: discord.Interaction, move: str) -> None:
+            if self.duel.round != round_ or self.is_settled:
+                text = "That round is over."
+            else:
+                name = SPECIALS[fighter.special if move == SPECIAL else move].label
+                text = f"✅ You chose **{name}**."
+            picker.stop()
+            await press.response.edit_message(content=text, view=None)
+            if (
+                text.startswith("✅")
+                and self.duel.round == round_
+                and not self.is_settled
+            ):
+                self.timeout = self.timeout  # a choice starts the clock again
+                await self._choose(interaction, move)
+
+        picker = SpecialPicker(
+            interaction.user,
+            fighter.special,
+            fighter.learned,
+            picked,
+        )
+        picker.message = await safe_followup(
+            interaction,
+            SpecialPicker.text(fighter.special, fighter.learned),
+            view=picker,
+            ephemeral=True,
+        )
 
     def _wants_special(self, interaction: discord.Interaction) -> bool:
         pressed = (interaction.data or {}).get("custom_id")
@@ -161,13 +208,20 @@ class _DuelView(SettleOnceMixin, discord.ui.View):
         ).set_footer(text=_kind(self.own))
 
     async def _pressed(self, interaction: discord.Interaction, move: str) -> None:
+        await self._choose(interaction, move)
+
+    async def _choose(self, interaction: discord.Interaction, move: str) -> None:
+        """Note a move; *interaction* is a press on the message of the duel."""
         # Choosing and playing happen before any await: two presses at once can't
         # play a round twice.
         duel = self.duel
         try:
             duel.choose(interaction.user.id, move)
         except DuelError as exc:
-            await interaction.response.send_message(str(exc), ephemeral=True)
+            if interaction.response.is_done():
+                await safe_followup(interaction, str(exc), ephemeral=True)
+            else:
+                await interaction.response.send_message(str(exc), ephemeral=True)
             return
         if duel.is_ready:
             duel.play()

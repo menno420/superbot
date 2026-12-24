@@ -113,14 +113,10 @@ class MiningCharacterHubView(HubView):
     async def skills_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
         if not await safe_defer(interaction):
             return
-        from views.mining.skills_panel import MiningSkillsView, build_skills_embed
+        from views.mining.skills_panel import build_skills
 
-        embed = await build_skills_embed(self._author.id, self.guild_id)
-        await self._open(
-            interaction,
-            embed,
-            MiningSkillsView(self._author, self.guild_id),
-        )
+        embed, view = await build_skills(self._author, self.guild_id)
+        await self._open(interaction, embed, view)
 
     @discord.ui.button(label="🏦 Vault", style=discord.ButtonStyle.secondary, row=1)
     async def vault_btn(self, interaction: discord.Interaction, _: discord.ui.Button):

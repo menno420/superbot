@@ -20,8 +20,8 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-from services import game_xp_service, score_service
-from utils import db
+from services import character_service, game_xp_service, score_service
+from utils import db, skill_trees
 from utils.creatures import Creature, attempt_catch, roll_encounter
 
 logger = logging.getLogger("bot.creature_workflow")
@@ -70,7 +70,9 @@ async def catch(user_id: int, guild_id: int) -> CatchResult:
         return CatchResult(creature=None, creature_level=level)
 
     creature = encounter.creature
-    if not attempt_catch(creature, level):
+    has = await character_service.perks_of(guild_id, user_id)
+    better = has.get(skill_trees.CATCH, 0) / 100
+    if not attempt_catch(creature, level, better=better):
         # The creature fled — no write, no xp, but report the sighting.
         return CatchResult(creature=creature, caught=False, creature_level=level)
 

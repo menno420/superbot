@@ -126,7 +126,7 @@ async def prepare_cast(
     if start.fishing_gear_bonus:
         # Equipped fishing gear is biasing this cast (rarer catches + quicker
         # bites) — its stats are already folded into the roll / bite speed.
-        footer += " · 🎣 fishing gear"
+        footer += " · 🎣 gear and skills"
     if start.tide_pool_bonus:
         # A built Tide Pool is nudging this cast toward rarer fish (its pull
         # bonus is already folded into the roll).

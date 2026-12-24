@@ -72,10 +72,11 @@ def duelist(
     other_special: str,
     other_rest: int,
     dice: random.Random,
+    learned: tuple[str, ...] = (),
 ) -> str:
     """The bot in a duel: about the mix of a very good player, never predictable."""
     if special and not rest and dice.random() < 0.4:
-        return SPECIAL
+        return dice.choice([SPECIAL, *learned])
     weights = [47, 28, 25]
     if other_special == FIREBALL and not other_rest:
         weights = [30, 48, 22]

@@ -24,7 +24,7 @@ from typing import Protocol
 
 from core.events import bus
 from services import economy_service, game_xp_service, score_service
-from utils import db
+from utils import db, skill_trees
 from utils.fishing import (
     CORAL_ITEM,
     MAX_LEVEL,
@@ -434,9 +434,10 @@ async def begin_cast(user_id: int, guild_id: int) -> CastStart:
     # character's gear+skill stats and fold fishing_power → rarity pull and
     # bite_luck → bite speed. No fishing gear ⇒ both multipliers are 1.0 ⇒ the
     # cast is byte-identical to the pre-gear behaviour (additive safety property).
+    learned = await db.get_skills(user_id, guild_id)
     gear_stats = character.character_stats(
         await db.get_equipment(str(user_id), guild_id),
-        await db.get_skills(user_id, guild_id),
+        learned,
     )
     gear_pull = fishing_gear.fishing_pull_mult(gear_stats)
     gear_bite_speed = fishing_gear.fishing_bite_speed_mult(gear_stats)
@@ -453,8 +454,10 @@ async def begin_cast(user_id: int, guild_id: int) -> CastStart:
     # fixed here from the same one structures read and threaded onto the Cast so
     # commit_catch stays DB-free. Unbuilt ⇒ +0.0 ⇒ the base chance ⇒ byte-identical.
     fishery_level = built.get(structures_mod.FISHERY, 0)
-    double_catch_chance = rewards_mod.BONUS_CATCH_CHANCE + (
-        structures_mod.fishery_bonus_chance(fishery_level)
+    double_catch_chance = (
+        rewards_mod.BONUS_CATCH_CHANCE
+        + structures_mod.fishery_bonus_chance(fishery_level)
+        + skill_trees.perks(learned).get(skill_trees.DOUBLE_FISH, 0) / 100
     )
     # The "how-well" knobs compound: rod × bait × weather × gear × tide pool (pull),
     # and rod × bait × weather × gear × dock (bite speed). rarity_pull (all ≥ 1)

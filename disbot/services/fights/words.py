@@ -11,6 +11,7 @@ from services.fights.moves import (
     LABELS,
     SPECIAL,
     SPECIALS,
+    STATUSES,
     TRICK,
     WIND_UP,
 )
@@ -23,7 +24,7 @@ def event_of(did: engine.Did) -> Event:
     event: Event = {"move": did.move}
     if did.special:
         event["special"] = did.special
-    for key in ("improvised", "lost", "healed"):
+    for key in ("improvised", "lost", "healed", "poison"):
         if getattr(did, key):
             event[key] = getattr(did, key)
     if did.blows:
@@ -37,7 +38,17 @@ def event_of(did: engine.Did) -> Event:
 
 
 def tell(event: Event, who: str, enemy: str) -> str:
-    """One line about :func:`event_of`; *enemy* is who it was aimed at."""
+    """One line about :func:`event_of`; *enemy* is who it was aimed at.
+
+    A second line when poison took something from *who*.
+    """
+    line = _tell(event, who, enemy)
+    if event.get("poison"):
+        line += f"\n☠️ Poison takes **{event['poison']}** from {who}."
+    return line
+
+
+def _tell(event: Event, who: str, enemy: str) -> str:
     move, how = event["move"], event.get("how", engine.HIT)
     if event.get("lost"):
         return f"💫 {who} is tripped and loses this turn."
@@ -55,7 +66,7 @@ def tell(event: Event, who: str, enemy: str) -> str:
     if how == engine.TOO_LATE:
         return f"{emoji} {who} tries a trick, but {enemy} hits first."
     if how == engine.BLOCKED:
-        return f"{emoji} {who} only hits the shield wall."
+        return f"{emoji} {who} can't reach {enemy} this round."
     if how == engine.GUARDED:
         back = f", and gets **{event['back']}** back" if event.get("back") else ""
         return f"{emoji} {who} hits a raised guard: only {damage}{back}."
@@ -70,12 +81,22 @@ def _special(event: Event, who: str, enemy: str, how: str) -> str:
     name = f"{special.emoji} {who} "
     name += "improvises" if event.get("improvised") else "uses"
     name += f" **{special.label}**"
-    if event.get("healed"):
-        return f"{name}: up to {event['healed']} health back."
     if how == engine.BLOCKED:
         return f"{name}, but {enemy} stops it."
+    if how == engine.MISSED:
+        return f"{name}: bad luck, nothing happens."
+    if special.drains and event.get("damage"):
+        got = event.get("healed", 0)
+        return f"{name} for **{event['damage']}** and gets {got} health back."
+    if event.get("healed"):
+        return f"{name}: up to {event['healed']} health back."
     if event.get("damage"):
-        return f"{name} for **{event['damage']}**.{_extra(event)}"
+        text = f"{name} for **{event['damage']}**.{_extra(event)}"
+        if special.puts:
+            text += f" {enemy[0].upper()}{enemy[1:]} is {STATUSES[special.puts][1]}."
+        if special.gives:
+            text += f" Their side is {STATUSES[special.gives][1]}."
+        return text
     return f"{name}."
 
 

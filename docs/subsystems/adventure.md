@@ -39,6 +39,8 @@ every story 360 times at random to an ending. Then run `python tools/game_sim/ad
 
 **What players bring along:** their trained stats, read once when the story begins (`services/character_service.py`,
 `utils/characters.py`): a better lowest roll and stronger special moves. Every roll and move trains them.
+Their skills and learned moves come too (`state.Trained`, `utils/skill_trees.py`). The buttons under a fight are for
+everybody, so **Special move** opens a private choice for who learned more moves (`views/games/fight_screen.py`).
 
 **A new hero** is one row; a new special move also needs its effect in `services/fights/engine.py`. **A new kind of event**
 needs its line in `EVENT_LINES`.

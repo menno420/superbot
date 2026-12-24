@@ -2,7 +2,7 @@
 
 The single read model for "how strong is this character?", combining equipped
 gear (:func:`utils.equipment.compute_stats`) with allocated skill points
-(:func:`utils.mining.skills.skill_stats`) into one
+(:func:`utils.skill_trees.skill_stats`) into one
 :class:`~utils.equipment.EffectiveStats` block.  Game logic (mining descent,
 deathmatch) reads *this*, never gear or skills separately, so adding skills did
 not touch any game's stat math.
@@ -16,7 +16,7 @@ without changing existing play (asserted in
 from __future__ import annotations
 
 from utils.equipment import EffectiveStats, compute_stats
-from utils.mining.skills import skill_stats
+from utils.skill_trees import skill_stats
 
 
 def character_stats(

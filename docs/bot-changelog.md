@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-24 — Skill trees (feature)
+
+There is now a skill tree for each of your six stats, with 36 skills to learn. Every skill helps you in a small game and in fights. Learn twelve new special moves, like Drain, Poison blade and Coin toss, and take three of them into adventures and duels with your own gear. You get points by levelling up your stats and your game level. The points you spent before came back, so start with `!skills`.
+
 ## 2026-12-24 — Duels and adventures fight by the same rules (feature)
 
 In a duel you both choose a move in secret, and then you see what happens. Attack beats Trick, Trick gets past Defend, and Defend holds an Attack and hits back. Every character also has a special move. In an equal duel everybody is just as strong, and only those count for the leaderboard. You can also fight with your own gear: better gear helps, but you can now win against it. Enemies in adventures have weak spots, and show when they raise their guard.

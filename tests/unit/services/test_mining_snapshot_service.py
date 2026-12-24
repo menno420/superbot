@@ -75,7 +75,7 @@ _POPULATED_READS = dict(
     ),
     get_vault=lambda: AsyncMock(return_value={"gold": 120, "diamond": 34}),
     get_vault_level=lambda: AsyncMock(return_value=3),
-    get_skills=lambda: AsyncMock(return_value={"mining": 4, "luck": 2}),
+    get_skills=lambda: AsyncMock(return_value={"strong_arms": 3, "lucky_find": 2}),
     get_structures=lambda: AsyncMock(return_value={"campfire": 1, "forge": 3}),
 )
 
@@ -233,7 +233,7 @@ async def test_miner_fields_project_oracle_state():
     assert miner["vault_level"] == 3
     assert miner["mining_inventory"]["iron"] == 63
     assert miner["vault"]["gold"] == 120
-    assert miner["skills"] == {"mining": 4, "luck": 2}
+    assert miner["skills"] == {"strong_arms": 3, "lucky_find": 2}
     assert miner["structures"] == {"campfire": 1, "forge": 3}
 
 

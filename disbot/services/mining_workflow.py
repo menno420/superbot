@@ -41,7 +41,7 @@ from services import (
     game_xp_service,
     score_service,
 )
-from utils import db, equipment
+from utils import db, equipment, skill_trees
 from utils.mining import (
     capacity,
     character,
@@ -58,6 +58,7 @@ from utils.mining.exploration import explore_from_state
 from utils.mining.market import TradeResult
 from utils.mining.recipes import load_recipes
 from utils.mining.workshop import WearReport
+from utils.skill_trees import EXPLORE, FREE_DIG, WEAR, WOOD
 
 if TYPE_CHECKING:
     import asyncpg
@@ -154,6 +155,7 @@ async def wear_tick(
     mid-break failure could consume the item but leave it equipped).
     """
     candidates = _wear_candidates(action, depth, equipped)
+    candidates = await _spare(user_id, guild_id, candidates)
     if not candidates:
         return WearReport()
 
@@ -161,6 +163,18 @@ async def wear_tick(
     wear = await db.get_gear_wear(suid, guild_id)
     async with db.transaction() as conn:
         return await _apply_wear_writes(conn, suid, guild_id, candidates, wear)
+
+
+async def _spare(
+    user_id: int,
+    guild_id: int,
+    candidates: list[tuple[str, str]],
+) -> list[tuple[str, str]]:
+    """What still wears: a skill spares some of the gear some of the time."""
+    if not candidates:
+        return []
+    has = await character_service.perks_of(guild_id, user_id)
+    return [each for each in candidates if not skill_trees.happens(has, WEAR)]
 
 
 def _wear_candidates(
@@ -844,6 +858,7 @@ async def mine(user_id: int, guild_id: int) -> MineResult:
         ),
     )
     candidates = _wear_candidates(workshop.ACTION_MINE, depth, equipped)
+    candidates = await _spare(user_id, guild_id, candidates)
     wear = await db.get_gear_wear(suid, guild_id) if candidates else {}
     async with db.transaction() as conn:
         await db.update_mining_item(suid, guild_id, found, amount, conn=conn)
@@ -878,6 +893,8 @@ async def harvest(user_id: int, guild_id: int) -> HarvestResult:
     suid = str(user_id)
     inventory = await db.get_mining_inventory(suid, guild_id)
     amount = rewards.roll_harvest_amount(has_axe=inventory.get("axe", 0) > 0)
+    has = await character_service.perks_of(guild_id, user_id)
+    amount = skill_trees.more(amount, has, WOOD)
     async with db.transaction() as conn:
         await db.update_mining_item(suid, guild_id, "wood", amount, conn=conn)
         xp = await game_xp_service.award(
@@ -902,13 +919,16 @@ async def explore(user_id: int, guild_id: int) -> ExploreActionResult:
     inventory = await db.get_mining_inventory(suid, guild_id)
     equipped = await db.get_equipment(suid, guild_id)
     depth = await db.get_depth(suid, guild_id)
+    has = await character_service.perks_of(guild_id, user_id)
     text, item, amount = explore_from_state(
         equipped,
         inventory,
         biome=world.biome_for_depth(depth),
-        extra=await character_service.extra_of(user_id, guild_id),
+        extra=await character_service.extra_of(user_id, guild_id)
+        + equipment.EffectiveStats(loot_bonus=has.get(EXPLORE, 0)),
     )
     candidates = _wear_candidates(workshop.ACTION_EXPLORE, depth, equipped)
+    candidates = await _spare(user_id, guild_id, candidates)
     wear = await db.get_gear_wear(suid, guild_id) if candidates else {}
     async with db.transaction() as conn:
         if item:
@@ -1355,11 +1375,14 @@ async def dig(user_id: int, guild_id: int, direction: str) -> DigResult:
     )
     found, amount, cell_note = grid.apply_cell_to_loot(cell, found, amount)
     candidates = _wear_candidates(workshop.ACTION_MINE, nz, equipped)
+    candidates = await _spare(user_id, guild_id, candidates)
     wear = await db.get_gear_wear(suid, guild_id) if candidates else {}
 
     awards: list[game_xp_service.GameXpAward] = []
     descended = direction == grid.DOWN
-    spent = energy.spend(e_state, now)
+    has = await character_service.perks_of(guild_id, user_id)
+    cost = 0 if skill_trees.happens(has, FREE_DIG) else energy.DIG_COST
+    spent = energy.spend(e_state, now, cost=cost)
     async with db.transaction() as conn:
         await db.set_energy(suid, guild_id, spent.current, spent.updated_at, conn=conn)
         if direction in grid.LATERAL:

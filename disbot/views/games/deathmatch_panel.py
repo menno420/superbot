@@ -77,7 +77,7 @@ def build_deathmatch_rules_embed() -> discord.Embed:
         value=(
             "⚖️ **Equal duel:** the same health and hits for both. Counts for the "
             "leaderboard.\n"
-            "🎒 **Own gear:** your gear, skill points and stats help you. Better "
+            "🎒 **Own gear:** your gear, stats, skills and learned moves count. Better "
             "gear helps, but playing well can beat it. It does not count for the "
             "leaderboard, and your gear wears.\n"
             "-# An endless run has its own leaderboard, and is equal for everybody."
@@ -142,6 +142,8 @@ async def start_bot_duel(interaction: discord.Interaction) -> None:
         random.choice(list(CHARACTERS)),  # noqa: S311
         me.stats,
         me.spell,
+        me.perks,
+        me.learned,
     )
     view = _BotDuelView(interaction.user, Duel(me, bot))
     view.message = interaction.message
@@ -174,7 +176,7 @@ def build_deathmatch_challenge_embed(
             "duel!\n\n"
             "⚖️ **Equal duel:** the same health and hits for both. Counts for the "
             "leaderboard.\n"
-            "🎒 **Own gear:** with your own gear and stats, just for fun.\n\n"
+            "🎒 **Own gear:** with your own gear, stats and skills, just for fun.\n\n"
             f"{opponent.mention}, you choose."
         ),
         color=discord.Color.red(),
@@ -196,7 +198,7 @@ class _BotDuelView(SettleOnceMixin, discord.ui.View):
         self.player = player
         self.duel = duel
         self.message: discord.Message | None = None
-        add_moves(self, self._pressed)
+        add_moves(self, self._pressed, duel.fighter(player.id).learned)
         paint_moves(self, duel, player.id)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
@@ -218,7 +220,14 @@ class _BotDuelView(SettleOnceMixin, discord.ui.View):
             return
         duel.choose(
             bot.key,
-            minds.duelist(bot.special, bot.rest, me.special, me.rest, duel.dice),
+            minds.duelist(
+                bot.special,
+                bot.rest,
+                me.special,
+                me.rest,
+                duel.dice,
+                bot.learned,
+            ),
         )
         duel.play()
         if duel.is_over:

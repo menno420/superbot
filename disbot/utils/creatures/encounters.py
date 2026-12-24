@@ -50,21 +50,24 @@ def roll_encounter(rng: random.Random | None = None) -> Encounter | None:
     return Encounter(creature=creature)
 
 
-def catch_chance(creature: Creature, level: int) -> float:
+def catch_chance(creature: Creature, level: int, better: float = 0.0) -> float:
     """The probability of catching *creature* at player *level* (0.0–``MAX``).
 
     ``rarity base + level bonus``, capped: rarer creatures start lower, and the
     per-level bonus is small and bounded so level helps but never guarantees.
+    *better* is what skills add.
     """
     bonus = min(MAX_CATCH_BONUS, max(0, level) * CATCH_BONUS_PER_LEVEL)
-    return min(MAX_CATCH_CHANCE, creature.catch_base + bonus)
+    return min(MAX_CATCH_CHANCE, creature.catch_base + bonus + better)
 
 
 def attempt_catch(
     creature: Creature,
     level: int,
     rng: random.Random | None = None,
+    *,
+    better: float = 0.0,
 ) -> bool:
     """Roll whether the player catches *creature* at *level* (True = caught)."""
     r = rng or random.Random()
-    return r.random() < catch_chance(creature, level)
+    return r.random() < catch_chance(creature, level, better)

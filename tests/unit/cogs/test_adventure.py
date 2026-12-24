@@ -23,6 +23,7 @@ import pytest_asyncio
 from cogs.adventure_cog import AdventureCog
 from services import adventure_service as service
 from services import character_service
+from services.adventure import rules
 from services.adventure.config import MAX_PER_MEMBER
 from services.adventure.story import stories
 from services.adventure_service import AdventureError
@@ -170,6 +171,7 @@ async def store(request, monkeypatch):
         monkeypatch.setattr(
             service.character_service, "sheet", AsyncMock(return_value=nobody)
         )
+        request.getfixturevalue("nobody_learned")
         monkeypatch.setattr(
             service.game_xp_service, "award", AsyncMock(return_value=None)
         )
@@ -625,3 +627,52 @@ def test_an_item_that_begins_with_the_reads_right_after_the():
         story,
     )
     assert "helped by the guardian's true name" in line
+
+
+@pytest.mark.asyncio
+async def test_who_learned_moves_picks_one_in_private(store, monkeypatch):
+    monkeypatch.setattr(
+        service.character_service, "moves_of", AsyncMock(return_value=("drain",))
+    )
+    world = World()
+    adventure_id = await _begin(world, ANN)
+    game = await service.get(adventure_id)
+    state = game.state
+    state.scene = next(k for k, s in game.story.scenes.items() if s.fight)
+    rules._enter(game.story, state)
+    await _store_state(adventure_id, state)
+
+    interaction = MagicMock()
+    interaction.user, interaction.guild_id = _user(ANN), GUILD
+    interaction.response.is_done = MagicMock(side_effect=[False] + [True] * 50)
+    interaction.response.defer = AsyncMock()
+    interaction.followup.send = AsyncMock()
+    await world.cog._on_press(
+        interaction, f"pick:{adventure_id}:{state.turn}:special", None, ""
+    )
+    sent = interaction.followup.send.await_args.kwargs
+    assert sent["ephemeral"] and "Drain" in sent["content"]
+    assert (await service.get(adventure_id)).state.choices == {}
+
+    press = MagicMock()
+    press.user = _user(ANN)
+    press.response.is_done = MagicMock(side_effect=[False] + [True] * 50)
+    press.response.defer = AsyncMock()
+    press.edit_original_response = AsyncMock()
+    press.followup.edit_message = AsyncMock()
+    await sent["view"].children[1].callback(press)
+    after = (await service.get(adventure_id)).state
+    assert after.turn == state.turn + 1
+    assert any(e.get("special") == "drain" for e in after.events)
+    # A second press on the same private message comes too late.
+    await sent["view"].children[1].callback(press)
+    assert (await service.get(adventure_id)).state.turn == after.turn
+
+
+async def _store_state(adventure_id: int, state) -> None:
+    async with pool.transaction() as conn:
+        game = await service.get(adventure_id)
+        await db.save(
+            adventure_id, status=game.status, state=state.to_json(), ending=None,
+            note="", deadline=game.deadline, conn=conn,
+        )

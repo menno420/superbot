@@ -266,7 +266,7 @@ class DuelRunSetupView(HubView):
         if best:
             lines.append(f"🥇 Your record: {best} beaten")
         lines.append(
-            "-# Everybody starts equal here: gear and stats do not count, only the "
+            "-# Everybody starts equal here: gear, stats and skills do not count, only the "
             "special move of your character."
         )
         return discord.Embed(

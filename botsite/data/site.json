@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T16:28:20Z",
+    "generated_at": "2026-12-24T16:36:42Z",
     "build": {
-      "commit": "8f5a3d20",
-      "subject": "Say the big hit lines better after the live fight test",
-      "committed_at": "2026-12-24T16:28:20Z"
+      "commit": "6b133705",
+      "subject": "Merge pull request #2578 from menno420/claude/big-hit-words",
+      "committed_at": "2026-12-24T16:36:42Z"
     }
   },
   "counts": {
@@ -4650,12 +4650,12 @@
       "category": "economy",
       "cooldown": null,
       "permissions": "user",
-      "text": "Spends a skill point on one skill. For example: !skill mining.",
-      "usage": "Spend a skill point into a branch (e.g. `!skill mining`).",
-      "description": "Spend a skill point into a branch (e.g. !skill mining).",
+      "text": "Learns one skill. For example: !skill strong arms.",
+      "usage": "Learn a skill by its name (e.g. `!skill strong arms`).",
+      "description": "Learn a skill by its name (e.g. !skill strong arms).",
       "use_cases": null,
       "examples": [
-        "!skill mining"
+        "!skill strong arms"
       ],
       "status": "in-progress",
       "linked_ideas": [
@@ -4684,8 +4684,8 @@
       "cooldown": null,
       "permissions": "user",
       "text": "Opens your skills. Spend points on what you want to get better at.",
-      "usage": "Open your skill tree — spend points to specialize your character.",
-      "description": "Open your skill tree — spend points to specialize your character.",
+      "usage": "Open your skill trees.",
+      "description": "Open your skill trees.",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -16652,6 +16652,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-24",
+      "title": "Skill trees",
+      "kind": "feature",
+      "summary": "There is now a skill tree for each of your six stats, with 36 skills to learn. Every skill helps you in a small game and in fights. Learn twelve new special moves, like Drain, Poison blade and Coin toss, and take three of them into adventures and duels with your own gear. You get points by levelling up your stats and your game level. The points you spent before came back, so start with !skills."
+    },
     {
       "date": "2026-12-24",
       "title": "Duels and adventures fight by the same rules",

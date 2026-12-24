@@ -14,6 +14,7 @@ from services.fights import engine, words
 from services.fights.moves import LABELS, MOVES, SPECIAL, SPECIALS
 from utils.characters import WANDERER, character_of
 from utils.equipment import EffectiveStats
+from utils.skill_trees import HEALTH as MORE_HEALTH
 
 HEALTH = 100
 HIT = 16
@@ -42,6 +43,8 @@ class Duelist:
     character: str = WANDERER
     stats: EffectiveStats = field(default_factory=EffectiveStats)
     spell: int = 0  # what trained Magic adds to a special move
+    perks: dict[str, int] = field(default_factory=dict)  # what they learned
+    learned: tuple[str, ...] = ()  # the special moves they took along
 
     @property
     def special(self) -> str:
@@ -50,7 +53,8 @@ class Duelist:
     def fighter(self, side: int) -> engine.Fighter:
         stats = self.stats
         health = HEALTH + round(_less(stats.max_health, _HALF_HEALTH) * _HALF_HEALTH)
-        return engine.Fighter(
+        health = round(health * (1 + self.perks.get(MORE_HEALTH, 0) / 100))
+        fighter = engine.Fighter(
             self.key,
             side,
             health,
@@ -60,7 +64,9 @@ class Duelist:
             2 * self.spell,
             armour=_less(stats.defense, _HALF_ARMOUR),
             critical=min(_BEST_CRITICAL, CRITICAL + stats.luck / 100),
+            learned=self.learned,
         )
+        return engine.with_perks(fighter, self.perks)
 
 
 def _less(points: int, half: int) -> float:
@@ -112,10 +118,11 @@ class Duel:
 
     def choose(self, key: int, move: str) -> None:
         """Note a move; it may change until the other one chose too."""
-        rest = self.fighter(key).rest
-        if move not in MOVES or self.is_over:
+        me = self.fighter(key)
+        rest = me.rest
+        if self.is_over or (move not in MOVES and move not in me.learned):
             raise DuelError("That is not possible now.")
-        if move == SPECIAL and rest:
+        if rest and (move == SPECIAL or move in me.learned):
             raise DuelError(
                 f"Your special move is ready again in {rest} "
                 f"{'round' if rest == 1 else 'rounds'}.",
@@ -135,7 +142,7 @@ class Duel:
         self._before = self._shares()
         dids = self.dids = engine.play_round(
             self.fighters,
-            {key: engine.Act(move) for key, move in self.choices.items()},
+            {key: engine.act_of(move) for key, move in self.choices.items()},
             self.dice,
             seen=self._seen,
             first=self._first,
@@ -188,8 +195,8 @@ class Duel:
 
 def move_label(duel: Duel, key: int, move: str) -> tuple[str, str]:
     """Emoji and name of a move; a special move has the name of its own."""
-    if move == SPECIAL:
-        special = SPECIALS[duel.fighter(key).special]
+    if move not in LABELS or move == SPECIAL:
+        special = SPECIALS[duel.fighter(key).special if move == SPECIAL else move]
         return special.emoji, special.label
     return LABELS[move].emoji, LABELS[move].label
 

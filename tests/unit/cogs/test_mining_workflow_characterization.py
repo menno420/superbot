@@ -318,6 +318,7 @@ async def test_quick_craft_slot_occupied_keeps_plain_message():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("nobody_learned")
 @pytest.mark.asyncio
 async def test_wear_break_consumes_unequips_and_notes():
     with (
@@ -349,6 +350,7 @@ async def test_wear_break_consumes_unequips_and_notes():
     last.assert_awaited_once_with("1", 99, "pickaxe", conn=ANY)
 
 
+@pytest.mark.usefixtures("nobody_learned")
 @pytest.mark.asyncio
 async def test_wear_low_durability_warning_note():
     with (
