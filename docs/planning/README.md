@@ -14,6 +14,7 @@ moved to [`docs/archive/planning/`](../archive/planning/README.md), never delete
 | [characters-and-skills-plan-2026-12-24](characters-and-skills-plan-2026-12-24.md) | built except staffs, bows and robes |
 | [cards-and-ai-controls-plan-2026-12-24](cards-and-ai-controls-plan-2026-12-24.md) | not built; member cards, own backgrounds, an AI that knows the bot |
 | [setup-wizard-restructure-plan-2026-06-24](setup-wizard-restructure-plan-2026-06-24.md) | the old advanced route is left; do it after the new-server test |
+| [test-round-plan-2026-12-24](test-round-plan-2026-12-24.md) | what was built on 2026-12-24 and nobody saw live; goes with item 1 of the list |
 
 ## Parked: not finished, and nobody is waiting for it
 
