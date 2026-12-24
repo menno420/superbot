@@ -15,9 +15,10 @@ from discord.ext import commands
 
 import config
 from core.runtime import lifecycle as _lifecycle
-from core.runtime import refusals
+from core.runtime import refusals, usage, usage_commands
 from services import runtime as _runtime
 from services.runtime import BOOT_ID, install_boot_id_logging
+from services.usage_writer import writer as usage_writer
 from services.webhook_reporter import WebhookReporter
 from utils import command_resolution, db
 from utils.synonyms import COMMAND_SYNONYMS
@@ -90,6 +91,12 @@ class _SuperBot(commands.Bot):
     then clears both owner seams identically, while discord.py's normal
     application-owner lookup stays the fallback.
     """
+
+    async def invoke(self, ctx: commands.Context, /) -> None:
+        with usage.bind(
+            usage.discord_scope(ctx.message.id, getattr(ctx.guild, "id", None))
+        ):
+            await super().invoke(ctx)
 
     async def is_owner(self, user: discord.abc.User) -> bool:
         if user is not None and config.is_platform_owner(getattr(user, "id", None)):
@@ -397,6 +404,7 @@ async def on_command(ctx: commands.Context) -> None:
 
 @bot.event
 async def on_command_completion(ctx: commands.Context) -> None:
+    usage_commands.prefix(ctx)
     from services import metrics as _metrics
 
     cog_name = type(ctx.cog).__name__ if ctx.cog else "unknown"
@@ -515,6 +523,7 @@ _NOT_FOUND = (
 
 @bot.event
 async def on_command_error(ctx: commands.Context, error: commands.CommandError) -> None:
+    usage_commands.prefix(ctx, error)
     from services import metrics as _metrics
 
     cog_name = type(ctx.cog).__name__ if ctx.cog else "unknown"
@@ -630,6 +639,14 @@ async def on_command_error(ctx: commands.Context, error: commands.CommandError) 
         )
 
 
+@bot.event
+async def on_app_command_completion(
+    interaction: discord.Interaction,
+    command: app_commands.Command | app_commands.ContextMenu,
+) -> None:
+    usage_commands.slash(interaction, "ok", command)
+
+
 @bot.tree.error
 async def on_app_command_error(
     interaction: discord.Interaction,
@@ -640,6 +657,7 @@ async def on_app_command_error(
     Without an answer Discord shows "The application did not respond", which
     reads as a broken bot to a member who only lacks a permission.
     """
+    usage_commands.slash(interaction, usage_commands.failure(error))
     if isinstance(error, app_commands.CheckFailure):
         text = refusals.refusal_text(error)
     elif isinstance(error, app_commands.CommandOnCooldown):
@@ -833,6 +851,7 @@ async def _sample_process_memory() -> None:
         try:
             rss = process.memory_info().rss
             _metrics.process_memory_rss_bytes.set(rss)
+            usage_writer.sample(rss)
         except Exception as exc:
             # Don't let one psutil hiccup take the supervised task down —
             # log + keep sampling.  Persistent failure means RSS metric
@@ -1118,6 +1137,9 @@ async def main() -> None:
             # internally (PR-02b); calling it once registers the
             # GC loop with the canonical supervisor.
             session_gc.start()
+            _runtime_tasks.spawn(
+                "usage_writer", usage_writer.run(), on_error=_on_app_task_died_webhook
+            )
 
             # Phase S3.3 / O-4: sample process RSS every 60s so slow
             # memory leaks surface in Prometheus before they OOM the
@@ -1421,6 +1443,7 @@ async def main() -> None:
             await _runtime.release_lock_best_effort()
         except Exception:
             pass
+        await usage_writer.close()
         await db.close()
         if reporter:
             # Post the close-complete webhook BEFORE tearing down the

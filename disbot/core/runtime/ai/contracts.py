@@ -40,6 +40,8 @@ class AITask(str, Enum):
     VIDEO_DESCRIBE = "video.describe"
     VIDEO_COMPARE = "video.compare"
     VIDEO_QA = "video.qa"
+    # The adventure game: what the rules decided, told in other words (Q-0279).
+    ADVENTURE_TELL = "adventure.tell"
 
 
 class PolicyDenialReason(str, Enum):

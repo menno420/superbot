@@ -263,15 +263,71 @@ async def turns(adventure_id: int) -> list[dict[str, Any]]:
     """Everything that happened, oldest first."""
     return await pool.fetchall(
         """
-        SELECT turn, scene, choices, events FROM adventure_turns
+        SELECT turn, scene, choices, events, told FROM adventure_turns
          WHERE adventure_id=$1 ORDER BY turn
         """,
         (adventure_id,),
     )
 
 
+async def told(adventure_id: int, turn: int) -> str:
+    """The AI's words for a turn, or nothing."""
+    row = await pool.fetchone(
+        "SELECT told FROM adventure_turns WHERE adventure_id=$1 AND turn=$2",
+        (adventure_id, turn),
+    )
+    return (row["told"] or "") if row else ""
+
+
+async def set_told(adventure_id: int, turn: int, text: str) -> None:
+    await pool.execute(
+        "UPDATE adventure_turns SET told=$3 WHERE adventure_id=$1 AND turn=$2",
+        (adventure_id, turn, text),
+    )
+
+
+async def count_ai_call(
+    adventure_id: int,
+    most: int,
+    *,
+    conn: asyncpg.Connection,
+) -> bool:
+    """Count an AI call for this adventure; ``False`` when it had them all."""
+    row = await pool.fetchone(
+        """
+        UPDATE adventures SET ai_calls=ai_calls + 1
+         WHERE id=$1 AND ai_calls < $2 RETURNING ai_calls
+        """,
+        (adventure_id, most),
+        conn=conn,
+    )
+    return row is not None
+
+
+async def count_ai_call_today(
+    guild_id: int,
+    most: int,
+    *,
+    conn: asyncpg.Connection,
+) -> bool:
+    """The same for this server today (UTC)."""
+    row = await pool.fetchone(
+        """
+        INSERT INTO adventure_ai_usage AS used (guild_id, day, calls)
+        VALUES ($1, (NOW() AT TIME ZONE 'UTC')::date, 1)
+        ON CONFLICT (guild_id, day) DO UPDATE SET calls=used.calls + 1
+         WHERE used.calls < $2
+        RETURNING calls
+        """,
+        (guild_id, most),
+        conn=conn,
+    )
+    return row is not None
+
+
 async def delete_for_guild(guild_id: int) -> int:
     """Drop every adventure of a departed guild (players and turns cascade)."""
+    await pool.execute("DELETE FROM adventure_ai_usage WHERE guild_id=$1", (guild_id,))
     rows = await pool.fetchall(
         "DELETE FROM adventures WHERE guild_id=$1 RETURNING id",
         (guild_id,),

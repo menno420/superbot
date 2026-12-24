@@ -1,0 +1,113 @@
+# SuperBot usage meter
+
+> **Status:** `reference` · contract v1 · [health and diagnostics](../subsystems/health-diagnostics.md)
+
+## Reading the numbers
+
+The platform owner can run `/ai usage` or press **Usage** on `!ai`. The reply is private.
+The overview separates actions, provider calls and image requests. Choose **Today**, **7 days**
+or **30 days** (UTC, including today). **This server** limits activity and reservations to
+the current server. **Refresh** updates the same private page and keeps your selections.
+
+Open the **Overview** dropdown for **Activity**, **Providers**, **Images**, **Meter health**
+or an individual feature or provider. Meter health shows delayed writes and worker samples.
+The budget bars always show the share reserved across all servers today and this month.
+The numbers beside them show neurons left. **Image budget** opens the limits and breakdown.
+
+Members can run `/imagine usage` privately to see how many attempts they have left across
+servers and when they reset. Admitted attempts count even when generation or posting fails. A personal allowance
+does not guarantee capacity. There is no staff billing view.
+
+The overview counts commands, routed interactions and named jobs once at their observed
+terminal boundaries. A handler that answers with an application-level refusal can still
+complete normally. Check task, budget and delivery outcomes for the product result.
+For example, one successful Quick request can produce one command, one task, one admission,
+three provider calls and one delivery. A rejected prompt stops after the first safety call.
+A rejected output or failed Discord post leaves the earlier calls and reservation intact.
+
+- Provider counts are calls through the instrumented SDK or HTTP adapter. Each tool round,
+  application retry and fallback gets a separate attempt. SDK-internal retries, redirects,
+  network receipt and the final provider invoice cannot be inferred. A cancelled SDK await
+  can indicate a parent timeout. The gateway reports its terminal timeout separately.
+- Token totals sum reported fields only. A dash means unreported. OpenAI includes cache
+  reads in total input. If cache detail is missing, fresh input is unknown. Anthropic
+  total input requires fresh, cache-read and cache-write fields. Output is independent.
+- Reserved neurons come directly from migration 125. The modeled series uses the profile's
+  fixed tenths at each Cloudflare HTTP 200 response, including responses rejected later.
+  Keep them separate. Neither is an invoice. Historical ledger admissions can predate the
+  first observations. Do not extrapolate a month from a partial range.
+- No balance, dollar rate, tax, invoice or account-wide quota is inferred. V1 stores
+  worker-local scope and unknown cost. The SQL contract reserves integer millionths, currency,
+  basis and revision together. Future estimates need a dated rate source. Invoice comparisons
+  must separate scope, basis and currency and preserve unknowns, including other account users.
+
+## Coverage matrix · v1
+
+| Feature and boundary | What is counted and how often | Attribution and authority | Durable coverage and gaps |
+|---|---|---|---|
+| Prefix, slash, hybrid and context command callbacks | One command terminal per message or interaction, including access denial and error | Registered name, guild when known, member actor. `bot1`, bootstrap access and Discord own execution | Yes. Hybrid success goes through app completion, hybrid failure through command error. Tree rejection is observed directly. Excludes autocomplete, unknown tokens and callbacks never dispatched |
+| Registered components and modals | One router terminal per interaction, plus direct image modal submissions | Guild and registered prefix, never custom IDs. Governance remains in the router | Yes for these paths. A concurrent persistent callback can handle a press before the router. Route success describes dispatch only. Other direct ephemeral views remain gaps |
+| Message pipeline | Deleted, short-circuit or moderation decisions and stage errors grouped by UTC minute, guild, stage, outcome | System, registered stage, existing metrics retain stage timing | Partial. No ordinary message rows, action content or passive stage calls |
+| Scheduler and media maintenance | Execution after a claimed automation run and purge result per run | Guild/system or worker/system, scheduler claim and YouTube diagnostics | Yes. Excludes idle ticks, claim collisions, quiet skips, other periodic jobs and bookkeeping |
+| AI gateway | One task with terminal degradation or success. Text calls per OpenAI or Anthropic SDK invocation | Task registry, bounded model, guild/actor when known. Existing routing, token logs and AI diagnostics unchanged | Yes. Reported tokens and cache fields preserved separately. Offline providers have no paid attempt. Tool internals and hidden retries incomplete |
+| Images and moderation | Manual Quick/Quality, natural-language pictures, Adventure job, quota decision, generation, prompt/output and upload checks, attachment delivery | Existing `ai_image_usage` alone owns limits. Manual root follows Discord ID. Adventure follows the existing scene key and system actor. Upload checks include URL fallback | Partial. Generation measured at HTTP boundary. Upload checks per SDK call, including self-test. Preflight permissions tracked on submit. Early invalid/disabled requests, stale scenes, suppressed duplicates and every cache race are not comprehensively observed |
+| Adventure publication | File post from stored art or edit with fresh art. Reuse recorded separately | Publisher from #2588, system and guild, no prompt or scene text | Yes for file attempts. A successful text fallback after file rejection does not convert it to image success |
+| YouTube, BTD6 and Paragon | YouTube metadata GET and context-cache hits, BTD6 registry/player and fixture GET, calculator POST | Adapter category, inherited scope when available. Diagnostics retain fetch reasons | Per adapter call. No API keys, URLs, video or player IDs. Missing key before dispatch consumes no call. Quota units, transcript requests, redirects and most local caches are unknown |
+| Worker and storage | RSS and busy pool connections sampled every five minutes via the existing memory sampler | System only, sample peaks. Pool helpers and Prometheus retain operation latency | Samples only. These cannot allocate Railway charges to individual commands |
+| Games, economy, quiz, leaderboard and other services | Already visible through covered entry points | Each service and its existing transactions retain authority | Internal outcomes, rewards, non-routed UI, all Discord REST traffic, other integrations and infrastructure billing remain gaps |
+
+## Ownership and failure handling
+
+`core/runtime/usage.py` carries a bounded, typed observation and asyncio scope. Emit only
+code-owned feature names. Never pass arguments, IDs as labels, prompt text, exception text,
+provider bodies, URL paths, keys or settings. No new Prometheus labels. The DB stores
+optional guild ID, actor kind and opaque correlation UUIDs. No member IDs enter this table.
+Root UUIDs derived from Discord identifiers are pseudonymous and must stay private.
+No cross-server member history is added. The existing member quota query stays in the ledger.
+
+`services/usage_writer.py` consumes a maximum of 4,096 buffered events plus 512 stage
+buckets. It writes up to 128 events per batch through `utils/db/usage.py`. A successful
+write persists across restart. The writer retries ambiguous writes with the same IDs,
+up to three attempts. A conflicting event ID has no effect. During shutdown the supervisor
+cancels the worker, then the service gets three seconds to drain before the pool closes.
+A hard crash can lose queued data, unfinished minutes and in-flight calls. There is no
+backfill. Worker queue/error values reset at restart. The range shown is earliest/latest
+observation, not proof of continuous uptime. Gaps and sustained limits feed existing
+health findings with stable fingerprints and five-minute suppression. An unavailable
+findings store can delay its own alert. Check logs and the budget independently.
+
+## Deploy, verify and roll back
+
+1. Recheck migration ordering. Migration 127 is additive and idempotent. Verify the three
+   indexes, the first writer flush and a successful owner read. No variable changes needed.
+2. Run `tests/unit/db/test_usage_events.py` with `USAGE_TEST_DB_DSN` pointing to an isolated
+   PostgreSQL database. The test creates a fresh schema and reconnects before verifying
+   replay and retention. Use `AI_IMAGE_TEST_DB_DSN` only for isolated ledger tests.
+3. In the approved test server compare two readings around one member allowance check and
+   one prefix command. Verify a member cannot access global figures. For image acceptance
+   use a minimal ordinary request. Check that the public attachment has no ping or reply
+   header, safety outcomes are distinct and only one reservation was charged. Avoid testing
+   limits by consuming live capacity. Recheck retained history after the next normal restart.
+4. Keep 30 UTC dates of detail and minute aggregates. Delete at most 5,000 old rows every
+   five minutes. A backlog can outlast the display window. Include `usage_events` and
+   `ai_image_usage` in normal backups as non-regenerable history. Verify both on isolated
+   restore, including a duplicate replay and ledger totals. Existing backup expiry still applies.
+5. Roll back by reverting the runtime/UI change, leaving the additive table and migration
+   history in place. Keep migration 125 and all reservations. Remove no data on rollback.
+
+## Next coverage work
+
+1. Compare a week of observed usage with existing command, media and gateway diagnostics.
+   Count unhandled versus direct view actions at the actual callback owner, with one terminal
+   per interaction. Add named scheduled jobs and successful game/economy transactions with
+   their existing idempotency keys. Exercise quiz and leaderboard panels during new-server QA.
+2. Separate local cache, remote lookup, transcript and retry outcomes. Add versioned quota
+   units only for verified endpoints. Cover supported Discord rate-limit signals and sampled
+   DB latency without observing the meter itself. Check retention throughput and query cost
+   before adding longer-lived anonymized daily rollups.
+3. Reconcile estimates against least-privilege, dated provider statements only with approval.
+   Track unsupported rates, currency, taxes and shared-account variance. Keep actual invoices
+   distinct from forecasts. Add spending controls only after a separate owner decision.
+4. Expose sanitized aggregates through existing export consumers after scope review.
+   Neither Fleet Manager nor public site exports receive private runtime history in v1.
+   Storyteller and moderation decisions Q-0279 and Q-0281 remain separate.

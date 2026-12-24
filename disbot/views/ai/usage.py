@@ -1,0 +1,162 @@
+"""Private, read-only AI panel pages. Every entry and callback rechecks ownership."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+import discord
+
+import config
+from core.runtime.component_registry import progress_bar
+from core.runtime.interaction_helpers import safe_defer
+from services import usage_service
+from views.ai.image_budget import open_image_budget
+from views.ai.usage_report import SECTIONS, build_usage_embed, selection_label
+
+
+async def _owner(interaction: discord.Interaction) -> bool:
+    if config.is_platform_owner(interaction.user.id):
+        return True
+    if not interaction.response.is_done():
+        await interaction.response.send_message(
+            "Only the bot owner can see these statistics.", ephemeral=True
+        )
+    return False
+
+
+class UsageView(discord.ui.View):
+    def __init__(
+        self, days: int = 1, local: bool = False, detail: str = "Overview"
+    ) -> None:
+        super().__init__(timeout=300)
+        self.days, self.local, self.detail = days, local, detail
+        active = {1: self.today, 7: self.week, 30: self.month}[days]
+        active.style = discord.ButtonStyle.primary
+        if local:
+            self.here.label = "All servers"
+        for name, (icon, hint) in SECTIONS.items():
+            self.section.add_option(
+                label=name, emoji=icon, description=hint, default=detail == name
+            )
+
+    def set_filters(self, report: usage_service.Report) -> None:
+        # Keep a selected filter visible even outside the new scope's top results.
+        keys = [f"Provider · {name}" for name, _ in report.providers.most_common(6)]
+        keys += [f"Feature · {name}" for name, _ in report.features.most_common(12)]
+        if self.detail not in SECTIONS and self.detail not in keys:
+            keys.append(self.detail)
+        for key in keys:
+            self.section.add_option(
+                label=selection_label(key)[:100],
+                value=key,
+                default=self.detail == key,
+            )
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return await _owner(interaction)
+
+    async def refresh(
+        self,
+        interaction: discord.Interaction,
+        *,
+        days: int | None = None,
+        toggle: bool = False,
+        detail: str | None = None,
+    ) -> None:
+        if not await _owner(interaction):
+            return
+        local = self.local != toggle
+        if local and interaction.guild_id is None:
+            await interaction.response.send_message(
+                "Open this page in a server to filter it.", ephemeral=True
+            )
+            return
+        if not await safe_defer(interaction):
+            return
+        await _show(interaction, days or self.days, local, detail or self.detail)
+
+    @discord.ui.button(label="Today", row=0)
+    async def today(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await self.refresh(interaction, days=1)
+
+    @discord.ui.button(label="7 days", row=0)
+    async def week(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await self.refresh(interaction, days=7)
+
+    @discord.ui.button(label="30 days", row=0)
+    async def month(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await self.refresh(interaction, days=30)
+
+    @discord.ui.button(label="Refresh", emoji="🔄", row=1)
+    async def reload_data(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await self.refresh(interaction)
+
+    @discord.ui.button(label="This server", row=1)
+    async def here(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await self.refresh(interaction, toggle=True)
+
+    @discord.ui.button(label="Image budget", row=1)
+    async def budget(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        if await _owner(interaction):
+            await open_image_budget(interaction)
+
+    @discord.ui.select(placeholder="Choose a breakdown", row=2)
+    async def section(
+        self, interaction: discord.Interaction, select: discord.ui.Select
+    ) -> None:
+        await self.refresh(interaction, detail=select.values[0])
+
+
+async def _show(
+    interaction: discord.Interaction, days: int, local: bool, detail: str
+) -> None:
+    report = await usage_service.overview(
+        interaction.user.id, days, interaction.guild_id if local else None
+    )
+    view = UsageView(days, local, detail)
+    view.set_filters(report)
+    await interaction.edit_original_response(
+        embed=build_usage_embed(report, detail), view=view
+    )
+
+
+async def open_usage(interaction: discord.Interaction) -> None:
+    if not await _owner(interaction) or interaction.response.is_done():
+        return
+    if await safe_defer(interaction, ephemeral=True, thinking=True):
+        await _show(interaction, 1, False, "Overview")
+
+
+async def open_member_usage(interaction: discord.Interaction) -> None:
+    if not await safe_defer(interaction, ephemeral=True, thinking=True):
+        return
+    try:
+        used, limit = await usage_service.personal_limit(interaction.user.id)
+        if limit:
+            left = max(0, limit - used)
+            reset = datetime.now(timezone.utc).replace(
+                hour=0, minute=0, second=0, microsecond=0
+            ) + timedelta(days=1)
+            text = (
+                f"🖼️ **{left} image {'attempt' if left == 1 else 'attempts'} left today**\n"
+                f"`{progress_bar(used, limit)}`  {used} of {limit} used across all servers\n"
+                f"Resets {discord.utils.format_dt(reset, style='R')} at 00:00 UTC.\n"
+                "Accepted requests count even if they fail or get blocked. Shared limits also apply."
+            )
+        else:
+            text = "🖼️ **Personal image requests are disabled.**"
+    except Exception:
+        text = "Your image allowance is unavailable. Please try again later."
+    await interaction.edit_original_response(content=text)

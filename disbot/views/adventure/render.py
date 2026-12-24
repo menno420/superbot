@@ -183,10 +183,19 @@ EVENT_LINES: dict[str, Any] = {
 }
 
 
-def event_text(events: list[dict[str, Any]], story: Story) -> str:
-    """What happened in the last turn."""
-    lines = []
+# What the written story says; the AI's own words take the place of these.
+_WRITTEN = frozenset({"text", "told"})
+
+
+def event_text(events: list[dict[str, Any]], story: Story, told: str = "") -> str:
+    """What happened in the last turn; *told* is that in the words of the AI.
+
+    The rolls, the damage and the items are always the game's own lines.
+    """
+    lines = [f"📜 {told}\n"] if told else []
     for event in events:
+        if told and event["kind"] in _WRITTEN:
+            continue
         line = EVENT_LINES.get(event["kind"])
         if line is not None:
             lines.append(line(event, story))
@@ -329,7 +338,7 @@ def turn_embed(game: Game, deeds: Mapping[int, Deeds] | None = None) -> discord.
             color=OVER_COLOR,
         )
     parts = []
-    happened = event_text(state.events, story)
+    happened = event_text(state.events, story, game.told)
     if happened:
         parts += [happened, "━━━━━━━━━━━━"]
     is_first_round = state.foe is None or state.foe.round == 1

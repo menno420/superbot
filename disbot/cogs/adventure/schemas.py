@@ -3,8 +3,14 @@
 from __future__ import annotations
 
 from core.runtime.subsystem_schema import SettingSpec, SubsystemSchema
-from services.adventure.config import DEFAULT_MEMBERS_CAN_START
-from utils.settings_keys import ADVENTURE_MEMBERS_CAN_START
+from services.adventure.config import (
+    DEFAULT_AI_STORYTELLER,
+    DEFAULT_MEMBERS_CAN_START,
+)
+from utils.settings_keys import (
+    ADVENTURE_AI_STORYTELLER,
+    ADVENTURE_MEMBERS_CAN_START,
+)
 
 
 def _validate_bool(value: object) -> None:
@@ -25,6 +31,19 @@ ADVENTURE_CONFIG_SCHEMA = SubsystemSchema(
             hint=(
                 "Lets every member start an adventure. Off: only staff can. "
                 "Everybody can still join one."
+            ),
+            validator=_validate_bool,
+        ),
+        SettingSpec(
+            name="ai_storyteller",
+            value_type=bool,
+            default=DEFAULT_AI_STORYTELLER,
+            settings_key=ADVENTURE_AI_STORYTELLER,
+            capability_required="adventure.settings.configure",
+            hint=(
+                "Lets the AI tell in its own words what happened. The dice and the "
+                "rules stay the same. Needs AI to be on in this server (!ai), and "
+                "sends what happens in the story to the AI provider, without names."
             ),
             validator=_validate_bool,
         ),

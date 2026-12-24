@@ -1,14 +1,30 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T19:38:39Z",
+    "generated_at": "2026-12-24T20:51:41Z",
     "build": {
-      "commit": "15a7013b",
-      "subject": "AI: a member can ask for a picture in ordinary words",
-      "committed_at": "2026-12-24T19:38:39Z"
+      "commit": "b16d7758",
+      "subject": "Plain words on the website for the storyteller switch",
+      "committed_at": "2026-12-24T20:51:41Z"
     },
     "schema_version": 1
   },
   "sessions": [
+    {
+      "file": "2026-12-24-usage-meter.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 - Persistent usage meter",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-stock-take-and-one-plan.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — stock-take of the live bot and one ranked plan",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
     {
       "file": "2026-12-24-skill-trees.md",
       "date": "2026-12-24",
@@ -63,6 +79,14 @@
       "title": "2026-12-24 — mixed teams tested live",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-library-updates.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — the waiting library updates",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -138,9 +162,25 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-24-adventure-storyteller-tells.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — the AI storyteller, step 1: it tells",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-24-adventure-pictures.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — pictures in the adventure game",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-adventure-picture-looks.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — the look of the adventure pictures",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -445,46 +485,6 @@
       "file": "2026-12-23-ai-remembers-replies.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — The bot remembers its fixed answers and sees what you reply to",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-ai-checks-equations.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — the AI checks its equations before posting them",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-who-said-what.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — the AI knows who said what, and bugs show their real status",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-website-live.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — the website is online",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-website-front-door.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — the website is for visitors and server owners now",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-timed-access-transcript-none.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — Timed Access works, and a transcript channel can be cleared",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -804,76 +804,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-shift-e2-coordinator-self-review",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-eap-verification-corrections",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-fleet-overnight-review",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-eap-journal-routine-observability",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-sol-eval-scoring",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-codex-review-verification",
       "date": "2026-07-10",
@@ -3577,6 +3507,20 @@
       }
     },
     {
+      "session": "2026-12-24-stock-take-and-one-plan",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "high",
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": 2,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-24-ai-makes-pictures",
       "date": "2026-12-24",
       "model": "opus-5.6",
@@ -3596,6 +3540,62 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-adventure-storyteller-tells",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-usage-meter",
+      "date": "2026-12-24",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": 1,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-adventure-picture-looks",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-library-updates",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "mechanical refactor",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

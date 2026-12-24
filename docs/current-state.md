@@ -14,7 +14,10 @@
   otherwise off (Q-0278).
 - **What it has and what is used:** 48 features, each with a verdict, in the
   [stock-take of 2026-12-24](audits/stock-take-2026-12-24.md). In 30 days 47 people wrote in its servers;
-  18 people ever played a game. Which commands are used is not recorded.
+  18 people ever played a game. Command history begins with #2589.
+- **Usage** records commands, routed controls, named jobs and provider attempts for 30 UTC days.
+  Owners can use `/ai usage` or **Usage** in `!ai`. Members can check `/imagine usage`.
+  See [coverage and gaps](operations/usage-meter.md) before comparing periods.
 - **The website is online** since 2026-12-22, built from `botsite/` and `dashboard/`.
 - **The rebuild (`superbot-next`) is parked.** A successor waits on `OQ-SUPERBOT-SUCCESSOR-SCOPE` in the
   [owner queue](https://github.com/menno420/fleet-manager/blob/main/docs/owner-queue.md).

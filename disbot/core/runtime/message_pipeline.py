@@ -136,6 +136,7 @@ import discord
 from discord.ext import commands
 
 from core.runtime import lifecycle
+from core.runtime import usage as meter
 from services import metrics
 
 logger = logging.getLogger("bot.runtime.message_pipeline")
@@ -324,9 +325,30 @@ async def dispatch(bot: commands.Bot, message: discord.Message) -> None:
             ).observe(time.perf_counter() - t0)
 
         if result is None:
+            meter.record(
+                "stage",
+                stage.name,
+                "error",
+                scope=meter.Scope(
+                    meter.identity("stage", None), message.guild.id, "system"
+                ),
+            )
             # Stage raised — error already logged.  Continue to next.
             continue
 
+        if (
+            result.short_circuit
+            or result.deleted
+            or result.moderation_action is not None
+        ):
+            meter.record(
+                "stage",
+                stage.name,
+                "blocked" if result.deleted else "ok",
+                scope=meter.Scope(
+                    meter.identity("stage", None), message.guild.id, "system"
+                ),
+            )
         if result.moderation_action is not None:
             await _route_moderation_action(message, result.moderation_action)
 
