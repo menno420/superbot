@@ -2,14 +2,28 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from utils.db import pool
 
 # Independent transaction lock from the schema migration runner.
 _LOCK = 0x6169696D616765
-DAILY_TENTHS = 90_000  # 9,000 neurons; preserve 1,000 account-level headroom.
-SOURCE_TENTHS = {"manual": 60_000, "adventure": 30_000}
-DAILY_MEMBER_JOBS = 10
+SOURCES = ("manual", "adventure")
 MAX_CONCURRENT = 2
+
+
+@dataclass(frozen=True)
+class Limits:
+    """What may be reserved, in tenths of a neuron (jobs for a member).
+
+    ``source`` and ``server`` are about the source of this request.
+    """
+
+    monthly: int
+    daily: int
+    source: int
+    server: int
+    member_jobs: int
 
 
 async def reserve(
@@ -20,6 +34,7 @@ async def reserve(
     source: str,
     profile: str,
     cost: int,
+    limits: Limits,
 ) -> str:
     """Reserve before external calls; all admitted attempts count conservatively.
 
@@ -29,7 +44,7 @@ async def reserve(
     are not refunded on errors, ambiguous timeouts or moderator rejection.
     """
     if (
-        source not in SOURCE_TENTHS
+        source not in SOURCES
         or cost <= 0
         or (source == "manual") != (user_id is not None)
     ):
@@ -48,20 +63,34 @@ async def reserve(
         if active >= MAX_CONCURRENT:
             return "busy"
         totals = await conn.fetchrow(
-            """SELECT COALESCE(SUM(reserved_tenths), 0) AS units,
-                      COALESCE(SUM(reserved_tenths) FILTER (WHERE source=$2), 0) AS source_units,
-                      COUNT(*) FILTER (WHERE source='manual' AND user_id=$1) AS member_jobs
-                 FROM ai_image_usage
-                WHERE usage_day = (NOW() AT TIME ZONE 'UTC')::date""",
+            """SELECT COALESCE(SUM(reserved_tenths), 0) AS month_units,
+                      COALESCE(SUM(reserved_tenths) FILTER (WHERE is_today), 0) AS units,
+                      COALESCE(SUM(reserved_tenths)
+                          FILTER (WHERE is_today AND source=$2), 0) AS source_units,
+                      COALESCE(SUM(reserved_tenths)
+                          FILTER (WHERE is_today AND source=$2 AND guild_id=$3), 0)
+                          AS server_units,
+                      COUNT(*) FILTER (WHERE is_today AND source='manual' AND user_id=$1)
+                          AS member_jobs
+                 FROM (SELECT *, usage_day = (NOW() AT TIME ZONE 'UTC')::date AS is_today
+                         FROM ai_image_usage
+                        WHERE usage_day >=
+                              date_trunc('month', NOW() AT TIME ZONE 'UTC')::date) AS used""",
             user_id,
             source,
+            guild_id,
         )
-        if totals["units"] + cost > DAILY_TENTHS:
+        if totals["month_units"] + cost > limits.monthly:
+            return "monthly_limit"
+        if totals["units"] + cost > limits.daily:
             return "daily_limit"
-        if totals["source_units"] + cost > SOURCE_TENTHS[source]:
+        if totals["source_units"] + cost > limits.source:
             return "source_limit"
-        if source == "manual" and totals["member_jobs"] >= DAILY_MEMBER_JOBS:
+        # The member's own limit first: it is the one they can understand.
+        if source == "manual" and totals["member_jobs"] >= limits.member_jobs:
             return "member_limit"
+        if totals["server_units"] + cost > limits.server:
+            return "server_limit"
         await conn.execute(
             """INSERT INTO ai_image_usage
                (request_key, guild_id, user_id, source, profile, reserved_tenths)
@@ -74,6 +103,25 @@ async def reserve(
             cost,
         )
     return "reserved"
+
+
+async def totals() -> dict[str, int]:
+    """Reserved tenths and admitted images, today and this month, all servers."""
+    row = await pool.get().fetchrow(
+        """SELECT COALESCE(SUM(reserved_tenths) FILTER (WHERE is_today), 0) AS today,
+                  COALESCE(SUM(reserved_tenths)
+                      FILTER (WHERE is_today AND source='manual'), 0) AS today_manual,
+                  COALESCE(SUM(reserved_tenths)
+                      FILTER (WHERE is_today AND source='adventure'), 0) AS today_adventure,
+                  COUNT(*) FILTER (WHERE is_today) AS today_images,
+                  COALESCE(SUM(reserved_tenths), 0) AS month,
+                  COUNT(*) AS month_images
+             FROM (SELECT *, usage_day = (NOW() AT TIME ZONE 'UTC')::date AS is_today
+                     FROM ai_image_usage
+                    WHERE usage_day >=
+                          date_trunc('month', NOW() AT TIME ZONE 'UTC')::date) AS used""",
+    )
+    return {key: int(value) for key, value in row.items()}
 
 
 async def settle(request_key: str, status: str) -> None:

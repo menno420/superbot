@@ -10,7 +10,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
-from core.runtime.ai import redaction
+from core.runtime.ai import image_budget, redaction
 from core.runtime.ai.feature_flags import (
     adventure_image_generation_enabled,
     image_generation_enabled,
@@ -29,6 +29,35 @@ from utils.db import ai as ai_db
 from utils.db import ai_image_usage as usage
 
 logger = logging.getLogger("bot.runtime.ai.image")
+
+_KEY_PART = re.compile(r"[a-z0-9_-]{1,48}")
+
+
+@dataclass(frozen=True)
+class ImageUsageReport:
+    """Neurons reserved by the whole bot, next to the budget they count for."""
+
+    budget: image_budget.ImageBudget
+    today: int
+    today_manual: int
+    today_adventure: int
+    today_images: int
+    month: int
+    month_images: int
+
+
+async def image_usage_report() -> ImageUsageReport:
+    """Today's and this month's use; raises when the ledger cannot be read."""
+    used = await asyncio.wait_for(usage.totals(), 5)
+    return ImageUsageReport(
+        budget=image_budget.current(),
+        today=round(used["today"] / 10),
+        today_manual=round(used["today_manual"] / 10),
+        today_adventure=round(used["today_adventure"] / 10),
+        today_images=used["today_images"],
+        month=round(used["month"] / 10),
+        month_images=used["month_images"],
+    )
 
 
 def image_guild_admitted(guild_id: int | None) -> bool:
@@ -89,11 +118,11 @@ class ImageGateway:
             return ImageResult("guild_restricted")
         if (
             request.run_id <= 0
-            or request.revision < 0
-            or re.fullmatch(r"[a-z0-9_-]{1,48}", request.slot) is None
+            or _KEY_PART.fullmatch(request.scene) is None
+            or _KEY_PART.fullmatch(request.slot) is None
         ):
             return ImageResult("invalid_request")
-        key = f"adventure:{request.guild_id}:{request.run_id}:{request.revision}:{request.slot}"
+        key = f"adventure:{request.guild_id}:{request.run_id}:{request.scene}:{request.slot}"
         return await self._queued_execute(
             _ImageJob(
                 key,
@@ -151,6 +180,7 @@ class ImageGateway:
                     source=job.source.value,
                     profile=job.profile.value,
                     cost=job.profile.reserved_tenths,
+                    limits=image_budget.current().limits(job.source.value),
                 ),
                 5,
             )

@@ -36,13 +36,14 @@ class ImageRequest:
 class AdventureImageRequest:
     """Trusted committed adventure event; never constructed by a player prompt.
 
-    The producer owns the persisted run/revision and scene publication guard.
-    A revision + slot stays stable across duplicate dispatches and restarts.
+    The producer owns the persisted run and the scene publication guard. A story
+    never returns to a scene, so run + scene + slot names one picture: it stays
+    the same while players choose, on a second dispatch and after a restart.
     """
 
     guild_id: int
     run_id: int
-    revision: int
+    scene: str
     slot: str
     prompt: str = field(repr=False)
     profile: ImageProfile = ImageProfile.QUALITY
