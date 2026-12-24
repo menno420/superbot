@@ -78,16 +78,15 @@ def _creature():
 # ---------------------------------------------------------------------------
 
 
-def test_menu_embed_advertises_the_actions():
-    text = build_menu_embed().description
-    assert "Catch" in text and "Dex" in text and "Challenge" in text
-    assert "Ladder" in text
+def test_menu_embed_names_the_next_step():
+    assert "**Next:** 🐾 Catch your first" in build_menu_embed(0, 1).description
+    assert "Challenge" in build_menu_embed(3, 1).description
+    assert "all" in build_menu_embed(len(CREATURES), 1).description
 
 
 def test_menu_embed_shows_progress_numbers():
-    embed = build_menu_embed(caught_unique=3, level=4)
-    field = embed.fields[0].value
-    assert "3/" in field and "level **4**" in field
+    text = build_menu_embed(caught_unique=3, level=4).description
+    assert "3/" in text and "Level **4**" in text
 
 
 def test_catch_result_embed_caught_new_entry():
@@ -117,15 +116,17 @@ def test_dex_embed_counts_only_known_creatures():
     log = {known: 2, "Legacymon": 99}  # the legacy row must not count
     embed = build_dex_embed("Anya", log, level=3)
     assert f"1/{len(CREATURES)}" in embed.description
-    assert "**2** total catches" in embed.description
+    assert "**2** caught" in embed.description
 
 
 def test_dex_embed_element_filter_scopes_to_one_element():
     element = ELEMENTS[0]
     embed = build_dex_embed("Anya", {}, level=1, element=element)
-    assert f"filtered to **{element}**" in embed.description
     # Only the filtered element is rendered as a field group.
-    assert {f.name for f in embed.fields} == {element}
+    assert len(embed.fields) == 1
+    assert element in embed.fields[0].name
+    # and it names what is still missing
+    assert "Not caught yet" in embed.fields[0].value
 
 
 def test_battletop_empty_invites_a_challenge():
@@ -215,7 +216,8 @@ async def test_element_filter_callback_re_renders_filtered():
     with patch(f"{_MENU_MOD}.load_progress", AsyncMock(return_value=(0, 1, {}))):
         await select.callback(interaction)
     _, kwargs = interaction.response.edit_message.await_args
-    assert f"filtered to **{ELEMENTS[0]}**" in kwargs["embed"].description
+    fields = kwargs["embed"].fields
+    assert len(fields) == 1 and ELEMENTS[0] in fields[0].name
 
 
 @pytest.mark.asyncio
@@ -281,3 +283,10 @@ async def test_element_filter_all_option_shows_every_element():
         await select.callback(interaction)
     _, kwargs = interaction.response.edit_message.await_args
     assert "filtered to" not in kwargs["embed"].description
+
+
+def test_dex_fits_a_phone_without_columns():
+    embed = build_dex_embed("Anya", {c.name: 12 for c in CREATURES}, level=3)
+    assert len(embed.fields) == len(ELEMENTS)
+    assert not any(f.inline for f in embed.fields)
+    assert all(len(f.value) <= 1024 for f in embed.fields)

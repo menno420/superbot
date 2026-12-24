@@ -36,7 +36,11 @@ async def build_grid_embed(
     note: str | None = None,
     color: int = MINING_COLOR,
 ) -> discord.Embed:
-    """Render the navigator embed: position · current cell · fog-of-war map."""
+    """What the last dig gave, the map around you, and your energy.
+
+    No fields: a phone puts those below each other, which pushed the map and
+    the buttons off the screen.
+    """
     suid = str(user_id)
     depth = await db.get_depth(suid, guild_id)
     x, y = await db.get_position(suid, guild_id)
@@ -63,25 +67,14 @@ async def build_grid_embed(
     cell = grid.cell_at(seed, x, y, depth)
     body = grid.render_local_map(seed, x, y, depth, discovered, radius=radius)
 
-    description = grid.describe_cell(cell)
-    if note:
-        description = f"{note}\n\n{description}"
-
-    embed = discord.Embed(title="⛏️ Mine", description=description, color=color)
     e_cur, e_ts = await db.get_energy(suid, guild_id)
     e_now = energy.settle(energy.EnergyState(e_cur, e_ts), int(time.time())).current
-    embed.add_field(name="📍 Depth", value=world.describe_position(depth), inline=True)
-    embed.add_field(name="🧭 Position", value=f"({x}, {y})", inline=True)
-    embed.add_field(name="⚡ Energy", value=energy.bar(e_now), inline=True)
-    embed.add_field(name="🌐 World seed", value=str(seed), inline=True)
-    embed.add_field(
-        name="🗺️ Map",
-        value=f"```\n{body}\n```\n{grid.MAP_LEGEND}",
-        inline=False,
+    embed = discord.Embed(
+        title=f"⛏️ Mine · {world.describe_position(depth)}",
+        description=f"{note or grid.describe_cell(cell)}\n\n{body}\n\n{energy.bar(e_now)}",
+        color=color,
     )
-    embed.set_footer(
-        text="Each ⛏️ dig moves you one cell and mines it · only you can use this.",
-    )
+    embed.set_footer(text=grid.MAP_LEGEND)
     return embed
 
 
@@ -148,18 +141,10 @@ class MineGridView(BaseView):
             color = SUCCESS_COLOR
         await self._rerender(interaction, note=note, color=color)
 
-    # --- directional digging (D-pad: N top, W / E middle, S bottom) ---------
+    # --- directional digging: four arrows in one row, so they fit a phone ----
     # Every dig moves you one cell in that direction AND mines it (owner model).
 
-    @discord.ui.button(label="⛏️ North", style=discord.ButtonStyle.primary, row=0)
-    async def north_btn(
-        self,
-        interaction: discord.Interaction,
-        _: discord.ui.Button,
-    ) -> None:
-        await self._dig(interaction, grid.NORTH)
-
-    @discord.ui.button(label="⛏️ West", style=discord.ButtonStyle.primary, row=1)
+    @discord.ui.button(emoji="⬅️", style=discord.ButtonStyle.primary, row=0)
     async def west_btn(
         self,
         interaction: discord.Interaction,
@@ -167,15 +152,15 @@ class MineGridView(BaseView):
     ) -> None:
         await self._dig(interaction, grid.WEST)
 
-    @discord.ui.button(label="⛏️ East", style=discord.ButtonStyle.primary, row=1)
-    async def east_btn(
+    @discord.ui.button(emoji="⬆️", style=discord.ButtonStyle.primary, row=0)
+    async def north_btn(
         self,
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        await self._dig(interaction, grid.EAST)
+        await self._dig(interaction, grid.NORTH)
 
-    @discord.ui.button(label="⛏️ South", style=discord.ButtonStyle.primary, row=2)
+    @discord.ui.button(emoji="⬇️", style=discord.ButtonStyle.primary, row=0)
     async def south_btn(
         self,
         interaction: discord.Interaction,
@@ -183,9 +168,19 @@ class MineGridView(BaseView):
     ) -> None:
         await self._dig(interaction, grid.SOUTH)
 
+    @discord.ui.button(emoji="➡️", style=discord.ButtonStyle.primary, row=0)
+    async def east_btn(
+        self,
+        interaction: discord.Interaction,
+        _: discord.ui.Button,
+    ) -> None:
+        await self._dig(interaction, grid.EAST)
+
     # --- vertical digging (depth band = z; Deeper is light-gated) ------------
 
-    @discord.ui.button(label="⛏️ Deeper", style=discord.ButtonStyle.success, row=3)
+    @discord.ui.button(
+        label="Deeper", emoji="⛏️", style=discord.ButtonStyle.success, row=1
+    )
     async def down_btn(
         self,
         interaction: discord.Interaction,
@@ -193,7 +188,9 @@ class MineGridView(BaseView):
     ) -> None:
         await self._dig(interaction, grid.DOWN)
 
-    @discord.ui.button(label="⛏️ Up", style=discord.ButtonStyle.success, row=3)
+    @discord.ui.button(
+        label="Up", emoji="🪜", style=discord.ButtonStyle.secondary, row=1
+    )
     async def up_btn(
         self,
         interaction: discord.Interaction,
@@ -206,7 +203,7 @@ class MineGridView(BaseView):
     @discord.ui.button(
         label="↩ Mining Menu",
         style=discord.ButtonStyle.secondary,
-        row=4,
+        row=2,
     )
     async def menu_btn(
         self,
@@ -230,7 +227,7 @@ class MineGridView(BaseView):
     @discord.ui.button(
         label="📚 Help",
         style=discord.ButtonStyle.secondary,
-        row=4,
+        row=2,
     )
     async def help_btn(
         self,

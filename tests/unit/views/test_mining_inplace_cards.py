@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import discord
 import pytest
 
-from views.mining import character_hub, main_panel
+from views.mining import main_panel
 from views.mining.character_hub import MiningCharacterHubView
 from views.mining.gear_panel import MiningGearView, render_gear_doll
 from views.mining.main_panel import MiningHubView
@@ -79,25 +79,6 @@ async def test_render_gear_doll_is_additive_without_pillow():
     assert embed.image.url is None
 
 
-def test_render_inventory_file_attaches_in_place():
-    # The inventory card helper moved with the Inventory button into the
-    # Character sub-hub (Option A declutter, 2026-06-15).
-    embed = discord.Embed(title="Inventory")
-    with patch("utils.mining_render.render_inventory_card", return_value=b"PNG"):
-        file = character_hub._render_inventory_file("Digger", {"gold": 4}, embed)
-    assert isinstance(file, discord.File)
-    assert file.filename == "inventory.png"
-    assert embed.image.url == "attachment://inventory.png"
-
-
-def test_render_inventory_file_is_additive_without_pillow():
-    embed = discord.Embed(title="Inventory")
-    with patch("utils.mining_render.render_inventory_card", return_value=None):
-        file = character_hub._render_inventory_file("Digger", {"gold": 4}, embed)
-    assert file is None
-    assert embed.image.url is None
-
-
 # ------------------------------------------------------- in-place edit semantics
 
 
@@ -129,15 +110,13 @@ async def test_edit_in_place_clears_the_image_by_default():
 
 
 @pytest.mark.asyncio
-async def test_inventory_button_renders_card_in_place_no_ephemeral_followup():
-    # The Inventory button moved into the Character sub-hub (Option A declutter).
+async def test_pack_button_edits_in_place_and_clears_the_character_picture():
     view = MiningCharacterHubView(_AUTHOR, 99)
     interaction = MagicMock()
     interaction.user = _AUTHOR
     interaction.guild_id = 99
-    interaction.followup = MagicMock()
     interaction.followup.send = AsyncMock()
-    btn = _button(view, label="📦 Inventory")
+    btn = _button(view, label="🎒 Pack")
     with (
         patch(
             "views.mining.character_hub.safe_defer",
@@ -150,17 +129,14 @@ async def test_inventory_button_renders_card_in_place_no_ephemeral_followup():
             return_value={"gold": 4},
         ),
         patch(
-            "views.mining.character_hub._render_inventory_file",
-            return_value=MagicMock(spec=discord.File),
-        ),
-        patch(
-            "views.mining.character_hub.safe_edit", new_callable=AsyncMock,
+            "views.mining.character_hub.safe_edit",
+            new_callable=AsyncMock,
         ) as safe_edit,
     ):
         await btn.callback(interaction)
-    # The card rides the in-place edit; NO separate ephemeral image message.
     interaction.followup.send.assert_not_awaited()
-    assert safe_edit.await_args.kwargs["attachments"]  # the inventory card
+    assert safe_edit.await_args.kwargs["attachments"] == []
+    assert "**4** gold" in safe_edit.await_args.kwargs["embed"].fields[0].value
 
 
 @pytest.mark.asyncio

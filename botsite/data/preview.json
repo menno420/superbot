@@ -206,8 +206,7 @@
     ],
     "embed": {
      "color": "#2ecc71",
-     "footer": "🎣 Cast again · !fishlog for your collection",
-     "text": "You reeled in 🐟 a **Anchovy**!  (size #4 of 21 shore)\n⚖️ It weighs **1.4 kg**. 🏅 **New personal best!**",
+     "text": "You reeled in 🐟 a **Anchovy**!  (size 4 of 21)\n⚖️ It weighs **1.4 kg**. 🏅 **New personal best!**",
      "title": "🎣 Caught it!"
     }
    },
@@ -221,7 +220,7 @@
     ],
     "embed": {
      "color": "#9b59b6",
-     "footer": "🏖️ Shore · ⚡ 9/60 [▰▰▱▱▱▱▱▱▱▱]",
+     "footer": "🏖️ Shore · ⚡ 9/60 ▰▰▱▱▱▱▱▱▱▱",
      "text": "You cast a line from the shoreline… 🏖️\n*Watch the water — hit **Reel** the moment it bites, but not before!*"
     },
     "then": "bite"

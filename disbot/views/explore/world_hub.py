@@ -1,8 +1,8 @@
 """Explore world hub — the federated open-world "town square" (spine PR 1).
 
 This is the top-level hub a player walks out into. It routes them into each
-registered game's own world: **Mine** opens the mining hub, **Fish** shows the
-fishing entry card. The world list is discovered from
+registered game's own world: **Mine** opens the mining hub, **Fish** the
+fishing menu. The world list is discovered from
 :mod:`services.world_registry`, so a future world (pets, survival) docks in by
 registering a :class:`~services.world_registry.WorldEntry` at its own setup —
 no edit to this hub.
@@ -78,24 +78,25 @@ async def _open_fishing_world(
     interaction: discord.Interaction,
     view: discord.ui.View,
 ) -> None:
-    """Enter the fishing world — fishing is hub-less, so show its entry card.
+    """Enter the fishing world: swaps the panel to the fishing menu."""
+    from services import fishing_workflow
+    from views.fishing.menu import FishingMenuView, build_menu_embed
 
-    Stays on the world hub (``view=view``) so the player can pick another world
-    afterwards. Points at the typed ``!fish`` commands that own the loop.
-    """
-    embed = discord.Embed(
-        title="🎣 Fishing",
-        description=(
-            "Cast a line, build your collection, and climb the fishing ladder.\n\n"
-            "Fishing runs on typed commands for now:\n"
-            "**`!fish`** — cast a line\n"
-            "**`!fishlog`** — your catch collection\n"
-            "**`!fishtop`** — the server's top anglers"
+    guild_id = interaction.guild_id
+    author = interaction.user
+    if guild_id is None:
+        return
+    menu = FishingMenuView(author, guild_id)
+    await safe_edit(
+        interaction,
+        embed=build_menu_embed(
+            await fishing_workflow.get_energy(author.id, guild_id),
+            await fishing_workflow.get_venue(author.id, guild_id),
         ),
-        color=GAME_COLOR,
+        view=menu,
+        attachments=[],
     )
-    embed.set_footer(text="Pick another world above, or run !fish to start.")
-    await safe_edit(interaction, embed=embed, view=view, attachments=[])
+    menu.message = interaction.message
 
 
 # ---------------------------------------------------------------------------
@@ -107,7 +108,7 @@ _DEFAULT_ENTRIES: tuple[WorldEntry, ...] = (
         key="mining",
         label="Mine",
         emoji="⛏️",
-        description="Dig for ores, craft gear, and grow your character.",
+        description="Dig for ore and make better gear.",
         opener=_open_mining_world,
         order=10,
     ),
@@ -115,7 +116,7 @@ _DEFAULT_ENTRIES: tuple[WorldEntry, ...] = (
         key="fishing",
         label="Fish",
         emoji="🎣",
-        description="Cast a line in lakes and rivers and build your collection.",
+        description="Catch fish from the shore or a boat.",
         opener=_open_fishing_world,
         order=20,
     ),
@@ -142,25 +143,23 @@ def build_world_hub_embed() -> discord.Embed:
     """The town-square overview — one line per registered world."""
     ensure_default_world_entries()
     embed = discord.Embed(
-        title="🗺️ Explore — the open world",
+        title="🗺️ Explore",
         description=(
-            "Walk out into the world and pick where to go. Each place is its "
-            "own game — your progress in one carries its own ladder, and a "
-            "shared world ties them together."
+            "Pick a game. They share one level, and what you find in one helps "
+            "in another."
         ),
         color=GAME_COLOR,
     )
     entries = get_world_entries()
     if entries:
-        lines = [f"{e.emoji} **{e.label}** — {e.description}".strip() for e in entries]
-        embed.add_field(name="Where to go", value="\n".join(lines), inline=False)
+        lines = [f"{e.emoji} **{e.label}**: {e.description}".strip() for e in entries]
+        embed.description += "\n\n" + "\n".join(lines)
     else:
         embed.add_field(
             name="No worlds yet",
             value="No worlds are registered yet — check back soon.",
             inline=False,
         )
-    embed.set_footer(text="Only you can interact with this panel.")
     return embed
 
 
@@ -260,13 +259,12 @@ class ExploreWorldHubView(HubView):
         self.guild_id = guild_id
         ensure_default_world_entries()
         # Discord allows 5 rows × 5 buttons. The curated world set is small;
-        # pack 5 buttons per row so it scales to a handful of worlds without
-        # the windowing the dynamic selectors need.
+        # two a row line up on a phone, and four rows hold eight worlds.
         entries = get_world_entries()
         for index, entry in enumerate(entries):
-            self.add_item(_WorldButton(entry=entry, row=index // 5))
+            self.add_item(_WorldButton(entry=entry, row=index // 2))
         # The cross-game identity card sits on the row below the worlds (PR 3).
-        self.add_item(_WorldCardButton(row=(len(entries) - 1) // 5 + 1))
+        self.add_item(_WorldCardButton(row=min(4, (len(entries) + 1) // 2)))
 
 
 __all__ = [

@@ -49,6 +49,11 @@ _REF_W, _REF_H = 200, 300
 _RENDER_SCALE = 2
 _BG = (24, 26, 32)
 
+# The finished picture is wide: an upright one filled a phone screen and pushed
+# the buttons below it out of sight.
+_CARD_W, _CARD_H = 640, 400
+_DOLL_H = 384
+
 # Home structure (mining Slice C): a built Home selects a Character-card
 # backdrop colour by level.  Level 0 (unbuilt) maps to ``None`` -> the default
 # ``_BG``, so an unbuilt Home renders byte-identical to before.  The level names
@@ -74,15 +79,15 @@ def home_backdrop(level: int) -> tuple[int, int, int] | None:
 # seeded manifest (which overrides these when readable); tool/light/charm are
 # compositor-local — they have no manifest entry yet.
 DEFAULT_LAYOUT: dict[str, tuple[int, int, float]] = {
-    equipment.HELMET: (100, 42, 0.4),
-    equipment.CHARM: (100, 95, 0.12),
-    equipment.CHESTPLATE: (100, 150, 0.55),
-    equipment.LEGGINGS: (100, 222, 0.55),
-    equipment.BOOTS: (100, 278, 0.35),
-    equipment.WEAPON: (158, 165, 0.45),
-    equipment.SHIELD: (42, 168, 0.38),
-    equipment.TOOL: (32, 230, 0.28),
-    equipment.LIGHT: (168, 235, 0.22),
+    equipment.HELMET: (100, 58, 0.45),
+    equipment.CHARM: (100, 116, 0.2),
+    equipment.CHESTPLATE: (100, 143, 0.4),
+    equipment.LEGGINGS: (100, 207, 0.3),
+    equipment.BOOTS: (100, 249, 0.35),
+    equipment.WEAPON: (150, 132, 0.48),
+    equipment.SHIELD: (48, 165, 0.33),
+    equipment.TOOL: (84, 130, 0.5),
+    equipment.LIGHT: (172, 224, 0.4),
 }
 
 # Tier palette fallback (the manifest's tier_palettes win when readable).
@@ -192,6 +197,8 @@ class CharacterSpec:
     # Home-structure backdrop colour (mining Slice C); None → default _BG, so an
     # unbuilt Home renders byte-identical (the spec stays hashable for the cache).
     backdrop: tuple[int, int, int] | None = None
+    # The painted background; without the file the backdrop colour is used.
+    scene_path: str | None = None
 
 
 def _existing(path: str) -> str | None:
@@ -203,6 +210,7 @@ def build_character_spec(
     *,
     asset_dir: str | None = None,
     backdrop: tuple[int, int, int] | None = None,
+    scene: int = 0,
 ) -> CharacterSpec:
     """Compose the render spec for an ``{slot: item}`` loadout (pure layout).
 
@@ -217,14 +225,14 @@ def build_character_spec(
     manifest = _load_manifest(directory)
     layers: list[CharacterLayer] = []
     order = (
-        equipment.CHESTPLATE,
+        equipment.TOOL,  # on the back, so under the body
         equipment.LEGGINGS,
         equipment.BOOTS,
+        equipment.CHESTPLATE,
         equipment.HELMET,
         equipment.CHARM,
         equipment.SHIELD,
         equipment.WEAPON,
-        equipment.TOOL,
         equipment.LIGHT,
     )
     for slot in order:
@@ -258,6 +266,7 @@ def build_character_spec(
         base_sprite_path=_existing(os.path.join(directory, base_name)),
         layers=tuple(layers),
         backdrop=backdrop,
+        scene_path=_existing(os.path.join(directory, f"scene_{scene}.png")),
     )
 
 
@@ -386,41 +395,65 @@ def _render_cached(spec: CharacterSpec) -> bytes | None:
     except Exception:  # noqa: BLE001 — any import failure → graceful no-op
         return None
 
-    img = Image.new("RGBA", (spec.width, spec.height), spec.backdrop or _BG)
-    draw = ImageDraw.Draw(img)
+    # Drawn separately and without a background, then set down in the scene.
+    doll = Image.new("RGBA", (spec.width, spec.height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(doll)
 
-    base = None
-    if spec.base_sprite_path:
+    def _open(path: str | None):
+        if not path:
+            return None
         try:
-            base = Image.open(spec.base_sprite_path).convert("RGBA")
+            return Image.open(path).convert("RGBA")
         except Exception:  # noqa: BLE001 — a corrupt sprite must not kill the panel
-            base = None
-    if base is not None:
-        # NEAREST keeps the pixel-art placeholders crisp at 2× output.
-        base = base.resize((spec.width, spec.height), Image.Resampling.NEAREST)
-        img.alpha_composite(base)
-    else:
-        _draw_figure(draw, spec.width, spec.height)
+            return None
+
+    def _draw_layer(layer: CharacterLayer) -> None:
+        sprite = _open(layer.sprite_path)
+        if sprite is None:
+            _draw_placeholder(draw, layer)
+            return
+        x, y, w, h = layer.box
+        sprite = sprite.resize((w, h), Image.Resampling.LANCZOS)
+        # Not alpha_composite's own offset: that refuses a box over the edge.
+        placed = Image.new("RGBA", doll.size, (0, 0, 0, 0))
+        placed.paste(sprite, (x, y))
+        doll.alpha_composite(placed)
 
     for layer in spec.layers:
-        sprite = None
-        if layer.sprite_path:
-            try:
-                sprite = Image.open(layer.sprite_path).convert("RGBA")
-            except Exception:  # noqa: BLE001 — fall back to the placeholder
-                sprite = None
-        x, y, w, h = layer.box
-        if sprite is not None:
-            sprite.thumbnail((w, h))
-            img.alpha_composite(
-                sprite,
-                (x + (w - sprite.width) // 2, y + (h - sprite.height) // 2),
-            )
-        else:
-            _draw_placeholder(draw, layer)
+        if layer.slot == equipment.TOOL:
+            _draw_layer(layer)
+    base = _open(spec.base_sprite_path)
+    if base is not None:
+        doll.alpha_composite(
+            base.resize((spec.width, spec.height), Image.Resampling.LANCZOS),
+        )
+    else:
+        _draw_figure(draw, spec.width, spec.height)
+    for layer in spec.layers:
+        if layer.slot != equipment.TOOL:
+            _draw_layer(layer)
+
+    scene = _open(spec.scene_path)
+    if scene is None:
+        scene = Image.new("RGBA", (_CARD_W, _CARD_H), spec.backdrop or _BG)
+    doll = doll.resize(
+        (_DOLL_H * spec.width // spec.height, _DOLL_H),
+        Image.Resampling.LANCZOS,
+    )
+    left, top = (_CARD_W - doll.width) // 2, _CARD_H - _DOLL_H + 20
+    feet = top + _DOLL_H * 268 // _REF_H
+    shadow = Image.new("RGBA", scene.size, (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).ellipse(
+        (_CARD_W // 2 - 62, feet - 9, _CARD_W // 2 + 62, feet + 9),
+        fill=(0, 0, 0, 90),
+    )
+    scene.alpha_composite(shadow)
+    placed = Image.new("RGBA", scene.size, (0, 0, 0, 0))
+    placed.paste(doll, (left, top))
+    scene.alpha_composite(placed)
 
     buffer = io.BytesIO()
-    img.convert("RGB").save(buffer, format="PNG")
+    scene.convert("RGB").save(buffer, format="PNG")
     return buffer.getvalue()
 
 
@@ -450,6 +483,7 @@ def render_character_for(
             equipped,
             asset_dir=asset_dir,
             backdrop=home_backdrop(home_level),
+            scene=home_level,
         ),
     )
 

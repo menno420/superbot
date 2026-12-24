@@ -255,7 +255,7 @@ async def test_quick_craft_nothing_broken_message():
     ):
         result = await quick_craft(1, 99)
     assert result.message == (
-        "Nothing has broken recently — craft or repair gear below."
+        "Nothing of yours has broken recently. `!repair` fixes worn gear."
     )
 
 
@@ -549,8 +549,8 @@ async def test_repair_command_and_panel_share_one_implementation():
 @pytest.mark.asyncio
 async def test_craft_command_modal_and_panel_share_one_implementation():
     import cogs.mining_cog as cog_mod
-    from views.mining import workshop_panel
     from views.mining.main_panel import _BuildModal
+    from views.mining.recipe_browser import MiningRecipeBrowserView, _ReadySelect
 
     calls: list[tuple] = []
 
@@ -578,16 +578,11 @@ async def test_craft_command_modal_and_panel_share_one_implementation():
         interaction.user.id = 1
         await _BuildModal.on_submit(modal, interaction)
 
-        select = _make_select(workshop_panel._CraftSelect, "torch")
-        interaction2 = AsyncMock()
-        with (
-            patch(
-                "views.mining.workshop_panel.safe_defer",
-                AsyncMock(return_value=True),
-            ),
-            patch("views.mining.workshop_panel._rerender", AsyncMock()),
-        ):
-            await workshop_panel._CraftSelect.callback(select, interaction2)
+        view = MiningRecipeBrowserView(ctx.author, 99)
+        select = _ReadySelect(["torch"])
+        view.add_item(select)
+        with patch.object(MiningRecipeBrowserView, "render", AsyncMock()):
+            await select.picked(AsyncMock(), "torch")
 
     assert calls == [(1, 99, "torch"), (1, 99, "torch"), (1, 99, "torch")]
 

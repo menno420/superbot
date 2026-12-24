@@ -20,7 +20,6 @@ from core.runtime.interaction_helpers import safe_defer, safe_edit
 from services import mining_workflow
 from utils import db, equipment
 from utils.mining import workshop
-from utils.mining.recipes import load_recipes
 from utils.ui_constants import ERROR_COLOR, MINING_COLOR, SUCCESS_COLOR
 from views.base import HubView
 
@@ -31,15 +30,14 @@ async def build_workshop_embed(
     *,
     note: str = "",
 ) -> discord.Embed:
-    """Build the workshop embed: gear condition, repair costs, craftable gear."""
+    """Build the workshop embed: the condition of your gear and what a repair costs."""
     suid = str(user_id)
-    inventory = await db.get_mining_inventory(suid, guild_id)
     equipped = await db.get_equipment(suid, guild_id)
     wear = await db.get_gear_wear(suid, guild_id)
     last_broken = await db.get_last_broken(suid, guild_id)
     balance = await db.get_coins(user_id, guild_id)
 
-    embed = discord.Embed(title="🔧 Workshop", color=MINING_COLOR)
+    embed = discord.Embed(title="🛠️ Repair", color=MINING_COLOR)
     if note:
         embed.description = note
 
@@ -60,36 +58,21 @@ async def build_workshop_embed(
         gear_lines.append(line)
     embed.add_field(
         name="🧰 Equipped gear",
-        value="\n".join(gear_lines) if gear_lines else "Nothing equipped yet.",
+        value="\n".join(gear_lines)
+        if gear_lines
+        else "Nothing equipped yet. ✨ Equip Best is under 🧰 Gear.",
         inline=False,
     )
 
     if last_broken:
         embed.add_field(
             name="💥 Last broken",
-            value=f"**{last_broken.title()}** — hit 🔁 Quick-craft to replace it.",
+            value=f"**{last_broken.title()}** — press 🔁 to make a new one.",
             inline=False,
         )
 
-    craftables = workshop.craftable_gear(load_recipes(), inventory)
-    if craftables:
-        # The set-piece catalogue (30+ gear recipes) outgrew one field's
-        # 1024-char cap: show what is craftable NOW, point at the Recipe
-        # browser for the full tree.
-        ready = [g for g in craftables if g.craftable]
-        lines = [
-            f"✅ **{g.name.title()}** — {workshop.describe_materials(g.materials)}"
-            for g in ready[:12]
-        ]
-        if not ready:
-            lines = ["▫️ Nothing craftable from your current resources."]
-        lines.append(
-            f"📖 All **{len(craftables)}** gear recipes: the Recipe browser "
-            f"(`!recipes`).",
-        )
-        embed.add_field(name="🛠️ Craft gear", value="\n".join(lines), inline=False)
     embed.set_footer(
-        text=f"Balance: {balance} 🪙  •  !repair <item> · !craft <item> · !quickcraft",
+        text=f"You have {balance} 🪙",
     )
     return embed
 
@@ -106,29 +89,6 @@ class _RepairSelect(discord.ui.Select):
         if not await safe_defer(interaction):
             return
         result = await mining_workflow.repair(
-            self._user_id,
-            self._guild_id,
-            self.values[0],
-        )
-        await _rerender(interaction, self.view, result)
-
-
-class _CraftSelect(discord.ui.Select):
-    """Gear-recipe dropdown — crafts one item (atomic materials+product)."""
-
-    def __init__(self, user_id: int, guild_id: int, options: list) -> None:
-        self._user_id = user_id
-        self._guild_id = guild_id
-        super().__init__(
-            placeholder="Craft gear from resources…",
-            options=options,
-            row=1,
-        )
-
-    async def callback(self, interaction: discord.Interaction) -> None:
-        if not await safe_defer(interaction):
-            return
-        result = await mining_workflow.craft(
             self._user_id,
             self._guild_id,
             self.values[0],
@@ -157,7 +117,7 @@ async def _rerender(
 
 
 class MiningWorkshopView(HubView):
-    """Repair + craft + quick-craft panel; a child of the mining hub."""
+    """Repair worn gear or replace what broke; a child of the mining hub."""
 
     SUBSYSTEM = "mining"
 
@@ -192,33 +152,14 @@ class MiningWorkshopView(HubView):
                 _RepairSelect(author.id, guild_id, repair_options[:25]),
             )
 
-        # Craftable-now first, so the 25-option cap drops the recipes the
-        # player can't afford anyway (the Recipe browser carries the full
-        # catalogue).
-        craft_options = [
-            discord.SelectOption(
-                label=f"{g.name.title()} — {workshop.describe_materials(g.materials)}"[
-                    :100
-                ],
-                value=g.name,
-                emoji="✅" if g.craftable else None,
-            )
-            for g in sorted(
-                workshop.craftable_gear(load_recipes(), inventory),
-                key=lambda g: (not g.craftable, g.name),
-            )
-        ]
-        if craft_options:
-            view.add_item(_CraftSelect(author.id, guild_id, craft_options[:25]))
-
         if not last_broken:
             view.quick_craft_btn.disabled = True
         return view
 
     @discord.ui.button(
-        label="🔁 Quick-craft last broken",
+        label="🔁 Replace broken gear",
         style=discord.ButtonStyle.success,
-        row=2,
+        row=1,
     )
     async def quick_craft_btn(
         self,
@@ -230,7 +171,7 @@ class MiningWorkshopView(HubView):
         result = await mining_workflow.quick_craft(self._author.id, self.guild_id)
         await _rerender(interaction, self, result)
 
-    @discord.ui.button(label="↩ Workshop", style=discord.ButtonStyle.secondary, row=2)
+    @discord.ui.button(label="↩ Workshop", style=discord.ButtonStyle.secondary, row=1)
     async def back_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
         # Back to the Workshop sub-hub that opened this panel (owner ask 2026-06-15).
         from views.mining.workshop_hub import (
@@ -239,7 +180,7 @@ class MiningWorkshopView(HubView):
         )
 
         await interaction.response.edit_message(
-            embed=build_workshop_hub_embed(),
+            embed=await build_workshop_hub_embed(self._author.id, self.guild_id),
             view=MiningWorkshopHubView(self._author, self.guild_id),
             attachments=[],
         )

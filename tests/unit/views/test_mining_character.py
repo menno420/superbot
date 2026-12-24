@@ -56,7 +56,7 @@ async def test_build_character_embed_aggregates_every_owner():
     ):
         embed = await build_character_embed(123, 7, name="Digger")
 
-    blob = embed.title + " " + " ".join(f"{f.name} {f.value}" for f in embed.fields)
+    blob = f"{embed.title} {embed.description}"
     assert "Digger" in embed.title
     assert "Deep" in blob  # depth 2 → the Deep (world.describe_position)
     assert "Iron Pickaxe" in blob  # equipped tool
@@ -66,9 +66,8 @@ async def test_build_character_embed_aggregates_every_owner():
     assert "150" in blob  # coins
     assert "24" in blob  # net worth = diamond value (12) × 2
     assert "Level **3**" in blob  # shared game level (game_xp_service)
-    assert "Deepest" in blob  # the 065 depth record
-    # No title equipped → no description (byte-identical to the pre-titles card).
-    assert not embed.description
+    assert "deepest" not in blob  # already there, so the record adds nothing
+    assert not embed.fields
 
 
 @pytest.mark.asyncio
@@ -117,7 +116,8 @@ async def test_character_embed_shows_equipped_title_when_set():
 def test_gear_overview_lists_names_without_durability():
     """The Character card keeps gear high-level — equipped item names only, no
     per-slot durability fraction (that detail lives in !gear; the paper-doll is
-    the visual)."""
+    the visual).
+    """
     from utils import equipment
 
     summary = _gear_overview(
@@ -139,7 +139,8 @@ def test_gear_overview_empty_state_points_at_gear():
 
 def test_gear_overview_shows_active_set_bonus():
     """When a full same-tier set is worn, the overview surfaces the set bonus
-    line (still high-level — no durability)."""
+    line (still high-level — no durability).
+    """
     from utils import equipment
 
     full_set = {slot: f"diamond {slot}" for slot in equipment.SET_SLOTS}
@@ -151,7 +152,8 @@ def test_gear_overview_shows_active_set_bonus():
 @pytest.mark.asyncio
 async def test_build_character_doll_renders_equipped_loadout():
     """The character image is the V-16 paper-doll — build_character_doll feeds
-    the equipped loadout + Home backdrop into render_character_for."""
+    the equipped loadout + Home backdrop into render_character_for.
+    """
     with patch(
         "views.mining.character_panel.db.get_equipment",
         new_callable=AsyncMock,

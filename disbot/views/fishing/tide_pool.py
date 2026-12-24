@@ -45,9 +45,7 @@ async def build_tide_pool_embed(
 
     embed = discord.Embed(title="🪸 Tide Pool", color=_TIDE_POOL_COLOR)
     embed.description = note or (
-        "Stock a reef pool with **coral** to nudge your casts toward rarer "
-        "fish. Coral drops on a **deepwater** reel (`!sail`) — the same coral "
-        "you can carve into curios, now with a second, *useful* home."
+        "Attracts rarer fish. Coral comes from fishing in deepwater (⛵ Shore / Boat)."
     )
     embed.add_field(
         name="Level",
@@ -69,7 +67,6 @@ async def build_tide_pool_embed(
             value="Your Tide Pool is at its highest level — casts pull their best.",
             inline=False,
         )
-        embed.set_footer(text="↩ Structures")
     else:
         nxt = structures.level_name(structures.TIDE_POOL, level + 1)
         embed.add_field(
@@ -77,7 +74,6 @@ async def build_tide_pool_embed(
             value=f"{workshop.describe_materials(cost.materials)} + **{cost.coins}** 🪙",
             inline=False,
         )
-        embed.set_footer(text="🪸 Build  •  ↩ Structures")
     return embed
 
 

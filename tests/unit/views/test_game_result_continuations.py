@@ -53,7 +53,12 @@ def test_bot_duel_result_view_offers_play_again_and_standard_nav():
 
 def test_fishing_done_view_offers_cast_again_and_standard_nav():
     view = _FishingDoneView(_player(), guild_id=42)
-    assert _ids(view) == {"fishing_done:cast_again", "nav:help", "nav:hub:games"}
+    assert _ids(view) == {
+        "fishing_done:cast_again",
+        "fishing_done:menu",
+        "nav:help",
+        "nav:hub:games",
+    }
 
 
 @pytest.mark.asyncio

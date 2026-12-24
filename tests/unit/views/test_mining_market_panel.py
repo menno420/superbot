@@ -86,3 +86,25 @@ async def test_buy_select_routes_through_the_workflow():
         buy._values = [target]
         await buy.callback(interaction)
     buy_fn.assert_awaited_once_with(1, 2, target)
+
+
+@pytest.mark.asyncio
+async def test_no_level_of_the_market_goes_over_discords_limits():
+    """``!market`` listed the whole shop in one field and Discord refused it."""
+    from views.mining.market_panel import build_market_embed
+
+    names = list(market.GEAR_SHOP)
+    levels = [(None, None)]
+    for cat in taxonomy.ordered_categories(names):
+        levels.append((cat, None))
+        levels += [(cat, base) for base in taxonomy.types_by_category(names)[cat]]
+    pack = {"wood": 999, "stone": 999, "iron": 999, "gold": 999, "diamond": 999}
+    with patch.multiple(
+        "views.mining.market_panel.db",
+        get_coins=AsyncMock(return_value=10_000),
+        get_mining_inventory=AsyncMock(return_value=pack),
+    ):
+        for category, base in levels:
+            embed = await build_market_embed(1, 2, category=category, base_type=base)
+            assert embed.description and len(embed.description) <= 4096
+            assert all(len(f.value) <= 1024 for f in embed.fields)

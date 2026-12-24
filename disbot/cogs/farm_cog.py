@@ -92,7 +92,7 @@ def _register_farm_world() -> None:
             key="farm",
             label="Farm",
             emoji="🐔",
-            description="Raise hens that lay eggs around the clock — an idle game.",
+            description="Hens lay eggs, also while you are away.",
             opener=_open_farm_world,
             order=30,
         ),

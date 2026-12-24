@@ -41,49 +41,29 @@ _FISHING_COLOR = discord.Color.blue()
 def build_menu_embed(
     energy_current: int | None = None,
     venue_profile: venue_mod.VenueProfile | None = None,
+    *,
+    note: str = "",
 ) -> discord.Embed:
-    """The fishing-menu landing embed — what the panel shows before you act.
+    """Where you fish, what the weather does, and your energy.
 
-    Pass *energy_current* (settled) to show the ⚡ cast-energy gauge and
-    *venue_profile* to show where the player is currently fishing.
+    *note* is the result of an action, such as setting sail.
     """
     profile = venue_profile or venue_mod.SHORE_PROFILE
-    shore_n = len(species_for_venue(venue_mod.SHORE))
-    deep_n = len(species_for_venue(venue_mod.DEEPWATER))
-    embed = discord.Embed(
+    forecast = weather_mod.current_weather()
+    lines = [note, ""] if note else []
+    lines += [
+        "**Next:** 🎣 Cast, wait for the bite, then reel it in.",
+        "",
+        f"{profile.emoji} {profile.name}: {profile.blurb}",
+        f"{forecast.emoji} {forecast.name}: {weather_mod.effect_text(forecast)}",
+    ]
+    if energy_current is not None:
+        lines.append(fish_energy.bar(energy_current))
+    return discord.Embed(
         title="🎣 Fishing",
-        description=(
-            f"Cast a line to catch from **{shore_n}** shoreline fish — or set sail "
-            f"for the **{deep_n}** rare boat-only fish of the deep. Wait for the "
-            "bite, reel it in, and fight the big ones; then level up and buy "
-            "better rods.\n\n"
-            "**🎣 Cast** — wait → bite → reel\n"
-            "**⛵ Set sail** — shore ↔ deepwater\n"
-            "**🎒 Rod** — view & upgrade your rod\n"
-            "**🪱 Bait** — load a lure for rarer catches\n"
-            "**🏗 Structures** — build coral structures\n"
-            "**📖 Fishdex** — your collection"
-        ),
+        description="\n".join(lines),
         color=GAME_COLOR,
     )
-    embed.add_field(
-        name="Fishing from",
-        value=f"{profile.emoji} **{profile.name}** — {profile.blurb}",
-        inline=False,
-    )
-    forecast = weather_mod.current_weather()
-    embed.add_field(
-        name=f"Today's forecast: {forecast.emoji} {forecast.name}",
-        value=f"*{forecast.blurb}* ({weather_mod.effect_text(forecast)})",
-        inline=False,
-    )
-    if energy_current is not None:
-        embed.add_field(
-            name="Energy",
-            value=fish_energy.bar(energy_current),
-            inline=False,
-        )
-    return embed
 
 
 def _venue_log_lines(
@@ -92,29 +72,29 @@ def _venue_log_lines(
     cap: int,
     records: dict[str, float],
 ) -> list[str]:
-    """The per-species log lines for one venue (caught / unlocked / locked).
+    """What you caught in one venue; the rest in a line or two.
 
-    A caught species shows its tally and, when a trophy weight has been recorded
-    (``records``), the player's heaviest catch — the personal-best long-tail goal.
+    A row per locked fish made this list mostly padlocks. A caught species shows
+    its count and the heaviest one (``records``).
     """
-    lines = []
+    caught, missing, locked = [], [], 0
     for species in species_for_venue(venue):
         count = log.get(species.name, 0)
-        unlocked = species.size_rank <= cap
         if count:
             best = records.get(species.name, 0.0)
-            trophy = f" · 🏅 {best:g}kg" if best > 0 else ""
-            lines.append(
-                f"{species.emoji} **{species.name.title()}** "
-                f"(#{species.size_rank}) ×{count}{trophy}",
+            weight = f" · 🏅 {best:g} kg" if best > 0 else ""
+            caught.append(
+                f"{species.emoji} **{species.name.title()}** ×{count}{weight}",
             )
-        elif unlocked:
-            lines.append(
-                f"{species.emoji} {species.name.title()} (#{species.size_rank}) "
-                "— *not yet caught*",
-            )
+        elif species.size_rank <= cap:
+            missing.append(species.name.title())
         else:
-            lines.append(f"🔒 ??? (#{species.size_rank}) — *locked*")
+            locked += 1
+    lines = caught
+    if missing:
+        lines.append(f"Not caught yet: {', '.join(missing)}")
+    if locked:
+        lines.append(f"🔒 {locked} more at a higher fishing level")
     return lines
 
 
@@ -143,24 +123,21 @@ def build_fishlog_embed(
         color=_FISHING_COLOR,
     )
     embed.description = (
-        f"**{caught}/{len(known)}** species discovered · "
-        f"**{total}** total catches · Fishing level **{level}/{MAX_LEVEL}**"
+        f"**{caught}/{len(known)}** kinds · **{total}** caught · "
+        f"level **{level}/{MAX_LEVEL}**"
     )
     for venue, label in (
         (venue_mod.SHORE, "🏖️ Shore"),
-        (venue_mod.DEEPWATER, "⛵ Deepwater (boat-only)"),
+        (venue_mod.DEEPWATER, "⛵ Deepwater"),
     ):
         cap = max_size_rank_for_level(level, venue)
         lines = _venue_log_lines(log, venue, cap, records)
         if lines:
             embed.add_field(
-                name=f"{label} — up to size #{cap}",
+                name=label,
                 value="\n".join(lines),
                 inline=False,
             )
-    embed.set_footer(
-        text="🎣 Cast to fish · ⛵ Set sail for the deep · 🎒 Rod to upgrade",
-    )
     return embed
 
 
@@ -193,7 +170,7 @@ def _rules_embed() -> discord.Embed:
             "bites, and less escape.\n"
             "• **🪱 Bait** — load a lure for rarer fish (a consumable knob on "
             "top of your rod).\n"
-            "• **⛵ Set sail** — head to deepwater for the rare boat-only fish.\n"
+            "• **⛵ Shore / Boat** — head to deepwater for the rare boat-only fish.\n"
             "• **📖 Fishdex** — track your collection and personal-best weights."
         ),
         color=GAME_COLOR,
@@ -216,7 +193,9 @@ class FishingMenuView(HubView):
         super().__init__(author)
         self.guild_id = guild_id
 
-    @discord.ui.button(label="Cast", emoji="🎣", style=discord.ButtonStyle.success)
+    @discord.ui.button(
+        label="Cast", emoji="🎣", style=discord.ButtonStyle.success, row=0
+    )
     async def cast_btn(
         self,
         interaction: discord.Interaction,
@@ -235,9 +214,10 @@ class FishingMenuView(HubView):
         self.stop()
 
     @discord.ui.button(
-        label="Set sail / Dock",
+        label="Shore / Boat",
         emoji="⛵",
         style=discord.ButtonStyle.primary,
+        row=0,
     )
     async def sail_btn(
         self,
@@ -246,12 +226,17 @@ class FishingMenuView(HubView):
     ) -> None:
         change = await fishing_workflow.toggle_venue(self._author.id, self.guild_id)
         energy = await fishing_workflow.get_energy(self._author.id, self.guild_id)
-        embed = build_menu_embed(energy, venue_mod.profile_for(change.venue))
+        embed = build_menu_embed(
+            energy,
+            venue_mod.profile_for(change.venue),
+            note=change.message,
+        )
         # Keep the menu so the player can Cast straight away at the new venue.
         await interaction.response.edit_message(embed=embed, view=self)
-        await interaction.followup.send(change.message, ephemeral=True)
 
-    @discord.ui.button(label="Rod", emoji="🎒", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(
+        label="Rod", emoji="🎒", style=discord.ButtonStyle.secondary, row=1
+    )
     async def rod_btn(
         self,
         interaction: discord.Interaction,
@@ -267,7 +252,9 @@ class FishingMenuView(HubView):
         shop.message = interaction.message
         self.stop()
 
-    @discord.ui.button(label="Bait", emoji="🪱", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(
+        label="Bait", emoji="🪱", style=discord.ButtonStyle.secondary, row=1
+    )
     async def bait_btn(
         self,
         interaction: discord.Interaction,
@@ -288,6 +275,7 @@ class FishingMenuView(HubView):
         label="Structures",
         emoji="🏗",
         style=discord.ButtonStyle.secondary,
+        row=1,
     )
     async def structures_btn(
         self,
@@ -307,7 +295,9 @@ class FishingMenuView(HubView):
         view.message = interaction.message
         self.stop()
 
-    @discord.ui.button(label="Fishdex", emoji="📖", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(
+        label="Fishdex", emoji="📖", style=discord.ButtonStyle.secondary, row=2
+    )
     async def fishdex_btn(
         self,
         interaction: discord.Interaction,
@@ -325,6 +315,7 @@ class FishingMenuView(HubView):
         label="How to fish",
         emoji="📖",
         style=discord.ButtonStyle.secondary,
+        row=2,
     )
     async def rules_btn(
         self,

@@ -19,32 +19,26 @@ from utils.ui_constants import MINING_COLOR
 from views.base import HubView
 
 _HOW_TO = (
-    "New to mining? Here's the whole loop in one screen.\n\n"
-    "**1. ⛏️ Mine** — open the grid and roam the underground with the movement buttons, then "
-    "**Mine here** to dig the ore under you. Deeper depths hold richer ore (and need a better "
-    "💡 light to see — grab a torch, then a lantern).\n"
-    "**2. 🌲 Harvest** — chop wood, the basic crafting material. No tools needed.\n"
-    "**3. 🧰 Gear** — equip your best tool, light, and combat gear. **Equip Best** does it in one "
-    "click; matching set pieces give a bonus.\n"
-    "**4. 🔨 Workshop** — turn raw resources into better gear and structures: **Craft** (build it), "
-    "**Repair** (worn tools), **🔥 Forge** (gates the top gear tiers), **🛒 Market** (buy/sell).\n"
-    "**5. 🧍 Character** — everything about you: **Inventory** · **Stats** · **🌳 Skills** (spend "
-    "points to specialize) · **🏦 Vault** (stash loot safely, off your pack) · **🏠 Home**.\n\n"
-    "**Watch your 🎒 pack** — it holds a limited number of *item types*; sell or vault what you "
-    "don't need. **Watch durability** — tools wear down and break; repair or re-craft them at the "
-    "Workshop. Level up by mining and harvesting to unlock deeper ladders and skill points."
+    "**1. ⛏️ Mine**\nThe arrows dig: each one moves you one step and gives you what was "
+    "there. **Deeper** goes down a level, where the ore is better. You need a light for that.\n\n"
+    "**2. 🌲 Harvest**\nGives wood. A pickaxe takes 2 wood and 3 stone, a torch 2 wood.\n\n"
+    "**3. 🔨 Workshop**\nCraft gear from what you found, repair it, or sell ore for coins.\n\n"
+    "**4. 🧰 Gear**\n**Equip Best** puts on the best you own.\n\n"
+    "**5. 🧍 Character**\nYour things, skills, vault and home.\n\n"
+    "**Good to know**\n"
+    "• Digging costs energy ⚡. It comes back by itself.\n"
+    "• Tools wear out. Repair them before they break.\n"
+    "• The menu always says what to do next."
 )
 
 
 def build_how_to_embed() -> discord.Embed:
     """The static "how mining works" onboarding guide (no per-player state)."""
-    embed = discord.Embed(
+    return discord.Embed(
         title="📖 How mining works",
         description=_HOW_TO,
         color=MINING_COLOR,
     )
-    embed.set_footer(text="Only you can interact with this panel.")
-    return embed
 
 
 class MiningHowToView(HubView):

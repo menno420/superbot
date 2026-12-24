@@ -26,7 +26,7 @@ from views.base import HubView
 from views.navigation import carry_back
 
 #: The capped nudge for the farm's "while you were away" blurb.
-_COOP_FULL_NOTE = "The coop is full — collect to keep your hens laying!"
+_COOP_FULL_NOTE = "The coop is full."
 
 
 def build_farm_embed(
@@ -43,41 +43,30 @@ def build_farm_embed(
     """
     capacity = farm_mod.coop_capacity(state.coop_level)
     rate = farm_mod.lay_rate_per_hour(state.chickens)
-    pending_value = farm_mod.collect_value(state.eggs)
+    full = state.eggs >= capacity
+    if full:
+        step = "🥚 Collect your eggs, the coop is full."
+    elif state.eggs > 0:
+        step = "🥚 Collect your eggs, or let the coop fill up first."
+    else:
+        step = "Wait for eggs. More hens (🛒 Shop) lay faster."
+    until = "" if full else f", full in {idle_summary.format_duration(seconds_to_full)}"
+    lines = [away_summary, ""] if away_summary else []
+    lines += [
+        f"**Next:** {step}",
+        "",
+        farm_mod.egg_bar(state.eggs, capacity),
+        f"🪙 Worth **{farm_mod.collect_value(state.eggs)}**{until}",
+        f"🐔 **{state.chickens}** {'hen' if state.chickens == 1 else 'hens'}, "
+        f"{rate} eggs an hour",
+        f"🏠 Coop level **{state.coop_level}**",
+    ]
     embed = discord.Embed(
         title="🐔 Chicken Farm",
-        description=(
-            "Your hens lay eggs around the clock — even while you're away. "
-            "Press **Collect** to cash them in, then visit the **Shop** to grow."
-        ),
+        description="\n".join(lines),
         color=GAME_COLOR,
     )
-    if away_summary:
-        embed.add_field(name="🌙 Welcome back", value=away_summary, inline=False)
-    fill = (
-        "**full!**"
-        if state.eggs >= capacity
-        else f"fills in {idle_summary.format_duration(seconds_to_full)}"
-    )
-    embed.add_field(
-        name="Coop",
-        value=(
-            f"{farm_mod.egg_bar(state.eggs, capacity)}\n"
-            f"Worth **{pending_value}** 🪙 · {fill}"
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name="Flock",
-        value=f"🐔 **{state.chickens}** hen(s) · **{rate}** eggs/hr",
-        inline=True,
-    )
-    embed.add_field(
-        name="Coop level",
-        value=f"🏠 **{state.coop_level}** · holds **{capacity}** eggs",
-        inline=True,
-    )
-    embed.set_footer(text=f"Balance: {balance} 🪙  ·  🥚 Collect · 🛒 Shop")
+    embed.set_footer(text=f"You have {balance} 🪙")
     return embed
 
 
@@ -94,10 +83,8 @@ def build_shop_embed(
     embed = discord.Embed(
         title="🛒 Farm Shop",
         description=(
-            "Spend your egg coins to grow the farm:\n\n"
-            "**🐔 Buy hen** — one more hen lays eggs faster.\n"
-            "**🏠 Upgrade coop** — hold more eggs so idle progress banks longer.\n\n"
-            "Prices rise as your farm grows."
+            "**🐔 Buy hen**: more eggs an hour.\n"
+            "**🏠 Upgrade coop**: room for more eggs, so you can stay away longer."
         ),
         color=GAME_COLOR,
     )
@@ -113,8 +100,8 @@ def build_shop_embed(
             )
         else:
             coop = "maxed"
-        embed.add_field(name="🐔 Next hen", value=hen, inline=True)
-        embed.add_field(name="🏠 Coop upgrade", value=coop, inline=True)
+        embed.add_field(name="🐔 Next hen", value=hen, inline=False)
+        embed.add_field(name="🏠 Next coop", value=coop, inline=False)
     if balance is not None:
         embed.set_footer(text=f"Balance: {balance} 🪙")
     return embed
@@ -211,10 +198,14 @@ class FarmMenuView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        # Static shop landing — no DB read, so the shop always opens instantly.
+        # With the prices: a shop without them asked for a purchase first.
+        state, balance, *_rest = await _panel_data(self._author.id, self.guild_id)
         view = FarmShopView(self._author, self.guild_id)
         carry_back(self, view)
-        await interaction.response.edit_message(embed=build_shop_embed(), view=view)
+        await interaction.response.edit_message(
+            embed=build_shop_embed(state, balance),
+            view=view,
+        )
         view.message = interaction.message
 
     @discord.ui.button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary)

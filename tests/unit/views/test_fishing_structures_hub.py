@@ -62,10 +62,9 @@ def test_menu_replaces_the_two_structure_buttons_with_one_structures_button():
     assert "Dock" not in labels
 
 
-def test_menu_embed_advertises_the_structures_child():
-    from views.fishing.menu import build_menu_embed
-
-    assert "Structures" in build_menu_embed().description
+def test_menu_has_the_structures_button():
+    view = FishingMenuView(MagicMock(id=1), 99)
+    assert any("Structures" in (getattr(c, "label", "") or "") for c in view.children)
 
 
 @pytest.mark.asyncio
@@ -89,44 +88,38 @@ async def test_menu_structures_button_opens_the_sub_hub():
 
 
 @pytest.mark.asyncio
-async def test_structures_embed_shows_both_structures_at_a_glance():
+async def test_structures_embed_shows_every_structure_on_one_line():
     with patch(
         "views.fishing.structures_hub.db.get_structures",
         AsyncMock(return_value={struct.TIDE_POOL: 1}),
     ):
         embed = await build_structures_embed(1, 99)
-    field_names = [f.name for f in embed.fields]
-    assert any("Tide Pool" in n for n in field_names)
-    assert any("Dock" in n for n in field_names)
-    assert any("Boathouse" in n for n in field_names)
-    assert any("Fishery" in n for n in field_names)
-    # A built Tide Pool shows its live bonus; an unbuilt Dock/Boathouse read
-    # "not built yet".
-    body = "\n".join(f.value for f in embed.fields)
-    assert "pull toward rarer fish" in body
-    assert "not built yet" in body
+    lines = {
+        name: next(line for line in embed.description.split("\n") if name in line)
+        for name in ("Tide Pool", "Dock", "Boathouse", "Fishery")
+    }
+    assert "%" in lines["Tide Pool"]
+    assert all("not built" in lines[n] for n in ("Dock", "Boathouse", "Fishery"))
 
 
 @pytest.mark.asyncio
-async def test_structures_embed_shows_the_boathouse_regen_bonus_when_built():
+@pytest.mark.parametrize(
+    ("kind", "text"),
+    [
+        (struct.BOATHOUSE, "% faster energy"),
+        (struct.DOCK, "% faster bites"),
+        (struct.FISHERY, "% chance of a second fish"),
+    ],
+)
+async def test_a_built_structure_shows_its_bonus(kind, text):
     with patch(
         "views.fishing.structures_hub.db.get_structures",
-        AsyncMock(return_value={struct.BOATHOUSE: 2}),
+        AsyncMock(return_value={kind: 2}),
     ):
         embed = await build_structures_embed(1, 99)
-    body = "\n".join(f.value for f in embed.fields)
-    assert "faster energy regen" in body
+    assert text in embed.description
 
 
-@pytest.mark.asyncio
-async def test_structures_embed_shows_the_fishery_double_catch_bonus_when_built():
-    with patch(
-        "views.fishing.structures_hub.db.get_structures",
-        AsyncMock(return_value={struct.FISHERY: 2}),
-    ):
-        embed = await build_structures_embed(1, 99)
-    body = "\n".join(f.value for f in embed.fields)
-    assert "double-catch chance" in body
 
 
 @pytest.mark.asyncio

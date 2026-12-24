@@ -45,8 +45,8 @@ async def build_home_embed(
     embed.add_field(
         name="What it does",
         value=(
-            "A built Home gives your **Character card** a personalized "
-            "backdrop — each level a richer one. Purely cosmetic."
+            "Gives your character picture another background, "
+            "a better one per level. Only for looks."
         ),
         inline=False,
     )
@@ -57,7 +57,6 @@ async def build_home_embed(
             value="Your Home is at its grandest — the Grand Hall backdrop is yours.",
             inline=False,
         )
-        embed.set_footer(text="↩ Mining Hub")
     else:
         nxt = structures.level_name(structures.HOME, level + 1)
         embed.add_field(
@@ -65,7 +64,6 @@ async def build_home_embed(
             value=f"{workshop.describe_materials(cost.materials)} + **{cost.coins}** 🪙",
             inline=False,
         )
-        embed.set_footer(text="🏠 Build  •  ↩ Mining Hub")
     return embed
 
 

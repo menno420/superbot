@@ -179,18 +179,19 @@ def apply_cell_to_loot(
 
 
 # ---------------------------------------------------------------------------
-# Rendering (pure text — the caller wraps the map body in a code block).
+# Rendering: emoji tiles, which are all equally wide on a phone too. A code
+# block with letters needed a legend to read.
 # ---------------------------------------------------------------------------
 
-PLAYER_GLYPH = "@"
-FOG_GLYPH = "?"
+PLAYER_GLYPH = "🧍"
+FOG_GLYPH = "⬛"
 _FEATURE_GLYPH: dict[CellFeature, str] = {
-    CellFeature.NORMAL: ".",
-    CellFeature.RICH: "*",
-    CellFeature.BARREN: "-",
-    CellFeature.TREASURE: "$",
+    CellFeature.NORMAL: "🟫",
+    CellFeature.RICH: "💎",
+    CellFeature.BARREN: "⬜",
+    CellFeature.TREASURE: "🎁",
 }
-MAP_LEGEND = "@ you · . rock · * rich · - barren · $ treasure · ? unexplored"
+MAP_LEGEND = "⬛ not visited · 💎 rich · 🎁 treasure · ⬜ little ore"
 
 _FEATURE_LABEL: dict[CellFeature, str] = {
     CellFeature.NORMAL: "ordinary rock",
@@ -232,7 +233,7 @@ def render_local_map(
     """A square fog-of-war map window centred on the player (pure text).
 
     Cells the player has visited (in *discovered*) show their feature glyph;
-    unvisited cells are fog (``?``); the player's own cell is always ``@``.
+    unvisited cells are fog; the player's own cell always shows the player.
     North (higher ``y``) renders at the top.  Returns the grid body only.
     """
     lines: list[str] = []
@@ -245,7 +246,7 @@ def render_local_map(
                 row.append(_FEATURE_GLYPH[cell_at(seed, x, y, z).feature])
             else:
                 row.append(FOG_GLYPH)
-        lines.append(" ".join(row))
+        lines.append("".join(row))
     return "\n".join(lines)
 
 

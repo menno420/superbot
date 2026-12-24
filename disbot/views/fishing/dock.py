@@ -44,10 +44,8 @@ async def build_dock_embed(
 
     embed = discord.Embed(title="⚓ Dock", color=_DOCK_COLOR)
     embed.description = note or (
-        "Build a dock with **coral** and **wood** so the fish bite sooner — the "
-        "cheap, early counterpart to the Tide Pool. Coral drops on a **deepwater** "
-        "reel (`!sail`); wood you already mine. Faster bites vs. the Tide Pool's "
-        "rarer fish — spend your coral where you like."
+        "Fish bite sooner. "
+        "Coral comes from fishing in deepwater (⛵ Shore / Boat), wood from 🌲 Harvest in the mine."
     )
     embed.add_field(
         name="Level",
@@ -65,7 +63,6 @@ async def build_dock_embed(
             value="Your Dock is at its highest level — the bite is as quick as it gets.",
             inline=False,
         )
-        embed.set_footer(text="↩ Structures")
     else:
         nxt = structures.level_name(structures.DOCK, level + 1)
         embed.add_field(
@@ -73,7 +70,6 @@ async def build_dock_embed(
             value=f"{workshop.describe_materials(cost.materials)} + **{cost.coins}** 🪙",
             inline=False,
         )
-        embed.set_footer(text="⚓ Build  •  ↩ Structures")
     return embed
 
 

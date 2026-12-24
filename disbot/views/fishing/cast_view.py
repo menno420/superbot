@@ -415,7 +415,7 @@ class FishingCastView(discord.ui.View):
         title = "🏆 Trophy landed!" if trophy else "🎣 Caught it!"
         desc = (
             f"You reeled in {species.emoji} a **{species.name.title()}**!  "
-            f"(size #{species.size_rank} of {pool_size} {self._profile.name.lower()})"
+            f"(size {species.size_rank} of {pool_size})"
         )
         if result.weight > 0:
             desc += f"\n⚖️ It weighs **{result.weight:g} kg**."
@@ -445,7 +445,6 @@ class FishingCastView(discord.ui.View):
         if result.xp_note:
             desc += f"\n{result.xp_note}"
         embed = discord.Embed(title=title, description=desc, color=SUCCESS_COLOR)
-        embed.set_footer(text="🎣 Cast again · !fishlog for your collection")
         # Hand off to the terminal continuation view (Cast again + standard nav)
         # so a landed catch is never a dead-end (owner directive 2026-06-23).
         await safe_edit(
@@ -475,9 +474,16 @@ class FishingCastView(discord.ui.View):
         """Terminal 'got away' from a background task (window expired)."""
         self._resolved = True
         self._release()
-        self._disable()
-        await self._edit_message(text, ERROR_COLOR)
         self.stop()
+        if self.message is None:
+            return
+        # The next screen needs only the id of who may press its buttons.
+        done = _FishingDoneView(discord.Object(self.user_id), self.guild_id)
+        done.message = self.message
+        try:
+            await self.message.edit(embed=self._embed(text, ERROR_COLOR), view=done)
+        except discord.HTTPException:
+            logger.debug("fishing: last edit failed (message gone)", exc_info=True)
 
     async def _terminate_interaction(
         self,
@@ -555,8 +561,8 @@ class _FishingDoneView(HubView):
 
     SUBSYSTEM = "fishing"
 
-    def __init__(self, author: discord.Member | discord.User, guild_id: int) -> None:
-        super().__init__(author)
+    def __init__(self, author: discord.abc.Snowflake, guild_id: int) -> None:
+        super().__init__(author)  # type: ignore[arg-type]
         self.guild_id = guild_id
 
     @discord.ui.button(
@@ -579,4 +585,20 @@ class _FishingDoneView(HubView):
         await interaction.response.edit_message(embed=embed, view=view)
         view.message = interaction.message
         view.start()
+        self.stop()
+
+    @discord.ui.button(
+        label="↩ Fishing menu",
+        style=discord.ButtonStyle.secondary,
+        custom_id="fishing_done:menu",
+        row=0,
+    )
+    async def menu_btn(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,
+    ) -> None:
+        from views.fishing.menu import open_fishing_menu  # the menu imports this
+
+        await open_fishing_menu(interaction, interaction.user, self.guild_id)
         self.stop()

@@ -52,15 +52,16 @@ def _menu() -> FishingMenuView:
 # ---------------------------------------------------------------------------
 
 
-def test_menu_embed_advertises_the_actions():
-    text = build_menu_embed().description
-    assert "Cast" in text and "Rod" in text and "Fishdex" in text
+def test_menu_embed_names_the_next_step():
+    embed = build_menu_embed()
+    assert embed.description.startswith("**Next:** 🎣 Cast")
+    assert not embed.fields  # the buttons are not explained one by one
 
 
 def test_menu_embed_shows_todays_forecast():
-    # The daily weather is surfaced as a field so the menu is a reason to fish today.
-    field_names = [f.name for f in build_menu_embed().fields]
-    assert any("forecast" in n.lower() for n in field_names)
+    from utils.fishing import weather
+
+    assert weather.current_weather().name in build_menu_embed().description
 
 
 def test_fishlog_embed_counts_only_known_species():
@@ -69,7 +70,7 @@ def test_fishlog_embed_counts_only_known_species():
     # 1 of the 32-species catalogue (21 shore + 11 deepwater) discovered, 3 total
     # — the legacy koi is ignored, no impossible progress.
     assert "1/32" in embed.description
-    assert "**3** total" in embed.description
+    assert "**3** caught" in embed.description
     # Both venue sections render (the Q-0175 §5 split).
     field_names = [f.name for f in embed.fields]
     assert any("Shore" in n for n in field_names)
@@ -81,7 +82,7 @@ def test_fishlog_embed_shows_the_personal_best_weight():
     records = {"minnow": 2.4}
     embed = build_fishlog_embed("Anya", log, level=7, records=records)
     body = "\n".join(f.value for f in embed.fields)
-    assert "2.4kg" in body  # the trophy record renders beside the tally
+    assert "2.4 kg" in body  # the trophy record renders beside the tally
 
 
 def test_fishlog_embed_omits_the_trophy_when_no_record():
@@ -159,10 +160,11 @@ async def test_sail_button_toggles_the_venue_and_keeps_the_menu():
     interaction.response.edit_message.assert_awaited_once()
     _, kwargs = interaction.response.edit_message.await_args
     assert kwargs["view"] is view
-    assert venue_mod.DEEPWATER_PROFILE.name in kwargs["embed"].fields[0].value
-    # ...and the player gets an ephemeral confirmation of the toggle.
-    interaction.followup.send.assert_awaited_once()
-    assert interaction.followup.send.await_args.kwargs.get("ephemeral") is True
+    text = kwargs["embed"].description
+    assert venue_mod.DEEPWATER_PROFILE.name in text
+    # The confirmation is on the panel itself, not in a message below it.
+    assert text.startswith(change.message)
+    interaction.followup.send.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -237,3 +239,10 @@ async def test_open_fishing_menu_rebuilds_a_navigable_menu():
     interaction.response.edit_message.assert_awaited_once()
     _, kwargs = interaction.response.edit_message.await_args
     assert isinstance(kwargs["view"], FishingMenuView)
+
+
+def test_fishlog_embed_counts_locked_fish_instead_of_listing_them():
+    embed = build_fishlog_embed("Anya", {"minnow": 1}, level=1)
+    shore = embed.fields[0].value
+    assert "Minnow" in shore and "Not caught yet:" in shore
+    assert shore.count("🔒") == 1

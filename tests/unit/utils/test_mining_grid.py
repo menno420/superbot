@@ -135,25 +135,21 @@ def test_render_places_player_at_centre():
     body = grid.render_local_map(1, 0, 0, 0, discovered=set(), radius=1)
     rows = body.split("\n")
     assert len(rows) == 3  # (2·radius + 1) rows
-    centre = rows[1].split(" ")
-    assert centre[1] == grid.PLAYER_GLYPH
+    assert rows[1] == grid.FOG_GLYPH + grid.PLAYER_GLYPH + grid.FOG_GLYPH
 
 
 def test_unvisited_cells_render_as_fog():
     body = grid.render_local_map(1, 0, 0, 0, discovered=set(), radius=1)
     # Every non-player glyph is fog when nothing has been discovered.
-    glyphs = set(body.replace("\n", " ").split(" "))
-    assert glyphs == {grid.PLAYER_GLYPH, grid.FOG_GLYPH}
+    left = body.replace(grid.PLAYER_GLYPH, "").replace(grid.FOG_GLYPH, "")
+    assert left.replace("\n", "") == ""
 
 
 def test_discovered_cells_show_their_feature_glyph():
     # Reveal one neighbour; it must no longer render as fog.
     body = grid.render_local_map(1, 0, 0, 0, discovered={(1, 0)}, radius=1)
-    glyphs = set(body.replace("\n", " ").split(" "))
-    assert glyphs - {
-        grid.PLAYER_GLYPH,
-        grid.FOG_GLYPH,
-    }, "a revealed cell should show a feature glyph"
+    left = body.replace(grid.PLAYER_GLYPH, "").replace(grid.FOG_GLYPH, "")
+    assert left.replace("\n", ""), "a revealed cell should show a feature glyph"
 
 
 def test_describe_cell_mentions_ore_only_for_notable_cells():

@@ -38,74 +38,51 @@ async def build_market_embed(
     """
     balance = await db.get_coins(user_id, guild_id)
     names = _shop_names()
-    embed = discord.Embed(title="🛒 Mining Market", color=MINING_COLOR)
-    if note:
-        embed.description = note
+    embed = discord.Embed(title="🛒 Market", color=MINING_COLOR)
+    embed.set_footer(text=f"You have {balance} 🪙")
+    lines = [note, ""] if note else []
 
     if base_type is not None:
-        # Level 2 — the tier variants, with price + stat preview + affordability.
+        # Level 2: the variants, with price, stats and whether you can pay.
         emoji = taxonomy.type_emoji(base_type, base_type)
-        embed.title = f"🛒 {emoji} Buy {taxonomy.pluralize(base_type).title()}"
+        embed.title = f"🛒 {emoji} {taxonomy.pluralize(base_type).title()}"
         for name in taxonomy.grouped(names).get(base_type, []):
             price = market.buy_price(name) or 0
             preview = equipment.describe_stats_compact(name)
             marker = "✅" if balance >= price else "▫️"
-            value = (f"**{preview}**\n" if preview else "") + f"{price} 🪙"
-            embed.add_field(name=f"{marker} {name.title()}", value=value, inline=True)
-        embed.set_footer(
-            text=f"Balance: {balance} 🪙  •  pick one to buy  •  ↩ Types to go back",
-        )
+            lines.append(
+                f"{marker} **{name.title()}** {price} 🪙 {preview}".rstrip(),
+            )
+        embed.description = "\n".join(lines)
         return embed
 
     if category is not None:
-        # Level 1 — the types within a category (cheapest price as a hint).
+        # Level 1: the types in a category, with the lowest price.
         embed.title = f"🛒 {taxonomy.category_emoji(category)} {category}".strip()
         grouped = taxonomy.grouped(names)
         for base in taxonomy.types_by_category(names).get(category, []):
-            variants = grouped[base]
-            prices = [market.buy_price(n) or 0 for n in variants]
-            embed.add_field(
-                name=f"{taxonomy.type_emoji(base, variants[0])} {taxonomy.pluralize(base).title()}",
-                value=f"{len(variants)} variant{'s' * (len(variants) != 1)}  •  from {min(prices)} 🪙",
-                inline=True,
+            cheapest = min(market.buy_price(n) or 0 for n in grouped[base])
+            lines.append(
+                f"{taxonomy.type_emoji(base, grouped[base][0])} "
+                f"{taxonomy.pluralize(base).title()} from {cheapest} 🪙",
             )
-        embed.set_footer(
-            text=f"Balance: {balance} 🪙  •  pick a type  •  ↩ Categories to go back",
-        )
+        embed.description = "\n".join(lines)
         return embed
 
-    # Level 0 — sell your ore, then pick a category to buy.
+    # Level 0: what your ore is worth; buying starts with a category.
     inventory = await db.get_mining_inventory(str(user_id), guild_id)
     sellables = market.sellable_inventory(inventory)
-    sale_total = sum(qty * price for _, qty, price in sellables)
     if sellables:
-        embed.add_field(
-            name=f"💰 Sell resources (total {sale_total} 🪙)",
-            value="\n".join(
-                f"**{name.title()}** ×{qty} → {qty * price} 🪙"
-                for name, qty, price in sellables
+        total = sum(qty * price for _, qty, price in sellables)
+        lines.append(f"Your ore is worth **{total}** 🪙:")
+        lines.append(
+            " · ".join(
+                f"{qty} {name} ({qty * price})" for name, qty, price in sellables
             ),
-            inline=False,
         )
     else:
-        embed.add_field(
-            name="💰 Sell resources",
-            value="Nothing to sell — go `!mine` some ore first.",
-            inline=False,
-        )
-    grouped = taxonomy.grouped(names)
-    by_cat = taxonomy.types_by_category(names)
-    for cat in taxonomy.ordered_categories(names):
-        types = by_cat[cat]
-        total = sum(len(grouped[b]) for b in types)
-        embed.add_field(
-            name=f"{taxonomy.category_emoji(cat)} {cat}".strip(),
-            value=f"{len(types)} type{'s' * (len(types) != 1)} · {total} items",
-            inline=True,
-        )
-    embed.set_footer(
-        text=f"Balance: {balance} 🪙  •  sell your ore, or pick a category to buy.",
-    )
+        lines.append("Nothing to sell yet. ⛏️ Mine some ore first.")
+    embed.description = "\n".join(lines)
     return embed
 
 
@@ -155,7 +132,7 @@ class _CategorySelect(discord.ui.Select):
             for cat in taxonomy.ordered_categories(names)
         ]
         super().__init__(
-            placeholder="Buy: pick a category…",
+            placeholder="Buy something…",
             options=options[:25],
             row=0,
         )
@@ -295,7 +272,7 @@ class MiningMarketView(HubView):
             self.add_item(_CategorySelect())
             self.add_item(_SellAllButton())
 
-    @discord.ui.button(label="↩ Workshop", style=discord.ButtonStyle.secondary, row=3)
+    @discord.ui.button(label="↩ Workshop", style=discord.ButtonStyle.secondary, row=2)
     async def back_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
         # Back to the Workshop sub-hub that opened this panel (owner ask 2026-06-15).
         from views.mining.workshop_hub import (
@@ -304,7 +281,7 @@ class MiningMarketView(HubView):
         )
 
         await interaction.response.edit_message(
-            embed=build_workshop_hub_embed(),
+            embed=await build_workshop_hub_embed(self._author.id, self.guild_id),
             view=MiningWorkshopHubView(self._author, self.guild_id),
             attachments=[],
         )

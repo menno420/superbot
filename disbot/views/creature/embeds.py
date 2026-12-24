@@ -36,34 +36,22 @@ def winrate(wins: int, losses: int) -> str:
 
 
 def build_menu_embed(caught_unique: int = 0, level: int = 1) -> discord.Embed:
-    """The Creatures-panel landing embed — what the hub shows before you act.
-
-    *caught_unique* / *level* personalise the blurb when the caller has loaded the
-    player's progress; the defaults render a generic overview (the Help-hook path
-    passes the real numbers).
-    """
-    embed = discord.Embed(
+    """What you have so far and what to do next."""
+    if caught_unique == 0:
+        step = "🐾 Catch your first creature."
+    elif caught_unique < len(CREATURES):
+        step = "🐾 Catch more, or ⚔️ Challenge someone to a battle."
+    else:
+        step = "You have them all! ⚔️ Challenge someone to a battle."
+    return discord.Embed(
         title="🐾 Creatures",
         description=(
-            f"Catch from **{len(CREATURES)}** original creatures across "
-            f"{len(ELEMENTS)} elements. Rarer creatures show up less often and are "
-            "harder to catch — fill out your dex, then battle other trainers in a "
-            "level-normalized PvP where type matchups decide it.\n\n"
-            "**🐾 Catch** — head into the wild\n"
-            "**📖 Dex** — browse your collection by element\n"
-            "**⚔️ Challenge** — battle another trainer\n"
-            "**🏆 Ladder** — the server's top trainers\n"
-            "**📖 How to play** — the rules"
+            f"**Next:** {step}\n\n"
+            f"📖 **{caught_unique}/{len(CREATURES)}** kinds\n"
+            f"🎮 Level **{level}**"
         ),
         color=CREATURE_COLOR,
     )
-    embed.add_field(
-        name="Your progress",
-        value=f"**{caught_unique}/{len(CREATURES)}** creatures · level **{level}**",
-        inline=False,
-    )
-    embed.set_footer(text="Only you can use this panel.")
-    return embed
 
 
 def build_catch_result_embed(
@@ -116,8 +104,7 @@ def build_dex_embed(
 ) -> discord.Embed:
     """The collection embed — shared by ``!dex`` and the panel's dex browser.
 
-    Pass *element* to filter to a single element (the browser's filter); ``None``
-    shows every element grouped. Counts only current-catalog creatures so legacy
+    Pass *element* to see that one with what you still miss; ``None`` shows all. Counts only current-catalog creatures so legacy
     rows from a superseded roster never show impossible progress (the fishing
     reconciliation lesson, mirrored from the original ``!dex``).
     """
@@ -128,24 +115,29 @@ def build_dex_embed(
         title=f"🐾 {display_name}'s Creature Dex",
         color=CREATURE_COLOR,
     )
-    scope = f" · filtered to **{element}**" if element else ""
     embed.description = (
-        f"**{caught_unique}/{len(CREATURES)}** creatures discovered · "
-        f"**{total}** total catches · Creature level **{level}**{scope}"
+        f"**{caught_unique}/{len(CREATURES)}** kinds · **{total}** caught · "
+        f"level **{level}**"
     )
-    by_element: dict[str, list[str]] = {}
-    for creature in CREATURES:
-        if element is not None and creature.element != element:
-            continue
-        count = log.get(creature.name, 0)
-        if count:
-            line = f"{creature.emoji} **{creature.name}** ×{count}"
-        else:
-            line = f"{creature.emoji} {creature.name} — *not yet caught*"
-        by_element.setdefault(creature.element, []).append(line)
-    for element_name, lines in by_element.items():
-        embed.add_field(name=element_name, value="\n".join(lines), inline=True)
-    embed.set_footer(text="🐾 Catch to hunt · 🏆 Ladder for the leaderboard")
+    # One line with what you have per element; choosing one also names the rest.
+    # Columns with a row per creature broke every word on a phone.
+    for name in ELEMENTS if element is None else (element,):
+        members = [c for c in CREATURES if c.element == name]
+        have = [
+            f"{c.name} ×{log[c.name]}" if log[c.name] > 1 else c.name
+            for c in members
+            if log.get(c.name, 0)
+        ]
+        lines = [" · ".join(have) or "None yet"]
+        if element is not None:
+            missing = [c.name for c in members if not log.get(c.name, 0)]
+            if missing:
+                lines.append(f"Not caught yet: {', '.join(missing)}")
+        embed.add_field(
+            name=f"{members[0].emoji} {name} {len(have)}/{len(members)}",
+            value="\n".join(lines),
+            inline=False,
+        )
     return embed
 
 

@@ -11,10 +11,10 @@ orchestration (wear ticks, repair, craft, quick-craft) lives in
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from utils import equipment
-from utils.mining import market
+from utils.mining import market, structures
 
 # Reason tag written to economy_audit_log (filterable money-flow events).
 REPAIR_REASON = "mining:repair_gear"
@@ -50,15 +50,6 @@ class WearReport:
 
     broke: tuple[str, ...] = ()
     notes: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True)
-class CraftableGear:
-    """One gear recipe the Workshop can show (and maybe craft right now)."""
-
-    name: str
-    materials: dict[str, int] = field(default_factory=dict)
-    craftable: bool = False
 
 
 def repair_base(name: str) -> int | None:
@@ -98,29 +89,17 @@ def durability_bar(remaining: int, maximum: int) -> str:
     return f"{'▰' * filled}{'▱' * (5 - filled)} {remaining}/{maximum}"
 
 
-def gear_recipes(recipes: dict[str, dict[str, int]]) -> list[CraftableGear]:
-    """The equippable subset of *recipes*, unfiltered (for "all recipes")."""
-    return [
-        CraftableGear(name, dict(mats))
-        for name, mats in sorted(recipes.items())
-        if equipment.is_equippable(name)
-    ]
-
-
-def craftable_gear(
+def craftable_now(
     recipes: dict[str, dict[str, int]],
     inventory: dict[str, int],
-) -> list[CraftableGear]:
-    """Equippable recipes annotated with whether *inventory* can craft them now."""
+    forge_level: int,
+) -> list[str]:
+    """Everything, gear or not, that can be made right now."""
     return [
-        CraftableGear(
-            g.name,
-            g.materials,
-            craftable=all(
-                inventory.get(mat, 0) >= qty for mat, qty in g.materials.items()
-            ),
-        )
-        for g in gear_recipes(recipes)
+        name
+        for name, needs in sorted(recipes.items())
+        if structures.meets_forge_requirement(name, forge_level)
+        and all(inventory.get(mat, 0) >= qty for mat, qty in needs.items())
     ]
 
 
@@ -138,11 +117,9 @@ __all__ = [
     "ACTION_DUEL",
     "WEAR_PLAN",
     "WearReport",
-    "CraftableGear",
     "repair_base",
     "repair_cost",
     "durability_bar",
-    "gear_recipes",
-    "craftable_gear",
+    "craftable_now",
     "describe_materials",
 ]

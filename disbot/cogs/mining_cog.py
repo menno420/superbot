@@ -23,16 +23,16 @@ from discord.ext import commands
 
 from core.runtime import panel_manager
 from core.runtime.permission_checks import member_has_perms_or_owner
-from services import game_xp_service, mining_workflow, skill_service
+from services import mining_workflow, skill_service
 from utils import db, equipment
-from utils.mining import market, skills, workshop, world
-from utils.mining.items import catalog_names, total_value
+from utils.mining import market, world
+from utils.mining.items import catalog_names
 from utils.mining.names import resolve_item_name
 from utils.mining.recipes import load_recipes
-from utils.ui_constants import MINING_COLOR, SUCCESS_COLOR
 
 # Pattern B re-export: importing this triggers @register on MiningHubView
 # so message_anchor_manager.restore_anchors() finds the class at on_ready.
+from views.base import send_panel
 from views.mining import MineGridView, MiningHubView  # noqa: F401 — re-exported
 from views.mining.grid_mine_view import build_grid_embed
 from views.mining.main_panel import build_overview_embed
@@ -43,7 +43,6 @@ logger = logging.getLogger("bot.cogs.mining")
 class MiningCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        self.recipes = load_recipes()
 
     # PR M3: mining commands require a guild context.
     async def cog_check(self, ctx):
@@ -147,40 +146,8 @@ class MiningCog(commands.Cog):
         extras={"classification": "panel_action"},
     )
     async def stats(self, ctx):
-        """Shows your total mining items and number of unique items."""
-        user_id = str(ctx.author.id)
-        inventory = await db.get_mining_inventory(user_id, ctx.guild.id)
-        total_items = sum(inventory.values())
-        unique_items = len(inventory)
-
-        depth = await db.get_depth(user_id, ctx.guild.id)
-        max_depth = await db.get_max_depth(user_id, ctx.guild.id)
-        level, into, needed = await game_xp_service.level_info(
-            ctx.guild.id,
-            ctx.author.id,
-        )
-        embed = discord.Embed(
-            title=f"{ctx.author.name}'s Mining Stats",
-            color=MINING_COLOR,
-        )
-        embed.add_field(
-            name="Location",
-            value=world.describe_position(depth),
-            inline=False,
-        )
-        embed.add_field(
-            name="🎮 Game Level",
-            value=f"Level **{level}** — {workshop.durability_bar(into, needed)} XP",
-            inline=False,
-        )
-        embed.add_field(name="Total Items Collected", value=str(total_items))
-        embed.add_field(name="Unique Items", value=str(unique_items))
-        embed.add_field(name="Net Worth", value=str(total_value(inventory)))
-        embed.add_field(
-            name="Deepest",
-            value=world.describe_position(max_depth),
-        )
-        await ctx.send(embed=embed)
+        """Your level, deepest place, gear and wealth (the character screen)."""
+        await self.character(ctx)
 
     # ---------------------------------------------------------- build / crafting
 
@@ -192,71 +159,36 @@ class MiningCog(commands.Cog):
     async def build(self, ctx, *, structure: str = None):
         """Build / craft an item from recipes (one shared, atomic implementation).
 
-        If no structure is specified, calls !buildlist to show all.
+        Without a name it opens the crafting screen.
         """
-        try:
-            if structure is None:
-                return await ctx.invoke(self.bot.get_command("buildlist"))
-            structure = resolve_item_name(structure, load_recipes()) or structure
-            result = await mining_workflow.craft(ctx.author.id, ctx.guild.id, structure)
-            await ctx.send(f"{ctx.author.mention} {result.message}")
-        except Exception:
-            logger.exception("build command failed")
-            await ctx.send("An unexpected error occurred while trying to build.")
+        if structure is None:
+            await self._open_crafting(ctx)
+            return
+        structure = resolve_item_name(structure, load_recipes()) or structure
+        result = await mining_workflow.craft(ctx.author.id, ctx.guild.id, structure)
+        await ctx.send(f"{ctx.author.mention} {result.message}")
+
+    async def _open_crafting(self, ctx) -> None:
+        from views.mining.recipe_browser import (
+            MiningRecipeBrowserView,
+            build_recipe_embed,
+        )
+
+        await send_panel(
+            ctx,
+            embed=await build_recipe_embed(ctx.author.id, ctx.guild.id),
+            view=await MiningRecipeBrowserView.create(ctx.author, ctx.guild.id),
+        )
 
     @commands.command(hidden=True, extras={"classification": "panel_action"})
     async def buildlist(self, ctx):
-        """Shows all craftable structures from recipes.json."""
-        try:
-            if not self.recipes:
-                return await ctx.send("No recipes available at this time.")
-
-            recipe_lines = []
-            for structure_name, requirements in self.recipes.items():
-                if not isinstance(requirements, dict):
-                    continue
-                req_str = ", ".join(
-                    [f"{mat}: {amt}" for mat, amt in requirements.items()],
-                )
-                recipe_lines.append(f"**{structure_name.title()}**: Requires {req_str}")
-
-            embed = discord.Embed(
-                title="Available Structures",
-                description="\n".join(recipe_lines),
-                color=SUCCESS_COLOR,
-            )
-            embed.set_footer(
-                text="Tip: !minemenu → 📖 Recipes browses and crafts by category.",
-            )
-            await ctx.send(embed=embed)
-        except Exception:
-            logger.exception("buildlist command failed")
-            await ctx.send(
-                "An unexpected error occurred while listing buildable structures.",
-            )
+        """Open the crafting screen: every recipe, by category."""
+        await self._open_crafting(ctx)
 
     @commands.command(hidden=True, extras={"classification": "panel_action"})
     async def buildable(self, ctx):
-        """Lists only what the user can currently build based on their inventory."""
-        user_id = str(ctx.author.id)
-        inventory = await db.get_mining_inventory(user_id, ctx.guild.id)
-
-        can_build = []
-        for structure_name, requirements in self.recipes.items():
-            if all(inventory.get(item, 0) >= amt for item, amt in requirements.items()):
-                can_build.append(structure_name)
-
-        if not can_build:
-            return await ctx.send(
-                "You currently don't have enough resources to build anything.",
-            )
-
-        embed = discord.Embed(
-            title=f"{ctx.author.name}'s Buildable Structures",
-            description="\n".join(s.title() for s in can_build),
-            color=SUCCESS_COLOR,
-        )
-        await ctx.send(embed=embed)
+        """Open the crafting screen, which starts with what you can make now."""
+        await self._open_crafting(ctx)
 
     # ---------------------------------------------------------- explore / use
 
@@ -314,7 +246,7 @@ class MiningCog(commands.Cog):
     async def equip(self, ctx, *, item: str = None):
         """Equip a tool, light, or charm so its stats apply to your character."""
         if not item:
-            return await ctx.send("Specify what to equip, e.g. `!equip iron pickaxe`.")
+            return await self.gear(ctx)
         item = resolve_item_name(item, equipment.gear_names()) or item
         result = await mining_workflow.equip(ctx.author.id, ctx.guild.id, item)
         if not result.ok:
@@ -325,9 +257,7 @@ class MiningCog(commands.Cog):
     async def unequip(self, ctx, *, slot: str = None):
         """Clear an equipment slot (tool, light, charm, or a combat piece)."""
         if not slot:
-            return await ctx.send(
-                f"Specify a slot to clear: {', '.join(equipment.SLOTS)}.",
-            )
+            return await self.gear(ctx)
         result = await mining_workflow.unequip(ctx.author.id, ctx.guild.id, slot)
         if not result.ok:
             return await ctx.send(result.message)
@@ -336,25 +266,19 @@ class MiningCog(commands.Cog):
     @commands.command(hidden=True, extras={"classification": "hidden"})
     async def gear(self, ctx):
         """Show your equipped gear, its condition, and the stats it grants."""
-        # Embed builder + paper-doll render live in the view layer (the cog
-        # stays under the decomposition threshold; output is unchanged).
         from views.mining.gear_panel import (
-            build_gear_command_embed,
+            MiningGearView,
+            build_gear_embed,
             render_gear_doll,
         )
 
-        embed = await build_gear_command_embed(
-            ctx.author.id,
-            ctx.guild.id,
-            name=ctx.author.name,
+        embed = await build_gear_embed(ctx.author.id, ctx.guild.id)
+        await send_panel(
+            ctx,
+            embed=embed,
+            view=await MiningGearView.create(ctx.author, ctx.guild.id),
+            file=await render_gear_doll(embed, ctx.author.id, ctx.guild.id),
         )
-        # V-16: the paper-doll (placeholder sprites until the owner's pack lands
-        # in assets/gear/) — embed always kept if Pillow is unavailable.
-        doll = await render_gear_doll(embed, ctx.author.id, ctx.guild.id)
-        if doll is not None:
-            await ctx.send(embed=embed, file=doll)
-        else:
-            await ctx.send(embed=embed)
 
     @commands.command(aliases=["loadouts"])
     async def loadout(self, ctx, action: str = None, *, name: str = None):
@@ -409,30 +333,16 @@ class MiningCog(commands.Cog):
     )
     async def character(self, ctx):
         """Show your full mining character — the paper-doll, location, stats, wealth."""
-        import io
+        from views.mining.character_hub import MiningCharacterHubView
+        from views.mining.character_panel import build_character_card
 
-        # cogs→views is allowed; the builder aggregates the existing owners.
-        from views.mining.character_panel import (
-            build_character_doll,
-            build_character_embed,
-        )
-
-        embed = await build_character_embed(
+        embed, card = await build_character_card(
             ctx.author.id,
             ctx.guild.id,
             name=ctx.author.display_name,
         )
-        # The character image is the V-16 paper-doll (the same figure !gear
-        # shows), rendered into the card; gear detail stays in !gear.
-        png = await build_character_doll(ctx.author.id, ctx.guild.id)
-        if png is not None:
-            embed.set_image(url="attachment://character.png")
-            await ctx.send(
-                embed=embed,
-                file=discord.File(io.BytesIO(png), filename="character.png"),
-            )
-        else:
-            await ctx.send(embed=embed)
+        view = MiningCharacterHubView(ctx.author, ctx.guild.id)
+        await send_panel(ctx, embed=embed, view=view, file=card)
 
     # ---------------------------------------------------------- world / descent
 
@@ -500,9 +410,7 @@ class MiningCog(commands.Cog):
     async def sell(self, ctx, item: str = None, amount: int = 1):
         """Sell raw resources for coins (e.g. `!sell diamond 5`)."""
         if not item:
-            return await ctx.send(
-                "Specify what to sell, e.g. `!sell iron 10` — or `!sellall`.",
-            )
+            return await self.market_cmd(ctx)
         item = resolve_item_name(item, catalog_names()) or item
         result = await mining_workflow.sell(ctx.author.id, ctx.guild.id, item, amount)
         await ctx.send(f"{ctx.author.mention} {result.message}")
@@ -521,7 +429,7 @@ class MiningCog(commands.Cog):
     async def buy(self, ctx, *, item: str = None):
         """Buy gear with coins (e.g. `!buy iron sword`)."""
         if not item:
-            return await ctx.send("Specify what to buy — see `!market` for the shop.")
+            return await self.market_cmd(ctx)
         item = resolve_item_name(item, market.GEAR_SHOP) or item
         result = await mining_workflow.buy(ctx.author.id, ctx.guild.id, item)
         await ctx.send(f"{ctx.author.mention} {result.message}")
@@ -533,32 +441,13 @@ class MiningCog(commands.Cog):
     )
     async def market_cmd(self, ctx):
         """Show the mining market — sellable resources + the gear shop."""
-        inventory = await db.get_mining_inventory(str(ctx.author.id), ctx.guild.id)
-        balance = await db.get_coins(ctx.author.id, ctx.guild.id)
-        sellables = market.sellable_inventory(inventory)
-        sale_total = sum(qty * price for _, qty, price in sellables)
-        embed = discord.Embed(title="🛒 Mining Market", color=MINING_COLOR)
-        if sellables:
-            embed.add_field(
-                name=f"💰 Sell (total {sale_total} 🪙)",
-                value="\n".join(
-                    f"**{name.title()}** ×{qty} → {qty * price} 🪙"
-                    for name, qty, price in sellables
-                ),
-                inline=False,
-            )
-        embed.add_field(
-            name="🛍️ Buy gear",
-            value="\n".join(
-                f"**{name.title()}** — {price} 🪙"
-                for name, price in market.shop_listing()
-            ),
-            inline=False,
+        from views.mining.market_panel import MiningMarketView, build_market_embed
+
+        await send_panel(
+            ctx,
+            embed=await build_market_embed(ctx.author.id, ctx.guild.id),
+            view=MiningMarketView(ctx.author, ctx.guild.id),
         )
-        embed.set_footer(
-            text=f"Balance: {balance} 🪙  •  !sell <item> [n] · !sellall · !buy <item>",
-        )
-        await ctx.send(embed=embed)
 
     # ---------------------------------------------------------------- vault
 
@@ -573,8 +462,8 @@ class MiningCog(commands.Cog):
         from views.mining.vault_panel import MiningVaultView, build_vault_embed
 
         embed = await build_vault_embed(ctx.author.id, ctx.guild.id)
-        view = MiningVaultView(ctx.author, ctx.guild.id)
-        await ctx.send(embed=embed, view=view)
+        view = await MiningVaultView.create(ctx.author, ctx.guild.id)
+        await send_panel(ctx, embed=embed, view=view)
 
     @commands.command(
         name="stash",
@@ -584,9 +473,7 @@ class MiningCog(commands.Cog):
     async def stash(self, ctx, item: str = None, amount: int = 1):
         """Deposit an item into your vault (e.g. `!stash diamond 5`)."""
         if not item:
-            return await ctx.send(
-                "Specify what to stash, e.g. `!stash diamond 5` — or `!vault`.",
-            )
+            return await self.vault_cmd(ctx)
         item = resolve_item_name(item, catalog_names()) or item
         result = await mining_workflow.vault_deposit(
             ctx.author.id,
@@ -604,9 +491,7 @@ class MiningCog(commands.Cog):
     async def unstash(self, ctx, item: str = None, amount: int = 1):
         """Withdraw an item from your vault (e.g. `!unstash diamond 5`)."""
         if not item:
-            return await ctx.send(
-                "Specify what to withdraw, e.g. `!unstash diamond 5` — or `!vault`.",
-            )
+            return await self.vault_cmd(ctx)
         item = resolve_item_name(item, catalog_names()) or item
         result = await mining_workflow.vault_withdraw(
             ctx.author.id,
@@ -640,7 +525,7 @@ class MiningCog(commands.Cog):
 
         embed = await build_skills_embed(ctx.author.id, ctx.guild.id)
         view = MiningSkillsView(ctx.author, ctx.guild.id)
-        await ctx.send(embed=embed, view=view)
+        await send_panel(ctx, embed=embed, view=view)
 
     @commands.command(
         name="skill",
@@ -650,11 +535,7 @@ class MiningCog(commands.Cog):
     async def skill_cmd(self, ctx, branch: str = None, amount: int = 1):
         """Spend a skill point into a branch (e.g. `!skill mining`)."""
         if not branch:
-            names = ", ".join(skills.BRANCHES)
-            return await ctx.send(
-                f"Pick a branch to train: {names} — e.g. `!skill mining`, "
-                "or `!skills` for the panel.",
-            )
+            return await self.skills_cmd(ctx)
         result = await skill_service.allocate(
             ctx.guild.id,
             ctx.author.id,
@@ -677,7 +558,7 @@ class MiningCog(commands.Cog):
 
         embed = await build_titles_embed(ctx.author.id, ctx.guild.id)
         view = await MiningTitlesView.create(ctx.author, ctx.guild.id)
-        await ctx.send(embed=embed, view=view)
+        await send_panel(ctx, embed=embed, view=view)
 
     # ----------------------------------------------------------- forge
 
@@ -693,7 +574,7 @@ class MiningCog(commands.Cog):
 
         embed = await build_forge_embed(ctx.author.id, ctx.guild.id)
         view = MiningForgeView(ctx.author, ctx.guild.id)
-        await ctx.send(embed=embed, view=view)
+        await send_panel(ctx, embed=embed, view=view)
 
     # ------------------------------------------------------------- home
 
@@ -709,7 +590,7 @@ class MiningCog(commands.Cog):
 
         embed = await build_home_embed(ctx.author.id, ctx.guild.id)
         view = MiningHomeView(ctx.author, ctx.guild.id)
-        await ctx.send(embed=embed, view=view)
+        await send_panel(ctx, embed=embed, view=view)
 
     # ---------------------------------------------------------- workshop
 
@@ -719,24 +600,33 @@ class MiningCog(commands.Cog):
         extras={"classification": "panel_action"},
     )
     async def workshop_cmd(self, ctx):
-        """Open the workshop — repair worn gear, craft replacements."""
-        # cogs→views is allowed; one builder shared with the hub button.
-        from views.mining.workshop_panel import (
-            MiningWorkshopView,
-            build_workshop_embed,
+        """Open the workshop: craft, repair, forge and market."""
+        from views.mining.workshop_hub import (
+            MiningWorkshopHubView,
+            build_workshop_hub_embed,
         )
 
-        embed = await build_workshop_embed(ctx.author.id, ctx.guild.id)
-        view = await MiningWorkshopView.create(ctx.author, ctx.guild.id)
-        await ctx.send(embed=embed, view=view)
+        await send_panel(
+            ctx,
+            embed=await build_workshop_hub_embed(ctx.author.id, ctx.guild.id),
+            view=MiningWorkshopHubView(ctx.author, ctx.guild.id),
+        )
 
     @commands.command(hidden=True, extras={"classification": "panel_action"})
     async def repair(self, ctx, *, item: str = None):
         """Repair a worn gear item for coins (e.g. `!repair pickaxe`)."""
         if not item:
-            return await ctx.send(
-                "Specify what to repair, e.g. `!repair pickaxe` — or `!workshop`.",
+            from views.mining.workshop_panel import (
+                MiningWorkshopView,
+                build_workshop_embed,
             )
+
+            await send_panel(
+                ctx,
+                embed=await build_workshop_embed(ctx.author.id, ctx.guild.id),
+                view=await MiningWorkshopView.create(ctx.author, ctx.guild.id),
+            )
+            return
         item = resolve_item_name(item, equipment.MAX_DURABILITY) or item
         result = await mining_workflow.repair(ctx.author.id, ctx.guild.id, item)
         await ctx.send(f"{ctx.author.mention} {result.message}")

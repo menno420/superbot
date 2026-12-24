@@ -142,7 +142,7 @@ def lay_rate_per_hour(chickens: int) -> int:
 
 
 def egg_bar(eggs: int, capacity: int, *, width: int = 10) -> str:
-    """A compact ``🥚 12/20 [▰▰▰▰▰▰▱▱▱▱]`` coop-fill gauge for the panel."""
+    """A compact ``🥚 12/20 ▰▰▰▰▰▰▱▱▱▱`` coop-fill gauge for the panel."""
     eggs = max(0, min(capacity, eggs))
     filled = round(width * eggs / capacity) if capacity else 0
-    return f"🥚 {eggs}/{capacity} [{'▰' * filled}{'▱' * (width - filled)}]"
+    return f"🥚 {eggs}/{capacity} {'▰' * filled}{'▱' * (width - filled)}"

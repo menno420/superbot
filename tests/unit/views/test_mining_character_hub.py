@@ -1,10 +1,7 @@
-"""Character sub-hub — structure, embed, and that it groups the moved actions.
+"""Character screen: its card, its buttons, and editing in place.
 
-Option A declutter (owner-directed, 2026-06-15;
-``docs/planning/mining-hub-redesign-2026-06-15.md``): the Character sub-hub
-absorbs Overview / Inventory / Stats / Skills / Vault / Home off the main hub.
-Home placement here is the 2026-06-19 deviation (it personalizes the Character
-card). These tests pin the sub-hub shape and the in-place rendering contract.
+The Character button opens the card itself; what belongs to you is one button
+away (owner ask 2026-12-24: less complicated, and good on a phone).
 """
 
 from __future__ import annotations
@@ -15,10 +12,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import discord
 import pytest
 
-from views.mining.character_hub import (
-    MiningCharacterHubView,
-    build_character_hub_embed,
-)
+from views.mining.character_hub import MiningCharacterHubView
 
 _AUTHOR = SimpleNamespace(id=1, name="Digger", display_name="Digger")
 
@@ -30,25 +24,17 @@ def _find_button(view: discord.ui.View, label_substr: str) -> discord.ui.Button:
     raise AssertionError(f"No button with label containing {label_substr!r}")
 
 
-def test_hub_embed_lists_the_character_actions():
-    embed = build_character_hub_embed()
-    assert "Character" in (embed.title or "")
-    blob = embed.description or ""
-    for token in ("Overview", "Inventory", "Stats", "Skills", "Vault", "Home"):
-        assert token in blob, f"missing {token!r} from the Character hub guide"
-
-
-def test_hub_has_all_six_actions_plus_back():
+def test_screen_has_everything_that_is_yours_plus_back():
     view = MiningCharacterHubView(_AUTHOR, 99)
     labels = " | ".join(
         b.label or "" for b in view.children if isinstance(b, discord.ui.Button)
     )
     for token in (
-        "Overview",
-        "Inventory",
-        "Stats",
+        "Pack",
+        "Gear",
         "Skills",
         "Vault",
+        "Titles",
         "Home",
         "Mining Hub",
     ):
@@ -63,64 +49,36 @@ def test_hub_constructor_matches_workshop_template():
 
 
 @pytest.mark.asyncio
-async def test_overview_button_shows_character_embed_in_place():
-    view = MiningCharacterHubView(_AUTHOR, 99)
-    btn = _find_button(view, "Overview")
+async def test_character_button_opens_the_card_itself():
+    from views.mining.main_panel import MiningHubView
+
+    hub = MiningHubView()
+    btn = _find_button(hub, "Character")
     interaction = MagicMock()
     interaction.user = _AUTHOR
     interaction.guild_id = 99
+    card = MagicMock(spec=discord.File)
     with (
         patch(
-            "views.mining.character_hub.safe_defer",
+            "views.mining.main_panel.safe_defer",
             new_callable=AsyncMock,
             return_value=True,
         ),
         patch(
-            "views.mining.character_panel.build_character_embed",
+            "views.mining.character_panel.build_character_card",
             new_callable=AsyncMock,
-            return_value=discord.Embed(title="🧍 Digger"),
+            return_value=(discord.Embed(title="🧍 Digger"), card),
         ),
         patch(
-            "views.mining.character_panel.build_character_doll",
+            "views.mining.main_panel.safe_edit",
             new_callable=AsyncMock,
-            return_value=None,
-        ),
-        patch(
-            "views.mining.character_hub.safe_edit", new_callable=AsyncMock,
         ) as safe_edit,
     ):
         await btn.callback(interaction)
-    safe_edit.assert_awaited_once()
-    assert safe_edit.await_args.kwargs["view"] is view  # stays on the sub-hub
-
-
-@pytest.mark.asyncio
-async def test_stats_button_shows_stats_in_place():
-    view = MiningCharacterHubView(_AUTHOR, 99)
-    btn = _find_button(view, "Stats")
-    interaction = MagicMock()
-    interaction.user = _AUTHOR
-    interaction.guild_id = 99
-    with (
-        patch(
-            "views.mining.character_hub.safe_defer",
-            new_callable=AsyncMock,
-            return_value=True,
-        ),
-        patch(
-            "views.mining.character_hub.db.get_mining_inventory",
-            new_callable=AsyncMock,
-            return_value={"gold": 3, "stone": 2},
-        ),
-        patch(
-            "views.mining.character_hub.safe_edit", new_callable=AsyncMock,
-        ) as safe_edit,
-    ):
-        await btn.callback(interaction)
-    embed = safe_edit.await_args.kwargs["embed"]
-    blob = " ".join(f"{f.name} {f.value}" for f in embed.fields)
-    assert "5" in blob  # total items collected (3 + 2)
-    assert "2" in blob  # unique items
+    kwargs = safe_edit.await_args.kwargs
+    assert kwargs["embed"].title == "🧍 Digger"
+    assert kwargs["attachments"] == [card]
+    assert isinstance(kwargs["view"], MiningCharacterHubView)
 
 
 @pytest.mark.asyncio
@@ -162,7 +120,10 @@ async def test_skills_and_vault_open_their_panels_in_place():
                 new_callable=AsyncMock,
                 return_value=discord.Embed(title=label),
             ),
-            patch(f"views.mining.{mod}.{view_cls}", return_value=MagicMock()),
+            patch(
+                f"views.mining.{mod}.{view_cls}",
+                MagicMock(create=AsyncMock(return_value=MagicMock())),
+            ),
             patch(
                 "views.mining.character_hub.safe_edit", new_callable=AsyncMock,
             ) as safe_edit,
