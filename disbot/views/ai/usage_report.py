@@ -7,9 +7,10 @@ from datetime import timedelta
 
 import discord
 
-from core.runtime.component_registry import stats_block
+from core.runtime.component_registry import progress_bar, stats_block
 from services.usage_service import Report
-from views.ai.image_budget import budget_meter
+
+IMAGE_CHECKS = ("moderation.upload · ", "moderation.prompt · ", "moderation.output · ")
 
 SECTIONS = {
     "Overview": ("📊", "Activity, provider calls and image budget"),
@@ -39,6 +40,9 @@ _NAMES = {
     "image.adventure.cached": "Saved Adventure illustration",
     "moderation.prompt": "Prompt check",
     "moderation.story": "Story check",
+    "text.adventure.tell": "Adventure story",
+    "text.general": "AI chat",
+    "adventure.component": "Adventure controls",
     "moderation.output": "Generated image check",
     "moderation.upload": "Upload check",
     "budget": "Allowance",
@@ -61,6 +65,10 @@ def display_name(key: str) -> str:
     if "." in key and not key.startswith(("gpt-", "claude-", "@cf/", "omni-")):
         return key.replace("_", " ").replace(".", " / ")
     return key
+
+
+def outcome_name(key: str) -> str:
+    return _OUTCOMES.get(key, key).capitalize()
 
 
 def selection_label(detail: str) -> str:
@@ -153,6 +161,51 @@ def _budget(r: Report) -> str:
     )
 
 
+def budget_meter(used: int, limit: int) -> str:
+    """Pair the shared bar with absolute headroom, including a disabled limit."""
+    if not limit:
+        return "Disabled · **0** left"
+    bar = progress_bar(used, limit)
+    if 0 < used < limit:
+        bar = bar.replace(" 0%", " <1%").replace(" 100%", " >99%")
+    return f"`{bar}`  **{max(0, limit - used):,}** left"
+
+
+def chart_caption(r: Report, detail: str) -> str:
+    """Keep warnings, coverage and context visible with the image collapsed."""
+    lines = []
+    if r.dropped or r.failures or r.lag >= 30:
+        lines.append("⚠️ Some activity may be missing. See **Meter health**.")
+    if detail == "Overview":
+        if r.features:
+            lines.append(
+                "**Most used** · "
+                + " · ".join(
+                    f"{display_name(k)} **{n:,}**" for k, n in r.features.most_common(3)
+                )
+            )
+        if r.reservations is not None:
+            lines.append(
+                f"**{int(r.reservations['images']):,}** image requests accepted · budget bars show bot-wide reservations"
+            )
+        else:
+            lines.append("Image reservations unavailable.")
+    elif detail == "Images":
+        lines.append(_image_summary(r, True))
+    elif detail == "Providers" and r.text_calls:
+        lines.append(_tokens(r, True))
+    elif detail.startswith(("Provider · ", "Feature · ")):
+        lines.append(f"**{selection_label(detail)}**")
+        if not r.breakdowns.get(detail):
+            lines.append("No records for this selection. Try another period or scope.")
+    elif detail == "Meter health":
+        lines.append(
+            "Worker figures cover all servers. Write counters reset on restart."
+        )
+    lines.append(f"-# {_range(r)}")
+    return "\n".join(lines)
+
+
 def build_usage_embed(r: Report, detail: str = "Overview") -> discord.Embed:
     overview = detail == "Overview"
     health = detail == "Meter health"
@@ -231,7 +284,7 @@ def build_usage_embed(r: Report, detail: str = "Overview") -> discord.Embed:
                 {
                     k: v
                     for k, v in r.attempts.items()
-                    if k.startswith(("image.", "moderation."))
+                    if k.startswith(("image.", *IMAGE_CHECKS))
                 }
             )
             add("Safety checks and generation", _ranked(attempts, 10))

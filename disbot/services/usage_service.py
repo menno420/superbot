@@ -15,6 +15,14 @@ from services.usage_writer import midnight, writer
 from utils.db import usage as db
 
 
+@dataclass(frozen=True)
+class Interval:
+    actions: int
+    calls: int
+    rss: int | None
+    busy: int | None
+
+
 @dataclass
 class Report:
     days: int
@@ -46,8 +54,18 @@ class Report:
     lag: int = 0
     dropped: int = 0
     failures: int = 0
+    timeline: dict[int, Interval] = field(default_factory=dict)
 
     def add(self, row: dict[str, Any]) -> None:
+        # Time buckets and detail rows cover the same events. Never add both.
+        if row.get("bucket") is not None:
+            self.timeline[int(row["bucket"])] = Interval(
+                int(row["actions"] or 0),
+                int(row["calls"] or 0),
+                row["peak_rss"],
+                row["peak_busy"],
+            )
+            return
         kind, name, outcome = row["kind"], row["feature"], row["outcome"]
         n = int(row["n"])
         self.first = min(self.first or row["first_at"], row["first_at"])

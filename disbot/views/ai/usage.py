@@ -11,7 +11,14 @@ from core.runtime.component_registry import progress_bar
 from core.runtime.interaction_helpers import safe_defer
 from services import usage_service
 from views.ai.image_budget import open_image_budget
-from views.ai.usage_report import SECTIONS, build_usage_embed, selection_label
+from views.ai.usage_charts import member_card, report_card
+from views.ai.usage_delivery import deliver
+from views.ai.usage_report import (
+    SECTIONS,
+    build_usage_embed,
+    chart_caption,
+    selection_label,
+)
 
 
 async def _owner(interaction: discord.Interaction) -> bool:
@@ -26,10 +33,18 @@ async def _owner(interaction: discord.Interaction) -> bool:
 
 class UsageView(discord.ui.View):
     def __init__(
-        self, days: int = 1, local: bool = False, detail: str = "Overview"
+        self,
+        days: int = 1,
+        local: bool = False,
+        detail: str = "Overview",
+        *,
+        graphical: bool = True,
     ) -> None:
         super().__init__(timeout=300)
         self.days, self.local, self.detail = days, local, detail
+        self.graphical = graphical
+        if not graphical:
+            self.mode.label = "Show chart"
         active = {1: self.today, 7: self.week, 30: self.month}[days]
         active.style = discord.ButtonStyle.primary
         if local:
@@ -62,6 +77,7 @@ class UsageView(discord.ui.View):
         days: int | None = None,
         toggle: bool = False,
         detail: str | None = None,
+        switch_mode: bool = False,
     ) -> None:
         if not await _owner(interaction):
             return
@@ -73,7 +89,13 @@ class UsageView(discord.ui.View):
             return
         if not await safe_defer(interaction):
             return
-        await _show(interaction, days or self.days, local, detail or self.detail)
+        await _show(
+            interaction,
+            days or self.days,
+            local,
+            detail or self.detail,
+            graphical=self.graphical != switch_mode,
+        )
 
     @discord.ui.button(label="Today", row=0)
     async def today(
@@ -92,6 +114,12 @@ class UsageView(discord.ui.View):
         self, interaction: discord.Interaction, _: discord.ui.Button
     ) -> None:
         await self.refresh(interaction, days=30)
+
+    @discord.ui.button(label="Text report", row=0)
+    async def mode(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await self.refresh(interaction, switch_mode=True)
 
     @discord.ui.button(label="Refresh", emoji="🔄", row=1)
     async def reload_data(
@@ -120,15 +148,26 @@ class UsageView(discord.ui.View):
 
 
 async def _show(
-    interaction: discord.Interaction, days: int, local: bool, detail: str
+    interaction: discord.Interaction,
+    days: int,
+    local: bool,
+    detail: str,
+    *,
+    graphical: bool = True,
 ) -> None:
     report = await usage_service.overview(
         interaction.user.id, days, interaction.guild_id if local else None
     )
-    view = UsageView(days, local, detail)
+    view = UsageView(days, local, detail, graphical=graphical)
     view.set_filters(report)
-    await interaction.edit_original_response(
-        embed=build_usage_embed(report, detail), view=view
+    await deliver(
+        interaction,
+        chart=(lambda: report_card(report, detail))
+        if graphical and report.meter_available
+        else None,
+        caption=chart_caption(report, detail),
+        embed=build_usage_embed(report, detail),
+        view=view,
     )
 
 
@@ -149,14 +188,23 @@ async def open_member_usage(interaction: discord.Interaction) -> None:
             reset = datetime.now(timezone.utc).replace(
                 hour=0, minute=0, second=0, microsecond=0
             ) + timedelta(days=1)
+            header = f"🖼️ **{left} image {'attempt' if left == 1 else 'attempts'} left today**"
+            usage = f"{used} of {limit} used across all servers"
+            countdown = (
+                f"Resets {discord.utils.format_dt(reset, style='R')} at 00:00 UTC."
+            )
+            caption = f"{header} · {usage}\n{countdown}"
             text = (
-                f"🖼️ **{left} image {'attempt' if left == 1 else 'attempts'} left today**\n"
-                f"`{progress_bar(used, limit)}`  {used} of {limit} used across all servers\n"
-                f"Resets {discord.utils.format_dt(reset, style='R')} at 00:00 UTC.\n"
+                f"{header}\n`{progress_bar(used, limit)}`  {usage}\n{countdown}\n"
                 "Accepted requests count even if they fail or get blocked. Shared limits also apply."
             )
         else:
-            text = "🖼️ **Personal image requests are disabled.**"
+            caption = text = "🖼️ **Personal image requests are disabled.**"
     except Exception:
-        text = "Your image allowance is unavailable. Please try again later."
-    await interaction.edit_original_response(content=text)
+        await interaction.edit_original_response(
+            content="Your image allowance is unavailable. Please try again later."
+        )
+        return
+    await deliver(
+        interaction, chart=lambda: member_card(used, limit), caption=caption, text=text
+    )
