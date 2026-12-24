@@ -50,6 +50,7 @@ from cogs.blackjack._state import (  # noqa: F401 — re-exported
     BLACKJACK_PVP_ESCROW_SUBSYSTEM,
     BLACKJACK_PVP_SUBSYSTEM,
     BLACKJACK_PVP_VERSION,
+    BLACKJACK_SOLO_STAKE_SUBSYSTEM,
     BLACKJACK_SOLO_SUBSYSTEM,
     BLACKJACK_SOLO_VERSION,
     BLACKJACK_TOURNAMENT_SUBSYSTEM,
@@ -65,6 +66,7 @@ from cogs.blackjack._state import (  # noqa: F401 — re-exported
     _tournaments,
     _TournPlayerState,
 )
+from cogs.blackjack.actions import commit_solo_blackjack, start_solo_blackjack
 from core.runtime import resources, tasks
 from core.runtime.permission_checks import admin_or_owner
 from services import (
@@ -73,10 +75,9 @@ from services import (
     game_wager_workflow,
     tournament_state_service,
 )
-from services.blackjack_engine import is_blackjack as _is_blackjack
 from utils import db
 from utils.channels import cleanup_category, create_private_channel
-from utils.ui_constants import ECONOMY_COLOR, SUCCESS_COLOR
+from utils.ui_constants import SUCCESS_COLOR
 from views.blackjack import (  # noqa: F401 — re-exported
     BlackjackView,
     _ChallengeView,
@@ -131,6 +132,14 @@ class BlackjackCog(commands.Cog):
         # resolve and never pre-debit, so the user simply keeps their
         # balance and starts a new game.
         tasks.spawn("blackjack:recover_solo", self._recover_blackjack_solo())
+        # A hand that was cut off by a restart: give its stake back.
+        tasks.spawn(
+            "blackjack:recover_solo_stake",
+            game_wager_workflow.recover_escrow(
+                BLACKJACK_SOLO_STAKE_SUBSYSTEM,
+                reason="blackjack:solo_stake_refund",
+            ),
+        )
         tasks.spawn("blackjack:recover_pvp", self._recover_blackjack_pvp())
         # P0-1 — refund any stranded PvP escrow (stakes debited at accept
         # but the match never settled because the bot bounced).
@@ -371,6 +380,11 @@ class BlackjackCog(commands.Cog):
                     exc,
                 )
 
+        await game_wager_workflow.recover_escrow(
+            BLACKJACK_SOLO_STAKE_SUBSYSTEM,
+            reason="blackjack:solo_stake_refund",
+            guild_id=guild.id,
+        )
         # P0-1 — refund stranded PvP escrow for the departing guild.
         await game_wager_workflow.recover_escrow(
             BLACKJACK_PVP_ESCROW_SUBSYSTEM,
@@ -474,47 +488,14 @@ class BlackjackCog(commands.Cog):
             view.message = msg
             return
 
-        # Solo vs bot
-        key = (ctx.author.id, ctx.guild.id)  # type: ignore[assignment]
-        if key in _active:
-            await ctx.send("You already have a game running!", delete_after=8)
+        # Solo vs bot: the same start as the button in the games menu.
+        started = await start_solo_blackjack(ctx.author, ctx.guild, ctx.channel, bet)
+        if started.ephemeral_message is not None:
+            await ctx.send(started.ephemeral_message, delete_after=8)
             return
-        if bet > 0:
-            bal = await db.get_coins(ctx.author.id, ctx.guild.id)
-            if bet > bal:
-                await ctx.send(f"❌ You only have **{bal}** 🪙.", delete_after=8)
-                return
-
-        game = _Game(ctx.author.id, ctx.guild.id, bet, channel_id=ctx.channel.id)
-        _active[key] = game  # type: ignore[index]
-
-        if _is_blackjack(game.player):
-            payout = int(bet * 1.5) if bet else FREE_WIN_COINS
-            new_bal = await economy_service.credit(
-                ctx.guild.id,
-                ctx.author.id,
-                payout,
-                reason="blackjack:natural_blackjack",
-                actor_id=ctx.author.id,
-            )
-            embed = _game_embed(game, reveal=True)
-            embed.color = ECONOMY_COLOR
-            embed.add_field(
-                name="🎉 Blackjack!",
-                value=f"+{payout} 🪙  |  Balance: **{new_bal}** 🪙",
-                inline=False,
-            )
-            _active.pop(key)  # type: ignore[call-overload]
-            await ctx.send(embed=embed)
-            return
-
-        view = BlackjackView(game)  # type: ignore[assignment]
-        msg = await ctx.send(embed=_game_embed(game), view=view)
-        view.message = msg
-        # PR G2 — initial save once the view is live.  If the bot
-        # crashes between deal and any further action, ``cog_load``
-        # will see this row and clear it.
-        await _save_game_state(game)
+        msg = await ctx.send(embed=started.embed, view=started.view)
+        if started.view is not None:
+            await commit_solo_blackjack(started.view, msg)
 
     @commands.command(name="bjtournament", aliases=["bjtourn"])
     @admin_or_owner()

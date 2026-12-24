@@ -24,6 +24,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import discord
 import pytest
 
+from services.earning_service import WorkDone
 from views.economy.work_panel import _JobSelect, _WorkResultView, _WorkSubView
 
 
@@ -47,8 +48,8 @@ async def test_job_select_replaces_subview_with_fresh_result_view():
     fresh ``_WorkResultView`` — not the dropdown sub-view with every
     child disabled. This pins the dead-end fix from Bug #2.
 
-    The callback defers immediately (handler does 4 DB ops + 2 service
-    calls before the final edit), so the response edit lands via
+    The callback defers immediately (the service reads and writes a lot
+    before the final edit), so the response edit lands via
     ``followup.edit_message`` rather than the inline
     ``response.edit_message``.
     """
@@ -74,49 +75,11 @@ async def test_job_select_replaces_subview_with_fresh_result_view():
     interaction.followup.edit_message = AsyncMock()
     interaction.client = MagicMock()
 
-    eco_row = {"last_worked": 0}
-
-    xp_result = MagicMock()
-    xp_result.new_level = 1
-    xp_result.leveled_up = False
-
+    done = WorkDone(pay=100, xp=10, balance=500, times=1, level=1)
     with (
         patch(
-            "views.economy.work_panel.db.ensure_and_get_economy",
-            new_callable=AsyncMock,
-            return_value=eco_row,
-        ),
-        patch(
-            "views.economy.work_panel.check_cooldown",
-            return_value=(False, 0),
-        ),
-        patch(
-            "views.economy.work_panel.db.get_job_times",
-            new_callable=AsyncMock,
-            return_value=0,
-        ),
-        patch(
-            "views.economy.work_panel._job_pay",
-            return_value=100,
-        ),
-        patch(
-            "views.economy.work_panel.db.increment_job",
-            new_callable=AsyncMock,
-            return_value=1,
-        ),
-        patch(
-            "views.economy.work_panel.economy_service.credit",
-            new_callable=AsyncMock,
-            return_value=500,
-        ),
-        patch(
-            "views.economy.work_panel.xp_service.award",
-            new_callable=AsyncMock,
-            return_value=xp_result,
-        ),
-        patch(
-            "views.economy.work_panel.db.set_last_worked",
-            new_callable=AsyncMock,
+            "views.economy.work_panel.earning_service.work",
+            new=AsyncMock(return_value=done),
         ),
         patch(
             "views.economy.work_panel.post_log_embed",

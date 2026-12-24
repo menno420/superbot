@@ -32,6 +32,7 @@ from services import (
 )
 from utils import db, skill_trees
 from utils import farm as farm_mod
+from utils.member_turns import one_at_a_time
 
 logger = logging.getLogger("bot.farm_workflow")
 
@@ -143,6 +144,7 @@ class CollectResult:
     xp_note: str | None = None
 
 
+@one_at_a_time
 async def collect(user_id: int, guild_id: int) -> CollectResult:
     """Collect all settled eggs → coins (the faucet) + game XP.
 
@@ -232,6 +234,7 @@ class PurchaseResult:
     new_balance: int | None = None
 
 
+@one_at_a_time
 async def buy_chicken(user_id: int, guild_id: int) -> PurchaseResult:
     """Buy one more hen — an audited coin sink that speeds up egg laying.
 
@@ -292,6 +295,7 @@ async def buy_chicken(user_id: int, guild_id: int) -> PurchaseResult:
     )
 
 
+@one_at_a_time
 async def upgrade_coop(user_id: int, guild_id: int) -> PurchaseResult:
     """Upgrade the coop one level — an audited coin sink that raises the egg cap.
 

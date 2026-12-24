@@ -3,10 +3,9 @@
 Three buttons → pick a move → resolve against a random bot pick →
 apply the coin delta via :mod:`services.economy_service`.
 
-The bet is not pre-escrowed (the user can play with zero balance and
-lose nothing more than they already have).  Win credits, loss debits
-with overdraft allowed to preserve the original floor-at-zero
-behaviour.
+The round is decided by one press, so the bet is not held before it: the
+press checks that the coins are still there, then a win credits and a loss
+debits.
 
 After resolution ``_RpsView`` hands the message off to a fresh
 ``_RpsSoloResultView`` — same three disabled Rock/Paper/Scissors
@@ -41,6 +40,7 @@ class _RpsView(discord.ui.View):
         self.guild_id = guild_id
         self.bet = bet
         self.message: discord.Message | None = None
+        self._over = False
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user.id:
@@ -54,8 +54,22 @@ class _RpsView(discord.ui.View):
     async def _play(self, interaction: discord.Interaction, player_move: str):
         # Defer up front — the economy write below races the 3 s
         # interaction token under load.
-        if not await safe_defer(interaction):
+        if self._over:
             return
+        self._over = True  # before anything waits: a second press plays nothing
+        if not await safe_defer(interaction):
+            self._over = False
+            return
+        if self.bet > 0:
+            bal = await global_db.get_coins(self.user.id, self.guild_id)
+            if bal < self.bet:
+                self._over = False
+                await safe_followup(
+                    interaction,
+                    f"❌ You need **{self.bet}** 🪙 for this bet (you have **{bal}**).",
+                    ephemeral=True,
+                )
+                return
 
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]

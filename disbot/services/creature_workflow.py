@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from services import character_service, game_xp_service, score_service
 from utils import db, skill_trees
 from utils.creatures import Creature, attempt_catch, roll_encounter
+from utils.member_turns import one_at_a_time
 
 logger = logging.getLogger("bot.creature_workflow")
 
@@ -57,6 +58,7 @@ class CatchResult:
     xp_note: str | None = None
 
 
+@one_at_a_time
 async def catch(user_id: int, guild_id: int) -> CatchResult:
     """One outing: spawn a wild creature, roll the catch, log + award atomically."""
     xp_map = await db.get_game_xp(user_id, guild_id)

@@ -31,10 +31,16 @@ import discord
 from discord.ext import commands
 
 from core.runtime import tasks
-from services import economy_service, tournament_state_service
+from services import (
+    economy_service,
+    game_wager_workflow,
+    tournament_state_service,
+)
 from services.blackjack_engine import is_blackjack as _is_blackjack
 from services.blackjack_persistence import _save_game_state
 from services.blackjack_state import (
+    BLACKJACK_SOLO_STAKE_SUBSYSTEM,
+    BLACKJACK_SOLO_STAKE_VERSION,
     FREE_WIN_COINS,
     _active,
     _BjTournament,
@@ -46,7 +52,7 @@ from utils import db
 from utils.ui_constants import ECONOMY_COLOR, SUCCESS_COLOR
 from views.blackjack.embeds import _game_embed, _tourn_embed
 from views.blackjack.pvp_view import _ChallengeView
-from views.blackjack.solo_view import BlackjackView
+from views.blackjack.solo_view import BlackjackView, settle_solo_hand
 from views.blackjack.tournament_views import _TournRegistrationView
 
 
@@ -94,28 +100,38 @@ async def start_solo_blackjack(
             None,
             ephemeral_message="You already have a game running!",
         )
+    game = _Game(user.id, guild.id, bet, channel_id=channel.id)
+    # Before anything waits: a second start at the same moment finds this one.
+    _active[key] = game
     if bet > 0:
-        bal = await db.get_coins(user.id, guild.id)
-        if bet > bal:
+        # The stake goes in when the cards are dealt, not when the hand ends:
+        # otherwise giving the coins away halfway makes a lost hand free.
+        try:
+            await game_wager_workflow.enter_tournament(
+                guild_id=guild.id,
+                user_id=user.id,
+                channel_id=channel.id,
+                subsystem=BLACKJACK_SOLO_STAKE_SUBSYSTEM,
+                version=BLACKJACK_SOLO_STAKE_VERSION,
+                fee=bet,
+                reason="blackjack:solo_stake",
+            )
+        except economy_service.InsufficientFundsError:
+            _active.pop(key, None)
+            bal = await db.get_coins(user.id, guild.id)
             return SoloStartResult(
                 None,
                 None,
                 None,
                 ephemeral_message=f"❌ You only have **{bal}** 🪙.",
             )
-
-    game = _Game(user.id, guild.id, bet, channel_id=channel.id)
-    _active[key] = game
+        except Exception:
+            _active.pop(key, None)
+            raise
 
     if _is_blackjack(game.player):
         payout = int(bet * 1.5) if bet else FREE_WIN_COINS
-        new_bal = await economy_service.credit(
-            guild.id,
-            user.id,
-            payout,
-            reason="blackjack:natural_blackjack",
-            actor_id=user.id,
-        )
+        new_bal = await settle_solo_hand(game, payout, "blackjack:natural_blackjack")
         embed = _game_embed(game, reveal=True)
         embed.color = ECONOMY_COLOR
         embed.add_field(
@@ -123,7 +139,7 @@ async def start_solo_blackjack(
             value=f"+{payout} 🪙  |  Balance: **{new_bal}** 🪙",
             inline=False,
         )
-        _active.pop(key)
+        _active.pop(key, None)
         return SoloStartResult(embed, None, None)
 
     return SoloStartResult(_game_embed(game), BlackjackView(game), game)

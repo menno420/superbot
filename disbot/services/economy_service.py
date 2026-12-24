@@ -48,6 +48,7 @@ from typing import TYPE_CHECKING
 from core.events import bus
 from services import score_service
 from utils import db
+from utils.member_turns import one_at_a_time
 
 if TYPE_CHECKING:
     import asyncpg
@@ -111,12 +112,16 @@ async def debit(
     if amount <= 0:
         msg = f"debit amount must be positive, got {amount}"
         raise ValueError(msg)
-    current = await db.get_coins(user_id, guild_id)
-    if current < amount and not allow_overdraft:
-        raise InsufficientFundsError(
-            f"user={user_id} has {current} coins, needs {amount}",
-        )
-    new_balance = await db.add_coins(user_id, guild_id, -amount)
+    # One statement decides and takes, so two debits can't spend the same coins.
+    taken = await db.try_debit_coins(user_id, guild_id, amount)
+    if taken is None:
+        if not allow_overdraft:
+            current = await db.get_coins(user_id, guild_id)
+            raise InsufficientFundsError(
+                f"user={user_id} has {current} coins, needs {amount}",
+            )
+        taken = await db.add_coins(user_id, guild_id, -amount)
+    new_balance = taken
     await _audit(guild_id, user_id, actor_id, -amount, new_balance, reason)
     await bus.emit(
         EVT_BALANCE_CHANGED,
@@ -228,53 +233,27 @@ async def transfer(
     if from_user == to_user:
         msg = "transfer from_user and to_user must differ"
         raise ValueError(msg)
-    pool = db.get()
-    async with pool.acquire() as conn, conn.transaction():
-        row = await conn.fetchrow(
-            "SELECT coins FROM xp WHERE user_id=$1 AND guild_id=$2",
-            from_user,
+    async with db.transaction() as conn:
+        # Both rows in a fixed order: two members who pay each other can't block.
+        for user in sorted((from_user, to_user)):
+            await db.credit_coins(user, guild_id, 0, conn=conn)
+        new_from = await debit_in_txn(
+            conn,
             guild_id,
-        )
-        current = row["coins"] if row else 0
-        if current < amount:
-            raise InsufficientFundsError(
-                f"user={from_user} has {current} coins, needs {amount}",
-            )
-        from_row = await conn.fetchrow(
-            """INSERT INTO xp (user_id, guild_id, coins) VALUES ($1, $2, 0)
-               ON CONFLICT (user_id, guild_id) DO UPDATE
-                 SET coins = GREATEST(0, xp.coins - $3)
-               RETURNING coins""",
             from_user,
-            guild_id,
             amount,
+            reason=reason,
+            actor_id=actor_id,
         )
-        to_row = await conn.fetchrow(
-            """INSERT INTO xp (user_id, guild_id, coins)
-                 VALUES ($1, $2, GREATEST(0, $3))
-               ON CONFLICT (user_id, guild_id) DO UPDATE
-                 SET coins = GREATEST(0, xp.coins + $3)
-               RETURNING coins""",
+        new_to = await db.credit_coins(to_user, guild_id, amount, conn=conn)
+        await db.insert_economy_audit(
+            guild_id,
             to_user,
-            guild_id,
-            amount,
-        )
-        new_from = from_row["coins"]
-        new_to = to_row["coins"]
-        await conn.execute(
-            """INSERT INTO economy_audit_log
-                 (guild_id, user_id, actor_id, delta, new_balance, reason)
-               VALUES ($1, $2, $3, $4, $5, $6),
-                      ($1, $7, $3, $8, $9, $6)""",
-            guild_id,
-            from_user,
             actor_id,
-            -amount,
-            new_from,
-            reason,
-            to_user,
             amount,
             new_to,
+            reason,
+            conn=conn,
         )
 
     # Emit outside the transaction — subscribers should not block commit.
@@ -297,6 +276,7 @@ async def transfer(
     return new_from, new_to
 
 
+@one_at_a_time
 async def bet_and_settle(
     guild_id: int,
     user_id: int,

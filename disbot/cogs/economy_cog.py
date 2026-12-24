@@ -14,7 +14,6 @@ This file hosts only:
 from __future__ import annotations
 
 import logging
-import time
 
 import discord
 from discord import app_commands
@@ -23,9 +22,8 @@ from discord.ext import commands
 from core.runtime import panel_manager, resources
 from core.runtime.interaction_helpers import safe_defer, safe_followup
 from core.runtime.permission_checks import admin_or_owner
-from services import economy_service
+from services import earning_service, economy_service
 from services.economy_helpers import (
-    _DAILY_COOLDOWN,
     _DAILY_TIERS,
     _WORK_COOLDOWN,
     JOBS,
@@ -33,7 +31,6 @@ from services.economy_helpers import (
     _build_economy_embed,
     _daily_weights,
     _job_pay,
-    _pick_daily,
     _shop_embed,
 )
 from utils import db
@@ -185,60 +182,42 @@ class EconomyCog(commands.Cog):
     async def daily(self, ctx: commands.Context):
         """Claim your daily reward. Higher streaks unlock better odds!"""
         uid, gid = ctx.author.id, ctx.guild.id
-        now = int(time.time())
-        row = await db.ensure_and_get_economy(uid, gid)
-        last = row["last_daily"]
-        streak = row["daily_streak"]
-
-        on_cd, secs = check_cooldown(last, _DAILY_COOLDOWN)
-        if on_cd:
+        claim = await earning_service.claim_daily(uid, gid)
+        if claim.wait:
             await ctx.send(
-                f"⏰ Already claimed today! Come back in **{format_remaining(secs)}**.",
+                f"⏰ Already claimed today! Come back in **{format_remaining(claim.wait)}**.",
                 delete_after=10,
             )
             return
 
-        if last > 0 and now - last > _DAILY_COOLDOWN * 2:
-            streak = 0
-        streak += 1
-
-        amount, tier_label, tier_emoji = _pick_daily(streak)
-        new_count = row["daily_count"] + 1
-        new_bal = await economy_service.credit(
-            gid,
-            uid,
-            amount,
-            reason="daily",
-            actor_id=uid,
-        )
-        await db.set_daily_claim(uid, gid, now, streak, new_count)
-
-        weights = _daily_weights(streak)
+        weights = _daily_weights(claim.streak)
         chance_preview = " · ".join(
             f"{t[0]}: {w:.1f}%" for t, w in zip(_DAILY_TIERS, weights, strict=True)
         )
 
         embed = discord.Embed(
             title="🎁 Daily Reward",
-            description=f"{tier_emoji} **{tier_label}** reward!",
+            description=f"{claim.emoji} **{claim.tier}** reward!",
             color=ECONOMY_COLOR,
         )
         embed.set_author(
             name=ctx.author.display_name,
             icon_url=ctx.author.display_avatar.url,
         )
-        embed.add_field(name="Coins earned", value=f"**+{amount}** 🪙", inline=True)
-        embed.add_field(name="Balance", value=f"**{new_bal}** 🪙", inline=True)
-        embed.add_field(name="Streak", value=f"🔥 **{streak}** days", inline=True)
-        embed.add_field(name="Total claims", value=str(new_count), inline=True)
+        embed.add_field(
+            name="Coins earned", value=f"**+{claim.amount}** 🪙", inline=True
+        )
+        embed.add_field(name="Balance", value=f"**{claim.balance}** 🪙", inline=True)
+        embed.add_field(name="Streak", value=f"🔥 **{claim.streak}** days", inline=True)
+        embed.add_field(name="Total claims", value=str(claim.claims), inline=True)
         embed.set_footer(text=f"Current odds → {chance_preview}")
         await ctx.send(embed=embed)
 
         log_embed = discord.Embed(
             title="🎁 Daily Claimed",
             description=(
-                f"{ctx.author.mention} claimed **{tier_emoji} {tier_label}** "
-                f"— **+{amount}** 🪙  (streak: {streak})"
+                f"{ctx.author.mention} claimed **{claim.emoji} {claim.tier}** "
+                f"— **+{claim.amount}** 🪙  (streak: {claim.streak})"
             ),
             color=ECONOMY_COLOR,
         )

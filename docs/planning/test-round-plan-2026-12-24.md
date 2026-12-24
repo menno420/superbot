@@ -12,7 +12,7 @@ each *kind* of bug becomes a test over the whole bot. Look at every screen on ph
 
 | # | Do | Expected |
 |---|---|---|
-| A1 | Chicken farm: let eggs build up, press Collect twice, fast | one payout. **The source says two are possible:** `farm_workflow.collect` reads the eggs before its transaction and takes no lock. Look for the same shape in other payouts |
+| A1 | Chicken farm: let eggs build up, press Collect twice, fast | one payout. **The source says two are possible:** `farm_workflow.collect` reads the eggs before its transaction and takes no lock. Look for the same shape in other payouts. **Result, 2026-12-25 (#2610):** true, and proven on a real database for the farm, selling ore, vault and rod upgrades and `!pay`, which could make coins out of nothing; the daily and jobs had the same mistake. A blackjack hand cost nothing when you walked away, and a duel moved its coins twice. All fixed, with a test over the whole bot. Still to try live |
 | A2 | As an ordinary member: Shop, Inventory, Treasury, a ticket, Poll, Remind Me, deeper Bloons screens | works, or a clear refusal; no staff controls |
 | A3 | As an ordinary member: `/ai usage`, `/platform`, `!settings`, `!ai` | refused; `/imagine usage` shows only the own numbers |
 | A4 | Ten pictures in one day with `/imagine quick`, then one more | the eleventh gets a private message about the limit; refused ones count too |

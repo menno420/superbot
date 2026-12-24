@@ -15,20 +15,15 @@ dropdown.
 
 from __future__ import annotations
 
-import time
-
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
-from services import economy_service, score_service, xp_service
+from services import earning_service
 from services.economy_helpers import (
-    _WORK_COOLDOWN,
     JOBS,
     _build_economy_embed,
-    _job_pay,
 )
-from utils import db
-from utils.cooldowns import check_cooldown, format_remaining
+from utils.cooldowns import format_remaining
 from utils.helpers import post_log_embed
 from utils.ui_constants import SUCCESS_COLOR
 from views.base import BaseView
@@ -82,7 +77,6 @@ class _JobSelect(discord.ui.Select):
     async def callback(self, interaction: discord.Interaction):
         job_name = self.values[0]
         uid, gid = self._user_id, self._guild_id
-        now = int(time.time())
 
         # Defer before any I/O: this handler does 4 DB ops + 2 service
         # calls (credit, award) + a webhook post before the final edit.
@@ -91,58 +85,33 @@ class _JobSelect(discord.ui.Select):
         if not await safe_defer(interaction):
             return
 
-        eco = await db.ensure_and_get_economy(uid, gid)
-        on_cd, secs = check_cooldown(eco["last_worked"], _WORK_COOLDOWN)
-        if on_cd:
+        done = await earning_service.work(uid, gid, job_name)
+        if done.wait:
             await safe_followup(
                 interaction,
-                f"⏰ Still on cooldown! {format_remaining(secs)} left.",
+                f"⏰ Still on cooldown! {format_remaining(done.wait)} left.",
                 ephemeral=True,
             )
             return
-
-        times = await db.get_job_times(uid, gid, job_name)
-        pay = _job_pay(job_name, times)
         job = JOBS[job_name]
-        xp_gain = job["xp"]
 
-        new_times = await db.increment_job(uid, gid, job_name)
-        await score_service.add(gid, uid, score_service.JOBS, detail=job_name)
-        new_bal = await economy_service.credit(
-            gid,
-            uid,
-            pay,
-            reason=f"work:{job_name}",
-            actor_id=uid,
-        )
-        xp_result = await xp_service.award(
-            guild_id=gid,
-            user_id=uid,
-            amount=xp_gain,
-            source=f"work:{job_name}",
-            now=now,
-        )
-        new_lv = xp_result.new_level
-        lvup = xp_result.leveled_up
-        await db.set_last_worked(uid, gid, now)
-
-        bonus_pct = min(times, 100)
+        bonus_pct = min(done.times_before, 100)
         embed = discord.Embed(
             title=f"{job['emoji']} Work Complete — {job_name.replace('_', ' ').title()}",
             description=job["desc"],
             color=SUCCESS_COLOR,
         )
-        embed.add_field(name="Earned", value=f"**+{pay}** 🪙", inline=True)
-        embed.add_field(name="XP gained", value=f"**+{xp_gain}** XP", inline=True)
-        embed.add_field(name="Balance", value=f"**{new_bal}** 🪙", inline=True)
+        embed.add_field(name="Earned", value=f"**+{done.pay}** 🪙", inline=True)
+        embed.add_field(name="XP gained", value=f"**+{done.xp}** XP", inline=True)
+        embed.add_field(name="Balance", value=f"**{done.balance}** 🪙", inline=True)
         embed.add_field(
             name="Job mastery",
-            value=f"{new_times}× worked (+{bonus_pct}% pay)",
+            value=f"{done.times}× worked (+{bonus_pct}% pay)",
             inline=True,
         )
         embed.add_field(
             name="Level",
-            value=f"**{new_lv}**{'  🎉 Level up!' if lvup else ''}",
+            value=f"**{done.level}**{'  🎉 Level up!' if done.leveled_up else ''}",
             inline=True,
         )
         embed.set_footer(text="Come back in 1 hour to work again!")
@@ -164,8 +133,8 @@ class _JobSelect(discord.ui.Select):
             description=(
                 f"{interaction.user.mention} worked as "
                 f"**{job['emoji']} {job_name.replace('_', ' ').title()}**\n"
-                f"Earned **+{pay}** 🪙 and **+{xp_gain}** XP"
-                + ("  🎉 *Level up!*" if lvup else "")
+                f"Earned **+{done.pay}** 🪙 and **+{done.xp}** XP"
+                + ("  🎉 *Level up!*" if done.leveled_up else "")
             ),
             color=SUCCESS_COLOR,
         )

@@ -289,6 +289,92 @@ async def enter_tournament(
     return new_balance
 
 
+async def raise_stake(
+    *,
+    guild_id: int,
+    user_id: int,
+    channel_id: int,
+    subsystem: str,
+    version: int,
+    extra: int,
+    reason: str,
+) -> int:
+    """Take *extra* coins on top of a stake that is already held (double down).
+
+    Raises :class:`economy_service.InsufficientFundsError` when the player can't
+    pay it; the stake that was held then stays as it was.
+    """
+    async with db.transaction() as conn:
+        rows = await game_state_service.fetch_rows_for_update(
+            guild_id,
+            subsystem,
+            conn=conn,
+            channel_id=channel_id,
+            user_ids=[user_id],
+        )
+        new_balance = await economy_service.debit_in_txn(
+            conn,
+            guild_id,
+            user_id,
+            extra,
+            reason=reason,
+            actor_id=user_id,
+        )
+        await game_state_service.save(
+            guild_id,
+            user_id,
+            channel_id,
+            subsystem,
+            {STAKE_KEY: _sum_stakes(rows) + extra},
+            version=version,
+            conn=conn,
+        )
+    await _emit_balance(guild_id, user_id, -extra, new_balance, reason)
+    return new_balance
+
+
+async def settle_solo(
+    *,
+    guild_id: int,
+    user_id: int,
+    channel_id: int,
+    subsystem: str,
+    gain: int,
+    reason: str,
+) -> SettleResult:
+    """End one player's round against the house: the held stake plus *gain*.
+
+    *gain* is what the round did: ``+bet`` for a win, ``0`` for a tie, ``-bet`` for
+    a loss (then nothing is paid back). The held row is deleted in the same
+    transaction, so a second call finds nothing and pays nothing.
+    """
+    async with db.transaction() as conn:
+        rows = await game_state_service.fetch_rows_for_update(
+            guild_id,
+            subsystem,
+            conn=conn,
+            channel_id=channel_id,
+            user_ids=[user_id],
+        )
+        stake = _sum_stakes(rows)
+        if stake <= 0:
+            return SettleResult(paid=False, amount=0)
+        await _delete_escrow_rows(conn, guild_id, channel_id, subsystem, rows)
+        payout = max(0, stake + gain)
+        if payout == 0:
+            return SettleResult(paid=False, amount=0)
+        new_balance = await economy_service.credit_in_txn(
+            conn,
+            guild_id,
+            user_id,
+            payout,
+            reason=reason,
+            actor_id=user_id,
+        )
+    await _emit_balance(guild_id, user_id, payout, new_balance, reason)
+    return SettleResult(paid=True, amount=payout, new_winner_balance=new_balance)
+
+
 async def payout_tournament(
     *,
     guild_id: int,
@@ -470,10 +556,12 @@ async def _emit_balance(
 __all__ = [
     "EscrowResult",
     "SettleResult",
-    "open_pvp_wager",
-    "settle_pvp",
-    "refund_pvp",
     "enter_tournament",
+    "open_pvp_wager",
     "payout_tournament",
+    "raise_stake",
     "recover_escrow",
+    "refund_pvp",
+    "settle_pvp",
+    "settle_solo",
 ]
