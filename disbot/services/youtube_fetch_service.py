@@ -15,6 +15,7 @@ import re
 
 import aiohttp
 
+from core.runtime import usage as meter
 from services import youtube_diagnostics
 
 logger = logging.getLogger("bot.services.youtube_fetch")
@@ -92,26 +93,31 @@ async def _fetch_video_metadata(video_id: str) -> dict:
         "key": _API_KEY,
         "part": "snippet,contentDetails",
     }
-    async with (
-        aiohttp.ClientSession() as session,
-        session.get(
-            _METADATA_URL,
-            params=params,
-            timeout=aiohttp.ClientTimeout(total=10),
-        ) as resp,
-    ):
-        if resp.status == 403:
-            text = await resp.text()
-            if "quotaExceeded" in text or "dailyLimitExceeded" in text:
-                raise YouTubeFetchError(video_id, "quota_limited")
-            raise YouTubeFetchError(video_id, "fetch_error")
-        if resp.status != 200:
-            raise YouTubeFetchError(
-                video_id,
-                "fetch_error",
-                retryable=resp.status >= 500,
-            )
-        data = await resp.json()
+    with meter.observe(
+        "provider", "youtube.metadata", provider="youtube"
+    ) as request_usage:
+        async with (
+            aiohttp.ClientSession() as session,
+            session.get(
+                _METADATA_URL,
+                params=params,
+                timeout=aiohttp.ClientTimeout(total=10),
+            ) as resp,
+        ):
+            request_usage.http_status(resp.status)
+            if resp.status == 403:
+                text = await resp.text()
+                if "quotaExceeded" in text or "dailyLimitExceeded" in text:
+                    request_usage.outcome = "limited"
+                    raise YouTubeFetchError(video_id, "quota_limited")
+                raise YouTubeFetchError(video_id, "fetch_error")
+            if resp.status != 200:
+                raise YouTubeFetchError(
+                    video_id,
+                    "fetch_error",
+                    retryable=resp.status >= 500,
+                )
+            data = await resp.json()
 
     items = data.get("items", [])
     if not items:

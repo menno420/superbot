@@ -22,6 +22,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
+from core.runtime import usage as meter
 from services import btd6_source_registry
 
 logger = logging.getLogger("bot.services.btd6_fetch")
@@ -208,17 +209,19 @@ async def _http_get(url: str, *, timeout: float) -> tuple[str, int]:
             0,
             f"aiohttp unavailable: {exc}",
         ) from exc
-    async with (
-        aiohttp.ClientSession() as session,
-        session.get(
-            url,
-            timeout=aiohttp.ClientTimeout(total=timeout),
-        ) as resp,
-    ):
-        text = await resp.text()
-        if resp.status >= 400:
-            raise BTD6FetchHTTPError("(http)", resp.status, text[:200])
-        return text, resp.status
+    with meter.observe("provider", "btd6.api", provider="btd6") as request_usage:
+        async with (
+            aiohttp.ClientSession() as session,
+            session.get(
+                url,
+                timeout=aiohttp.ClientTimeout(total=timeout),
+            ) as resp,
+        ):
+            request_usage.http_status(resp.status)
+            text = await resp.text()
+            if resp.status >= 400:
+                raise BTD6FetchHTTPError("(http)", resp.status, text[:200])
+            return text, resp.status
 
 
 async def fetch_url_bytes(url: str, *, timeout: float = 10.0) -> bytes:
@@ -238,15 +241,17 @@ async def fetch_url_bytes(url: str, *, timeout: float = 10.0) -> bytes:
             0,
             f"aiohttp unavailable: {exc}",
         ) from exc
-    async with (
-        aiohttp.ClientSession() as session,
-        session.get(url, timeout=aiohttp.ClientTimeout(total=timeout)) as resp,
-    ):
-        data = await resp.read()
-        if resp.status >= 400:
-            detail = data[:200].decode("utf-8", "replace")
-            raise BTD6FetchHTTPError("(http)", resp.status, detail)
-        return data
+    with meter.observe("provider", "btd6.fixtures", provider="btd6") as request_usage:
+        async with (
+            aiohttp.ClientSession() as session,
+            session.get(url, timeout=aiohttp.ClientTimeout(total=timeout)) as resp,
+        ):
+            request_usage.http_status(resp.status)
+            data = await resp.read()
+            if resp.status >= 400:
+                detail = data[:200].decode("utf-8", "replace")
+                raise BTD6FetchHTTPError("(http)", resp.status, detail)
+            return data
 
 
 _PLAYER_BASE_URL = "https://data.ninjakiwi.com/btd6"

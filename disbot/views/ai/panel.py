@@ -95,7 +95,7 @@ def build_ai_panel_embed() -> discord.Embed:
         name="Image generation",
         value=(
             "Use /imagine quick or /imagine quality, the image buttons below, or just "
-            "ask the AI: make me a picture of..."
+            "ask the AI for a picture. See your allowance with /imagine usage."
         ),
         inline=False,
     )
@@ -319,6 +319,16 @@ class AIPanelView(PersistentView):
         await _open_image_prompt(interaction, "quality")
 
     @discord.ui.button(
+        label="Usage", style=discord.ButtonStyle.primary, row=2, custom_id="ai:usage"
+    )
+    async def usage_btn(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        from views.ai.usage import open_usage
+
+        await open_usage(interaction)
+
+    @discord.ui.button(
         label="Image budget",
         style=discord.ButtonStyle.secondary,
         row=2,
@@ -501,6 +511,12 @@ async def handle_ai_interaction(
 
         if action in {"image_quick", "image_quality"}:
             await _open_image_prompt(interaction, action.removeprefix("image_"))
+            return
+
+        if action == "usage":
+            from views.ai.usage import open_usage
+
+            await open_usage(interaction)
             return
 
         if action == "image_budget":

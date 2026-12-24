@@ -1,4 +1,4 @@
--- Migration 127: what the AI storyteller tells, and its limits.
+-- Migration 128: what the AI storyteller tells, and its limits.
 --
 -- `adventure_turns.told` is the AI's own words for that turn; NULL means the
 -- written text is shown. `adventures.ai_calls` counts the AI calls of one
