@@ -89,8 +89,9 @@
   "giveaway_proof_minutes": ["Minutes winners can use the prize channel", "0 means until staff closes it."]}},
  "leaderboard": {"title": "🏆 Leaderboards", "words": "ranking style background picture podium scores look", "settings": {
   "picture_style": ["How rankings and quizzes look", "Examples: press Style under !leaderboard.", {"auto": "Automatic: each its own background", "sky": "Night sky", "aurora": "Northern lights", "balloons": "Balloons", "city": "Night city", "questions": "Question marks", "cave": "Crystal cave", "sea": "Under the sea", "forest": "Forest", "fields": "Farm fields", "forge": "Forge", "plain": "Plain background", "bars": "Plain bars", "none": "No pictures"}]}},
- "adventure": {"title": "🏰 Adventures", "words": "story rpg dungeon dice play together", "settings": {
-  "members_can_start": ["Every member may start an adventure", "Off: only staff. Everybody can still join one."]}},
+ "adventure": {"title": "🏰 Adventures", "words": "story rpg dungeon dice play together ai storyteller", "settings": {
+  "members_can_start": ["Every member may start an adventure", "Off: only staff. Everybody can still join one."],
+  "ai_storyteller": ["The AI tells the story in its own words", "The dice and the rules stay the same. Needs AI to be on in this server. What happens in the story goes to the AI provider, without names."]}},
  "quiz": {"title": "🧠 Quiz", "words": "trivia questions game play topics bloons limbus mythology", "settings": {
   "members_can_host": ["Every member may start a quiz for the channel", "Off: only staff. Playing alone and challenging one member always work."],
   "question_seconds": ["Seconds to answer a question on Normal", "10 to 60. Easy gives half as much more, Hard 40% less."],

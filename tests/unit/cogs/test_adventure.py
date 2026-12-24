@@ -83,7 +83,9 @@ class Memory:
     async def add_turn(self, adventure_id, turn, scene, choices, events, *, conn):
         assert turn not in [t["turn"] for t in self.journal[adventure_id]]
         self.journal[adventure_id].append(
-            copy.deepcopy({"turn": turn, "scene": scene, "choices": choices, "events": events}),
+            copy.deepcopy({
+                "turn": turn, "scene": scene, "choices": choices, "events": events, "told": None,
+            }),
         )
 
     async def put_player(self, adventure_id, user_id, hero, *, conn):
@@ -141,6 +143,30 @@ class Memory:
 
     async def turns(self, adventure_id):
         return copy.deepcopy(self.journal[adventure_id])
+
+    async def told(self, adventure_id, turn):
+        return next(
+            (t["told"] or "" for t in self.journal[adventure_id] if t["turn"] == turn), "",
+        )
+
+    async def set_told(self, adventure_id, turn, text):
+        for row in self.journal[adventure_id]:
+            if row["turn"] == turn:
+                row["told"] = text
+
+    async def count_ai_call(self, adventure_id, most, *, conn):
+        return self._counted(("adventure", adventure_id), most)
+
+    async def count_ai_call_today(self, guild_id, most, *, conn):
+        return self._counted(("server", guild_id), most)
+
+    def _counted(self, key, most):
+        # Kept in ``rows`` so a transaction that fails takes it back.
+        calls = self.rows[max(self.rows)].setdefault("calls", {})
+        if calls.get(key, 0) >= most:
+            return False
+        calls[key] = calls.get(key, 0) + 1
+        return True
 
     async def put_back(self, adventure_id, **values):
         self.rows[adventure_id].update(values)
@@ -832,3 +858,104 @@ async def test_a_refused_file_or_a_missing_right_only_costs_the_picture(store, a
     place = MagicMock()
     place.permissions_for = lambda _me: discord.Permissions(send_messages=True)
     assert not _may_show_pictures(place)
+
+
+# ------------------------------------------------------------- the AI storyteller
+
+
+@pytest.fixture
+def ai(monkeypatch):
+    """The storyteller is on; an answer waits until ``ready`` is set."""
+    from core.runtime.ai.contracts import AIResponse, AITask
+    from services.adventure import storyteller
+
+    state = SimpleNamespace(ready=asyncio.Event(), heard=[], says="The reeds whisper.")
+
+    async def execute(request):
+        state.heard.append(request.payload)
+        await state.ready.wait()
+        return AIResponse(AITask.ADVENTURE_TELL, "openai", "m", text=state.says)
+
+    monkeypatch.setattr(storyteller, "storyteller_is_on", AsyncMock(return_value=True))
+    monkeypatch.setattr(storyteller.ai_gateway, "execute", execute)
+    monkeypatch.setattr(
+        storyteller.ai_gateway, "story_text_allowed", AsyncMock(return_value=True),
+    )
+    return state
+
+
+async def _told() -> None:
+    waiting = [t for t in asyncio.all_tasks() if t.get_name() == "adventure:tell"]
+    await asyncio.wait_for(asyncio.gather(*waiting), 5)
+
+
+async def test_the_written_text_is_there_first_and_the_ai_replaces_it(store, ai):
+    world = World()
+    adventure_id = await _begin(world, ANN)
+    await _told()
+    assert ai.heard == []  # nothing happened yet
+    await world.click(ANN, "Follow the tracks")
+    page = world.thread.newest
+    before = page.embed.description
+    events = (await service.get(adventure_id)).state.events
+    written = next(e["text"] for e in events if e["kind"] == "text")
+    assert written in before and page.view.children
+    ai.ready.set()
+    await _told()
+    after = page.embed.description
+    assert after.startswith("📜 The reeds whisper.") and written not in after
+    assert ("🎲" in before) == ("🎲" in after)  # the rolls stay the game's
+    assert page.view.children
+
+    # It stays through a repaint and a restart, and is not asked for again.
+    world.restart()
+    await store.change(adventure_id, shown=0)
+    await world.cog.painter.paint(adventure_id)
+    await _told()
+    assert page.embed.description.startswith("📜 The reeds whisper.")
+    assert len(ai.heard) == 1
+
+
+async def test_words_that_come_too_late_stay_off_the_next_page(store, ai):
+    world = World()
+    adventure_id = await _begin(world, ANN)
+    await world.click(ANN, "Follow the tracks")
+    await asyncio.sleep(0.05)
+    ai.says = "Too late."
+    turn = (await service.get(adventure_id)).state.turn
+    await world.press(ANN, world.thread.newest.view.children[0].custom_id, world.thread)
+    assert (await service.get(adventure_id)).state.turn == turn + 1
+    from services.adventure import storyteller
+
+    storyteller.ai_gateway.execute = AsyncMock(side_effect=RuntimeError("down"))
+    ai.ready.set()
+    await _told()
+    assert "Too late." not in world.thread.newest.embed.description
+
+
+async def test_a_whole_story_is_told_and_plays_the_same(store, ai):
+    ai.ready.set()
+    world = World()
+    adventure_id = await _begin(world, ANN, BOB)
+    await _play_to_the_end(world, ANN, BOB)
+    await _told()
+    assert (await service.get(adventure_id)).status == service.FINISHED
+    assert "The end:" in world.thread.newest.embed.description
+    assert world.thread.newest.embed.description.startswith("📜")
+
+
+async def test_the_limits_hold_and_the_story_goes_on(store, ai, monkeypatch):
+    monkeypatch.setattr(service, "AI_CALLS_PER_ADVENTURE", 2)
+    world = World()
+    adventure_id = await _begin(world, ANN)
+    game = await service.get(adventure_id)
+    assert [await service.take_ai_call(game) for _ in range(3)] == [True, True, False]
+    ai.ready.set()
+    await _play_to_the_end(world, ANN)
+    await _told()
+    assert ai.heard == []
+
+    monkeypatch.setattr(service, "AI_CALLS_PER_ADVENTURE", 100)
+    monkeypatch.setattr(service, "AI_CALLS_PER_SERVER_A_DAY", 3)
+    got = await asyncio.gather(*(service.take_ai_call(game) for _ in range(5)))
+    assert sum(got) == 1

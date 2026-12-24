@@ -37,10 +37,22 @@ async def test_owner_sees_today_and_this_month(report):
     await page.open_image_budget(asked)
     asked.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
     fields = {f.name: f.value for f in asked.edit_original_response.await_args.kwargs["embed"].fields}
-    assert fields["Today"] == "1,200 of 9,000 · 15 images"
-    assert fields["This month"] == "34,567 of 279,000 · 400 images"
-    assert "3,000 a day" in fields["Limits"]
+    assert "**7,800** left\n1,200 of 9,000 · 15 requests" in fields["Today"]
+    assert "**244,433** left\n34,567 of 279,000 · 400 requests" in fields["This month"]
+    assert "**3,000** neurons" in fields["Daily limits"]
+    assert "**10** requests across all servers" in fields["Daily limits"]
     assert "⚠️ Settings not used" not in fields
+
+
+@pytest.mark.parametrize(("used", "limit", "reading"), [
+    (0, 0, "Disabled · **0** left"),
+    (0, 1000, " 0%`  **1,000** left"),
+    (1, 1000, " <1%`  **999** left"),
+    (999, 1000, " >99%`  **1** left"),
+    (1001, 1000, " 100%`  **0** left"),
+])
+def test_budget_readings_at_boundaries(used, limit, reading):
+    assert page.budget_meter(used, limit).endswith(reading)
 
 
 async def test_nobody_else_sees_it(report):

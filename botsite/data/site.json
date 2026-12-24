@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T20:22:37Z",
+    "generated_at": "2026-12-24T20:51:41Z",
     "build": {
-      "commit": "5a735f96b",
-      "subject": "Merge pull request #2586 from menno420/claude/stock-take-and-one-plan",
-      "committed_at": "2026-12-24T20:22:37Z"
+      "commit": "b16d7758",
+      "subject": "Plain words on the website for the storyteller switch",
+      "committed_at": "2026-12-24T20:51:41Z"
     }
   },
   "counts": {

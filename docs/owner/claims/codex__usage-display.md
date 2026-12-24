@@ -1,1 +1,0 @@
-- `codex/usage-display` · **Usage presentation** — private reports · `disbot/views/ai/usage.py` `disbot/views/ai/image_budget.py` · 2026-12-24 · in progress

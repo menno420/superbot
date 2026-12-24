@@ -531,8 +531,9 @@ Adventures (2026-12-24, owner-directed): stories for one to four people. Seam
 6. **help_menu_discoverable**: Yes — `SUBSYSTEMS["adventure"]` + `build_help_menu_view`.
 7. **dedicated_panel_command**: `!adventure`.
 8. **help_menu_direct_navigation_hook**: `build_help_menu_view` (the adventure menu).
-9. **existing_SettingSpec_declarations**: `members_can_start`.
-10. **existing_settings_keys**: `ADVENTURE_MEMBERS_CAN_START` (`adventure_members_can_start`).
+9. **existing_SettingSpec_declarations**: `members_can_start`, `ai_storyteller`.
+10. **existing_settings_keys**: `ADVENTURE_MEMBERS_CAN_START` (`adventure_members_can_start`),
+    `ADVENTURE_AI_STORYTELLER` (`adventure_ai_storyteller`).
 11. **existing_BindingSpec_entries**: none.
 12. **existing_ResourceRequirement_entries**: none.
 13. **current_access_policy_behavior**: everybody plays; ending somebody else's adventure needs Manage
@@ -540,7 +541,7 @@ Adventures (2026-12-24, owner-directed): stories for one to four people. Seam
 14. **hardcoded_or_env_only_behavior**: limits and paces (`services/adventure/config.py`).
 15. **current_resource_dependencies**: View Channel, Send Messages and Embed Links; with Create Public
     Threads it plays in a thread, without it in the channel.
-16. **target_settings_fields**: as built; the AI storyteller will add its own switch, off by default.
+16. **target_settings_fields**: as built; `ai_storyteller` is off by default (Q-0279).
 17. **target_bindings**: none.
 18. **target_access_controls**: Manage Channels for staff actions.
 19. **acceptance_or_validation_rules**: yes or no.
