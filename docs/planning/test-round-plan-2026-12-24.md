@@ -1,0 +1,56 @@
+# The big test round
+
+> **Status:** `plan` — one list of what was built on 2026-12-24 and nobody saw live, plus the older gaps. Written
+> from the close-outs of four Claude sessions and a review of ChatGPT's monitoring work. The order of work is in
+> [`NEXT-TASKS.md`](../NEXT-TASKS.md). Note a result behind each line; remove this page when all lines have one.
+
+**How.** The test server, #qa-proof. Three points of view: the owner, staff who are not the owner, and an ordinary
+member (MennoTest420 in Chrome, logged out on 2026-12-24; only the owner can log it in). A bug found goes first, and
+each *kind* of bug becomes a test over the whole bot. Look at every screen on phone width too.
+
+## A. Coins, limits and rights first
+
+| # | Do | Expected |
+|---|---|---|
+| A1 | Chicken farm: let eggs build up, press Collect twice, fast | one payout. **The source says two are possible:** `farm_workflow.collect` reads the eggs before its transaction and takes no lock. Look for the same shape in other payouts |
+| A2 | As an ordinary member: Shop, Inventory, Treasury, a ticket, Poll, Remind Me, deeper Bloons screens | works, or a clear refusal; no staff controls |
+| A3 | As an ordinary member: `/ai usage`, `/platform`, `!settings`, `!ai` | refused; `/imagine usage` shows only the own numbers |
+| A4 | Ten pictures in one day with `/imagine quick`, then one more | the eleventh gets a private message about the limit; refused ones count too |
+| A5 | A brand-new server (the owner adds the bot), set up by somebody who does not know it | finished without help |
+
+## B. Adventures
+
+| # | Do | Expected |
+|---|---|---|
+| B1 | Two or more players, storyteller on: play The Sleeping Mountain with different characters | every hero is told right, nobody's name is changed, tasks for two work |
+| B2 | Two players use **Say what you do** at the same time | each gets a private "You mean: … ?"; only a yes counts, one choice each |
+| B3 | Reach the limits: **Invent a story** a fourth time on one day; in one adventure **Say what you do** and **No** about 60 times | "The AI writes at most 3 stories a day"; the story goes on with the written text and the buttons. **Known, read in the source:** the text box then says it does not see which choice is meant, and a refused story still uses one of the three tries |
+| B4 | Turn the storyteller off during a story (`!settings`, Adventures), play two turns, turn it on again | written text, nothing hangs, **Say what you do** is gone from the next turn. A real failure of the AI: automatic tests or a test bot only |
+| B5 | Staff remove "The Bread That Ran Away" (New adventure → choose it → **Remove this story**); also try it while somebody plays | gone from the list; refused while it is played; an ordinary member has no such button |
+| B6 | A second server with AI on, nothing else changed: play one turn | **Invent a story** is there and the AI's text comes within seconds. With AI off, neither |
+| B7 | Legend, and lasting effects such as poison; an enemy that hits back and opens (#2583) | as described on the page |
+| B8 | Look at the 19 scene pictures nobody has seen | no wrong or ugly one. A refused scene has none until the bot restarts |
+
+## C. Pictures and the AI
+
+| # | Do | Expected |
+|---|---|---|
+| C1 | An ordinary member uses `/imagine quick` and asks the AI in Dutch and in English | a picture with that member's name, no ping |
+| C2 | Ask for something that is refused | a refusal. **Known:** it does not say why; make it say so |
+| C3 | The question set of the [cards and AI plan](cards-and-ai-controls-plan-2026-12-24.md), part 3 | write down right, wrong and invented answers before changing anything |
+
+## D. Owner monitoring (ChatGPT, #2589 to #2605)
+
+Reviewed in the source on 2026-12-24: nothing found that must be fixed. To see live:
+
+| # | Do | Expected |
+|---|---|---|
+| D1 | The day after: look in the monitor channel | one daily report for the day before, chart readable, price clear of the time line |
+| D2 | Watch the channel during two or three deployments | no false "missed three readiness checks". It needs three misses, about three minutes |
+| D3 | Do known actions, compare with `/ai usage` | the count goes up by that number. Buttons outside the router are not counted yet |
+| D4 | Bloons sources after a restart | the log says how many sources resumed. Then find out why some downloads time out |
+
+## E. Older gaps
+
+Poker, a tournament and a duel with several accounts; buying skill points back; changing character with learned
+skills; the second and third ring; a server where the bot may not make threads.
