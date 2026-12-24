@@ -217,13 +217,16 @@ also reachable via `!farm` and the Explore world hub.
   [`../planning/gear-set-numbers-2026-06-11.md`](../planning/gear-set-numbers-2026-06-11.md).
   Add a new game's stat dependency by reading the block, never by importing another
   game's items.
-- **Paper-doll character render: `utils/character_render.py`** (V-16 phase 1, the
-  minebot `/gear` restoration) — a pure, manifest-driven compositor: base figure +
-  per-slot sprites at `SLOT_ANCHORS`, **procedural tier-palette placeholders** until
-  the owner's PNG pack drops into `disbot/assets/gear/` (naming convention
-  in that directory's README — `{family}_{tier}.png`, hot-swap, no code change).
-  Attached by `!gear` (embed image) and the hub Gear button (ephemeral follow-up);
-  embed fallback always (Pillow-optional, corrupt sprites fall back per-layer).
+- **Character picture: `utils/character_render.py`** draws the character, everything they wear and a
+  background (the mine, or one per Home level) into one wide picture of 640 × 400, so the buttons below
+  it stay on a phone screen. The parts are in `disbot/assets/gear/`, drawn by `scripts/gen_gear_sprites.py`;
+  a file with the same name from the owner's pack replaces one without a code change. Without Pillow, or
+  with a broken file, the screen still works.
+- **Exploration screens (2026-12-24, owner ask: less complicated, good on a phone).** A menu says where you
+  are, what you have and **one next step** (`utils/mining/next_step.py`), and does not explain its buttons.
+  No columns, since a phone breaks them into single words. Every typed command that shows something opens
+  a screen with buttons, also when you leave out the item (`!sell`, `!equip`, `!stash`). A list longer than
+  Discord's 25 options uses `views/mining/more_select.py`.
 - **Mining economy loop** — sell raw resources for coins (faucet, reusing
   `items.item_value`) and buy gear with coins (sink), closing the
   mine→sell→upgrade→descend loop. Pricing is pure (`utils/mining/market.py`); the
@@ -261,14 +264,11 @@ also reachable via `!farm` and the Explore world hub.
   a `🏆 Titles` button on the Skills panel, and the equipped title on the Character embed. **Additive
   — no title equipped → byte-identical.** Depth-milestone titles are biome-*named* so they extend
   cleanly when the **P6 grid** deepens the world.
-- **Character overview: `views/mining/character_panel.py`** — a read-only profile embed
-  (`!character`/`!profile` + a hub Character button) that **aggregates, owns nothing**:
-  position + deepest record, game level + XP bar, equipped gear + `EffectiveStats`, coins,
-  and net worth. **The §7.6 PIL stat card shipped 2026-06-10** (`utils/mining_render.py`
-  `build_stat_card_spec`/`render_stat_card`, attached by `!character`; embed fallback
-  always), alongside the inventory PNG card on the hub Inventory button. The gear UI is
-  `views/mining/gear_panel.py` (slot→item selects + ✨ Equip Best) and the categorized
-  crafting UI is `views/mining/recipe_browser.py` (paginated past 25 recipes).
+- **Character screen: `views/mining/character_panel.py`** (`build_character_card`) is one card with the
+  picture, level, place, gear, coins and worth. It reads only. `!character`, `!minestats` and the hub button
+  open it with the buttons of `character_hub.py`: pack, gear, skills, vault, titles and home. Gear is
+  `gear_panel.py` (slot, then item, or ✨ Equip Best); making things is `recipe_browser.py`, which starts
+  with what you can make now.
 - Known game UX follow-ups are not stability failures; cite the accepted #535
   baseline rather than claiming a fresh live retest.
 

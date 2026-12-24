@@ -34,6 +34,10 @@ def _find_button(view: discord.ui.View, label_substr: str) -> discord.ui.Button:
     raise AssertionError(f"No button with label containing {label_substr!r}")
 
 
+def _arrow(view: discord.ui.View, emoji: str) -> discord.ui.Button:
+    return next(b for b in _buttons(view) if str(b.emoji) == emoji)
+
+
 # ---------------------------------------------------------------------------
 # Button surface
 # ---------------------------------------------------------------------------
@@ -42,7 +46,8 @@ def _find_button(view: discord.ui.View, label_substr: str) -> discord.ui.Button:
 def test_view_carries_six_directional_dig_buttons_plus_nav():
     view = MineGridView(MagicMock(id=1), guild_id=2)
     labels = " | ".join(b.label or "" for b in _buttons(view))
-    for token in ("North", "South", "East", "West", "Deeper", "Up"):
+    assert {str(b.emoji) for b in _buttons(view)} >= {"⬅️", "⬆️", "⬇️", "➡️"}
+    for token in ("Deeper", "Up"):
         assert token in labels, f"missing {token!r} dig button"
     # The separate "Mine here" button is gone — digging IS moving now.
     assert "Mine here" not in labels
@@ -56,14 +61,11 @@ def test_view_locks_to_invoking_user():
     assert view.guild_id == 2
 
 
-def test_dpad_layout_rows():
+def test_the_arrows_share_one_row():
     view = MineGridView(MagicMock(id=1), guild_id=2)
-    assert _find_button(view, "North").row == 0
-    assert _find_button(view, "West").row == 1
-    assert _find_button(view, "East").row == 1
-    assert _find_button(view, "South").row == 2
-    assert _find_button(view, "Deeper").row == 3
-    assert _find_button(view, "Up").row == 3
+    assert {_arrow(view, e).row for e in ("⬅️", "⬆️", "⬇️", "➡️")} == {0}
+    assert _find_button(view, "Deeper").row == 1
+    assert _find_button(view, "Up").row == 1
 
 
 # ---------------------------------------------------------------------------
@@ -72,7 +74,7 @@ def test_dpad_layout_rows():
 
 
 @pytest.mark.asyncio
-async def test_build_grid_embed_shows_position_depth_seed_and_map():
+async def test_build_grid_embed_shows_place_map_and_energy_and_no_more():
     with patch.multiple(
         "views.mining.grid_mine_view.db",
         get_depth=AsyncMock(return_value=0),
@@ -84,14 +86,11 @@ async def test_build_grid_embed_shows_position_depth_seed_and_map():
         get_skills=AsyncMock(return_value={}),
     ):
         embed = await build_grid_embed(1, 2)
-    field_names = [f.name for f in embed.fields]
-    assert any("Depth" in n for n in field_names)
-    assert any("Position" in n for n in field_names)
-    assert any("Energy" in n for n in field_names)
-    seed_field = next(f for f in embed.fields if "seed" in f.name.lower())
-    assert "4242" in seed_field.value
-    map_field = next(f for f in embed.fields if "Map" in f.name)
-    assert grid.PLAYER_GLYPH in map_field.value
+    assert "Surface" in embed.title
+    assert grid.PLAYER_GLYPH in embed.description
+    assert "60/60" in embed.description
+    assert "4242" not in embed.description  # the seed is under !mineworld
+    assert not embed.fields
 
 
 @pytest.mark.asyncio
@@ -162,7 +161,7 @@ async def test_build_grid_embed_widens_window_with_a_brighter_light():
 @pytest.mark.asyncio
 async def test_north_dig_routes_through_workflow_and_rerenders():
     view = MineGridView(MagicMock(id=1), guild_id=2)
-    btn = _find_button(view, "North")
+    btn = _arrow(view, "⬆️")
     interaction = MagicMock()
 
     dig_result = mining_workflow.DigResult(

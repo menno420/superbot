@@ -33,13 +33,13 @@ def _author(user_id: int = 1):
     return _A()
 
 
-def test_embed_shows_the_pearl_recipe_and_count():
+def test_the_pearl_recipe_is_in_the_list_and_the_count_above_it():
     embed = build_bait_embed(None, 0, balance=500, pearls=7)
     blob = "\n".join(f"{f.name}\n{f.value}" for f in embed.fields)
-    # the premium bait's pearl cost is advertised, with the player's pearl count
-    assert bait_mod.pearl_recipe_text(_FEAST_PEARLS) in blob
     assert "you have 7" in blob.lower()
     assert _FEAST.name in blob
+    labels = [o.label for o in _PearlCraftSelect().options]
+    assert any(bait_mod.pearl_recipe_text(_FEAST_PEARLS) in text for text in labels)
 
 
 def test_embed_defaults_to_zero_pearls():

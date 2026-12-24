@@ -31,28 +31,21 @@ navigation surface; sub-hubs return via their own "↩ Mining Hub" button.
 
 from __future__ import annotations
 
+import time
+
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.persistent_views import PersistentView, register
 from services import mining_workflow
 from utils import db, equipment
-from utils.mining import capacity, items, workshop, world
+from utils.mining import capacity, energy, items, workshop, world
+from utils.mining.next_step import next_step
 from utils.ui_constants import MINING_COLOR, SUCCESS_COLOR
 from views.mining.grid_mine_view import MineGridView, build_grid_embed
 
-# The hub's routing guide — shared by the stateless fallback embed and the
-# per-player live overview so the action list has one home. Six top-level
-# actions; each detailed list lives on its sub-hub (Option A declutter).
-_ACTIONS_GUIDE = (
-    "**⛏️ Mine** — dig for ore, move between depths, explore for events\n"
-    "**🌲 Harvest** — chop wood\n"
-    "**🗺️ Explore** — the open-world explorer (fishing, roam, quests — early)\n"
-    "**🧍 Character** — you: overview · inventory · stats · skills · vault · home\n"
-    "**🧰 Gear** — equip your best tools, lights, and combat gear\n"
-    "**🔨 Workshop** — craft & build · repair · 🔥 forge · 🛒 market (all here)\n"
-    "**📖 How-to** — new here? the whole mining loop on one screen"
-)
+# Only for a menu that is restored without knowing whose it is.
+_ABOUT = "Dig for ore, make better gear from it, and dig deeper."
 
 
 async def build_overview_embed(
@@ -60,13 +53,12 @@ async def build_overview_embed(
     guild_id: int,
     *,
     name: str | None = None,
+    note: str = "",
 ) -> discord.Embed:
-    """The mother panel's **live overview** (brainstorm §6.3): location ·
-    equipped tool + durability · net worth at a glance, above the action guide.
+    """Where you are, what you have, and the one thing worth doing next.
 
-    Rendered for the player opening the hub (``!minemenu`` / Help → Mining);
-    the stateless :meth:`MiningHubView.build_embed` remains the fallback for
-    restore paths with no player context.
+    *note* is the result of an action, shown above it. The buttons are not
+    explained here: that text pushed everything else off a phone screen.
     """
     suid = str(user_id)
     inventory = await db.get_mining_inventory(suid, guild_id)
@@ -74,51 +66,40 @@ async def build_overview_embed(
     wear = await db.get_gear_wear(suid, guild_id)
     depth = await db.get_depth(suid, guild_id)
     last_broken = await db.get_last_broken(suid, guild_id)
+    e_state = energy.EnergyState(*await db.get_energy(suid, guild_id))
+    e_now = energy.settle(e_state, int(time.time())).current
 
-    def _gear_line(slot: str) -> str:
+    def _gear_line(emoji: str, slot: str) -> str:
         item = equipped.get(slot)
         if not item:
-            return "—"
+            return f"{emoji} No {slot}"
         maximum = equipment.max_durability(item)
         if maximum is None:
-            return item.title()
+            return f"{emoji} {item.title()}"
         bar = workshop.durability_bar(wear.get(item, maximum), maximum)
-        return f"{item.title()} {bar}"
+        return f"{emoji} {item.title()} {bar}"
 
-    embed = discord.Embed(
-        title=f"⛏️ Mining Hub — {name}" if name else "⛏️ Mining Hub",
-        description=_ACTIONS_GUIDE,
-        color=MINING_COLOR,
-    )
-    embed.add_field(
-        name="📍 Location",
-        value=world.describe_position(depth),
-        inline=True,
-    )
-    embed.add_field(name="🧰 Tool", value=_gear_line(equipment.TOOL), inline=True)
-    embed.add_field(name="💡 Light", value=_gear_line(equipment.LIGHT), inline=True)
-    embed.add_field(
-        name="💰 Wealth",
-        value=f"Net worth: **{items.total_value(inventory)}**",
-        inline=True,
-    )
     pack = capacity.pack_status(inventory)
-    embed.add_field(
-        name="🎒 Pack",
-        value=f"{pack.used}/{pack.cap} item types",
-        inline=True,
+    step = next_step(
+        inventory,
+        equipped,
+        energy_now=e_now,
+        last_broken=last_broken,
     )
-    pack_nudge = capacity.pack_warning(pack)
-    if pack_nudge:
-        embed.add_field(name="​", value=pack_nudge, inline=False)
-    if last_broken:
-        embed.add_field(
-            name="💥 Broken gear",
-            value=f"Your **{last_broken}** broke — quick-craft it at the 🔧 Workshop.",
-            inline=True,
-        )
-    embed.set_footer(text="Only you can interact with this panel.")
-    return embed
+    lines = [
+        world.describe_position(depth),
+        energy.bar(e_now),
+        _gear_line("🧰", equipment.TOOL),
+        _gear_line("💡", equipment.LIGHT),
+        f"🎒 {pack.used}/{pack.cap} kinds of items, "
+        f"worth **{items.total_value(inventory)}** 🪙",
+    ]
+    top = f"{note}\n\n" if note else ""
+    return discord.Embed(
+        title=f"⛏️ Mining · {name}" if name else "⛏️ Mining",
+        description=f"{top}**Next:** {step}\n\n" + "\n".join(lines),
+        color=SUCCESS_COLOR if note else MINING_COLOR,
+    )
 
 
 async def _edit_in_place(
@@ -150,17 +131,15 @@ class MiningHubView(PersistentView):
     SUBSYSTEM = "mining"
 
     def build_embed(self) -> discord.Embed:
-        embed = discord.Embed(
-            title="⛏️ Mining Hub",
-            description=_ACTIONS_GUIDE,
+        return discord.Embed(
+            title="⛏️ Mining",
+            description=_ABOUT,
             color=MINING_COLOR,
         )
-        embed.set_footer(text="Only you can interact with this panel.")
-        return embed
 
     @discord.ui.button(
         label="⛏️ Mine",
-        style=discord.ButtonStyle.primary,
+        style=discord.ButtonStyle.success,
         custom_id="mining:mine",
         row=0,
     )
@@ -201,27 +180,24 @@ class MiningHubView(PersistentView):
             interaction.user.id,
             interaction.guild_id,
         )
-        description = (
-            f"{interaction.user.mention} chopped wood and collected "
-            f"**{result.amount}x wood**!"
+        notes = (
+            f"🌲 You chop **{result.amount}× wood**.",
+            result.xp_note,
+            result.pack_warning,
         )
-        if result.xp_note:
-            description += "\n" + result.xp_note
-        if result.pack_warning:
-            description += "\n" + result.pack_warning
-        embed = discord.Embed(
-            title="⛏️ Mining Hub",
-            description=description,
-            color=SUCCESS_COLOR,
+        embed = await build_overview_embed(
+            interaction.user.id,
+            interaction.guild_id,
+            name=interaction.user.display_name,
+            note="\n".join(part for part in notes if part),
         )
-        embed.set_footer(text="Pick another action above to continue.")
         await _edit_in_place(interaction, embed=embed, view=self)
 
     @discord.ui.button(
         label="🗺️ Explore",
-        style=discord.ButtonStyle.primary,
+        style=discord.ButtonStyle.secondary,
         custom_id="mining:explore_hub",
-        row=0,
+        row=2,
     )
     async def explore_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
         if not await safe_defer(interaction):
@@ -276,7 +252,7 @@ class MiningHubView(PersistentView):
 
     @discord.ui.button(
         label="🧍 Character",
-        style=discord.ButtonStyle.grey,
+        style=discord.ButtonStyle.secondary,
         custom_id="mining:character",
         row=1,
     )
@@ -294,22 +270,22 @@ class MiningHubView(PersistentView):
                 ephemeral=True,
             )
             return
-        # Option A: the Character sub-hub groups Overview / Inventory / Stats /
-        # Skills / Vault / Home (Home placed here per the 2026-06-19 deviation).
-        from views.mining.character_hub import (
-            MiningCharacterHubView,
-            build_character_hub_embed,
-        )
+        from views.mining.character_hub import MiningCharacterHubView
+        from views.mining.character_panel import build_character_card
 
-        embed = build_character_hub_embed()
+        embed, card = await build_character_card(
+            interaction.user.id,
+            interaction.guild_id,
+            name=interaction.user.display_name,
+        )
         view = MiningCharacterHubView(interaction.user, interaction.guild_id)
-        await _edit_in_place(interaction, embed=embed, view=view)
+        await _edit_in_place(interaction, embed=embed, view=view, image=card)
 
     @discord.ui.button(
         label="🧰 Gear",
-        style=discord.ButtonStyle.primary,
+        style=discord.ButtonStyle.secondary,
         custom_id="mining:gear",
-        row=1,
+        row=0,
     )
     async def gear_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
         if not await safe_defer(interaction):
@@ -337,7 +313,7 @@ class MiningHubView(PersistentView):
 
     @discord.ui.button(
         label="🔨 Workshop",
-        style=discord.ButtonStyle.primary,
+        style=discord.ButtonStyle.secondary,
         custom_id="mining:workshop",
         row=1,
     )
@@ -362,13 +338,16 @@ class MiningHubView(PersistentView):
             build_workshop_hub_embed,
         )
 
-        embed = build_workshop_hub_embed()
+        embed = await build_workshop_hub_embed(
+            interaction.user.id,
+            interaction.guild_id,
+        )
         view = MiningWorkshopHubView(interaction.user, interaction.guild_id)
         await _edit_in_place(interaction, embed=embed, view=view)
 
     @discord.ui.button(
         label="📖 How-to",
-        style=discord.ButtonStyle.grey,
+        style=discord.ButtonStyle.secondary,
         custom_id="mining:how_to",
         row=2,
     )

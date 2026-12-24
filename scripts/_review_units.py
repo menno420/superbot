@@ -32,7 +32,7 @@ _BTD6_PIPELINE_SCRIPTS = {
     "import_btd6_data_from_csv.py",
     "seed_btd6_data.py",
     "upload_btd6_data.py",
-    "gen_gear_placeholder_sprites.py",
+    "gen_gear_sprites.py",
 }
 
 # Root config files (Axis A3).

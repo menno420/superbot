@@ -130,7 +130,7 @@ def restore_value(item: str) -> int | None:
 
 
 def bar(current: int, max_energy: int = MAX_ENERGY, *, width: int = 10) -> str:
-    """A compact ``⚡ 42/60 [▰▰▰▰▰▰▰▱▱▱]`` energy gauge for the navigator embed."""
+    """``⚡ 42/60 ▰▰▰▰▰▰▰▱▱▱``, short enough for one line on a phone."""
     current = max(0, min(max_energy, current))
     filled = round(width * current / max_energy) if max_energy else 0
-    return f"⚡ {current}/{max_energy} [{'▰' * filled}{'▱' * (width - filled)}]"
+    return f"⚡ {current}/{max_energy} {'▰' * filled}{'▱' * (width - filled)}"

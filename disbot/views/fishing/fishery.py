@@ -45,11 +45,8 @@ async def build_fishery_embed(
 
     embed = discord.Embed(title="🐟 Fishery", color=_FISHERY_COLOR)
     embed.description = note or (
-        "Build a fishery with **coral** and **wood** to keep the waters well-stocked — "
-        "a landed reel is more likely to hook a **second** fish (extra craft fodder). "
-        "Coral drops on a **deepwater** reel (`!sail`); wood you already mine. More fish "
-        "per catch (Fishery) vs. rarer fish (Tide Pool) vs. faster bites (Dock) vs. "
-        "faster energy (Boathouse) — spend your coral where you like."
+        "A better chance of two fish at once. "
+        "Coral comes from fishing in deepwater (⛵ Shore / Boat), wood from 🌲 Harvest in the mine."
     )
     embed.add_field(
         name="Level",
@@ -67,7 +64,6 @@ async def build_fishery_embed(
             value="Your Fishery is at its highest level — double catches as often as it gets.",
             inline=False,
         )
-        embed.set_footer(text="↩ Structures")
     else:
         nxt = structures.level_name(structures.FISHERY, level + 1)
         embed.add_field(
@@ -75,7 +71,6 @@ async def build_fishery_embed(
             value=f"{workshop.describe_materials(cost.materials)} + **{cost.coins}** 🪙",
             inline=False,
         )
-        embed.set_footer(text="🐟 Build  •  ↩ Structures")
     return embed
 
 

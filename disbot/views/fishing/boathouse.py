@@ -45,10 +45,8 @@ async def build_boathouse_embed(
 
     embed = discord.Embed(title="🛖 Boathouse", color=_BOATHOUSE_COLOR)
     embed.description = note or (
-        "Build a boathouse with **coral** and **wood** so your fishing energy refills "
-        "faster — less waiting when the line needs to rest. Coral drops on a "
-        "**deepwater** reel (`!sail`); wood you already mine. More fishing (Boathouse) "
-        "vs. rarer fish (Tide Pool) vs. faster bites (Dock) — spend your coral where you like."
+        "Your energy comes back faster. "
+        "Coral comes from fishing in deepwater (⛵ Shore / Boat), wood from 🌲 Harvest in the mine."
     )
     embed.add_field(
         name="Level",
@@ -66,7 +64,6 @@ async def build_boathouse_embed(
             value="Your Boathouse is at its highest level — energy refills as fast as it gets.",
             inline=False,
         )
-        embed.set_footer(text="↩ Structures")
     else:
         nxt = structures.level_name(structures.BOATHOUSE, level + 1)
         embed.add_field(
@@ -74,7 +71,6 @@ async def build_boathouse_embed(
             value=f"{workshop.describe_materials(cost.materials)} + **{cost.coins}** 🪙",
             inline=False,
         )
-        embed.set_footer(text="🛖 Build  •  ↩ Structures")
     return embed
 
 

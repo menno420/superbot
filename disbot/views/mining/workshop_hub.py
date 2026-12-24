@@ -16,26 +16,59 @@ from __future__ import annotations
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit
+from utils import db
+from utils.mining import market, structures, workshop
+from utils.mining.recipes import load_recipes
 from utils.ui_constants import MINING_COLOR
 from views.base import HubView
 
-_GUIDE = (
-    "**🔨 Craft** — browse recipes and craft / build anything (tools, gear, structures)\n"
-    "**🛠️ Repair** — the Workshop: repair worn gear, quick-craft a broken item\n"
-    "**🔥 Forge** — build & use the Forge to unlock gold/diamond gear crafting\n"
-    "**🛒 Market** — sell ore for coins, buy gear and supplies"
-)
 
+async def build_workshop_hub_embed(user_id: int, guild_id: int) -> discord.Embed:
+    """What each part of the workshop can do for you right now."""
+    suid = str(user_id)
+    inventory = await db.get_mining_inventory(suid, guild_id)
+    wear = await db.get_gear_wear(suid, guild_id)
+    last_broken = await db.get_last_broken(suid, guild_id)
+    built = await db.get_structures(user_id, guild_id)
+    forge = built.get(structures.FORGE, 0)
 
-def build_workshop_hub_embed() -> discord.Embed:
-    """The Workshop sub-hub overview (static — the panels own live state)."""
-    embed = discord.Embed(
-        title="🔨 Workshop — make, repair & trade",
-        description=_GUIDE,
+    ready = workshop.craftable_now(load_recipes(), inventory, forge)
+    if ready:
+        more = f" and {len(ready) - 3} more" if len(ready) > 3 else ""
+        craft = f"you can make {', '.join(ready[:3])}{more}"
+    else:
+        craft = "not enough materials for anything yet"
+
+    costs = [
+        cost
+        for item, left in wear.items()
+        if inventory.get(item, 0) > 0
+        and (cost := workshop.repair_cost(item, left)) is not None
+    ]
+    if last_broken:
+        repair = f"your {last_broken} broke, replace it here"
+    elif costs:
+        repair = f"{len(costs)} worn, from {min(costs)} 🪙"
+    else:
+        repair = "nothing is worn"
+
+    forge_line = (
+        structures.forge_level_name(forge)
+        if forge
+        else "not built, needed for gold and diamond gear"
+    )
+    ore = sum(qty * price for _, qty, price in market.sellable_inventory(inventory))
+    trade = f"your ore is worth {ore} 🪙" if ore else "buy gear, or sell ore later"
+    return discord.Embed(
+        title="🔨 Workshop",
+        description=(
+            f"**🔨 Craft**: {craft}\n"
+            f"**🛠️ Repair**: {repair}\n"
+            f"**🔥 Forge**: {forge_line}\n"
+            f"**🛒 Market**: {trade}"
+        ),
         color=MINING_COLOR,
     )
-    embed.set_footer(text="Only you can interact with this panel.")
-    return embed
 
 
 class MiningWorkshopHubView(HubView):
@@ -75,7 +108,7 @@ class MiningWorkshopHubView(HubView):
         view = await MiningWorkshopView.create(self._author, self.guild_id)
         await safe_edit(interaction, embed=embed, view=view, attachments=[])
 
-    @discord.ui.button(label="🔥 Forge", style=discord.ButtonStyle.primary, row=0)
+    @discord.ui.button(label="🔥 Forge", style=discord.ButtonStyle.secondary, row=1)
     async def forge_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
         if not await safe_defer(interaction):
             return
@@ -85,7 +118,7 @@ class MiningWorkshopHubView(HubView):
         view = MiningForgeView(self._author, self.guild_id)
         await safe_edit(interaction, embed=embed, view=view, attachments=[])
 
-    @discord.ui.button(label="🛒 Market", style=discord.ButtonStyle.primary, row=0)
+    @discord.ui.button(label="🛒 Market", style=discord.ButtonStyle.secondary, row=1)
     async def market_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
         if not await safe_defer(interaction):
             return
@@ -95,7 +128,7 @@ class MiningWorkshopHubView(HubView):
         view = MiningMarketView(self._author, self.guild_id)
         await safe_edit(interaction, embed=embed, view=view, attachments=[])
 
-    @discord.ui.button(label="↩ Mining Hub", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(label="↩ Mining Hub", style=discord.ButtonStyle.secondary, row=2)
     async def back_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
         from views.mining.main_panel import MiningHubView, build_overview_embed
 

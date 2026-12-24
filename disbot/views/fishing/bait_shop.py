@@ -37,64 +37,34 @@ def build_bait_embed(
     embed = discord.Embed(title="🪱 Bait Shop", color=ECONOMY_COLOR)
     if active is not None and charges > 0:
         embed.description = (
-            f"Loaded: **{active.name}** {active.emoji} — "
-            f"**{charges}** casts left ({bait_mod.effect_text(active)}).\n"
-            "*Each cast spends one charge and applies these on top of your rod.*"
+            f"Loaded: **{active.name}** {active.emoji}, "
+            f"**{charges}** casts left ({bait_mod.effect_text(active)})."
         )
     else:
         embed.description = (
-            "No bait loaded — you're fishing bare (which catches fine!).\n"
-            "*Load a pack for rarer, bigger fish or quicker bites.*"
+            "No bait on your line. You catch fine without it, but bait brings "
+            "rarer fish or quicker bites."
         )
 
     shelf = []
     for bait in bait_mod.BAIT_CATALOG:
         shelf.append(
-            f"{bait.emoji} **{bait.name}** — {bait.price} 🪙 "
-            f"(×{bait.charges} casts, {bait_mod.effect_text(bait)})",
+            f"{bait.emoji} **{bait.name}** {bait.price} 🪙, {bait_mod.effect_text(bait)}",
         )
-    embed.add_field(name="The shelf", value="\n".join(shelf), inline=False)
-
-    craftable = []
-    for key in bait_mod.CRAFTABLE_KEYS:
-        bait = bait_mod.bait_by_key(key)
-        recipe = bait_mod.craft_recipe(key)
-        if bait is None or recipe is None:
-            continue
-        craftable.append(
-            f"{bait.emoji} **{bait.name}** — {bait_mod.recipe_text(recipe)}",
-        )
-    if craftable:
-        embed.add_field(
-            name="Craft from fish",
-            value="\n".join(craftable)
-            + "\n*Turn small catches into bait — no coins needed.*",
-            inline=False,
-        )
-
-    pearl_craftable = []
-    for key in bait_mod.PEARL_CRAFTABLE_KEYS:
-        bait = bait_mod.bait_by_key(key)
-        pearl_cost = bait_mod.pearl_recipe(key)
-        if bait is None or pearl_cost is None:
-            continue
-        pearl_craftable.append(
-            f"{bait.emoji} **{bait.name}** — {bait_mod.pearl_recipe_text(pearl_cost)}",
-        )
-    if pearl_craftable:
-        embed.add_field(
-            name=f"Craft from pearls (you have {pearls} 🦪)",
-            value="\n".join(pearl_craftable)
-            + "\n*Pearls drop rarely when you reel in a fish — bigger fish, "
-            "better odds.*",
-            inline=False,
-        )
-
+    casts = bait_mod.BAIT_CATALOG[0].charges
     embed.add_field(
-        name="Your balance",
-        value=f"**{balance}** 🪙",
+        name=f"For sale, {casts} casts each",
+        value="\n".join(shelf),
         inline=False,
     )
+
+    # What a pack costs in fish or pearls is in the two lists below the message.
+    embed.add_field(
+        name="Or make it yourself",
+        value=f"From small fish, or from pearls (you have {pearls} 🦪).",
+        inline=False,
+    )
+    embed.add_field(name="Your balance", value=f"**{balance}** 🪙", inline=False)
     if note:
         embed.set_footer(text=note)
     return embed

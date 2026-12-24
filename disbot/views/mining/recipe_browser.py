@@ -23,6 +23,7 @@ from utils.mining import structures, taxonomy, workshop
 from utils.mining.recipes import load_recipes
 from utils.ui_constants import ERROR_COLOR, MINING_COLOR, SUCCESS_COLOR
 from views.base import HubView
+from views.mining.more_select import MoreSelect
 
 # The 3-layer grouping (Category → Type → Variant) lives in
 # ``utils.mining.taxonomy`` — the one source shared with the market. These thin
@@ -75,24 +76,16 @@ async def build_recipe_embed(
     forge_level = (await db.get_structures(user_id, guild_id)).get(structures.FORGE, 0)
     groups = _grouped()
 
-    embed = discord.Embed(title="📖 Recipes", color=MINING_COLOR)
-    if note:
-        embed.description = note
+    embed = discord.Embed(title="🔨 Craft", color=MINING_COLOR)
+    lines = [note, ""] if note else []
 
     if base_type is not None:
-        # Level 2 — variants of the chosen type, with have/need per material.
+        # Level 2: the variants, with what you have of each material.
         variants = groups.get(base_type, [])
         emoji = _type_emoji(base_type, variants[0][0] if variants else base_type)
-        embed.title = f"📖 {emoji} {_pluralize(base_type).title()}"
-        embed.set_footer(text="Pick a variant to craft  •  ↩ Types to go back")
-        if not variants:
-            embed.add_field(
-                name="Nothing here",
-                value="No recipes of this type.",
-                inline=False,
-            )
+        embed.title = f"{emoji} {_pluralize(base_type).title()}"
         for name, materials in variants:
-            have_lines = ", ".join(
+            have = ", ".join(
                 f"{mat} {min(inventory.get(mat, 0), qty)}/{qty}"
                 for mat, qty in sorted(materials.items())
             )
@@ -101,46 +94,38 @@ async def build_recipe_embed(
                 need = structures.forge_level_name(
                     structures.forge_level_required(name),
                 )
-                have_lines += f"\n🔥 needs **{need}** (`!forge`)"
+                have += f", needs {need} (🔥 Forge)"
             else:
                 marker = "✅" if _affordable(materials, inventory) else "▫️"
             preview = equipment.describe_stats_compact(name)
-            value = (f"**{preview}**\n" if preview else "") + have_lines
-            embed.add_field(
-                name=f"{marker} {name.title()}",
-                value=value,
-                inline=True,
-            )
+            lines.append(f"{marker} **{name.title()}** {preview}".rstrip())
+            lines.append(f"-# {have}")
+        embed.description = "\n".join(lines) or "No recipes of this type."
         return embed
 
     if category is not None:
-        # Level 1 — the types within a category, with a craftable-now count.
-        embed.title = f"📖 {_CATEGORY_EMOJI.get(category, '')} {category}".strip()
-        embed.set_footer(text="Pick a type  •  ↩ Categories to go back")
+        # Level 1: the types in a category, and whether you can make one now.
+        embed.title = f"{_CATEGORY_EMOJI.get(category, '')} {category}".strip()
         for base in _types_by_category().get(category, []):
             variants = groups[base]
-            craftable = sum(1 for _, m in variants if _affordable(m, inventory))
-            value = f"{len(variants)} variant{'s' * (len(variants) != 1)}"
-            if craftable:
-                value += f"  •  ✅ {craftable} craftable now"
-            embed.add_field(
-                name=f"{_type_emoji(base, variants[0][0])} {_pluralize(base).title()}",
-                value=value,
-                inline=True,
+            ready = sum(1 for _, m in variants if _affordable(m, inventory))
+            mark = f" · ✅ {ready} ready" if ready else ""
+            lines.append(
+                f"{_type_emoji(base, variants[0][0])} {_pluralize(base).title()}{mark}",
             )
+        embed.description = "\n".join(lines)
         return embed
 
-    # Level 0 — the categories.
-    embed.set_footer(text="Pick a category to browse.")
-    by_cat = _types_by_category()
-    for cat in _ordered_categories():
-        types = by_cat[cat]
-        total = sum(len(groups[b]) for b in types)
-        embed.add_field(
-            name=f"{_CATEGORY_EMOJI.get(cat, '')} {cat}".strip(),
-            value=f"{len(types)} type{'s' * (len(types) != 1)} · {total} items",
-            inline=True,
+    # Level 0: what you can make right now; the rest is behind a category.
+    ready = workshop.craftable_now(load_recipes(), inventory, forge_level)
+    if ready:
+        lines.append(f"Ready to make: **{len(ready)}**.")
+    else:
+        lines.append(
+            "You don't have the materials for anything yet. "
+            "Pick a category to see what you need.",
         )
+    embed.description = "\n".join(lines)
     return embed
 
 
@@ -162,13 +147,46 @@ class _CategorySelect(discord.ui.Select):
                     emoji=_CATEGORY_EMOJI.get(cat),
                 ),
             )
-        super().__init__(placeholder="Pick a category…", options=options[:25], row=0)
+        super().__init__(
+            placeholder="Look in a category…",
+            options=options[:25],
+            row=1,
+        )
 
     async def callback(self, interaction: discord.Interaction) -> None:
         if not await safe_defer(interaction):
             return
         view: MiningRecipeBrowserView = self.view  # type: ignore[assignment]
         await view.render(interaction, category=self.values[0])
+
+
+class _ReadySelect(MoreSelect):
+    """Level 0: make something you have the materials for, in one step."""
+
+    def __init__(self, ready: list[str]) -> None:
+        recipes = load_recipes()
+        super().__init__(
+            [
+                discord.SelectOption(
+                    label=name.title()[:100],
+                    value=name,
+                    description=_variant_desc(name, recipes[name]),
+                    emoji="✅",
+                )
+                for name in ready
+            ],
+            placeholder="Make one now…",
+            row=0,
+        )
+
+    async def picked(self, interaction: discord.Interaction, value: str) -> None:
+        view: MiningRecipeBrowserView = self.view  # type: ignore[assignment]
+        result = await mining_workflow.craft(view._author.id, view.guild_id, value)
+        await view.render(
+            interaction,
+            note=("✅ " if result.ok else "❌ ") + result.message,
+            ok=result.ok,
+        )
 
 
 class _TypeSelect(discord.ui.Select):
@@ -276,6 +294,14 @@ class MiningRecipeBrowserView(HubView):
             view.add_item(_TypeSelect(category, inventory))
             view.add_item(_BackButton("↩ Categories", "categories"))
         else:
+            built = await db.get_structures(author.id, guild_id)
+            ready = workshop.craftable_now(
+                load_recipes(),
+                inventory,
+                built.get(structures.FORGE, 0),
+            )
+            if ready:
+                view.add_item(_ReadySelect(ready))
             view.add_item(_CategorySelect())
         return view
 
@@ -315,7 +341,7 @@ class MiningRecipeBrowserView(HubView):
         )
 
         await interaction.response.edit_message(
-            embed=build_workshop_hub_embed(),
+            embed=await build_workshop_hub_embed(self._author.id, self.guild_id),
             view=MiningWorkshopHubView(self._author, self.guild_id),
             attachments=[],
         )

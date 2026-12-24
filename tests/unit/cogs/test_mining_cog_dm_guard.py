@@ -79,19 +79,14 @@ def test_persistent_view_button_handlers_check_guild_id():
     )
 
 
-def test_character_and_explore_subhub_handlers_check_guild_id():
-    """The Character sub-hub's DB-touching buttons guard against DMs just like
-    the main hub (the moved Inventory / Stats / Overview etc.). The Explore
-    stub doesn't read the DB, so it needs no guild guard.
-    """
-    from views.mining import character_hub
+def test_character_screen_uses_the_server_it_was_opened_in():
+    """The guard sits on the hub's Character button; the screen keeps that id."""
+    from views.mining import character_hub, main_panel
 
-    src = inspect.getsource(character_hub.MiningCharacterHubView)
-    for btn in ("overview_btn", "inventory_btn", "stats_btn", "skills_btn",
-                "vault_btn", "home_btn"):
-        assert f"async def {btn}(" in src, f"{btn} not found in source"
-    # Six DB-touching sub-hub buttons each carry the guard.
-    assert src.count("interaction.guild_id is None") >= 6
+    opener = inspect.getsource(main_panel.MiningHubView.character_btn)
+    assert "interaction.guild_id is None" in opener
+    screen = inspect.getsource(character_hub.MiningCharacterHubView)
+    assert "interaction.guild_id" not in screen
 
 
 def test_build_modal_guards_dm():

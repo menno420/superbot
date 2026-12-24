@@ -55,8 +55,7 @@ def test_the_seeded_repo_pack_resolves_every_set_item():
     by_slot = {layer.slot: layer for layer in spec.layers}
     for slot in eq.SET_SLOTS:
         assert by_slot[slot].sprite_path is not None, slot
-    # Mining gear has no sprites in the seeded pack → placeholder layers.
-    assert by_slot[eq.TOOL].sprite_path is None
+    assert all(layer.sprite_path is not None for layer in spec.layers)
 
 
 def test_manifest_anchor_and_palette_win_over_defaults():
@@ -163,3 +162,26 @@ def test_built_home_changes_the_render():
     built = cr.render_character_for(_FULL, home_level=2)
     assert base is not None and built is not None
     assert base != built
+
+
+def test_every_piece_of_gear_has_its_own_drawing():
+    manifest = cr._load_manifest(cr.ASSET_DIR)
+    missing = [
+        item
+        for item in eq.gear_names()
+        if not os.path.isfile(
+            os.path.join(cr.ASSET_DIR, cr.sprite_filename(item, manifest)),
+        )
+    ]
+    assert missing == []
+
+
+def test_the_card_is_wide_so_the_buttons_stay_on_a_phone_screen():
+    import io
+
+    import pytest
+
+    image = pytest.importorskip("PIL.Image")
+    for level in range(4):
+        png = cr.render_character_for(_FULL, home_level=level)
+        assert image.open(io.BytesIO(png)).size == (640, 400)

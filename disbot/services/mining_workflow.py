@@ -382,7 +382,7 @@ async def quick_craft(user_id: int, guild_id: int) -> TradeResult:
     if not last:
         return TradeResult(
             False,
-            "Nothing has broken recently — craft or repair gear below.",
+            "Nothing of yours has broken recently. `!repair` fixes worn gear.",
         )
     recipe = _resolve_recipe(last)
     if isinstance(recipe, TradeResult):

@@ -31,33 +31,27 @@ async def build_skills_embed(
     alloc = await db.get_skills(user_id, guild_id)
     avail = await skill_service.available_points(guild_id, user_id)
 
-    embed = discord.Embed(title="🌳 Skill Tree", color=MINING_COLOR)
-    if note:
-        embed.description = note
-    embed.add_field(
-        name="Points",
-        value=(
-            f"**{avail}** available · {skills.total_spent(alloc)} spent\n"
-            f"Game level **{level}** (points cap at **{skills.SOFT_TOTAL_CAP}** "
-            f"— you can't max every branch, so specialize)."
-        ),
-        inline=False,
+    lines = [note, ""] if note else []
+    lines.append(
+        f"**{avail}** {'point' if avail == 1 else 'points'} to spend. You get one per game level (yours is {level}), "
+        f"up to {skills.SOFT_TOTAL_CAP}, so choose what suits you.",
     )
+    lines.append("")
     for branch in skills.BRANCHES:
         points = alloc.get(branch, 0)
-        bonus = equipment.describe_stats(skills.branch_stats(branch, points))
-        bonus_text = ", ".join(f"+{v} {label}" for label, v in bonus) or "—"
-        embed.add_field(
-            name=f"{skills.BRANCH_LABELS[branch]}  ({points}/{skills.PER_BRANCH_CAP})",
-            value=bonus_text,
-            inline=False,
+        lines.append(
+            f"**{skills.BRANCH_LABELS[branch]}** {points}/{skills.PER_BRANCH_CAP}",
         )
-    respec_cost = skill_service.respec_cost(level)
+        bonus = equipment.describe_stats(skills.branch_stats(branch, points))
+        if bonus:
+            lines.append(", ".join(f"{label} +{v}" for label, v in bonus))
+    embed = discord.Embed(
+        title="🌳 Skills",
+        description="\n".join(lines),
+        color=MINING_COLOR,
+    )
     embed.set_footer(
-        text=(
-            "Tap a branch to spend a point  •  "
-            f"♻ Respec refunds all for {respec_cost} 🪙"
-        ),
+        text=f"♻ Respec gives points back for {skill_service.respec_cost(level)} 🪙",
     )
     return embed
 
@@ -103,7 +97,7 @@ class MiningSkillsView(HubView):
     ):
         await self._spend(interaction, skills.CRAFTING)
 
-    @discord.ui.button(label="♻ Respec", style=discord.ButtonStyle.danger, row=1)
+    @discord.ui.button(label="♻ Respec", style=discord.ButtonStyle.secondary, row=1)
     async def respec_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
         if not await safe_defer(interaction):
             return
@@ -124,7 +118,7 @@ class MiningSkillsView(HubView):
         view = MiningRespecView(self._author, self.guild_id, alloc=alloc, level=level)
         await safe_edit(interaction, embed=embed, view=view)
 
-    @discord.ui.button(label="🏆 Titles", style=discord.ButtonStyle.success, row=1)
+    @discord.ui.button(label="🏆 Titles", style=discord.ButtonStyle.secondary, row=1)
     async def titles_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
         if not await safe_defer(interaction):
             return
@@ -136,7 +130,7 @@ class MiningSkillsView(HubView):
         await safe_edit(interaction, embed=embed, view=view)
         self.stop()
 
-    @discord.ui.button(label="↩ Mining Hub", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(label="↩ Mining Hub", style=discord.ButtonStyle.secondary, row=2)
     async def back_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
         # Late import keeps the module-load graph acyclic (the hub imports this).
         from views.mining.main_panel import MiningHubView, build_overview_embed

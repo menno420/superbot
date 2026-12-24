@@ -47,7 +47,7 @@ def _db_patches(**overrides):
 
 
 @pytest.mark.asyncio
-async def test_workshop_embed_shows_condition_repair_and_craftables():
+async def test_repair_embed_shows_condition_and_cost():
     patches = _db_patches()
     for p in patches:
         p.start()
@@ -75,11 +75,11 @@ async def test_workshop_view_builds_selects_and_quick_craft_state():
         for p in patches:
             p.stop()
     selects = [c for c in view.children if isinstance(c, discord.ui.Select)]
-    assert len(selects) == 2  # repair (worn pickaxe) + craft (gear recipes)
+    assert len(selects) == 1  # repair (worn pickaxe); making gear is under Craft
     quick = next(
         b
         for b in view.children
-        if isinstance(b, discord.ui.Button) and "Quick-craft" in (b.label or "")
+        if isinstance(b, discord.ui.Button) and "Replace broken" in (b.label or "")
     )
     assert quick.disabled is False  # last_broken set → enabled
 
@@ -97,12 +97,11 @@ async def test_workshop_view_disables_quick_craft_without_marker():
     quick = next(
         b
         for b in view.children
-        if isinstance(b, discord.ui.Button) and "Quick-craft" in (b.label or "")
+        if isinstance(b, discord.ui.Button) and "Replace broken" in (b.label or "")
     )
     assert quick.disabled is True
     # No worn gear → no repair select.
-    selects = [c for c in view.children if isinstance(c, discord.ui.Select)]
-    assert len(selects) == 1
+    assert not [c for c in view.children if isinstance(c, discord.ui.Select)]
 
 
 @pytest.mark.asyncio
@@ -113,6 +112,7 @@ async def test_overview_embed_composes_location_gear_and_wealth():
         "get_gear_wear": {"pickaxe": 30},
         "get_depth": 1,
         "get_last_broken": "lantern",
+        "get_energy": (12, 0),
     }
     patches = [
         patch(
@@ -130,11 +130,11 @@ async def test_overview_embed_composes_location_gear_and_wealth():
         for p in patches:
             p.stop()
     assert "Digger" in (embed.title or "")
-    blob = " ".join(f"{f.name} {f.value}" for f in embed.fields)
+    blob = embed.description
     assert "Cavern" in blob  # depth 1
     assert "30/60" in blob  # tool durability
     assert "40/40" in blob  # unworn torch at full durability
     assert "24" in blob  # net worth (diamond 12 × 2)
     assert "lantern" in blob  # broken-gear hint
-    # The action guide stays in the description (the hub still routes).
-    assert "Workshop" in (embed.description or "")
+    assert blob.startswith("**Next:**")
+    assert not embed.fields

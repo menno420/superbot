@@ -22,7 +22,7 @@ from views.base import BaseView
 def _knob_summary(rod: rods_mod.Rod) -> str:
     """A friendly one-liner of what a rod's knobs buy (vs. the bare starter)."""
     if rod.tier == 0:
-        return "the trusty starter — catches everything, just no bonuses"
+        return "your first rod: catches everything, no bonuses"
     bits = [
         f"+{rod.window_bonus:.1f}s reaction time",
         f"bites {round((1 - rod.bite_speed) * 100)}% faster",

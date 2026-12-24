@@ -72,7 +72,7 @@ def test_restore_value_lookup():
 
 def test_bar_renders_proportionally():
     assert energy.bar(0, 60).startswith("⚡ 0/60")
-    assert energy.bar(60, 60) == "⚡ 60/60 [▰▰▰▰▰▰▰▰▰▰]"
+    assert energy.bar(60, 60) == "⚡ 60/60 ▰▰▰▰▰▰▰▰▰▰"
     mid = energy.bar(30, 60)
     assert mid.count("▰") == 5 and mid.count("▱") == 5
 

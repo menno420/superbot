@@ -53,7 +53,7 @@ def test_default_entries_register_mine_and_fish():
 
 def test_embed_lists_registered_worlds():
     embed = build_world_hub_embed()
-    blob = " ".join(f.value for f in embed.fields)
+    blob = embed.description
     assert "Mine" in blob
     assert "Fish" in blob
     assert "Explore" in (embed.title or "")
@@ -112,7 +112,7 @@ async def test_mine_button_forwards_to_mining_hub():
 
 
 @pytest.mark.asyncio
-async def test_fish_button_shows_card_and_stays_on_hub():
+async def test_fish_button_opens_the_fishing_menu():
     view = ExploreWorldHubView(_AUTHOR, 99)
     btn = _find_button(view, "Fish")
     interaction = MagicMock()
@@ -125,6 +125,16 @@ async def test_fish_button_shows_card_and_stays_on_hub():
             return_value=True,
         ),
         patch(
+            "services.fishing_workflow.get_energy",
+            new_callable=AsyncMock,
+            return_value=42,
+        ),
+        patch(
+            "services.fishing_workflow.get_venue",
+            new_callable=AsyncMock,
+            return_value=None,
+        ),
+        patch(
             "views.explore.world_hub.safe_edit",
             new_callable=AsyncMock,
         ) as safe_edit,
@@ -132,8 +142,8 @@ async def test_fish_button_shows_card_and_stays_on_hub():
         await btn.callback(interaction)
     safe_edit.assert_awaited_once()
     kwargs = safe_edit.await_args.kwargs
-    assert kwargs["view"] is view  # stays on the town square
-    assert "!fish" in (kwargs["embed"].description or "")
+    assert type(kwargs["view"]).__name__ == "FishingMenuView"
+    assert "42/" in kwargs["embed"].description
 
 
 @pytest.mark.asyncio

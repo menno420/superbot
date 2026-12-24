@@ -58,7 +58,8 @@ def _reel(view: FishingCastView, interaction: MagicMock):
 
 def _spawn_stub() -> MagicMock:
     """A ``tasks.spawn`` stand-in that closes the coroutine it's handed (the real
-    spawn would schedule it) so no 'coroutine never awaited' warning leaks."""
+    spawn would schedule it) so no 'coroutine never awaited' warning leaks.
+    """
 
     def _consume(name, coro, **_):  # noqa: ANN001
         coro.close()
@@ -664,3 +665,16 @@ def test_view_falls_back_to_the_casts_venue_profile_when_unset():
     )
     view = FishingCastView(1, 99, deep_cast, rod=rods.STARTER)  # no profile passed
     assert view._profile is venue_mod.DEEPWATER_PROFILE
+
+
+@pytest.mark.asyncio
+async def test_a_fish_that_got_away_leaves_a_button_to_cast_again():
+    """Waiting too long used to leave a message with one dead button."""
+    view = _make_view()
+    view.message.edit = AsyncMock()
+    await view._fail("The fish got away.")
+    done = view.message.edit.await_args.kwargs["view"]
+    buttons = {c.custom_id: c for c in done.children}
+    assert not buttons["fishing_done:cast_again"].disabled
+    assert not buttons["fishing_done:menu"].disabled
+    assert done._author.id == 1  # still only for the one who cast

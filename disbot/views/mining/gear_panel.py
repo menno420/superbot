@@ -58,105 +58,41 @@ async def build_gear_embed(
     *,
     note: str = "",
 ) -> discord.Embed:
-    """The gear panel embed: every slot's item + condition, and the stats."""
+    """What you wear and its condition, the empty slots in one line, the stats."""
     suid = str(user_id)
     equipped = await db.get_equipment(suid, guild_id)
     wear = await db.get_gear_wear(suid, guild_id)
     stats = equipment.compute_stats(equipped)
 
-    embed = discord.Embed(title="🧰 Gear", color=MINING_COLOR)
-    if note:
-        embed.description = note
-    lines = []
+    lines = [note, ""] if note else []
+    empty = []
     for slot in equipment.SLOTS:
         item = equipped.get(slot)
         if not item:
-            lines.append(f"{_SLOT_EMOJI.get(slot, '•')} **{slot.title()}**: —")
+            empty.append(slot)
             continue
-        line = f"{_SLOT_EMOJI.get(slot, '•')} **{slot.title()}**: {item.title()}"
+        line = f"{_SLOT_EMOJI.get(slot, '•')} **{item.title()}**"
         maximum = equipment.max_durability(item)
         if maximum is not None:
             line += f" {workshop.durability_bar(wear.get(item, maximum), maximum)}"
         lines.append(line)
+    if empty:
+        lines.append(f"Empty: {', '.join(empty)}")
+    if len(empty) == len(equipment.SLOTS):
+        lines.append("Craft or buy gear in the 🔨 Workshop, then press ✨ Equip Best.")
     set_line = _set_line(equipped)
     if set_line:
         lines.append(set_line)
-    embed.add_field(name="Slots", value="\n".join(lines), inline=False)
     bonuses = equipment.describe_stats(stats)
-    embed.add_field(
-        name="📊 Stats",
-        value=(
-            "\n".join(f"{label}: +{value}" for label, value in bonuses)
-            if bonuses
-            else "No bonuses yet — equip some gear!"
-        ),
-        inline=False,
-    )
-    embed.set_footer(
-        text="Pick a slot, then an item  •  !equip <item> · !unequip <slot>",
-    )
-    return embed
-
-
-async def build_gear_command_embed(
-    user_id: int,
-    guild_id: int,
-    *,
-    name: str,
-) -> discord.Embed:
-    """The `!gear` command's embed (per-slot fields + stats + set status).
-
-    Lives here in the view layer (not the cog) so the cog stays under the
-    decomposition threshold; the panel's own screen uses :func:`build_gear_embed`
-    instead.  Output is the established `!gear` layout, byte-for-byte.
-    """
-    suid = str(user_id)
-    equipped = await db.get_equipment(suid, guild_id)
-    wear = await db.get_gear_wear(suid, guild_id)
-    stats = equipment.compute_stats(equipped)
-    embed = discord.Embed(title=f"🧍 {name}'s Gear", color=MINING_COLOR)
-    for slot in equipment.SLOTS:
-        held = equipped.get(slot)
-        value = "*(empty)*"
-        if held:
-            value = f"**{held.title()}**"
-            maximum = equipment.max_durability(held)
-            if maximum is not None:
-                value += (
-                    f"\n{workshop.durability_bar(wear.get(held, maximum), maximum)}"
-                )
-        embed.add_field(name=slot.title(), value=value, inline=True)
-    bonuses = equipment.describe_stats(stats)
-    embed.add_field(
-        name="Stats",
-        value=(
-            "\n".join(f"{label}: +{value}" for label, value in bonuses)
-            if bonuses
-            else "No bonuses yet — equip some gear!"
-        ),
-        inline=False,
-    )
-    tier = equipment.active_set_tier(equipped)
-    progress = equipment.set_progress(equipped)
-    if tier is not None:
-        embed.add_field(
-            name="✨ Set bonus",
-            value=f"**{tier.title()} set complete** — bonus active!",
-            inline=False,
+    if bonuses:
+        lines.append(
+            "📊 " + " · ".join(f"{label} +{value}" for label, value in bonuses),
         )
-    elif progress is not None:
-        embed.add_field(
-            name="🧩 Set progress",
-            value=(
-                f"{progress[0].title()} set: **{progress[1]}/"
-                f"{len(equipment.SET_SLOTS)}** pieces"
-            ),
-            inline=False,
-        )
-    embed.set_footer(
-        text="Tip: !minemenu → 🧰 Gear equips with clicks (and ✨ Equip Best).",
+    return discord.Embed(
+        title="🧰 Gear",
+        description="\n".join(lines),
+        color=MINING_COLOR,
     )
-    return embed
 
 
 _DOLL_FILENAME = "character_doll.png"
@@ -400,7 +336,7 @@ class MiningGearView(HubView):
         return view
 
     @discord.ui.button(
-        label="✨ Equip Best (all slots)",
+        label="✨ Equip Best",
         style=discord.ButtonStyle.success,
         row=2,
     )
@@ -439,7 +375,7 @@ class MiningGearView(HubView):
             TradeResult(True, "Equipped your best gear: " + ", ".join(equipped_lines)),
         )
 
-    @discord.ui.button(label="💾 Loadouts", style=discord.ButtonStyle.secondary, row=3)
+    @discord.ui.button(label="💾 Loadouts", style=discord.ButtonStyle.secondary, row=2)
     async def loadouts_btn(
         self,
         interaction: discord.Interaction,
@@ -453,7 +389,7 @@ class MiningGearView(HubView):
         await safe_edit(interaction, embed=embed, view=view, attachments=[])
         self.stop()
 
-    @discord.ui.button(label="↩ Mining Hub", style=discord.ButtonStyle.secondary, row=2)
+    @discord.ui.button(label="↩ Mining Hub", style=discord.ButtonStyle.secondary, row=3)
     async def back_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
         # Late import keeps the module-load graph acyclic (the hub imports this).
         from views.mining.main_panel import MiningHubView, build_overview_embed
@@ -679,7 +615,6 @@ class MiningLoadoutView(HubView):
 __all__ = [
     "MiningGearView",
     "MiningLoadoutView",
-    "build_gear_command_embed",
     "build_gear_embed",
     "build_loadout_embed",
     "render_gear_doll",

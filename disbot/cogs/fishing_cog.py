@@ -36,6 +36,7 @@ from utils.fishing import gear as fishing_gear
 from utils.fishing import rods as rods_mod
 from utils.fishing import weather as weather_mod
 from utils.fishing.fish import SPECIES, fish_names, species_by_name
+from views.base import send_panel
 from views.fishing import (
     BaitShopView,
     BoathouseView,
@@ -135,7 +136,8 @@ class FishingCog(commands.Cog):
         fishing_xp = xp_map.get(game_xp_service.GAME_FISHING, 0)
         level = fishing_workflow.fishing_level_from_xp(fishing_xp)
         embed = build_fishlog_embed(ctx.author.display_name, log, level, records)
-        await ctx.send(embed=embed)
+        view = FishingMenuView(ctx.author, ctx.guild.id)
+        await send_panel(ctx, embed=embed, view=view)
 
     @commands.command(
         name="fishtop",

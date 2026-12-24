@@ -32,6 +32,7 @@ from core.runtime import guild_resources as resources
 from services import creature_workflow, score_service
 from utils import db
 from utils.creatures import creature_names
+from views.base import send_panel
 from views.creature import (
     CreatureMenuView,
     build_catch_result_embed,
@@ -39,7 +40,7 @@ from views.creature import (
     build_dex_embed,
     build_menu_embed,
 )
-from views.creature.menu import load_progress
+from views.creature.menu import CreatureDexView, load_progress
 
 logger = logging.getLogger("bot.cogs.creature")
 
@@ -47,6 +48,7 @@ logger = logging.getLogger("bot.cogs.creature")
 class CreatureCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
+        _register_creature_world()
 
     async def cog_check(self, ctx):
         if ctx.guild is None:
@@ -59,18 +61,18 @@ class CreatureCog(commands.Cog):
     async def catch(self, ctx):
         """Head into the wild to find and catch a creature."""
         result = await creature_workflow.catch(ctx.author.id, ctx.guild.id)
-        # The mention pings the catcher (keyboard path); the embed body is built by
-        # the shared builder so it can't drift from the panel's Catch button.
-        await ctx.send(
-            content=ctx.author.mention,
+        await send_panel(
+            ctx,
             embed=build_catch_result_embed(ctx.author.display_name, result),
+            view=CreatureMenuView(ctx.author, ctx.guild.id),
         )
 
     @commands.command(name="creatures", aliases=["creaturemenu", "pets"])
     async def creatures(self, ctx):
         """Open the interactive Creatures panel — catch, browse your dex, battle."""
         caught_unique, level, _ = await load_progress(ctx.author.id, ctx.guild.id)
-        await ctx.send(
+        await send_panel(
+            ctx,
             embed=build_menu_embed(caught_unique, level),
             view=CreatureMenuView(ctx.author, ctx.guild.id),
         )
@@ -80,7 +82,8 @@ class CreatureCog(commands.Cog):
         """Show your creature collection — every creature you've caught."""
         _, level, log = await load_progress(ctx.author.id, ctx.guild.id)
         embed = build_dex_embed(ctx.author.display_name, log, level)
-        await ctx.send(embed=embed)
+        view = CreatureDexView(ctx.author, ctx.guild.id)
+        await send_panel(ctx, embed=embed, view=view)
 
     @commands.command(name="dextop", aliases=["topcatchers"])
     async def dextop(self, ctx):
@@ -118,6 +121,37 @@ class CreatureCog(commands.Cog):
             interaction.user,
             interaction.guild.id,
         )
+
+
+def _register_creature_world() -> None:
+    """Put Creatures on the Explore screen (idempotent), as the farm does."""
+    from core.runtime.interaction_helpers import safe_edit
+    from services.world_registry import WorldEntry, register_world_entry
+
+    async def _open(interaction: discord.Interaction, view: discord.ui.View) -> None:
+        guild_id = interaction.guild_id
+        if guild_id is None:
+            return
+        caught_unique, level, _ = await load_progress(interaction.user.id, guild_id)
+        menu = CreatureMenuView(interaction.user, guild_id)
+        await safe_edit(
+            interaction,
+            embed=build_menu_embed(caught_unique, level),
+            view=menu,
+            attachments=[],
+        )
+        menu.message = interaction.message
+
+    register_world_entry(
+        WorldEntry(
+            key="creature",
+            label="Creatures",
+            emoji="🐾",
+            description="Catch creatures and let them battle.",
+            opener=_open,
+            order=25,
+        ),
+    )
 
 
 async def setup(bot):

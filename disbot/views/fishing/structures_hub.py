@@ -24,70 +24,57 @@ from views.base import HubView
 _STRUCTURES_COLOR = discord.Color.dark_teal()
 
 
-def _tide_pool_line(level: int) -> str:
-    """A one-line status for the Tide Pool at *level* (bonus + built name)."""
-    pct = round((structures.tide_pool_pull_mult(level) - 1.0) * 100)
-    bonus = f"+{pct}% pull toward rarer fish" if pct else "not built yet"
-    name = structures.level_name(structures.TIDE_POOL, level)
-    return f"**{name}** ({level}/{structures.MAX_TIDE_POOL_LEVEL}) — {bonus}"
-
-
-def _dock_line(level: int) -> str:
-    """A one-line status for the Dock at *level* (bonus + built name)."""
-    pct = round((1.0 - structures.dock_bite_speed_mult(level)) * 100)
-    bonus = f"{pct}% faster bites" if pct else "not built yet"
-    name = structures.level_name(structures.DOCK, level)
-    return f"**{name}** ({level}/{structures.MAX_DOCK_LEVEL}) — {bonus}"
-
-
-def _boathouse_line(level: int) -> str:
-    """A one-line status for the Boathouse at *level* (bonus + built name)."""
-    pct = round((1.0 - structures.boathouse_regen_mult(level)) * 100)
-    bonus = f"{pct}% faster energy regen" if pct else "not built yet"
-    name = structures.level_name(structures.BOATHOUSE, level)
-    return f"**{name}** ({level}/{structures.MAX_BOATHOUSE_LEVEL}) — {bonus}"
-
-
-def _fishery_line(level: int) -> str:
-    """A one-line status for the Fishery at *level* (bonus + built name)."""
-    pct = round(structures.fishery_bonus_chance(level) * 100)
-    bonus = f"+{pct}% double-catch chance" if pct else "not built yet"
-    name = structures.level_name(structures.FISHERY, level)
-    return f"**{name}** ({level}/{structures.MAX_FISHERY_LEVEL}) — {bonus}"
+def _line(label: str, level: int, top: int, percent: float, what: str) -> str:
+    """One building: what it does, and how much of that you have now."""
+    now = f"{round(percent)}% {what}" if level else f"{what} (not built)"
+    return f"**{label}** {level}/{top}: {now}"
 
 
 async def build_structures_embed(user_id: int, guild_id: int) -> discord.Embed:
     """The sub-hub landing embed — every coral structure's status at a glance."""
     built = await db.get_structures(user_id, guild_id)
-    embed = discord.Embed(title="🏗 Fishing structures", color=GAME_COLOR)
-    embed.description = (
-        "Spend the **coral** you reel in out on the **deepwater** (`!sail`) on "
-        "structures that make every cast better. Pick one to build or upgrade."
+
+    def level(kind: str) -> int:
+        return built.get(kind, 0)
+
+    lines = [
+        _line(
+            "🪸 Tide Pool",
+            level(structures.TIDE_POOL),
+            structures.MAX_TIDE_POOL_LEVEL,
+            (structures.tide_pool_pull_mult(level(structures.TIDE_POOL)) - 1) * 100,
+            "more pull for rare fish",
+        ),
+        _line(
+            "⚓ Dock",
+            level(structures.DOCK),
+            structures.MAX_DOCK_LEVEL,
+            (1 - structures.dock_bite_speed_mult(level(structures.DOCK))) * 100,
+            "faster bites",
+        ),
+        _line(
+            "🛖 Boathouse",
+            level(structures.BOATHOUSE),
+            structures.MAX_BOATHOUSE_LEVEL,
+            (1 - structures.boathouse_regen_mult(level(structures.BOATHOUSE))) * 100,
+            "faster energy",
+        ),
+        _line(
+            "🐟 Fishery",
+            level(structures.FISHERY),
+            structures.MAX_FISHERY_LEVEL,
+            structures.fishery_bonus_chance(level(structures.FISHERY)) * 100,
+            "chance of a second fish",
+        ),
+    ]
+    return discord.Embed(
+        title="🏗 Fishing structures",
+        description=(
+            "Build these with coral from deepwater (⛵ Shore / Boat). "
+            "They improve every cast.\n\n" + "\n".join(lines)
+        ),
+        color=GAME_COLOR,
     )
-    embed.add_field(
-        name="🪸 Tide Pool",
-        value=_tide_pool_line(built.get(structures.TIDE_POOL, 0)),
-        inline=False,
-    )
-    embed.add_field(
-        name="⚓ Dock",
-        value=_dock_line(built.get(structures.DOCK, 0)),
-        inline=False,
-    )
-    embed.add_field(
-        name="🛖 Boathouse",
-        value=_boathouse_line(built.get(structures.BOATHOUSE, 0)),
-        inline=False,
-    )
-    embed.add_field(
-        name="🐟 Fishery",
-        value=_fishery_line(built.get(structures.FISHERY, 0)),
-        inline=False,
-    )
-    embed.set_footer(
-        text="🪸 Tide Pool  •  ⚓ Dock  •  🛖 Boathouse  •  🐟 Fishery  •  ↩ Fishing menu",
-    )
-    return embed
 
 
 class StructuresView(HubView):

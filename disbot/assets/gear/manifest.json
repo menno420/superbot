@@ -1,5 +1,5 @@
 {
-  "provenance": "Placeholder sprites recreated as code from the owner's base-item images (2026-06-11). The original PNG pack replaces these file-for-file when uploaded; the manifest stays.",
+  "provenance": "Drawn by scripts/gen_gear_sprites.py. A file with the same name replaces a sprite; the manifest stays.",
   "reference_canvas": [
     200,
     300
@@ -7,29 +7,29 @@
   "base_character": "base_character.png",
   "tier_palettes": {
     "bronze": [
-      184,
-      115,
-      51
-    ],
-    "silver": [
-      192,
-      192,
-      200
-    ],
-    "gold": [
-      255,
-      210,
-      74
+      190,
+      121,
+      62
     ],
     "iron": [
-      138,
-      143,
-      152
+      142,
+      150,
+      162
+    ],
+    "silver": [
+      205,
+      210,
+      220
+    ],
+    "gold": [
+      250,
+      200,
+      70
     ],
     "diamond": [
-      95,
-      227,
-      220
+      92,
+      222,
+      226
     ]
   },
   "families": {
@@ -38,62 +38,62 @@
       "base": "helmet.png",
       "tiers": {
         "bronze": "helmet_bronze.png",
+        "iron": "helmet_iron.png",
         "silver": "helmet_silver.png",
         "gold": "helmet_gold.png",
-        "iron": "helmet_iron.png",
         "diamond": "helmet_diamond.png"
       },
       "anchor": [
         100,
         58
       ],
-      "scale": 0.55
+      "scale": 0.45
     },
     "chestplate": {
       "slot": "chestplate",
       "base": "chestplate.png",
       "tiers": {
         "bronze": "chestplate_bronze.png",
+        "iron": "chestplate_iron.png",
         "silver": "chestplate_silver.png",
         "gold": "chestplate_gold.png",
-        "iron": "chestplate_iron.png",
         "diamond": "chestplate_diamond.png"
       },
       "anchor": [
         100,
-        150
+        143
       ],
-      "scale": 0.55
+      "scale": 0.4
     },
     "leggings": {
       "slot": "leggings",
       "base": "leggings.png",
       "tiers": {
         "bronze": "leggings_bronze.png",
+        "iron": "leggings_iron.png",
         "silver": "leggings_silver.png",
         "gold": "leggings_gold.png",
-        "iron": "leggings_iron.png",
         "diamond": "leggings_diamond.png"
       },
       "anchor": [
         100,
-        222
+        207
       ],
-      "scale": 0.55
+      "scale": 0.3
     },
     "boots": {
       "slot": "boots",
       "base": "boots.png",
       "tiers": {
         "bronze": "boots_bronze.png",
+        "iron": "boots_iron.png",
         "silver": "boots_silver.png",
         "gold": "boots_gold.png",
-        "iron": "boots_iron.png",
         "diamond": "boots_diamond.png"
       },
       "anchor": [
         100,
-        278
+        249
       ],
       "scale": 0.35
     },
@@ -102,32 +102,32 @@
       "base": "shield.png",
       "tiers": {
         "bronze": "shield_bronze.png",
+        "iron": "shield_iron.png",
         "silver": "shield_silver.png",
         "gold": "shield_gold.png",
-        "iron": "shield_iron.png",
         "diamond": "shield_diamond.png"
       },
       "anchor": [
-        42,
-        168
+        48,
+        165
       ],
-      "scale": 0.38
+      "scale": 0.33
     },
     "sword": {
       "slot": "weapon",
       "base": "sword.png",
       "tiers": {
         "bronze": "sword_bronze.png",
+        "iron": "sword_iron.png",
         "silver": "sword_silver.png",
         "gold": "sword_gold.png",
-        "iron": "sword_iron.png",
         "diamond": "sword_diamond.png"
       },
       "anchor": [
-        158,
-        165
+        150,
+        132
       ],
-      "scale": 0.45
+      "scale": 0.48
     }
   }
 }

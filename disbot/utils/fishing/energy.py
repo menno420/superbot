@@ -122,7 +122,7 @@ def regen_seconds_for(regen_mult: float, *, base: int = REGEN_SECONDS) -> int:
 
 
 def bar(current: int, max_energy: int = MAX_ENERGY, *, width: int = 10) -> str:
-    """A compact ``⚡ 42/60 [▰▰▰▰▰▰▰▱▱▱]`` energy gauge for the fishing panel."""
+    """A compact ``⚡ 42/60 ▰▰▰▰▰▰▰▱▱▱`` energy gauge for the fishing panel."""
     current = max(0, min(max_energy, current))
     filled = round(width * current / max_energy) if max_energy else 0
-    return f"⚡ {current}/{max_energy} [{'▰' * filled}{'▱' * (width - filled)}]"
+    return f"⚡ {current}/{max_energy} {'▰' * filled}{'▱' * (width - filled)}"

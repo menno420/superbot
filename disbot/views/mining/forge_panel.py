@@ -43,12 +43,8 @@ async def build_forge_embed(
     unlocked = structures.tiers_unlocked_at(level)
     unlocked_text = ", ".join(t.title() for t in unlocked) if unlocked else "—"
     embed.add_field(
-        name="Unlocks (beyond free tiers)",
-        value=(
-            f"{unlocked_text}\n"
-            "Bronze · Iron · Silver gear, tools, and structures craft "
-            "without a forge."
-        ),
+        name="Unlocks",
+        value=(f"{unlocked_text}\nBronze, iron and silver gear need no forge."),
         inline=False,
     )
     cost = structures.forge_build_cost(level)
@@ -58,7 +54,6 @@ async def build_forge_embed(
             value="Your forge is at its highest level — it unlocks every gear tier.",
             inline=False,
         )
-        embed.set_footer(text="↩ Mining Hub")
     else:
         nxt = structures.forge_level_name(level + 1)
         nxt_tiers = structures.tiers_unlocked_at(level + 1)
@@ -69,7 +64,6 @@ async def build_forge_embed(
             value=f"{workshop.describe_materials(cost.materials)} + **{cost.coins}** 🪙",
             inline=False,
         )
-        embed.set_footer(text="🔥 Build  •  ↩ Mining Hub")
     return embed
 
 
@@ -108,7 +102,7 @@ class MiningForgeView(HubView):
         )
 
         await interaction.response.edit_message(
-            embed=build_workshop_hub_embed(),
+            embed=await build_workshop_hub_embed(self._author.id, self.guild_id),
             view=MiningWorkshopHubView(self._author, self.guild_id),
             attachments=[],
         )

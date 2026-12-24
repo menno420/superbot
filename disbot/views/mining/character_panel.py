@@ -12,11 +12,13 @@ gear **high-level** (equipped item names + set status, no per-slot durability):
 the doll is the visual, and the detailed slot-by-slot condition view lives in
 ``!gear``.
 
-Shared by the ``!character`` command and the hub's Character → Overview button —
+Shared by the ``!character`` command and the hub's Character button —
 one builder, no duplicate composition.
 """
 
 from __future__ import annotations
+
+import io
 
 import discord
 
@@ -35,7 +37,7 @@ def _gear_overview(equipped: dict[str, str]) -> str:
     """
     worn = [equipped[slot].title() for slot in equipment.SLOTS if equipped.get(slot)]
     if not worn:
-        return "Nothing equipped yet — `!gear` to gear up."
+        return "No gear yet. Craft or buy some in the 🔨 Workshop."
     lines = [" · ".join(worn)]
     tier = equipment.active_set_tier(equipped)
     if tier is not None:
@@ -67,51 +69,42 @@ async def build_character_embed(
     title = await title_service.equipped_title(guild_id, user_id)
     stats = equipment.compute_stats(equipped)
 
-    embed = discord.Embed(
-        title=f"🧍 {name}'s Character" if name else "🧍 Character",
+    bonuses = equipment.describe_stats(stats)
+    lines = [
+        f"{world.describe_position(depth)}, deepest {world.describe_position(max_depth)}"
+        if max_depth > depth
+        else world.describe_position(depth),
+        f"🎮 Level **{level}** {workshop.durability_bar(into, needed)} XP",
+        f"🪙 **{coins}** coins, items worth **{items.total_value(inventory)}**",
+        "",
+        f"🧰 {_gear_overview(equipped)}",
+    ]
+    if bonuses:
+        lines.append(
+            "📊 " + " · ".join(f"{label} +{value}" for label, value in bonuses),
+        )
+    if title is not None:
+        lines.insert(0, f"*{titles.display(title)}*")
+    return discord.Embed(
+        title=f"🧍 {name}" if name else "🧍 Character",
+        description="\n".join(lines),
         color=MINING_COLOR,
     )
-    # Equipped title (Slice F) — only when one is set AND still earned; no title
-    # → no field, so the card is byte-identical to the pre-titles version.
-    if title is not None:
-        embed.description = f"*{titles.display(title)}*"
-    embed.add_field(
-        name="📍 Location",
-        value=(
-            f"{world.describe_position(depth)}\n"
-            f"Deepest: {world.describe_position(max_depth)}"
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name="🎮 Game Level",
-        value=(
-            f"Level **{level}** — {workshop.durability_bar(into, needed)} XP to next"
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name="🧰 Gear",
-        value=_gear_overview(equipped),
-        inline=True,
-    )
-    bonuses = equipment.describe_stats(stats)
-    embed.add_field(
-        name="📊 Stats",
-        value=(
-            "\n".join(f"{label}: +{value}" for label, value in bonuses)
-            if bonuses
-            else "No bonuses yet — equip gear!"
-        ),
-        inline=True,
-    )
-    embed.add_field(
-        name="💰 Wealth",
-        value=f"**{coins}** 🪙 coins\nInventory net worth: **{items.total_value(inventory)}**",
-        inline=False,
-    )
-    embed.set_footer(text="!gear for slot details & condition · 🛒 Market to trade")
-    return embed
+
+
+async def build_character_card(
+    user_id: int,
+    guild_id: int,
+    *,
+    name: str | None = None,
+) -> tuple[discord.Embed, discord.File | None]:
+    """The overview with the picture in it, for ``!character`` and the menu."""
+    embed = await build_character_embed(user_id, guild_id, name=name)
+    png = await build_character_doll(user_id, guild_id)
+    if png is None:
+        return embed, None
+    embed.set_image(url="attachment://character.png")
+    return embed, discord.File(io.BytesIO(png), filename="character.png")
 
 
 async def build_character_doll(user_id: int, guild_id: int) -> bytes | None:
@@ -131,4 +124,4 @@ async def build_character_doll(user_id: int, guild_id: int) -> bytes | None:
     return render_character_for(equipped, home_level=built.get(structures.HOME, 0))
 
 
-__all__ = ["build_character_embed", "build_character_doll"]
+__all__ = ["build_character_card", "build_character_doll", "build_character_embed"]

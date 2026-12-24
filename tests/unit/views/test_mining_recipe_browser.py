@@ -23,11 +23,11 @@ from views.mining.recipe_browser import (
 _AUTHOR = SimpleNamespace(id=1, display_name="Digger")
 
 
-def _inventory_patch(inventory=None):
-    return patch(
-        "views.mining.recipe_browser.db.get_mining_inventory",
-        new_callable=AsyncMock,
-        return_value=inventory or {},
+def _inventory_patch(inventory=None, structures=None):
+    return patch.multiple(
+        "views.mining.recipe_browser.db",
+        get_mining_inventory=AsyncMock(return_value=inventory or {}),
+        get_structures=AsyncMock(return_value=structures or {}),
     )
 
 
@@ -146,3 +146,32 @@ async def test_variant_select_crafts_through_the_workflow():
         variant_select._values = [target]
         await variant_select.callback(interaction)
     craft.assert_awaited_once_with(1, 99, target)
+
+
+@pytest.mark.asyncio
+async def test_top_level_offers_what_you_can_make_now():
+    with _inventory_patch({"wood": 2}):
+        view = await MiningRecipeBrowserView.create(_AUTHOR, 99)
+    selects = [c for c in view.children if isinstance(c, discord.ui.Select)]
+    assert [o.value for o in selects[0].options] == ["torch"]
+
+
+@pytest.mark.asyncio
+async def test_a_long_list_has_a_page_for_everything():
+    everything = {name: 999 for name in ("wood", "stone", "iron", "gold")}
+    everything |= {"diamond": 999, "silver": 999, "bronze": 999}
+    with _inventory_patch(everything, {"forge": 2}):
+        view = await MiningRecipeBrowserView.create(_AUTHOR, 99)
+    select = next(c for c in view.children if isinstance(c, discord.ui.Select))
+    interaction = MagicMock()
+    seen: set[str] = set()
+    with (
+        patch("views.mining.more_select.safe_defer", AsyncMock(return_value=True)),
+        patch("views.mining.more_select.safe_edit", AsyncMock()),
+    ):
+        for _ in range(4):
+            assert len(select.options) <= 25
+            seen |= {o.value for o in select.options}
+            select._values = ["__more__"]
+            await select.callback(interaction)
+    assert {"pickaxe", "torch", "diamond sword", "wooden house"} <= seen
