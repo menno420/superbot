@@ -47,7 +47,7 @@ deployment and actual schema. Existing AI-guild settings remain authoritative.
 Members may use either slash command subject to existing command access
 controls and the guild AI master switch. The administrator AI panel also
 opens the same prompt modals. Guild policy lookup failure denies generation.
-Results are private interaction responses.
+Approved images are public channel followups, while request status and failure messages remain private. The original interaction is resolved before the public followup, so it cannot inherit ephemeral visibility.
 Prompts are limited to 2048 characters; no reference images or editing
 are enabled. No prompt or image binary is stored in the ledger. Redacted
 prompt text is sent to OpenAI moderation and Cloudflare; output image bytes

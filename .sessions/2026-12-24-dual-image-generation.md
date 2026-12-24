@@ -58,3 +58,7 @@ The independent API smoke tests isolated provider availability and exact wire fo
 ### Continuation: member rollout and Adventure readiness
 
 Owner approved deployment with 10 member attempts/day, 6,000 manual and 3,000 Adventure neurons/day, two concurrent jobs and 1,000 headroom. Adventure's persisted-scene adapter is unhooked and disabled by default; no automatic art is enabled. Initial remote CI identified command inventory, generated artifacts, raw defer and cog-size drift; this increment corrects them before merge. Live acceptance remains pending until verified.
+
+### Production acceptance and public delivery follow-up
+
+PR #2580 merged after 16,457 passing CI tests. Railway migration 125 applied; worker credentials and manual flag activated, Adventure remains disabled. The live test account saw both commands registered. Initial moderation requests returned 403; the owner authorized adding only omni-moderation-latest to the existing model allowlist, with other model and spending settings preserved. Quick succeeded in 4.9s including both safety checks. A later Quality request got through pre-moderation but was interrupted during a concurrent deploy. Owner requested public channel image responses for both commands, keeping the acknowledgment and denial private. This follow-up does not alter quota accounting, safety, providers or Adventure admission.
