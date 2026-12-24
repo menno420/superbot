@@ -43,7 +43,7 @@ from typing import Any
 import discord
 from discord.ext import commands
 
-from core.runtime import command_access
+from core.runtime import command_access, usage, usage_commands
 from core.runtime.refusals import mark_answered
 
 logger = logging.getLogger("bot.cogs.bootstrap_access")
@@ -216,12 +216,25 @@ class BootstrapAccessCog(commands.Cog):
         delegates to ``resolve_command_access``, surfaces ephemeral
         feedback on denial, returns the boolean.
 
-        discord.py raises ``app_commands.CheckFailure`` when this
-        returns ``False``; the ephemeral reply has already been sent
-        so the invoker sees the policy reason rather than the generic
-        "command failed" notice that ``on_app_command_error`` would
-        otherwise emit.
+        Discord returns early on a false tree check without calling tree.error.
         """
+        if (
+            getattr(interaction, "type", None)
+            is not discord.InteractionType.autocomplete
+        ):
+            usage.begin_slash(
+                getattr(interaction, "id", None), getattr(interaction, "guild_id", None)
+            )
+        try:
+            allowed = await self._slash_decision(interaction)
+        except Exception:
+            usage_commands.slash(interaction, "error")
+            raise
+        if not allowed:
+            usage_commands.slash(interaction, "denied")
+        return allowed
+
+    async def _slash_decision(self, interaction: discord.Interaction) -> bool:
         access_ctx = await command_access.from_interaction(interaction)
         decision = await command_access.resolve_command_access(access_ctx)
         if decision.allowed:

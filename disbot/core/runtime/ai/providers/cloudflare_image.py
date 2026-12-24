@@ -13,6 +13,7 @@ from typing import Any
 import aiohttp
 from PIL import Image
 
+from core.runtime import usage
 from core.runtime.ai.image_contracts import IMAGE_SIDE, GeneratedImage, ImageProfile
 from core.runtime.ai.providers.base import ProviderUnavailableError
 
@@ -95,25 +96,34 @@ class CloudflareImageProvider:
         url = f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{model}"
         headers = {"Authorization": f"Bearer {os.environ['CLOUDFLARE_API_TOKEN']}"}
         try:
-            async with (
-                aiohttp.ClientSession(
-                    timeout=aiohttp.ClientTimeout(total=30)
-                ) as session,
-                session.post(
-                    url,
-                    headers=headers,
-                    allow_redirects=False,
-                    **_request_body(profile, prompt),
-                ) as response,
-            ):
-                if response.status != 200:
-                    # Do not log bodies, URLs, credentials or provider exception text.
-                    raise ProviderUnavailableError(f"Cloudflare HTTP {response.status}")
-                body = bytearray()
-                async for chunk in response.content.iter_chunked(65536):
-                    body.extend(chunk)
-                    if len(body) > _MAX_RESPONSE_BYTES:
-                        raise ProviderUnavailableError("Cloudflare response too large")
+            with usage.observe(
+                "provider", f"image.{profile.value}", provider="cloudflare", model=model
+            ) as observed:
+                async with (
+                    aiohttp.ClientSession(
+                        timeout=aiohttp.ClientTimeout(total=30)
+                    ) as session,
+                    session.post(
+                        url,
+                        headers=headers,
+                        allow_redirects=False,
+                        **_request_body(profile, prompt),
+                    ) as response,
+                ):
+                    observed.http_status(response.status)
+                    if response.status != 200:
+                        # Do not log bodies, URLs, credentials or provider exception text.
+                        raise ProviderUnavailableError(
+                            f"Cloudflare HTTP {response.status}"
+                        )
+                    observed.neuron_tenths = profile.reserved_tenths
+                    body = bytearray()
+                    async for chunk in response.content.iter_chunked(65536):
+                        body.extend(chunk)
+                        if len(body) > _MAX_RESPONSE_BYTES:
+                            raise ProviderUnavailableError(
+                                "Cloudflare response too large"
+                            )
         except (aiohttp.ClientError, TimeoutError):
             raise ProviderUnavailableError("Cloudflare transport failed") from None
         return _decode_image(bytes(body), model)

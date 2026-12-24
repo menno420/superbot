@@ -27,6 +27,7 @@ from collections.abc import Awaitable, Callable, Mapping
 
 import discord
 
+from core.runtime import usage
 from core.runtime.ai.providers.base import ProviderUnavailableError
 from core.runtime.message_pipeline import StageResult
 from services import (
@@ -90,7 +91,13 @@ async def process_message(
 
     for attachment in attachments:
         try:
-            scores = await _classify_attachment(classify, attachment)
+            scope = usage.Scope(
+                usage.identity("upload", getattr(message, "id", None)),
+                guild.id,
+                "system",
+            )
+            with usage.bind(scope):
+                scores = await _classify_attachment(classify, attachment)
         except ProviderUnavailableError as exc:
             # No key / SDK — image moderation is simply unavailable; fail open.
             logger.warning("image_moderation: provider unavailable: %s", exc)

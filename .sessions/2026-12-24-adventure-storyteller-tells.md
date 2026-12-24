@@ -32,8 +32,9 @@ The owner on Q-0279: "Yes, build it sooner. I put it right after the image work,
 ## Context delta
 
 - **Discovered by hand:** two open pull requests had migration 127. Git merges both files without a conflict, and the
-  bot refuses to start with a double number. What saves it today is luck: both also add a line at the end of
-  `telemetry/model-usage.jsonl`, so the second one has a conflict and is tested again.
+  bot refuses to start with a double number. The usage meter was merged first, so this one became 128. What showed the
+  clash was luck: both also changed `telemetry/model-usage.jsonl` and the generated files.
+- The story's safety check is counted by the usage meter as `moderation.story`.
 
 ## 💡 Session idea
 
