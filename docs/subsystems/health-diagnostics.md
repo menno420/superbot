@@ -5,6 +5,9 @@
 
 ## What & where
 
+For automated health, configuration and usage reports see the
+[private owner monitor](../operations/admin-monitor.md).
+
 For retained command, provider, image and job counts open **Usage** on `!ai` or run
 `/ai usage` as platform owner. See the [coverage matrix and runbook](../operations/usage-meter.md).
 Members can check their own admission count with `/imagine usage`.

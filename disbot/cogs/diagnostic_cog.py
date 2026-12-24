@@ -22,7 +22,9 @@ from cogs.diagnostic._helpers import (
 # which now lives on ``PlatformCommandsMixin`` (``cogs/diagnostic/platform_group.py``).
 from cogs.diagnostic._platform_embeds import build_lifecycle_embed
 from cogs.diagnostic.platform_group import PlatformCommandsMixin
+from core.runtime import tasks
 from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
+from services import admin_monitor
 from views.base import send_panel
 from views.diagnostic import (
     _DiagnosticsHubView,
@@ -30,6 +32,7 @@ from views.diagnostic import (
     _PlatformHubView,
     build_platform_hub_embed,
 )
+from views.diagnostic.monitor import MonitorButton, clock
 
 logger = logging.getLogger("bot")
 
@@ -46,6 +49,12 @@ class DiagnosticCog(PlatformCommandsMixin, commands.Cog):
 
     def __init__(self, bot):
         self.bot = bot
+
+    async def cog_load(self) -> None:
+        tasks.spawn("diagnostic:admin-monitor", clock(self.bot))
+
+    def cog_unload(self) -> None:
+        tasks.cancel_by_prefix("diagnostic:admin-monitor")
 
     # ------------------------------------------------------------------
     # Diagnostics hub
@@ -122,6 +131,17 @@ class DiagnosticCog(PlatformCommandsMixin, commands.Cog):
         opens the same Platform hub as Help → Platform/Diagnostics.
         """
         embed, view = await self.build_platform_help_menu_view(interaction)
+        if (
+            interaction.guild
+            and interaction.user.id == interaction.guild.owner_id
+            and admin_monitor.candidate(interaction.channel)
+        ):
+            embed.add_field(
+                name="Private monitor",
+                value="Enable a webhook here for bot-wide health, configuration and usage every 10 minutes. Only you and SuperBot may see this channel.",
+                inline=False,
+            )
+            view.add_item(MonitorButton())
         await interaction.response.send_message(
             embed=embed,
             view=view,
