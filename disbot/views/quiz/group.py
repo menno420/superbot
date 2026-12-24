@@ -115,6 +115,7 @@ class GroupQuiz:
         self.message: discord.Message | None = None
         self.starts_at = _now() + timedelta(seconds=self.wait_seconds)
         self.stopped_by: str | None = None
+        self._is_stored = False
         self._gathered = asyncio.Event()
         self._round_done = asyncio.Event()
         self._called_off = asyncio.Event()
@@ -215,7 +216,11 @@ class GroupQuiz:
             await quiz_service.cancel(self.match_id)
             try:
                 await self._close_message(
-                    "Something went wrong, so this quiz stopped. Nothing was counted.",
+                    "Something went wrong with showing the result. The scores are "
+                    "saved: see `!leaderboard quiz`."
+                    if self._is_stored
+                    else "Something went wrong, so this quiz stopped. Nothing was "
+                    "counted.",
                 )
             except DISCORD_ERRORS:
                 pass
@@ -351,6 +356,7 @@ class GroupQuiz:
                     self.guild.id,
                     match,
                 )
+                self._is_stored = True
                 xp_lines = [f"<@{a.user_id}> {a.note}" for a in awards if a.leveled_up]
                 if awards:
                     xp_lines.append("-# Three or more right answers earn game XP.")

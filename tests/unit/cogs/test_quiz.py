@@ -852,6 +852,50 @@ async def test_a_crash_frees_the_channel_and_says_so(stored, fast):
     assert "Something went wrong" in _shown(quiz).description
 
 
+def test_the_result_of_the_biggest_quiz_fits_in_discord():
+    ids = [10**18 + n for n in range(config.MAX_PLAYERS)]
+    match = Match(MODES["survival"], _questions(1), ids, length=1, level=EASY)
+    match.open_round()
+    for uid in ids:
+        match.submit(uid, 1, RIGHT)
+    match.close_round()
+    embed = group.group_result_embed(
+        match,
+        "general",
+        note="Nobody was answering any more, so the quiz stopped.",
+        xp_lines=[
+            f"<@{uid}> 🎉 Game level up — you reached **Level 12**!" for uid in ids
+        ],
+    )
+    assert len(embed.description) <= 4096
+    assert "wins" in embed.description or "A tie" in embed.description
+    assert f"<@{ids[0]}> 🎉" in embed.description
+
+
+@pytest.mark.asyncio
+async def test_a_stored_result_that_cannot_be_shown_is_not_called_lost(stored, fast):
+    quiz = await _open(_cog(), opponent=_member(2), length=1)
+    await quiz._view.accept.callback(_press(_member(2)))
+    await _until(_asking(quiz, 1))
+    refused = discord.HTTPException(MagicMock(status=400, reason="x"), "too long")
+    real = quiz.message.edit
+
+    async def _edit(**kwargs):
+        if "wins" in str(getattr(kwargs.get("embed"), "description", "")):
+            raise refused
+        return await real(**kwargs)
+
+    quiz.message.edit = AsyncMock(side_effect=_edit)
+    await quiz.answer(_press(_member(1)), 1, RIGHT)
+    await quiz.answer(_press(_member(2)), 1, WRONG)
+    await _until(
+        lambda: quiz.message.edit.await_args is not None
+        and "went wrong" in _shown(quiz).description
+    )
+    stored.record.assert_awaited_once()
+    assert "Nothing was counted" not in _shown(quiz).description
+
+
 @pytest.mark.asyncio
 async def test_one_quiz_per_channel_and_a_limit_per_server(stored):
     cog, guild = _cog(), _guild()
