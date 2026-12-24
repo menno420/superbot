@@ -253,11 +253,22 @@ class AICog(commands.Cog):
             youtube_renderers.render_compare,
         )
 
+        from core.events import bus
+        from views.ai.image_generation import on_picture_requested
+
+        bus.off("ai.picture_requested", on_picture_requested)  # a reload adds no second
+        bus.on("ai.picture_requested", on_picture_requested)
+
     async def cog_unload(self) -> None:
         from core.runtime import message_pipeline
         from core.runtime.ai.natural_language_stage import STAGE_NAME
 
         message_pipeline.unregister(STAGE_NAME)
+
+        from core.events import bus
+        from views.ai.image_generation import on_picture_requested
+
+        bus.off("ai.picture_requested", on_picture_requested)
 
         # interaction_router exposes no unregister() API — the module-level
         # _handlers dict holds registrations for the lifetime of the

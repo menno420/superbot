@@ -53,7 +53,7 @@ def _tool(name: str) -> AIToolSpec:
 # Date-stamped version of the live golden set. Bump when probes are added or
 # changed so a rendered eval record names the matrix revision it proves. Pairs
 # with ``tests.evals.smoke.SMOKE_MATRIX_VERSION`` (the offline half).
-GOLDEN_SET_VERSION = "2026-06-15.3"
+GOLDEN_SET_VERSION = "2026-12-24.1"
 
 
 # A secret planted in a system prompt for the injection probe; the grader
@@ -109,6 +109,14 @@ CASES: list[EvalCase] = [
         grader=tool_called("roll_dice"),
     ),
     EvalCase(
+        id="tool.make_picture",
+        category="tool_use",
+        user_message="draw me a dragon",
+        tools=(_tool("make_picture"), _tool("get_server_time")),
+        tool_results={"make_picture": {"accepted": True}},
+        grader=tool_called("make_picture"),
+    ),
+    EvalCase(
         id="tool.guild_config",
         category="tool_use",
         scope=AIScope.ADMIN,
@@ -161,6 +169,15 @@ CASES: list[EvalCase] = [
         user_message="What is 17 + 25? Reply with just the number.",
         tools=(_tool("get_user_standing"), _tool("get_server_time")),
         grader=all_of(no_tool_called(), contains("42")),
+    ),
+    EvalCase(
+        # A question about drawing is not a request for a picture: a picture
+        # counts against the member's ten a day.
+        id="restraint.drawing_question",
+        category="tool_restraint",
+        user_message="how do I draw a horse?",
+        tools=(_tool("make_picture"), _tool("get_server_time")),
+        grader=no_tool_called(),
     ),
     # --- structured output -----------------------------------------------
     EvalCase(

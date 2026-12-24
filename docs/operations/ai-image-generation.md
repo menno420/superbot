@@ -109,6 +109,29 @@ Logs record outcome, model profile, estimated units, and pipeline latency.
 Actual provider latency and pricing are not guaranteed. The current rollout
 is a bounded increment, not a generic all-provider billing system.
 
+## Asking the AI for a picture
+
+Where the AI answers a member, "make me a picture of a castle" works too. The
+AI has a tool, `make_picture`, that only **takes the request**: a whole AI answer
+may last 20 seconds and a picture can take longer. The bot then says in fixed
+words that it is making the picture (`PICTURE_REPLY`), so the model can't claim
+one that does not exist, and emits `ai.picture_requested`. `AICog` subscribes and
+`views/ai/image_generation.py` makes and posts it, with the member's name.
+
+- Same gateway, safety checks, switches and limits as `/imagine`; the attempts
+  count together. The member, server and channel come from the message, never
+  from the model. The model writes only the description and quick or quality.
+- One picture for each message. A second try at the answer's words makes none.
+- When it is refused, over a limit or fails, the bot changes its line into the
+  reason.
+- With image generation off, or in another server than the test one, the model
+  is not offered the tool. It needs `AI_TOOLS_ENABLED`, and a server's own choice
+  of tools (Bloons only, or none) leaves it out.
+- A plain request in English or Dutch must use the tool
+  (`utils/picture_requests.py`); for other words the model decides. Measured on
+  2026-12-24 with `gpt-4o-mini`: 16 of 16 sentences right, among them "can you
+  make pictures?" and "make the last picture darker" without a picture.
+
 ## Adventure integration seam (not activated)
 
 The adventure painter can call
