@@ -1,6 +1,6 @@
 # 2026-12-24 — the AI storyteller, step 1: it tells
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed build
 
 - **📊 Model:** claude · opus-5.6 · low · feature build
@@ -32,7 +32,8 @@ The owner on Q-0279: "Yes, build it sooner. I put it right after the image work,
 ## Context delta
 
 - **Discovered by hand:** two open pull requests had migration 127. Git merges both files without a conflict, and the
-  bot refuses to start with a double number. This one took 128 and waited.
+  bot refuses to start with a double number. What saves it today is luck: both also add a line at the end of
+  `telemetry/model-usage.jsonl`, so the second one has a conflict and is tested again.
 
 ## 💡 Session idea
 
