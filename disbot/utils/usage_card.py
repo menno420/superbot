@@ -265,7 +265,8 @@ def _plot(c: CardCanvas, t: Trend, y: int) -> None:
 
 
 def _section(c: CardCanvas, s: Section, *, top: bool) -> None:
-    y = 167 if top else 357
+    # A plot needs an extra line for the time axis below its baseline.
+    y = 167 if top else (345 if s.trend else 357)
     _text(c, 378, y, s.title, 315 if s.hint else 490, 25)
     _text(c, 870, y, s.hint, 170, 19, MUTED, bold=False, anchor="rm")
     if s.trend:
@@ -306,5 +307,8 @@ def render_usage(card: Card) -> bytes | None:
     _text(canvas, 378, 105, card.subtitle, 493, 20, MUTED, bold=False)
     _section(canvas, card.top, top=True)
     _section(canvas, card.bottom, top=False)
-    _text(canvas, 378, 490, card.note, 493, 21 if len(card.note) <= 36 else 18, GOLD)
+    footer_y = 503 if card.bottom.trend else 490
+    _text(
+        canvas, 378, footer_y, card.note, 493, 21 if len(card.note) <= 36 else 18, GOLD
+    )
     return canvas.to_png()
