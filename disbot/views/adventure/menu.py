@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 import discord
@@ -9,7 +10,9 @@ import discord
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.permission_checks import member_has_perms_or_owner
 from services import adventure_service as service
+from services.adventure import inventor, library
 from services.adventure.config import (
+    AI_STORY_TRIES_A_DAY,
     LOBBY_TIME,
     PACES,
     Pace,
@@ -140,8 +143,9 @@ class AdventureHomeView(HubView):
         interaction: discord.Interaction,
         _button: discord.ui.Button,
     ) -> None:
-        view = SetupView(interaction.user)
-        view.message = interaction.message
+        if not await safe_defer(interaction):
+            return
+        view = await SetupView.of(interaction)
         await safe_edit(interaction, embed=view.build_embed(), view=view)
 
     @discord.ui.button(
@@ -164,6 +168,7 @@ class AdventureHomeView(HubView):
             embed=mine_embed(
                 await service.mine(interaction.guild_id, interaction.user.id),
                 await service.endings_found(interaction.guild_id, interaction.user.id),
+                await library.of_server(interaction.guild_id),
             ),
             view=view,
         )
@@ -175,16 +180,44 @@ class AdventureHomeView(HubView):
 class SetupView(BaseView):
     """Story, level and pace on one page; the defaults are good."""
 
-    def __init__(self, author: discord.Member | discord.User) -> None:
+    def __init__(
+        self,
+        author: discord.Member | discord.User,
+        *,
+        invented: Sequence[Story] = (),
+        can_invent: bool = False,
+    ) -> None:
         super().__init__(author)
-        self.story: Story = next(iter(stories().values()))
+        self.tales = {s.key: s for s in (*stories().values(), *invented)}
+        self.can_invent = can_invent
+        self.story: Story = next(iter(self.tales.values()))
         self.level: Level = NORMAL
         self.pace: Pace = pace_of("live")
         self._fill()
 
+    @classmethod
+    async def of(
+        cls,
+        interaction: discord.Interaction,
+        story: Story | None = None,
+    ) -> SetupView:
+        """The page for this server, with the stories an AI wrote for it."""
+        guild_id = interaction.guild_id or 0
+        may_start = is_staff(interaction.user) or await members_can_start(guild_id)
+        view = cls(
+            interaction.user,
+            invented=await library.of_server(guild_id),
+            can_invent=may_start and await inventor.is_on(guild_id),
+        )
+        view.message = interaction.message
+        if story is not None and story.key in view.tales:
+            view.story = view.tales[story.key]
+            view._fill()
+        return view
+
     def _fill(self) -> None:
         self.clear_items()
-        if len(stories()) > 1:
+        if len(self.tales) > 1:
             self.add_item(_StorySelect(self))
         for level in LEVELS.values():
             self.add_item(
@@ -193,13 +226,23 @@ class SetupView(BaseView):
         for pace in PACES.values():
             self.add_item(_Choice(self, "pace", pace, pace.label, pace.emoji, row=2))
         self.add_item(_PostButton(self))
+        if self.can_invent:
+            self.add_item(_InventButton(self))
+        if library.is_invented(self.story.key) and is_staff(self._author):
+            self.add_item(_RemoveButton(self))
         _attach_home_button(self)
 
     def build_embed(self) -> discord.Embed:
         return discord.Embed(
             title=f"{self.story.emoji} {self.story.title}",
             description=(
-                f"{self.story.teaser}\n\n"
+                f"{self.story.teaser}\n"
+                + (
+                    "-# ✨ Written by the AI for this server.\n"
+                    if library.is_invented(self.story.key)
+                    else ""
+                )
+                + "\n"
                 f"{self.level.emoji} **{self.level.label}**: "
                 f"{self.level.description}\n"
                 f"{self.pace.emoji} **{self.pace.label}**: {self.pace.description}\n\n"
@@ -223,17 +266,21 @@ class _StorySelect(discord.ui.Select):
                     label=story.title,
                     value=story.key,
                     emoji=story.emoji,
-                    description=story.minutes,
+                    description=(
+                        f"✨ by the AI, {story.minutes}"
+                        if library.is_invented(story.key)
+                        else story.minutes
+                    ),
                     default=story.key == setup.story.key,
                 )
-                for story in stories().values()
+                for story in setup.tales.values()
             ],
             row=0,
         )
         self.setup = setup
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        self.setup.story = stories()[self.values[0]]
+        self.setup.story = self.setup.tales[self.values[0]]
         await self.setup.redraw(interaction)
 
 
@@ -293,8 +340,7 @@ class _PostButton(discord.ui.Button):
                 pace=self.setup.pace.key,
             )
         except AdventureError as exc:
-            again = SetupView(interaction.user)
-            again.message = interaction.message
+            again = await SetupView.of(interaction, self.setup.story)
             await safe_edit(interaction, embed=again.build_embed(), view=again)
             await safe_followup(interaction, f"❌ {exc}", ephemeral=True)
             return
@@ -313,6 +359,105 @@ class _PostButton(discord.ui.Button):
             ),
             view=done,
         )
+
+
+# ------------------------------------------------------- stories by the AI
+
+
+class _InventButton(discord.ui.Button):
+    def __init__(self, setup: SetupView) -> None:
+        super().__init__(
+            label="Invent a story",
+            emoji="✨",
+            style=discord.ButtonStyle.primary,
+            row=3,
+        )
+        self.setup = setup
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        await interaction.response.send_modal(_AboutBox(self.setup))
+
+
+class _AboutBox(discord.ui.Modal, title="Invent a story"):
+    about: discord.ui.TextInput = discord.ui.TextInput(
+        label="What should it be about?",
+        placeholder="A polite sea monster. Or leave it empty. The AI provider reads this.",
+        max_length=inventor.MAX_ABOUT,
+        required=False,
+    )
+
+    def __init__(self, setup: SetupView) -> None:
+        super().__init__(timeout=600)
+        self.setup = setup
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        if not await safe_defer(interaction) or self.setup.is_finished():
+            return
+        self.setup.stop()  # one story for one press
+        await safe_edit(
+            interaction,
+            embed=discord.Embed(
+                title="✨ The AI writes a story",
+                description=(
+                    "This takes about a minute. Then the bot plays it a few hundred "
+                    "times to see that it is fair, and shows it here.\n\n"
+                    f"-# At most {AI_STORY_TRIES_A_DAY} a day for this server."
+                ),
+                color=ADVENTURE_COLOR,
+            ),
+            view=discord.ui.View(),
+        )
+        story, problem = None, ""
+        try:
+            story = await inventor.invent(
+                interaction.guild_id or 0,
+                str(self.about.value),
+            )
+        except AdventureError as exc:
+            problem = str(exc)
+        view = await SetupView.of(interaction, story)
+        await safe_edit(interaction, embed=view.build_embed(), view=view)
+        if problem:
+            await safe_followup(interaction, f"❌ {problem}", ephemeral=True)
+
+
+class _RemoveButton(discord.ui.Button):
+    """For staff; the second press does it."""
+
+    def __init__(self, setup: SetupView) -> None:
+        super().__init__(
+            label="Remove this story",
+            emoji="🗑️",
+            style=discord.ButtonStyle.secondary,
+            row=3,
+        )
+        self.setup = setup
+        self.is_sure = False
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        if not is_staff(interaction.user):
+            return
+        if not self.is_sure:
+            self.is_sure, self.label = True, "Really remove it?"
+            self.style = discord.ButtonStyle.danger
+            await safe_edit(
+                interaction,
+                embed=self.setup.build_embed(),
+                view=self.setup,
+            )
+            return
+        if not await safe_defer(interaction):
+            return
+        problem = ""
+        try:
+            await library.remove(interaction.guild_id or 0, self.setup.story.key)
+        except library.LibraryError as exc:
+            problem = str(exc)
+        self.setup.stop()
+        view = await SetupView.of(interaction)
+        await safe_edit(interaction, embed=view.build_embed(), view=view)
+        if problem:
+            await safe_followup(interaction, f"❌ {problem}", ephemeral=True)
 
 
 # ---------------------------------------------------------------- my own page
@@ -337,6 +482,7 @@ def _link(game: Game) -> str:
 def mine_embed(
     games: list[Game],
     found: dict[str, dict[str, int]],
+    invented: Sequence[Story] = (),
 ) -> discord.Embed:
     lines = ["**Going on**"]
     for game in games:
@@ -348,7 +494,9 @@ def mine_embed(
         lines.append(f"{game.level.emoji} {title} · {state} · {_link(game)}")
     if not games:
         lines.append("Nothing now.")
-    for story in stories().values():
+    # Of the AI's stories only the ones this member finished, or it is a long list.
+    told = [story for story in invented if story.key in found]
+    for story in (*stories().values(), *told):
         got = found.get(story.key, {})
         known = {key: ending for key, ending in story.endings.items() if key in got}
         lines += [

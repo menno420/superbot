@@ -66,6 +66,8 @@ _ACK_UNCOVERED_TOOLS: frozenset[str] = frozenset({"open_support_ticket"})
 # --------------------------------------------------------------------------- #
 _ACK_UNCOVERED_TASKS = frozenset(
     {
+        # Its stories are judged by tests/unit/services/test_adventure_inventor.py.
+        "ADVENTURE_INVENT",
         # Its answers are judged by tests/unit/services/test_adventure_storyteller.py.
         "ADVENTURE_TELL",
         # Its answers are judged by tests/unit/services/test_adventure_listener.py.

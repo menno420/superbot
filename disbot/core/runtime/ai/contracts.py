@@ -44,6 +44,8 @@ class AITask(str, Enum):
     ADVENTURE_TELL = "adventure.tell"
     # ...and which of their choices a player means by what they type.
     ADVENTURE_UNDERSTAND = "adventure.understand"
+    # ...and a whole new story, as a form that code checks and builds.
+    ADVENTURE_INVENT = "adventure.invent"
 
 
 class PolicyDenialReason(str, Enum):
