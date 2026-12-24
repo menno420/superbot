@@ -14,7 +14,7 @@ from typing import Any
 
 import discord
 
-from core.runtime import guild_resources, tasks
+from core.runtime import guild_resources, tasks, usage
 from services import adventure_service as service
 from services.adventure import illustrations
 from services.adventure_service import ACTIVE, FINISHED, LOBBY, Game
@@ -156,7 +156,11 @@ class Painter:
             may_show = _may_show_pictures(place)
             words = self._first_words(game)
             if picture is not None and may_show:
-                sent = await _send_with(place, picture, words, embed, view)
+                with usage.bind(
+                    _picture_scope(game.guild_id, game.id, game.state.scene)
+                ):
+                    usage.record("task", "image.adventure", "cached")
+                    sent = await _send_with(place, picture, words, embed, view)
             else:
                 sent = await place.send(**words, embed=embed, view=view)
         finally:
@@ -176,10 +180,14 @@ class Painter:
                 return
             try:
                 place = await self._place(game.thread_id or game.channel_id)
-                await place.get_partial_message(game.message_id).edit(
-                    attachments=[_file(picture)],
-                    allowed_mentions=NO_PINGS,
-                )
+                with (
+                    usage.bind(_picture_scope(game.guild_id, adventure_id, scene_key)),
+                    usage.observe("delivery", "image.adventure"),
+                ):
+                    await place.get_partial_message(game.message_id).edit(
+                        attachments=[_file(picture)],
+                        allowed_mentions=NO_PINGS,
+                    )
             except (PlaceGoneError, *DISCORD_ERRORS) as exc:
                 logger.info("adventure: #%s got no picture: %s", adventure_id, exc)
         if not game.is_open:
@@ -213,6 +221,11 @@ class Painter:
             logger.info("adventure: old page %s kept its buttons: %s", message_id, exc)
 
 
+def _picture_scope(guild_id: int, adventure_id: int, scene_key: str) -> usage.Scope:
+    key = f"adventure:{guild_id}:{adventure_id}:{scene_key}:scene"
+    return usage.Scope(usage.identity("scene", key), guild_id, "system")
+
+
 def _file(picture: GeneratedImage) -> discord.File:
     return discord.File(io.BytesIO(picture.data), filename=f"scene.{picture.extension}")
 
@@ -233,7 +246,10 @@ async def _send_with(
 ) -> Any:
     """Post a scene with its picture; without it when Discord refuses the file."""
     try:
-        return await place.send(**words, embed=embed, view=view, file=_file(picture))
+        with usage.observe("delivery", "image.adventure.cached"):
+            return await place.send(
+                **words, embed=embed, view=view, file=_file(picture)
+            )
     except discord.NotFound:
         raise  # the place is gone, picture or not
     except discord.HTTPException as exc:
