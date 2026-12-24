@@ -87,6 +87,47 @@ class OpenAIModerationProvider:
         )
         return _extract_category_scores(response)
 
+    async def generation_allowed(
+        self, *, text: str | None = None, image_url: str | None = None
+    ) -> bool:
+        """Strict moderation for generated media; no fail-open on bad responses.
+
+        Exactly one input is sent, without guild/member metadata. Do not change
+        the existing uploaded-image moderation contract.
+        """
+        if (text is None) == (image_url is None):
+            raise ValueError("one moderation input required")
+        input_value = (
+            [{"type": "text", "text": text}]
+            if text is not None
+            else [{"type": "image_url", "image_url": {"url": image_url}}]
+        )
+        response = await self._ensure_client().moderations.create(
+            model=self._model,
+            input=input_value,
+        )
+        results = getattr(response, "results", None)
+        if isinstance(response, dict):
+            results = response.get("results")
+        if not results or len(results) != 1:
+            raise ProviderUnavailableError("moderation result unavailable")
+        first = results[0]
+        flagged = first.get("flagged") if isinstance(first, dict) else first.flagged
+        if not isinstance(flagged, bool):
+            raise ProviderUnavailableError("moderation verdict unavailable")
+        # SDK Pydantic fields use Python names such as sexual_minors;
+        # the safety contract below uses the API's slash-separated aliases.
+        dump = getattr(response, "model_dump", None)
+        scores = _extract_category_scores(
+            dump(by_alias=True) if callable(dump) else response,
+        )
+        required = {"sexual", "sexual/minors", "violence", "violence/graphic"}
+        if not required <= scores.keys() or not all(
+            0 <= score <= 1 for score in scores.values()
+        ):
+            raise ProviderUnavailableError("moderation scores unavailable")
+        return not flagged and all(scores[key] < 0.5 for key in required)
+
 
 def _extract_category_scores(response: Any) -> dict[str, float]:
     """Pull ``results[0].category_scores`` out of a moderation response.

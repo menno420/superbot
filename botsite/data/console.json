@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T18:07:26Z",
+    "generated_at": "2026-12-24T17:31:56Z",
     "build": {
-      "commit": "cd2f5ddf",
-      "subject": "Merge pull request #2579 from menno420/claude/skill-trees",
-      "committed_at": "2026-12-24T18:07:26Z"
+      "commit": "d92c255",
+      "subject": "Expand image quotas, prepare Adventure scene adapter, and repair CI invariants",
+      "committed_at": "2026-12-24T17:31:56Z"
     },
     "schema_version": 1
   },
@@ -50,14 +50,6 @@
       "self_initiated": false
     },
     {
-      "file": "2026-12-24-mixed-teams.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — mixed teams",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
       "file": "2026-12-24-fight-engine.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — one fight engine",
@@ -87,6 +79,14 @@
       "title": "2026-12-24 — Exploration games: simpler, and good on a phone",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-dual-image-generation.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — dual Cloudflare image generation",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -526,12 +526,6 @@
     ]
   },
   "bot_changelog": [
-    {
-      "date": "2026-12-24",
-      "title": "A new story for mixed teams",
-      "kind": "feature",
-      "summary": "The Sleeping Mountain is a second adventure. In some scenes everybody does a different task at the same time, so a team with different heroes gets much further than four of the same. Some enemies heal or have hard scales until you find the right way to hit them. For who has learned many skills there is a new level: Legend."
-    },
     {
       "date": "2026-12-24",
       "title": "Skill trees",
@@ -3591,15 +3585,15 @@
       }
     },
     {
-      "session": "2026-12-24-mixed-teams",
+      "session": "2026-12-24-dual-image-generation",
       "date": "2026-12-24",
-      "model": "claude",
-      "effort": "low",
+      "model": "gpt-6.2",
+      "effort": null,
       "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
-        "checker_findings": null,
+        "checker_findings": 1,
         "merged_pr": null,
         "reverted_within_window": null
       }

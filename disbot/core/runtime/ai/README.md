@@ -13,6 +13,10 @@ the gateway/orchestration waves shipped. The AI readiness map flagged it.)*
   diagnostics dataclasses (the typed seam everything else speaks).
 - `gateway.py` — the one place provider SDKs are invoked; env-gated
   (`AI_ENABLED`), boot-safe by default.
+- `image_contracts.py` and `image_gateway.py` - typed binary-media branch of
+  the same gateway. Cloudflare Quick and Quality profiles share opt-in,
+  redaction, moderation and durable reservations. See
+  [image pilot runbook](../../../../docs/operations/ai-image-generation.md).
 - `routing.py` + `feature_flags.py` — per-task provider/model routing
   (`AI_ROUTING_<TASK>`) and task enablement (`AI_TASK_<NAME>_ENABLED`).
 - `natural_language_stage.py` — the NL admission/matching stage in front of

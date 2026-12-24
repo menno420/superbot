@@ -1,0 +1,379 @@
+"""Both image modes, strict response parsing, and fail-closed admission."""
+
+import asyncio
+import base64
+import io
+import json
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
+from PIL import Image
+
+from core.runtime.ai import image_gateway as module
+from core.runtime.ai.image_contracts import AdventureImageRequest, GeneratedImage, ImageProfile, ImageRequest
+from core.runtime.ai.providers import cloudflare_image as cf
+from core.runtime.ai.providers.base import ProviderUnavailableError
+from core.runtime.ai.providers.openai_moderation import OpenAIModerationProvider
+from services import ai_gateway
+
+
+def image_bytes(fmt="JPEG", size=(1024, 1024)):
+    stream = io.BytesIO()
+    Image.new("RGB", size, (20, 40, 60)).save(stream, format=fmt)
+    return stream.getvalue()
+
+
+def body(data):
+    return json.dumps({
+        "success": True, "result": {"image": base64.b64encode(data).decode()},
+    }).encode()
+
+
+@pytest.mark.parametrize("fmt,mime", [("JPEG", "image/jpeg"), ("PNG", "image/png")])
+def test_image_validation(fmt, mime):
+    data = image_bytes(fmt)
+    parsed = cf._decode_image(body(data), "test")
+    assert parsed == GeneratedImage(data, mime, "test")
+
+
+@pytest.mark.parametrize("response", [
+    b"not-json",
+    b'{"success":false,"result":{"image":"AAAA"}}',
+    b'{"success":true,"result":{"image":"!!"}}',
+    b'{"success":true,"result":{}}',
+    b'{"success":true,"result":{"image":123}}',
+    body(b"fake image"),
+    body(image_bytes(size=(16, 16))),
+    body(image_bytes()[:100]),
+    body(image_bytes("GIF")),
+])
+def test_invalid_image_is_rejected(response):
+    with pytest.raises(ProviderUnavailableError):
+        cf._decode_image(response, "test")
+
+
+class Writer:
+    def __init__(self):
+        self.parts = []
+
+    async def write(self, data):
+        self.parts.append(data)
+
+
+async def test_quick_and_quality_wire_formats():
+    prompt = "A moonlit library, café windows"
+    assert cf._request_body(ImageProfile.QUICK, prompt) == {
+        "json": {"prompt": prompt, "steps": 4},
+    }
+    form = cf._request_body(ImageProfile.QUALITY, prompt)["data"]
+    assert form.headers["Content-Type"].startswith("multipart/form-data; boundary=")
+    writer = Writer()
+    await form.write(writer)
+    wire = b"".join(writer.parts)
+    for key in ("prompt", "width", "height"):
+        assert f'name="{key}"'.encode() in wire
+    assert prompt.encode() in wire
+    assert wire.count(b"1024") == 2
+    assert b'name="steps"' not in wire
+    assert ImageProfile.QUICK.reserved_tenths == 576
+    assert ImageProfile.QUALITY.reserved_tenths == 1042
+
+
+@pytest.fixture
+def cloudflare(monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "a" * 32)
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "test-secret")
+    response = MagicMock(status=200)
+
+    async def chunks(_size):
+        data = body(image_bytes())
+        yield data[:30]
+        yield data[30:]
+
+    response.content.iter_chunked.side_effect = chunks
+    session = MagicMock()
+    session.__aenter__.return_value = session
+    session.post.return_value.__aenter__.return_value = response
+    factory = MagicMock(return_value=session)
+    monkeypatch.setattr(cf.aiohttp, "ClientSession", factory)
+    return response, session, factory
+
+
+@pytest.mark.parametrize("profile,model", [
+    (ImageProfile.QUICK, "flux-1-schnell"),
+    (ImageProfile.QUALITY, "flux-2-klein-4b"),
+])
+async def test_provider_dispatch(cloudflare, profile, model):
+    _, session, _ = cloudflare
+    result = await cf.CloudflareImageProvider().generate(profile, "library")
+    assert result.model.endswith(model)
+    url = session.post.call_args.args[0]
+    assert url.endswith(f"/ai/run/@cf/black-forest-labs/{model}")
+    assert session.post.call_args.kwargs["allow_redirects"] is False
+    assert session.post.call_args.kwargs["headers"]["Authorization"] == "Bearer test-secret"
+    assert session.post.call_count == 1
+
+
+@pytest.mark.parametrize("status", [301, 401, 403, 429, 500])
+async def test_http_failure_not_retried(cloudflare, status):
+    response, session, _ = cloudflare
+    response.status = status
+    with pytest.raises(ProviderUnavailableError, match=str(status)):
+        await cf.CloudflareImageProvider().generate(ImageProfile.QUICK, "library")
+    assert session.post.call_count == 1
+    response.content.iter_chunked.assert_not_called()
+
+
+async def test_oversized_response_rejected(cloudflare, monkeypatch):
+    monkeypatch.setattr(cf, "_MAX_RESPONSE_BYTES", 10)
+    with pytest.raises(ProviderUnavailableError, match="too large"):
+        await cf.CloudflareImageProvider().generate(ImageProfile.QUALITY, "library")
+
+
+async def test_invalid_account_never_sends(cloudflare, monkeypatch):
+    _, _, factory = cloudflare
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "bad/path")
+    with pytest.raises(ProviderUnavailableError):
+        await cf.CloudflareImageProvider().generate(ImageProfile.QUICK, "library")
+    factory.assert_not_called()
+
+
+@pytest.fixture
+def pipeline(monkeypatch):
+    monkeypatch.setenv("AI_ENABLED", "true")
+    monkeypatch.setenv("AI_IMAGE_GENERATION_ENABLED", "true")
+    monkeypatch.setenv("AI_IMAGE_GENERATION_TEST_GUILD_ID", "10")
+    monkeypatch.delenv("AI_ADVENTURE_IMAGE_GENERATION_ENABLED", raising=False)
+    policy = AsyncMock(return_value={"enabled": True})
+    reserve = AsyncMock(return_value="reserved")
+    settle = AsyncMock()
+    monkeypatch.setattr(module.ai_db, "get_guild_policy", policy)
+    monkeypatch.setattr(module.usage, "reserve", reserve)
+    monkeypatch.setattr(module.usage, "settle", settle)
+    moderator = SimpleNamespace(generation_allowed=AsyncMock(return_value=True))
+    monkeypatch.setattr(module, "default_provider", lambda: moderator)
+    gateway = module.ImageGateway()
+    gateway._provider = SimpleNamespace(
+        configured=lambda: True,
+        generate=AsyncMock(return_value=GeneratedImage(b"pixels", "image/jpeg", "model")),
+    )
+    return gateway, policy, reserve, settle, moderator
+
+
+def request(profile=ImageProfile.QUICK, *, guild=10, user=20, prompt="library"):
+    return ImageRequest(123, guild, user, profile, prompt)
+
+
+@pytest.mark.parametrize("profile", list(ImageProfile))
+async def test_gateway_success_and_redaction(pipeline, profile):
+    gateway, _, reserve, settle, moderator = pipeline
+    req = request(profile, prompt="Library for someone@example.com")
+    result = await gateway.execute(req)
+    assert result.status == "success"
+    assert result.image.data == b"pixels"
+    reserve.assert_awaited_once_with(
+        request_key="manual:123", guild_id=10, user_id=20, source="manual",
+        profile=profile.value, cost=profile.reserved_tenths,
+    )
+    settle.assert_awaited_once_with("manual:123", "success")
+    args = gateway._provider.generate.await_args.args
+    assert args[0] is profile
+    assert "someone@example.com" not in args[1]
+    assert moderator.generation_allowed.await_args_list[0].kwargs == {"text": args[1]}
+    assert moderator.generation_allowed.await_args_list[1].kwargs == {
+        "image_url": "data:image/jpeg;base64,cGl4ZWxz",
+    }
+
+
+@pytest.mark.parametrize("guild,user,prompt,status", [
+    (None, 20, "library", "guild_restricted"),
+    (11, 20, "library", "guild_restricted"),
+    (10, 20, "  ", "invalid_prompt"),
+    (10, 20, "x" * 2049, "invalid_prompt"),
+])
+async def test_admission_denies_before_any_external_call(pipeline, guild, user, prompt, status):
+    gateway, policy, reserve, _, moderator = pipeline
+    assert (await gateway.execute(request(guild=guild, user=user, prompt=prompt))).status == status
+    policy.assert_not_awaited()
+    reserve.assert_not_awaited()
+    moderator.generation_allowed.assert_not_awaited()
+    gateway._provider.generate.assert_not_awaited()
+
+
+@pytest.mark.parametrize("flag", ["AI_ENABLED", "AI_IMAGE_GENERATION_ENABLED"])
+async def test_global_kill_switch(pipeline, monkeypatch, flag):
+    gateway, _, reserve, _, _ = pipeline
+    monkeypatch.delenv(flag)
+    assert (await gateway.execute(request())).status == "disabled"
+    reserve.assert_not_awaited()
+
+
+@pytest.mark.parametrize("status", ["busy", "duplicate", "daily_limit", "source_limit", "member_limit"])
+async def test_quota_denials(pipeline, status):
+    gateway, _, reserve, settle, moderator = pipeline
+    reserve.return_value = status
+    assert (await gateway.execute(request())).status == status
+    moderator.generation_allowed.assert_not_awaited()
+    settle.assert_not_awaited()
+
+
+@pytest.mark.parametrize("failure", ["guild_off", "guild_error", "db_error"])
+async def test_fail_closed_before_provider(pipeline, failure):
+    gateway, policy, reserve, _, moderator = pipeline
+    if failure == "guild_off":
+        policy.return_value = None
+    elif failure == "guild_error":
+        policy.side_effect = RuntimeError("secret")
+    else:
+        reserve.side_effect = RuntimeError("secret")
+    result = await gateway.execute(request())
+    assert result.status == ("guild_ai_off" if failure == "guild_off" else "unavailable")
+    moderator.generation_allowed.assert_not_awaited()
+
+
+@pytest.mark.parametrize("verdicts,generated,status", [
+    ([False], False, "blocked"),
+    ([True, False], True, "blocked"),
+    ([RuntimeError("secret")], False, "unavailable"),
+    ([True, RuntimeError("secret")], True, "unavailable"),
+])
+async def test_prompt_and_output_moderation(pipeline, verdicts, generated, status):
+    gateway, _, _, settle, moderator = pipeline
+    moderator.generation_allowed.side_effect = verdicts
+    result = await gateway.execute(request())
+    assert result.image is None
+    assert result.status == status
+    assert bool(gateway._provider.generate.await_count) == generated
+    settle.assert_awaited_once_with("manual:123", status)
+
+
+async def test_provider_timeout_and_settlement_failure(pipeline):
+    gateway, _, _, settle, _ = pipeline
+    gateway._provider.generate.side_effect = asyncio.TimeoutError()
+    assert (await gateway.execute(request())).status == "unavailable"
+    settle.assert_awaited_once_with("manual:123", "unavailable")
+    gateway._provider.generate.side_effect = None
+    settle.side_effect = RuntimeError("db down")
+    result = await gateway.execute(request())
+    assert result.status == "unavailable"
+    assert result.image is None
+
+
+async def test_cancellation_stays_charged(pipeline):
+    gateway, _, _, settle, _ = pipeline
+    gateway._provider.generate.side_effect = asyncio.CancelledError()
+    with pytest.raises(asyncio.CancelledError):
+        await gateway.execute(request())
+    settle.assert_awaited_once_with("manual:123", "unavailable")
+
+
+async def test_regular_members_in_enabled_guilds(pipeline, monkeypatch):
+    gateway, _, reserve, _, _ = pipeline
+    monkeypatch.delenv("AI_IMAGE_GENERATION_TEST_GUILD_ID")
+    assert (await gateway.execute(request(guild=11, user=21))).status == "success"
+    assert reserve.await_args.kwargs["user_id"] == 21
+
+
+async def test_adventure_source_is_separate_and_gated(pipeline, monkeypatch):
+    gateway, _, reserve, settle, _ = pipeline
+    req = AdventureImageRequest(10, 42, 3, "scene", "A misty forest")
+    assert (await gateway.execute_adventure(req)).status == "disabled"
+    reserve.assert_not_awaited()
+    monkeypatch.setenv("AI_ADVENTURE_IMAGE_GENERATION_ENABLED", "true")
+    assert (await gateway.execute_adventure(req)).status == "success"
+    reserve.assert_awaited_once_with(
+        request_key="adventure:10:42:3:scene", guild_id=10, user_id=None,
+        source="adventure", profile="quality", cost=1042,
+    )
+    settle.assert_awaited_once_with("adventure:10:42:3:scene", "success")
+
+
+async def test_two_slots_shared_between_sources(pipeline, monkeypatch):
+    gateway, _, _, _, _ = pipeline
+    monkeypatch.setenv("AI_ADVENTURE_IMAGE_GENERATION_ENABLED", "true")
+    entered = asyncio.Queue()
+    release = asyncio.Event()
+    active = 0
+    peak = 0
+
+    async def generate(profile, prompt):
+        nonlocal active, peak
+        active += 1
+        peak = max(peak, active)
+        await entered.put(profile)
+        await release.wait()
+        active -= 1
+        return GeneratedImage(b"pixels", "image/jpeg", "model")
+
+    gateway._provider.generate.side_effect = generate
+    first = asyncio.create_task(gateway.execute(request()))
+    second = asyncio.create_task(gateway.execute_adventure(
+        AdventureImageRequest(10, 42, 3, "scene", "forest"),
+    ))
+    await asyncio.wait_for(entered.get(), 2)
+    await asyncio.wait_for(entered.get(), 2)
+    third = asyncio.create_task(gateway.execute(request(user=22)))
+    await asyncio.sleep(0)
+    assert entered.empty()
+    assert gateway._queued == 3
+    release.set()
+    assert all(r.status == "success" for r in await asyncio.gather(first, second, third))
+    assert peak == 2
+    assert gateway._queued == 0
+
+
+@pytest.mark.parametrize("flagged,score,allowed", [
+    (False, 0.1, True), (True, 0.1, False), (False, 0.8, False),
+])
+async def test_strict_moderation(flagged, score, allowed):
+    response = {"results": [{
+        "flagged": flagged,
+        "category_scores": {
+            "sexual": score, "sexual/minors": 0.01,
+            "violence": 0.01, "violence/graphic": 0.01,
+        },
+    }]}
+    client = SimpleNamespace(moderations=SimpleNamespace(create=AsyncMock(return_value=response)))
+    provider = OpenAIModerationProvider(client=client)
+    assert await provider.generation_allowed(text="library") == allowed
+    assert await provider.generation_allowed(image_url="data:image/jpeg;base64,eA==") == allowed
+
+
+@pytest.mark.parametrize("response", [
+    {}, {"results": [{}]},
+    {"results": [{"flagged": False, "category_scores": {}}]},
+])
+async def test_malformed_moderation_fails_closed(response):
+    client = SimpleNamespace(moderations=SimpleNamespace(create=AsyncMock(return_value=response)))
+    with pytest.raises(ProviderUnavailableError):
+        await OpenAIModerationProvider(client=client).generation_allowed(text="library")
+
+
+async def test_real_sdk_moderation_score_aliases():
+    """Pin slash-separated keys in the installed OpenAI Pydantic response."""
+    from openai.types.moderation import CategoryScores
+    from pydantic import BaseModel
+
+    scores = CategoryScores.model_validate({
+        field.alias or name: 0.01 for name, field in CategoryScores.model_fields.items()
+    })
+
+    class Verdict(BaseModel):
+        flagged: bool
+        category_scores: CategoryScores
+
+    class Response(BaseModel):
+        results: list[Verdict]
+
+    response = Response(results=[Verdict(flagged=False, category_scores=scores)])
+    client = SimpleNamespace(moderations=SimpleNamespace(create=AsyncMock(return_value=response)))
+    assert await OpenAIModerationProvider(client=client).generation_allowed(text="library")
+
+
+async def test_service_gateway_delegation(monkeypatch):
+    execute = AsyncMock()
+    monkeypatch.setattr(ai_gateway, "get_default_gateway", lambda: SimpleNamespace(execute_image=execute))
+    req = request(ImageProfile.QUALITY)
+    await ai_gateway.execute_image(req)
+    execute.assert_awaited_once_with(req)

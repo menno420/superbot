@@ -23,6 +23,13 @@ from core.runtime.ai.contracts import (
     AITask,
 )
 from core.runtime.ai.gateway import AIGateway, get_default_gateway
+from core.runtime.ai.image_contracts import (
+    AdventureImageRequest,
+    ImageProfile,
+    ImageRequest,
+    ImageResult,
+)
+from core.runtime.ai.image_gateway import image_guild_admitted
 from core.runtime.ai.providers.base import ToolHandler
 
 __all__ = [
@@ -38,7 +45,24 @@ __all__ = [
     "AITask",
     "execute",
     "get_default_gateway",
+    "ImageProfile",
+    "AdventureImageRequest",
+    "ImageRequest",
+    "ImageResult",
+    "execute_image",
+    "execute_adventure_image",
+    "image_guild_admitted",
 ]
+
+
+async def execute_image(request: ImageRequest) -> ImageResult:
+    """Generate an image through the central gateway."""
+    return await get_default_gateway().execute_image(request)
+
+
+async def execute_adventure_image(request: AdventureImageRequest) -> ImageResult:
+    """Service-only entry point; producer must validate the committed run event."""
+    return await get_default_gateway().execute_adventure_image(request)
 
 
 async def execute(
