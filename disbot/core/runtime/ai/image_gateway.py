@@ -74,6 +74,11 @@ def image_guild_admitted(guild_id: int | None) -> bool:
     return test_guild == guild_id
 
 
+def adventure_images_admitted(guild_id: int | None) -> bool:
+    """Whether adventures in this server may make and show pictures."""
+    return adventure_image_generation_enabled() and image_guild_admitted(guild_id)
+
+
 @dataclass(frozen=True)
 class _ImageJob:
     key: str
