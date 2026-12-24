@@ -1,7 +1,7 @@
 """Stories: data in ``disbot/data/adventure/*.json``, checked when it is read.
 
-A story is scenes that point at later scenes. A scene is one of three things: a
-choice, a fight, or an ending. The check at the bottom refuses a story with a
+A story is scenes that point at later scenes. A scene is one of four things: a
+choice, something to do together, a fight, or an ending. The check at the bottom refuses a story with a
 dead end, a circle or a name that does not exist, so every adventure ends and a
 new story cannot break one that is being played.
 
@@ -26,6 +26,7 @@ _FOLDER = Path(__file__).parents[2] / "data" / "adventure"
 MAX_OPTIONS = 5  # one row of buttons
 _MAX_LABEL = 60
 _MAX_TEXT = 900
+_MAX_TASK_TEXT = 200  # four of them on one page
 _EASIEST, _HARDEST = 5, 18
 
 
@@ -41,6 +42,16 @@ class Item:
 
 
 @dataclass(frozen=True)
+class Half:
+    """An enemy in the second half of a fight."""
+
+    text: str
+    wind_up: str
+    weak: str
+    strong: str = ""
+
+
+@dataclass(frozen=True)
 class Enemy:
     key: str
     name: str
@@ -50,6 +61,10 @@ class Enemy:
     wind_up: str  # what it looks like when the big hit is coming
     weak: str = ""  # which kind of hit hurts it more (services.fights.moves)
     strong: str = ""  # and which one less
+    # Both stop for some rounds when somebody hits its weak side, poisons or trips it.
+    heals: float = 0.0  # health it gets back every round, as a share
+    scales: float = 0.0  # the share of every hit that it stops
+    half: Half | None = None  # what changes when half of its health is gone
 
 
 @dataclass(frozen=True)
@@ -83,6 +98,28 @@ class Option:
 
 
 @dataclass(frozen=True)
+class Task:
+    """One part of something that a party does together."""
+
+    key: str
+    label: str
+    emoji: str
+    check: Check
+    win: str  # only text: where it goes depends on everybody
+    fail: str
+
+
+@dataclass(frozen=True)
+class Together:
+    """Everybody takes a different task at the same time."""
+
+    tasks: tuple[Task, ...]
+    hurt: int  # everybody, for each thing that goes wrong
+    win: Outcome
+    fail: Outcome
+
+
+@dataclass(frozen=True)
 class Fight:
     enemy: str
     win: Outcome
@@ -103,15 +140,21 @@ class Scene:
     title: str
     text: str
     options: tuple[Option, ...] = ()
+    together: Together | None = None
     fight: Fight | None = None
     ending: Ending | None = None
 
-    def option(self, key: str) -> Option | None:
-        return next((o for o in self.options if o.key == key), None)
+    def option(self, key: str) -> Option | Task | None:
+        found: list[Option | Task] = [*self.options]
+        if self.together is not None:
+            found += self.together.tasks
+        return next((o for o in found if o.key == key), None)
 
     def outcomes(self) -> list[Outcome]:
         found = [o.win for o in self.options]
         found += [o.fail for o in self.options if o.fail is not None]
+        if self.together is not None:
+            found += [self.together.win, self.together.fail]
         if self.fight is not None:
             found += [self.fight.win, self.fight.lose]
         return found
@@ -160,6 +203,22 @@ def _option(raw: dict[str, Any]) -> Option:
     )
 
 
+def _together(raw: dict[str, Any]) -> Together:
+    return Together(
+        tasks=tuple(
+            Task(**{**task, "check": Check(**task["check"])}) for task in raw["tasks"]
+        ),
+        hurt=raw["hurt"],
+        win=_outcome(raw["win"]),
+        fail=_outcome(raw["fail"]),
+    )
+
+
+def _enemy(key: str, raw: dict[str, Any]) -> Enemy:
+    half = Half(**raw["half"]) if "half" in raw else None
+    return Enemy(key, **{**raw, "half": half})
+
+
 def _scene(key: str, raw: dict[str, Any]) -> Scene:
     fight = raw.get("fight")
     return Scene(
@@ -167,6 +226,7 @@ def _scene(key: str, raw: dict[str, Any]) -> Scene:
         title=raw["title"],
         text=raw["text"],
         options=tuple(_option(o) for o in raw.get("options", ())),
+        together=_together(raw["together"]) if "together" in raw else None,
         fight=(
             Fight(
                 enemy=fight["enemy"],
@@ -192,7 +252,7 @@ def parse(key: str, raw: dict[str, Any]) -> Story:
             minutes=raw["minutes"],
             start=raw["start"],
             items={k: Item(k, **v) for k, v in raw.get("items", {}).items()},
-            enemies={k: Enemy(k, **v) for k, v in raw.get("enemies", {}).items()},
+            enemies={k: _enemy(k, v) for k, v in raw.get("enemies", {}).items()},
             scenes={k: _scene(k, v) for k, v in raw["scenes"].items()},
         )
     except (KeyError, TypeError) as exc:
@@ -222,12 +282,16 @@ def check(story: Story) -> None:
     if story.start not in story.scenes:
         raise wrong("start", f"no scene {story.start!r}")
     for enemy in story.enemies.values():
-        if {enemy.weak, enemy.strong} - {"", *KINDS}:
+        sides = [enemy.weak, enemy.strong]
+        sides += [enemy.half.weak, enemy.half.strong] if enemy.half else []
+        if set(sides) - {"", *KINDS}:
             raise wrong(enemy.key, "weak or strong against something unknown")
+        if (enemy.heals or enemy.scales) and not enemy.weak:
+            raise wrong(enemy.key, "heals or has scales, and no weak side stops it")
     for scene in story.scenes.values():
-        kinds = [bool(scene.options), bool(scene.fight), bool(scene.ending)]
-        if sum(kinds) != 1:
-            raise wrong(scene.key, "needs options, a fight or an ending: one of them")
+        kinds = [scene.options, scene.together, scene.fight, scene.ending]
+        if sum(map(bool, kinds)) != 1:
+            raise wrong(scene.key, "needs options, tasks, a fight or an ending: one")
         if len(scene.text) > _MAX_TEXT:
             raise wrong(scene.key, "the text is too long")
         if len(scene.options) > MAX_OPTIONS:
@@ -238,6 +302,8 @@ def check(story: Story) -> None:
             raise wrong(scene.key, "every option needs an item")
         for option in scene.options:
             _check_option(story, scene, option, wrong)
+        if scene.together is not None:
+            _check_together(story, scene, scene.together, wrong)
         if scene.fight is not None:
             if scene.fight.enemy not in story.enemies:
                 raise wrong(scene.key, f"no enemy {scene.fight.enemy!r}")
@@ -264,17 +330,39 @@ def _check_item(story: Story, where: str, item: str | None, wrong: Any) -> None:
 
 def _check_option(story: Story, scene: Scene, option: Option, wrong: Any) -> None:
     where = f"{scene.key}/{option.key}"
-    if not option.key.isalnum() or len(option.label) > _MAX_LABEL:
-        raise wrong(where, "a key is letters and digits, a label at most 60 long")
+    _check_button(where, option, wrong)
     if (option.check is None) != (option.fail is None):
         raise wrong(where, "a check and a fail belong together")
     _check_item(story, where, option.needs, wrong)
     if option.check is not None:
-        if option.check.skill not in SKILLS:
-            raise wrong(where, f"no skill {option.check.skill!r}")
-        if not _EASIEST <= option.check.target <= _HARDEST:
-            raise wrong(where, f"a target is {_EASIEST} to {_HARDEST}")
-        _check_item(story, where, option.check.helped_by, wrong)
+        _check_check(story, where, option.check, wrong)
+
+
+def _check_button(where: str, option: Option | Task, wrong: Any) -> None:
+    if not option.key.isalnum() or len(option.label) > _MAX_LABEL:
+        raise wrong(where, "a key is letters and digits, a label at most 60 long")
+
+
+def _check_check(story: Story, where: str, check_: Check, wrong: Any) -> None:
+    if check_.skill not in SKILLS:
+        raise wrong(where, f"no skill {check_.skill!r}")
+    if not _EASIEST <= check_.target <= _HARDEST:
+        raise wrong(where, f"a target is {_EASIEST} to {_HARDEST}")
+    _check_item(story, where, check_.helped_by, wrong)
+
+
+def _check_together(story: Story, scene: Scene, both: Together, wrong: Any) -> None:
+    """One task per skill, so everybody has something and nobody has two."""
+    if sorted(task.check.skill for task in both.tasks) != sorted(SKILLS):
+        raise wrong(scene.key, "needs one task for every skill")
+    if len({task.key for task in both.tasks}) != len(both.tasks):
+        raise wrong(scene.key, "two tasks with the same key")
+    for task in both.tasks:
+        where = f"{scene.key}/{task.key}"
+        _check_button(where, task, wrong)
+        _check_check(story, where, task.check, wrong)
+        if max(len(task.win), len(task.fail)) > _MAX_TASK_TEXT:
+            raise wrong(where, "the text of a task is too long")
 
 
 def _walk(story: Story, wrong: Any) -> set[str]:
@@ -300,12 +388,15 @@ __all__ = [
     "Ending",
     "Enemy",
     "Fight",
+    "Half",
     "Item",
     "Option",
     "Outcome",
     "Scene",
     "Story",
     "StoryError",
+    "Task",
+    "Together",
     "check",
     "parse",
     "stories",

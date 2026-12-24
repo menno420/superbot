@@ -16,9 +16,9 @@ from services.adventure.config import (
     members_can_start,
     pace_of,
 )
+from services.adventure.levels import LEVELS, NORMAL, Level
 from services.adventure.story import Story, stories
 from services.adventure_service import AdventureError, Game
-from services.quiz.levels import LEVELS, NORMAL, Level
 from utils.discord_retry import DISCORD_ERRORS
 from views.adventure.render import (
     ADVENTURE_COLOR,
@@ -29,12 +29,6 @@ from views.adventure.render import (
 )
 from views.base import BaseView, HubView
 from views.navigation import attach_back_button
-
-_LEVEL_TEXT = {
-    1: "easier rolls, weaker enemies",
-    2: "think in a fight, and you will make it",
-    3: "harder rolls, strong enemies; bring friends",
-}
 
 
 def is_staff(user: object) -> bool:
@@ -207,7 +201,7 @@ class SetupView(BaseView):
             description=(
                 f"{self.story.teaser}\n\n"
                 f"{self.level.emoji} **{self.level.label}**: "
-                f"{_LEVEL_TEXT[self.level.key]}\n"
+                f"{self.level.description}\n"
                 f"{self.pace.emoji} **{self.pace.label}**: {self.pace.description}\n\n"
                 "The next step is an invitation in this channel. Up to four people "
                 "pick a hero, or only you."

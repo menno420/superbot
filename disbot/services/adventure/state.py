@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from services.adventure.heroes import HEROES, HeroClass
-from services.quiz.levels import Level, level_of
+from services.adventure.levels import Level, level_of
 from utils.skill_trees import HEALTH
 
 VERSION = 1
@@ -67,6 +67,8 @@ class Foe:
     seen: str = ""  # the last special move of the party, for who improvises
     guarding: bool = False  # it defends in the next round
     status: dict[str, int] = field(default_factory=dict)  # rounds left
+    open: int = 0  # rounds that it can't heal and its scales don't help
+    changed: bool = False  # below half of its health it can have another weak side
 
 
 @dataclass

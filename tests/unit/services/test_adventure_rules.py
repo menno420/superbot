@@ -10,6 +10,7 @@ import pytest
 
 from services.adventure import rules, story
 from services.adventure.heroes import HEROES
+from services.adventure.levels import LEVELS
 from services.adventure.state import Adventure, Foe, Trained
 from services.adventure_service import ACTIVE, FINISHED, Deeds, Game, Player
 from services.fights.moves import OWN
@@ -130,7 +131,7 @@ def test_every_story_ends_and_every_screen_fits(tale, size):
     for seed in range(120):
         dice = random.Random(seed)
         party = [(uid, dice.choice(list(HEROES))) for uid in range(1, size + 1)]
-        state = rules.begin(tale, dice.choice([1, 2, 3]), party)
+        state = rules.begin(tale, dice.choice(list(LEVELS)), party)
         for _ in range(100):
             _check_screen(tale, state)
             assert rules.fits(tale, state)
@@ -559,3 +560,230 @@ def test_a_failed_roll_may_get_a_second_try():
     rolled = next(e for e in state.events if e["kind"] == "roll")
     assert (rolled["first"], rolled["die"], rolled["won"]) == (2, 19, True)
     assert "a second try after 2" in EVENT_LINES["roll"](rolled, tale)
+
+
+# --------------------------------------------------------------- doing it together
+
+
+_SKILLS = ("might", "agility", "wits", "heart")
+
+
+def _team_tale(**rat) -> story.Story:
+    raw = _tiny()
+    raw["enemies"]["rat"] |= rat
+    raw["scenes"]["door"] = {
+        "title": "Bridge",
+        "text": "It falls.",
+        "together": {
+            "hurt": 3,
+            "tasks": [
+                {
+                    "key": skill,
+                    "label": skill.title(),
+                    "emoji": "🔧",
+                    "check": {"skill": skill, "target": 10},
+                    "win": f"{skill} good",
+                    "fail": f"{skill} bad",
+                }
+                for skill in _SKILLS
+            ],
+            "win": {"text": "Over.", "goto": "end", "gain": ["rope"]},
+            "fail": {"text": "Down.", "goto": "cellar"},
+        },
+    }
+    return story.parse("team", raw)
+
+
+TEAM = _team_tale()
+_ALL = ("warrior", "scout", "mage", "healer")
+
+
+def _together(heroes, picks, die, tale=TEAM, **bring):
+    state = rules.begin(tale, 2, list(enumerate(heroes, 1)), **bring)
+    for user_id, pick in enumerate(picks, 1):
+        rules.choose(tale, state, user_id, pick)
+    rules.resolve(tale, state, Dice(die))
+    return state
+
+
+def test_everybody_at_what_they_are_good_at_gets_across():
+    state = _together(_ALL, _SKILLS, 6)  # 6 and 4 is enough
+    assert state.ending == "good" and state.items == ["rope"]
+    assert "hurt_all" not in _kinds(state)
+    assert _kinds(state).count("roll") == 4
+
+
+def test_four_of_the_same_pay_for_it():
+    state = _together(["warrior"] * 4, _SKILLS, 6)
+    won = [e["won"] for e in state.events if e["kind"] == "roll"]
+    assert won == [True, False, False, False]
+    assert state.foe is not None
+    assert state.heroes[0].health == HEROES["warrior"].health - 9
+
+
+def test_one_thing_may_go_wrong_with_three_or_more():
+    # Two on the same task leave one undone.
+    state = _together(_ALL, ["might", "agility", "wits", "might"], 6)
+    assert next(e for e in state.events if e["kind"] == "undone")["count"] == 1
+    assert state.ending == "good"
+    assert state.heroes[0].health == HEROES["warrior"].health - 3
+    # For two players it has to go right.
+    assert _together(_ALL[:2], ["might", "might"], 20).foe is not None
+    assert _together(_ALL[:2], ["might", "agility"], 6).ending == "good"
+    # Alone there is one task, and who is away is not waited for.
+    assert _together(["mage"], ["wits"], 6).ending == "good"
+    assert _together(_ALL, ["might"], 6).ending == "good"
+
+
+def test_who_is_not_good_at_it_rolls_twice_unless_trained_or_helped():
+    def roll(heroes, picks, **bring):
+        state = _together(heroes, picks, 15, **bring)
+        return next(e for e in state.events if e["kind"] == "roll")
+
+    assert roll(["mage"], ["might"])["other"] == 15
+    assert roll(["wanderer"], ["might"])["other"] is None
+    assert roll(["mage", "scout"], ["might", "might"])["other"] is None
+    for has in (Trained({"might": 5}), Trained(perks={"roll_might": 2})):
+        assert roll(["mage"], ["might"], trained={1: has})["other"] is None
+
+
+def test_the_chance_on_a_task_is_that_of_the_best_hero():
+    state = rules.begin(TEAM, 2, [(1, "warrior"), (2, "mage")])
+    best = [rules.best_for(state, task) for task in rules.options(TEAM, state)]
+    assert [(hero.kind, chance) for hero, chance in best] == [
+        ("warrior", 75),
+        ("warrior", 36),  # 60% twice
+        ("mage", 75),
+        ("warrior", 36),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda t: t["tasks"].pop(), "one task for every skill"),
+        (lambda t: t["tasks"][0].update(key="wits"), "same key"),
+        (lambda t: t["tasks"][0].update(win="x" * 201), "too long"),
+        (lambda t: t["tasks"][0]["check"].update(target=30), "a target is"),
+        (lambda t: t["fail"].update(goto="nowhere"), "no scene"),
+    ],
+)
+def test_broken_tasks_are_refused(change, message):
+    raw = _tiny()
+    door = raw["scenes"]["door"]
+    del door["options"]
+    door["together"] = {
+        "hurt": 1,
+        "tasks": [
+            {"key": s, "label": s, "emoji": "🔧", "check": {"skill": s, "target": 10},
+             "win": "", "fail": ""}
+            for s in _SKILLS
+        ],
+        "win": {"text": "", "goto": "end"},
+        "fail": {"text": "", "goto": "cellar"},
+    }
+    story.parse("whole", raw)
+    change(door["together"])
+    with pytest.raises(story.StoryError, match=message):
+        story.parse("broken", raw)
+
+
+# ------------------------------------------------------- enemies with an answer
+
+
+_HALF = {"text": "It stands up.", "wind_up": "Its tail!", "weak": "force", "strong": "magic"}
+
+
+def _facing(heroes, health=200, **rat):
+    tale = _team_tale(weak="magic", **rat)
+    state = rules.begin(tale, 2, list(enumerate(heroes, 1)))
+    state.scene, state.foe = "cellar", Foe("rat", health, 200)
+    return tale, state
+
+
+def test_it_heals_until_somebody_finds_the_answer():
+    healed = {}
+    for hero, move in (("warrior", "attack"), ("mage", "attack"), ("scout", "special")):
+        tale, state = _facing([hero] * 4, 150, heals=0.1)
+        for user_id in range(1, 5):
+            rules.choose(tale, state, user_id, move)
+        rules.resolve(tale, state, Dice())
+        healed[hero] = sum(e["amount"] for e in state.events if e["kind"] == "regrows")
+        assert ("opened" in _kinds(state)) == (hero != "warrior")
+    assert healed == {"warrior": 20, "mage": 0, "scout": 0}  # magic, and a trip
+
+
+def test_scales_help_until_it_is_open_and_close_again():
+    tale, state = _facing(["warrior"] * 4, scales=0.5)
+
+    def dealt():
+        before = state.foe.health
+        _all_choose_in(tale, state, "attack")
+        return before - state.foe.health
+
+    shut = dealt()
+    state.foe.open = 2
+    assert dealt() > 1.7 * shut
+    assert state.foe.open == 1
+    dealt()
+    assert dealt() == shut
+
+
+def test_poison_is_an_answer_too():
+    tale, state = _facing(["warrior"] * 4, 150, heals=0.1)
+    state.foe.status = {"poison": 2}
+    _all_choose_in(tale, state, "defend")
+    assert "regrows" not in _kinds(state) and state.foe.open == 2
+
+
+def test_alone_its_answers_are_smaller():
+    amounts = []
+    for size in (1, 2, 3, 4):
+        tale, state = _facing(["warrior"] * size, 100, heals=0.1)
+        _all_choose_in(tale, state, "defend")
+        amounts.append(next(e["amount"] for e in state.events if e["kind"] == "regrows"))
+    assert amounts == [8, 14, 18, 20]
+
+
+def test_half_way_it_has_another_weak_side_once():
+    tale, state = _facing(["mage"], 105, scales=0.5, half=_HALF)
+    enemy = tale.enemies["rat"]
+    assert rules.sides(enemy, state.foe) == ("magic", "")
+    _all_choose_in(tale, state, "special")
+    assert _kinds(state).count("changes") == 1
+    assert "It stands up." in event_text(state.events, tale)
+    state = Adventure.from_json(json.loads(json.dumps(state.to_json())))
+    assert rules.sides(enemy, state.foe) == ("force", "magic")
+    assert state.foe.open == 0
+    _all_choose_in(tale, state, "attack")
+    assert "changes" not in _kinds(state)
+    assert rules.fits(tale, state)
+
+
+def test_a_fight_from_before_these_enemies_goes_on():
+    tale, state = _facing(["mage"])
+    raw = state.to_json()
+    del raw["foe"]["open"], raw["foe"]["changed"]
+    old = Adventure.from_json(json.loads(json.dumps(raw)))
+    _all_choose_in(tale, old, "attack")
+
+
+def test_an_enemy_that_heals_needs_a_weak_side():
+    raw = _tiny()
+    raw["enemies"]["rat"]["heals"] = 0.1
+    with pytest.raises(story.StoryError, match="no weak side"):
+        story.parse("broken", raw)
+
+
+def test_every_level_is_harder_than_the_one_before():
+    health = [_begin_fight(level).foe.most for level in LEVELS]
+    assert health == sorted(set(health))
+    option = TINY.scenes["door"].options[0]
+    chances = [rules.chance(_begin("warrior", level=n), option) for n in LEVELS]
+    assert chances == [75, 65, 55, 45]
+
+
+def _begin_fight(level):
+    state = _begin("mage", "warrior", level=level)
+    _all_choose(state, "wait", Dice())
+    return state

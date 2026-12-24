@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T16:36:42Z",
+    "generated_at": "2026-12-24T18:07:26Z",
     "build": {
-      "commit": "6b133705",
-      "subject": "Merge pull request #2578 from menno420/claude/big-hit-words",
-      "committed_at": "2026-12-24T16:36:42Z"
+      "commit": "cd2f5ddf",
+      "subject": "Merge pull request #2579 from menno420/claude/skill-trees",
+      "committed_at": "2026-12-24T18:07:26Z"
     },
     "schema_version": 1
   },
@@ -45,6 +45,14 @@
       "file": "2026-12-24-quiz-review-fixes.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — quiz and leaderboard review: three known bugs",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-mixed-teams.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — mixed teams",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-known-problems.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — the known problems from the live test",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-24",
+      "title": "A new story for mixed teams",
+      "kind": "feature",
+      "summary": "The Sleeping Mountain is a second adventure. In some scenes everybody does a different task at the same time, so a team with different heroes gets much further than four of the same. Some enemies heal or have hard scales until you find the right way to hit them. For who has learned many skills there is a new level: Legend."
+    },
     {
       "date": "2026-12-24",
       "title": "Skill trees",
@@ -798,20 +804,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-gen2-night-prep",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-shift-b-lane-overlap-remote",
       "date": "2026-07-10",
@@ -3586,6 +3578,20 @@
     },
     {
       "session": "2026-12-24-skill-trees",
+      "date": "2026-12-24",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-mixed-teams",
       "date": "2026-12-24",
       "model": "claude",
       "effort": "low",
