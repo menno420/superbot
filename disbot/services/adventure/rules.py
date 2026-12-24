@@ -16,8 +16,7 @@ import random
 from collections import Counter
 from typing import Any
 
-from services.adventure import heroes as h
-from services.adventure.state import Adventure, Foe, Hero
+from services.adventure.state import Adventure, Foe, Hero, Trained
 from services.adventure.story import Option, Outcome, Scene, Story
 from services.fights import engine, minds, words
 from services.fights.engine import SPECIAL_REST
@@ -31,6 +30,7 @@ from services.fights.moves import (
     WIND_UP,
 )
 from services.quiz.levels import EASY, HARD, NORMAL
+from utils.skill_trees import SECOND_CHANCE, SHARED_LUCK
 
 Event = dict[str, Any]
 
@@ -56,30 +56,30 @@ def begin(
     story: Story,
     level_key: int,
     party: list[tuple[int, str]],
-    lowest: dict[int, dict[str, int]] | None = None,
-    spells: dict[int, int] | None = None,
+    trained: dict[int, Trained] | None = None,
 ) -> Adventure:
-    """A new adventure for these ``(member, hero)`` pairs.
-
-    *lowest* is per member and skill the lowest number their die can show: what
-    they trained outside the story. *spells* is what each adds to a special move.
-    """
+    """A new adventure for these ``(member, hero)`` pairs."""
     if not 1 <= len(party) <= MAX_PARTY:
         raise RuleError(f"An adventure is for 1 to {MAX_PARTY} players.")
+    party_ = []
+    for uid, kind in party:
+        has = (trained or {}).get(uid, Trained())
+        hero = Hero(
+            uid,
+            kind,
+            0,
+            lowest=dict(has.lowest),
+            spell=has.spell,
+            perks=dict(has.perks),
+            moves=list(has.moves),
+        )
+        hero.health = hero.most
+        party_.append(hero)
     state = Adventure(
         story=story.key,
         level_key=level_key,
         scene=story.start,
-        heroes=[
-            Hero(
-                uid,
-                kind,
-                h.HEROES[kind].health,
-                lowest=dict((lowest or {}).get(uid, {})),
-                spell=(spells or {}).get(uid, 0),
-            )
-            for uid, kind in party
-        ],
+        heroes=party_,
     )
     _enter(story, state)
     return state
@@ -111,9 +111,9 @@ def choose(story: Story, state: Adventure, user_id: int, choice: str) -> None:
     if state.foe is not None:
         if not hero.is_standing:
             raise RuleError("You are knocked out. After the fight you get up again.")
-        if choice not in MOVES:
+        if choice not in MOVES and choice not in hero.moves:
             raise RuleError("That is not possible here.")
-        if choice == SPECIAL and hero.rest:
+        if hero.rest and (choice == SPECIAL or choice in hero.moves):
             raise RuleError(
                 f"Your special move is ready again in {hero.rest} "
                 f"{'round' if hero.rest == 1 else 'rounds'}.",
@@ -219,12 +219,17 @@ def _roll(
     die = dice.randint(low, 20)
     needed = target(state, option)
     won = die + bonus >= needed
+    first = None
+    if not won and dice.random() * 100 < best.perks.get(SECOND_CHANCE, 0):
+        first, die = die, dice.randint(low, 20)
+        won = die + bonus >= needed
     state.events.append(
         {
             "kind": "roll",
             "user": best.user_id,
             "skill": option.check.skill,
             "die": die,
+            "first": first,
             "low": low,
             "bonus": bonus,
             "target": needed,
@@ -248,11 +253,16 @@ def _bonus(
     needed = target(state, option) - help_
 
     def value(hero: Hero) -> tuple[float, int]:
-        skill = hero.hero_class.skills[check.skill]
+        skill = skill_of(hero, check.skill)
         return _works(needed - skill, lowest(hero, check.skill)), skill
 
     best = max(able, key=value)
-    return best, best.hero_class.skills[check.skill] + help_, item
+    return best, skill_of(best, check.skill) + help_, item
+
+
+def skill_of(hero: Hero, skill: str) -> int:
+    """What a hero adds to a roll: their own, and what the member learned."""
+    return hero.hero_class.skills[skill] + hero.perks.get(f"roll_{skill}", 0)
 
 
 def _apply(story: Story, state: Adventure, outcome: Outcome) -> None:
@@ -280,7 +290,7 @@ def _apply(story: Story, state: Adventure, outcome: Outcome) -> None:
 
 
 def _heal(hero: Hero, amount: int) -> None:
-    hero.health = min(hero.hero_class.health, hero.health + amount)
+    hero.health = min(hero.most, hero.health + amount)
 
 
 def _enter(story: Story, state: Adventure) -> None:
@@ -297,7 +307,7 @@ def _enter(story: Story, state: Adventure) -> None:
         state.events.append({"kind": "weakened", "item": scene.fight.weakened_by})
     state.foe = Foe(enemy.key, round(health), round(health))
     for hero in state.party:
-        hero.rest = 0
+        hero.rest, hero.status = 0, {}
 
 
 # -------------------------------------------------------------------- a fight
@@ -323,10 +333,11 @@ def _fight_round(
         enemy.damage + _FOE_DAMAGE[state.level.key],
         weak=enemy.weak,
         strong=enemy.strong,
+        status=foe.status,
     )
     # Who did not choose keeps their guard up.
     acts = {
-        hero.user_id: engine.Act(state.choices.get(hero.user_id, DEFEND))
+        hero.user_id: engine.act_of(state.choices.get(hero.user_id, DEFEND))
         for hero in acting
     }
     move = minds.monster(foe, dice)
@@ -340,7 +351,8 @@ def _fight_round(
     )
     for hero, fighter in zip(acting, fighters, strict=True):
         hero.health, hero.rest = fighter.health, fighter.rest
-    foe.health = against.health
+        hero.status = fighter.status
+    foe.health, foe.status = against.health, against.status
     made = [d.special for d in did if d.special and not d.improvised]
     foe.seen = made[-1] if made else foe.seen
     *heroes, its = did
@@ -348,12 +360,16 @@ def _fight_round(
         {"kind": "move", "user": each.key, "enemy": foe.key, **words.event_of(each)}
         for each in heroes
     ]
-    if foe.health <= 0 and not its.blows:
+    if foe.health <= 0 and not its.blows and not its.poison:
         state.events.append({"kind": "beaten", "enemy": foe.key})
         _end_fight(story, state, fight.win)
         return
     state.events += _foe_events(state, foe, its)
-    if foe.health <= 0:  # somebody hit back
+    if its.poison:
+        state.events.append(
+            {"kind": "poison", "enemy": foe.key, "amount": its.poison},
+        )
+    if foe.health <= 0:  # somebody hit back, or the poison worked
         state.events.append({"kind": "beaten", "enemy": foe.key})
         _end_fight(story, state, fight.win)
         return
@@ -372,18 +388,21 @@ _PARTY, _FOE = 0, -1  # sides; the enemy's key too, because members have a real 
 
 def _fighter(state: Adventure, hero: Hero) -> engine.Fighter:
     kind = hero.hero_class
-    return engine.Fighter(
+    fighter = engine.Fighter(
         hero.user_id,
         _PARTY,
         hero.health,
-        kind.health,
+        hero.most,
         kind.hit,
         kind.special,
         hero.spell,
         hero.rest,
-        critical=_CRITICAL,
+        critical=_CRITICAL + hero.perks.get(SHARED_LUCK, 0) / 100,
         kind=kind.kind,
+        learned=tuple(hero.moves),
+        status=hero.status,
     )
+    return engine.with_perks(fighter, hero.perks)
 
 
 def _aims_at(acting: list[Hero], move: str, dice: random.Random) -> tuple[int, ...]:
@@ -430,7 +449,7 @@ def _end_fight(story: Story, state: Adventure, outcome: Outcome) -> None:
     state.foe = None
     for hero in state.party:
         # Losing a fight costs time and health, never the adventure.
-        hero.health = max(hero.health, hero.hero_class.health // 3)
+        hero.health = max(hero.health, hero.most // 3)
     _apply(story, state, outcome)
 
 
@@ -451,5 +470,6 @@ __all__ = [
     "lowest",
     "options",
     "resolve",
+    "skill_of",
     "target",
 ]

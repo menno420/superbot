@@ -28,7 +28,8 @@ from services.adventure_service import (
     Game,
 )
 from services.fights import engine, words
-from services.fights.moves import KINDS, LABELS
+from services.fights.moves import KINDS, LABELS, statuses
+from utils.skill_trees import FIGHT_EFFECTS, describe
 
 ADVENTURE_EMOJI = "🏰"
 ADVENTURE_COLOR = discord.Color.from_rgb(126, 87, 194)
@@ -89,6 +90,8 @@ def _roll(event: dict[str, Any], story: Story) -> str:
     )
     low = event.get("low", 1)
     trained = f" (from {low} to 20)" if low > 1 else ""
+    if event.get("first"):
+        trained += f", a second try after {event['first']},"
     return (
         f"🎲 {_who(event['user'])} rolls {event['die']}{trained} + {event['bonus']} "
         f"({emoji} {skill}{helped}) = **{event['die'] + event['bonus']}**, needs "
@@ -118,6 +121,8 @@ def _big_hit(event: dict[str, Any], story: Story) -> str:
 
 def _hit(event: dict[str, Any], story: Story) -> str:
     enemy = story.enemies[event["enemy"]]
+    if event.get("how") == engine.BLOCKED:
+        return f"💨 The {enemy.name} can't reach {_who(event['user'])}."
     if event.get("how") == engine.TOO_LATE:
         return f"🌀 {_who(event['user'])} sees the trick of the {enemy.name} coming."
     if event.get("how") == engine.THROUGH:
@@ -155,7 +160,8 @@ EVENT_LINES: dict[str, Any] = {
     "tripped": lambda e, s: f"🪢 The {_enemy(e, s)} falls and loses its turn.",
     "wind_up": lambda e, s: f"⚠️ The {_enemy(e, s)} prepares a big hit.",
     "guards": lambda e, s: f"🛡️ The {_enemy(e, s)} raises its guard.",
-    "blocked": lambda e, s: f"🛡️ The {_enemy(e, s)} only hits the shield wall.",
+    "blocked": lambda e, s: f"🛡️ The {_enemy(e, s)} hits nobody.",
+    "poison": lambda e, s: f"☠️ Poison takes **{e['amount']}** from the {_enemy(e, s)}.",
     "hit": _hit,
     "big_hit": _big_hit,
     "beaten": lambda e, s: f"🏆 **The {_enemy(e, s)} is beaten!**",
@@ -237,18 +243,25 @@ def _party_lines(story: Story, state: Adventure) -> list[str]:
     lines = []
     for hero in state.party:
         kind = hero.hero_class
-        line = f"{kind.emoji} {_who(hero.user_id)} ❤️ {hero.health}/{kind.health}"
+        line = f"{kind.emoji} {_who(hero.user_id)} ❤️ {hero.health}/{hero.most}"
         if state.foe is not None:
             special = SPECIALS[kind.special]
             if not hero.is_standing:
                 line += " · knocked out"
             elif hero.rest:
-                line += f" · {special.emoji} {special.label} in {hero.rest}"
+                line += f" · {special.emoji} {_name(hero)} in {hero.rest}"
             else:
-                line += f" · {special.emoji} {special.label} ready"
+                line += f" · {special.emoji} {_name(hero)} ready"
+            if hero.status:
+                line += f" · {statuses(hero.status)}"
         line += _choice_text(story, state, hero)
         lines.append(line)
     return lines
+
+
+def _name(hero: Hero) -> str:
+    """The own move, or all special moves together: they rest together."""
+    return "special moves" if hero.moves else SPECIALS[hero.hero_class.special].label
 
 
 def _choice_text(story: Story, state: Adventure, hero: Hero) -> str:
@@ -258,7 +271,7 @@ def _choice_text(story: Story, state: Adventure, hero: Hero) -> str:
     if state.foe is not None:
         if choice == rules.SPECIAL:
             return f" · ✅ {SPECIALS[hero.hero_class.special].label}"
-        return f" · ✅ {LABELS[choice].label}"
+        return f" · ✅ {(LABELS.get(choice) or SPECIALS[choice]).label}"
     option = story.scenes[state.scene].option(choice)
     return f" · ✅ {option.label}" if option else ""
 
@@ -305,6 +318,8 @@ def turn_embed(game: Game, deeds: Mapping[int, Deeds] | None = None) -> discord.
                 f"{state.foe.health}/{state.foe.most}",
             )
             parts += _sides(enemy)
+            if state.foe.status:
+                parts.append(statuses(state.foe.status))
             if state.foe.winding_up:
                 parts.append(
                     f"⚠️ {enemy.wind_up} **A big hit on everybody is coming!** "
@@ -523,7 +538,8 @@ def sheet_embed(game: Game, user_id: int) -> discord.Embed:
     kind = HEROES[player.hero]
     hero = game.state.hero(user_id) if game.state else None
     skills = " · ".join(
-        f"{emoji} {label} +{kind.skills[key]}" for key, (emoji, label) in SKILLS.items()
+        f"{emoji} {label} +{rules.skill_of(hero, key) if hero else kind.skills[key]}"
+        for key, (emoji, label) in SKILLS.items()
     )
     trained = [
         f"{SKILLS[key][1]} {low} to 20"
@@ -534,14 +550,27 @@ def sheet_embed(game: Game, user_id: int) -> discord.Embed:
         trained.append(f"special moves +{hero.spell}")
     if trained:
         skills += f"\n🎲 Your training helps: {', '.join(trained)}"
+    learned = describe(
+        {
+            effect: amount
+            for effect, amount in (hero.perks if hero else {}).items()
+            if effect in FIGHT_EFFECTS and not effect.startswith("roll_")
+        },
+    )
+    if learned:
+        skills += f"\n🌳 Your skills: {learned}"
     special = SPECIALS[kind.special]
     return discord.Embed(
         title=f"{kind.emoji} You are the {kind.label}",
         description=(
-            f"❤️ {hero.health if hero else kind.health} of {kind.health} health\n"
+            f"❤️ {hero.health if hero else kind.health} of "
+            f"{hero.most if hero else kind.health} health\n"
             f"{skills}\n\n"
-            f"{special.emoji} **{special.label}**: {special.description}. "
-            f"After that it rests for {rules.SPECIAL_REST} rounds.\n"
+            + "\n".join(
+                f"{m.emoji} **{m.label}**: {m.description}."
+                for m in (special, *(SPECIALS[k] for k in (hero.moves if hero else [])))
+            )
+            + f"\n-# After a special move they rest for {rules.SPECIAL_REST} rounds.\n"
             f"{KINDS[kind.kind][0]} Your hits are {KINDS[kind.kind][1]}.\n\n"
             "A roll is a 20-sided die plus your skill. Everybody who chooses the same "
             f"adds {rules.HELP_BONUS}, and the right item adds {rules.ITEM_BONUS}.\n\n"

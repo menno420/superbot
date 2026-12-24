@@ -102,7 +102,6 @@ async def test_back_button_returns_to_main_hub():
 async def test_skills_and_vault_open_their_panels_in_place():
     view = MiningCharacterHubView(_AUTHOR, 99)
     for label, mod, view_cls, embed_fn in (
-        ("Skills", "skills_panel", "MiningSkillsView", "build_skills_embed"),
         ("Vault", "vault_panel", "MiningVaultView", "build_vault_embed"),
     ):
         btn = _find_button(view, label)

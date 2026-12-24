@@ -558,7 +558,7 @@ async def test_prepare_cast_shows_a_fishing_gear_footer_note_when_geared():
         AsyncMock(return_value=start),
     ):
         embed, _ = await prepare_cast(1, 99)
-    assert "fishing gear" in (embed.footer.text or "")
+    assert "gear and skills" in (embed.footer.text or "")
 
 
 @pytest.mark.asyncio

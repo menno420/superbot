@@ -24,7 +24,7 @@ from discord.ext import commands
 from core.runtime import panel_manager
 from core.runtime.permission_checks import member_has_perms_or_owner
 from services import mining_workflow, skill_service
-from utils import db, equipment
+from utils import db, equipment, skill_trees
 from utils.mining import market, world
 from utils.mining.items import catalog_names
 from utils.mining.names import resolve_item_name
@@ -532,12 +532,11 @@ class MiningCog(commands.Cog):
         extras={"classification": "panel_action"},
     )
     async def skills_cmd(self, ctx):
-        """Open your skill tree — spend points to specialize your character."""
+        """Open your skill trees."""
         # cogs→views is allowed; one builder shared with the hub button.
-        from views.mining.skills_panel import MiningSkillsView, build_skills_embed
+        from views.mining.skills_panel import build_skills
 
-        embed = await build_skills_embed(ctx.author.id, ctx.guild.id)
-        view = MiningSkillsView(ctx.author, ctx.guild.id)
+        embed, view = await build_skills(ctx.author, ctx.guild.id)
         await send_panel(ctx, embed=embed, view=view)
 
     @commands.command(
@@ -545,16 +544,18 @@ class MiningCog(commands.Cog):
         hidden=True,
         extras={"classification": "panel_action"},
     )
-    async def skill_cmd(self, ctx, branch: str = None, amount: int = 1):
-        """Spend a skill point into a branch (e.g. `!skill mining`)."""
-        if not branch:
+    async def skill_cmd(self, ctx, *, name: str = ""):
+        """Learn a skill by its name (e.g. `!skill strong arms`)."""
+        if not name:
             return await self.skills_cmd(ctx)
-        result = await skill_service.allocate(
-            ctx.guild.id,
-            ctx.author.id,
-            branch,
-            amount,
-        )
+        skill = skill_trees.find(name)
+        if skill is None:
+            await ctx.send(
+                f"{ctx.author.mention} I don't know that skill. `!skills` shows them "
+                "all.",
+            )
+            return None
+        result = await skill_service.learn(ctx.guild.id, ctx.author.id, skill.key)
         await ctx.send(f"{ctx.author.mention} {result.message}")
 
     # ---------------------------------------------------------------- titles

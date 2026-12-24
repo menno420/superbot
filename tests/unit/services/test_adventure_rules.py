@@ -9,9 +9,10 @@ import random
 import pytest
 
 from services.adventure import rules, story
-from services.adventure.heroes import HEROES, SPECIALS
-from services.adventure.state import Adventure, Foe
+from services.adventure.heroes import HEROES
+from services.adventure.state import Adventure, Foe, Trained
 from services.adventure_service import ACTIVE, FINISHED, Deeds, Game, Player
+from services.fights.moves import OWN
 from views.adventure.render import EVENT_LINES, event_text, turn_buttons, turn_embed
 
 STORIES = list(story.stories().values())
@@ -395,7 +396,7 @@ def test_a_changed_story_is_noticed():
 
 
 def test_every_hero_has_a_special_move_of_their_own():
-    assert sorted(h.special for h in HEROES.values()) == sorted(SPECIALS)
+    assert sorted(h.special for h in HEROES.values()) == sorted(OWN)
 
 
 def test_a_party_has_one_to_four_heroes():
@@ -415,7 +416,7 @@ def _at_the_door(heroes, **bring):
 def test_training_raises_the_lowest_roll_and_the_chance():
     party = [(1, "mage")]  # no might at all, needs 12
     tale, plain = _at_the_door(party)
-    _, trained = _at_the_door(party, lowest={1: {"might": 5}})
+    _, trained = _at_the_door(party, trained={1: Trained({"might": 5})})
     push = rules.options(tale, plain)[0]
     assert rules.chance(plain, push) == 45
     assert rules.chance(trained, push) == 56  # 9 of the 16 faces that are left
@@ -430,7 +431,7 @@ def test_training_raises_the_lowest_roll_and_the_chance():
 def test_the_best_chance_rolls_not_the_highest_skill():
     # A trained mage beats an untrained scout at pushing.
     tale, state = _at_the_door(
-        [(1, "scout"), (2, "mage")], lowest={2: {"might": 10}}
+        [(1, "scout"), (2, "mage")], trained={2: Trained({"might": 10})}
     )
     rules.choose(tale, state, 1, "push")
     rules.choose(tale, state, 2, "push")
@@ -441,7 +442,7 @@ def test_the_best_chance_rolls_not_the_highest_skill():
 def test_an_adventure_from_before_the_characters_goes_on():
     tale, state = _at_the_door([(1, "mage")])
     raw = state.to_json()
-    for key in ("lowest", "spell"):
+    for key in ("lowest", "spell", "perks", "moves", "status"):
         del raw["heroes"][0][key]
     old = Adventure.from_json(json.loads(json.dumps(raw)))
     assert rules.chance(old, rules.options(tale, old)[0]) == 45
@@ -478,13 +479,83 @@ def test_a_wanderer_alone_surprises():
         seen |= set(
             _specials_used(tale, state, {1: "special"}, random.Random(seed)).values()
         )
-    assert seen == set(SPECIALS) - {"improvise"}
+    assert seen == set(OWN) - {"improvise"}
 
 
 def test_magic_makes_special_moves_stronger():
     hit = []
     for spell in (0, 3):
-        tale, state = _in_a_fight([(1, "mage")], spells={1: spell})
+        tale, state = _in_a_fight([(1, "mage")], trained={1: Trained(spell=spell)})
         _specials_used(tale, state, {1: "special"}, Dice(5))
         hit.append(200 - state.foe.health)
     assert hit[1] - hit[0] == 3
+
+
+def test_learned_moves_and_skills_come_along_and_survive_a_restart():
+    perks = {"health": 20, "roll_might": 2, "hit": 50}
+    has = Trained(perks=perks, moves=("poison_blade", "drain"))
+    tale, state = _in_a_fight([(1, "mage"), (2, "scout")], trained={1: has})
+    mage = state.hero(1)
+    assert (mage.health, mage.most, state.hero(2).most) == (30, 30, 28)
+    assert rules.skill_of(mage, "might") == 2
+    with pytest.raises(rules.RuleError):
+        rules.choose(tale, state, 2, "drain")  # the scout did not learn it
+    assert _specials_used(tale, state, {1: "poison_blade", 2: "attack"}, Dice()) == {
+        1: "poison_blade"
+    }
+    state = Adventure.from_json(json.loads(json.dumps(state.to_json())))
+    assert state.foe.status == {"poison": 3}
+    with pytest.raises(rules.RuleError, match="ready again"):
+        rules.choose(tale, state, 1, "drain")
+    before = state.foe.health
+    _all_choose_in(tale, state, "defend")
+    poison = next(e for e in state.events if e["kind"] == "poison")
+    assert poison["amount"] == 10 and state.foe.health <= before - 10
+    assert "Poison takes **10** from the" in event_text(state.events, tale)
+
+
+def _all_choose_in(tale, state, move):
+    for hero in state.to_move:
+        rules.choose(tale, state, hero.user_id, move)
+    rules.resolve(tale, state, Dice())
+
+
+def test_poison_can_win_a_fight():
+    tale, state = _in_a_fight([(1, "scout")])
+    state.foe.health, state.foe.status = 3, {"poison": 1}
+    state.foe.guarding = True  # so nobody hits anybody
+    _all_choose_in(tale, state, "defend")
+    assert state.foe is None
+    kinds = [e["kind"] for e in state.events]
+    assert kinds.index("poison") < kinds.index("beaten")
+
+
+def test_a_sidestep_and_an_effect_do_not_outlive_the_fight():
+    has = Trained(moves=("sidestep", "courage"))
+    tale, state = _in_a_fight([(1, "scout")], trained={1: has})
+    _specials_used(tale, state, {1: "sidestep"}, Dice())
+    assert state.hero(1).health == state.hero(1).most
+    assert "None" not in event_text(state.events, tale)
+    state.hero(1).status = {"strong": 2}
+    state.scene = "door"
+    state.foe = None
+    rules._enter(tale, state)
+    state.scene = "cellar"
+    rules._enter(tale, state)
+    assert state.hero(1).status == {}
+
+
+def test_a_failed_roll_may_get_a_second_try():
+    class Rolls(Dice):
+        faces = [2, 19]
+
+        def randint(self, a, b):
+            return self.faces.pop(0)
+
+    lucky = {1: Trained(perks={"second_chance": 100})}
+    tale, state = _at_the_door([(1, "mage")], trained=lucky)
+    rules.choose(tale, state, 1, "push")
+    rules.resolve(tale, state, Rolls())
+    rolled = next(e for e in state.events if e["kind"] == "roll")
+    assert (rolled["first"], rolled["die"], rolled["won"]) == (2, 19, True)
+    assert "a second try after 2" in EVENT_LINES["roll"](rolled, tale)

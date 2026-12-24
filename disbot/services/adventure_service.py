@@ -37,12 +37,13 @@ from services.adventure.heroes import (
     TRIP,
 )
 from services.adventure.rules import RuleError
-from services.adventure.state import Adventure
+from services.adventure.state import Adventure, Trained
 from services.adventure.story import Scene, Story, stories
 from services.quiz.levels import LEVELS, Level, level_of
 from utils.characters import AGILITY, HEART, MAGIC, STRENGTH, lowest_roll, spell_bonus
 from utils.db import adventure as db
 from utils.db import pool
+from utils.skill_trees import TREE_OF
 
 if TYPE_CHECKING:
     import asyncpg
@@ -245,7 +246,12 @@ async def _train(
         elif event["kind"] == "move" and event["user"] in game.chose:
             special = event.get("special")
             action = "adventure_move"
-            stat = _SPECIAL_TRAINS[special] if special else _MOVE_TRAINS[event["move"]]
+            if not special:
+                stat = _MOVE_TRAINS[event["move"]]
+            elif special in TREE_OF:
+                stat = TREE_OF[special].key
+            else:
+                stat = _SPECIAL_TRAINS[special]
         else:
             continue
         award = await game_xp_service.award(
@@ -355,25 +361,28 @@ async def begin(adventure_id: int, user_id: int) -> Game:
         if game.story is None:
             raise AdventureError("This story does not exist any more.")
         # What everybody trained outside the story.
-        levels = {
-            p.user_id: (await character_service.sheet(game.guild_id, p.user_id)).levels
-            for p in game.party
+        trained = {
+            p.user_id: await _trained(game.guild_id, p.user_id) for p in game.party
         }
         game.state = rules.begin(
             game.story,
             game.level_key,
             [(p.user_id, p.hero) for p in game.party],
-            {
-                uid: {
-                    skill: lowest_roll(has[stat]) for skill, stat in SKILL_STATS.items()
-                }
-                for uid, has in levels.items()
-            },
-            {uid: spell_bonus(has[MAGIC]) for uid, has in levels.items()},
+            trained,
         )
         game.status = ACTIVE
         game.deadline = _now() + game.pace.turn
     return await _fresh(adventure_id)
+
+
+async def _trained(guild_id: int, user_id: int) -> Trained:
+    has = (await character_service.sheet(guild_id, user_id)).levels
+    return Trained(
+        {skill: lowest_roll(has[stat]) for skill, stat in SKILL_STATS.items()},
+        spell_bonus(has[MAGIC]),
+        await character_service.perks_of(guild_id, user_id),
+        await character_service.moves_of(guild_id, user_id),
+    )
 
 
 async def _fresh(adventure_id: int) -> Game:

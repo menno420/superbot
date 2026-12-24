@@ -20,7 +20,7 @@ def test_empty_allocation_is_byte_identical_to_gear_only():
 
 def test_skills_stack_on_top_of_gear():
     equipped = {"tool": "pickaxe"}  # mining_power=2
-    alloc = {"mining": 3}  # +3 mining_power
+    alloc = {"strong_arms": 3}  # +3 mining_power
     assert character_stats(equipped, alloc) == EffectiveStats(mining_power=5)
 
 

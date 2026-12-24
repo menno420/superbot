@@ -36,7 +36,9 @@ _FORBIDDEN_ANY_RECEIVER = {
     # above (skill writes flow through services/skill_service.py).
     "record_depth",
     "add_game_xp",
-    "set_skill_points",
+    "set_skill_rank",
+    "set_taken_moves",
+    "forget_skills",
     "set_structure_level",
     # title selection (Slice F) — written only through services/title_service.py.
     "set_equipped_title",

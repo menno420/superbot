@@ -7,7 +7,9 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from services import title_service as ts
-from utils.mining import skills
+from utils.skill_trees import TREES
+
+_ALL_WITS = {s.key: s.most for s in TREES["wits"].skills}
 
 
 def _patch_state(*, alloc=None, max_depth=0, level=0):
@@ -25,18 +27,17 @@ def _patch_state(*, alloc=None, max_depth=0, level=0):
 
 @pytest.mark.asyncio
 async def test_build_context_aggregates_progression():
-    ps, pd, pl = _patch_state(alloc={"mining": 10}, max_depth=2, level=12)
+    ps, pd, pl = _patch_state(alloc={"spark": 2}, max_depth=2, level=12)
     with ps, pd, pl:
         ctx = await ts.build_context(7, 42)
-    assert ctx.skills == {"mining": 10}
+    assert ctx.skills == {"spark": 2}
     assert ctx.max_depth == 2
     assert ctx.level == 12
 
 
 @pytest.mark.asyncio
 async def test_earned_reflects_state():
-    cap = skills.PER_BRANCH_CAP
-    ps, pd, pl = _patch_state(alloc={"crafting": cap}, max_depth=1, level=10)
+    ps, pd, pl = _patch_state(alloc=_ALL_WITS, max_depth=1, level=10)
     with ps, pd, pl:
         earned_ids = {t.id for t in await ts.earned(7, 42)}
     assert {"master_smith", "spelunker", "veteran"} <= earned_ids
@@ -53,8 +54,8 @@ async def test_equip_rejects_unknown_title():
 
 @pytest.mark.asyncio
 async def test_equip_rejects_unearned_title():
-    # crafting only at 1 point — master_smith not earned.
-    ps, pd, pl = _patch_state(alloc={"crafting": 1})
+    # One skill of the tree is not all of it.
+    ps, pd, pl = _patch_state(alloc={"handy": 1})
     with ps, pd, pl, patch.object(ts.db, "set_equipped_title", AsyncMock()) as setp:
         result = await ts.equip(7, 42, "master_smith")
     assert not result.ok
@@ -64,8 +65,7 @@ async def test_equip_rejects_unearned_title():
 
 @pytest.mark.asyncio
 async def test_equip_persists_an_earned_title():
-    cap = skills.PER_BRANCH_CAP
-    ps, pd, pl = _patch_state(alloc={"crafting": cap})
+    ps, pd, pl = _patch_state(alloc=_ALL_WITS)
     with ps, pd, pl, patch.object(ts.db, "set_equipped_title", AsyncMock()) as setp:
         result = await ts.equip(7, 42, "MASTER_SMITH")  # case-insensitive
     assert result.ok
@@ -82,7 +82,7 @@ async def test_unequip_clears_the_choice():
 
 @pytest.mark.asyncio
 async def test_equipped_title_hidden_when_no_longer_earned():
-    # stored choice is master_smith, but crafting was respecced to 0 → un-earned.
+    # stored choice is master_smith, but the points of its tree went back.
     ps, pd, pl = _patch_state(alloc={})
     with ps, pd, pl, patch.object(
         ts.db,
@@ -94,8 +94,7 @@ async def test_equipped_title_hidden_when_no_longer_earned():
 
 @pytest.mark.asyncio
 async def test_equipped_title_shown_when_still_earned():
-    cap = skills.PER_BRANCH_CAP
-    ps, pd, pl = _patch_state(alloc={"crafting": cap})
+    ps, pd, pl = _patch_state(alloc=_ALL_WITS)
     with ps, pd, pl, patch.object(
         ts.db,
         "get_equipped_title",

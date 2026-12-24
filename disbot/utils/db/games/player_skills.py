@@ -1,20 +1,12 @@
-"""player_skills CRUD — a player's allocated skill-tree points (brainstorm §7.4).
+"""CRUD for the learned skills (migration 124).
 
-One row per ``(user_id, guild_id, branch)``.  ``user_id`` is ``BIGINT`` to match
-``game_xp`` (skill points are spent from the shared game-XP level), not
-``mining_inventory``'s legacy ``TEXT`` column.
-
-The write primitive ``set_skill_points`` takes an optional ``conn`` so
-``services/skill_service.py`` can clear/allocate inside ONE transaction with the
-coin debit (respec) — neither leg ever commits alone.  Reads (``get_skills``)
-stay free for panels.  Like ``add_game_xp`` and the mining write primitives,
-``set_skill_points`` is on the RS02 write-boundary ratchet
-(``tests/unit/invariants/test_mining_write_boundary.py``) — only the owning
-service may call it, never a cog or view.
+Written only through ``services/skill_service.py``, and cleared by
+``services/character_service.py`` when another character can't pay for them.
 """
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import TYPE_CHECKING
 
 from utils.db import pool
@@ -22,10 +14,19 @@ from utils.db import pool
 if TYPE_CHECKING:
     import asyncpg
 
-_SET_POINTS_SQL = """INSERT INTO player_skills (user_id, guild_id, branch, points)
-           VALUES ($1, $2, $3, GREATEST(0, $4))
-           ON CONFLICT (user_id, guild_id, branch)
-           DO UPDATE SET points = GREATEST(0, $4)"""
+
+async def lock_skills(
+    user_id: int,
+    guild_id: int,
+    *,
+    conn: asyncpg.Connection,
+) -> None:
+    """Until the end of this transaction only one change for this member."""
+    await pool.execute(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1, 124))",
+        (f"skills:{guild_id}:{user_id}",),
+        conn=conn,
+    )
 
 
 async def get_skills(
@@ -34,35 +35,86 @@ async def get_skills(
     *,
     conn: asyncpg.Connection | None = None,
 ) -> dict[str, int]:
-    """The player's allocated points per branch — ``{branch: points}``.
-
-    Zero-point branches are filtered out so callers see only spent branches; an
-    unspent player reads as ``{}`` (which maps to all-zero stats).
-    """
+    """How often this member learned each skill; empty for who learned nothing."""
     rows = await pool.fetchall(
-        "SELECT branch, points FROM player_skills WHERE user_id=$1 AND guild_id=$2",
+        "SELECT skill, rank FROM learned_skills WHERE user_id=$1 AND guild_id=$2",
         (user_id, guild_id),
         conn=conn,
     )
-    return {r["branch"]: r["points"] for r in rows if r["points"] > 0}
+    return {row["skill"]: int(row["rank"]) for row in rows}
 
 
-async def set_skill_points(
+async def get_taken_moves(
     user_id: int,
     guild_id: int,
-    branch: str,
-    points: int,
     *,
     conn: asyncpg.Connection | None = None,
-) -> None:
-    """Set the *absolute* allocated points for *branch* (clamped to ``>= 0``).
-
-    Absolute (not a delta) so the service computes the validated target and this
-    primitive just persists it; with *conn* given the upsert runs on that
-    connection so the caller's transaction owns commit (the respec atomicity).
-    """
-    await pool.execute(
-        _SET_POINTS_SQL,
-        (user_id, guild_id, branch, points),
+) -> tuple[str, ...]:
+    """The learned moves this member takes into a fight, oldest first."""
+    rows = await pool.fetchall(
+        "SELECT skill FROM learned_skills "
+        "WHERE user_id=$1 AND guild_id=$2 AND taken ORDER BY learned_at, skill",
+        (user_id, guild_id),
         conn=conn,
     )
+    return tuple(row["skill"] for row in rows)
+
+
+async def set_skill_rank(
+    user_id: int,
+    guild_id: int,
+    skill: str,
+    rank: int,
+    *,
+    taken: bool,
+    conn: asyncpg.Connection,
+) -> None:
+    await pool.execute(
+        """INSERT INTO learned_skills (user_id, guild_id, skill, rank, taken)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (user_id, guild_id, skill) DO UPDATE SET rank = $4""",
+        (user_id, guild_id, skill, rank, taken),
+        conn=conn,
+    )
+
+
+async def set_taken_moves(
+    user_id: int,
+    guild_id: int,
+    skills: Collection[str],
+    *,
+    conn: asyncpg.Connection,
+) -> None:
+    """Take exactly these along, and no others."""
+    await pool.execute(
+        "UPDATE learned_skills SET taken = (skill = ANY($3::text[])) "
+        "WHERE user_id=$1 AND guild_id=$2",
+        (user_id, guild_id, list(skills)),
+        conn=conn,
+    )
+
+
+async def forget_skills(
+    user_id: int,
+    guild_id: int,
+    skills: Collection[str],
+    *,
+    conn: asyncpg.Connection,
+) -> None:
+    """The points for these come back."""
+    await pool.execute(
+        "DELETE FROM learned_skills "
+        "WHERE user_id=$1 AND guild_id=$2 AND skill = ANY($3::text[])",
+        (user_id, guild_id, list(skills)),
+        conn=conn,
+    )
+
+
+__all__ = [
+    "forget_skills",
+    "get_skills",
+    "get_taken_moves",
+    "lock_skills",
+    "set_skill_rank",
+    "set_taken_moves",
+]

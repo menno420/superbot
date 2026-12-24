@@ -253,19 +253,19 @@ also reachable via `!farm` and the Explore world hub.
   Forge (#905), and Home (#910) **all shipped** — the
   [mining-structures-skill-tree-plan](../planning/mining-structures-skill-tree-plan-2026-06-14.md) is now
   `historical` (every slice landed); only the owner-gated V-16 phase-2 PNG sprites remain.
-- **Skill tree — capped specialization (§7.4, Slice D, #891)** — `player_skills` (migration 071)
-  + `services/skill_service.py` owns every allocation; four branches
-  (mining/combat/fortune/crafting), **per-branch cap 10, soft total cap 20** (< 4×10 ⇒ you can't
-  max all → forced specialization). Points derive from the shared game-XP level
-  (`min(level, 20) − spent`); `allocate` is self-service, `respec` is a coin sink (the repair
-  precedent). Pure `utils/mining/skills.py` (`skill_stats`) merges with gear through
-  `utils/mining/character.py` `character_stats`, adopted at `mining_workflow.descend` —
-  **empty allocations are byte-identical to gear-only stats** (invariant-tested). Surfaced via
-  `!skills`/`!skill <branch>` and a `🌳 Skills` hub panel. **Respec polish (Slice E, #912):** the
-  Respec button now opens a confirm card (cost + point preview, nothing charged until you choose) and
-  offers a cheaper **single-branch** respec (`skill_service.respec_branch`).
+- **Skill trees** (2026-12-24, Q-0280): `utils/skill_trees.py` is all of it as data: six trees (one per
+  stat), three rings (stat level 1, 10, 20), 12 points each. `services/skill_service.py` learns, takes
+  moves along and gives points back, under a lock per member; `learned_skills` (migration 124). Points are
+  never stored: a stat level pays for its own tree, a game level for any. Every skill gives something in a
+  small game (`GAME_EFFECTS`) and in fights and adventures (`FIGHT_EFFECTS`); two per tree are special
+  moves, defined in `services/fights/moves.py`. You take your character's move and up to three learned
+  ones along; they rest together, so more moves is more choice and not more hits. Skills and learned moves
+  count in adventures, bot duels and duels with own gear, never in an equal duel or an endless run.
+  Another character gives the points back when its levels can't pay for them. Screens:
+  `views/mining/skills_panel.py` (`!skills`, `!skill <name>`). A new effect needs a line in `EFFECTS` and
+  the place that reads it; a test fails for one that is not used. The old `player_skills` rows are unused.
 - **Titles — earned identity text (§7.6, Slice F, #912)** — pure `utils/mining/titles.py` catalogue;
-  the **earned** set is *derived* from existing progression (a skill branch at cap, deepest biome
+  the **earned** set is *derived* from existing progression (a whole skill tree, deepest biome
   reached, game level), so nothing is granted on a mutation path — only the equipped *choice* persists
   (`mining_player_state.equipped_title`, migration 074). `services/title_service.py` owns equip/unequip
   (the `set_equipped_title` write primitive is on the RS02 boundary ratchet) and gates the displayed

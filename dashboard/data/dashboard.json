@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T16:28:20Z",
+    "generated_at": "2026-12-24T16:36:42Z",
     "build": {
-      "commit": "8f5a3d20",
-      "subject": "Say the big hit lines better after the live fight test",
-      "committed_at": "2026-12-24T16:28:20Z"
+      "commit": "6b133705",
+      "subject": "Merge pull request #2578 from menno420/claude/big-hit-words",
+      "committed_at": "2026-12-24T16:36:42Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 122,
       "visible_subsystems": 48,
       "synonyms": 87,
-      "bot_changelog": 44
+      "bot_changelog": 45
     }
   },
   "catalogue": [
@@ -3666,6 +3666,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-24-skill-trees.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — skill trees",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-24-resetxp-keeps-coins.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — !resetxp leaves the coins alone",
@@ -4136,17 +4144,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-front-doors.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — a front page, and the end of \"frozen\"",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-24",
+      "title": "Skill trees",
+      "kind": "feature",
+      "summary": "There is now a skill tree for each of your six stats, with 36 skills to learn. Every skill helps you in a small game and in fights. Learn twelve new special moves, like Drain, Poison blade and Coin toss, and take three of them into adventures and duels with your own gear. You get points by levelling up your stats and your game level. The points you spent before came back, so start with !skills."
+    },
     {
       "date": "2026-12-24",
       "title": "Duels and adventures fight by the same rules",
@@ -4413,20 +4419,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-gpt-5-6-sol-eval",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-gen2-night-prep",
       "date": "2026-07-10",
@@ -7205,6 +7197,20 @@
       "model": "claude",
       "effort": "low",
       "task_class": "review/verify",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-skill-trees",
+      "date": "2026-12-24",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -12694,7 +12700,7 @@
           "parent": null,
           "access": "",
           "aliases": [],
-          "brief": "Spend a skill point into a branch (e.g. `!skill mining`).",
+          "brief": "Learn a skill by its name (e.g. `!skill strong arms`).",
           "classification": "panel_action",
           "has_panel": false,
           "button_backed": true
@@ -12706,7 +12712,7 @@
           "parent": null,
           "access": "",
           "aliases": [],
-          "brief": "Open your skill tree — spend points to specialize your character.",
+          "brief": "Open your skill trees.",
           "classification": "panel_action",
           "has_panel": true,
           "button_backed": true
