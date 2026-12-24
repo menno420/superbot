@@ -56,6 +56,11 @@ every story 360 times at random to an ending. Then run `python tools/game_sim/ad
 
 - Everything somebody can have or know is an **item**. Items open options (`needs`), help a roll
   (`helped_by`, +4) and weaken an enemy (`weakened_by`).
+- **Pictures** follow the scene. `look` names one of the looks in `services/adventure/looks.py` (`storybook`, `dark`;
+  a new one is one line there): once for the story, and again on a scene that needs another. Storybook for calm, funny
+  and friendly scenes, dark for big fights and dangerous places. `picture` says what must be visible. Use it when the
+  text compares ("like a cat" gives a dragon cat ears) and name everything (no wings unless you say so), but nothing
+  that the players do not know yet. Without it the title and text are used.
 - Changing a story that people are playing is safe: an adventure whose place is gone stops with a clear text.
 
 **What players bring along:** their trained stats, read once when the story begins (`services/character_service.py`,

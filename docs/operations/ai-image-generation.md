@@ -143,8 +143,10 @@ stories have 23 scenes, so all of them together cost about 2,400 neurons, once.
   but only while that scene is still on show. A picture that fails, is refused or
   comes too late changes nothing in the story.
 - `services/adventure/illustrations.py` makes and keeps them. The prompt is the
-  title and text the players can read, nothing the story still hides. A picture is
-  found by the words it was made from: a changed scene gets a new one.
+  look of the scene (`services/adventure/looks.py`) and its `picture` line, or its
+  title and text when it has none: nothing the story still hides. A picture is
+  found by the words it was made from, so a changed look, line or text gets a new
+  one. What members ask for with `/imagine` or the AI gets no look: their words decide.
 - A picture is kept also when the players moved on meanwhile. Two groups in one
   scene cost one picture. A scene the safety check refuses is not tried again until
   the bot restarts; another failure is tried again by the next group.
