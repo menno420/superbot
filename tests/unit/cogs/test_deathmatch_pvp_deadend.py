@@ -28,6 +28,14 @@ if str(_DISBOT) not in sys.path:
     sys.path.insert(0, str(_DISBOT))
 
 
+@pytest.fixture(autouse=True)
+def _no_duel_xp(monkeypatch):
+    """What a duel teaches is stored, and has its own tests."""
+    monkeypatch.setattr(
+        "cogs.deathmatch_cog._award_duel_xp", AsyncMock(return_value=[])
+    )
+
+
 def _player(id_: int, name: str = "P") -> SimpleNamespace:
     return SimpleNamespace(id=id_, display_name=name, mention=f"<@{id_}>", bot=False)
 

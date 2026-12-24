@@ -35,6 +35,17 @@ def _db_patches(inventory=None, equipped=None, wear=None):
     )
 
 
+@pytest.fixture(autouse=True)
+def _no_extras(monkeypatch):
+    """A member without skill points or trained stats."""
+    from services import character_service
+    from utils.equipment import EffectiveStats
+
+    monkeypatch.setattr(
+        character_service, "stats_of", AsyncMock(return_value=EffectiveStats())
+    )
+
+
 def test_hub_has_gear_button_and_workshop_hub():
     # Gear stays on the main hub; Recipes/Craft moved into the Workshop sub-hub
     # (Option A declutter, 2026-06-15).

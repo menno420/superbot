@@ -40,16 +40,10 @@ async def test_render_gear_doll_attaches_in_place_when_pillow_available():
     embed = discord.Embed(title="Gear")
     with (
         patch(
-            "views.mining.gear_panel.db.get_equipment",
+            "views.mining.character_panel.build_character_doll",
             new_callable=AsyncMock,
-            return_value={"weapon": "diamond sword"},
+            return_value=b"PNGBYTES",
         ),
-        patch(
-            "views.mining.gear_panel.db.get_structures",
-            new_callable=AsyncMock,
-            return_value={},
-        ),
-        patch("utils.character_render.render_character_for", return_value=b"PNGBYTES"),
     ):
         file = await render_gear_doll(embed, 1, 99)
     assert isinstance(file, discord.File)
@@ -63,16 +57,10 @@ async def test_render_gear_doll_is_additive_without_pillow():
     embed = discord.Embed(title="Gear")
     with (
         patch(
-            "views.mining.gear_panel.db.get_equipment",
+            "views.mining.character_panel.build_character_doll",
             new_callable=AsyncMock,
-            return_value={},
+            return_value=None,
         ),
-        patch(
-            "views.mining.gear_panel.db.get_structures",
-            new_callable=AsyncMock,
-            return_value={},
-        ),
-        patch("utils.character_render.render_character_for", return_value=None),
     ):
         file = await render_gear_doll(embed, 1, 99)
     assert file is None

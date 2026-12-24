@@ -85,9 +85,17 @@ async def test_combat_points_count_in_a_duel():
             "get_skills",
             AsyncMock(return_value={"combat": 4}),
         ),
+        patch.object(
+            character_service.db,
+            "get_character",
+            AsyncMock(return_value=("warrior", 1)),
+        ),
+        patch.object(
+            character_service.db, "get_stat_points", AsyncMock(return_value={})
+        ),
     ):
         stats = await character_service.stats_of(1, 2)
     sword = compute_stats({"weapon": "diamond sword"})
     duel = _Duel(_player(1), _player(2), p1_stats=stats)
     assert stats.damage == sword.damage + 2
-    assert duel.player1_max_hp == BASE_HP + sword.max_health + 8
+    assert duel.player1_max_hp == BASE_HP + sword.max_health + 8 + 4  # Heart 2

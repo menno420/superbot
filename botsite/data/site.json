@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T14:14:29Z",
+    "generated_at": "2026-12-24T14:30:08Z",
     "build": {
-      "commit": "276f5bb5",
-      "subject": "Fair dice for commands and the AI; Combat points count in duels",
-      "committed_at": "2026-12-24T14:14:29Z"
+      "commit": "82f3bf96",
+      "subject": "Merge branch 'claude/randomizer' into claude/characters",
+      "committed_at": "2026-12-24T14:30:08Z"
     }
   },
   "counts": {
