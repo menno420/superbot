@@ -133,3 +133,25 @@ Step 3, in `services/fights`. The numbers come from calculating perfect play bet
 - Gear damage, armour and health in a duel are shares: every point helps a little less than the one before it.
 - Not in this step: choosing four moves to take along (skill trees) and teams of members against each other. The
   engine already takes any number of fighters per side.
+
+## Built: the skill trees (2026-12-24)
+
+Step 4, in `utils/skill_trees.py` and `services/skill_service.py`: 36 skills, 12 of them special moves. Simulated
+with 1200 to 1500 duels per number, 300 stories.
+
+| What | Result |
+|---|---|
+| A learned move against the moves of the characters | wins 46 to 53% |
+| All of one first ring against nothing learned | wins 53% |
+| All six first rings (42 points) | wins 68% |
+| Everything (72 points, about a year) with full Magic | wins 92%, like a diamond set |
+| Alone in the last fight on Hard, nothing or everything learned | 43%, 81% |
+
+- **Four moves** means the move of your character and three learned ones. Attack, Defend and Trick are always there:
+  without one of them a fight has no answer to something.
+- All special moves rest together. That keeps a beginner's one move worth using.
+- Equal duels and endless runs stay equal: no skills and no learned moves.
+- The first ring has a move as well, because level 10 takes about a month.
+- The points of the old four branches came back. Titles for a full branch belong to a full tree now.
+- Not in this step: enemies and obstacles that need certain skills. A party that learned everything wins every fight
+  on Normal, so step 5 needs stronger enemies.

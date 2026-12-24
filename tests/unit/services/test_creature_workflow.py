@@ -17,7 +17,7 @@ from services import creature_workflow as wf
 from services import game_xp_service
 from utils.creatures import Creature, Encounter
 
-pytestmark = pytest.mark.usefixtures("scorebook")
+pytestmark = pytest.mark.usefixtures("scorebook", "nobody_learned")
 
 
 def _txn(sentinel_conn, events):
@@ -91,7 +91,7 @@ async def test_successful_catch_writes_both_legs_on_one_conn_and_emits_after_com
 
     with (
         patch.object(wf, "roll_encounter", lambda rng=None: _ENCOUNTER),
-        patch.object(wf, "attempt_catch", lambda creature, level, rng=None: True),
+        patch.object(wf, "attempt_catch", lambda creature, level, better=0: True),
         patch.object(wf.db, "get_game_xp", AsyncMock(return_value={"creature": 5})),
         patch.object(wf.db, "get_creature_collection", AsyncMock(return_value={})),
         patch.object(wf.db, "transaction", _txn(sentinel_conn, events)),
@@ -119,7 +119,7 @@ async def test_repeat_catch_is_not_a_new_dex_entry():
 
     with (
         patch.object(wf, "roll_encounter", lambda rng=None: _ENCOUNTER),
-        patch.object(wf, "attempt_catch", lambda creature, level, rng=None: True),
+        patch.object(wf, "attempt_catch", lambda creature, level, better=0: True),
         patch.object(wf.db, "get_game_xp", AsyncMock(return_value={"creature": 5})),
         patch.object(
             wf.db, "get_creature_collection", AsyncMock(return_value={"Magmaul": 2})
@@ -141,7 +141,7 @@ async def test_repeat_catch_is_not_a_new_dex_entry():
 async def test_a_fled_creature_writes_nothing_and_awards_no_xp():
     with (
         patch.object(wf, "roll_encounter", lambda rng=None: _ENCOUNTER),
-        patch.object(wf, "attempt_catch", lambda creature, level, rng=None: False),
+        patch.object(wf, "attempt_catch", lambda creature, level, better=0: False),
         patch.object(wf.db, "get_game_xp", AsyncMock(return_value={"creature": 0})),
         patch.object(wf.db, "record_creature_catch", AsyncMock()) as record,
         patch.object(wf.game_xp_service, "award", AsyncMock()) as award,
@@ -178,7 +178,7 @@ async def test_crossing_a_game_level_sets_xp_note():
 
     with (
         patch.object(wf, "roll_encounter", lambda rng=None: _ENCOUNTER),
-        patch.object(wf, "attempt_catch", lambda creature, level, rng=None: True),
+        patch.object(wf, "attempt_catch", lambda creature, level, better=0: True),
         patch.object(wf.db, "get_game_xp", AsyncMock(return_value={"creature": 50})),
         patch.object(wf.db, "get_creature_collection", AsyncMock(return_value={})),
         patch.object(wf.db, "transaction", _ctx),

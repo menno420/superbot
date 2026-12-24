@@ -23,28 +23,34 @@ from services.fights.moves import (
     BIG_HIT,
     CUNNING,
     DEFEND,
-    FIREBALL,
     FORCE,
-    GUARD,
     IMPROVISE,
-    MEND,
+    OWN,
+    POISON,
     SPECIAL,
+    SPECIAL_REST,
     SPECIALS,
+    STATUS_ROUNDS,
+    STRONG,
+    TOUGH,
     TRICK,
-    TRIP,
+    WEAK,
+    Special,
 )
+from utils import skill_trees as trees
 
-SPECIAL_REST = 3  # rounds
 BIG_TIMES = 2.2
 
 _GUARDED = 0.25  # of a normal hit on somebody who defends
 _BACK = 0.9  # what they hit back with
 _THROUGH = 1.25  # a trick on somebody who defends
 _HALF_TRICK = 0.5  # a trick on somebody who does something else
-_MEND = 0.3  # of the health of who mends
 _WEAK = 1.3
 _STRONG = 0.85
 _CRITICAL = 1.5
+_POISON = 0.05  # of the most health of who has it, every round
+_STATUS = 0.3  # harder, softer or less hurt
+_MOST_ARMOUR = 0.6
 _SPREAD = (75, 125)  # percent
 
 # How a hit ended.
@@ -53,6 +59,7 @@ GUARDED = "guarded"  # Defend held it, and hit back
 BLOCKED = "blocked"  # a big hit on somebody who defends, or on a shield wall
 THROUGH = "through"  # a trick got past Defend
 TOO_LATE = "too_late"  # a trick against somebody who hit first
+MISSED = "missed"  # bad luck
 
 
 @dataclass
@@ -70,16 +77,45 @@ class Fighter:
     kind: str = FORCE  # what a normal hit is made of
     weak: str = ""
     strong: str = ""
+    learned: tuple[str, ...] = ()  # more special moves
+    status: dict[str, int] = field(default_factory=dict)  # rounds left
+    # What skills add, as shares.
+    tricks: float = 0.0
+    counter: float = 0.0
+    specials: float = 0.0
+    healing: float = 0.0
 
     @property
     def is_standing(self) -> bool:
         return self.health > 0
 
 
+def with_perks(fighter: Fighter, perks: Mapping[str, int]) -> Fighter:
+    """Add what somebody learned (``skill_trees.perks``), all but the health."""
+
+    def share(effect: str) -> float:
+        return perks.get(effect, 0) / 100
+
+    fighter.hit *= 1 + share(trees.HIT)
+    fighter.armour = min(_MOST_ARMOUR, fighter.armour + share(trees.ARMOUR))
+    fighter.critical += share(trees.CRITICAL)
+    fighter.tricks = share(trees.TRICKS)
+    fighter.counter = share(trees.COUNTER)
+    fighter.specials = share(trees.SPECIALS)
+    fighter.healing = share(trees.HEALING)
+    return fighter
+
+
 @dataclass(frozen=True)
 class Act:
     move: str
     targets: tuple[int, ...] = ()  # nobody in particular: the first opponent
+    special: str = ""  # a learned one; empty is the own one
+
+
+def act_of(choice: str) -> Act:
+    """What a player chose: a move, or the key of a learned special move."""
+    return Act(SPECIAL, special=choice) if choice in SPECIALS else Act(choice)
 
 
 @dataclass
@@ -102,6 +138,7 @@ class Did:
     improvised: bool = False
     lost: bool = False  # tripped before anything came of it
     healed: int = 0
+    poison: int = 0  # what poison took from them after everything else
     blows: list[Blow] = field(default_factory=list)
 
     @property
@@ -141,15 +178,17 @@ class _Round:
         self.first = first
         self.did = {key: Did(key, act.move) for key, act in self.acts.items()}
         self._choose_specials(seen)
-        self.walls = {
-            self.all[k].side for k, d in self.did.items() if d.special == GUARD
-        }
+        self.walls = {self.all[k].side for k in self.did if self._special(k).wall}
         self._trip()
+
+    def _special(self, key: int) -> Special:
+        """The special move somebody makes; one that does nothing for the others."""
+        return SPECIALS.get(self.did[key].special, _NOTHING)
 
     def _choose_specials(self, seen: str) -> None:
         using = [k for k, act in self.acts.items() if act.move == SPECIAL]
         for key in using:
-            self.did[key].special = self.all[key].special
+            self.did[key].special = self.acts[key].special or self.all[key].special
         examples = [
             d.special for d in self.did.values() if d.special not in ("", IMPROVISE)
         ]
@@ -158,18 +197,19 @@ class _Round:
             if self.did[key].special == IMPROVISE:
                 self.did[key].improvised = True
                 self.did[key].special = example or self.dice.choice(
-                    [k for k in SPECIALS if k != IMPROVISE],
+                    [k for k in OWN if k != IMPROVISE],
                 )
 
     def _trip(self) -> None:
         """Who is tripped does nothing, unless they are tripping somebody too."""
-        for key, did in self.did.items():
-            if did.special != TRIP:
+        for key in self.did:
+            if not self._special(key).trips:
                 continue
             for target in self._targets(key):
                 if self.all[target].side in self.walls:
                     continue
-                if self.did[target].special != TRIP:
+                its = self._special(target)
+                if not its.trips and not its.dodges:
                     self.did[target].lost = True
 
     def _targets(self, key: int) -> list[int]:
@@ -201,23 +241,58 @@ class _Round:
             for key, amount in pain.items():
                 hurt = self.all[key]
                 hurt.health = max(0, hurt.health - amount)
+            for key in acting:
+                self._drain(key)
+        self._statuses()
         return list(self.did.values())
+
+    def _drain(self, key: int) -> None:
+        me, did = self.all[key], self.did[key]
+        if self._special(key).drains and me.is_standing:
+            did.healed = min(me.most - me.health, round(did.damage * (1 + me.healing)))
+            me.health += did.healed
+
+    def _statuses(self) -> None:
+        """Poison works, everything wears off a round, and the new ones begin."""
+        for key, fighter in self.all.items():
+            if fighter.status.get(POISON) and fighter.is_standing:
+                took = min(fighter.health, max(1, round(fighter.most * _POISON)))
+                fighter.health -= took
+                self.did[key].poison = took
+            fighter.status = {s: n - 1 for s, n in fighter.status.items() if n > 1}
+        for key, did in self.did.items():
+            special = self._special(key)
+            if did.lost:
+                continue
+            for friend in self.all.values():
+                if special.gives and friend.side == self.all[key].side:
+                    friend.status[special.gives] = STATUS_ROUNDS
+            if special.puts:
+                for blow in did.blows:
+                    if blow.amount:
+                        self.all[blow.target].status[special.puts] = STATUS_ROUNDS
 
     def _rest(self, key: int) -> None:
         me = self.all[key]
         if self.did[key].move == SPECIAL:
-            me.rest = SPECIAL_REST
+            me.rest = self._special(key).rest
         elif me.rest:
             me.rest -= 1
 
     def _heal(self, key: int) -> None:
         me, did = self.all[key], self.did[key]
-        if did.special != MEND or did.lost:
+        special = self._special(key)
+        share = special.mends or special.heals
+        if not share or did.lost:
             return
-        did.healed = round(me.most * _MEND) + me.spell
+        did.healed = round((me.most * share + me.spell) * (1 + me.healing))
         for friend in self.all.values():
-            if friend.side == me.side and friend.is_standing:
-                friend.health = min(friend.most, friend.health + did.healed)
+            if friend is me or (special.mends and friend.side == me.side):
+                if friend.is_standing:
+                    friend.health = min(friend.most, friend.health + did.healed)
+        if special.heals:
+            me.status.pop(POISON, None)
+            me.status.pop(WEAK, None)
 
     def _hits(self, key: int) -> list[Blow]:
         did = self.did[key]
@@ -230,7 +305,7 @@ class _Round:
         elif did.move == TRICK:
             kind = CUNNING
         elif did.move == SPECIAL:
-            special = SPECIALS[did.special]
+            special = self._special(key)
             times, kind, extra = special.hit, special.kind, me.spell
         elif did.move != ATTACK:
             return []
@@ -242,9 +317,13 @@ class _Round:
 
     def _hit(self, key: int, target: int, times: float, kind: str, extra: int) -> Blow:
         me, other = self.all[key], self.all[target]
-        move, special = self.did[key].move, self.did[key].special
-        if other.side in self.walls:
+        move, special = self.did[key].move, self._special(key)
+        if other.side in self.walls or self._dodges(target):
             return Blow(target, 0, BLOCKED)
+        if special.luck:
+            times *= self.dice.choice(special.luck)
+            if not times:
+                return Blow(target, 0, MISSED)
         theirs = self.did[target]
         defends = theirs.move == DEFEND and not theirs.lost
         how, back = HIT, 0
@@ -260,14 +339,29 @@ class _Round:
         elif defends and move == ATTACK:
             how, times = GUARDED, _GUARDED
             if me.side not in self.walls:
-                back = self._amount(other, me, _BACK, other.kind)[0]
-        elif defends and (move == BIG_HIT or special == FIREBALL):
+                back = self._amount(other, me, _BACK * (1 + other.counter), other.kind)[
+                    0
+                ]
+        elif defends and move == BIG_HIT:
             return Blow(target, 0, BLOCKED)
-        amount, critical = self._amount(me, other, times, kind, extra)
+        elif defends and move == SPECIAL:
+            times *= special.against_defend
+            if not times:
+                return Blow(target, 0, BLOCKED)
+        if move == TRICK:
+            times *= 1 + me.tricks
+        elif move == SPECIAL:
+            times, extra = times * (1 + me.specials), round(extra * (1 + me.specials))
+        amount, critical = self._amount(
+            me, other, times, kind, extra, pierces=special.pierces
+        )
         felt = (
             "weak" if other.weak == kind else "strong" if other.strong == kind else ""
         )
         return Blow(target, amount, how, critical, back, felt)
+
+    def _dodges(self, key: int) -> bool:
+        return self._special(key).dodges and not self.did[key].lost
 
     def _amount(
         self,
@@ -276,6 +370,8 @@ class _Round:
         times: float,
         kind: str,
         extra: int = 0,
+        *,
+        pierces: bool = False,
     ) -> tuple[int, bool]:
         critical = self.dice.random() < me.critical
         amount = me.hit * times * self.dice.randint(*_SPREAD) / 100 + extra
@@ -285,7 +381,18 @@ class _Round:
             amount *= _WEAK
         elif kind == other.strong:
             amount *= _STRONG
-        return max(1, round(amount * (1 - other.armour))), critical
+        if me.status.get(STRONG):
+            amount *= 1 + _STATUS
+        if me.status.get(WEAK):
+            amount *= 1 - _STATUS
+        if not pierces:
+            amount *= 1 - other.armour
+            if other.status.get(TOUGH):
+                amount *= 1 - _STATUS
+        return max(1, round(amount)), critical
+
+
+_NOTHING = Special("", "", "", "")
 
 
 __all__ = [
@@ -293,6 +400,7 @@ __all__ = [
     "BLOCKED",
     "GUARDED",
     "HIT",
+    "MISSED",
     "SPECIAL_REST",
     "THROUGH",
     "TOO_LATE",
@@ -300,5 +408,7 @@ __all__ = [
     "Blow",
     "Did",
     "Fighter",
+    "act_of",
     "play_round",
+    "with_perks",
 ]

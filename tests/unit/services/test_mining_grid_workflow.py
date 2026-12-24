@@ -316,3 +316,26 @@ async def test_reseed_world_persists_and_returns_seed():
         result = await mining_workflow.reseed_world(99, 2024)
     assert result == 2024
     set_world_seed.assert_awaited_once_with(99, 2024)
+
+
+@pytest.mark.asyncio
+async def test_a_skill_can_make_a_dig_cost_no_energy():
+    from utils.mining import energy
+    from utils.skill_trees import FREE_DIG
+
+    left = []
+    for chance in (0, 100):
+        set_energy = AsyncMock()
+        reads = _reads(set_energy=set_energy, set_position=AsyncMock())
+        for name in ("update_mining_item", "mark_discovered", "get_gear_wear"):
+            reads[name] = AsyncMock(return_value={})
+        with (
+            patch.multiple("services.mining_workflow.db", **reads),
+            patch(
+                "services.mining_workflow.character_service.perks_of",
+                AsyncMock(return_value={FREE_DIG: chance}),
+            ),
+        ):
+            assert (await mining_workflow.dig(1, 7, "north")).moved
+        left.append(set_energy.await_args.args[2])
+    assert left == [energy.MAX_ENERGY - energy.DIG_COST, energy.MAX_ENERGY]

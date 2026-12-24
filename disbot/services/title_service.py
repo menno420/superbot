@@ -9,7 +9,7 @@ the RS02 write-boundary ratchet — the ``skill_service`` precedent).
 
 Equipping is self-service (no coins move, so no audit/transaction — the
 ``allocate`` precedent). The displayed title is **gated on still being earned**
-(:func:`equipped_title`): a respec that drops a branch below its cap silently
+(:func:`equipped_title`): giving back the points of a tree silently
 un-displays a mastery title without needing to clear the stored choice.
 """
 

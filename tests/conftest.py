@@ -112,3 +112,18 @@ def scorebook(monkeypatch):
 
     monkeypatch.setattr("services.character_service.train", train)
     return fake
+
+
+@pytest.fixture
+def nobody_learned(monkeypatch):
+    """Nobody has learned a skill (no database needed)."""
+    from utils import db
+
+    async def ranks(*_args, **_kwargs):
+        return {}
+
+    async def moves(*_args, **_kwargs):
+        return ()
+
+    monkeypatch.setattr(db, "get_skills", ranks)
+    monkeypatch.setattr(db, "get_taken_moves", moves)

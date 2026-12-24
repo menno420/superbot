@@ -24,8 +24,13 @@ import time
 from dataclasses import dataclass
 
 from core.events import bus
-from services import economy_service, game_xp_service, score_service
-from utils import db
+from services import (
+    character_service,
+    economy_service,
+    game_xp_service,
+    score_service,
+)
+from utils import db, skill_trees
 from utils import farm as farm_mod
 
 logger = logging.getLogger("bot.farm_workflow")
@@ -155,7 +160,12 @@ async def collect(user_id: int, guild_id: int) -> CollectResult:
             "🥚 The coop is empty — your hens need time to lay. Check back soon!",
         )
 
-    payout = farm_mod.collect_value(settled.eggs)
+    has = await character_service.perks_of(guild_id, user_id)
+    payout = skill_trees.more(
+        farm_mod.collect_value(settled.eggs),
+        has,
+        skill_trees.EGGS,
+    )
     async with db.transaction() as conn:
         new_balance = await economy_service.credit_in_txn(
             conn,

@@ -141,6 +141,7 @@ def _wear_patches(wear: dict[str, int]):
     )
 
 
+@pytest.mark.usefixtures("nobody_learned")
 @pytest.mark.asyncio
 async def test_apply_wear_ticks_equipped_tool():
     p_get, p_set, p_clear, p_inv, p_uneq, p_broken = _wear_patches({})
@@ -157,6 +158,7 @@ async def test_apply_wear_ticks_equipped_tool():
     mock_inv.assert_not_awaited()
 
 
+@pytest.mark.usefixtures("nobody_learned")
 @pytest.mark.asyncio
 async def test_apply_wear_breaks_at_zero_consuming_the_item():
     p_get, p_set, p_clear, p_inv, p_uneq, p_broken = _wear_patches({"pickaxe": 1})
@@ -184,6 +186,7 @@ async def test_apply_wear_breaks_at_zero_consuming_the_item():
     mock_set.assert_not_awaited()
 
 
+@pytest.mark.usefixtures("nobody_learned")
 @pytest.mark.asyncio
 async def test_apply_wear_light_only_wears_underground():
     # At the surface the light does not tick; underground it does.
@@ -207,6 +210,7 @@ async def test_apply_wear_light_only_wears_underground():
         mock_set.assert_awaited_once_with("1", 7, "torch", 39, conn=ANY)
 
 
+@pytest.mark.usefixtures("nobody_learned")
 @pytest.mark.asyncio
 async def test_apply_wear_explore_ticks_charm_not_tool():
     p_get, p_set, p_clear, p_inv, p_uneq, p_broken = _wear_patches({})
@@ -221,6 +225,7 @@ async def test_apply_wear_explore_ticks_charm_not_tool():
     mock_set.assert_awaited_once_with("1", 7, "lucky charm", 79, conn=ANY)
 
 
+@pytest.mark.usefixtures("nobody_learned")
 @pytest.mark.asyncio
 async def test_apply_wear_warns_when_nearly_broken():
     p_get, p_set, p_clear, p_inv, p_uneq, p_broken = _wear_patches({"pickaxe": 4})
@@ -235,6 +240,7 @@ async def test_apply_wear_warns_when_nearly_broken():
     assert any("nearly worn out" in n for n in report.notes)
 
 
+@pytest.mark.usefixtures("nobody_learned")
 @pytest.mark.asyncio
 async def test_apply_wear_skips_non_wearing_and_empty_slots_without_db():
     # No DB read at all when nothing equipped can wear (cheap fast path).

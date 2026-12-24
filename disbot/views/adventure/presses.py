@@ -13,11 +13,14 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import adventure_service as service
-from services.adventure_service import AdventureError, Game
+from services.adventure.rules import SPECIAL
+from services.adventure_service import ACTIVE, AdventureError, Game
+from services.fights.moves import SPECIALS
 from views.adventure.menu import is_staff, post_lobby
 from views.adventure.painter import Painter
 from views.adventure.render import sheet_embed
 from views.base import BaseView
+from views.games.fight_screen import SpecialPicker
 
 logger = logging.getLogger("bot.views.adventure")
 
@@ -66,14 +69,55 @@ async def _begin(
 
 
 async def _pick(
-    _painter: Painter,
+    painter: Painter,
     interaction: discord.Interaction,
     game: Game,
     parts: list[str],
 ) -> None:
     if len(parts) != 2 or not parts[0].isdigit():
         return
-    await service.choose(game.id, int(parts[0]), interaction.user.id, parts[1])
+    turn, choice = int(parts[0]), parts[1]
+    if choice == SPECIAL and await _offer_specials(painter, interaction, game, turn):
+        return
+    await service.choose(game.id, turn, interaction.user.id, choice)
+
+
+async def _offer_specials(
+    painter: Painter,
+    interaction: discord.Interaction,
+    game: Game,
+    turn: int,
+) -> bool:
+    """Who learned moves chooses one, only for them; ``False`` when there is no choice."""
+    state = game.state
+    hero = state.hero(interaction.user.id) if state else None
+    if state is None or hero is None or game.status != ACTIVE or turn != state.turn:
+        return False  # the service says what is wrong
+    if not hero.moves or hero.rest or not hero.is_standing or state.foe is None:
+        return False
+    own = hero.hero_class.special
+
+    async def picked(press: discord.Interaction, move: str) -> None:
+        if not await safe_defer(press):
+            return
+        try:
+            await service.choose(game.id, turn, press.user.id, move)
+            name = SPECIALS[own if move == SPECIAL else move].label
+            text = f"✅ You chose **{name}**."
+        except AdventureError as exc:
+            text = str(exc)
+        picker.stop()
+        await safe_edit(press, content=text, view=discord.ui.View())
+        await painter.paint(game.id)
+
+    picker = SpecialPicker(interaction.user, own, hero.moves, picked)
+    picker.message = await safe_followup(
+        interaction,
+        SpecialPicker.text(own, hero.moves),
+        view=picker,
+        ephemeral=True,
+    )
+    return True
 
 
 async def _resume(

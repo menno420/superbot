@@ -16,7 +16,7 @@ Owner requested implementation and proper testing of both previously smoke-teste
 - 884 relevant unit/regression/invariant tests passed; two real Postgres tests skipped (no explicit isolated DB DSN).
 - Targeted lint/format and architecture boundary checks passed after fixing a DB-to-core import; doc hygiene passed. Existing gateway service-import warning unchanged.
 - Live Discord and OpenAI moderation verification are still gated by pilot activation; current cloud credentials were staged, not accessible as plaintext in this work session.
-- Main snapshot began at `6b133705a`. Another development session is using the local superbot checkout; this change uses a separate draft branch. Recheck migration 124 collision before merge.
+- Main snapshot began at `6b133705a`; PR #2579 then merged skill trees at migration 124. Updated the isolated branch onto `cd2f5ddf`, preserved skill-tree command text and telemetry, and renumbered this migration to 125. Recheck migration numbering again if main advances.
 
 ## Context delta
 

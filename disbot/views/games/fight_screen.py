@@ -1,15 +1,23 @@
-"""What every duel screen shares: the four buttons, the bars and the rules."""
+"""What every fight screen shares: the move buttons, the bars and the rules."""
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 
 import discord
 
 from services.fights.duel import Duel, Duelist, move_label
 from services.fights.engine import SPECIAL_REST
-from services.fights.moves import ATTACK, LABELS, MOVES, SPECIAL, SPECIALS
+from services.fights.moves import (
+    ATTACK,
+    LABELS,
+    MOVES,
+    SPECIAL,
+    SPECIALS,
+    statuses,
+)
 from utils.characters import CHARACTERS, character_of
+from views.base import BaseView
 
 _BAR = 10
 
@@ -17,10 +25,10 @@ Pressed = Callable[[discord.Interaction, str], Awaitable[None]]
 
 
 class MoveButton(discord.ui.Button):
-    """One of the four moves; what a press does belongs to the screen."""
+    """One of the moves; what a press does belongs to the screen."""
 
-    def __init__(self, move: str, pressed: Pressed) -> None:
-        label = LABELS[move]
+    def __init__(self, move: str, pressed: Pressed, row: int = 0) -> None:
+        label = LABELS.get(move) or SPECIALS[move]
         super().__init__(
             label=label.label,
             emoji=label.emoji,
@@ -29,7 +37,7 @@ class MoveButton(discord.ui.Button):
                 if move == ATTACK
                 else discord.ButtonStyle.primary
             ),
-            row=0,
+            row=row,
         )
         self.move = move
         self._pressed = pressed
@@ -38,16 +46,59 @@ class MoveButton(discord.ui.Button):
         await self._pressed(interaction, self.move)
 
 
-def add_moves(view: discord.ui.View, pressed: Pressed) -> None:
+def add_moves(
+    view: discord.ui.View,
+    pressed: Pressed,
+    learned: tuple[str, ...] = (),
+) -> None:
+    """The four moves, and a second row with what one player learned."""
     for move in MOVES:
         view.add_item(MoveButton(move, pressed))
+    for move in learned:
+        view.add_item(MoveButton(move, pressed, row=1))
+
+
+class SpecialPicker(BaseView):
+    """Only for one player: which special move they make now.
+
+    The buttons under a fight are for everybody in it, so who learned moves
+    chooses here.
+    """
+
+    STANDARD_NAV = False
+
+    def __init__(
+        self,
+        player: discord.Member | discord.User,
+        own: str,
+        learned: Sequence[str],
+        pressed: Pressed,
+    ) -> None:
+        super().__init__(player, timeout=600)
+        for number, move in enumerate((own, *learned)):
+            button = MoveButton(move, pressed)
+            button.style = (
+                discord.ButtonStyle.secondary if number else discord.ButtonStyle.primary
+            )
+            if not number:
+                button.move = SPECIAL
+            self.add_item(button)
+
+    @staticmethod
+    def text(own: str, learned: Sequence[str]) -> str:
+        return "**Which special move?**\n" + "\n".join(
+            f"{SPECIALS[m].emoji} **{SPECIALS[m].label}**: {SPECIALS[m].description}."
+            for m in (own, *learned)
+        )
 
 
 def paint_moves(view: discord.ui.View, duel: Duel, key: int) -> None:
     """For one player: the special move has its own name, and rests visibly."""
     rest = duel.fighter(key).rest
     for item in view.children:
-        if isinstance(item, MoveButton) and item.move == SPECIAL:
+        if isinstance(item, MoveButton) and item.row == 1:
+            item.disabled = bool(rest)
+        elif isinstance(item, MoveButton) and item.move == SPECIAL:
             emoji, label = move_label(duel, key, SPECIAL)
             item.emoji = discord.PartialEmoji.from_str(emoji)
             item.label = f"{label} (in {rest})" if rest else label
@@ -72,8 +123,13 @@ def side(duel: Duel, who: Duelist, *, chose: bool = False) -> str:
             f"{bar(fighter.health, fighter.most)}\n"
             f"-# {special.emoji} {special.label} {ready}"
         )
+        if fighter.learned:
+            more = len(fighter.learned)
+            line += f" · {more} learned {'move' if more == 1 else 'moves'}"
     else:
         line = f"{line}\n{bar(fighter.health, fighter.most)}"
+    if fighter.status:
+        line += f"\n-# {statuses(fighter.status)}"
     return line
 
 
@@ -94,12 +150,16 @@ def specials_text() -> str:
         lines.append(
             f"{character.emoji} **{special.label}**: {special.description}.",
         )
-    lines.append(f"-# After you use it, it rests for {SPECIAL_REST} rounds.")
+    lines.append(
+        f"-# After you use it, it rests for {SPECIAL_REST} rounds. Learn more special "
+        "moves with `!skills`; they all rest together.",
+    )
     return "\n".join(lines)
 
 
 __all__ = [
     "MoveButton",
+    "SpecialPicker",
     "add_moves",
     "bar",
     "paint_moves",

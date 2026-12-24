@@ -250,7 +250,7 @@
   "signup close": "Closes a sign-up now.",
   "signup event": "Posts a sign-up for any event, with your own answers.",
   "signup list": "Shows the open sign-ups in this server.",
-  "skill": "Spends a skill point on one skill. For example: !skill mining.",
+  "skill": "Learns one skill. For example: !skill strong arms.",
   "skills": "Opens your skills. Spend points on what you want to get better at.",
   "slowmode": "Sets how long members must wait between messages in a channel.",
   "spotlight": "Shows who is active, who levelled up and who plays the most.",

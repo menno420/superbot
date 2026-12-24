@@ -177,10 +177,16 @@ async def test_own_gear_brings_stats_and_equal_brings_none(monkeypatch):
     monkeypatch.setattr(service.db, "get_stat_points", AsyncMock(return_value={}))
     stats = EffectiveStats(damage=5)
     monkeypatch.setattr(service, "stats_of", AsyncMock(return_value=stats))
+    monkeypatch.setattr(service.db, "get_skills", AsyncMock(return_value={"titan": 1}))
+    monkeypatch.setattr(
+        service.db, "get_taken_moves", AsyncMock(return_value=("drain", "gone"))
+    )
     own = await service.duelist(1, 2, "Ann", own=True)
     equal = await service.duelist(1, 2, "Ann", own=False)
     assert (own.character, own.stats, own.spell) == ("mage", stats, 1)
+    assert own.perks["hit"] == 4 and own.learned == ("drain",)
     assert (equal.character, equal.stats, equal.spell) == ("mage", EffectiveStats(), 0)
+    assert (equal.perks, equal.learned) == ({}, ())
 
 
 # ------------------------------------------------------- challenge and rematch
@@ -226,3 +232,51 @@ async def test_a_rematch_is_a_new_challenge_for_the_duelists_only(world):
     asked = _shown(press)["view"]
     assert isinstance(asked, dm._ChallengeView)
     assert (asked.challenger, asked.opponent) == (two, one)
+
+
+# ------------------------------------------------------------- learned moves
+
+
+def _with_moves(world) -> dm._DuelView:
+    duel = Duel(Duelist(1, "Ann", "mage", learned=("drain",)), Duelist(2, "Bo", "warrior"))
+    world.cog.active_duels[(1, 2)] = duel
+    view = dm._DuelView(world.cog, duel, (ANN, BO), (1, 2), guild_id=42, own=True)
+    view.message = AsyncMock()
+    return view
+
+
+async def _open(view, user):
+    interaction, _ = _interaction(view, user, "special")
+    allowed = await view.interaction_check(interaction)
+    sent = interaction.followup.send.await_args
+    return allowed, sent and sent.kwargs
+
+
+async def test_who_learned_moves_chooses_in_private_and_it_costs_no_time(world):
+    view = _with_moves(world)
+    allowed, sent = await _open(view, ANN)
+    # Refused as a press on the duel, so the clock was not started again.
+    assert not allowed and sent["ephemeral"] and view.duel.choices == {}
+    picker = sent["view"]
+    assert [b.label for b in picker.children] == ["Fireball", "Drain"]
+    assert (await _open(view, BO))[0]  # the other one just makes the move
+
+    press = MagicMock(spec=discord.Interaction)
+    press.user, press.response = ANN, MagicMock(edit_message=AsyncMock())
+    await picker.children[1].callback(press)
+    assert view.duel.choices == {1: "drain"}
+    assert "Drain" in press.response.edit_message.await_args.kwargs["content"]
+    await _press(view, BO, "attack")
+    assert "Drain" in view.duel.lines[0] and view.duel.round == 2
+
+
+async def test_an_old_choice_of_moves_does_nothing_in_a_later_round(world):
+    view = _with_moves(world)
+    _, sent = await _open(view, ANN)
+    await _press(view, ANN, "attack")
+    await _press(view, BO, "attack")
+    press = MagicMock(spec=discord.Interaction)
+    press.user, press.response = ANN, MagicMock(edit_message=AsyncMock())
+    await sent["view"].children[0].callback(press)
+    assert view.duel.choices == {}
+    assert "over" in press.response.edit_message.await_args.kwargs["content"]

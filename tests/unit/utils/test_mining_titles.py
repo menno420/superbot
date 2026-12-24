@@ -2,21 +2,14 @@
 
 from __future__ import annotations
 
-from utils.mining import skills, titles
+from utils.mining import titles
+from utils.skill_trees import TREES
 
 
-def _ctx(*, mining=0, combat=0, fortune=0, crafting=0, max_depth=0, level=0):
-    alloc = {
-        skills.MINING: mining,
-        skills.COMBAT: combat,
-        skills.FORTUNE: fortune,
-        skills.CRAFTING: crafting,
-    }
-    return titles.TitleContext(
-        skills={b: p for b, p in alloc.items() if p > 0},
-        max_depth=max_depth,
-        level=level,
-    )
+def _ctx(*trees, max_depth=0, level=0):
+    """Somebody who learned everything in these trees."""
+    learned = {s.key: s.most for tree in trees for s in TREES[tree].skills}
+    return titles.TitleContext(skills=learned, max_depth=max_depth, level=level)
 
 
 def test_fresh_player_earns_nothing():
@@ -32,19 +25,20 @@ def test_unique_ids_and_lookup_round_trips():
     assert titles.get_title(None) is None
 
 
-def test_mastery_title_needs_the_branch_at_cap():
-    cap = skills.PER_BRANCH_CAP
-    assert not titles.is_earned("the_deep", _ctx(mining=cap - 1))
-    assert titles.is_earned("the_deep", _ctx(mining=cap))
-    # the mining-mastery title doesn't fire on a different branch maxed.
-    assert not titles.is_earned("the_deep", _ctx(combat=cap))
-
-
-def test_each_branch_maps_to_its_own_mastery_title():
-    cap = skills.PER_BRANCH_CAP
-    assert titles.is_earned("ironclad", _ctx(combat=cap))
-    assert titles.is_earned("the_lucky", _ctx(fortune=cap))
-    assert titles.is_earned("master_smith", _ctx(crafting=cap))
+def test_a_whole_tree_gives_its_title():
+    owners = {
+        "strength": "the_deep",
+        "agility": "shadow",
+        "wits": "master_smith",
+        "magic": "archmage",
+        "heart": "ironclad",
+        "luck": "the_lucky",
+    }
+    for tree, title in owners.items():
+        assert [t.id for t in titles.earned_titles(_ctx(tree))] == [title]
+        almost = _ctx(tree)
+        almost.skills[TREES[tree].skills[0].key] -= 1
+        assert titles.earned_titles(almost) == ()
 
 
 def test_depth_milestones_are_thresholds():
@@ -65,8 +59,7 @@ def test_level_milestones_are_thresholds():
 
 
 def test_earned_titles_preserves_catalogue_order():
-    cap = skills.PER_BRANCH_CAP
-    ctx = _ctx(mining=cap, max_depth=3, level=25)
+    ctx = _ctx("strength", max_depth=3, level=25)
     earned_ids = [t.id for t in titles.earned_titles(ctx)]
     catalogue_ids = [t.id for t in titles.ALL_TITLES]
     # earned is a subsequence of the catalogue order.

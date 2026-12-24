@@ -1,13 +1,13 @@
 """Titles — pure, table-driven earned-title model (brainstorm §7.6 identity).
 
 The cheapest identity feature: earned, equippable text titles. Each title is
-**derived** from existing progression — skill mastery (a branch at its cap),
+**derived** from existing progression — a skill tree that was learned completely,
 depth milestones (the deepest biome reached), and game-level milestones — so
 nothing new has to be *granted* on a mutation path: a player's earned set is a
 pure function of state they already have (``TitleContext``). Only the player's
 *equipped choice* is persisted (``mining_player_state.equipped_title``).
 
-Pure + stdlib-only (no Discord / DB / state), like :mod:`utils.mining.skills` and
+Pure + stdlib-only (no Discord / DB / state), like :mod:`utils.skill_trees` and
 :mod:`utils.equipment`, so the catalogue and earn checks are trivially unit-tested
 and shared across layers. Thresholds are the recommended v1 defaults — tunable;
 pin changes in ``docs/planning/titles-numbers-2026-06-15.md`` + a test.
@@ -18,7 +18,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from utils.mining import skills
+from utils.characters import AGILITY, HEART, LUCK, MAGIC, STRENGTH, WITS
+from utils.skill_trees import TREES, spent
 
 # Depth band indices (utils.mining.world): Surface 0 → Cavern 1 → Deep 2 →
 # Magma core 3.  Milestone titles fire on reaching each biome (max_depth ≥ band).
@@ -46,7 +47,7 @@ class Title:
 class TitleContext:
     """The progression a title earn-check reads — all already-owned state."""
 
-    skills: dict[str, int]  # branch -> allocated points
+    skills: dict[str, int]  # skill -> rank
     max_depth: int  # deepest band ever reached
     level: int  # shared game-XP level
 
@@ -54,9 +55,9 @@ class TitleContext:
 _Pred = Callable[[TitleContext], bool]
 
 
-def _mastered(branch: str) -> _Pred:
-    """Earned when *branch* is at the per-branch cap (full mastery)."""
-    return lambda c: c.skills.get(branch, 0) >= skills.PER_BRANCH_CAP
+def _mastered(tree: str) -> _Pred:
+    """Earned when everything in the tree is learned."""
+    return lambda c: spent(TREES[tree], c.skills) >= TREES[tree].size
 
 
 def _reached(depth: int) -> _Pred:
@@ -71,25 +72,33 @@ def _levelled(level: int) -> _Pred:
 # panel (mastery → depth → level).  Adding a title is a one-line append here.
 _RULES: tuple[tuple[Title, _Pred], ...] = (
     (
-        Title("the_deep", "the Deep One", "⛏️", "Master the Mining branch (10/10)"),
-        _mastered(skills.MINING),
+        Title("the_deep", "the Deep One", "⛏️", "Learn the whole Strength tree"),
+        _mastered(STRENGTH),
     ),
     (
-        Title("ironclad", "the Ironclad", "⚔️", "Master the Combat branch (10/10)"),
-        _mastered(skills.COMBAT),
+        Title("shadow", "the Shadow", "🤸", "Learn the whole Agility tree"),
+        _mastered(AGILITY),
     ),
     (
-        Title("the_lucky", "the Lucky", "🍀", "Master the Fortune branch (10/10)"),
-        _mastered(skills.FORTUNE),
+        Title("ironclad", "the Ironclad", "⚔️", "Learn the whole Heart tree"),
+        _mastered(HEART),
+    ),
+    (
+        Title("archmage", "the Archmage", "✨", "Learn the whole Magic tree"),
+        _mastered(MAGIC),
+    ),
+    (
+        Title("the_lucky", "the Lucky", "🍀", "Learn the whole Luck tree"),
+        _mastered(LUCK),
     ),
     (
         Title(
             "master_smith",
             "Master Smith",
             "🛠️",
-            "Master the Crafting branch (10/10)",
+            "Learn the whole Wits tree",
         ),
-        _mastered(skills.CRAFTING),
+        _mastered(WITS),
     ),
     (
         Title("spelunker", "the Spelunker", "🪨", "Reach the Cavern"),

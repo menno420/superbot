@@ -22,6 +22,7 @@ from services.fights.moves import (
     TRICK,
     WIND_UP,
 )
+from utils import skill_trees as trees
 from utils.characters import CHARACTERS
 from utils.equipment import EffectiveStats, compute_stats
 
@@ -272,3 +273,84 @@ def test_an_enemy_shows_its_big_hit_and_its_guard():
 
 def test_constants_are_what_the_screens_say():
     assert engine.SPECIAL_REST == 3
+
+
+# ------------------------------------------------------------ what is learned
+
+
+def _use(move, theirs=WIND_UP, *, dice=None, rounds=1, health=60, **more):
+    """One fighter uses a learned move, then attacks; ``(me, other, dids)``."""
+    me = Fighter(1, 0, health, 100, 20, "guard", learned=(move,), **more)
+    foe = Fighter(2, 1, 200, 200, 20, "guard", armour=0.5 if move == "weak_spot" else 0)
+    dids = play_round([me, foe], {1: engine.act_of(move), 2: Act(theirs)}, dice or Dice())
+    for _ in range(rounds - 1):
+        dids = play_round([me, foe], {1: Act(ATTACK), 2: Act(ATTACK)}, dice or Dice())
+    return me, foe, dids
+
+
+def test_learned_moves_do_what_they_say():
+    assert _use("heavy_blow")[1].health == 166
+    assert _use("heavy_blow", DEFEND)[1].health == 183
+    assert _use("weak_spot")[1].health == 172  # as if there was no armour
+    assert _use("sidestep", ATTACK)[0].health == 60
+    assert _use("sidestep", BIG_HIT)[0].health == 60
+    me, foe, _ = _use("drain")
+    assert (me.health, foe.health) == (77, 183)
+    assert _use("second_wind", status={"poison": 2, "weak": 2})[0].status == {}
+    assert _use("second_wind")[0].health == 95
+    assert [_use(m)[0].rest for m in ("drain", "lucky_charm")] == [3, 1]
+
+
+def test_luck_is_really_luck():
+    dealt = {200 - _use("coin_toss", dice=random.Random(n))[1].health for n in range(40)}
+    assert 0 in dealt and max(dealt) > 45
+    text = {
+        words.tell(words.event_of(_use("coin_toss", dice=random.Random(n))[2][0]), "A", "B")
+        for n in range(9)
+    }
+    assert any("bad luck" in line for line in text)
+
+
+def test_a_status_works_for_three_rounds():
+    # Poison takes 5% of the health of who has it, after everything else.
+    start = _use("poison_blade")[1].health
+    assert _use("poison_blade", rounds=2)[1].health == start - 20 - 10
+    assert _use("poison_blade", rounds=4, health=100)[1].health == start - 3 * 30
+    assert _use("poison_blade", rounds=5, health=100)[1].health == start - 3 * 30 - 20
+    # Brave hits harder, confused hits softer, stone is hurt less.
+    assert _use("courage", rounds=2)[1].health == 200 - 18 - 26
+    for move in ("confuse", "stone_skin"):
+        assert _use(move, rounds=2)[0].health == 60 - 14
+        assert _use(move, rounds=5, health=100)[0].health == 100 - 3 * 14 - 20
+
+
+def test_a_status_reaches_the_whole_side_and_only_who_was_hit():
+    a, b = Fighter(1, 0, 90, 90, 20, "guard"), Fighter(2, 0, 90, 90, 20, "guard")
+    foe = Fighter(9, 1, 90, 90, 20, "guard")
+    acts = {1: engine.act_of("courage"), 2: Act(DEFEND), 9: Act(WIND_UP)}
+    play_round([a, b, foe], acts, Dice())
+    assert a.status == b.status == {"strong": 3} and foe.status == {}
+    # A wall keeps poison out.
+    play_round([a, foe], {1: engine.act_of("poison_blade"), 9: Act(SPECIAL)}, Dice())
+    assert foe.status == {}
+
+
+def test_every_learned_move_rests_with_the_others():
+    duel = Duel(Duelist(1, "a", learned=("drain", "courage")), Duelist(2, "b"), dice=Dice())
+    duel.choose(1, "drain")
+    duel.choose(2, DEFEND)
+    duel.play()
+    for move in ("drain", "courage", SPECIAL):
+        with pytest.raises(DuelError, match="ready again in 3 rounds"):
+            duel.choose(1, move)
+    with pytest.raises(DuelError):
+        duel.choose(2, "drain")  # not theirs
+    assert "Drain" in duel.lines[0]
+
+
+def test_skills_help_but_do_not_decide():
+    everything = {key: skill.most for key, skill in trees.SKILLS.items()}
+    master = Duelist(1, "a", perks=trees.perks(everything))
+    assert 0.6 < _wins(master, Duelist(2, "b"), _good, _good) < 0.9
+    fighter, plain = master.fighter(0), Duelist(2, "b").fighter(1)
+    assert fighter.most > plain.most and fighter.hit > plain.hit and fighter.armour

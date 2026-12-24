@@ -57,6 +57,19 @@ def stored(monkeypatch):
     monkeypatch.setattr(
         service.db, "get_stat_points", AsyncMock(side_effect=lambda *_, **__: row["points"])
     )
+    async def forget(_user, _guild, keys, *, conn):
+        for key in keys:
+            del row["skills"][key]
+
+    row["skills"] = {}
+    monkeypatch.setattr(
+        service.db, "get_skills", AsyncMock(side_effect=lambda *_, **__: dict(row["skills"]))
+    )
+    monkeypatch.setattr(service.db, "lock_skills", AsyncMock())
+    monkeypatch.setattr(service.db, "forget_skills", forget)
+    monkeypatch.setattr(
+        service.db, "get_total_xp", AsyncMock(side_effect=lambda *_, **__: row.get("xp", 0))
+    )
     monkeypatch.setattr(service.economy_service, "debit_in_txn", debit)
     monkeypatch.setattr(service.bus, "emit", AsyncMock())
     return row
@@ -95,6 +108,30 @@ async def test_what_you_learned_stays_and_the_lead_does_not(stored):
     as_mage = await service.sheet(GUILD, USER, "mage")
     assert as_mage.levels["magic"] == 3 and as_mage.levels["strength"] == 1
     assert stored["points"] == learned and stored["character"] == "warrior"
+
+
+async def test_a_head_start_does_not_pay_for_skills_after_you_leave_it(stored):
+    stored["coins"] = 9999
+    await service.choose(GUILD, USER, "warrior", seen=0)
+    stored["skills"] = {"strong_arms": 3}  # three points of the head start
+    back = await service.choose(GUILD, USER, "mage", seen=1)
+    assert back.ok and "came back" in back.message and stored["skills"] == {}
+
+    # What somebody can still pay stays theirs.
+    stored["skills"] = {"spark": 1}
+    stored["xp"] = 300  # two game levels
+    stored["points"] = {"magic": 20_000}
+    kept = await service.choose(GUILD, USER, "scout", seen=2)
+    assert kept.ok and "came back" not in kept.message
+    assert stored["skills"] == {"spark": 1}
+
+
+async def test_skills_make_you_learn_faster(stored):
+    stored["skills"] = {"bookworm": 3}
+    await service.train(GUILD, USER, "quiz", 10)
+    assert stored["points"]["wits"] == 1150
+    await service.train(GUILD, USER, "craft", 10)  # that is another skill
+    assert stored["points"]["wits"] == 2150
 
 
 async def test_the_caller_can_say_what_it_trains(stored):
