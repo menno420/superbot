@@ -3,7 +3,7 @@
 > **Status:** `living-ledger` — the durable intake for the owner's **reviews**:
 > "change X about this cog", "this command should do Y", or a fresh idea worth
 > acting on (decision **Q-0169**, 2026-06-17;
-> [plan](../planning/owner-review-inbox-plan-2026-06-17.md)). It is the owner↔agent
+> [plan](../archive/planning/owner-review-inbox-plan-2026-06-17.md)). It is the owner↔agent
 > review channel: a remembered review lands here so it does not evaporate, and
 > "is it fixed?" is answerable at a glance via the **OPEN → RESOLVED** status.
 > **Convention:** one numbered entry per review, newest first. Mirrors the bug-book

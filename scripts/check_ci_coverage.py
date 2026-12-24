@@ -29,7 +29,7 @@ self-silencing fix 2026-07-05, CI-setup redesign PR #1737 §C.3 Mode 2 / decisio
     UNVERIFIED (Q-0105) — heuristic; mirrors ``pr-auto-update.yml`` scoping (claude/* non-draft,
     non-carved). Needs ``gh`` + a token (present in Actions); SKIP-degrades locally without them.
     The ESCALATE→issue path and the event-classification want a live dropped-synchronize confirmation
-    (see the handoff in docs/planning/ci-followups-handoff-2026-07-05.md). **Delete this script + its
+    (see the handoff in docs/archive/planning/ci-followups-handoff-2026-07-05.md). **Delete this script + its
     workflow if they misfire** — a missing run is always re-kickable by hand (empty commit / "Re-run" /
     ``gh workflow run code-quality.yml --ref <branch>``).
 

@@ -8,7 +8,7 @@
 >
 > **Priority flag: this one is time-sensitive, unlike most items in this backlog.** K6 (the
 > rebuild's authority engine) has **not been built yet** (canonical plan
-> [`rebuild-canonical-plan-2026-07-06.md`](../planning/rebuild-canonical-plan-2026-07-06.md) §5 step
+> [`rebuild-canonical-plan-2026-07-06.md`](../archive/planning/rebuild-canonical-plan-2026-07-06.md) §5 step
 > 9 — "not started"), and per the plan's own build-order note, K6 sits **on the strand-1 chain**:
 > S8 (K7, the workflow engine) consumes K4+K5+K6, so a missing K6 primitive is not a cheap
 > after-the-fact patch — it is upstream of everything K7/K8 build on. This is the one item from
@@ -92,10 +92,10 @@ lock in, since it's an authority-model shape question, not a feature to bolt on 
 
 **ROUTED — folded into the plan of record (2026-07-07, same day, idea-consolidation session):**
 
-- **Canonical-plan amendment [`§11b A-12`](../planning/rebuild-canonical-plan-2026-07-06.md)** +
+- **Canonical-plan amendment [`§11b A-12`](../archive/planning/rebuild-canonical-plan-2026-07-06.md)** +
   **rider R-16** in `rebuild-amendments.yml` — landed *before* K6's Phase-B per-step plan exists,
   exactly as this section asked. The folded shape refines the sketch above in two ways (full
-  reasoning: [`rebuild-idea-consolidation-report-2026-07-07.md`](../planning/rebuild-idea-consolidation-report-2026-07-07.md)
+  reasoning: [`rebuild-idea-consolidation-report-2026-07-07.md`](../archive/planning/rebuild-idea-consolidation-report-2026-07-07.md)
   §2.1): both legs ship as ONE amendment (`Lane.ROLE_SET` **and** a channel-access role-set —
   the frozen design separates who from where, so neither leg alone covers both asks), refs name a
   **declared role binding** (`role:<binding_name>`), never literal role IDs, and the lane must

@@ -58,7 +58,7 @@ committed under `docs/` / `.sessions/` if the owner lands them first).
 ultracode: You are Fable 5 at maximum reasoning, running as the FINAL independent judge over everything the SuperBot rebuild produced on 2026-07-03 — the Phase-A freeze decisions, the two parallel foundations audits, the two prod bug-fixes, and the owner's 5 independent Codex reviews. This is a JUDGMENT layer, NOT a fourth audit: reconcile all of it, decide what is true and what matters most, and say what is still missing and what should move up in priority. DOCS-ONLY: write no disbot/ and no new-repo code; launch no bot. Follow .claude/CLAUDE.md — claim your lane in docs/owner/claims/ first, open a born-red session-card PR, let it auto-merge on green.
 
 READ FIRST (the whole day's output — where any doc and shipped source disagree, SOURCE WINS, Q-0120):
-- The Phase-A decision logs: docs/planning/rebuild-stage1-global-review-2026-07-03.md (S-1/S-2, D-1..D-6), rebuild-conventions-invocation-authority-2026-07-03.md (naming/invocation/authority, C-1..C-7), rebuild-hub-navigation-presets-2026-07-03.md (hub/nav/presets), rebuild-critical-review-rubric-2026-07-03.md (the 10-class rubric).
+- The Phase-A decision logs: docs/archive/planning/rebuild-stage1-global-review-2026-07-03.md (S-1/S-2, D-1..D-6), rebuild-conventions-invocation-authority-2026-07-03.md (naming/invocation/authority, C-1..C-7), rebuild-hub-navigation-presets-2026-07-03.md (hub/nav/presets), rebuild-critical-review-rubric-2026-07-03.md (the 10-class rubric).
 - The two foundations audits (the ledgers you must reconcile): docs/analysis/rebuild-discovery/foundations/runtime-logic-mechanics-2026-07-03.md (A, engine room) and presentation-verification-mechanics-2026-07-03.md (B, surface + proving).
 - The two prod fixes to judge: git show of PR #1693 (disbot/cogs/blackjack_cog.py _recover_blackjack_tournament + disbot/core/runtime/message_pipeline.py dispatch()).
 - The owner's 5 Codex reviews: grep docs/ and .sessions/ for 2026-07-03 codex artifacts; if they are not committed, the owner pastes their headline findings into this session — reconcile against them.
@@ -90,9 +90,9 @@ GUARDRAILS: SOURCE WINS on facts (Q-0120). Do NOT re-litigate frozen disposition
 ## Pointers
 
 - The two audits this judges: [`runtime-logic-mechanics-2026-07-03.md`](../../analysis/rebuild-discovery/foundations/runtime-logic-mechanics-2026-07-03.md) (A) · [`presentation-verification-mechanics-2026-07-03.md`](../../analysis/rebuild-discovery/foundations/presentation-verification-mechanics-2026-07-03.md) (B).
-- The two-prompt brief that spawned them: [`rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md`](../../planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md) (Q-0236).
-- The scoring lens: [`rebuild-critical-review-rubric-2026-07-03.md`](../../planning/rebuild-critical-review-rubric-2026-07-03.md) (Q-0233).
-- The Phase-A decision logs: [stage-1](../../planning/rebuild-stage1-global-review-2026-07-03.md) · [conventions](../../planning/rebuild-conventions-invocation-authority-2026-07-03.md) · [hub/nav](../../planning/rebuild-hub-navigation-presets-2026-07-03.md).
+- The two-prompt brief that spawned them: [`rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md`](rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md) (Q-0236).
+- The scoring lens: [`rebuild-critical-review-rubric-2026-07-03.md`](rebuild-critical-review-rubric-2026-07-03.md) (Q-0233).
+- The Phase-A decision logs: [stage-1](rebuild-stage1-global-review-2026-07-03.md) · [conventions](rebuild-conventions-invocation-authority-2026-07-03.md) · [hub/nav](rebuild-hub-navigation-presets-2026-07-03.md).
 - Frozen reference: [`NEW-BOT-BUILD-PLAN.md`](../../analysis/rebuild-discovery/new-bot-capability-audit/findings/NEW-BOT-BUILD-PLAN.md) · [`FINAL-REVIEW.md`](../../analysis/rebuild-discovery/new-bot-capability-audit/findings/FINAL-REVIEW.md).
 - **Next:** the owner launches this in Fable 5; its verdict + re-prioritization feed the Stage-2 subsystem walk and the Gate-V verification fleet.
 - **Delivered:** [`final-judgment-fable5-2026-07-03.md`](../../analysis/rebuild-discovery/foundations/final-judgment-fable5-2026-07-03.md) (PR #1701) — the reconciled verdict, master ledger, re-prioritization, and consolidated owner queue.

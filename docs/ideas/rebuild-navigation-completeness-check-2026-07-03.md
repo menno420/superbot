@@ -24,5 +24,5 @@ hub is generated — the checker just enumerates the manifest.
 ## Routing
 
 Belongs to Gate-0 / the NavigationSpec + hub-engine plan (Phase B); ships with the panel framework.
-Detail: [`../planning/rebuild-hub-navigation-presets-2026-07-03.md`](../planning/rebuild-hub-navigation-presets-2026-07-03.md)
+Detail: [`../archive/planning/rebuild-hub-navigation-presets-2026-07-03.md`](../archive/planning/rebuild-hub-navigation-presets-2026-07-03.md)
 §2. Not current-repo work.

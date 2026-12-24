@@ -39,4 +39,4 @@ hand-written), and from the repo-consistency-linter (UX/interaction rules, not f
 ## Route
 
 Quick-win lane — a small guard, one session, no owner decision. Pairs with the P0 governance work in
-[`docs/planning/repo-structure-improvement-plan-2026-06-19.md`](../planning/repo-structure-improvement-plan-2026-06-19.md).
+[`docs/archive/planning/repo-structure-improvement-plan-2026-06-19.md`](../archive/planning/repo-structure-improvement-plan-2026-06-19.md).

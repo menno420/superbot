@@ -97,7 +97,7 @@ improvement this review owes (Q-0102), and a natural companion to this pass's co
   08-03 idea) — promoted `check_*`/tooling plans can't ship from a DOCS-ONLY routine on a frozen repo.
   Owner call: allow a self-scoped `check_*` carve-out, schedule a routine-debt drain seat, or make Q-0089
   skippable under freeze so the backlog stops growing.
-- **⚑ Routine-debt:** the [`planning/routine-debt.md`](../docs/planning/routine-debt.md) batch remains
+- **⚑ Routine-debt:** the [`archive/planning/routine-debt.md`](../docs/archive/planning/routine-debt.md) batch remains
   undrained (no tooling-capable executor ran this band) — carried; a dispatch/tooling session can ship the
   self-mergeable items as one docs-tooling PR when one runs on this repo.
 - **⚑ Owner manual steps:** `none`

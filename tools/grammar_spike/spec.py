@@ -1,6 +1,6 @@
 """SPIKE prototype of the design-spec §2 manifest grammar.
 
-Faithful to `docs/planning/rebuild-design-spec-2026-07-02.md` §2: frozen
+Faithful to `docs/archive/planning/rebuild-design-spec-2026-07-02.md` §2: frozen
 dataclasses, S/A/O field roles in metadata, no logic in declarations,
 handler refs for everything behavioral, intra-manifest validation in
 ``__post_init__`` (§3.2 phase 1). Where this file diverges from the spec it

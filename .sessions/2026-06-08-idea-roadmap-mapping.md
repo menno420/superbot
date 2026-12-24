@@ -11,12 +11,12 @@ Attempted before trusting in-repo snapshots. `gh` is unavailable and this checko
 ## Docs created
 
 - `docs/archive/planning/idea-roadmap-inventory-2026-06-08.md`
-- `docs/planning/social-community-progression-roadmap-2026-06-08.md`
-- `docs/planning/economy-marketplace-rewards-roadmap-2026-06-08.md`
-- `docs/planning/games-mining-idle-roadmap-2026-06-08.md`
-- `docs/planning/server-management-extension-routing-2026-06-08.md`
-- `docs/planning/integrations-media-voice-website-roadmap-2026-06-08.md`
-- `docs/planning/ux-discoverability-mobile-roadmap-2026-06-08.md`
+- `docs/archive/planning/social-community-progression-roadmap-2026-06-08.md`
+- `docs/archive/planning/economy-marketplace-rewards-roadmap-2026-06-08.md`
+- `docs/archive/planning/games-mining-idle-roadmap-2026-06-08.md`
+- `docs/archive/planning/server-management-extension-routing-2026-06-08.md`
+- `docs/archive/planning/integrations-media-voice-website-roadmap-2026-06-08.md`
+- `docs/archive/planning/ux-discoverability-mobile-roadmap-2026-06-08.md`
 - `docs/ai/ai-product-extension-routing-2026-06-08.md`
 - `docs/btd6/btd6-product-extension-routing-2026-06-08.md`
 

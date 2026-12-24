@@ -5,7 +5,7 @@
 > **Routes to:** a dispatch/tooling session (touches the routine + `current-state.md` convention),
 > not a docs-only reconciliation pass.
 >
-> **▶ COLLECTED (2026-07-27, 52nd pass) → [`planning/routine-debt.md`](../planning/routine-debt.md) item 4**
+> **▶ COLLECTED (2026-07-27, 52nd pass) → [`archive/planning/routine-debt.md`](../archive/planning/routine-debt.md) item 4**
 > (self-mergeable `check_*` / doc-convention; ships in the batch's docs-tooling PR).
 
 ## The observation

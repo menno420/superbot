@@ -3,7 +3,7 @@
 > **Status:** `ideas` — captured from an owner-directed competitive analysis (maintainer shared a
 > screenshot of jagrosh's GiveawayBot and asked what it does, what we lack, and how to beat it).
 > **Subsystem:** community
-> Routed to a buildable plan: [`docs/planning/giveaway-system-plan-2026-06-23.md`](../planning/giveaway-system-plan-2026-06-23.md).
+> Routed to a buildable plan: [`docs/archive/planning/giveaway-system-plan-2026-06-23.md`](../archive/planning/giveaway-system-plan-2026-06-23.md).
 > Nothing here is approved for implementation beyond that plan.
 
 ## The competitor — GiveawayBot (jagrosh)

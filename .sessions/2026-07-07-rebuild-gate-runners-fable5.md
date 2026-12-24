@@ -20,7 +20,7 @@ Executed the canonical plan's start-sequence steps 1–3 plus the plain-language
    with zero measured benefit; no ON session used the decisions ledger or wrote a session log.
    Honest null/negative result recorded with the fix named: **adopt must render what it knows**
    (project name, verify command, loud UNRENDERED banners) + one re-run pair. Report:
-   `docs/planning/phase-2.5-cold-start-report-2026-07-07.md`; canonical G2 row + §5 steps updated;
+   `docs/archive/planning/phase-2.5-cold-start-report-2026-07-07.md`; canonical G2 row + §5 steps updated;
    owner accepts the ruling at G1.
 3. **`tools/check_amendments.py` built (Gate-V P-9):** the registry's named enforcer (per-family
    contiguous next-free IDs, refuted-name-never-reused, status discipline, in-spec refs resolve in

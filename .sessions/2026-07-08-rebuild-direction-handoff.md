@@ -7,7 +7,7 @@ The owner moved from *evaluating* Claude Code Projects to *using* one for the re
 is switching the directing role to a fresh Sonnet-5 session (limit-watching + a model-comparison
 bonus). This session swept the chat into durable homes and handed off:
 
-- **Created the directing handoff** `docs/planning/rebuild-direction-handoff-2026-07-08.md` — live
+- **Created the directing handoff** `docs/archive/planning/rebuild-direction-handoff-2026-07-08.md` — live
   state (the rebuild Project is running: 3 repos, canonical §5 steps 7–13, build-first/test-later,
   forward-only), the **two axes to score each coordinator report** (owner-directing quality;
   self-correctness / spec-drift), the owner-only checklist, next-email material, and the banked
@@ -31,8 +31,8 @@ bonus). This session swept the chat into durable homes and handed off:
 
 ## Small starting prompt for the next (Sonnet-5) session
 > You're directing the SuperBot rebuild Project, which is now running. Start by reading
-> `docs/planning/rebuild-direction-handoff-2026-07-08.md` (live state, your job, the two axes to
-> score), then `docs/planning/rebuild-project-kickoff-2026-07-08.md` and the canonical plan §5. I'll
+> `docs/archive/planning/rebuild-direction-handoff-2026-07-08.md` (live state, your job, the two axes to
+> score), then `docs/archive/planning/rebuild-project-kickoff-2026-07-08.md` and the canonical plan §5. I'll
 > paste the coordinator's status reports as they come; for each, help me (1) act on any owner-only step
 > it flags, and (2) note how well it directed me and whether its build looks spec-correct. The
 > Anthropic feedback email is already sent — just flag any reply.

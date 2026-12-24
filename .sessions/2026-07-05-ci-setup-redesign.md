@@ -22,7 +22,7 @@ guard I could make provably correct, and left the two AST guards as calibrated s
 - **[`docs/operations/ci-what-runs-where.md`](../docs/operations/ci-what-runs-where.md)** — the
   authoritative CI map (every workflow + `check_*.py` + hook → trigger, run-context, class, required?).
   Nothing captured this before; it's the CI half of the gate-state-readout idea.
-- **[`docs/planning/ci-setup-redesign-2026-07-05.md`](../docs/planning/ci-setup-redesign-2026-07-05.md)**
+- **[`docs/archive/planning/ci-setup-redesign-2026-07-05.md`](../docs/archive/planning/ci-setup-redesign-2026-07-05.md)**
   — the target-state design: one required `ci-gate` fan-in context; the CodeQL merge-protection ruleset
   (closes the Q-0238 race without a "pending-forever" deadlock) + a stuck-scan watchdog; ruff replaces
   black+isort; 17→14 workflows; the `check_ci_coverage` self-silencing fix; the fresh-repo divergence

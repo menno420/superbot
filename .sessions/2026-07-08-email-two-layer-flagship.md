@@ -4,7 +4,7 @@
 
 **Scope:** the clear-path test (coordinator PR #1839, merged) resolved the flagship's open half.
 Fold the two-layer result into the Anthropic feedback email
-(`docs/planning/projects-eap-activation-plan-2026-07-07.md` §4). Docs-only. Continuation of the
+(`docs/archive/planning/projects-eap-activation-plan-2026-07-07.md` §4). Docs-only. Continuation of the
 coordinator-kickoff thread (prior cards: `2026-07-08-email-compaction-verifiability.md`,
 `2026-07-07-coordinator-kickoff-calibration.md`).
 

@@ -3,7 +3,7 @@
 > **Status:** `ideas` — capture only. **Not a plan, not approval.** Session idea (2026-07-27, Q-0089,
 > from the fifty-second band-#2250 reconciliation pass). Workflow/tooling. Quick-win, disposable (Q-0105).
 >
-> **▶ COLLECTED (2026-07-27, 52nd pass) → [`planning/routine-debt.md`](../planning/routine-debt.md) item 3**
+> **▶ COLLECTED (2026-07-27, 52nd pass) → [`archive/planning/routine-debt.md`](../archive/planning/routine-debt.md) item 3**
 > (self-mergeable warn-only `check_*`; ships in the batch's docs-tooling PR).
 
 ## The observation

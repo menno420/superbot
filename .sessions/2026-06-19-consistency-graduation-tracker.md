@@ -20,7 +20,7 @@ Routine dispatch, empty fire → next plan slice on the flagship consistency-lin
   plan (the 17 `views/ai/` findings; #1060's plan PR 2 clears them).
 - **Tests** — 6 new cases in `tests/unit/scripts/test_check_consistency.py` (eligible / not-ready /
   blocked / graduated states; severity-stamping into findings; the live `edit_in_place` blocker).
-- **Docs** — graduation section of [`planning/repo-consistency-linter-plan-2026-06-17.md`](../planning/repo-consistency-linter-plan-2026-06-17.md)
+- **Docs** — graduation section of [`archive/planning/repo-consistency-linter-plan-2026-06-17.md`](../docs/archive/planning/repo-consistency-linter-plan-2026-06-17.md)
   updated to describe the tracker; `current-state.md` ▶ Next action repointed.
 - **Ledger drift-on-sight (Q-0166)** — added the 4 lagging entries the SessionStart guard flagged
   (#1053 recon pass · #1055/#1061 dashboard regen · #1060 AI-nav plan) to Recently-shipped;

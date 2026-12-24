@@ -6,7 +6,7 @@
 Waves 1–3 coordination campaign (PRs #1844 #1845 #1846 #1850 #1851 #1854 #1855) against
 git ground truth. Deliverable: `docs/eap/campaign-self-audit-2026-07-08.md` (roster graded
 vs git, causality verified, per-session compliance, memory-depth probe, 7 EAP axis scores)
-plus friction entries appended to `docs/planning/projects-eap-evaluation-log.md`.
+plus friction entries appended to `docs/archive/planning/projects-eap-evaluation-log.md`.
 Integrity rule: git wins every disagreement; discrepancies are the findings.
 
 ## What shipped (PR #1859)
@@ -20,7 +20,7 @@ Integrity rule: git wins every disagreement; discrepancies are the findings.
   card says scratch branch "deleted"; it survives — the documented 403). Axis scores:
   use-case fit partial · judgment pass · reliability pass · memory pass (same-day scope only) ·
   proactivity pass · scheduling fail · sidebar states fail (thin, n=1).
-- **`docs/planning/projects-eap-evaluation-log.md`** — six new entries: friction (a)–(e)
+- **`docs/archive/planning/projects-eap-evaluation-log.md`** — six new entries: friction (a)–(e)
   (claims blind window · `list_pull_requests` token blowout · CI-churn merge latency with
   git-verified 22min–2h28m spread · bash GitHub-API proxy 403 → MCP-only polling · background
   children don't wake their parent worker) + one memory *win* entry for the probe itself.

@@ -28,7 +28,7 @@ findings from the conversation get durably documented, not just left in chat.
 3. **Q-0216** (router): promotes Q-0205's "multi-select is the preferred idiom" from a per-PR bot
    convention into a `SelectorSpec` compile-time default (§2.4) — `max_values` defaults to a
    binding's declared multiplicity instead of Discord's single-select default.
-4. Both folded into `docs/planning/rebuild-design-spec-2026-07-02.md` (top-of-doc addendum + the
+4. Both folded into `docs/archive/planning/rebuild-design-spec-2026-07-02.md` (top-of-doc addendum + the
    two section edits) with cross-references to their precedent Q-numbers, so the spec doesn't
    silently re-decide something already settled.
 5. Verified the developer-website question the owner raised ("finish the website first?") is
@@ -43,7 +43,7 @@ findings from the conversation get durably documented, not just left in chat.
    `CommandSpec.cooldown`, declarative validator bounds, per-kind command-pool scoping) plus five
    spec corrections (harness-mechanism naming, evals/harness composition, K10 Postgres CI
    requirement, determinism-pinning budget, clock+RNG as injectable kernel services) into
-   `docs/planning/rebuild-design-spec-2026-07-02.md` §1.2/§2.2/§2.5/§2.8/§3.1/§6, source-verified
+   `docs/archive/planning/rebuild-design-spec-2026-07-02.md` §1.2/§2.2/§2.5/§2.8/§3.1/§6, source-verified
    against the linchpin-validation doc's own tables.
 
 ## Context delta

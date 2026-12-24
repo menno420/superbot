@@ -4,9 +4,9 @@
 > the first layer the new bot builds. Read-only: no `disbot/` change, no new-repo code. Every
 > foundation claim cites `file:line`; uncertain rows are marked `⚠ unverified`. Method + contract:
 > [`../BRIEF.md`](../BRIEF.md) · [`../PARTITION.md`](../PARTITION.md). Target architecture:
-> [`rebuild-design-spec-2026-07-02.md`](../../../../planning/rebuild-design-spec-2026-07-02.md)
+> [`rebuild-design-spec-2026-07-02.md`](../../../../archive/planning/rebuild-design-spec-2026-07-02.md)
 > §1/§3/§6/§9 · linchpin evidence:
-> [`rebuild-linchpin-validation-2026-07-02.md`](../../../../planning/rebuild-linchpin-validation-2026-07-02.md).
+> [`rebuild-linchpin-validation-2026-07-02.md`](../../../../archive/planning/rebuild-linchpin-validation-2026-07-02.md).
 >
 > **Prepared:** 2026-07-02 (Opus 4.8 ultracode). Source code wins over docs; where they conflict it is
 > recorded. Citations were verified first-hand against live source this session; a background

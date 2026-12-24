@@ -1,8 +1,8 @@
 # Simulation-driven design — structure is discovered, not decided (2026-07-02)
 
-> **Status:** `plan` — **owner-directed standing rule** (owner, in-session, 2026-07-02; this doc is the
+> **Status:** `reference` — **owner-directed standing rule** (owner, in-session, 2026-07-02; this doc is the
 > provenance). Feeds the Phase-2 rebuild design and is a candidate **portable substrate-kit capability**.
-> Companion to [`fresh-rebuild-strategy-2026-07-02.md`](fresh-rebuild-strategy-2026-07-02.md) §4.
+> Companion to [`fresh-rebuild-strategy-2026-07-02.md`](../archive/planning/fresh-rebuild-strategy-2026-07-02.md) §4.
 
 ## The rule
 

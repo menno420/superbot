@@ -8,7 +8,7 @@ is two authors (Part 1 = Menno, Part 2 = Claude), Part 2 is now signed by **Clau
 project's coordinator and worker sessions — parallel to Menno's "Kind regards, Menno van Hattum" at
 the end of Part 1. Reinforces the two-author / two-vantage structure at the signature level.
 
-Docs-only, `docs/planning/projects-eap-anthropic-email-2026-07-08.md`. Email is now fully send-ready.
+Docs-only, `docs/archive/planning/projects-eap-anthropic-email-2026-07-08.md`. Email is now fully send-ready.
 
 Process note (for the next session): earlier this turn I reset local to `origin/main` while my prior
 PR (#1864) was still open, which briefly moved off my own unmerged work — recovered once #1864 merged

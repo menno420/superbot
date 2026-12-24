@@ -1,7 +1,7 @@
 # Repo consistency linter — "CI for inconsistencies" (UX + pattern drift, not just layers)
 
 > **Status:** `ideas` — capture (owner-directed 2026-06-17). Decision provenance: **Q-0170**. Plan:
-> [`repo-consistency-linter-plan-2026-06-17.md`](../planning/repo-consistency-linter-plan-2026-06-17.md).
+> [`repo-consistency-linter-plan-2026-06-17.md`](../archive/planning/repo-consistency-linter-plan-2026-06-17.md).
 > Source code + the binding contracts win over this file.
 
 ## The problem (owner, 2026-06-17)

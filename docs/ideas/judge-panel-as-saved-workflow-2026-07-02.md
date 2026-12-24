@@ -33,4 +33,4 @@ re-authoring ~200 lines of orchestration each time.
 ## Route
 
 S3 (agent-network/workflow tooling). Natural first consumer: the Phase-3 spine designs if the owner
-approves the rebuild ([`../planning/rebuild-design-spec-2026-07-02.md`](../planning/rebuild-design-spec-2026-07-02.md)).
+approves the rebuild ([`../archive/planning/rebuild-design-spec-2026-07-02.md`](../archive/planning/rebuild-design-spec-2026-07-02.md)).

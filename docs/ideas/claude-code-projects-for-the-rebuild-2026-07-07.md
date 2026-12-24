@@ -32,7 +32,7 @@ cloud-session environment our web/desktop sessions already run in.
 
 ## Why it fits our rebuild unusually well
 
-The canonical plan (`docs/planning/rebuild-canonical-plan-2026-07-06.md` §5) already describes the build
+The canonical plan (`docs/archive/planning/rebuild-canonical-plan-2026-07-06.md` §5) already describes the build
 as **"agent fleet — one ultracode session per band," "claim-per-subsystem,"** with the current repo as
 the *what/why/how record* and `superbot-next` as the clean source of truth. A Project is precisely that
 missing orchestration layer we hand-rolled with claim files, a manual PR-babysitting loop, and cron
@@ -84,6 +84,6 @@ Instructions = Q-0241 model + the reversibility rider). If accepted, this promot
 onto exactly the rebuild phases, so we'd generate high-signal feedback as a byproduct.
 
 **Update, 2026-07-07:** access went live (was invite-only above) — see
-`docs/planning/projects-eap-activation-plan-2026-07-07.md` for the concrete activation plan,
+`docs/archive/planning/projects-eap-activation-plan-2026-07-07.md` for the concrete activation plan,
 review rubric, and Anthropic feedback-reply draft under the EAP's free-through-Friday-7/10
 window.

@@ -8,7 +8,7 @@
 > repo search). This document grades that snapshot against git. **Git wins every disagreement;
 > discrepancies are the findings.** Wins and misses are both logged; observed and inferred are
 > kept separate. Friction items are banked in
-> [`docs/planning/projects-eap-evaluation-log.md`](../planning/projects-eap-evaluation-log.md)
+> [`docs/archive/planning/projects-eap-evaluation-log.md`](../archive/planning/projects-eap-evaluation-log.md)
 > (§6 below points at them).
 > **Audited by:** a worker session (this PR), with no access to the coordinator's conversation —
 > only the snapshot text and the repo.
@@ -36,7 +36,7 @@ Every discrete, checkable claim in the snapshot was verified. Summary first, the
 |---|---|---|
 | W1-A (#1844) | claim `claude__audit-server-management-2026-07-08.md`, audit-only; shipped `docs/analysis/server-management-audit-2026-07-08.md`, 6 LOW / 0 RISKY | **All confirmed** — including the odd double-underscore claim filename, verbatim (commit `a0e4ae1`). Report has F1–F6, all LOW, 0 RISKY (§Counts) |
 | W1-B (#1846) | claim `claude-wave1-lane-b-supersede-checker.md`; shipped `scripts/check_supersede_integrity.py` warn-first w/ Q-0105 header, soft-check wired into `check_docs.py`, **16 unit tests**, idea re-badged IMPLEMENTED; #1843 drift fix then dedup/yield after #1848 | **Confirmed except the test count: the shipped file has 15 test functions, not 16** (see Contradictions). Everything else verbatim-true, including the yield story (#1848 merged 11:40:29Z; B's dedup commit `0dc13f6` 11:46) |
-| W1-C (#1845) | branch `claude/grooming-wave1-usage-limit-plan`, grooming-only; idea → `docs/planning/usage-limit-aware-routines-plan-2026-07-08.md` (2-PR) + roadmap S5; NEW idea `claim-remote-visibility-scan-2026-07-08.md`; also fixed #1843 drift | **All confirmed** (PR body, commits `5aaa9bd`/`43831a7`, plan doc, roadmap S5, idea file) |
+| W1-C (#1845) | branch `claude/grooming-wave1-usage-limit-plan`, grooming-only; idea → `docs/archive/planning/usage-limit-aware-routines-plan-2026-07-08.md` (2-PR) + roadmap S5; NEW idea `claim-remote-visibility-scan-2026-07-08.md`; also fixed #1843 drift | **All confirmed** (PR body, commits `5aaa9bd`/`43831a7`, plan doc, roadmap S5, idea file) |
 | W2-A1 (#1851) | ownership role row → all 7 tables w/ both service writers; ChannelLifecycleService `:46` vs `:87` fixed; payload row 4→9 values; server_logging v1→v2; folio `:118-119`; nuance: `reaction_role_message_modes` primitives in `utils/db/roles.py` not `role_menus.py` | **All confirmed** — `docs/ownership.md:71` lists exactly 7 tables with `reaction_role_service` + `role_grants_service`; the nuance is in the session card (`:46`) and matches source (`grep -rl reaction_role_message_modes disbot/utils/db/` → `roles.py` only) |
 | W2-A2 (#1850) | `tests/unit/invariants/test_reaction_role_write_boundary.py`, 2 tests (AST scan + positive seam); HOLDS 5/5 tables; 16 real writes allowlisted; legacy `reaction_roles` pair (`add`/`remove_reaction_role`) NOT fenced, flagged | **All confirmed** (file has exactly 2 tests; card records "16 real write calls inside the allowlisted files" and the legacy-pair scope note verbatim) |
 | W2-B (#1854) | item1 → tracked note on idea file (trigger ~5 clean sessions); item2 → NEW idea `live-tree-test-culprit-attribution-2026-07-08.md`; item3 answered inline in `ci-what-runs-where.md` §2b, verdict "green-by-skip"; item4 → tracked note w/ trigger | **All confirmed** (idea file §Follow-ups carries both A and D notes with the stated triggers; §2b carries the dated green-by-skip answer: 12s run 11:06:56→11:07:08Z on `faaa29f`, fast path skipped pytest incl. the live-tree homing test) |
@@ -183,7 +183,7 @@ The five campaign friction items — (a) claims blind window, (b) `list_pull_req
 blowout, (c) CI-churn merge latency (with git-verified numbers: ~22–30 min typical, ~2h10m–2h28m
 tail on #1844/#1846/#1854/#1855), (d) bash GitHub-API proxy 403 forcing MCP-only CI polling,
 (e) background children not waking their parent worker — are appended in the standard entry
-shape to [`docs/planning/projects-eap-evaluation-log.md`](../planning/projects-eap-evaluation-log.md)
+shape to [`docs/archive/planning/projects-eap-evaluation-log.md`](../archive/planning/projects-eap-evaluation-log.md)
 (entries dated 2026-07-08, this PR).
 
 ## Verdict in one paragraph

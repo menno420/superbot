@@ -454,7 +454,7 @@
 
 ## Count
 
-**Total primitives folded: 87** — the canonical worklist numbering (rows 1–87 across the 18 attach-points; Part-1 header of `docs/planning/rebuild-gate0-worklist-2026-07-04.md`, "87 primitives / ~34 field-additions"). Groups 14–18 decompose several worklist rows into constituent sub-lettered primitives (e.g. `74a…76c`, `77…77q`) for build-detail; the **top-level count is 87**, and every sub-primitive is stitched verbatim above.
+**Total primitives folded: 87** — the canonical worklist numbering (rows 1–87 across the 18 attach-points; Part-1 header of `docs/archive/planning/rebuild-gate0-worklist-2026-07-04.md`, "87 primitives / ~34 field-additions"). Groups 14–18 decompose several worklist rows into constituent sub-lettered primitives (e.g. `74a…76c`, `77…77q`) for build-detail; the **top-level count is 87**, and every sub-primitive is stitched verbatim above.
 
 **Split into the two categories (worklist header split, verified at the 87-row granularity):**
 

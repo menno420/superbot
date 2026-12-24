@@ -24,6 +24,6 @@ enabled, they can never silently vanish again.
 ## Route
 
 S5 (operations) · pairs with
-[`../planning/railway-setup-plan-2026-07-02.md`](../planning/railway-setup-plan-2026-07-02.md)
+[`../archive/planning/railway-setup-plan-2026-07-02.md`](../archive/planning/railway-setup-plan-2026-07-02.md)
 (§6 R-now items; the expected-state file is a natural by-product of executing them). Needs the
 scoped-token decision (plan §7.3) first — the checker should *not* run on the account token.

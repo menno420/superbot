@@ -11,7 +11,7 @@ recorded and the kickoff packaged:
 
 1. **Q-0247 — sequencing ratified**: superbot-next now → kit extraction at step 7 (both repos in
    one kickoff session) → trading third; rail before scale.
-2. **`docs/planning/rebuild-kickoff-steps-6-8-brief-2026-07-07.md`** — the paste-ready launch
+2. **`docs/archive/planning/rebuild-kickoff-steps-6-8-brief-2026-07-07.md`** — the paste-ready launch
    brief: reading route, per-step mandate (create both repos; bootstrap-adopt superbot-next from
    the kit repo's dist; six named gates born-red-parity with the A-16 depth schema + A-19
    check_escape_hatches from birth), the pre-decided extraction fork ⚑, program-governance-home

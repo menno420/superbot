@@ -26,7 +26,7 @@ between Phase A and Phase B.
 
 ## Shipped (PR #TBD — this session)
 
-**New:** `docs/planning/rebuild-gate-v-verification-fleet-2026-07-06.md` — the Gate V launch pad. Four
+**New:** `docs/archive/planning/rebuild-gate-v-verification-fleet-2026-07-06.md` — the Gate V launch pad. Four
 independent arms with **single-PRIMARY-owner-per-deliverable** (kills the measured ~60% inter-report
 overlap): Sonnet-5/Ultracode (architecture + sequencing), a **5-session Codex fan-out C1–C5** + reconcile
 (source/test truth), Agent Mode (external/migration/live-GitHub), and an empirical **live-testing arm**

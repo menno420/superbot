@@ -8,8 +8,8 @@
 > kit gets **write access to all fleet repos** for distribution, hard-scoped against doing
 > lane work. Paste order: finalize-first items (§0) → environment (§3) → Custom
 > Instructions (§1) → chat brief (§2, first message in a fresh chat). Companions:
-> [`round3-dispatch-runbook-2026-07-10.md`](../../planning/round3-dispatch-runbook-2026-07-10.md) ·
-> [`gen3-deployment-standard-2026-07-10.md`](../../planning/gen3-deployment-standard-2026-07-10.md) ·
+> [`round3-dispatch-runbook-2026-07-10.md`](round3-dispatch-runbook-2026-07-10.md) ·
+> [`gen3-deployment-standard-2026-07-10.md`](gen3-deployment-standard-2026-07-10.md) ·
 > EAP program review §6 (`../eap/eap-program-review-2026-07-10.md`) — its centralization
 > agenda is this seat's standing queue.
 >

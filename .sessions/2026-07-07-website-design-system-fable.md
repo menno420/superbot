@@ -2,7 +2,7 @@
 
 > **Status:** `complete`
 > **Branch:** `claude/website-design-brief-ryc3do` · **PR:** #1802 · **Model:** Fable 5 / ultracode
-> **Brief:** [`docs/planning/website-design-fable-brief-2026-07-07.md`](../docs/planning/website-design-fable-brief-2026-07-07.md) (Q-0253 last-Fable-day design session; Q-0241 never-wait)
+> **Brief:** [`docs/archive/planning/website-design-fable-brief-2026-07-07.md`](../docs/archive/planning/website-design-fable-brief-2026-07-07.md) (Q-0253 last-Fable-day design session; Q-0241 never-wait)
 
 ## What happened (the brief's four mandates, in order — all shipped)
 

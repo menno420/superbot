@@ -6,7 +6,7 @@
 > **specification, not code**.
 >
 > **Provenance / precedence (Q-0120 — source wins):** consolidated 2026-07-04 from Part 3 of
-> [`docs/planning/rebuild-gate0-worklist-2026-07-04.md`](../../../../planning/rebuild-gate0-worklist-2026-07-04.md),
+> [`docs/archive/planning/rebuild-gate0-worklist-2026-07-04.md`](../../../../archive/planning/rebuild-gate0-worklist-2026-07-04.md),
 > **verified edge-by-edge** against the 14 specs' **§11 build-order** sections and the applied
 > reconciliations in
 > [`../design/seam-consistency-matrix.md`](../design/seam-consistency-matrix.md)

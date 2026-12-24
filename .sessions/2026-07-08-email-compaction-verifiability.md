@@ -3,7 +3,7 @@
 > **Status:** `complete`
 
 **Scope:** owner asked to (1) make the Anthropic Projects-EAP feedback email
-(`docs/planning/projects-eap-activation-plan-2026-07-07.md` §4) more compact, and
+(`docs/archive/planning/projects-eap-activation-plan-2026-07-07.md` §4) more compact, and
 (2) confirm every claim in it has a clear, verifiable test. Docs-only; no `disbot/` changes.
 Continuation of the coordinator-kickoff thread (prior card:
 `2026-07-07-coordinator-kickoff-calibration.md`, PR #1837 merged).

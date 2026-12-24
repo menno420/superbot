@@ -4,7 +4,7 @@
 
 ## Arc (what I'm about to do)
 
-Dispatch run, next consistency-linter slice ([plan](../planning/repo-consistency-linter-plan-2026-06-17.md)).
+Dispatch run, next consistency-linter slice ([plan](../docs/archive/planning/repo-consistency-linter-plan-2026-06-17.md)).
 Rules 3 + 4 are at 0 but freshly so (graduation wants "a couple more clean sessions"), so this run
 takes the standing **`edit_in_place` (rule 1) triage** — untriaged since PR1 (45 candidates), the
 owner's headline UX inconsistency.

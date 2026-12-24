@@ -1,7 +1,7 @@
 # Per-repo settings state ledger
 
 > **Status:** `reference` · Phase 1 (manual capture) of
-> `docs/planning/per-repo-settings-state-ledger-2026-07-08.md`.
+> `docs/archive/planning/per-repo-settings-state-ledger-2026-07-08.md`.
 > **So future sessions read the state instead of guessing.** Cross-repo: `superbot` (live),
 > `substrate-kit`, `superbot-next` (both bootstrapped 2026-07-08).
 
@@ -91,7 +91,7 @@ session acts. The owner's standing rule:
 
 ## Auto-mode capability facts (what a session can/can't do — the walls)
 
-Full evidence: `docs/planning/projects-eap-permission-probe-report-2026-07-08.md`.
+Full evidence: `docs/archive/planning/projects-eap-permission-probe-report-2026-07-08.md`.
 
 | Action | Autonomous session? | Clears how |
 |---|---|---|
@@ -110,4 +110,4 @@ git-ref *rewrite* walls (force-push, branch-delete) do not affect this file-laye
 ## Next
 
 Phase 2 = `scripts/generate_repo_settings_state.py` (auto-regenerate the API-readable rows).
-Phase 3 = optional dev-website panel. Plan: `docs/planning/per-repo-settings-state-ledger-2026-07-08.md`.
+Phase 3 = optional dev-website panel. Plan: `docs/archive/planning/per-repo-settings-state-ledger-2026-07-08.md`.

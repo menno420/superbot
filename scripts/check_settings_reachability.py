@@ -40,7 +40,7 @@ is empty and it has run clean across a few sessions.
 
 Provenance / reliability (Q-0105):
   - Added 2026-06-23 for the consolidation/discoverability audit (settings half):
-    `docs/planning/consolidation-discoverability-audit-brief-2026-06-23.md` §3.4.
+    `docs/archive/planning/consolidation-discoverability-audit-brief-2026-06-23.md` §3.4.
   - **Unverified:** the static schema scan keys off ``cogs/<sub>/schemas.py``
     declaring ``SubsystemSchema(subsystem="…")``; it mirrors the live
     ``actionable_settings_groups()`` rule but cannot exercise the bot-dependent
