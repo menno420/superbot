@@ -102,3 +102,21 @@ def test_best_loadout_picks_the_strongest_per_slot():
     assert picks["tool"] == "diamond pickaxe"
     assert picks["light"] == "lantern"
     assert "weapon" not in picks
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("pack", "hint"),
+    [({"pickaxe": 1}, "press ✨ Equip Best"), ({"wood": 3}, "🔨 Workshop")],
+)
+async def test_an_empty_outfit_says_what_to_do(pack, hint):
+    from views.mining.gear_panel import build_gear_embed
+
+    p_inv, p_eq, p_wear = _db_patches(inventory=pack)
+    with p_inv, p_eq, p_wear, patch(
+        "views.mining.gear_panel.db.get_skills",
+        new_callable=AsyncMock,
+        return_value={},
+    ):
+        embed = await build_gear_embed(1, 99)
+    assert hint in embed.description

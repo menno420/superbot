@@ -80,6 +80,7 @@ def test_every_wearing_item_is_repairable():
 def test_durability_bar_renders_five_segments():
     assert workshop.durability_bar(60, 60) == "▰▰▰▰▰ 60/60"
     assert workshop.durability_bar(1, 60).startswith("▰▱▱▱▱")
+    assert workshop.durability_bar(59, 60).startswith("▰▰▰▰▱")
     assert workshop.durability_bar(0, 60).startswith("▱▱▱▱▱")
 
 
@@ -90,11 +91,11 @@ def test_craftable_now_needs_the_materials_and_the_forge():
         "gold sword": {"gold": 2},
     }
     pack = {"wood": 2, "stone": 5, "gold": 2}
-    assert workshop.craftable_now(recipes, pack, 0) == ["stone hut", "torch"]
+    assert workshop.craftable_now(recipes, pack, 0) == ["torch", "stone hut"]
     assert workshop.craftable_now(recipes, pack, 1) == [
+        "torch",
         "gold sword",
         "stone hut",
-        "torch",
     ]
     assert workshop.craftable_now(recipes, {"wood": 1}, 1) == []
 

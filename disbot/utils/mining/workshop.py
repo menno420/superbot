@@ -85,7 +85,8 @@ def durability_bar(remaining: int, maximum: int) -> str:
     if maximum <= 0:
         return f"{remaining}/{maximum}"
     filled = math.ceil(remaining / maximum * 5)
-    filled = max(0, min(5, filled))
+    # Only what is full looks full: 91 of 100 XP is not a level yet.
+    filled = max(0, min(5 if remaining >= maximum else 4, filled))
     return f"{'▰' * filled}{'▱' * (5 - filled)} {remaining}/{maximum}"
 
 
@@ -94,10 +95,20 @@ def craftable_now(
     inventory: dict[str, int],
     forge_level: int,
 ) -> list[str]:
-    """Everything, gear or not, that can be made right now."""
+    """Everything that can be made right now; tools and lights first.
+
+    A new player needs those two, and by name they came after all the armour.
+    """
+    first = (equipment.TOOL, equipment.LIGHT)
     return [
         name
-        for name, needs in sorted(recipes.items())
+        for name, needs in sorted(
+            recipes.items(),
+            key=lambda recipe: (
+                equipment.slot_for(recipe[0]) not in first,
+                recipe[0],
+            ),
+        )
         if structures.meets_forge_requirement(name, forge_level)
         and all(inventory.get(mat, 0) >= qty for mat, qty in needs.items())
     ]
