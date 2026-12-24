@@ -1,4 +1,4 @@
-"""Tests for the counting expression parser (``cogs.counting.parsing``).
+"""Tests for the counting expression parser (``utils.written_maths.parsing``).
 
 Covers the original behaviour (word numbers, Roman numerals, basic
 arithmetic, equality checks) plus the extended "complicated formula"
@@ -13,8 +13,8 @@ import time
 
 import pytest
 
-from cogs.counting import _constants
-from cogs.counting.parsing import parse_message
+from utils.written_maths import _constants
+from utils.written_maths.parsing import parse_message
 
 
 @pytest.mark.parametrize(

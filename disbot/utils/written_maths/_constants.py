@@ -1,4 +1,4 @@
-"""Constants for the counting parser.
+"""Constants for reading numbers and written maths.
 
 Every dict / set / regex / operator-table the parser consults lives
 here as a module-level constant — there is no instance state, so the
