@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T22:56:10Z",
+    "generated_at": "2026-12-24T23:05:40Z",
     "build": {
-      "commit": "6053ac8",
-      "subject": "Merge pull request #2605 from menno420/codex/daily-chart-spacing",
-      "committed_at": "2026-12-24T22:56:10Z"
+      "commit": "5202d91b",
+      "subject": "Storyteller close-out: changelog entry and complete records",
+      "committed_at": "2026-12-24T23:05:40Z"
     }
   },
   "counts": {

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T22:56:10Z",
+    "generated_at": "2026-12-24T23:05:40Z",
     "build": {
-      "commit": "6053ac8",
-      "subject": "Merge pull request #2605 from menno420/codex/daily-chart-spacing",
-      "committed_at": "2026-12-24T22:56:10Z"
+      "commit": "5202d91b",
+      "subject": "Storyteller close-out: changelog entry and complete records",
+      "committed_at": "2026-12-24T23:05:40Z"
     },
     "schema_version": 1
   },
@@ -183,6 +183,14 @@
       "title": "2026-12-24 — the coin board shows coins earned",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-close-out-plan.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — the plan after a full day",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -477,14 +485,6 @@
       "file": "2026-12-23-help-finds-every-command.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — `!help ban` finds the command",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-features-default-on.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — More features on by default",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -810,20 +810,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-round3-dispatch-4c-selfawareness",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-round3-dispatch-4d-prompt-registry",
       "date": "2026-07-10",
@@ -3605,6 +3591,20 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-close-out-plan",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

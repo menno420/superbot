@@ -10022,7 +10022,7 @@ channel would fill up by itself.
 
 **Status:** Answered (owner, question panel, 2026-12-24): "Yes, build it now". Asked
 again the same day by the session that made the adventures, which passed on: "Yes, build it sooner. I put it right
-after the image work, without waiting for a game night". Built; see below.
+after the image work, without waiting for a game night". Built the same day: #2591, #2597, #2599, #2602, #2604.
 
 **Why it is asked.** Q-0040 set the posture (the AI chooses from approved menus) and said that building needs its
 own plan and a yes, because it costs money and adds a screen. The plan is there:

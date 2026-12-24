@@ -36,7 +36,8 @@ on this repo, so check [`owner/claims/`](owner/claims/README.md) too.
 ## Recently shipped
 
 16 to 24 December 2026: swear jar, speech styles, giveaways, Bloons import, website, event sign-ups, quiz,
-one leaderboard, trivia, duels, adventures, characters, skill trees, one fight engine, image generation.
+one leaderboard, trivia, duels, adventures, characters, skill trees, one fight engine, image generation,
+an AI storyteller, owner monitoring, library updates.
 For players: [`bot-changelog.md`](bot-changelog.md). Per session: [`../.sessions/`](../.sessions/README.md).
 
 ## Next candidates
