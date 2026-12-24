@@ -64,12 +64,16 @@ def _all_registered_tool_names(monkeypatch) -> set[str]:
         "core.runtime.ai.feature_flags.ai_server_member_lookup_enabled",
         lambda: True,
     )
+    monkeypatch.setattr(
+        "services.ai_gateway.image_guild_admitted", lambda guild_id: True,
+    )
     reg = build_registry(
         scope=AIScope.SYSTEM,
         guild_id=1,
         actor_id=2,
         guild=object(),
         member=object(),
+        channel=object(),
         bot=None,
     )
     return {spec.name for spec in reg.specs}
@@ -120,6 +124,7 @@ def test_known_toolsets_are_the_declared_families():
         "self_awareness",
         "support_ticket",
         "chance",
+        "pictures",
     }
 
 

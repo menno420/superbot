@@ -93,7 +93,10 @@ def build_ai_panel_embed() -> discord.Embed:
     embed.set_footer(text="!ai status / !ai diagnostics / !ai providers / !ai routing")
     embed.add_field(
         name="Image generation",
-        value="Use /imagine quick or /imagine quality, or the image buttons below.",
+        value=(
+            "Use /imagine quick or /imagine quality, the image buttons below, or just "
+            "ask the AI: make me a picture of..."
+        ),
         inline=False,
     )
     return embed
