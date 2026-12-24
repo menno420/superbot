@@ -35,7 +35,7 @@ one image with alternative text per private response. Rendering never makes a pr
 or creates an image reservation. If the renderer is busy, unavailable or unable to attach a
 file, the same private reply falls back to text. Reopen the command if the controls time out.
 
-The overview counts commands, routed interactions and named jobs once at their observed
+The overview counts commands, routed and selected direct interactions, and named jobs once at their observed
 terminal boundaries. A handler that answers with an application-level refusal can still
 complete normally. Check task, budget and delivery outcomes for the product result.
 For example, one successful Quick request can produce one command, one task, one admission,
@@ -83,6 +83,8 @@ prices change. Archived Discord reports retain the estimate shown when sent.
 |---|---|---|---|
 | Prefix, slash, hybrid and context command callbacks | One command terminal per message or interaction, including access denial and error | Registered name, guild when known, member actor. `bot1`, bootstrap access and Discord own execution | Yes. Hybrid success goes through app completion, hybrid failure through command error. Tree rejection is observed directly. Excludes autocomplete, unknown tokens and callbacks never dispatched |
 | Registered components and modals | One router terminal per interaction, plus direct image modal submissions | Guild and registered prefix, never custom IDs. Governance remains in the router | Yes for these paths. A concurrent persistent callback can handle a press before the router. Route success describes dispatch only. Other direct ephemeral views remain gaps |
+| Direct Economy and Treasury callbacks | One interaction for Shop, Inventory and Treasury entry, either Shop selector, Contribute, Refresh and the separate contribution modal | Fixed feature labels only. Invalid amounts, insufficient funds and existing ownership are denied. Button opens and modal submissions have distinct Discord interaction IDs | Yes for these callbacks. Back, inventory categories and checks rejected before callback entry remain outside this scope |
+| Private monitor details | One interaction for preview or history. Read happens before terminal emission | Owner and channel checks precede reads. Unavailable data has its own outcome | Yes. A successful preview counts in the next flushed reading. An expired panel never enters the callback |
 | Message pipeline | Deleted, short-circuit or moderation decisions and stage errors grouped by UTC minute, guild, stage, outcome | System, registered stage, existing metrics retain stage timing | Partial. No ordinary message rows, action content or passive stage calls |
 | Scheduler and media maintenance | Execution after a claimed automation run and purge result per run | Guild/system or worker/system, scheduler claim and YouTube diagnostics | Yes. Excludes idle ticks, claim collisions, quiet skips, other periodic jobs and bookkeeping |
 | AI gateway | One task with terminal degradation or success. Text calls per OpenAI or Anthropic SDK invocation | Task registry, bounded model, guild/actor when known. Existing routing, token logs and AI diagnostics unchanged | Yes. Reported tokens and cache fields preserved separately. Offline providers have no paid attempt. Tool internals and hidden retries incomplete |
@@ -133,7 +135,7 @@ findings store can delay its own alert. Check logs and the budget independently.
 
 ## Next coverage work
 
-1. Compare a week of observed usage with existing command, media and gateway diagnostics.
+1. Exclude the partial launch date (2026-12-24). Compare seven complete UTC dates of observed usage with existing command, media and gateway diagnostics.
    Count unhandled versus direct view actions at the actual callback owner, with one terminal
    per interaction. Add named scheduled jobs and successful game/economy transactions with
    their existing idempotency keys. Exercise quiz and leaderboard panels during new-server QA.

@@ -122,6 +122,47 @@ async def test_migrate_replay_read_restart_retention_and_self(monkeypatch):
             await db.prune(start - timedelta(days=29))
             assert await pool.fetchval("SELECT COUNT(*) FROM usage_events") == 4
             assert await pool.fetchval("SELECT COUNT(*) FROM ai_image_usage") == 2
+            from types import SimpleNamespace
+
+            from core.runtime import usage_commands
+            from services.usage_writer import Writer
+
+            writer = Writer()
+            monkeypatch.setattr(usage, "sink", writer.offer)
+            command = SimpleNamespace(qualified_name="inventory")
+            press = SimpleNamespace(id=101, guild_id=7, command=command)
+            ctx = SimpleNamespace(interaction=press, command=command)
+            usage_commands.prefix(ctx)
+            usage_commands.slash(press, "ok")
+            for _ in range(2):
+                with usage.direct(
+                    SimpleNamespace(id=102, guild_id=7), "economy.inventory"
+                ):
+                    pass
+            with usage.direct(
+                SimpleNamespace(id=103, guild_id=7), "treasury.modal"
+            ) as obs:
+                obs.outcome = "denied"
+            with (
+                pytest.raises(RuntimeError),
+                usage.direct(SimpleNamespace(id=104, guild_id=7), "treasury.refresh"),
+            ):
+                raise RuntimeError("test")
+            assert (
+                await pool.fetchval("SELECT count(*) FROM usage_events WHERE guild=7")
+                == 0
+            )
+            await writer.flush()
+            assert not writer.pending
+            assert (
+                await pool.fetchval("SELECT count(*) FROM usage_events WHERE guild=7")
+                == 4
+            )
+        async with asyncpg.create_pool(dsn, **options) as pool:
+            monkeypatch.setattr(db.pool, "get", lambda: pool)
+            report = await usage_service.overview(7, 1, 7)
+            assert report.activity == {"ok": 2, "denied": 1, "error": 1}
+            assert report.features["economy.inventory"] == 1
     finally:
         await admin.execute(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
         await admin.close()

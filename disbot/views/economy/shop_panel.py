@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import discord
 
+from core.runtime import usage
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import shop_purchase_workflow
 from services.economy_helpers import SHOP_ITEMS, _build_economy_embed
@@ -55,71 +56,78 @@ class _ShopSelect(discord.ui.Select):
         )
 
     async def callback(self, interaction: discord.Interaction):
-        item_name = self.values[0]
-        uid, gid = self._user_id, self._guild_id
-        data = SHOP_ITEMS[item_name]
+        with usage.direct(interaction, "shop.select") as observed:
+            item_name = self.values[0]
+            uid, gid = self._user_id, self._guild_id
+            data = SHOP_ITEMS[item_name]
 
-        if await db.has_item(uid, gid, item_name):
-            await interaction.response.send_message(
-                f"You already own a **{item_name}**!",
-                ephemeral=True,
+            if await db.has_item(uid, gid, item_name):
+                await interaction.response.send_message(
+                    f"You already own a **{item_name}**!",
+                    ephemeral=True,
+                )
+                observed.outcome = "denied"
+                return
+
+            bal = await db.get_coins(uid, gid)
+            if bal < data["price"]:
+                await interaction.response.send_message(
+                    f"❌ Need **{data['price']:,}** 🪙 — you only have **{bal:,}** 🪙.",
+                    ephemeral=True,
+                )
+                observed.outcome = "denied"
+                return
+
+            if not await safe_defer(interaction):
+                observed.outcome = "error"
+                return
+
+            result = await shop_purchase_workflow.purchase_unique_item(
+                gid,
+                uid,
+                item_name,
+                data["price"],
+                actor_id=uid,
             )
-            return
+            if result.already_owned:
+                await safe_followup(
+                    interaction,
+                    f"You already own a **{item_name}**!",
+                    ephemeral=True,
+                )
+                observed.outcome = "denied"
+                return
+            if result.insufficient:
+                await safe_followup(
+                    interaction,
+                    f"❌ Need **{data['price']:,}** 🪙 — "
+                    f"you only have **{result.balance:,}** 🪙.",
+                    ephemeral=True,
+                )
+                observed.outcome = "denied"
+                return
 
-        bal = await db.get_coins(uid, gid)
-        if bal < data["price"]:
-            await interaction.response.send_message(
-                f"❌ Need **{data['price']:,}** 🪙 — you only have **{bal:,}** 🪙.",
-                ephemeral=True,
+            embed = discord.Embed(
+                title=f"✅ Purchased: {data['emoji']} {item_name.replace('_', ' ').title()}",
+                description=(
+                    f"**-{data['price']:,}** 🪙  |  "
+                    f"New balance: **{result.new_balance:,}** 🪙"
+                ),
+                color=SUCCESS_COLOR,
             )
-            return
+            if await safe_followup(interaction, embed=embed) is None:
+                observed.outcome = "error"
 
-        if not await safe_defer(interaction):
-            return
-
-        result = await shop_purchase_workflow.purchase_unique_item(
-            gid,
-            uid,
-            item_name,
-            data["price"],
-            actor_id=uid,
-        )
-        if result.already_owned:
-            await safe_followup(
-                interaction,
-                f"You already own a **{item_name}**!",
-                ephemeral=True,
+            log_embed = discord.Embed(
+                title="🛒 Shop Purchase",
+                description=(
+                    f"{interaction.user.mention} bought "
+                    f"**{data['emoji']} {item_name.replace('_', ' ').title()}** "
+                    f"for **{data['price']:,}** 🪙"
+                ),
+                color=WARNING_COLOR,
             )
-            return
-        if result.insufficient:
-            await safe_followup(
-                interaction,
-                f"❌ Need **{data['price']:,}** 🪙 — "
-                f"you only have **{result.balance:,}** 🪙.",
-                ephemeral=True,
-            )
-            return
-
-        embed = discord.Embed(
-            title=f"✅ Purchased: {data['emoji']} {item_name.replace('_', ' ').title()}",
-            description=(
-                f"**-{data['price']:,}** 🪙  |  "
-                f"New balance: **{result.new_balance:,}** 🪙"
-            ),
-            color=SUCCESS_COLOR,
-        )
-        await safe_followup(interaction, embed=embed)
-
-        log_embed = discord.Embed(
-            title="🛒 Shop Purchase",
-            description=(
-                f"{interaction.user.mention} bought "
-                f"**{data['emoji']} {item_name.replace('_', ' ').title()}** "
-                f"for **{data['price']:,}** 🪙"
-            ),
-            color=WARNING_COLOR,
-        )
-        await post_log_embed(interaction.client, gid, log_embed)
+            await post_log_embed(interaction.client, gid, log_embed)
 
 
 class _ShopSubView(BaseView):
@@ -175,69 +183,76 @@ class _ShopPanelSelect(discord.ui.Select):
         super().__init__(placeholder="Select an item to buy…", options=options, row=0)
 
     async def callback(self, interaction: discord.Interaction):
-        item_name = self.values[0]
-        uid, gid = self._user_id, self._guild_id
-        data = SHOP_ITEMS[item_name]
+        with usage.direct(interaction, "shop.select") as observed:
+            item_name = self.values[0]
+            uid, gid = self._user_id, self._guild_id
+            data = SHOP_ITEMS[item_name]
 
-        if await db.has_item(uid, gid, item_name):
-            await interaction.response.send_message(
-                f"You already own a **{item_name}**!",
-                ephemeral=True,
+            if await db.has_item(uid, gid, item_name):
+                await interaction.response.send_message(
+                    f"You already own a **{item_name}**!",
+                    ephemeral=True,
+                )
+                observed.outcome = "denied"
+                return
+
+            bal = await db.get_coins(uid, gid)
+            if bal < data["price"]:
+                await interaction.response.send_message(
+                    f"❌ Need **{data['price']:,}** 🪙 — you only have **{bal:,}** 🪙.",
+                    ephemeral=True,
+                )
+                observed.outcome = "denied"
+                return
+
+            if not await safe_defer(interaction):
+                observed.outcome = "error"
+                return
+
+            result = await shop_purchase_workflow.purchase_unique_item(
+                gid,
+                uid,
+                item_name,
+                data["price"],
+                actor_id=uid,
             )
-            return
+            if result.already_owned:
+                await safe_followup(
+                    interaction,
+                    f"You already own a **{item_name}**!",
+                    ephemeral=True,
+                )
+                observed.outcome = "denied"
+                return
+            if result.insufficient:
+                await safe_followup(
+                    interaction,
+                    f"❌ Need **{data['price']:,}** 🪙 — "
+                    f"you only have **{result.balance:,}** 🪙.",
+                    ephemeral=True,
+                )
+                observed.outcome = "denied"
+                return
 
-        bal = await db.get_coins(uid, gid)
-        if bal < data["price"]:
-            await interaction.response.send_message(
-                f"❌ Need **{data['price']:,}** 🪙 — you only have **{bal:,}** 🪙.",
-                ephemeral=True,
+            embed = discord.Embed(
+                title=f"✅ Purchased: {data['emoji']} {item_name.replace('_', ' ').title()}",
+                description=(
+                    f"**-{data['price']:,}** 🪙  |  "
+                    f"New balance: **{result.new_balance:,}** 🪙\n\n"
+                    "Click **↩ Back** to return to the economy panel."
+                ),
+                color=SUCCESS_COLOR,
             )
-            return
+            if not await safe_edit(interaction, embed=embed, view=self._shop_view):
+                observed.outcome = "error"
 
-        if not await safe_defer(interaction):
-            return
-
-        result = await shop_purchase_workflow.purchase_unique_item(
-            gid,
-            uid,
-            item_name,
-            data["price"],
-            actor_id=uid,
-        )
-        if result.already_owned:
-            await safe_followup(
-                interaction,
-                f"You already own a **{item_name}**!",
-                ephemeral=True,
+            log_embed = discord.Embed(
+                title="🛒 Shop Purchase",
+                description=(
+                    f"{interaction.user.mention} bought "
+                    f"**{data['emoji']} {item_name.replace('_', ' ').title()}** "
+                    f"for **{data['price']:,}** 🪙"
+                ),
+                color=WARNING_COLOR,
             )
-            return
-        if result.insufficient:
-            await safe_followup(
-                interaction,
-                f"❌ Need **{data['price']:,}** 🪙 — "
-                f"you only have **{result.balance:,}** 🪙.",
-                ephemeral=True,
-            )
-            return
-
-        embed = discord.Embed(
-            title=f"✅ Purchased: {data['emoji']} {item_name.replace('_', ' ').title()}",
-            description=(
-                f"**-{data['price']:,}** 🪙  |  "
-                f"New balance: **{result.new_balance:,}** 🪙\n\n"
-                "Click **↩ Back** to return to the economy panel."
-            ),
-            color=SUCCESS_COLOR,
-        )
-        await safe_edit(interaction, embed=embed, view=self._shop_view)
-
-        log_embed = discord.Embed(
-            title="🛒 Shop Purchase",
-            description=(
-                f"{interaction.user.mention} bought "
-                f"**{data['emoji']} {item_name.replace('_', ' ').title()}** "
-                f"for **{data['price']:,}** 🪙"
-            ),
-            color=WARNING_COLOR,
-        )
-        await post_log_embed(interaction.client, gid, log_embed)
+            await post_log_embed(interaction.client, gid, log_embed)

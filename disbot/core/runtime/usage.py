@@ -254,3 +254,17 @@ def observe(
             input_total=obs.input_total,
             neuron_tenths=obs.neuron_tenths,
         )
+
+
+@contextmanager
+def direct(interaction: object, feature: str) -> Iterator[Observation]:
+    """One direct callback. Use fixed labels only, never Discord payloads.
+
+    The same Discord identity as the router makes redelivery idempotent
+    at the writer's existing storage boundary.
+    """
+    scope = discord_scope(
+        getattr(interaction, "id", None), getattr(interaction, "guild_id", None)
+    )
+    with bind(scope), observe("interaction", feature, unique=True) as observation:
+        yield observation
