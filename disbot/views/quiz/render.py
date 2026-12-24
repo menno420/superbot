@@ -248,9 +248,11 @@ def cleared_text(match: Match) -> str:
     """What to say when an endless run moves on to the next topic."""
     if match.cleared is None:
         return ""
+    got = ["a life"] * match.life_back + ["your helps"] * match.helps_back
+    back = f"You get {' and '.join(got)} back. " if got else ""
     return (
-        f"🎉 **{label(match.cleared)} is finished!** You get a life and your helps "
-        f"back. Next: **{label(match.current.question.topic)}**"
+        f"🎉 **{label(match.cleared)} is finished!** {back}"
+        f"Next: **{label(match.current.question.topic)}**"
     )
 
 

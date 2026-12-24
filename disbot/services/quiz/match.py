@@ -194,6 +194,7 @@ class Match:
         # Which question is the last one about its topic.
         self._last_of = {q.question.topic: n for n, q in enumerate(self.questions, 1)}
         self.cleared: str | None = None  # the topic that was just finished
+        self.life_back = self.helps_back = False  # what that gave
         self.length = min(wanted, len(self.questions))
         self.asked = 0  # rounds opened so far; also the current round's number
         self.tiebreaks = 0
@@ -246,10 +247,13 @@ class Match:
         topic = self.current.question.topic
         if self._last_of[topic] != self.asked:
             return None
+        self.helps_back = bool(self.helps.limit and self.helps.used)
         self.helps.refill()
+        self.life_back = False
         for player in self.players.values():
             if 0 < player.lives < self.lives:
                 player.lives += 1
+                self.life_back = True
         return topic
 
     @property

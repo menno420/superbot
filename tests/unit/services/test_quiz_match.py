@@ -9,6 +9,7 @@ import pytest
 from services.quiz.levels import EASY, HARD, NORMAL
 from services.quiz.match import MAX_TIEBREAKS, MODES, Match, Submit
 from services.quiz.questions import Question, RoundQuestion
+from views.quiz.render import cleared_text
 
 # ruff: noqa: S101
 
@@ -166,6 +167,32 @@ def test_finishing_a_topic_gives_a_life_and_the_helps_back():
     assert match.open_round() is None
     assert match.ran_out  # every question there is
     assert match.players[A].lives == match.lives  # never more than at the start
+
+
+@pytest.mark.parametrize(
+    ("level", "wrong", "use_help", "said"),
+    [
+        (NORMAL, 1, True, "You get a life and your helps back."),
+        (NORMAL, 1, False, "You get a life back."),
+        (NORMAL, 0, True, "You get your helps back."),
+        (NORMAL, 0, False, ""),
+        (EASY, 0, True, ""),  # its helps never run out
+        (HARD, 1, False, "You get a life back."),  # it has no helps
+    ],
+)
+def test_a_finished_topic_only_promises_what_you_got(level, wrong, use_help, said):
+    old = _match("survival", (A,), pool=2, level=level)
+    new = [replace(q, question=replace(q.question, topic="u")) for q in old.questions]
+    match = Match(MODES["survival"], [*old.questions, *new], [A], length=4, level=level)
+    if use_help:
+        assert match.helps.take(A, 1, "names")
+    _round(match, a=WRONG if wrong else RIGHT)
+    _round(match, a=RIGHT)
+    match.open_round()
+    text = cleared_text(match)
+    assert "is finished!" in text
+    assert ("You get" in text) is bool(said)
+    assert said in text
 
 
 def test_stop_drops_the_open_round():
