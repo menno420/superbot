@@ -1,0 +1,1 @@
+- `claude/adventure-engine` · adventure engine: plan and first playable story · `disbot/services/adventure/`, `disbot/views/adventure/`, `disbot/cogs/adventure_cog.py`, migration 122, `docs/planning/adventure-engine-plan-2026-12-24.md` · 2026-12-24
