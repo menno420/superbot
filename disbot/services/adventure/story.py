@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from services.adventure.heroes import SKILLS
+from services.adventure.looks import DEFAULT_LOOK, LOOKS
 from services.fights.moves import KINDS
 
 _FOLDER = Path(__file__).parents[2] / "data" / "adventure"
@@ -26,6 +27,7 @@ _FOLDER = Path(__file__).parents[2] / "data" / "adventure"
 MAX_OPTIONS = 5  # one row of buttons
 _MAX_LABEL = 60
 _MAX_TEXT = 900
+_MAX_PICTURE = 400
 _MAX_TASK_TEXT = 200  # four of them on one page
 _EASIEST, _HARDEST = 5, 18
 
@@ -143,6 +145,10 @@ class Scene:
     together: Together | None = None
     fight: Fight | None = None
     ending: Ending | None = None
+    look: str = DEFAULT_LOOK  # services.adventure.looks
+    # What its picture must show, for a text that a painter would take literally
+    # ("like a cat"). Only what the players know by now.
+    picture: str = ""
 
     def option(self, key: str) -> Option | Task | None:
         found: list[Option | Task] = [*self.options]
@@ -219,7 +225,7 @@ def _enemy(key: str, raw: dict[str, Any]) -> Enemy:
     return Enemy(key, **{**raw, "half": half})
 
 
-def _scene(key: str, raw: dict[str, Any]) -> Scene:
+def _scene(key: str, raw: dict[str, Any], look: str) -> Scene:
     fight = raw.get("fight")
     return Scene(
         key=key,
@@ -238,12 +244,15 @@ def _scene(key: str, raw: dict[str, Any]) -> Scene:
             else None
         ),
         ending=Ending(**raw["ending"]) if "ending" in raw else None,
+        look=raw.get("look", look),
+        picture=raw.get("picture", ""),
     )
 
 
 def parse(key: str, raw: dict[str, Any]) -> Story:
     """Read one story and check it (raises :class:`StoryError`)."""
     try:
+        look = raw.get("look", DEFAULT_LOOK)
         story = Story(
             key=key,
             title=raw["title"],
@@ -253,7 +262,7 @@ def parse(key: str, raw: dict[str, Any]) -> Story:
             start=raw["start"],
             items={k: Item(k, **v) for k, v in raw.get("items", {}).items()},
             enemies={k: _enemy(k, v) for k, v in raw.get("enemies", {}).items()},
-            scenes={k: _scene(k, v) for k, v in raw["scenes"].items()},
+            scenes={k: _scene(k, v, look) for k, v in raw["scenes"].items()},
         )
     except (KeyError, TypeError) as exc:
         raise StoryError(f"{key}: missing or unknown field {exc}") from exc
@@ -294,6 +303,10 @@ def check(story: Story) -> None:
             raise wrong(scene.key, "needs options, tasks, a fight or an ending: one")
         if len(scene.text) > _MAX_TEXT:
             raise wrong(scene.key, "the text is too long")
+        if scene.look not in LOOKS:
+            raise wrong(scene.key, f"no look {scene.look!r}")
+        if len(scene.picture) > _MAX_PICTURE:
+            raise wrong(scene.key, "the picture line is too long")
         if len(scene.options) > MAX_OPTIONS:
             raise wrong(scene.key, f"more than {MAX_OPTIONS} options")
         if len({o.key for o in scene.options}) != len(scene.options):

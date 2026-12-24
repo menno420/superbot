@@ -4,6 +4,7 @@
   "teaser": "A caravan has vanished near a city that nobody has seen for three hundred years.",
   "minutes": "15 to 30 minutes",
   "start": "caravan",
+  "look": "storybook",
   "items": {
     "map": {"label": "Muddy map", "emoji": "🗺️"},
     "whistle": {"label": "Ferryman's whistle", "emoji": "📯"},
@@ -35,6 +36,7 @@
     "caravan": {
       "title": "The missing caravan",
       "text": "Three wagons stand on the old moor road. The horses are gone and the fires are still warm. An old trader sits against a wheel, shaking. On the last wagon somebody has pressed a grey seal that no kingdom uses any more.\n\nThe rain is washing the tracks away. You have time for one thing.",
+      "picture": "Three covered wagons without horses on an old moor road in the rain, small campfires still burning. A frightened old trader sits on the ground against a wagon wheel. A round grey wax seal on the last wagon.",
       "options": [
         {
           "key": "track",
@@ -88,6 +90,8 @@
     "river": {
       "title": "The flooded passage",
       "text": "A stair goes down under the lake and ends at black water. The bridge across it has fallen in. On a rock in the middle lies a skeleton with something bronze around its neck. Loose stone is everywhere, and pieces of a wagon float by.",
+      "look": "dark",
+      "picture": "A stone stair goes down into a dark flooded underground passage with black water. A broken stone bridge. On a rock in the middle of the water lies an old skeleton with something small and bronze around its neck, too far away to see what it is. Loose rubble, floating planks of a wagon.",
       "options": [
         {
           "key": "mine",
@@ -155,6 +159,7 @@
     "gate": {
       "title": "The ancient gate",
       "text": "The gate of Aethermoor is as high as a church. Letters glow on it:\n\n*\"I am taken before you give me, and kept after you give me. What am I?\"*\n\nBehind the gate something heavy walks up and down. To the left the water has made a crack in the wall.",
+      "picture": "A gigantic ancient stone gate, as high as a church, with softly glowing blue runes. Shallow water in front of it. To the left a narrow crack in the wall, big enough for one person.",
       "options": [
         {
           "key": "key",
@@ -215,6 +220,8 @@
     "watchman": {
       "title": "The one who still keeps watch",
       "text": "He has been standing in the water since the city sank, and nobody ever told him that his shift is over.",
+      "look": "dark",
+      "picture": "A tall drowned watchman in rusted old armour covered with waterweed stands knee-deep in dark water in a sunken stone street, on guard. A faint cold light behind him.",
       "fight": {
         "enemy": "drowned",
         "win": {
@@ -231,6 +238,7 @@
     "hall": {
       "title": "The library of lights",
       "text": "Thousands of small lamps burn without oil. The people of the caravan are here, asleep between the shelves, unharmed. Beyond them the floor shakes: the guardian of the city is coming to see who is making noise.\n\nA pale librarian looks up from her desk. She does not seem surprised.",
+      "picture": "A vast old library with high shelves and thousands of small glowing lamps. Travellers sleep peacefully on the floor between the shelves. A pale librarian looks up from her desk, calm.",
       "options": [
         {
           "key": "ask",
@@ -278,6 +286,8 @@
     "guardian": {
       "title": "The Stone Guardian",
       "text": "The guardian fills the arch from wall to wall. In his chest burns a light, as big as a fist. He looks at the sleeping people, then at you, and he makes a decision.",
+      "look": "dark",
+      "picture": "A gigantic guardian made of cracked stone blocks fills a high stone arch from wall to wall. A bright warm light burns in the middle of his chest. Dust falls from the ceiling. Small lamps glow in the dark library around him.",
       "fight": {
         "enemy": "guardian",
         "weakened_by": "name",
@@ -294,6 +304,7 @@
     "heart": {
       "title": "The heart of Aethermoor",
       "text": "The light is warm, and it beats. All the lamps in the library beat with it. The travellers are waking up. Water begins to drip from the ceiling.\n\n\"One of you must choose,\" says the librarian. \"It has always been like that.\"",
+      "picture": "A warm glowing ball of light floats above the open hands of a pale librarian in an old library full of small lamps. Travellers wake up between the shelves. Drops of water fall from the ceiling.",
       "options": [
         {
           "key": "take",
@@ -332,21 +343,25 @@
     "home": {
       "title": "The light on the hill",
       "text": "The light now hangs above the inn on the moor road. Nobody has lost the way there since. Some nights, when it is quiet, it beats a little faster, as if it remembers something.",
+      "picture": "A cosy inn beside an old moor road at night. A warm glowing ball of light hangs in the air above its roof and lights the road. A traveller walks towards it.",
       "ending": {"key": "home", "title": "The light on the hill", "emoji": "🏮"}
     },
     "keeper": {
       "title": "Friends of the city",
       "text": "The caravan goes on with a story that nobody believes. You know better. On your table lies a library card, with your name on it, and no date by which you have to bring anything back.",
+      "picture": "A wooden table in a warm room, with a blank old library card and a small burning lamp on it. Through the window a caravan of wagons with horses drives away over the moor.",
       "ending": {"key": "keeper", "title": "Friends of the city", "emoji": "📖"}
     },
     "dawn": {
       "title": "Aethermoor wakes",
       "text": "The lake drains away in one night, and in the morning there is a city on the moor, yawning. They have three hundred years of questions. They start with yours: who are you, and would you like breakfast?",
+      "picture": "Sunrise over a wide moor. An ancient stone city with towers stands where a lake has just drained away, wet and shining. People in old-fashioned clothes stretch and wave from the open gate, and a breakfast table stands ready outside.",
       "ending": {"key": "dawn", "title": "Aethermoor wakes", "emoji": "🌅"}
     },
     "carried": {
       "title": "Carried home",
       "text": "Everybody is alive, and nobody can explain it. In your pocket is a note in very old handwriting: *\"Please knock next time.\"*",
+      "picture": "Tired but unharmed travellers wake up on the grass beside their wagons on a moor road in the early morning. One of them looks surprised at a small folded note in their hand.",
       "ending": {"key": "carried", "title": "Carried home", "emoji": "🌧️"}
     }
   }
