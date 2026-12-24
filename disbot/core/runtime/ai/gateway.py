@@ -339,6 +339,11 @@ class AIGateway:
             fallback = self._resolve_fallback(target.provider, request.context.task)
             if fallback is not None:
                 fb_provider, fb_model = fallback
+                # Nobody saw what the first model's tools did: a die it rolled
+                # must not be shown next to the second model's.
+                start_again = getattr(tool_handlers, "start_again", None)
+                if start_again is not None:
+                    start_again()
                 fb_response = await self._attempt(
                     request,
                     redacted_request,

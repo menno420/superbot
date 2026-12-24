@@ -204,10 +204,16 @@ class General(commands.Cog):
             text = make()
         except dice.DiceError as exc:
             text = f"❌ {exc}"
-        await ctx.reply(
-            text[:2000],
-            allowed_mentions=discord.AllowedMentions.none(),
-        )
+        # Fifty long names in many teams don't fit in one message.
+        pages = commands.Paginator(prefix="", suffix="")
+        for line in text.split("\n"):
+            for start in range(0, len(line), 1900):
+                pages.add_line(line[start : start + 1900])
+        for page in pages.pages:
+            await ctx.reply(
+                page.strip(),
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
 
     @commands.command(name="roll", aliases=["dice"])
     async def roll(self, ctx: commands.Context, *, what: str = "") -> None:

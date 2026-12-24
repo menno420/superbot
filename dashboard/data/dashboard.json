@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T14:30:08Z",
+    "generated_at": "2026-12-24T14:38:20Z",
     "build": {
-      "commit": "82f3bf96",
-      "subject": "Merge branch 'claude/randomizer' into claude/characters",
-      "committed_at": "2026-12-24T14:30:08Z"
+      "commit": "2d109b3a",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/characters",
+      "committed_at": "2026-12-24T14:38:20Z"
     },
     "schema_version": 1,
     "counts": {

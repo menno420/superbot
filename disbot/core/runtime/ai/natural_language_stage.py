@@ -1706,6 +1706,27 @@ def _rolled(tool_events: list[str]) -> str:
     )
 
 
+def _forget_rolls(tool_events: list[str]) -> None:
+    """Drop rolls of an attempt that never became an answer."""
+    tool_events[:] = [e for e in tool_events if not e.startswith(TOOL_EVENT_ROLLED)]
+
+
+class _WatchedHandlers(dict):  # type: ignore[type-arg]
+    """Tool handlers that note what they did in ``tool_events``."""
+
+    def __init__(
+        self,
+        handlers: Mapping[str, ToolHandler],
+        tool_events: list[str],
+    ) -> None:
+        super().__init__(handlers)
+        self._tool_events = tool_events
+
+    def start_again(self) -> None:
+        """Another model takes over from one that failed."""
+        _forget_rolls(self._tool_events)
+
+
 def _truthful_reply_text(text: str, tool_events: list[str]) -> str:
     """Make the reply agree with what the tools actually did."""
     if TOOL_EVENT_TICKET_OFFER in tool_events:
@@ -1722,6 +1743,7 @@ def _wrap_handlers_for_events(
     tool_events: list[str],
 ) -> dict[str, ToolHandler]:
     """Record side-effecting tool outcomes the reply must not contradict."""
+    from core.runtime.ai.redaction import redact_text
 
     def _ticket(handler: ToolHandler) -> ToolHandler:
         async def wrapped(arguments: dict[str, object]) -> object:
@@ -1736,16 +1758,20 @@ def _wrap_handlers_for_events(
         async def wrapped(arguments: dict[str, object]) -> object:
             result = await handler(arguments)
             if isinstance(result, dict) and result.get("line"):
-                tool_events.append(f"{TOOL_EVENT_ROLLED}{result['line']}")
+                line = redact_text(str(result["line"])).value
+                tool_events.append(f"{TOOL_EVENT_ROLLED}{line}")
             return result
 
         return wrapped
 
     wrappers = {"open_support_ticket": _ticket, "roll_dice": _dice}
-    return {
-        name: (wrappers[name](handler) if name in wrappers else handler)
-        for name, handler in handlers.items()
-    }
+    return _WatchedHandlers(
+        {
+            name: (wrappers[name](handler) if name in wrappers else handler)
+            for name, handler in handlers.items()
+        },
+        tool_events,
+    )
 
 
 def _wrap_handlers_for_ledger(
@@ -1833,6 +1859,8 @@ async def _invoke_gateway(
     from utils import dice
 
     ctx = built.request_context
+    if tool_events and not grounding_constraint:
+        _forget_rolls(tool_events)  # a new attempt at the whole answer
     specs: tuple[AIToolSpec, ...] = ()
     handlers: Mapping[str, ToolHandler] | None = None
     # Orchestration policy (Phase 3). Defaults reproduce today's behaviour
