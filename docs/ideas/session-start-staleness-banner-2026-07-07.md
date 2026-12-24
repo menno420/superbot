@@ -11,7 +11,7 @@
 The SuperBot Project coordinator's container clone was **7 merged PRs behind origin** at its
 first turn (700bdce vs fe297a8) — the evaluation guidebook it was told to follow did not exist
 on local disk and had to be fetched via the GitHub API. Trusting local disk would have produced
-answers from a stale world (journal entry: `docs/planning/projects-eap-evaluation-log.md`,
+answers from a stale world (journal entry: `docs/archive/planning/projects-eap-evaluation-log.md`,
 2026-07-07 ~22:15Z). The same trap exists for any resumed/warm container: nothing in
 `scripts/claude_session_start.sh` fetches or compares against `origin/main` today (verified by
 grep, 2026-07-07).

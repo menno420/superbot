@@ -32,8 +32,8 @@ kill-switch header (+ its test + runbook/doc wiring), and update pointing docs.
 - **Pointing docs updated:** `docs/eap/README.md` index entry; ideas index + both idea
   files (`fleet-manifest-freshness-checker` marked RETIRED; `reconcile-fleet-runtime-digest`
   re-pointed at the roster/heartbeats); supersession notes in
-  `docs/planning/fleet-coordination-protocol-2026-07-09.md` and
-  `docs/planning/round3-dispatch-runbook-2026-07-10.md` (REGISTRY TRUTH bullet).
+  `docs/archive/planning/fleet-coordination-protocol-2026-07-09.md` and
+  `docs/archive/planning/round3-dispatch-runbook-2026-07-10.md` (REGISTRY TRUTH bullet).
   Historical records (.sessions, pass records, overnight review) left as history.
 - **Ledger:** `docs/current-state.md` #1974 entry added (top of Recently shipped).
 

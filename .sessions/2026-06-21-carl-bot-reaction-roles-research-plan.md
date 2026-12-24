@@ -18,7 +18,7 @@ broader gaps to their existing idea captures.
 
 ## What shipped (docs only)
 
-- `docs/planning/reaction-roles-overhaul-plan-2026-06-21.md` — the plan: Carl-bot mechanics, our
+- `docs/archive/planning/reaction-roles-overhaul-plan-2026-06-21.md` — the plan: Carl-bot mechanics, our
   code-grounded current state, the 3-PR arc (audited seam → button/dropdown role menus → modes +
   interactive panel), how we beat Carl, the full Carl feature-gap matrix, and 3 owner design Qs.
 - `docs/ideas/channel-deployed-component-menu-primitive-2026-06-21.md` — the Q-0089 session idea

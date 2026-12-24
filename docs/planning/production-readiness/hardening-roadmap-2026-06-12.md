@@ -1,6 +1,7 @@
 # Production-readiness hardening roadmap — 2026-06-12
 
-> **Status:** `plan` — consolidated, prioritized hardening queue derived from the seven
+> **Status:** `historical` — closed in the 2026-12-24 stock-take: the work it describes is built, or was replaced by what is live.
+> *Earlier status line:*  — consolidated, prioritized hardening queue derived from the seven
 > per-subsystem [production-readiness maps](README.md). **Not implementation approval.**
 > Source code and merged PRs win; each item links to the map that is its evidence. Every
 > subsystem is currently rated **Partial / not-yet-production-ready** — this doc turns that

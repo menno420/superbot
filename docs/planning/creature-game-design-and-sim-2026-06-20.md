@@ -6,7 +6,8 @@
 > growth in waves** (data-driven JSON catalog) · art = emoji/text v1 → original sprite pack later.
 > Canonical: router Q-0187.
 
-> **Status:** `plan` — design + a runnable balance simulator. **Not implementation approval.**
+> **Status:** `historical` — closed in the 2026-12-24 stock-take: the work it describes is built, or was replaced by what is live.
+> *Earlier status line:*  — design + a runnable balance simulator. **Not implementation approval.**
 > Source, binding contracts, and owner decisions win. **Subsystem:** games.
 >
 > **Provenance:** owner request (2026-06-20): *"use a simulator to see how playable it is"*,

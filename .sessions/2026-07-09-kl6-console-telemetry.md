@@ -103,7 +103,7 @@ kit's living docs in the graduated repo instead.
 - **Run type:** `manual` (coordinator-dispatched kit-lab band work)
 - **⚑ Owner decisions needed:** none new here (the kit-lab band's 👤 P5/P11/P13 items are ledgered in substrate-kit's current-state)
 - **⚑ Owner manual steps:** none superbot-side
-- **⚑ Self-initiated:** none (band KL-6 is planned work — kit `docs/planning/kit-lab-founding-plan-2026-07-07.md` §7.3/§10)
+- **⚑ Self-initiated:** none (band KL-6 is planned work — kit `docs/archive/planning/kit-lab-founding-plan-2026-07-07.md` §7.3/§10)
 - **↪ Next:** kit-lab lane flips real once substrate-kit #17 is blessed AND P11-or-P13 makes the kit's `bench/results/*/index.json` readable; superbot sessions append their hand-authored telemetry row at close (`telemetry/README.md`)
 
 ## 📊 Telemetry

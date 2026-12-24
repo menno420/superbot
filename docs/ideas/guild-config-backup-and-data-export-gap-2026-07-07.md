@@ -43,11 +43,11 @@ need too — it's a read instead of a delete over the same inventory.
 ## Recommended routing
 
 **ROUTED — both folded as canonical-plan
-[`§11b A-15`](../planning/rebuild-canonical-plan-2026-07-06.md) (2026-07-07, same day,
+[`§11b A-15`](../archive/planning/rebuild-canonical-plan-2026-07-06.md) (2026-07-07, same day,
 idea-consolidation session),** rather than waiting for "whatever session next touches S11/S14"
 (the free hunt found that deferral would have let the carriers freeze unowned — three parallel
 store-walk inventories were about to be built). Where it landed (full evidence:
-[`rebuild-idea-consolidation-report-2026-07-07.md`](../planning/rebuild-idea-consolidation-report-2026-07-07.md) §2.4):
+[`rebuild-idea-consolidation-report-2026-07-07.md`](../archive/planning/rebuild-idea-consolidation-report-2026-07-07.md) §2.4):
 
 - **Export** → S11's PROVIDES widens with `run_export`, the read-only twin of `run_erasure` over
   the same compiled `data_class != NONE` store slice (the completeness proof — the hard half —

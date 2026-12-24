@@ -11,6 +11,10 @@
 finished plans stay in `docs/planning/`, because the bot's source names them and editing the source
 restarts the live bot; they are listed there.
 
+**2026-12-24:** 94 more plans moved here in the [stock-take](../../audits/stock-take-2026-12-24.md): the rebuild
+plans, the July fleet plans, built features, and unapproved June drafts. Each says at the top why it was closed. The
+[July review of the rebuild's foundations](../../analysis/rebuild-discovery/foundations/foundational-mechanics-ultracode-review-2026-07-03.md) belongs with them.
+
 ## What is here, by group
 
 - **Executed plans (work shipped):** [mining-structures-skill-tree](../../planning/mining-structures-skill-tree-plan-2026-06-14.md)
@@ -38,7 +42,7 @@ restarts the live bot; they are listed there.
   [untapped-docs-tests-verification-map](untapped-docs-tests-verification-map-2026-06-10.md) ·
   [btd6-conversation-grounding](../../planning/btd6-conversation-grounding-plan-2026-06-10.md) (slice 1 #668; tail demand-driven).
 - **Superseded routing / inventory docs:** [docs-restructure-brief](docs-restructure-brief-2026-06-08.md)
-  (→ this README + [repo-structure-improvement](../../planning/repo-structure-improvement-plan-2026-06-19.md)) ·
+  (→ this README + [repo-structure-improvement](repo-structure-improvement-plan-2026-06-19.md)) ·
   [idea-roadmap-inventory](idea-roadmap-inventory-2026-06-08.md) (→ [ideas/README](../../ideas/README.md)) ·
   [loose-ends-audit-roadmap](loose-ends-audit-roadmap.md) (→ `building-roadmap/mother-hub-map.md`) ·
   [next-session-sector-roadmap-mapping](next-session-sector-roadmap-mapping-2026-06-14.md) (#877 → the sectorized roadmap) ·

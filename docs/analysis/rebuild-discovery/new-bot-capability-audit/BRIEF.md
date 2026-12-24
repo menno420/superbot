@@ -83,7 +83,7 @@ The worked example already exists; **do not reinvent it, extend it**:
 - **The grammar:** [`tools/grammar_spike/spec.py`](../../../../tools/grammar_spike/spec.py) — the §2
   manifest prototype (frozen dataclasses; every field tagged **S**emantic / **A**rrangement /
   **O**bjective; behavior behind `HandlerRef`/`PanelRef`, never inline). Canonical spec:
-  [`docs/planning/rebuild-design-spec-2026-07-02.md`](../../../planning/rebuild-design-spec-2026-07-02.md) §2.
+  [`docs/archive/planning/rebuild-design-spec-2026-07-02.md`](../../../archive/planning/rebuild-design-spec-2026-07-02.md) §2.
 - **The worked manifests:** [`tools/grammar_spike/manifests/`](../../../../tools/grammar_spike/manifests/)
   `karma.py` · `blackjack.py` · `server_logging.py` — each subsystem expressed AS a manifest. **Your
   output for each assigned subsystem is a manifest sketch + a unit ledger in this exact shape.**

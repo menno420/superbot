@@ -69,7 +69,7 @@ independently converging on the same root is well past the point where it should
 re-noted.
 
 **System improvement it surfaces:** the "surface routine-debt ideas" fix the 50th pass proposed should be
-made concrete — a single **`docs/planning/routine-debt.md`** (or a `NEXT-TASKS.md` "routine tooling" item)
+made concrete — a single **`docs/archive/planning/routine-debt.md`** (or a `NEXT-TASKS.md` "routine tooling" item)
 that collects these three ideas as one batchable dispatch-session unit, so the next *tooling-capable*
 routine run builds them together instead of each pass minting a fresh idea file that never gets built. I've
 flagged this on the `↪ Next` line rather than creating the planning doc here (this pass is docs-only and the

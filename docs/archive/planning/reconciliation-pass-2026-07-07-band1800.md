@@ -58,9 +58,9 @@ self-fires**. Control-plane table unchanged.
 ### Planning — next full band (Q-0144 + Q-0164)
 
 **No `PLAN-BACKLOG-THIN` flag.** Forward buildable depth is well over the 30-PR cadence: the **rebuild
-Phase-B canonical plan** ([`rebuild-canonical-plan-2026-07-06.md`](../../planning/rebuild-canonical-plan-2026-07-06.md),
+Phase-B canonical plan** ([`rebuild-canonical-plan-2026-07-06.md`](rebuild-canonical-plan-2026-07-06.md),
 §11/§11b) plus the now-**READY four program sessions**
-([launch index](../../planning/program-three-sessions-launch-index-2026-07-07.md) — websites-on-Fable, kit-lab + trading
+([launch index](program-three-sessions-launch-index-2026-07-07.md) — websites-on-Fable, kit-lab + trading
 founding plans, `superbot-next` kickoff) dominate the queue. The S3 sector file already carries the live
 ▶-startable pointers through #1798. No idea→plan promotion was needed to fill the band.
 

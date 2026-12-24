@@ -13,15 +13,15 @@
 > [community-economy-games](community-economy-games-map.md) ·
 > [ai-knowledge-data-tooling](ai-knowledge-data-tooling-map.md).
 > Feeds the rebuild launch pad
-> ([`rebuild-ultracode-handoff`](../../planning/rebuild-ultracode-handoff-2026-07-02.md)) and the strategy
-> baseline ([`fresh-rebuild-strategy`](../../planning/fresh-rebuild-strategy-2026-07-02.md) §6).
+> ([`rebuild-ultracode-handoff`](../../archive/planning/rebuild-ultracode-handoff-2026-07-02.md)) and the strategy
+> baseline ([`fresh-rebuild-strategy`](../../archive/planning/fresh-rebuild-strategy-2026-07-02.md) §6).
 
 ---
 
 All six spot-checks confirm the maps against live source: `ActionSpec` collides at `services/automation_registry.py:35`; `SettingSpec`/`BindingSpec`/`DomainPanelSpec`/`SubsystemSchema` sit in `subsystem_schema.py`; `multi_channel.py` is genuinely absent; the AI DB module is `utils/db/ai_review.py` (no `ai_review_log.py`); `gateway.py:51` really does `from services import metrics`; and the server hub command is `servermanagement`/`servermenu`/`guildmenu`. The corrections hold. Here is the synthesis body.
 
 > **⚠️ Corrections to THIS file, source-verified by the 2026-07-02 design-spec review fleet**
-> (carried in [`rebuild-design-spec-2026-07-02.md`](../../planning/rebuild-design-spec-2026-07-02.md)'s
+> (carried in [`rebuild-design-spec-2026-07-02.md`](../../archive/planning/rebuild-design-spec-2026-07-02.md)'s
 > header): (1) `BindingMutationPipeline` lives at `services/binding_mutation.py:154` and
 > `ResourceProvisioningPipeline` at `services/resource_provisioning.py:240` — **not** in
 > `settings_mutation.py` as §4 states; (2) the `EventBus` lives at `core/events.py:52` and

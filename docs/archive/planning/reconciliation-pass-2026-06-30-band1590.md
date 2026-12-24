@@ -76,7 +76,7 @@ records the re-elevation in `current-state.md` S3 + the cross-sector caveat so t
 no longer reads as live. The kit's *extraction to a standalone repo* stays an **owner action**
 (zero code-coupling confirmed, finding #7 of the vision doc); the agent-buildable remainder is **PR 2
 remainder + PR 3** of
-[`portable-substrate-kit-extraction-2026-06-13.md`](../../planning/portable-substrate-kit-extraction-2026-06-13.md).
+[`portable-substrate-kit-extraction-2026-06-13.md`](portable-substrate-kit-extraction-2026-06-13.md).
 The full rebuild itself stays **idea-stage, not approved** — gated on Fable 5 (withdrawn since
 2026-06-12, re-check the live picker not the docs), the owner's keep/change spec, and a multi-agent
 planning sequence.

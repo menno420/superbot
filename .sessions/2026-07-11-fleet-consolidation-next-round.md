@@ -12,7 +12,7 @@ merging idea-engine + sim-lab into one Ideation→Evidence seat; (3) all games �
 Project, flagship = the Mining browsergame (mineverse); (4) superbot-next cutover = a concrete
 threshold.
 
-Turned them into `docs/planning/fleet-consolidation-and-next-round-2026-07-11.md`: the fate of
+Turned them into `docs/archive/planning/fleet-consolidation-and-next-round-2026-07-11.md`: the fate of
 every current lane (keep / merge / park / archive / on-demand → ~14 seats down to 7 standing +
 parked/on-demand), the repos-vs-Projects distinction (consolidate dispatch seats, not code),
 the new one-line mission per standing Project, the concrete 6-step cutover threshold, the

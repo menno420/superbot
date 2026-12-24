@@ -16,7 +16,7 @@ opportunistic live-bot improvements, and **make all files/pointers/current-state
   Fable 5 = 1M ctx / 128k out / self-validates at high effort / refuses ~<5% → Opus fallback; ultracode =
   xhigh + auto workflow orchestration, caps 16 concurrent / 1,000 per run. Folded into the brief's launch
   section.
-- **The launch package** — `docs/planning/rebuild-final-review-fable5-ultracode-brief-2026-07-07.md`:
+- **The launch package** — `docs/archive/planning/rebuild-final-review-fable5-ultracode-brief-2026-07-07.md`:
   reading route, an "already-settled don't-redo" baseline (Gate V, capability audit, Phase-2.5-ran-FAIL,
   D-17 sims, economy-works-live), the A–H mandate (plan review + readiness score · feature-vs-plan gap
   hunt · un-added ideas · forgotten/stale prose · Q-0241 review · **Projects-EAP product review for
@@ -67,7 +67,7 @@ automatically (enforce-don't-exhort, Q-0132).
 ## ▶ Next action
 
 Owner: start a **Claude Fable 5** session at **`/effort ultracode`** and paste the §7 prompt from
-`docs/planning/rebuild-final-review-fable5-ultracode-brief-2026-07-07.md` — ideally *inside* a Claude Code
+`docs/archive/planning/rebuild-final-review-fable5-ultracode-brief-2026-07-07.md` — ideally *inside* a Claude Code
 Project if the EAP is accepted, so the coordinator + memory carry the review → repo-prep → build. That
 session runs the final review (A–H), produces the Projects product review for Anthropic, and actively
 preps the repo + fixes live-bot bugs under Q-0241 (never-wait). This prep session already cleared the

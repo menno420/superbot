@@ -80,8 +80,8 @@ a fresh idea → plan → build (Q-0172) over a marginal guard.
 |---|---|---|---|
 | A1 | **Project Moon runtime PR 1 — extract the `KnowledgeDomain` seam** | review-gated | Generalise the BTD6 stack's seam (data/fact-store/resolver/grounding) without behaviour change, byte-identical for BTD6. [plan](../../planning/project-moon-knowledge-domain-plan-2026-06-21.md) §3–4. |
 | A2 | **Project Moon — first domain ingest (one game)** | `plan-first` | After the seam: a first Project Moon domain's data + vocabulary + grounding, the first usable increment. |
-| B1 | **Native giveaway system PR 1** | `plan-first` | The plan landed (#1348); build the giveaway create/enter/draw loop on the audited service+migration pattern. [plan](../../planning/giveaway-system-plan-2026-06-23.md). |
-| B2 | **Hub child-rendering consistency PR 1** | `plan-first` | The plan landed (#1347); normalise child-panel rendering + placement coherence across hubs. [plan](../../planning/hub-child-rendering-and-placement-2026-06-23.md). |
+| B1 | **Native giveaway system PR 1** | `plan-first` | The plan landed (#1348); build the giveaway create/enter/draw loop on the audited service+migration pattern. [plan](giveaway-system-plan-2026-06-23.md). |
+| B2 | **Hub child-rendering consistency PR 1** | `plan-first` | The plan landed (#1347); normalise child-panel rendering + placement coherence across hubs. [plan](hub-child-rendering-and-placement-2026-06-23.md). |
 | C1 | **Card-render engine PR 2+** | `plan-first` | The engine + profile card landed (#1349); roll the themeable card out to the next surfaces (economy/level/fishdex cards). [vision](../../ideas/visual-card-engine-vision-2026-06-23.md). |
 | C2 | **botsite React-SPA migration PR 2+** | `plan-first` | PR 1 landed (#1305); continue migrating the live bot-site onto the React app. [plan](botsite-react-spa-migration-plan-2026-06-20.md). |
 | C3 | **Consistency-linter AI-nav PR 1** | `plan-first` | [plan](ai-panel-inplace-navigation-plan-2026-06-19.md); clears the `views/ai/` `edit_in_place` findings, then graduates the rule. Runtime/Q-0086. |

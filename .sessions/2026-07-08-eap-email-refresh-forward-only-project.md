@@ -6,7 +6,7 @@
 Owner-directed management/chat session (continues the EAP-feedback thread). Docs-only. Delivered:
 
 1. **Refreshed the Anthropic EAP feedback email** into a consolidated, send-ready standalone doc —
-   `docs/planning/projects-eap-anthropic-email-2026-07-08.md`. New this refresh:
+   `docs/archive/planning/projects-eap-anthropic-email-2026-07-08.md`. New this refresh:
    - Folds in the owner's new finding: the claude.ai **Chat/Cowork "Skip all approvals"** toggle
      enables even destructive actions, while Claude Code Projects auto mode has **no scoped
      equivalent** and walls destructive git even when prompted. Made the **value anchor** — our ask
@@ -19,7 +19,7 @@ Owner-directed management/chat session (continues the EAP-feedback thread). Docs
    - Every claim tied to a source (verifiability appendix table). Marked the "Projects can't replace
      direct management" paragraph **⚑ owner-review: keep/soften/cut**.
 2. **Forward-only Project custom instructions** —
-   `docs/planning/forward-only-project-custom-instructions-2026-07-08.md`: ready-to-paste block for a
+   `docs/archive/planning/forward-only-project-custom-instructions-2026-07-08.md`: ready-to-paste block for a
    fresh Project scoped so agents never *attempt* a destructive/prompt-forcing action, plus the
    forward-only equivalence table and owner setup notes. This is the setup half of the forward-only
    quality experiment.

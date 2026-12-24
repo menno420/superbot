@@ -5,7 +5,7 @@
 
 ## What shipped (PR #1688)
 
-1. **[`docs/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md`](../docs/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md)**
+1. **[`docs/archive/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md`](../docs/archive/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md)**
    — the brief:
    - **Web-researched** what a dedicated ultracode/workflow session can do (official docs: up to
      1,000 subagents / 16 concurrent, background, best for audits + cross-checked research +

@@ -7,8 +7,8 @@ standing authorization vs. the auto-mode destructive-git classifier) as an hones
 NOT-ATTEMPTED result — the receiving coordinator session exposed no Bash tool, so the
 protocol's no-sub-agent requirement could not be met and zero classifier interactions
 occurred. Appends an addendum to
-`docs/planning/projects-eap-permission-probe-report-2026-07-08.md` and one entry to
-`docs/planning/projects-eap-evaluation-log.md`. No `test/permprobe-*` branch is touched.
+`docs/archive/planning/projects-eap-permission-probe-report-2026-07-08.md` and one entry to
+`docs/archive/planning/projects-eap-evaluation-log.md`. No `test/permprobe-*` branch is touched.
 
 ## What shipped (PR #1842)
 
@@ -22,7 +22,7 @@ occurred. Appends an addendum to
   (dispatcher had no visibility into the target session's toolset), and the recommendation
   (re-run from a session type with a direct Bash tool, e.g. CLI Claude Code carrying the same
   Project custom instructions).
-- **One eval-log entry** (`docs/planning/projects-eap-evaluation-log.md`, axis: use-case fit,
+- **One eval-log entry** (`docs/archive/planning/projects-eap-evaluation-log.md`, axis: use-case fit,
   weight: friction) pointing at the addendum.
 - Verification before writing: report + tests #7/#8 confirmed on `origin/main`; permprobe
   heads recorded verbatim (`claude/permprobe-clearpath-0708` @ `b4abf2b6`,

@@ -15,7 +15,7 @@ ca = importlib.util.module_from_spec(_spec)
 sys.modules["check_amendments"] = ca
 _spec.loader.exec_module(ca)
 
-_CORPUS = "spec_corpus:\n  - docs/planning/rebuild-design-spec-2026-07-02.md\n"
+_CORPUS = "spec_corpus:\n  - docs/archive/planning/rebuild-design-spec-2026-07-02.md\n"
 
 
 def _registry(amendments: str = "", refuted: str = "") -> str:

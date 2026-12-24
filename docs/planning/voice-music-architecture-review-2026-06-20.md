@@ -10,7 +10,7 @@
 > itself sequenced **after** the YouTube→Twitch→Spotify alert integrations, with **speech
 > recognition last (deferred, not dropped)**. This pack *is* that review — it lays out the
 > decisions the owner must make to lift the gate, so a future approved session can build cleanly.
-> Companion to [`integrations-media-voice-website-roadmap-2026-06-08.md`](integrations-media-voice-website-roadmap-2026-06-08.md)
+> Companion to [`integrations-media-voice-website-roadmap-2026-06-08.md`](../archive/planning/integrations-media-voice-website-roadmap-2026-06-08.md)
 > § "Phase 5 — voice concept".
 
 ## 1. The decisive constraint, stated first — legal
@@ -173,7 +173,7 @@ No voice code, no dependency added, no migration, no provider key. It is the rev
 for. Implementation still needs: this decision pack answered → normal promotion → a runtime-verified
 session (or an explicitly-private instance) → its own small-PR build.
 
-→ relates [media/voice/website roadmap](integrations-media-voice-website-roadmap-2026-06-08.md) ·
+→ relates [media/voice/website roadmap](../archive/planning/integrations-media-voice-website-roadmap-2026-06-08.md) ·
 [feature-mapping plan](poketwo-musicbot-feature-mapping-plan-2026-06-20.md) · ADR-007 (media seam)
 · Q-0041 (voice gate + provider order) · Q-0042 (website) · Q-0080 (stranger-grade) · P0-2 (data
 minimization, for the deferred speech layer).

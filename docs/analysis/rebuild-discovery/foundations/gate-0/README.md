@@ -24,7 +24,7 @@ grammar addition scattered across the 14 specs into **one manifest a builder rea
 freezes the register's safe defaults, renders the owner-only calls, closes the pending cross-spec
 wiring, and sequences the L0 build.
 
-Grounded from the harvested work-list ([`../../../../planning/rebuild-gate0-worklist-2026-07-04.md`](../../../../planning/rebuild-gate0-worklist-2026-07-04.md)),
+Grounded from the harvested work-list ([`../../../../archive/planning/rebuild-gate0-worklist-2026-07-04.md`](../../../../archive/planning/rebuild-gate0-worklist-2026-07-04.md)),
 then **re-verified against the 14 owning specs** (Q-0120) — the fold caught and corrected **6 mis-cites**
 against source (listed in the grammar's closing subsection).
 
@@ -104,5 +104,5 @@ evaporations**. The four previously-pending wirings are now `CLOSED-AT-GATE-0`.
   field re-verified against its owning spec §3; 6 mis-cites corrected.
 - **Upstream:** [`../design/README.md`](../design/README.md) (the 14 specs + 4 synthesis artifacts) and
   [`../final-judgment-fable5-2026-07-03.md`](../final-judgment-fable5-2026-07-03.md) (the GO verdict).
-- **Grounded on:** [`../../../../planning/rebuild-gate0-worklist-2026-07-04.md`](../../../../planning/rebuild-gate0-worklist-2026-07-04.md)
+- **Grounded on:** [`../../../../archive/planning/rebuild-gate0-worklist-2026-07-04.md`](../../../../archive/planning/rebuild-gate0-worklist-2026-07-04.md)
   (the harvested work-list) + its brief.

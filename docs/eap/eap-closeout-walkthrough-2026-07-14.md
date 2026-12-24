@@ -18,8 +18,8 @@ substrate-kit later portable-ized to ~19 repos. Lifetime: ~1,991 merged PRs, 5,7
 During the EAP week itself (2026-07-07 → 07-14, PRs #1820 → #2103, ~283 PRs):
 
 - **Ran the EAP evaluation program**: the 36-entry
-  [evaluation log](../planning/projects-eap-evaluation-log.md), the 11-test
-  [permission probe](../planning/projects-eap-permission-probe-report-2026-07-08.md) (PR #1830),
+  [evaluation log](../archive/planning/projects-eap-evaluation-log.md), the 11-test
+  [permission probe](../archive/planning/projects-eap-permission-probe-report-2026-07-08.md) (PR #1830),
   the [program review](eap-program-review-2026-07-10.md), night reviews
   ([07-11](night-review-2026-07-11.md) · [07-12](night-review-2026-07-12.md)), and
   the Anthropic email series (email 2 SENT 2026-07-12; email 3 send-ready — §C.3).
@@ -27,7 +27,7 @@ During the EAP week itself (2026-07-07 → 07-14, PRs #1820 → #2103, ~283 PRs)
   via the Contents-API workaround (eval log 2026-07-08) — the rebuild program's live home.
 - **Built the fleet coordination layer**: git-as-message-bus (`control/inbox.md` /
   `control/status.md`), the manager-seat protocol
-  ([fleet-coordination-protocol](../planning/fleet-coordination-protocol-2026-07-09.md)),
+  ([fleet-coordination-protocol](../archive/planning/fleet-coordination-protocol-2026-07-09.md)),
   `scripts/fleet_status.py` (Q-0272).
 - **Kept the production bot shipping** through the burst: e.g. #2089 `!mine` BIGINT runtime
   fix, the Dependabot sweep (#2077/#2078/#2080–#2084, 07-13), 47th reconciliation pass (#2102),
@@ -103,7 +103,7 @@ During the EAP week itself (2026-07-07 → 07-14, PRs #1820 → #2103, ~283 PRs)
   trio (idea-engine V022/V025/V029) · one BTD6 build-direct slice · S4 pass-history trim
   ratchet · S2 curated counter lists — all parked with citations in the ORDER 006 ack.
 - **Rebuild program (the next phase's main line):** plan of record
-  [`docs/planning/rebuild-canonical-plan-2026-07-06.md`](../planning/rebuild-canonical-plan-2026-07-06.md);
+  [`docs/archive/planning/rebuild-canonical-plan-2026-07-06.md`](../archive/planning/rebuild-canonical-plan-2026-07-06.md);
   live execution in **superbot-next** (51/51 parity rows, CUT-1 done; cutover gate = owner
   ORDER 001 live-drive). Never-wait doctrine: Q-0241. Seat-side baton: the #312→#371
   write-parity stack needs a non-mechanical rebase (#385 red).

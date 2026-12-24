@@ -8,7 +8,7 @@ foundational functions." **PR #1705.** Docs-only, prepared NOT executed. Restart
 
 **Did:** authored a comprehensive, paste-ready **Opus 4.8 ultracode** prompt for an overnight
 foundational-**design** session:
-`docs/planning/rebuild-foundational-design-opus-brief-2026-07-03.md`. Its overnight job: design the
+`docs/archive/planning/rebuild-foundational-design-opus-brief-2026-07-03.md`. Its overnight job: design the
 ~10 kernel functions that were AUDITED but never DESIGNED — compiler+snapshot (linchpin), C-1
 resolver, error envelope, C-2 draft pipeline, workflow engine, outbox, scheduler/state, K1,
 authority, ops-kernel — to **buildable depth**; close the 5 never-surfaced concerns

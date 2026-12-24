@@ -6,7 +6,7 @@
 
 Third slice of this dispatch run (after #1058 edit_in_place triage). Triage the consistency linter's
 **`back_button` rule (7 findings)** — the last untriaged warn-only backlog
-([plan](../planning/repo-consistency-linter-plan-2026-06-17.md)).
+([plan](../docs/archive/planning/repo-consistency-linter-plan-2026-06-17.md)).
 
 **Investigation:** traced each flagged `HubView`'s construction site. **All 7 are top-of-stack ROOT
 panels** opened directly by a cog command (no parent to return to), the known FP class the plan and

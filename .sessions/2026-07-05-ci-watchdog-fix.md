@@ -20,7 +20,7 @@ completed the other real defect and wrote the handoff.
   check?" question resolves. 13 pure-logic tests; gh I/O degrades cleanly.
 - **`code-quality.yml`** — corrected the overstated re-kick comment (it asserted a dispatched run *satisfies*
   the required check; that's the exact assumption the fix drops).
-- **[`docs/planning/ci-followups-handoff-2026-07-05.md`](../docs/planning/ci-followups-handoff-2026-07-05.md)**
+- **[`docs/archive/planning/ci-followups-handoff-2026-07-05.md`](../docs/archive/planning/ci-followups-handoff-2026-07-05.md)**
   — the ranked, turn-key backlog for the next agent.
 - Design doc + what-runs-where map now reflect the **live CodeQL ruleset** (codeql = merge gate).
 
@@ -58,7 +58,7 @@ place. Cheap, and it stops the next watchdog re-implementing the dedupe subtly d
 ## 🧹 Grooming (Q-0015)
 
 Advanced the CI backlog: completed A2 (watchdog fix) and converted the scattered "remaining Phase A/B" into
-one ranked, turn-key [handoff](../docs/planning/ci-followups-handoff-2026-07-05.md) — so the next agent starts
+one ranked, turn-key [handoff](../docs/archive/planning/ci-followups-handoff-2026-07-05.md) — so the next agent starts
 on execution, not triage.
 
 ## 📋 Docs audit (Q-0104)
@@ -81,7 +81,7 @@ docs-reconciliation routine. No merged PR to ledger here (own PR in flight; next
 - **⚑ Owner manual steps:** none. (The CodeQL ruleset is already enabled.)
 - **⚑ Self-initiated:** the watchdog fix + handoff (within the owner's "complete the open items + prep a
   next agent" directive).
-- **↪ Next:** the [handoff](../docs/planning/ci-followups-handoff-2026-07-05.md) — start with the cheap
+- **↪ Next:** the [handoff](../docs/archive/planning/ci-followups-handoff-2026-07-05.md) — start with the cheap
   live-verification, then ruff consolidation.
 
 ## 📊 Telemetry

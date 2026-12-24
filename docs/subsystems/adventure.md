@@ -17,7 +17,7 @@
 | Look | `views/adventure/render.py` | a stored game becomes an embed and buttons |
 | Messages | `views/adventure/painter.py` | brings Discord up to date with what is stored |
 | Pictures | `services/adventure/illustrations.py`, `utils/db/adventure_pictures.py`, migration 126 | one picture for each scene, made once; [how](../operations/ai-image-generation.md#pictures-in-adventures) |
-| AI storyteller | `services/adventure/storyteller.py`, migration 127 | tells a turn in its own words; [below](#the-ai-storyteller) |
+| AI storyteller | `services/adventure/storyteller.py`, migration 128 | tells a turn in its own words; [below](#the-ai-storyteller) |
 | Presses | `views/adventure/presses.py`, `views/adventure/menu.py` | who pressed what |
 | Clock | `disbot/cogs/adventure_cog.py` | ends turns, repaints what is behind |
 

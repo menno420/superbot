@@ -2,7 +2,7 @@
 """Guard: merge-relevant workflows must NEVER cancel an in-progress head run.
 
 PROVENANCE / RELIABILITY (2026-07-05, CI-setup redesign PR #1737 — decision G4 /
-``docs/planning/ci-setup-redesign-2026-07-05.md`` §C.3 Mode 3):
+``docs/archive/planning/ci-setup-redesign-2026-07-05.md`` §C.3 Mode 3):
     The cancellation race (#1275 / #1195): under the born-red flow's rapid event burst
     (open → push → push within ~2 min), a ``concurrency`` group with
     ``cancel-in-progress: true`` RACES and drops the run for the *head* commit, leaving
@@ -42,7 +42,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS_DIR = REPO_ROOT / ".github" / "workflows"
 
 # Workflow file *stems* whose runs feed a required merge check now or in the target design
-# (docs/planning/ci-setup-redesign-2026-07-05.md). Kill-switch list per Q-0105 — keep it in sync
+# (docs/archive/planning/ci-setup-redesign-2026-07-05.md). Kill-switch list per Q-0105 — keep it in sync
 # with the required-check topology; do not infer from triggers.
 MERGE_RELEVANT: frozenset[str] = frozenset(
     {
@@ -115,7 +115,7 @@ def main() -> int:
             print(f"  ✗ {p}")
         print(
             "\nFix: set `cancel-in-progress: false` (or remove the key — GitHub defaults it to "
-            "false) on every merge-relevant workflow. See docs/planning/ci-setup-redesign-2026-07-05.md "
+            "false) on every merge-relevant workflow. See docs/archive/planning/ci-setup-redesign-2026-07-05.md "
             "§C.3 Mode 3.",
         )
         return 1

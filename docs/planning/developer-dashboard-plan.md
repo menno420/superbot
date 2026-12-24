@@ -1,6 +1,7 @@
 # Developer dashboard (personal website) — plan & live record
 
-> **Status:** `plan` — owner-approved (2026-06-16, router Q-0155) and **LIVE in production**.
+> **Status:** `historical` — closed in the 2026-12-24 stock-take: the work it describes is built, or was replaced by what is live.
+> *Earlier status line:*  — owner-approved (2026-06-16, router Q-0155) and **LIVE in production**.
 > The read-only MVP, the env-usage map, and the cog/command explorer are shipped and deployed;
 > Phases 2 + 3b + 4 remain. Source code and merged PRs win over this document.
 >

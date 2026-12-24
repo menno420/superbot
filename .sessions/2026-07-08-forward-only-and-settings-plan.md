@@ -7,7 +7,7 @@ thread. Two durable artifacts, docs-only:
 1. `docs/ideas/forward-only-project-quality-experiment-2026-07-08.md` — reconfigure a Project to
    never attempt destructive git, run it, and measure the quality cost (empirical version of
    "friction not blockage"; feeds the Anthropic email).
-2. `docs/planning/per-repo-settings-state-ledger-2026-07-08.md` — a plan for a durable,
+2. `docs/archive/planning/per-repo-settings-state-ledger-2026-07-08.md` — a plan for a durable,
    ideally auto-generated per-repo settings ledger so future sessions read the state instead of
    guessing (optionally surfaced on the dev website).
 
@@ -17,7 +17,7 @@ non-walled path (human, token-backed Action, or the untested private-first trick
 
 ## What shipped (PR)
 - `docs/ideas/forward-only-project-quality-experiment-2026-07-08.md` + ideas-README index entry.
-- `docs/planning/per-repo-settings-state-ledger-2026-07-08.md` (phased: capture → auto-generate →
+- `docs/archive/planning/per-repo-settings-state-ledger-2026-07-08.md` (phased: capture → auto-generate →
   dashboard).
 - Both reachable, `check_docs --strict` green.
 

@@ -110,7 +110,7 @@
 ## Punch-list (clear these to certify)
 
 1. **Web builder (Surface A)** *(owner-paced / gated)* — the hosted reaction-role builder, the one
-   remaining piece of the overhaul plan ([plan](../../reaction-roles-overhaul-plan-2026-06-21.md)).
+   remaining piece of the overhaul plan ([plan](../../../archive/planning/reaction-roles-overhaul-plan-2026-06-21.md)).
 2. **Best-in-class breadth (rubric A)** *(owner-paced, deepening)* — mutually-exclusive role *groups* /
    enforced per-menu max-N · emoji-triggered temp-roles · in-place menu-message edit · bulk multi-member
    grant · menu-option reorder.

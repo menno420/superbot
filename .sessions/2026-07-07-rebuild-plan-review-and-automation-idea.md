@@ -8,7 +8,7 @@
 The owner asked three things, in sequence, purely conversational:
 
 1. **"Explain the rebuild plan in plain language — what will this bot be when it's done?"**
-   Read the canonical plan (`docs/planning/rebuild-canonical-plan-2026-07-06.md`), its owner-briefing
+   Read the canonical plan (`docs/archive/planning/rebuild-canonical-plan-2026-07-06.md`), its owner-briefing
    companion, and the design spec's plain-language summary/executive-summary sections, plus
    `docs/current-state.md` for feature texture. Answered in chat only — no doc changes (a read-only
    explanation task).

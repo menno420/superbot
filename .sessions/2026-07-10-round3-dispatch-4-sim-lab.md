@@ -5,7 +5,7 @@
 > **Model/time:** fable-5 · 2026-07-10 ~19:0xZ → ~19:4xZ
 > Branch: `claude/sim-lab-repo-setup-ujglev` · PR #1957. Part 3:
 > `.sessions/2026-07-10-round3-dispatch-3.md` (#1955, merged). Brief:
-> [`round3-dispatch-part4-brief-2026-07-10.md`](../docs/planning/round3-dispatch-part4-brief-2026-07-10.md).
+> [`round3-dispatch-part4-brief-2026-07-10.md`](../docs/archive/planning/round3-dispatch-part4-brief-2026-07-10.md).
 
 ## What is about to happen
 

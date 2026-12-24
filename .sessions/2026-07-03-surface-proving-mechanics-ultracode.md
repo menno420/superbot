@@ -1,7 +1,7 @@
 # 2026-07-03 — Surface + proving foundations audit (PROMPT B, ultracode)
 
 > **Status:** `complete` — PR #1691. Ran PROMPT B of the foundational-mechanics ultracode brief
-> (`docs/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md`, owner ruling
+> (`docs/archive/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md`, owner ruling
 > Q-0236) — a **docs-only** brainstorm/audit of the **presentation/UX + verification** foundation of
 > the SuperBot rebuild. No `disbot/` code, no bot launch. A parallel session ran PROMPT A
 > (runtime/logic).

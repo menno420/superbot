@@ -7,13 +7,13 @@
 `kit: v<X.Y.Z> · check: green|red · engaged: yes|no` in its planted `control/status.md`
 seed (`src/engine/templates/control-status.md.tmpl`) and documented the format in the
 planted `control/README.md` (`src/engine/templates/control-README.md.tmpl`). The canonical
-fleet-coordination spec (`docs/planning/fleet-coordination-protocol-2026-07-09.md` §1) had
+fleet-coordination spec (`docs/archive/planning/fleet-coordination-protocol-2026-07-09.md` §1) had
 no such line — and kit-lab cannot edit this repo itself (KF-2: the kit never writes adopter
 repos), so it requested the mirror via its own `status.md` notes flag.
 
 ## What shipped (PR #1898)
 
-- `docs/planning/fleet-coordination-protocol-2026-07-09.md` §1 — added the `kit:` line to
+- `docs/archive/planning/fleet-coordination-protocol-2026-07-09.md` §1 — added the `kit:` line to
   the `status.md` heartbeat template block (after `health:`, matching the kit seed's field
   order) plus a short provenance paragraph after the block (ORDER 003 / v1.3.0 / KF-2
   relay). Minimal diff — a mirror, not a rewrite.

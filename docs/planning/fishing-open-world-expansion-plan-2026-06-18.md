@@ -1,6 +1,7 @@
 # Plan — Fishing + the boat / open-world expansion (the unified-character world)
 
-> **Status:** `plan` — owner design brain-dump 2026-06-18 (**Q-0175**). Fishing is the canonical
+> **Status:** `historical` — closed in the 2026-12-24 stock-take: the work it describes is built, or was replaced by what is live.
+> *Earlier status line:*  — owner design brain-dump 2026-06-18 (**Q-0175**). Fishing is the canonical
 > **Q-0172** self-build candidate (the ratified ecosystem-#2 verdict, V-14). **The owner is the
 > designer — this captures his vision faithfully; verify against source + the owner before building.**
 > **Phase 1 is buildable now; Phase 2+ is explicitly "later, not now"** (captured so it isn't lost —

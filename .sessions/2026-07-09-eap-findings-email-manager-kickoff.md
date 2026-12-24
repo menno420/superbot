@@ -12,9 +12,9 @@ init prompt.
 
 - `docs/eap/fleet-review-2026-07-09.md` — evening update: superbot-next now boots (CUT-1, step-1 live
   PASS, real bug caught on first boot); grade B+ → toward A-.
-- `docs/planning/projects-eap-evaluation-log.md` — 3 new entries + feedback-note links.
-- `docs/planning/projects-eap-anthropic-email-interim-2026-07-09.md` (new) — interim feedback draft.
-- `docs/planning/manager-project-kickoff-2026-07-09.md` (new) — Custom Instructions + start-off +
+- `docs/archive/planning/projects-eap-evaluation-log.md` — 3 new entries + feedback-note links.
+- `docs/archive/planning/projects-eap-anthropic-email-interim-2026-07-09.md` (new) — interim feedback draft.
+- `docs/archive/planning/manager-project-kickoff-2026-07-09.md` (new) — Custom Instructions + start-off +
   per-project init prompt.
 - `docs/planning/README.md` — homed the manager kickoff.
 

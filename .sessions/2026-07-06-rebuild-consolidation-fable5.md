@@ -14,7 +14,7 @@ test infra; ~750K sub-agent tokens, every key fact `path:line`-cited) with synth
 all decisions kept in the coordinator.
 
 **Shipped (docs-only + one CI fix):**
-- **`docs/planning/rebuild-canonical-plan-2026-07-06.md`** (deliverables A+B+E): corrected
+- **`docs/archive/planning/rebuild-canonical-plan-2026-07-06.md`** (deliverables A+B+E): corrected
   foundational taxonomy (Gate-0 K-numbering canonized — resolves Gate-V C-5; **K10 = AI invocation
   kernel** with a domain-registered task registry replacing the `AITask` enum + the grounded-answer
   engine hoisted; **automation = the K5+K9+K7 spread**, no new band; **verification = defined layer

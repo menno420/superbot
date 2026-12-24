@@ -7,7 +7,7 @@
 
 ## What shipped
 
-A research/execution plan — `docs/planning/hub-child-rendering-and-placement-2026-06-23.md` — for a
+A research/execution plan — `docs/archive/planning/hub-child-rendering-and-placement-2026-06-23.md` — for a
 future dedicated session, plus its `docs/planning/README.md` (S1) index row. No runtime code.
 
 The plan captures the root cause behind #1344 and generalizes it:

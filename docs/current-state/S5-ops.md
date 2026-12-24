@@ -1,5 +1,8 @@
 # S5 — Operations / control-plane · live state
 
+> **⚠ 2026-12-24: history.** What is next is only in [`NEXT-TASKS.md`](../NEXT-TASKS.md); what is true now is in
+> [`current-state.md`](../current-state.md). The "Next" lines below are from July and August.
+
 > **Status:** `living-ledger` — per-sector live snapshot (Q-0195).
 
 > Per-sector snapshot (Q-0195). Hub: [`../current-state.md`](../current-state.md) ·
@@ -22,7 +25,11 @@
   [Control-plane state table](../operations/autonomous-routines.md) (do not restate its verdict
   elsewhere).
 
-**▶ Next (owner / Hermes-executed):**
+**▶ Next** (from the ranked list, [`NEXT-TASKS.md`](../NEXT-TASKS.md)):
+
+- `[needs-live-bot]` **Library updates, the dashboard first** — item 3.
+
+**Next, as it was in the summer (do not work from it):**
 *(offline-fit tags — `[offline]` self-mergeable now · `[needs-live-bot]` needs a running bot / runtime
 creds · `[owner]` needs an owner decision/action; see [`../repo-sector-map.md`](../repo-sector-map.md)
 § "the offline-fit startability tag". S5 is the executor outlier — most items are owner/Hermes-run.)*
@@ -30,15 +37,15 @@ creds · `[owner]` needs an owner decision/action; see [`../repo-sector-map.md`]
   centralized-ingestion + misplaced-file-failsafe design for the four website services
   (derived manifest · one fetch core · commit-time recency · drift-flagging resolver), built
   to route to the **websites lane** as manager ORDERs (4 phases):
-  [`../planning/websites-fleet-data-plane-2026-07-13.md`](../planning/websites-fleet-data-plane-2026-07-13.md).
+  [`../archive/planning/websites-fleet-data-plane-2026-07-13.md`](../archive/planning/websites-fleet-data-plane-2026-07-13.md).
   **Live gap-analysis confirming that design** (owner ask 2026-07-13, PR #2070) — the deployed
   control-plane renders the fleet as **six different sizes** across pages (4/9/11/15/18/18) +
   false-"all quiet" homepage + doubled Railway estate + seat/repo naming split + blind deploy
   state + un-observable prompt re-paste; prioritized fixes (homepage honesty + the manifest
-  first): [`../planning/control-plane-centralization-review-2026-07-13.md`](../planning/control-plane-centralization-review-2026-07-13.md).
+  first): [`../archive/planning/control-plane-centralization-review-2026-07-13.md`](../archive/planning/control-plane-centralization-review-2026-07-13.md).
 - **✅ CI-setup redesign DELIVERED (PR #1737, 2026-07-05)** — the target-state design + phased,
   reversible migration:
-  [`../planning/ci-setup-redesign-2026-07-05.md`](../planning/ci-setup-redesign-2026-07-05.md) +
+  [`../archive/planning/ci-setup-redesign-2026-07-05.md`](../archive/planning/ci-setup-redesign-2026-07-05.md) +
   the authoritative [`../operations/ci-what-runs-where.md`](../operations/ci-what-runs-where.md) map.
   Headline: **one required `ci-gate` context** (fan-in, `cancelled`=hard-fail) + a **CodeQL
   merge-protection ruleset** (closes the Q-0238 race) + **ruff replaces black/isort** + 17→14
@@ -48,7 +55,7 @@ creds · `[owner]` needs an owner decision/action; see [`../repo-sector-map.md`]
   **Executed so far:** the **CodeQL merge-protection ruleset is LIVE** (owner-enabled, closes the Q-0238
   race); `check_architecture`/`check_tool_pins`/`check_workflow_concurrency` are now **hard merge gates**
   (#1739); the dropped-`synchronize` watchdog is **de-self-silenced** (#1743). **▶ next = the turn-key
-  backlog** in [`../planning/ci-followups-handoff-2026-07-05.md`](../planning/ci-followups-handoff-2026-07-05.md)
+  backlog** in [`../archive/planning/ci-followups-handoff-2026-07-05.md`](../archive/planning/ci-followups-handoff-2026-07-05.md)
   (`[offline]` ruff consolidation · the `ci.yml`/`web-ci.yml` restructure · the CodeQL stuck-scan watchdog ·
   the two AST guards) + `[owner]` the Phase-B config tail (router Q-0239 G2–G8: the required-context swap,
   workflow deletions, settings.json rewires). Fresh-repo divergence answered (design §D: converge on the

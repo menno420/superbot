@@ -1,7 +1,7 @@
 # Rebuild — the review-then-plan phase (process + next-session goal)
 
 > **⚠ SUPERSEDED (2026-07-06):** the phase arc + gates here are absorbed into
-> [`rebuild-canonical-plan-2026-07-06.md`](../../planning/rebuild-canonical-plan-2026-07-06.md) (§3/§4) — read
+> [`rebuild-canonical-plan-2026-07-06.md`](rebuild-canonical-plan-2026-07-06.md) (§3/§4) — read
 > that instead. The Phase-B plan-template rules (§ PHASE B below) carry forward unchanged and are
 > referenced from there. Kept for provenance; do not act from this doc's arc.
 
@@ -25,7 +25,7 @@
     — the single dependency-ordered plan (L0 → L5), every capability with disposition,
     dependencies, done-definition, outperform target.
   These answer *what to build and in what order.* **Don't re-open them — refine downstream.**
-- **The design spec** ([`rebuild-design-spec-2026-07-02.md`](../../planning/rebuild-design-spec-2026-07-02.md))
+- **The design spec** ([`rebuild-design-spec-2026-07-02.md`](rebuild-design-spec-2026-07-02.md))
   awaits **Gate-0** (fold the G-9…G-24 amendments into §2) and **owner ratification** (the
   Phase-3 gate). **No new-repo code exists, and none starts until both land.**
 
@@ -65,10 +65,10 @@ plan cannot be "100% complete" against a surface still under discussion.
 **GATE V — the verification-fleet pass (owner-directed 2026-07-03, Q-0234).** Once the plan is
 *fully* done, run it past **multiple verification / research agents** to find the final
 improvements before Phase B. Their shared lens is the **ten-class critical-review rubric**
-([`rebuild-critical-review-rubric-2026-07-03.md`](../../planning/rebuild-critical-review-rubric-2026-07-03.md)) —
+([`rebuild-critical-review-rubric-2026-07-03.md`](rebuild-critical-review-rubric-2026-07-03.md)) —
 so the fleet interrogates consistently instead of free-associating. This is the adversarial-
 completeness pass, scaled to the whole plan. **The concrete roster + paste-ready prompts live in the
-launch pad [`rebuild-gate-v-verification-fleet-2026-07-06.md`](../../planning/rebuild-gate-v-verification-fleet-2026-07-06.md)**:
+launch pad [`rebuild-gate-v-verification-fleet-2026-07-06.md`](rebuild-gate-v-verification-fleet-2026-07-06.md)**:
 four independent arms — Sonnet-5/Ultracode (architecture), a 5-session Codex fan-out (source/test truth),
 Agent Mode (external/migration/live-GitHub), and an empirical **live-testing** arm that captures the
 `verified_live` goldens the paper reviews can't — reconciled by a final Opus/Fable synthesis. Shared
@@ -87,7 +87,7 @@ reintroducing old mistakes. The container-first cutover (Q-0222) is this migrati
 > **Phase-A progress (2026-07-03):** the owner runs this pass as **three stages** — Stage 1
 > global review → Stage 2 subsystem walk → Stage 3 consolidation. **Stage 1 is done** (owner-live
 > session, PR #1679): decisions log
-> [`rebuild-stage1-global-review-2026-07-03.md`](../../planning/rebuild-stage1-global-review-2026-07-03.md) —
+> [`rebuild-stage1-global-review-2026-07-03.md`](rebuild-stage1-global-review-2026-07-03.md) —
 > the S-1 engine/declaration/seam standard + S-2 ordering rule (Q-0219/Q-0220), the full
 > dependency-order audit (3 inversions dispositioned; welcome re-homed after the card engine),
 > the D-1…D-6 Gate-0 deltas (card engine · **new media-generation capability Q-0221** · the
@@ -233,7 +233,7 @@ them in one pass, per `NEW-BOT-BUILD-PLAN.md` §4.4):
 - Frozen reference:
   [`NEW-BOT-BUILD-PLAN.md`](../../analysis/rebuild-discovery/new-bot-capability-audit/findings/NEW-BOT-BUILD-PLAN.md)
   · [`FINAL-REVIEW.md`](../../analysis/rebuild-discovery/new-bot-capability-audit/findings/FINAL-REVIEW.md)
-- The grammar to freeze: [`rebuild-design-spec-2026-07-02.md`](../../planning/rebuild-design-spec-2026-07-02.md) §2
+- The grammar to freeze: [`rebuild-design-spec-2026-07-02.md`](rebuild-design-spec-2026-07-02.md) §2
 - The amendment-registry idea (mint IDs in one place):
   [`../ideas/rebuild-amendment-registry-2026-07-03.md`](../../ideas/rebuild-amendment-registry-2026-07-03.md)
 - Collaboration model (owner-designs / agent-builds-cross-checked):

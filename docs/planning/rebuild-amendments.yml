@@ -24,7 +24,7 @@ version: 1
 # spec 01 §3.7 sketched a single-file `spec` arg; Gate-0 generalizes it to the corpus because
 # ratified grammar now lives across the merged spec + the foundational specs + the Gate-0 freeze.
 spec_corpus:
-  - docs/planning/rebuild-design-spec-2026-07-02.md
+  - docs/archive/planning/rebuild-design-spec-2026-07-02.md
   - docs/analysis/rebuild-discovery/foundations/design/            # the 14 foundational-design specs
   - docs/analysis/rebuild-discovery/foundations/gate-0/            # the Gate-0 L0 grammar freeze
 

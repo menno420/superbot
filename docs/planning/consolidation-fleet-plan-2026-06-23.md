@@ -4,7 +4,7 @@
 > (Phase-0 verify + Phase-2 `edit_in_place`→error graduation), workers U1 AI panels #1376, U2 roles +
 > `!temproles` #1377, U3 games hub #1378. The remaining units (U4–U11) were covered by the guards
 > (#1370/#1371/#1385) + follow-on PRs (#1382/#1383/#1386/#1390) rather than a second fleet wave — see the
-> [audit brief](consolidation-discoverability-audit-brief-2026-06-23.md) status header for the full
+> [audit brief](../archive/planning/consolidation-discoverability-audit-brief-2026-06-23.md) status header for the full
 > disposition. Kept for provenance (the parallel-run model + the unit roster); not a live to-do.
 > Source code + merged PRs win over this doc. **Sector:** S1/S4 (cross-cutting).
 
@@ -154,7 +154,7 @@ the per-unit *work* is items **3 (edit-in-place → 0)**, **6 (settings reachabl
 
 ## Related
 
-- [`consolidation-discoverability-audit-brief-2026-06-23.md`](consolidation-discoverability-audit-brief-2026-06-23.md) (the rubric + findings)
+- [`consolidation-discoverability-audit-brief-2026-06-23.md`](../archive/planning/consolidation-discoverability-audit-brief-2026-06-23.md) (the rubric + findings)
 - [`ultracode-fleet-plan-2026-06-19.md`](ultracode-fleet-plan-2026-06-19.md) (the proven fleet format)
 - [`ai-panel-inplace-navigation-plan-2026-06-19.md`](../archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md) (U1)
 - `scripts/check_command_reachability.py` · `disbot/views/hub_children.py` (the Phase-0 rails)

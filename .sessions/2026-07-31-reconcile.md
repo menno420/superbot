@@ -40,7 +40,7 @@ Reconciliation actions:
 
 ## System improvement this pass made (not just flagged)
 
-The 52nd pass built [`planning/routine-debt.md`](../docs/planning/routine-debt.md), collecting four
+The 52nd pass built [`archive/planning/routine-debt.md`](../docs/archive/planning/routine-debt.md), collecting four
 ungated tooling ideas into one batchable dispatch unit. This pass **carried that batch unexecuted again**
 and noticed the routine has no owner-facing channel to surface a ready-but-undrained tooling batch (only
 `PLAN BACKLOG THIN` exists). So this pass added a **carry-status line to `routine-debt.md`** — the first
@@ -83,11 +83,11 @@ is the smallest enforcing one available to a docs-only pass.
   the in-repo product backlog is intentionally frozen (oracle-freeze); the owner drives forward work via
   `NEXT-TASKS.md` (superbot-next cutover) or re-opens in-repo product work. Not urgent — expected under
   the freeze, a standing condition surfaced per Q-0164, not a fresh event.
-- **⚑ Routine-debt:** 4 items (3 self-mergeable) in [`planning/routine-debt.md`](../docs/planning/routine-debt.md),
+- **⚑ Routine-debt:** 4 items (3 self-mergeable) in [`archive/planning/routine-debt.md`](../docs/archive/planning/routine-debt.md),
   **carried 1 pass** — a tooling-capable dispatch/routine session can ship items 2/3/4 as one docs-tooling
   PR; item 1 is owner-gated (workflow change). First instance of the escalation convention captured this pass.
 - **⚑ Owner manual steps:** `none`
-- **⚑ Self-initiated:** added a carry-status line to [`planning/routine-debt.md`](../docs/planning/routine-debt.md)
+- **⚑ Self-initiated:** added a carry-status line to [`archive/planning/routine-debt.md`](../docs/archive/planning/routine-debt.md)
   + captured [`ideas/routine-debt-carry-escalation-2026-07-31.md`](../docs/ideas/routine-debt-carry-escalation-2026-07-31.md)
   (reversible; docs-only; no code, no runtime).
 - **↪ Next:** forward queue is `NEXT-TASKS.md` — superbot-next rebuild cutover + backlog curation +

@@ -115,7 +115,7 @@ agents will (correctly) build workflow/tooling depth.
 
 | # | Slice | Scope anchor |
 |---|---|---|
-| A1 | **Migrate the `views/selectors/` API-ripple set onto `attach_windowed_select`** (role/channel/multi/multi_role/subsystem — `discord.ui.Select` subclasses added via `add_item`; convert each to an `attach_*` helper + update its ~8 consumers) — one focused PR | [repo-consistency-linter-plan](../../planning/repo-consistency-linter-plan-2026-06-17.md) · `views/paginated_select.py` |
+| A1 | **Migrate the `views/selectors/` API-ripple set onto `attach_windowed_select`** (role/channel/multi/multi_role/subsystem — `discord.ui.Select` subclasses added via `add_item`; convert each to an `attach_*` helper + update its ~8 consumers) — one focused PR | [repo-consistency-linter-plan](repo-consistency-linter-plan-2026-06-17.md) · `views/paginated_select.py` |
 | A2 | **Migrate the per-panel embedded selects** (`channels/move_panel`·`visibility_panel`·`create_panel`, `settings/subsystem_view` edit/reset, `setup/sections/channels`, `access/explorer`, `diagnostic/automation_panel`) — small per-panel swaps now the helper exists; pass `select_row`/`nav_row` per the `access_map` pattern | same |
 | A3 | **Rule graduation (b):** once a rule runs quiet on a clean tree across a few sessions, flip it error + wire into `code-quality.yml` | same |
 | A4 | **Extend rule 4 (select-option truncation) to `disbot/cogs/`** | same |
@@ -126,7 +126,7 @@ agents will (correctly) build workflow/tooling depth.
 |---|---|---|---|
 | B1 | **Procedures→skills conversion — Batch 1** (the C-bucket-safe relocations; thin-pointer convention; born-red for the CLAUDE.md edit) | `ready` | [procedures-to-skills-conversion-plan](../../planning/procedures-to-skills-conversion-plan-2026-06-17.md) |
 | B2 | **Procedures→skills — Batches 2–4** (one PR each, per the build-order table; Codex feedback folded) | `ready` | same |
-| B3 | **Owner-review-inbox — Phase 1** (read-only "Review board" page + a `reviews` block in the dashboard export; zero owner setup) | `ready` | [owner-review-inbox-plan](../../planning/owner-review-inbox-plan-2026-06-17.md) |
+| B3 | **Owner-review-inbox — Phase 1** (read-only "Review board" page + a `reviews` block in the dashboard export; zero owner setup) | `ready` | [owner-review-inbox-plan](owner-review-inbox-plan-2026-06-17.md) |
 
 **Lane C — small stdlib guards (ungated, one PR each, `ready`, Q-0105 disposable tooling):**
 
