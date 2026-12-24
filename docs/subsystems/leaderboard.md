@@ -32,9 +32,11 @@ A record ("how far in one run") is not a score: it has no weeks. Those boards ar
 
 ## Rules
 
-- **A score only goes up.** Selling ore or spending coins never costs a place. The all-time coin board is
-  still the balance; its week and month show coins *earned* (work, daily, ore sold, eggs), never bets,
-  gifts or refunds, because two friends could make those up.
+- **A score only goes up.** Selling ore or spending coins never costs a place. The coin board
+  shows coins *earned* (work, daily, ore sold, eggs), never bets, gifts or refunds, because two friends could
+  make those up. All time was the balance until 2026-12-24 (owner's choice); migration 121 filled the history
+  from `economy_audit_log`. Coins held before that log began count as earned. `!rank` still shows the balance next to
+  the place.
 - **Messages:** only chat that earns XP counts, so one per cooldown, and no commands. Work shifts and staff gifts are not
   messages; `xp.messages` did count those, and the migration took the shifts off.
 - **Hide me** (`user_visibility_overrides`, subsystem `leaderboard`; `xp` hides XP and messages only) holds

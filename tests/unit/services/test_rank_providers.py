@@ -169,7 +169,7 @@ async def test_top_entries_carry_structured_projection_for_the_image_card():
     """
     cases = [
         ("xp", "db.fetchall", [{"user_id": 1, "xp": 250, "level": 5}], 250.0),
-        ("coins", "db.fetchall", [{"user_id": 1, "coins": 99}], 99.0),
+        ("coins", "score_service.ranking", [(1, 99)], 99.0),
         (
             "deathmatch",
             "db.get_deathmatch_leaderboard",
@@ -239,19 +239,19 @@ async def test_xp_member_rank_returns_none_when_off_board():
 
 
 @pytest.mark.asyncio
-async def test_coins_top_renders_coins_glyph():
+async def test_the_coin_board_ranks_what_was_earned_not_the_balance(scorebook):
     provider = get_provider("coins")
+    scorebook.rows = [(1, 9999)]
     with patch(
         "services.rank_providers.db.fetchall",
-        new_callable=AsyncMock,
-        return_value=[{"user_id": 1, "coins": 9999}],
+        side_effect=AssertionError("the balance is not read"),
     ), patch(
         "services.rank_providers.resources.member_display",
         return_value="Alice",
     ):
         entries = await provider.top(_guild())
     assert "Alice" in entries[0].label
-    assert "9999 🪙" in entries[0].label
+    assert "9,999 🪙 earned" in entries[0].label
 
 
 @pytest.mark.asyncio
