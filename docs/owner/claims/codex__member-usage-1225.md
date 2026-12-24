@@ -1,0 +1,1 @@
+- `codex/member-usage-1225` · **Member usage** — callback coverage and tests · `disbot/core/runtime/usage.py` `docs/operations/usage-meter.md` · 2026-12-25 · active
