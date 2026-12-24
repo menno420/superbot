@@ -14,7 +14,7 @@ from views.ai.panel import AIPanelView
 def interaction():
     return SimpleNamespace(
         id=1, guild_id=2, user=SimpleNamespace(id=3),
-        response=SimpleNamespace(defer=AsyncMock(), send_modal=AsyncMock(), send_message=AsyncMock()),
+        response=SimpleNamespace(is_done=lambda: False, defer=AsyncMock(), send_modal=AsyncMock(), send_message=AsyncMock()),
         edit_original_response=AsyncMock(),
     )
 
@@ -63,10 +63,10 @@ async def test_panel_buttons_and_modal_gate(monkeypatch):
     buttons = {child.custom_id for child in view.children}
     assert {"ai:image_quick", "ai:image_quality"} <= buttons
     event = interaction()
-    monkeypatch.setattr(ui.ai_gateway, "pilot_admitted", lambda *_: False)
+    monkeypatch.setattr(ui.ai_gateway, "image_guild_admitted", lambda *_: False)
     await ui.open_prompt(event, ImageProfile.QUICK)
     event.response.send_modal.assert_not_awaited()
-    monkeypatch.setattr(ui.ai_gateway, "pilot_admitted", lambda *_: True)
+    monkeypatch.setattr(ui.ai_gateway, "image_guild_admitted", lambda *_: True)
     await ui.open_prompt(event, ImageProfile.QUALITY)
     modal = event.response.send_modal.await_args.args[0]
     assert modal.profile is ImageProfile.QUALITY

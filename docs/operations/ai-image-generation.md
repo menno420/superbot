@@ -1,4 +1,4 @@
-# AI image generation — controlled Cloudflare pilot
+# AI image generation — bounded Cloudflare rollout
 
 > **Status:** `reference` — activation and acceptance runbook for image generation.
 >
@@ -18,12 +18,16 @@ fallback, or automatic retry.
 These are estimated reservations, not actual Cloudflare bill entries. Both
 profiles share the Cloudflare account's free quota; unrelated uses of the
 same account are not observed. Consult the current [pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
-The pilot reserves up to 1,000 estimated neurons/day and at most 10 attempts
-globally, 2 per owner, regardless of profile, resetting at midnight UTC.
-Concurrent workers serialize admission and permit one recent pending attempt.
-An interrupted attempt is charged against the pilot budget even after its
-120-second in-flight lease expires. Failed moderation, HTTP errors or timeouts
-are also charged against the reservation (not necessarily charged by Cloudflare).
+The shared budget resets at midnight UTC: 6,000 estimated neurons for
+manual requests, 3,000 reserved for Adventure, and 1,000 left unallocated
+for account headroom. The manual limit is 10 admitted attempts per Discord
+member across all guilds and profiles. Both sources share a two-job durable
+concurrency limit; the worker queues up to six additional requests for up to
+20 seconds. An interrupted attempt remains charged against the reservation
+after its 120-second lease expires. Rejected moderation, HTTP errors or
+timeouts after admission consume reservation, not necessarily Cloudflare cost.
+The free Cloudflare account must remain on the free billing plan; the
+budget is an estimate, not account-wide metering.
 
 ## Configuration and activation
 
@@ -34,15 +38,16 @@ deployment and actual schema. Existing AI-guild settings remain authoritative.
 |---|---|
 | `AI_ENABLED` | Existing global AI master switch must be true. |
 | `AI_IMAGE_GENERATION_ENABLED` | New independent kill switch. Default false. |
-| `AI_IMAGE_GENERATION_TEST_GUILD_ID` | Single explicit test server's Discord ID. Missing/invalid denies all. |
+| `AI_IMAGE_GENERATION_TEST_GUILD_ID` | Optional restriction to one Discord guild. Unset allows AI-enabled guilds; invalid denies all. |
+| `AI_ADVENTURE_IMAGE_GENERATION_ENABLED` | Separate trusted Adventure switch. Default false. |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID; 32 hexadecimal characters. |
 | `CLOUDFLARE_API_TOKEN` | Scoped Workers AI token; seal/store only as a worker secret. |
 | `OPENAI_API_KEY` | Existing moderation credential, must be authorized for the moderation endpoint. |
 
-The owner accounts recognized by `config.is_platform_owner` are the only
-users admitted in the chosen guild. This intentionally does not open the bot
-to all members. If the guild's AI master switch is off or its policy cannot
-be loaded, images are refused. Results are private interaction responses.
+Members may use either slash command subject to existing command access
+controls and the guild AI master switch. The administrator AI panel also
+opens the same prompt modals. Guild policy lookup failure denies generation.
+Results are private interaction responses.
 Prompts are limited to 2048 characters; no reference images or editing
 are enabled. No prompt or image binary is stored in the ledger. Redacted
 prompt text is sent to OpenAI moderation and Cloudflare; output image bytes
@@ -56,13 +61,13 @@ or delivery rather than bypassing safety.
    independent API smoke tests. Verify OpenAI moderation is healthy too.
 2. Verify both slash commands appear in the chosen guild after sync; with
    the flag off, commands must return a disabled message.
-3. Configure the test guild, turn on its AI setting and enable image generation.
+3. Select an AI-enabled guild and enable image generation.
    Use the same benign prompt in both commands, e.g. a cozy fantasy library.
    Verify each returned file is a valid 1024x1024 image and the correct model
    was logged, with no raw prompts, credentials or response payloads in logs.
-4. Third attempt by the same owner must hit the shared member limit; verify
-   a non-owner and a different guild are denied. On a subsequent UTC day,
-   verify panel modal paths too (or use an authorized extra owner).
+4. Verify the panel modal and regular member access; automated tests pin
+   the 10-attempt limit, cross-guild member accounting and shared budgets
+   without spending the live daily allowance. An AI-disabled guild is denied.
 5. In an isolated test DB, verify concurrent requests, stale leases, budget
    exhaustion, duplicate IDs and migration application. Optional tests use
    `AI_IMAGE_TEST_DB_DSN` explicitly, never the production DB URL.
@@ -71,8 +76,21 @@ or delivery rather than bypassing safety.
 
 The migration adds only the prompt-free reservation table and indexes.
 Logs record outcome, model profile, estimated units, and pipeline latency.
-Actual provider latency and pricing are not guaranteed. The current pilot
+Actual provider latency and pricing are not guaranteed. The current rollout
 is a bounded increment, not a generic all-provider billing system.
+
+## Adventure integration seam (not activated)
+
+The adventure painter can call
+`services.adventure.illustrations.illustrate_published_scene(adventure_id, guild_id, revision)`
+only after persisting and revealing the scene. The adapter verifies its
+guild, published revision and message marker, derives a prompt exclusively
+from the player-visible scene, and rechecks the publication after generation.
+It returns a typed result, not a Discord send. The future painter must attach
+only to the still-matching scene. The stable guild/run/revision/slot key
+prevents duplicate generation, and Adventure has its own reservation budget.
+The gateway refuses Adventure requests until its independent flag is enabled.
+No automatic scene hook is wired or enabled in this increment.
 
 ## Pre-deployment verification record
 

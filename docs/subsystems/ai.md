@@ -65,9 +65,9 @@ builders into one shared `KnowledgeDomain` helper — until then this recipe is 
 
 ## Current state
 
-- **Cloudflare image generation:** [pilot activation and acceptance runbook](../operations/ai-image-generation.md).
+- **Cloudflare image generation:** [activation and acceptance runbook](../operations/ai-image-generation.md).
   Quick and Quality share the provider gateway and durable estimated-usage
-  reservations. The pilot is explicitly opt-in and limited to one test guild.
+  reservations. The rollout is explicitly opt-in with shared manual and Adventure budgets.
 
 - **Production-readiness map (verified 2026-06-12):**
   `docs/planning/production-readiness/ai-production-readiness-map-2026-06-12.md` inventories

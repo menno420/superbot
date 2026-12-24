@@ -6,17 +6,20 @@ import io
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer
 from services import ai_gateway
 
 _STATUS_MESSAGES = {
     "disabled": "Image generation is not enabled yet.",
-    "pilot_only": "Image generation is currently restricted to the test server and bot owners.",
+    "guild_restricted": "Image generation is not available in this server.",
+    "invalid_request": "This image request is not valid.",
     "guild_ai_off": "AI is switched off in this server.",
     "invalid_prompt": "Please describe an image in 1–2048 characters.",
     "duplicate": "This request was already received. No second image was generated.",
-    "busy": "Another image is being generated. Please try again in a moment.",
+    "busy": "The image queue is full or busy. Please try again in a moment.",
     "daily_limit": "The shared daily image budget has been reached. It resets at midnight UTC.",
-    "member_limit": "You have reached the daily pilot limit (2 attempts). It resets at midnight UTC.",
+    "source_limit": "The shared daily manual image budget has been reached. It resets at midnight UTC.",
+    "member_limit": "You have reached your daily image limit (10 attempts). It resets at midnight UTC.",
     "blocked": "The prompt or generated image did not pass the content safety check.",
     "unavailable": "Image generation or its safety check is temporarily unavailable.",
 }
@@ -27,8 +30,9 @@ async def submit_image(
     profile: ai_gateway.ImageProfile,
     prompt: str,
 ) -> None:
-    """Acknowledge quickly, then render the result privately during the pilot."""
-    await interaction.response.defer(ephemeral=True, thinking=True)
+    """Acknowledge quickly, then render the result privately."""
+    if not await safe_defer(interaction, ephemeral=True, thinking=True):
+        return
     result = await ai_gateway.execute_image(
         ai_gateway.ImageRequest(
             request_id=interaction.id,
@@ -88,9 +92,9 @@ async def open_prompt(
     interaction: discord.Interaction, profile: ai_gateway.ImageProfile
 ) -> None:
     """Gate the modal, then recheck on submission through the gateway."""
-    if not ai_gateway.pilot_admitted(interaction.guild_id, interaction.user.id):
+    if not ai_gateway.image_guild_admitted(interaction.guild_id):
         await interaction.response.send_message(
-            _STATUS_MESSAGES["pilot_only"],
+            _STATUS_MESSAGES["guild_restricted"],
             ephemeral=True,
         )
         return

@@ -50,7 +50,11 @@ The independent API smoke tests isolated provider availability and exact wire fo
 | Metric | Value |
 |---|---|
 | PRs merged this session | 0 |
-| CI-red rounds | 0 |
+| CI-red rounds | 1 |
 | Repo-rule trips | 1 (fixed DB import boundary) |
 | New ideas contributed | 1 |
 | Ideas groomed | 0 |
+
+### Continuation: member rollout and Adventure readiness
+
+Owner approved deployment with 10 member attempts/day, 6,000 manual and 3,000 Adventure neurons/day, two concurrent jobs and 1,000 headroom. Adventure's persisted-scene adapter is unhooked and disabled by default; no automatic art is enabled. Initial remote CI identified command inventory, generated artifacts, raw defer and cog-size drift; this increment corrects them before merge. Live acceptance remains pending until verified.

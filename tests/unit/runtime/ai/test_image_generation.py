@@ -11,7 +11,7 @@ import pytest
 from PIL import Image
 
 from core.runtime.ai import image_gateway as module
-from core.runtime.ai.image_contracts import GeneratedImage, ImageProfile, ImageRequest
+from core.runtime.ai.image_contracts import AdventureImageRequest, GeneratedImage, ImageProfile, ImageRequest
 from core.runtime.ai.providers import cloudflare_image as cf
 from core.runtime.ai.providers.base import ProviderUnavailableError
 from core.runtime.ai.providers.openai_moderation import OpenAIModerationProvider
@@ -144,7 +144,7 @@ def pipeline(monkeypatch):
     monkeypatch.setenv("AI_ENABLED", "true")
     monkeypatch.setenv("AI_IMAGE_GENERATION_ENABLED", "true")
     monkeypatch.setenv("AI_IMAGE_GENERATION_TEST_GUILD_ID", "10")
-    monkeypatch.setattr(module, "is_platform_owner", lambda user: user == 20)
+    monkeypatch.delenv("AI_ADVENTURE_IMAGE_GENERATION_ENABLED", raising=False)
     policy = AsyncMock(return_value={"enabled": True})
     reserve = AsyncMock(return_value="reserved")
     settle = AsyncMock()
@@ -173,10 +173,10 @@ async def test_gateway_success_and_redaction(pipeline, profile):
     assert result.status == "success"
     assert result.image.data == b"pixels"
     reserve.assert_awaited_once_with(
-        request_id=123, guild_id=10, user_id=20,
+        request_key="manual:123", guild_id=10, user_id=20, source="manual",
         profile=profile.value, cost=profile.reserved_tenths,
     )
-    settle.assert_awaited_once_with(123, "success")
+    settle.assert_awaited_once_with("manual:123", "success")
     args = gateway._provider.generate.await_args.args
     assert args[0] is profile
     assert "someone@example.com" not in args[1]
@@ -187,9 +187,8 @@ async def test_gateway_success_and_redaction(pipeline, profile):
 
 
 @pytest.mark.parametrize("guild,user,prompt,status", [
-    (None, 20, "library", "pilot_only"),
-    (11, 20, "library", "pilot_only"),
-    (10, 21, "library", "pilot_only"),
+    (None, 20, "library", "guild_restricted"),
+    (11, 20, "library", "guild_restricted"),
     (10, 20, "  ", "invalid_prompt"),
     (10, 20, "x" * 2049, "invalid_prompt"),
 ])
@@ -210,7 +209,7 @@ async def test_global_kill_switch(pipeline, monkeypatch, flag):
     reserve.assert_not_awaited()
 
 
-@pytest.mark.parametrize("status", ["busy", "duplicate", "daily_limit", "member_limit"])
+@pytest.mark.parametrize("status", ["busy", "duplicate", "daily_limit", "source_limit", "member_limit"])
 async def test_quota_denials(pipeline, status):
     gateway, _, reserve, settle, moderator = pipeline
     reserve.return_value = status
@@ -246,14 +245,14 @@ async def test_prompt_and_output_moderation(pipeline, verdicts, generated, statu
     assert result.image is None
     assert result.status == status
     assert bool(gateway._provider.generate.await_count) == generated
-    settle.assert_awaited_once_with(123, status)
+    settle.assert_awaited_once_with("manual:123", status)
 
 
 async def test_provider_timeout_and_settlement_failure(pipeline):
     gateway, _, _, settle, _ = pipeline
     gateway._provider.generate.side_effect = asyncio.TimeoutError()
     assert (await gateway.execute(request())).status == "unavailable"
-    settle.assert_awaited_once_with(123, "unavailable")
+    settle.assert_awaited_once_with("manual:123", "unavailable")
     gateway._provider.generate.side_effect = None
     settle.side_effect = RuntimeError("db down")
     result = await gateway.execute(request())
@@ -266,7 +265,62 @@ async def test_cancellation_stays_charged(pipeline):
     gateway._provider.generate.side_effect = asyncio.CancelledError()
     with pytest.raises(asyncio.CancelledError):
         await gateway.execute(request())
-    settle.assert_awaited_once_with(123, "unavailable")
+    settle.assert_awaited_once_with("manual:123", "unavailable")
+
+
+async def test_regular_members_in_enabled_guilds(pipeline, monkeypatch):
+    gateway, _, reserve, _, _ = pipeline
+    monkeypatch.delenv("AI_IMAGE_GENERATION_TEST_GUILD_ID")
+    assert (await gateway.execute(request(guild=11, user=21))).status == "success"
+    assert reserve.await_args.kwargs["user_id"] == 21
+
+
+async def test_adventure_source_is_separate_and_gated(pipeline, monkeypatch):
+    gateway, _, reserve, settle, _ = pipeline
+    req = AdventureImageRequest(10, 42, 3, "scene", "A misty forest")
+    assert (await gateway.execute_adventure(req)).status == "disabled"
+    reserve.assert_not_awaited()
+    monkeypatch.setenv("AI_ADVENTURE_IMAGE_GENERATION_ENABLED", "true")
+    assert (await gateway.execute_adventure(req)).status == "success"
+    reserve.assert_awaited_once_with(
+        request_key="adventure:10:42:3:scene", guild_id=10, user_id=None,
+        source="adventure", profile="quality", cost=1042,
+    )
+    settle.assert_awaited_once_with("adventure:10:42:3:scene", "success")
+
+
+async def test_two_slots_shared_between_sources(pipeline, monkeypatch):
+    gateway, _, _, _, _ = pipeline
+    monkeypatch.setenv("AI_ADVENTURE_IMAGE_GENERATION_ENABLED", "true")
+    entered = asyncio.Queue()
+    release = asyncio.Event()
+    active = 0
+    peak = 0
+
+    async def generate(profile, prompt):
+        nonlocal active, peak
+        active += 1
+        peak = max(peak, active)
+        await entered.put(profile)
+        await release.wait()
+        active -= 1
+        return GeneratedImage(b"pixels", "image/jpeg", "model")
+
+    gateway._provider.generate.side_effect = generate
+    first = asyncio.create_task(gateway.execute(request()))
+    second = asyncio.create_task(gateway.execute_adventure(
+        AdventureImageRequest(10, 42, 3, "scene", "forest"),
+    ))
+    await asyncio.wait_for(entered.get(), 2)
+    await asyncio.wait_for(entered.get(), 2)
+    third = asyncio.create_task(gateway.execute(request(user=22)))
+    await asyncio.sleep(0)
+    assert entered.empty()
+    assert gateway._queued == 3
+    release.set()
+    assert all(r.status == "success" for r in await asyncio.gather(first, second, third))
+    assert peak == 2
+    assert gateway._queued == 0
 
 
 @pytest.mark.parametrize("flagged,score,allowed", [

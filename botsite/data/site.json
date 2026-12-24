@@ -1,14 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T16:36:42Z",
-    "build": {
-      "commit": "6b133705",
-      "subject": "Merge pull request #2578 from menno420/claude/big-hit-words",
-      "committed_at": "2026-12-24T16:36:42Z"
-    }
+    "generated_at": "2026-12-24T17:30:13Z",
+    "build": {}
   },
   "counts": {
-    "commands": 538,
+    "commands": 541,
     "features": 48,
     "games": 12
   },
@@ -1502,6 +1498,61 @@
       "notes": null
     },
     {
+      "name": "imagine",
+      "parent": "",
+      "type": "slash",
+      "feature": "ai",
+      "aliases": [],
+      "category": "admin",
+      "cooldown": null,
+      "permissions": "administrator",
+      "text": "",
+      "usage": "Generate an image using Quick or Quality.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
+          "status": "ideas"
+        },
+        {
+          "title": "Frequency-driven preset suggestions from the review log",
+          "status": "ideas"
+        },
+        {
+          "title": "Session follow-up ideas — visual engine + AI-setup wedge arc (2026-06-23)",
+          "status": "ideas"
+        },
+        {
+          "title": "AI self-curated memory notebook — a write-back learning seam for the bot's AI",
+          "status": "ideas"
+        },
+        {
+          "title": "AI reports corrections → an audience-routed AI ticket service",
+          "status": "ideas"
+        },
+        {
+          "title": "Idea: per-user AI memory for the bot (Honcho) — remember Discord users across conversations",
+          "status": "ideas"
+        },
+        {
+          "title": "AI panels → in-place navigation + centralized settings (owner-requested, 2026-06-11)",
+          "status": "ideas"
+        },
+        {
+          "title": "AI Extra Tool Capability Ideas Backlog",
+          "status": "ideas"
+        },
+        {
+          "title": "Settings presets everywhere + AI template advisor — idea capture (2026-06-10)",
+          "status": "ideas"
+        }
+      ],
+      "notes": null
+    },
+    {
       "name": "latency",
       "parent": "",
       "type": "prefix",
@@ -1879,6 +1930,61 @@
       "notes": null
     },
     {
+      "name": "quality",
+      "parent": "imagine",
+      "type": "slash",
+      "feature": "ai",
+      "aliases": [],
+      "category": "admin",
+      "cooldown": null,
+      "permissions": "administrator",
+      "text": "",
+      "usage": "Generate a FLUX.2 Klein quality image.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
+          "status": "ideas"
+        },
+        {
+          "title": "Frequency-driven preset suggestions from the review log",
+          "status": "ideas"
+        },
+        {
+          "title": "Session follow-up ideas — visual engine + AI-setup wedge arc (2026-06-23)",
+          "status": "ideas"
+        },
+        {
+          "title": "AI self-curated memory notebook — a write-back learning seam for the bot's AI",
+          "status": "ideas"
+        },
+        {
+          "title": "AI reports corrections → an audience-routed AI ticket service",
+          "status": "ideas"
+        },
+        {
+          "title": "Idea: per-user AI memory for the bot (Honcho) — remember Discord users across conversations",
+          "status": "ideas"
+        },
+        {
+          "title": "AI panels → in-place navigation + centralized settings (owner-requested, 2026-06-11)",
+          "status": "ideas"
+        },
+        {
+          "title": "AI Extra Tool Capability Ideas Backlog",
+          "status": "ideas"
+        },
+        {
+          "title": "Settings presets everywhere + AI template advisor — idea capture (2026-06-10)",
+          "status": "ideas"
+        }
+      ],
+      "notes": null
+    },
+    {
       "name": "query_logs",
       "parent": "",
       "type": "prefix",
@@ -1896,6 +2002,61 @@
       "examples": [],
       "status": "finished",
       "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "quick",
+      "parent": "imagine",
+      "type": "slash",
+      "feature": "ai",
+      "aliases": [],
+      "category": "admin",
+      "cooldown": null,
+      "permissions": "administrator",
+      "text": "",
+      "usage": "Generate a quick FLUX.1 Schnell image.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
+          "status": "ideas"
+        },
+        {
+          "title": "Frequency-driven preset suggestions from the review log",
+          "status": "ideas"
+        },
+        {
+          "title": "Session follow-up ideas — visual engine + AI-setup wedge arc (2026-06-23)",
+          "status": "ideas"
+        },
+        {
+          "title": "AI self-curated memory notebook — a write-back learning seam for the bot's AI",
+          "status": "ideas"
+        },
+        {
+          "title": "AI reports corrections → an audience-routed AI ticket service",
+          "status": "ideas"
+        },
+        {
+          "title": "Idea: per-user AI memory for the bot (Honcho) — remember Discord users across conversations",
+          "status": "ideas"
+        },
+        {
+          "title": "AI panels → in-place navigation + centralized settings (owner-requested, 2026-06-11)",
+          "status": "ideas"
+        },
+        {
+          "title": "AI Extra Tool Capability Ideas Backlog",
+          "status": "ideas"
+        },
+        {
+          "title": "Settings presets everywhere + AI template advisor — idea capture (2026-06-10)",
+          "status": "ideas"
+        }
+      ],
       "notes": null
     },
     {

@@ -6,12 +6,23 @@ import asyncio
 import base64
 import logging
 import os
+import re
 import time
+from dataclasses import dataclass, field
 
-from config import is_platform_owner
 from core.runtime.ai import redaction
-from core.runtime.ai.feature_flags import image_generation_enabled
-from core.runtime.ai.image_contracts import MAX_PROMPT_CHARS, ImageRequest, ImageResult
+from core.runtime.ai.feature_flags import (
+    adventure_image_generation_enabled,
+    image_generation_enabled,
+)
+from core.runtime.ai.image_contracts import (
+    MAX_PROMPT_CHARS,
+    AdventureImageRequest,
+    ImageProfile,
+    ImageRequest,
+    ImageResult,
+    ImageSource,
+)
 from core.runtime.ai.providers.cloudflare_image import CloudflareImageProvider
 from core.runtime.ai.providers.openai_moderation import default_provider
 from utils.db import ai as ai_db
@@ -20,18 +31,28 @@ from utils.db import ai_image_usage as usage
 logger = logging.getLogger("bot.runtime.ai.image")
 
 
-def pilot_admitted(guild_id: int | None, user_id: int) -> bool:
-    """Only platform owners in the explicitly selected test guild for v1."""
+def image_guild_admitted(guild_id: int | None) -> bool:
+    """Global opt-in, guild context and optional test-guild restriction."""
+    if not image_generation_enabled() or guild_id is None or guild_id <= 0:
+        return False
+    raw = os.getenv("AI_IMAGE_GENERATION_TEST_GUILD_ID", "").strip()
+    if not raw:
+        return True
     try:
-        test_guild = int(os.getenv("AI_IMAGE_GENERATION_TEST_GUILD_ID", ""))
+        test_guild = int(raw)
     except ValueError:
         return False
-    return (
-        image_generation_enabled()
-        and test_guild > 0
-        and guild_id == test_guild
-        and is_platform_owner(user_id)
-    )
+    return test_guild == guild_id
+
+
+@dataclass(frozen=True)
+class _ImageJob:
+    key: str
+    guild_id: int
+    user_id: int | None
+    source: ImageSource
+    profile: ImageProfile
+    prompt: str = field(repr=False)
 
 
 class ImageGateway:
@@ -39,15 +60,63 @@ class ImageGateway:
 
     def __init__(self) -> None:
         self._provider = CloudflareImageProvider()
+        self._slots = asyncio.Semaphore(usage.MAX_CONCURRENT)
+        self._queued = 0
 
     async def execute(self, request: ImageRequest) -> ImageResult:
         if not image_generation_enabled():
             return ImageResult("disabled")
-        if request.guild_id is None or not pilot_admitted(
-            request.guild_id, request.user_id
+        if request.guild_id is None or not image_guild_admitted(request.guild_id):
+            return ImageResult("guild_restricted")
+        if request.request_id <= 0 or request.user_id <= 0:
+            return ImageResult("invalid_request")
+        return await self._queued_execute(
+            _ImageJob(f"manual:{request.request_id}", request.guild_id, request.user_id,
+                      ImageSource.MANUAL, request.profile, request.prompt),
+        )
+
+    async def execute_adventure(self, request: AdventureImageRequest) -> ImageResult:
+        """Only trusted, committed Adventure events enter the reserved budget."""
+        if not adventure_image_generation_enabled():
+            return ImageResult("disabled")
+        if not image_guild_admitted(request.guild_id):
+            return ImageResult("guild_restricted")
+        if (
+            request.run_id <= 0 or request.revision < 0
+            or re.fullmatch(r"[a-z0-9_-]{1,48}", request.slot) is None
         ):
-            return ImageResult("pilot_only")
-        prompt = request.prompt.strip()
+            return ImageResult("invalid_request")
+        key = f"adventure:{request.guild_id}:{request.run_id}:{request.revision}:{request.slot}"
+        return await self._queued_execute(
+            _ImageJob(key, request.guild_id, None, ImageSource.ADVENTURE,
+                      request.profile, request.prompt),
+        )
+
+    async def _queued_execute(self, job: _ImageJob) -> ImageResult:
+        """Small shared FIFO wait queue, backed by DB-wide concurrency leases."""
+        if self._queued >= 8:
+            return ImageResult("busy")
+        self._queued += 1
+        acquired = False
+        try:
+            try:
+                await asyncio.wait_for(self._slots.acquire(), 20)
+                acquired = True
+            except asyncio.TimeoutError:
+                return ImageResult("busy")
+            return await self._execute_job(job)
+        finally:
+            if acquired:
+                self._slots.release()
+            self._queued -= 1
+
+    async def _execute_job(self, job: _ImageJob) -> ImageResult:
+        # A queued job rechecks the switches after waiting, before any provider.
+        if not image_guild_admitted(job.guild_id):
+            return ImageResult("disabled")
+        if job.source is ImageSource.ADVENTURE and not adventure_image_generation_enabled():
+            return ImageResult("disabled")
+        prompt = job.prompt.strip()
         if not prompt or len(prompt) > MAX_PROMPT_CHARS:
             return ImageResult("invalid_prompt")
         if not self._provider.configured():
@@ -55,16 +124,17 @@ class ImageGateway:
         # Fail closed on missing guild policy or reservation, before any
         # external call. The guild-level AI master switch is shared with text.
         try:
-            policy = await asyncio.wait_for(ai_db.get_guild_policy(request.guild_id), 5)
+            policy = await asyncio.wait_for(ai_db.get_guild_policy(job.guild_id), 5)
             if not (policy or {}).get("enabled"):
                 return ImageResult("guild_ai_off")
             reserved = await asyncio.wait_for(
                 usage.reserve(
-                    request_id=request.request_id,
-                    guild_id=request.guild_id,
-                    user_id=request.user_id,
-                    profile=request.profile.value,
-                    cost=request.profile.reserved_tenths,
+                    request_key=job.key,
+                    guild_id=job.guild_id,
+                    user_id=job.user_id,
+                    source=job.source.value,
+                    profile=job.profile.value,
+                    cost=job.profile.reserved_tenths,
                 ),
                 5,
             )
@@ -86,7 +156,7 @@ class ImageGateway:
                 status = "blocked"
             else:
                 candidate = await asyncio.wait_for(
-                    self._provider.generate(request.profile, prompt),
+                    self._provider.generate(job.profile, prompt),
                     timeout=30,
                 )
                 encoded = base64.b64encode(candidate.data).decode("ascii")
@@ -106,16 +176,17 @@ class ImageGateway:
         finally:
             latency_ms = round((time.monotonic() - started) * 1000)
             try:
-                await asyncio.wait_for(usage.settle(request.request_id, status), 5)
+                await asyncio.wait_for(usage.settle(job.key, status), 5)
             except Exception as exc:
                 # Reservation remains charged; do not deliver unrecorded success.
                 logger.warning("image settlement failed: %s", type(exc).__name__)
                 status, image = "unavailable", None
             logger.info(
-                "image request profile=%s status=%s estimated_tenths=%d latency_ms=%d",
-                request.profile.value,
+                "image request source=%s profile=%s status=%s estimated_tenths=%d latency_ms=%d",
+                job.source.value,
+                job.profile.value,
                 status,
-                request.profile.reserved_tenths,
+                job.profile.reserved_tenths,
                 latency_ms,
             )
         return ImageResult(status, image, latency_ms)

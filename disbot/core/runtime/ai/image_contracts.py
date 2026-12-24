@@ -18,6 +18,11 @@ class ImageProfile(str, Enum):
         return {self.QUICK: 576, self.QUALITY: 1042}[self]
 
 
+class ImageSource(str, Enum):
+    MANUAL = "manual"
+    ADVENTURE = "adventure"
+
+
 @dataclass(frozen=True)
 class ImageRequest:
     request_id: int
@@ -25,6 +30,22 @@ class ImageRequest:
     user_id: int
     profile: ImageProfile
     prompt: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class AdventureImageRequest:
+    """Trusted committed adventure event; never constructed by a player prompt.
+
+    The producer owns the persisted run/revision and scene publication guard.
+    A revision + slot stays stable across duplicate dispatches and restarts.
+    """
+
+    guild_id: int
+    run_id: int
+    revision: int
+    slot: str
+    prompt: str = field(repr=False)
+    profile: ImageProfile = ImageProfile.QUALITY
 
 
 @dataclass(frozen=True)

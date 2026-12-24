@@ -18,9 +18,10 @@ def request(number=1, user=10, profile=ImageProfile.QUICK):
     return ImageRequest(number, 100, user, profile, "no prompt is stored")
 
 
-async def reserve(req):
+async def reserve(req, source="manual"):
     return await usage.reserve(
-        request_id=req.request_id, guild_id=req.guild_id, user_id=req.user_id,
+        request_key=f"{source}:{req.request_id}", guild_id=req.guild_id,
+        user_id=req.user_id if source=="manual" else None, source=source,
         profile=req.profile.value, cost=req.profile.reserved_tenths,
     )
 
@@ -29,33 +30,35 @@ async def reserve(req):
 def conn(monkeypatch):
     connection = MagicMock()
     connection.execute = AsyncMock()
-    connection.fetchval = AsyncMock(side_effect=[False, False])
-    connection.fetchrow = AsyncMock(return_value={"jobs": 0, "units": 0, "member_jobs": 0})
+    connection.fetchval = AsyncMock(side_effect=[False, 0])
+    connection.fetchrow = AsyncMock(return_value={"units": 0, "source_units": 0, "member_jobs": 0})
     db_pool = MagicMock()
     db_pool.acquire.return_value.__aenter__.return_value = connection
     monkeypatch.setattr(usage.pool, "get", lambda: db_pool)
     return connection
 
 
-@pytest.mark.parametrize("totals,profile,status", [
-    ({"jobs": 10, "units": 0, "member_jobs": 0}, ImageProfile.QUICK, "daily_limit"),
-    ({"jobs": 9, "units": 9470, "member_jobs": 0}, ImageProfile.QUICK, "daily_limit"),
-    ({"jobs": 9, "units": 9000, "member_jobs": 0}, ImageProfile.QUALITY, "daily_limit"),
-    ({"jobs": 2, "units": 1152, "member_jobs": 2}, ImageProfile.QUALITY, "member_limit"),
-    ({"jobs": 9, "units": 8958, "member_jobs": 1}, ImageProfile.QUALITY, "reserved"),
+@pytest.mark.parametrize("totals,profile,source,status", [
+    ({"units": 89900, "source_units": 0, "member_jobs": 0}, ImageProfile.QUICK, "manual", "daily_limit"),
+    ({"units": 59500, "source_units": 59500, "member_jobs": 0}, ImageProfile.QUICK, "manual", "source_limit"),
+    ({"units": 89500, "source_units": 29500, "member_jobs": 0}, ImageProfile.QUALITY, "adventure", "daily_limit"),
+    ({"units": 30000, "source_units": 30000, "member_jobs": 0}, ImageProfile.QUALITY, "adventure", "source_limit"),
+    ({"units": 11520, "source_units": 11520, "member_jobs": 10}, ImageProfile.QUALITY, "manual", "member_limit"),
+    ({"units": 58958, "source_units": 58958, "member_jobs": 9}, ImageProfile.QUALITY, "manual", "reserved"),
+    ({"units": 88958, "source_units": 28958, "member_jobs": 0}, ImageProfile.QUALITY, "adventure", "reserved"),
 ])
-async def test_quota_arithmetic(conn, totals, profile, status):
+async def test_quota_arithmetic(conn, totals, profile, source, status):
     conn.fetchrow.return_value = totals
-    assert await reserve(request(profile=profile)) == status
+    assert await reserve(request(profile=profile), source) == status
     assert "pg_advisory_xact_lock" in conn.execute.await_args_list[0].args[0]
     assert conn.execute.await_count == (2 if status == "reserved" else 1)
     if status == "reserved":
         args = conn.execute.await_args_list[1].args
-        assert args[1:] == (1, 100, 10, "quality", 1042)
+        assert args[1:] == (f"{source}:1", 100, 10 if source=="manual" else None, source, "quality", 1042)
 
 
 @pytest.mark.parametrize("checks,status", [
-    ([True], "duplicate"), ([False, True], "busy"),
+    ([True], "duplicate"), ([False, 2], "busy"),
 ])
 async def test_duplicate_and_pending_lease_before_quota(conn, checks, status):
     conn.fetchval.side_effect = checks
@@ -91,30 +94,37 @@ async def isolated_postgres(monkeypatch):
 
 
 async def test_postgres_concurrent_reservations_and_restart(isolated_postgres):
-    first, second = request(1), request(2, 20, ImageProfile.QUALITY)
-    statuses = await asyncio.gather(reserve(first), reserve(second))
-    assert sorted(statuses) == ["busy", "reserved"]
-    winner = first if statuses[0] == "reserved" else second
-    assert await reserve(winner) == "duplicate"
-    await usage.settle(winner.request_id, "unavailable")
-    assert await reserve(request(3, winner.user_id, ImageProfile.QUALITY)) == "reserved"
-    await usage.settle(3, "success")
-    assert await reserve(request(4, winner.user_id)) == "member_limit"
+    requests = [request(1), request(2,20,ImageProfile.QUALITY), request(3,30)]
+    statuses = await asyncio.gather(*(reserve(req) for req in requests))
+    assert sorted(statuses) == ["busy", "reserved", "reserved"]
+    winners = [req for req,status in zip(requests,statuses) if status=="reserved"]
+    for winner in winners:
+        assert await reserve(winner) == "duplicate"
+        await usage.settle(f"manual:{winner.request_id}", "unavailable")
+    for i in range(10):
+        assert await reserve(request(10+i, 99)) == "reserved"
+        await usage.settle(f"manual:{10+i}", "success")
+    assert await reserve(request(30, 99)) == "member_limit"
     row = await isolated_postgres.fetchrow(
         "SELECT COUNT(*) AS jobs, SUM(reserved_tenths) AS units FROM ai_image_usage",
     )
-    assert row["jobs"] == 2
-    assert row["units"] == winner.profile.reserved_tenths + 1042
+    assert row["jobs"] == 12
+    assert row["units"] == sum(w.profile.reserved_tenths for w in winners) + 5760
 
 
 async def test_postgres_shared_global_budget_and_expired_lease(isolated_postgres):
-    for i in range(9):
+    for i in range(57):
         assert await reserve(request(i + 1, i + 100, ImageProfile.QUALITY)) == "reserved"
-        await usage.settle(i + 1, "success")
-    assert await reserve(request(10, 200, ImageProfile.QUALITY)) == "daily_limit"
-    assert await reserve(request(11, 200)) == "reserved"
+        await usage.settle(f"manual:{i+1}", "success")
+    assert await reserve(request(58, 200, ImageProfile.QUALITY)) == "source_limit"
+    for i in range(28):
+        assert await reserve(request(i+1, 200, ImageProfile.QUALITY), "adventure") == "reserved"
+        await usage.settle(f"adventure:{i+1}", "success")
+    assert await reserve(request(29, 200, ImageProfile.QUALITY), "adventure") == "source_limit"
+    assert await reserve(request(59, 200)) == "reserved"
     # Simulate a process crash; expiration releases the lease but never refunds.
     await isolated_postgres.execute(
-        "UPDATE ai_image_usage SET created_at=NOW()-INTERVAL '121 seconds' WHERE request_id=11",
+        "UPDATE ai_image_usage SET created_at=NOW()-INTERVAL '121 seconds' WHERE request_key='manual:59'",
     )
-    assert await reserve(request(12, 201)) == "daily_limit"
+    assert await reserve(request(60, 201)) == "source_limit"
+    assert await reserve(request(30, 201), "adventure") == "reserved"
