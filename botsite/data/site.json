@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T19:23:54Z",
+    "generated_at": "2026-12-24T19:38:39Z",
     "build": {
-      "commit": "f7a3793c",
-      "subject": "AI images: open the fair budget work",
-      "committed_at": "2026-12-24T19:23:54Z"
+      "commit": "15a7013b",
+      "subject": "AI: a member can ask for a picture in ordinary words",
+      "committed_at": "2026-12-24T19:38:39Z"
     }
   },
   "counts": {

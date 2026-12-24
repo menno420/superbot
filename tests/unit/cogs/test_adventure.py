@@ -202,6 +202,7 @@ class Place:
         self.world, self.id = world, place_id
         self.messages: dict[int, SimpleNamespace] = {}
         self.fails = 0
+        self.refuses_files = False
         self.mock = MagicMock(spec=kind)
         self.mock.id = place_id
         self.mock.guild = world.guild
@@ -215,11 +216,14 @@ class Place:
             self.fails -= 1
             raise discord.HTTPException(MagicMock(status=500), "down")
 
-    async def send(self, content=None, *, embed, view=None, allowed_mentions=None):
+    async def send(self, content=None, *, embed, view=None, allowed_mentions=None, file=None):
         self._fail()
+        if file is not None and self.refuses_files:
+            raise discord.HTTPException(MagicMock(status=413), "too large")
         message = SimpleNamespace(
             id=self.world.next_id(), content=content, embed=embed, view=view,
             pings=allowed_mentions, jump_url="https://discord.com/x",
+            attachments=[file] if file else [],
         )
         self.messages[message.id] = message
         return message
@@ -720,3 +724,111 @@ async def _store_state(adventure_id: int, state) -> None:
             adventure_id, status=game.status, state=state.to_json(), ending=None,
             note="", deadline=game.deadline, conn=conn,
         )
+
+
+# ---------------------------------------------------------------- the pictures
+
+
+@pytest.fixture
+def art(monkeypatch):
+    """Pictures are on; ``make`` waits until ``ready`` is set."""
+    from core.runtime.ai.image_contracts import GeneratedImage
+    from views.adventure import painter
+
+    picture = GeneratedImage(b"pixels", "image/jpeg", "model")
+    state = SimpleNamespace(
+        ready=asyncio.Event(), kept=False, picture=picture, asked=[],
+    )
+
+    async def make(adventure_id, scene_key):
+        state.asked.append(scene_key)
+        await state.ready.wait()
+        return state.picture
+
+    async def stored(_game):
+        return picture if state.kept else None
+
+    monkeypatch.setattr(painter, "adventure_images_admitted", lambda _guild: True)
+    monkeypatch.setattr(painter.illustrations, "make", make)
+    monkeypatch.setattr(painter.illustrations, "stored", stored)
+    return state
+
+
+async def _drawn() -> None:
+    waiting = [t for t in asyncio.all_tasks() if t.get_name() == "adventure:picture"]
+    await asyncio.wait_for(asyncio.gather(*waiting), 2)
+
+
+async def test_the_story_does_not_wait_and_the_picture_comes_later(store, art):
+    world = World()
+    await _begin(world, ANN)
+    page = world.thread.newest
+    assert page.view.children and page.attachments == []
+    await asyncio.sleep(0)
+    art.ready.set()
+    await _drawn()
+    assert [file.filename for file in page.attachments] == ["scene.jpg"]
+    assert page.view.children and page.embed is not None
+    assert len(art.asked) == 1
+
+
+async def test_a_picture_never_lands_on_the_next_scene(store, art):
+    world = World()
+    await _begin(world, ANN)
+    first = world.thread.newest
+    for _ in range(30):
+        if world.thread.newest is not first:
+            break
+        await world.press(ANN, world.thread.newest.view.children[0].custom_id, world.thread)
+    assert world.thread.newest is not first
+    await asyncio.sleep(0)
+    art.ready.set()  # both pictures are ready now, the first one too late
+    await _drawn()
+    assert len(set(art.asked)) == 2
+    assert first.attachments == [] and len(world.thread.newest.attachments) == 1
+
+
+async def test_a_kept_picture_is_there_at_once_and_stays_through_choices(store, art):
+    art.kept = True
+    world = World()
+    await _begin(world, ANN, BOB)
+    page = world.thread.newest
+    assert len(page.attachments) == 1 and art.asked == []
+    await world.press(ANN, page.view.children[0].custom_id, world.thread)
+    assert len(page.attachments) == 1
+
+
+async def test_without_a_picture_the_story_goes_on(store, art):
+    art.picture = None
+    art.ready.set()
+    world = World()
+    await _begin(world, ANN)
+    await _drawn()
+    await _play_to_the_end(world, ANN)
+
+
+async def test_a_refused_file_or_a_missing_right_only_costs_the_picture(store, art, monkeypatch):
+    art.kept = True
+    world = World()
+    real = world.channel.partial
+
+    def partial(message_id):
+        found = real(message_id)
+        make_thread = found.create_thread
+
+        async def create_thread(**options):
+            thread = await make_thread(**options)
+            world.thread.refuses_files = True
+            return thread
+
+        found.create_thread = create_thread
+        return found
+
+    world.channel.mock.get_partial_message = partial
+    await _begin(world, ANN)
+    assert world.thread.newest.attachments == [] and world.thread.newest.view.children
+    from views.adventure.painter import _may_show_pictures
+
+    place = MagicMock()
+    place.permissions_for = lambda _me: discord.Permissions(send_messages=True)
+    assert not _may_show_pictures(place)

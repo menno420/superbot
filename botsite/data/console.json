@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T19:23:54Z",
+    "generated_at": "2026-12-24T19:38:39Z",
     "build": {
-      "commit": "f7a3793c",
-      "subject": "AI images: open the fair budget work",
-      "committed_at": "2026-12-24T19:23:54Z"
+      "commit": "15a7013b",
+      "subject": "AI: a member can ask for a picture in ordinary words",
+      "committed_at": "2026-12-24T19:38:39Z"
     },
     "schema_version": 1
   },
@@ -69,7 +69,7 @@
       "file": "2026-12-24-image-fair-budget.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — fair and visible image budget",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "manual",
       "self_initiated": false
     },
@@ -127,6 +127,22 @@
       "title": "2026-12-24 — characters, stats and the new card",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-ai-makes-pictures.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — asking the AI for a picture",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-adventure-pictures.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — pictures in the adventure game",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -472,22 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-switches-privacy-stored-values.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — switches that switch off, private text that stays private, forms that show what is stored",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-stop-public-backups.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — database backups moved out of this public repo",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -804,48 +804,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-shift-d-dashboard-contract",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "test writing",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-shift-e-manifest-freshness",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "test writing",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-reconcile-band1920",
-      "date": "2026-07-10",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-shift-e2-coordinator-self-review",
       "date": "2026-07-10",
@@ -3600,6 +3558,48 @@
       "outcome": {
         "ci_green_first_push": null,
         "checker_findings": 1,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-image-fair-budget",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": 1,
+        "merged_pr": 2585,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-ai-makes-pictures",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-adventure-pictures",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null
       }

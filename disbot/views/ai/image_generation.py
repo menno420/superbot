@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import logging
 
 import discord
 
+from core.runtime import tasks
 from core.runtime.ai import image_budget
 from core.runtime.interaction_helpers import safe_defer
 from services import ai_gateway
@@ -28,6 +30,9 @@ _STATUS_MESSAGES = {
     "blocked": "The prompt or generated image did not pass the content safety check.",
     "unavailable": "Image generation or its safety check is temporarily unavailable.",
 }
+
+
+_UNDELIVERED = "The image was generated but Discord could not deliver it."
 
 
 def _denial(status: str) -> str:
@@ -53,18 +58,19 @@ def _can_post_images(
     return may_send and permissions.attach_files
 
 
-def _posting_problem(interaction: discord.Interaction) -> str | None:
+def _posting_problem(
+    channel: object, member: discord.Permissions, bot: discord.Permissions
+) -> str | None:
     """Why no image may be posted here, before anything is spent on one.
 
     The bot posts with its own rights, so without this check a member could
     get a picture into a channel where they may not post one themselves.
     """
-    channel = interaction.channel
     if not isinstance(channel, discord.abc.Messageable):
         return "Images can only be posted in a messageable channel."
-    if not _can_post_images(interaction.permissions, channel):
+    if not _can_post_images(member, channel):
         return "You need permission to send messages and attach files in this channel."
-    if not _can_post_images(interaction.app_permissions, channel):
+    if not _can_post_images(bot, channel):
         return "I can't post images here. I need to send messages and attach files."
     return None
 
@@ -91,7 +97,9 @@ async def submit_image(
     if not await safe_defer(interaction, ephemeral=True, thinking=True):
         return
     channel = interaction.channel
-    problem = _posting_problem(interaction)
+    problem = _posting_problem(
+        channel, interaction.permissions, interaction.app_permissions
+    )
     if problem is not None or not isinstance(channel, discord.abc.Messageable):
         await interaction.edit_original_response(content=problem)
         return
@@ -105,43 +113,114 @@ async def submit_image(
         ),
     )
     if result.image is None or result.status != "success":
-        await interaction.edit_original_response(
-            content=_denial(result.status),
-        )
+        await interaction.edit_original_response(content=_denial(result.status))
         return
+    posted = await _publish(channel, interaction.user, profile, result)
+    # Never retry generation or publishing after a delivery error.
+    await interaction.edit_original_response(
+        content="Image posted in this channel." if posted else _UNDELIVERED
+    )
+
+
+async def _publish(
+    channel: discord.abc.Messageable,
+    user: discord.User | discord.Member,
+    profile: ai_gateway.ImageProfile,
+    result: ai_gateway.ImageResult,
+) -> bool:
+    """Post an approved image as a message of its own, with who asked for it.
+
+    It has no reference to a private interaction, so it stays whole for everybody.
+    """
     image = result.image
+    if image is None:
+        return False
     seconds = (result.latency_ms or 0) / 1000
     stream = io.BytesIO(image.data)
     attachment = discord.File(
         stream, filename=f"superbot-{profile.value}.{image.extension}"
     )
     try:
-        # A channel send is independent of the private interaction webhook:
-        # the public attachment has no reply reference to a private message.
-        try:
-            posted = await channel.send(
-                content=(
-                    f"**{profile.value.title()} image** · asked for by "
-                    f"{_requester(interaction.user)} · {seconds:.1f}s "
-                    "(including safety checks)"
-                ),
-                file=attachment,
-                allowed_mentions=discord.AllowedMentions.none(),
-            )
-        except discord.HTTPException as exc:
-            logger.warning("image delivery failed: %s", type(exc).__name__)
-            posted = None
-        # Never retry generation or publishing after a delivery error.
-        await interaction.edit_original_response(
+        await channel.send(
             content=(
-                "Image posted in this channel."
-                if posted is not None
-                else "The image was generated but Discord could not deliver it."
-            )
+                f"**{profile.value.title()} image** · asked for by "
+                f"{_requester(user)} · {seconds:.1f}s (including safety checks)"
+            ),
+            file=attachment,
+            allowed_mentions=discord.AllowedMentions.none(),
         )
+    except discord.HTTPException as exc:
+        logger.warning("image delivery failed: %s", type(exc).__name__)
+        return False
     finally:
         attachment.close()
         stream.close()
+    return True
+
+
+async def deliver_requested(
+    message: discord.Message,
+    reply: discord.Message | None,
+    profile: ai_gateway.ImageProfile,
+    prompt: str,
+) -> None:
+    """Make the picture a member asked the AI for, or say honestly why not.
+
+    Who asks, where and the id that counts come from the member's own message,
+    never from the model.
+    """
+
+    async def explain(text: str) -> None:
+        with contextlib.suppress(discord.HTTPException):
+            if reply is not None:
+                await reply.edit(content=text)
+            else:
+                await message.channel.send(
+                    text, allowed_mentions=discord.AllowedMentions.none()
+                )
+
+    guild, member, channel = message.guild, message.author, message.channel
+    if guild is None or not isinstance(member, discord.Member):
+        return
+    try:
+        problem = _posting_problem(
+            channel, channel.permissions_for(member), channel.permissions_for(guild.me)
+        )
+        if problem is not None:
+            await explain(problem)
+            return
+        async with channel.typing():
+            result = await ai_gateway.execute_image(
+                ai_gateway.ImageRequest(
+                    request_id=message.id,
+                    guild_id=guild.id,
+                    user_id=member.id,
+                    profile=profile,
+                    prompt=prompt,
+                ),
+            )
+        if result.image is None or result.status != "success":
+            await explain(_denial(result.status))
+        elif not await _publish(channel, member, profile, result):
+            await explain(_UNDELIVERED)
+    except Exception as exc:
+        # The member was told that a picture comes: never leave that standing.
+        logger.warning("requested image failed: %s", type(exc).__name__)
+        await explain(_STATUS_MESSAGES["unavailable"])
+
+
+async def on_picture_requested(
+    *,
+    message: discord.Message,
+    reply: discord.Message | None,
+    profile: str,
+    prompt: str,
+) -> None:
+    """``ai.picture_requested``: a picture outlasts the event bus, so run it apart."""
+    tasks.spawn(
+        "ai:picture",
+        deliver_requested(message, reply, ai_gateway.ImageProfile(profile), prompt),
+    )
 
 
 class ImagePromptModal(discord.ui.Modal):
@@ -171,7 +250,9 @@ async def open_prompt(
             ephemeral=True,
         )
         return
-    problem = _posting_problem(interaction)
+    problem = _posting_problem(
+        interaction.channel, interaction.permissions, interaction.app_permissions
+    )
     if problem is not None:
         await interaction.response.send_message(problem, ephemeral=True)
         return

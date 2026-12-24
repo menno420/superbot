@@ -27,8 +27,8 @@ Recognised env vars:
 * ``AI_IMAGE_GENERATION_ENABLED`` - explicit opt-in for Cloudflare
   image generation; default off and requires the global AI switch.
   ``AI_IMAGE_GENERATION_TEST_GUILD_ID`` optionally restricts it to one guild.
-* ``AI_ADVENTURE_IMAGE_GENERATION_ENABLED`` - separate opt-in for the
-  trusted Adventure image producer under the image generation switch.
+* ``AI_ADVENTURE_IMAGE_GENERATION_ENABLED`` - a falsey value turns the
+  pictures in adventures off; they follow the image generation switch.
 * ``AI_SERVER_MEMBER_LOOKUP_ENABLED`` — ``"1"``/``"true"`` to let the
   server-introspection tools expose member-level data (member lookup
   and aggregate member count). Layers under :func:`ai_tools_enabled`;
@@ -115,9 +115,10 @@ def image_generation_enabled() -> bool:
 
 
 def adventure_image_generation_enabled() -> bool:
-    """Adventure auto-art is independently gated until a producer is wired."""
+    """Pictures in adventures: on with image generation, with a switch of their own."""
     return image_generation_enabled() and _bool_env(
-        "AI_ADVENTURE_IMAGE_GENERATION_ENABLED"
+        "AI_ADVENTURE_IMAGE_GENERATION_ENABLED",
+        default=True,
     )
 
 

@@ -166,6 +166,11 @@ KNOWN_EVENTS: frozenset[str] = frozenset(
         # explicit human click (the audited mutation runs only then). Payload:
         # guild_id, channel_id, user_id, subject.
         "ticket.open_requested",
+        # ``ai.picture_requested`` is emitted by the natural-language stage after its
+        # reply, when the AI accepted a request for a picture (tool ``make_picture``).
+        # AICog subscribes, makes the picture and posts it. Payload: message (the
+        # member's), reply (the bot's), profile, prompt.
+        "ai.picture_requested",
         "ticket.opened",
         "ticket.closed",
         # ── Feature flags (services/rollout_mutation.py, Phase 2d PR-3) ───
