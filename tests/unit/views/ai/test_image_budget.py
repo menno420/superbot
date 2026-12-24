@@ -1,0 +1,78 @@
+"""The budget page: only for the platform owner, and it shows both periods."""
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock
+
+import pytest
+
+from core.runtime.ai import image_budget
+from services.ai_gateway import ImageUsageReport
+from views.ai import image_budget as page
+from views.ai import panel
+
+OWNER = 7
+
+
+def event(user_id):
+    return SimpleNamespace(
+        user=SimpleNamespace(id=user_id),
+        response=SimpleNamespace(is_done=Mock(return_value=False), defer=AsyncMock(), send_message=AsyncMock()),
+        edit_original_response=AsyncMock(),
+    )
+
+
+@pytest.fixture
+def report(monkeypatch):
+    monkeypatch.setattr(page, "is_platform_owner", lambda user_id: user_id == OWNER)
+    read = AsyncMock(return_value=ImageUsageReport(
+        budget=image_budget.current(), today=1200, today_manual=1100, today_adventure=100,
+        today_images=15, month=34567, month_images=400,
+    ))
+    monkeypatch.setattr(page.ai_gateway, "image_usage_report", read)
+    return read
+
+
+async def test_owner_sees_today_and_this_month(report):
+    asked = event(OWNER)
+    await page.open_image_budget(asked)
+    asked.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+    fields = {f.name: f.value for f in asked.edit_original_response.await_args.kwargs["embed"].fields}
+    assert fields["Today"] == "1,200 of 9,000 · 15 images"
+    assert fields["This month"] == "34,567 of 279,000 · 400 images"
+    assert "3,000 a day" in fields["Limits"]
+    assert "⚠️ Settings not used" not in fields
+
+
+async def test_nobody_else_sees_it(report):
+    asked = event(8)
+    await page.open_image_budget(asked)
+    report.assert_not_awaited()
+    assert asked.response.send_message.await_args.kwargs["ephemeral"] is True
+    asked.edit_original_response.assert_not_awaited()
+
+
+async def test_unreadable_ledger_is_said(report):
+    report.side_effect = RuntimeError("secret")
+    asked = event(OWNER)
+    await page.open_image_budget(asked)
+    assert "can't read" in asked.edit_original_response.await_args.kwargs["content"]
+
+
+async def test_a_refused_setting_is_named(report, monkeypatch):
+    monkeypatch.setenv("AI_IMAGE_DAILY_NEURONS", "lots")
+    report.return_value = ImageUsageReport(image_budget.current(), 0, 0, 0, 0, 0, 0)
+    asked = event(OWNER)
+    await page.open_image_budget(asked)
+    embed = asked.edit_original_response.await_args.kwargs["embed"]
+    assert "AI_IMAGE_DAILY_NEURONS" in embed.fields[-1].value
+
+
+async def test_panel_button_and_the_way_back_after_a_restart(monkeypatch):
+    opened = AsyncMock()
+    monkeypatch.setattr(page, "open_image_budget", opened)
+    monkeypatch.setattr("views.base.interaction_is_admin", lambda _: True)
+    button = next(b for b in panel.AIPanelView().children if b.custom_id == "ai:image_budget")
+    asked = event(OWNER)
+    await button.callback(asked)
+    await panel.handle_ai_interaction(asked, "image_budget", None, "1")
+    assert opened.await_count == 2

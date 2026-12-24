@@ -1,7 +1,7 @@
 # SuperBot — next tasks
 
 > **Status:** `living-ledger` — **the one ranked list** for the live bot. Set on **2026-12-24** from the owner's
-> answers (Q-0281) and the [stock-take](audits/stock-take-2026-12-24.md). Source code and merged PRs win.
+> answers (Q-0282) and the [stock-take](audits/stock-take-2026-12-24.md). Source code and merged PRs win.
 > What is true now: [`current-state.md`](current-state.md).
 
 **Direction (owner, 2026-12-24).** The bot is first for his own servers; every setting stays per server, so
@@ -31,6 +31,9 @@ never let the list grow past ten.
 and the website all read it. A new command gets a line there; then run `scripts/export_dashboard_data.py`.
 
 ## Waiting on the owner
+
+- **Q-0281** in the [question router](owner/maintainer-question-router.md): may members make pictures of ordinary
+  fantasy fights? Until he answers, the safety check stays as strict as it is.
 
 In the estate's [owner queue](https://github.com/menno420/fleet-manager/blob/main/docs/owner-queue.md):
 

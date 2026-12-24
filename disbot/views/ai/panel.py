@@ -315,6 +315,22 @@ class AIPanelView(PersistentView):
     ) -> None:
         await _open_image_prompt(interaction, "quality")
 
+    @discord.ui.button(
+        label="Image budget",
+        style=discord.ButtonStyle.secondary,
+        row=2,
+        custom_id="ai:image_budget",
+    )
+    async def image_budget_btn(
+        self,
+        interaction: discord.Interaction,
+        _: discord.ui.Button,
+    ) -> None:
+        # Bot-wide numbers: the page itself lets only the platform owner in.
+        from views.ai.image_budget import open_image_budget
+
+        await open_image_budget(interaction)
+
 
 async def _open_image_prompt(interaction: discord.Interaction, profile: str) -> None:
     from services.ai_gateway import ImageProfile
@@ -482,6 +498,12 @@ async def handle_ai_interaction(
 
         if action in {"image_quick", "image_quality"}:
             await _open_image_prompt(interaction, action.removeprefix("image_"))
+            return
+
+        if action == "image_budget":
+            from views.ai.image_budget import open_image_budget
+
+            await open_image_budget(interaction)
             return
 
         embed = _embed_for_ai_panel_action(action)

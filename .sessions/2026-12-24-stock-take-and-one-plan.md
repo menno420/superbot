@@ -13,7 +13,7 @@
 - **Plans:** 104 open plans checked, 19 left. 94 files moved to `docs/archive/planning/`; 20 finished ones stay
   because the source of the bot or the websites names them.
 - **`current-state.md`** went from 903 lines to 62. The old page is whole in `current-state-archive.md`.
-- **`NEXT-TASKS.md`** is the one ranked list, ten items, from the owner's four answers (Q-0279, Q-0281). The other
+- **`NEXT-TASKS.md`** is the one ranked list, ten items, from the owner's four answers (Q-0279, Q-0282). The other
   pages point to it.
 
 ## How the usage numbers were read

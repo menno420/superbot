@@ -10041,7 +10041,22 @@ choice (the Wanderer) and everybody can master everything. Skill trees per stat,
 taken into a fight. Duels and adventures get one fight engine. Every random result comes from the randomizer: the
 AI may set the range for fun, in a game the code takes it from the player's stats.
 
-### Q-0281 — Who the bot is for next, what the work is about, and tidier menus (2026-12-24)
+### Q-0281 — May members make pictures of ordinary fantasy fights? (2026-12-24)
+
+**Status:** Open (DISCUSS). Raised by the image budget work of 2026-12-24.
+
+**Why it is asked.** The safety check refuses most plain fantasy fights ("a brave knight fighting a huge red
+dragon"), and the member only reads that the check was not passed. Numbers:
+`docs/operations/ai-image-generation.md` § What the safety check refuses.
+
+**A — recommended:** allow fights without gore: accept a refusal that is only about violence when violence stays
+under 0.8 and graphic violence under 0.1. Blood, gore and everything sexual, hateful or about self-harm stays
+refused, for the prompt and for the finished picture.
+**B:** leave it as it is.
+
+**Until answered:** B. The check is unchanged.
+
+### Q-0282 — Who the bot is for next, what the work is about, and tidier menus (2026-12-24)
 
 **Status:** Answered (owner, question panel), after the stock-take in `docs/audits/stock-take-2026-12-24.md`.
 

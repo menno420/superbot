@@ -12,11 +12,15 @@ from views.ai import image_generation as ui
 from views.ai.panel import AIPanelView
 
 
-def interaction():
+MAY_POST = discord.Permissions(send_messages=True, attach_files=True)
+
+
+def interaction(member=MAY_POST, bot=MAY_POST):
     channel = Mock(spec=discord.abc.Messageable)
     channel.send = AsyncMock(return_value=SimpleNamespace(id=4))
     return SimpleNamespace(
-        id=1, guild_id=2, user=SimpleNamespace(id=3),
+        id=1, guild_id=2, user=SimpleNamespace(id=3, name="rose", display_name="Rose"),
+        permissions=member, app_permissions=bot,
         channel=channel,
         response=SimpleNamespace(is_done=Mock(side_effect=[False, True]), defer=AsyncMock(), send_modal=AsyncMock(), send_message=AsyncMock()),
         edit_original_response=AsyncMock(),
@@ -54,6 +58,9 @@ async def test_successful_delivery(monkeypatch, profile):
     assert "reference" not in response
     assert "ephemeral" not in response
     assert "1.2s" in response["content"]
+    assert "asked for by Rose (`@rose`)" in response["content"]
+    mentions = response["allowed_mentions"]
+    assert not (mentions.users or mentions.roles or mentions.everyone or mentions.replied_user)
     assert event.edit_original_response.await_count == 1
     assert event.edit_original_response.await_args.kwargs["content"] == "Image posted in this channel."
     event.channel.send.assert_awaited_once()
@@ -107,3 +114,58 @@ async def test_non_messageable_channel_does_not_consume_quota(monkeypatch):
     await ui.submit_image(event, ImageProfile.QUICK, "library")
     run.assert_not_awaited()
     assert "messageable channel" in event.edit_original_response.await_args.kwargs["content"]
+
+
+@pytest.mark.parametrize("name,shown", [
+    ("rose", "rose"),
+    ("**Rose**", r"\*\*Rose\*\* (`@rose`)"),
+    ("@everyone", "@\u200beveryone (`@rose`)"),
+    ("https://x.test", "https:\u200b//x.test (`@rose`)"),
+    ("Admin (`@admin`)", r"Admin (\`@admin\`) (`@rose`)"),
+])
+def test_requester_is_plain_text_with_the_real_username(name, shown):
+    assert ui._requester(SimpleNamespace(name="rose", display_name=name)) == shown
+
+
+NO_FILES = discord.Permissions(send_messages=True)
+NO_SEND = discord.Permissions(attach_files=True)
+
+
+@pytest.mark.parametrize("member,bot,words", [
+    (NO_FILES, MAY_POST, "You need permission"),
+    (NO_SEND, MAY_POST, "You need permission"),
+    (MAY_POST, NO_FILES, "I can't post"),
+    (MAY_POST, NO_SEND, "I can't post"),
+])
+async def test_no_right_to_post_spends_nothing(monkeypatch, member, bot, words):
+    run = AsyncMock()
+    monkeypatch.setattr(ui.ai_gateway, "execute_image", run)
+    monkeypatch.setattr(ui.ai_gateway, "image_guild_admitted", lambda *_: True)
+    event = interaction(member, bot)
+    await ui.submit_image(event, ImageProfile.QUICK, "library")
+    assert words in event.edit_original_response.await_args.kwargs["content"]
+    run.assert_not_awaited()
+    event.channel.send.assert_not_awaited()
+    event = interaction(member, bot)
+    await ui.open_prompt(event, ImageProfile.QUICK)
+    assert words in event.response.send_message.await_args.args[0]
+    event.response.send_modal.assert_not_awaited()
+
+
+def test_threads_have_their_own_right_and_administrators_have_all():
+    thread = Mock(spec=discord.Thread)
+    in_threads = discord.Permissions(send_messages_in_threads=True, attach_files=True)
+    assert ui._can_post_images(in_threads, thread)
+    assert not ui._can_post_images(MAY_POST, thread)
+    assert ui._can_post_images(discord.Permissions(administrator=True), thread)
+
+
+@pytest.mark.parametrize("status,words", [
+    ("server_limit", "This server"), ("monthly_limit", "month"), ("member_limit", "(4 attempts)"),
+])
+async def test_limits_are_explained(monkeypatch, status, words):
+    monkeypatch.setenv("AI_IMAGE_MEMBER_DAILY_IMAGES", "4")
+    monkeypatch.setattr(ui.ai_gateway, "execute_image", AsyncMock(return_value=ImageResult(status)))
+    event = interaction()
+    await ui.submit_image(event, ImageProfile.QUICK, "library")
+    assert words in event.edit_original_response.await_args.kwargs["content"]

@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from PIL import Image
 
-from core.runtime.ai import image_gateway as module
+from core.runtime.ai import image_budget, image_gateway as module
 from core.runtime.ai.image_contracts import AdventureImageRequest, GeneratedImage, ImageProfile, ImageRequest
 from core.runtime.ai.providers import cloudflare_image as cf
 from core.runtime.ai.providers.base import ProviderUnavailableError
@@ -175,6 +175,7 @@ async def test_gateway_success_and_redaction(pipeline, profile):
     reserve.assert_awaited_once_with(
         request_key="manual:123", guild_id=10, user_id=20, source="manual",
         profile=profile.value, cost=profile.reserved_tenths,
+        limits=image_budget.current().limits("manual"),
     )
     settle.assert_awaited_once_with("manual:123", "success")
     args = gateway._provider.generate.await_args.args
@@ -209,7 +210,7 @@ async def test_global_kill_switch(pipeline, monkeypatch, flag):
     reserve.assert_not_awaited()
 
 
-@pytest.mark.parametrize("status", ["busy", "duplicate", "daily_limit", "source_limit", "member_limit"])
+@pytest.mark.parametrize("status", ["busy", "duplicate", "daily_limit", "source_limit", "member_limit", "server_limit", "monthly_limit"])
 async def test_quota_denials(pipeline, status):
     gateway, _, reserve, settle, moderator = pipeline
     reserve.return_value = status
@@ -277,16 +278,29 @@ async def test_regular_members_in_enabled_guilds(pipeline, monkeypatch):
 
 async def test_adventure_source_is_separate_and_gated(pipeline, monkeypatch):
     gateway, _, reserve, settle, _ = pipeline
-    req = AdventureImageRequest(10, 42, 3, "scene", "A misty forest")
+    req = AdventureImageRequest(10, 42, "forest", "scene", "A misty forest")
     assert (await gateway.execute_adventure(req)).status == "disabled"
     reserve.assert_not_awaited()
     monkeypatch.setenv("AI_ADVENTURE_IMAGE_GENERATION_ENABLED", "true")
     assert (await gateway.execute_adventure(req)).status == "success"
     reserve.assert_awaited_once_with(
-        request_key="adventure:10:42:3:scene", guild_id=10, user_id=None,
+        request_key="adventure:10:42:forest:scene", guild_id=10, user_id=None,
         source="adventure", profile="quality", cost=1042,
+        limits=image_budget.current().limits("adventure"),
     )
-    settle.assert_awaited_once_with("adventure:10:42:3:scene", "success")
+    settle.assert_awaited_once_with("adventure:10:42:forest:scene", "success")
+    wrong = AdventureImageRequest(10, 42, "for:est", "scene", "A misty forest")
+    assert (await gateway.execute_adventure(wrong)).status == "invalid_request"
+
+
+async def test_usage_report_is_in_neurons(monkeypatch):
+    monkeypatch.setattr(module.usage, "totals", AsyncMock(return_value={
+        "today": 1618, "today_manual": 576, "today_adventure": 1042, "today_images": 2,
+        "month": 27900, "month_images": 30,
+    }))
+    report = await module.image_usage_report()
+    assert (report.today, report.today_manual, report.today_adventure) == (162, 58, 104)
+    assert (report.month, report.today_images, report.month_images) == (2790, 2, 30)
 
 
 async def test_two_slots_shared_between_sources(pipeline, monkeypatch):
@@ -309,7 +323,7 @@ async def test_two_slots_shared_between_sources(pipeline, monkeypatch):
     gateway._provider.generate.side_effect = generate
     first = asyncio.create_task(gateway.execute(request()))
     second = asyncio.create_task(gateway.execute_adventure(
-        AdventureImageRequest(10, 42, 3, "scene", "forest"),
+        AdventureImageRequest(10, 42, "forest", "scene", "forest"),
     ))
     await asyncio.wait_for(entered.get(), 2)
     await asyncio.wait_for(entered.get(), 2)
