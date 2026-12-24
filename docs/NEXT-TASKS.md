@@ -36,10 +36,6 @@ and the website all read it. A new command gets a line there; then run `scripts/
 
 ## Waiting on the owner
 
-- **The AI storyteller** in adventures is built and on in the test server only. About $0.003 for a story of 20 turns and
-  $0.011 for a story the AI invents; at most about $0.07 a day for one server. Default: it stays off until staff switch
-  it on, and he decides when to tell his servers.
-
 In the estate's [owner queue](https://github.com/menno420/fleet-manager/blob/main/docs/owner-queue.md):
 
 - `OQ-SUPERBOT-LIVE-PICKS`: small choices about the live bot. Each has a default already in effect.

@@ -195,11 +195,11 @@ async def test_three_switches(monkeypatch, bot, setting, server, on):
     assert await config.storyteller_is_on(10, AITask.ADVENTURE_TELL) is on
 
 
-def test_it_is_off_until_staff_switch_it_on():
+def test_it_is_on_until_staff_switch_it_off():
     from cogs.adventure.schemas import ADVENTURE_CONFIG_SCHEMA
 
     spec = next(s for s in ADVENTURE_CONFIG_SCHEMA.settings if s.name == "ai_storyteller")
-    assert spec.default is False
+    assert spec.default is True
 
 
 # --------------------------------------------------------------- the safety check

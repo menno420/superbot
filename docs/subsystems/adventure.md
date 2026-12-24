@@ -40,7 +40,8 @@ text. The rolls, damage and items under it are always the game's own lines.
 - **It can't change anything.** It gets the lines the players read, the place, how the heroes are doing and the last
   two texts, and gives back text. Members' names and ids are never sent: heroes are "the Mage".
 - **Three switches:** the bot's (`AI_ENABLED`, and `AI_TASK_ADVENTURE_TELL_ENABLED=false` to stop only this), the
-  server's AI switch (`!ai`) and **ai_storyteller** in the adventure settings, off by default.
+  server's AI switch (`!ai`) and **ai_storyteller** in the adventure settings. That one is on by default since
+  2026-12-24 (the owner: "it should be available on all servers"), so a server that has AI on has it; staff can turn it off.
 - **Two limits:** 60 calls for one adventure and 200 for one server on one day (UTC), counted before the call
   (`config.py`; raising them is the owner's decision).
 - **Not shown:** an answer with a digit in it (numbers are the game's) or a link, one the safety check refuses or can't

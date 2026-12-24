@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T22:19:02Z",
+    "generated_at": "2026-12-24T22:30:55Z",
     "build": {
-      "commit": "262d37a9",
-      "subject": "AI stories: no choice with an item the player does not have; close the storyteller's docs",
-      "committed_at": "2026-12-24T22:19:02Z"
+      "commit": "86c707fb",
+      "subject": "Merge pull request #2602 from menno420/claude/adventure-storyteller-closing",
+      "committed_at": "2026-12-24T22:30:55Z"
     }
   },
   "counts": {
