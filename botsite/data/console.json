@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T20:57:53Z",
+    "generated_at": "2026-12-24T21:03:38Z",
     "build": {
-      "commit": "1fc891cb",
-      "subject": "Merge branch 'claude/adventure-storyteller-tells' into claude/adventure-storyteller-listens",
-      "committed_at": "2026-12-24T20:57:53Z"
+      "commit": "4c2020a7",
+      "subject": "Merge branch 'claude/adventure-storyteller-listens' into claude/adventure-storyteller-invents",
+      "committed_at": "2026-12-24T21:03:38Z"
     },
     "schema_version": 1
   },
@@ -173,6 +173,14 @@
       "file": "2026-12-24-adventure-storyteller-listens.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — the AI storyteller, step 2: it listens",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-adventure-storyteller-invents.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — the AI storyteller, step 3: it invents",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -477,14 +485,6 @@
       "file": "2026-12-23-btd6-dan-and-projectile-counts.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — Dan D'Monke and the real number of projectiles",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-btd6-answers.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — Bloons answers: farm income and the review log",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -804,20 +804,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-coordinator-close-out",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-round3-dispatch-coordination",
       "date": "2026-07-10",
@@ -3596,6 +3582,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "mechanical refactor",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-adventure-storyteller-invents",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

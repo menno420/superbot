@@ -584,7 +584,7 @@
     "allowed_values": [],
     "capability_required": "adventure.settings.configure",
     "default": false,
-    "hint": "Lets the AI tell in its own words what happened, and lets players type what they do. The dice and the rules stay the same. Needs AI to be on in this server (!ai), and sends the story and what players type to the AI provider, without names.",
+    "hint": "Lets the AI tell in its own words what happened, and lets players type what they do or have a new story written. The dice and the rules stay the same. Needs AI to be on in this server (!ai), and sends the story and what players type to the AI provider, without names.",
     "input_hint": "",
     "name": "ai_storyteller",
     "provenance": "default",

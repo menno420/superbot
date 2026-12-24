@@ -1,6 +1,6 @@
 # Adventure engine and AI Dungeon Master: the plan
 
-> **Status:** `plan` — phase 1 and 2a are built; **phase 2 has the owner's yes (Q-0279, 2026-12-24)** and 2b and 2d are being built; later phases start with his yes. **Horizon:** Now.
+> **Status:** `plan` — phase 1 and 2a are built; **phase 2 has the owner's yes (Q-0279, 2026-12-24)** and of it 2b and 2d are built, 2c is not; later phases start with his yes. **Horizon:** Now.
 > **Source:** the owner's brainstorm with ChatGPT of 2026-12-24 (*Universal Adventure & AI Dungeon Master
 > Engine*, input per Q-0120), checked against source at `6c2eb1df`.
 > **How it works today:** [`../subsystems/adventure.md`](../subsystems/adventure.md).
@@ -48,11 +48,11 @@ Each one is playable on its own. A phase starts after the owner has played the o
 - **2a, it tells — built** ([how](../subsystems/adventure.md#the-ai-storyteller)). After a turn the AI rewrites the outcome from the events, the scene and the last few journal
   rows. The fixed text is shown first and replaced when the AI is done; when it is late, off or out of budget, the
   fixed text stays. It cannot delay or change a turn.
-- **2b, it understands.** *"I use my rod to pull the lever"* becomes one of the options that are open now, or a
+- **2b, it understands — built.** *"I use my rod to pull the lever"* becomes one of the options that are open now, or a
   learned move in a fight. The player sees the choice and confirms it; the rules roll. When nothing fits, there are the
   buttons. A free roll outside the choices is left out: nobody could say what it leads to.
 - **2c, it directs.** Between scenes it chooses from an approved menu: a side scene, an enemy, a find.
-- **2d, it invents.** New adventures with new places, enemies and pictures. Design [below](#design-of-2d-new-adventures).
+- **2d, it invents — built** ([how](../subsystems/adventure.md#stories-by-the-ai)). New adventures with new places, enemies and pictures. Design [below](#design-of-2d-new-adventures).
 - Limits: off by default per server, a cap per adventure and per server per day, through the existing AI gateway
   and budgets. Player text is quoted material for the AI, never an instruction. No chat is stored.
 - Done when: a member plays a whole story with it on, the same story works with it off, and a test shows that no
