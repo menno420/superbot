@@ -264,15 +264,30 @@ class AIGateway:
         ctx = request.context
         scope = usage.child(ctx.guild_id, "member" if ctx.actor_id else "unknown")
         with usage.bind(scope), usage.observe("task", ctx.task.value) as observed:
+            target = resolve(request.context.task)
+            if provider_override is None and request.context.guild_id is not None:
+                if await _guild_ai_is_off(request.context.guild_id):
+                    observed.outcome = "denied"
+                    return _degraded_response(
+                        request,
+                        provider_name=target.provider,
+                        reason=GUILD_AI_OFF,
+                    )
+                target = await _overlay_guild_policy(
+                    target,
+                    request.context.guild_id,
+                    request.context.task,
+                )
             result = await self._execute_text(
                 request,
+                target,
                 provider_override=provider_override,
                 tool_handlers=tool_handlers,
                 model_override=model_override,
             )
             if result.degraded:
                 reason = result.fallback_reason or ""
-                if reason.startswith(("feature_flag:", GUILD_AI_OFF)):
+                if reason.startswith("feature_flag:"):
                     observed.outcome = "denied"
                 elif reason.startswith("timeout:"):
                     observed.outcome = "timeout"
@@ -285,24 +300,12 @@ class AIGateway:
     async def _execute_text(
         self,
         request: AIRequest,
+        target: RoutingTarget,
         *,
         provider_override: Provider | None = None,
         tool_handlers: Mapping[str, ToolHandler] | None = None,
         model_override: str | None = None,
     ) -> AIResponse:
-        target = resolve(request.context.task)
-        if provider_override is None and request.context.guild_id is not None:
-            if await _guild_ai_is_off(request.context.guild_id):
-                return _degraded_response(
-                    request,
-                    provider_name=target.provider,
-                    reason=GUILD_AI_OFF,
-                )
-            target = await _overlay_guild_policy(
-                target,
-                request.context.guild_id,
-                request.context.task,
-            )
         provider_name = provider_override.name if provider_override else target.provider
         effective_model = model_override or target.model
 
