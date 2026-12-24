@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Callable
 from typing import Any
 
 from core.runtime import usage
@@ -33,6 +34,9 @@ logger = logging.getLogger("bot.runtime.ai.openai_moderation")
 #: The only model owner-approved for image moderation (Q-0108): free, covers
 #: sexual / violence / harassment / hate, accepts image inputs.
 DEFAULT_MODERATION_MODEL = "omni-moderation-latest"
+
+
+_REQUIRED = frozenset({"sexual", "sexual/minors", "violence", "violence/graphic"})
 
 
 class OpenAIModerationProvider:
@@ -106,8 +110,44 @@ class OpenAIModerationProvider:
             if text is not None
             else [{"type": "image_url", "image_url": {"url": image_url}}]
         )
+        return await self._allowed(
+            input_value,
+            "moderation.prompt" if text is not None else "moderation.output",
+            lambda flagged, scores, _: (
+                not flagged and all(scores[key] < 0.5 for key in _REQUIRED)
+            ),
+        )
+
+    async def story_allowed(self, text: str) -> bool:
+        """The same check for the text of an adventure, where people do fight.
+
+        Plain violence is what a fight with a dragon scores, and the written
+        stories have those too. Graphic violence and every other category count as
+        strictly as for a picture. Raises when there is no verdict.
+        """
+
+        def fits(flagged: bool, scores: dict[str, float], named: set[str]) -> bool:
+            if flagged and named != {"violence"}:
+                return False
+            return scores["violence/graphic"] < 0.3 and all(
+                score < 0.5 for key, score in scores.items() if key != "violence"
+            )
+
+        return await self._allowed(
+            [{"type": "text", "text": text}], "moderation.story", fits
+        )
+
+    async def _allowed(
+        self,
+        input_value: Any,
+        phase: str,
+        fits: Callable[[bool, dict[str, float], set[str]], bool],
+    ) -> bool:
+        """Ask OpenAI once and let ``fits`` judge its verdict, scores and names.
+
+        Raises when the verdict or the scores are missing.
+        """
         client = self._ensure_client()
-        phase = "moderation.prompt" if text is not None else "moderation.output"
         with usage.observe(
             "provider", phase, provider="openai", model=self._model
         ) as observed:
@@ -127,18 +167,27 @@ class OpenAIModerationProvider:
             # SDK Pydantic fields use Python names such as sexual_minors;
             # the safety contract below uses the API's slash-separated aliases.
             dump = getattr(response, "model_dump", None)
-            scores = _extract_category_scores(
-                dump(by_alias=True) if callable(dump) else response,
-            )
-            required = {"sexual", "sexual/minors", "violence", "violence/graphic"}
-            if not required <= scores.keys() or not all(
+            plain = dump(by_alias=True) if callable(dump) else response
+            scores = _extract_category_scores(plain)
+            if _REQUIRED - scores.keys() or not all(
                 0 <= score <= 1 for score in scores.values()
             ):
                 raise ProviderUnavailableError("moderation scores unavailable")
-            allowed = not flagged and all(scores[key] < 0.5 for key in required)
+            allowed = fits(flagged, scores, _named_categories(plain))
             if not allowed:
                 observed.outcome = "blocked"
             return allowed
+
+
+def _named_categories(plain: Any) -> set[str]:
+    """The categories that a verdict says yes to; empty when it does not say."""
+    first = plain["results"][0] if isinstance(plain, dict) else plain.results[0]
+    found = (
+        first.get("categories")
+        if isinstance(first, dict)
+        else getattr(first, "categories", None)
+    )
+    return {k for k, v in found.items() if v} if isinstance(found, dict) else set()
 
 
 def _extract_category_scores(response: Any) -> dict[str, float]:
