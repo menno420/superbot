@@ -44,7 +44,7 @@ from collections.abc import Awaitable, Callable
 
 import discord
 
-from core.runtime import session_manager
+from core.runtime import session_manager, usage
 from services import metrics
 
 logger = logging.getLogger("bot.runtime.router")
@@ -141,6 +141,28 @@ async def dispatch(interaction: discord.Interaction) -> None:
             )
         return
 
+    scope = usage.discord_scope(getattr(interaction, "id", None), interaction.guild_id)
+    category = (
+        "modal"
+        if getattr(interaction, "type", None) is discord.InteractionType.modal_submit
+        else "component"
+    )
+    with (
+        usage.bind(scope),
+        usage.observe(
+            "interaction", f"{prefix}.{category}", unique=True
+        ) as observation,
+    ):
+        await _dispatch_registered(interaction, prefix, rest, handler, observation)
+
+
+async def _dispatch_registered(
+    interaction: discord.Interaction,
+    prefix: str,
+    rest: str,
+    handler: _Handler,
+    observation: usage.Observation,
+) -> None:
     request_id = str(uuid.uuid4())
     logger.info(
         "INTERACTION | req=%s | prefix=%s | action=%s | user=%s | guild=%s",
@@ -169,6 +191,7 @@ async def dispatch(interaction: discord.Interaction) -> None:
                     prefix,
                     getattr(interaction.user, "id", None),
                 )
+                observation.outcome = "denied"
                 if not interaction.response.is_done():
                     await interaction.response.send_message(
                         "❌ This feature is currently disabled here.",
@@ -190,6 +213,7 @@ async def dispatch(interaction: discord.Interaction) -> None:
                     prefix,
                     exc,
                 )
+                observation.outcome = "denied"
                 if not interaction.response.is_done():
                     await interaction.response.send_message(
                         "❌ This action can't be verified right now. "
@@ -227,9 +251,11 @@ async def dispatch(interaction: discord.Interaction) -> None:
     try:
         await handler(interaction, rest, session, request_id)
     except PermissionError:
+        observation.outcome = "denied"
         # ui_permissions.require_execution() already sent the ephemeral reply.
         pass
     except Exception as exc:
+        observation.outcome = "error"
         logger.error(
             "Handler error | req=%s | prefix=%s | action=%s: %s",
             request_id,

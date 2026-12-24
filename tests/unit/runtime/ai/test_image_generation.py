@@ -391,3 +391,33 @@ async def test_service_gateway_delegation(monkeypatch):
     req = request(ImageProfile.QUALITY)
     await ai_gateway.execute_image(req)
     execute.assert_awaited_once_with(req)
+
+
+@pytest.mark.parametrize("profile",list(ImageProfile))
+@pytest.mark.parametrize("refusal",["prompt","output",None])
+async def test_meter_counts_real_http_and_safety_boundaries(monkeypatch,pipeline,cloudflare,profile,refusal):
+    from core.runtime import usage
+    events=[]
+    monkeypatch.setattr(usage,"sink",events.append)
+    gateway,_,reserve,settle,_ = pipeline
+    gateway._provider=cf.CloudflareImageProvider()
+    def verdict(phase):
+        return {"results":[{"flagged":phase==refusal,"category_scores":{
+          "sexual":0,"sexual/minors":0,"violence":0,"violence/graphic":0}}]}
+    create=AsyncMock(side_effect=[verdict("prompt"),verdict("output")])
+    moderator=OpenAIModerationProvider(client=SimpleNamespace(moderations=SimpleNamespace(create=create)))
+    monkeypatch.setattr(module,"default_provider",lambda:moderator)
+    result=await gateway.execute(request(profile,prompt="secret user prompt"))
+    assert result.status==("blocked" if refusal else "success")
+    assert reserve.await_count==settle.await_count==1
+    assert {e.root for e in events}=={usage.discord_scope(123,10).root}
+    calls=[e for e in events if e.kind=="provider"]
+    assert calls[0].feature=="moderation.prompt"
+    if refusal=="prompt":
+        assert len(calls)==1 and calls[0].outcome=="blocked"
+    else:
+        assert len(calls)==3 and calls[1].provider=="cloudflare"
+        assert calls[1].neuron_tenths==profile.reserved_tenths
+        assert calls[2].feature=="moderation.output"
+        assert calls[2].outcome==("blocked" if refusal else "ok")
+    assert "secret" not in repr(events) and "data:image" not in repr(events)

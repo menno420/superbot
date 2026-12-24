@@ -535,6 +535,24 @@ class AICog(commands.Cog):
 
         await submit_image(interaction, ImageProfile.QUALITY, prompt)
 
+    @imagine_app_group.command(
+        name="usage", description="Check your own image allowance for today."
+    )
+    async def imagine_usage(self, interaction: discord.Interaction) -> None:
+        from views.ai.usage import open_member_usage
+
+        await open_member_usage(interaction)
+
+    @ai_app_group.command(
+        name="usage",
+        description="Bot owner only. View usage, calls and image capacity.",
+    )
+    @app_admin_or_owner()
+    async def ai_usage_slash(self, interaction: discord.Interaction) -> None:
+        from views.ai.usage import open_usage
+
+        await open_usage(interaction)
+
     @ai_app_group.command(name="status", description="AI gateway status summary.")
     @app_admin_or_owner()
     async def ai_status_slash(self, interaction: discord.Interaction) -> None:

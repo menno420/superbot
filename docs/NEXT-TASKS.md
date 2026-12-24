@@ -12,7 +12,7 @@ it, add to it, and fix what turns up. Claude and ChatGPT do much of the testing 
 **Pictures:** asking the AI for a picture in ordinary words (#2587) and a picture for each adventure scene (#2588)
 were merged on 2026-12-24. The limit stays 10 pictures per member per day. Cost is not much of a problem for now.
 
-**Being built now:** counting which commands are used, by ChatGPT (#2589).
+**Usage (#2589)** records commands and routed buttons. Compare seven UTC days with existing diagnostics before drawing conclusions. See [coverage and follow-up](operations/usage-meter.md#next-coverage-work).
 
 Size: **S** is part of a session, **M** one session, **L** several.
 
@@ -20,7 +20,7 @@ Size: **S** is part of a session, **M** one session, **L** several.
 |---|---|---|---|
 | 1 | **The AI tells the story in adventures**, next now that the image work is merged: phase 2a of [the plan](planning/adventure-engine-plan-2026-12-24.md): it tells, the rules decide. Off by default, a limit per adventure and per day. Understanding typed text (2b) follows once 2a runs well | M | The owner said yes, right after the image work, "without waiting for a game night" (Q-0279). The session that made the adventures arranges it |
 | 2 | **Use the bot as an ordinary member, then in a brand-new server**, and fix what is wrong. Left as a member: Shop, Inventory, Treasury, a ticket, Poll, Remind Me, deeper Bloons screens, Project Moon. The new server is not started; the owner adds the bot there. Each kind of bug found becomes a test over the whole bot | M | New servers are coming, and nearly everything was only seen as the owner. The first half found counting open to every member |
-| 3 | **Count which commands and buttons are used**, per server and per day, without names | S | Today nobody can say what is used. Every later choice needs it |
+| 3 | **Verify command and button counts** per server and per day, then cover direct views | S | Some private controls bypass the router. Use ordinary member tests to find gaps |
 | 4 | **Tidy the menus.** Into a bigger one: Diagnostics (Administration), Spotlight (Leaderboard), Inventory (character and mining bag), Treasury (Economy), Blackjack and Casino (one card menu), 420 and General (Utility). Hidden: UX Lab, Project Moon, Image moderation. Every command keeps working | M | The owner said yes. Fewer places to look, nothing deleted |
 | 5 | **Play the group games with several accounts**: poker, a tournament, a duel, an adventure party. Adjust the balance to what happens. Fix the chicken farm: two quick clicks can pay the same eggs twice, because the eggs are read before the lock | M | Balance was only simulated; poker and tournaments were never seen with a group |
 | 6 | **Deepen adventures and characters**: staffs, bows and robes ([plan](planning/characters-and-skills-plan-2026-12-24.md)), then a prepared picture for each character and enemy (scenes have theirs) | M | The last open parts of what was built this week |

@@ -19,11 +19,11 @@ only — never a value**; the values live in Railway service variables
 
 | Variable | Layers | Usages |
 |---|---|---|
-| `CLOUDFLARE_ACCOUNT_ID` | core | `disbot/core/runtime/ai/providers/cloudflare_image.py:86` *(default)*<br>`disbot/core/runtime/ai/providers/cloudflare_image.py:94` |
-| `CLOUDFLARE_API_TOKEN` | core | `disbot/core/runtime/ai/providers/cloudflare_image.py:87` *(default)*<br>`disbot/core/runtime/ai/providers/cloudflare_image.py:96` |
+| `CLOUDFLARE_ACCOUNT_ID` | core | `disbot/core/runtime/ai/providers/cloudflare_image.py:87` *(default)*<br>`disbot/core/runtime/ai/providers/cloudflare_image.py:95` |
+| `CLOUDFLARE_API_TOKEN` | core | `disbot/core/runtime/ai/providers/cloudflare_image.py:88` *(default)*<br>`disbot/core/runtime/ai/providers/cloudflare_image.py:97` |
 | `DATABASE_URL` | utils | `disbot/utils/db/pool.py:41` |
 | `DISCORD_BOT_TOKEN_PRODUCTION` | config | `disbot/config.py:19` |
-| `YOUTUBE_API_KEY` | services | `disbot/services/diagnostic_embeds.py:1417`<br>`disbot/services/youtube_fetch_service.py:22` |
+| `YOUTUBE_API_KEY` | services | `disbot/services/diagnostic_embeds.py:1417`<br>`disbot/services/youtube_fetch_service.py:23` |
 
 ## Optional (a default is always supplied)
 
@@ -34,13 +34,13 @@ only — never a value**; the values live in Railway service variables
 | `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:131` *(default)* |
 | `AI_IMAGE_ADVENTURE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:94` *(default)* |
 | `AI_IMAGE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:80` *(default)* |
-| `AI_IMAGE_GENERATION_TEST_GUILD_ID` | core | `disbot/core/runtime/ai/image_gateway.py:67` *(default)* |
+| `AI_IMAGE_GENERATION_TEST_GUILD_ID` | core | `disbot/core/runtime/ai/image_gateway.py:68` *(default)* |
 | `AI_IMAGE_MANUAL_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:87` *(default)* |
 | `AI_IMAGE_MEMBER_DAILY_IMAGES` | core | `disbot/core/runtime/ai/image_budget.py:108` *(default)* |
 | `AI_IMAGE_MONTHLY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:101` *(default)* |
 | `AI_IMAGE_SERVER_SHARE_PERCENT` | core | `disbot/core/runtime/ai/image_budget.py:115` *(default)* |
-| `ANTHROPIC_API_KEY` | config, core | `disbot/config.py:224` *(default)*<br>`disbot/core/runtime/ai/providers/anthropic_provider.py:96` *(default)* |
-| `AUTOMATION_SCHEDULER_ENABLED` | services | `disbot/services/automation_scheduler.py:396` *(default)* |
+| `ANTHROPIC_API_KEY` | config, core | `disbot/config.py:224` *(default)*<br>`disbot/core/runtime/ai/providers/anthropic_provider.py:97` *(default)* |
+| `AUTOMATION_SCHEDULER_ENABLED` | services | `disbot/services/automation_scheduler.py:404` *(default)* |
 | `AUTO_SYNC_COMMANDS` | config | `disbot/config.py:287` *(default)* |
 | `BOT_OWNER_USER_ID` | config | `disbot/config.py:40` *(default)* |
 | `BOT_PREFIX` | config | `disbot/config.py:28` *(default)* |
@@ -64,15 +64,15 @@ only — never a value**; the values live in Railway service variables
 | `HEALTH_GROUPED_FINDINGS` | services | `disbot/services/health_snapshot_service.py:268` *(default)* |
 | `HEALTH_HOST` | healthserver | `disbot/healthserver.py:70` *(default)* |
 | `HEALTH_PORT` | healthserver | `disbot/healthserver.py:64` *(default)* |
-| `IDENTITY_CONTRACT_STRICT` | bot1 | `disbot/bot1.py:200` *(default)* |
+| `IDENTITY_CONTRACT_STRICT` | bot1 | `disbot/bot1.py:207` *(default)* |
 | `LOG_LEVEL` | config | `disbot/config.py:187` *(default)* |
-| `OPENAI_API_KEY` | config, core, services | `disbot/config.py:223` *(default)*<br>`disbot/core/runtime/ai/providers/openai_moderation.py:71` *(default)*<br>`disbot/core/runtime/ai/providers/openai_provider.py:77` *(default)*<br>`disbot/services/setup_ai_advisor.py:206` *(default)*<br>`disbot/services/setup_ai_advisor.py:490` *(default)* |
-| `PARAGON_API_BASE_URL` | config, services | `disbot/config.py:250` *(default)*<br>`disbot/services/paragon_service.py:49` *(default)* |
-| `PARAGON_API_KEY` | config, services | `disbot/config.py:254` *(default)*<br>`disbot/services/paragon_service.py:50` *(default)* |
+| `OPENAI_API_KEY` | config, core, services | `disbot/config.py:223` *(default)*<br>`disbot/core/runtime/ai/providers/openai_moderation.py:73` *(default)*<br>`disbot/core/runtime/ai/providers/openai_provider.py:78` *(default)*<br>`disbot/services/setup_ai_advisor.py:206` *(default)*<br>`disbot/services/setup_ai_advisor.py:490` *(default)* |
+| `PARAGON_API_BASE_URL` | config, services | `disbot/config.py:250` *(default)*<br>`disbot/services/paragon_service.py:50` *(default)* |
+| `PARAGON_API_KEY` | config, services | `disbot/config.py:254` *(default)*<br>`disbot/services/paragon_service.py:51` *(default)* |
 | `RAILWAY_GIT_COMMIT_SHA` | core | `disbot/core/runtime/command_manifest.py:243` *(default)* |
 | `SETUP_ADVISOR_OPENAI_MODEL` | config, services | `disbot/config.py:222` *(default)*<br>`disbot/services/setup_ai_advisor.py:204` *(default)* |
 | `SETUP_ADVISOR_PROVIDER` | config, core, services | `disbot/config.py:221` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:147` *(default)*<br>`disbot/services/setup_ai_advisor.py:477` *(default)* |
-| `STRICT_DISABLED` | bot1 | `disbot/bot1.py:197` *(default)* |
+| `STRICT_DISABLED` | bot1 | `disbot/bot1.py:204` *(default)* |
 
 <!-- END GENERATED — everything below is hand-maintained (web-tier env vars the disbot scanner can't see); the scanner preserves it across --write-doc. -->
 

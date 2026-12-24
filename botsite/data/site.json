@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T20:42:54Z",
+    "generated_at": "2026-12-24T20:51:41Z",
     "build": {
-      "commit": "e39c14d6",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/adventure-storyteller-tells",
-      "committed_at": "2026-12-24T20:42:54Z"
+      "commit": "b16d7758",
+      "subject": "Plain words on the website for the storyteller switch",
+      "committed_at": "2026-12-24T20:51:41Z"
     }
   },
   "counts": {
-    "commands": 541,
+    "commands": 543,
     "features": 48,
     "games": 12
   },
@@ -2982,6 +2982,116 @@
       "linked_ideas": [
         {
           "title": "Central admin guild + central logging guild — the bot's HQ (2026-07-02)",
+          "status": "ideas"
+        }
+      ],
+      "notes": null
+    },
+    {
+      "name": "usage",
+      "parent": "ai",
+      "type": "slash",
+      "feature": "ai",
+      "aliases": [],
+      "category": "admin",
+      "cooldown": null,
+      "permissions": "administrator",
+      "text": "",
+      "usage": "Bot owner only. View usage, calls and image capacity.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
+          "status": "ideas"
+        },
+        {
+          "title": "Frequency-driven preset suggestions from the review log",
+          "status": "ideas"
+        },
+        {
+          "title": "Session follow-up ideas — visual engine + AI-setup wedge arc (2026-06-23)",
+          "status": "ideas"
+        },
+        {
+          "title": "AI self-curated memory notebook — a write-back learning seam for the bot's AI",
+          "status": "ideas"
+        },
+        {
+          "title": "AI reports corrections → an audience-routed AI ticket service",
+          "status": "ideas"
+        },
+        {
+          "title": "Idea: per-user AI memory for the bot (Honcho) — remember Discord users across conversations",
+          "status": "ideas"
+        },
+        {
+          "title": "AI panels → in-place navigation + centralized settings (owner-requested, 2026-06-11)",
+          "status": "ideas"
+        },
+        {
+          "title": "AI Extra Tool Capability Ideas Backlog",
+          "status": "ideas"
+        },
+        {
+          "title": "Settings presets everywhere + AI template advisor — idea capture (2026-06-10)",
+          "status": "ideas"
+        }
+      ],
+      "notes": null
+    },
+    {
+      "name": "usage",
+      "parent": "imagine",
+      "type": "slash",
+      "feature": "ai",
+      "aliases": [],
+      "category": "admin",
+      "cooldown": null,
+      "permissions": "administrator",
+      "text": "",
+      "usage": "Check your own image allowance for today.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
+          "status": "ideas"
+        },
+        {
+          "title": "Frequency-driven preset suggestions from the review log",
+          "status": "ideas"
+        },
+        {
+          "title": "Session follow-up ideas — visual engine + AI-setup wedge arc (2026-06-23)",
+          "status": "ideas"
+        },
+        {
+          "title": "AI self-curated memory notebook — a write-back learning seam for the bot's AI",
+          "status": "ideas"
+        },
+        {
+          "title": "AI reports corrections → an audience-routed AI ticket service",
+          "status": "ideas"
+        },
+        {
+          "title": "Idea: per-user AI memory for the bot (Honcho) — remember Discord users across conversations",
+          "status": "ideas"
+        },
+        {
+          "title": "AI panels → in-place navigation + centralized settings (owner-requested, 2026-06-11)",
+          "status": "ideas"
+        },
+        {
+          "title": "AI Extra Tool Capability Ideas Backlog",
+          "status": "ideas"
+        },
+        {
+          "title": "Settings presets everywhere + AI template advisor — idea capture (2026-06-10)",
           "status": "ideas"
         }
       ],

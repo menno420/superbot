@@ -30,6 +30,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from core.runtime import usage
 from services import metrics
 
 # Bounded outcome categories.  ``fetch_error`` is the catch-all so an
@@ -91,6 +92,12 @@ def provider_outcome_counters() -> dict[str, int]:
 def record_purge(rows: int, *, ok: bool) -> None:
     """Record the most recent physical-purge outcome (row count only)."""
     global _LAST_PURGE
+    usage.record(
+        "job",
+        "media.purge",
+        "ok" if ok else "error",
+        scope=usage.Scope(usage.identity("purge", None), None, "system"),
+    )
     _LAST_PURGE = LastPurge(rows=rows, at=datetime.now(timezone.utc), ok=ok)
 
 
