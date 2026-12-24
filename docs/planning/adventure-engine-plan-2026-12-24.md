@@ -49,13 +49,45 @@ Each one is playable on its own. A phase starts after the owner has played the o
   rows. The fixed text is shown first and replaced when the AI is done; when it is late, off or out of budget, the
   fixed text stays. It cannot delay or change a turn.
 - **2b, it understands.** *"I use my rod to pull the lever"* becomes one of the options that are open now, or a
-  roll from a short approved list of checks (skill, and easy, normal or hard). The player sees the choice and
-  confirms it. The rules roll.
+  learned move in a fight. The player sees the choice and confirms it; the rules roll. When nothing fits, there are the
+  buttons. A free roll outside the choices is left out: nobody could say what it leads to.
 - **2c, it directs.** Between scenes it chooses from an approved menu: a side scene, an enemy, a find.
+- **2d, it invents.** New adventures with new places, enemies and pictures. Design [below](#design-of-2d-new-adventures).
 - Limits: off by default per server, a cap per adventure and per server per day, through the existing AI gateway
   and budgets. Player text is quoted material for the AI, never an instruction. No chat is stored.
 - Done when: a member plays a whole story with it on, the same story works with it off, and a test shows that no
   AI answer, however strange, can change health, items or the scene outside the menu.
+
+#### Design of 2d: new adventures
+
+**The idea.** The AI writes, the code builds. It never sends a story file: it fills in a form, and the code makes the
+story file from that. So a dead end, a circle or an impossible number can't come out of it.
+
+1. **A plan of the story, chosen by the code.** A few fixed shapes, each a row of scenes with what every scene is for:
+   an opening with three or four ways, an obstacle, something to do together, a first fight, a rest, a last fight, a
+   last choice, endings. The shape says which scene leads where, which choice gives an item and where that item helps.
+2. **A form for the AI**, as strict JSON: title, places, texts, names, and for every choice a skill. Everything that is
+   a number or a key is picked from a short list ("easy", "normal", "hard"; an enemy that is "tough", "quick" or
+   "wild"; one of the emojis that Discord knows). The code turns those words into the numbers the written stories have.
+3. **Three gates, before anybody sees it.** The text check (length, no links or mentions, and the safety check of
+   2a), the story check every written story passes (`story.check`), and the simulator: hundreds of plays with one to
+   four heroes must all end, reach every ending, and be won about as often as the written stories. When the last fight is
+   too hard or too easy, the code changes the enemy's health within bounds and simulates again. What does not pass is
+   thrown away, and the member reads that it did not work out.
+4. **Kept per server.** An accepted story is a row in the database and never changes after that. It stands under
+   the written ones in **New adventure**, marked as made by the AI. Staff can remove one. Its scenes get pictures the
+   same way, from the same budget.
+
+**The member** presses **Invent a story**, may type what it should be about (data for the AI, checked like its answer),
+and goes on. It takes about a minute, and nothing waits for it.
+
+**Limits:** three tries for each server per day and twelve kept stories, under the same switch as 2a and 2b.
+
+**Moves with it:** the player of the simulator goes from `tools/game_sim/` to `services/adventure/`, because the bot
+now needs it; the tool uses that one.
+
+**Done when:** a story the AI made is played to an ending in the test server, and a test shows that a form filled with
+nonsense gives a refused story or a playable one, never a broken game.
 
 ### 3. More to play
 

@@ -48,6 +48,12 @@ text. The rolls, damage and items under it are always the game's own lines.
 - **Cost, measured 2026-12-24** with `gpt-4o-mini`: about $0.00016 for a turn, $0.003 for a story of 20 turns, 2 seconds
   for an answer. The limit of one server is then about $0.03 a day.
 
+**Typing what you do.** With the same switch there is **Say what you do** under a turn. The AI gets the choices that are
+open and the typed words, and answers with the key of one choice or "none" (`services/adventure/listener.py`,
+`views/adventure/saying.py`). The player confirms it, then it goes the way of a press. Typed text is not stored or logged.
+It counts for the same limits and costs about $0.00006. Measured 2026-12-24: 20 sentences, English and Dutch, each
+twice: every one right or "none", except that a bare order to choose an allowed move is followed.
+
 ## Add a story
 
 One JSON file in `disbot/data/adventure/`. Copy the shape of `aethermoor.json`. A scene has options, a fight or an
