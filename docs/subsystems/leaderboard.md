@@ -105,8 +105,11 @@ A record ("how far in one run") is not a score: it has no weeks. Those boards ar
 
 Seen: old quiz, message and job scores taken over; topic menu; week empty at first and filled by a real dig;
 Hide me and Show me on two boards; `!lb mining week`. Found and fixed: a long value ran over its bar, and
-commands counted as messages. Not seen live: two members racing in a week, a staff reset, `!rank` of a
-hidden member.
+commands counted as messages.
+
+Seen on 2026-12-24 with two members: both on one weekly quiz board with the gap between them; `!rank messages` of
+a member who hides XP stays private while their mining rank still shows; `!reset_inventory` takes a member off the
+mining board. Not tried live: `!resetxp`, because it also deletes coins and no command gives them back (tests only).
 
 ## Next candidates
 

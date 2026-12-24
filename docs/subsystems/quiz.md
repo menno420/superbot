@@ -156,8 +156,13 @@ never.*
   an endless duel with private help.
 - Found and fixed: Discord kept the old options of `/quiz` (the startup sync did not compare options and
   choices); a double click on **Next** could cost a help; after the last life it still said **Next**.
-- Not seen live: finishing a whole topic in a run (covered by tests).
-- Not tried live: a restart during a quiz or with a plan waiting (covered by tests), more than two players.
+- Seen live on 2026-12-24: a restart during a solo question and during a quiz for everybody (the message says so,
+  nothing counted); a planned quiz that waited through a restart and started on time; a topic switched off and on
+  in `!quizadmin`; a second try after a wrong trivia answer refused; a run stopping by itself after three idle
+  minutes; all 47 Easy questions of General knowledge in one run, after which Norse mythology followed.
+- Found and fixed on 2026-12-24: a finished topic said "You get a life and your helps back" with all lives
+  left and helps that never run out. It now names only what you got.
+- Not tried live: more than two players (covered by tests).
 
 ## Next candidates
 
