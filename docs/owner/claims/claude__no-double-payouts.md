@@ -1,0 +1,1 @@
+- `claude/no-double-payouts` · **test round 2026-12-24, part A** — two presses at once must pay once; then the chicken farm · `disbot/services/*_workflow.py` `disbot/services/economy_service.py` `disbot/views/economy/` · 2026-12-24 · open
