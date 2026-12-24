@@ -1,0 +1,92 @@
+"""Isolated test database only. Never fall back to the worker connection."""
+
+import os
+from dataclasses import astuple, replace
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from uuid import uuid4
+
+import asyncpg
+import pytest
+
+from core.runtime import usage
+from services import usage_service
+from utils.db import usage as db
+
+
+async def test_migrate_replay_read_restart_retention_and_self(monkeypatch):
+    dsn = os.getenv("USAGE_TEST_DB_DSN")
+    if not dsn:
+        pytest.skip("USAGE_TEST_DB_DSN requires isolated PostgreSQL")
+    schema = "meter_" + uuid4().hex
+    admin = await asyncpg.connect(dsn)
+    try:
+        await admin.execute(f'CREATE SCHEMA "{schema}"')
+        migrations = Path(__file__).resolve().parents[3] / "disbot" / "migrations"
+        sql = next(migrations.glob("*_usage_events.sql")).read_text(encoding="utf-8")
+        options = dict(min_size=1, max_size=3, server_settings={"search_path": schema})
+        now = datetime.now(timezone.utc)
+        start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        async with asyncpg.create_pool(dsn, **options) as pool:
+            monkeypatch.setattr(db.pool, "get", lambda: pool)
+            await pool.execute(sql)
+            await pool.execute(sql)
+            await pool.execute(
+                next(migrations.glob("*_ai_image_usage.sql")).read_text(
+                    encoding="utf-8"
+                )
+            )
+            await pool.execute("""INSERT INTO ai_image_usage (request_key,guild_id,user_id,source,profile,reserved_tenths)
+                      VALUES ('a',1,21,'manual','quick',576), ('b',2,22,'manual','quality',1042)""")
+            event = usage.Event(
+                uuid4(),
+                uuid4(),
+                start,
+                1,
+                "member",
+                "provider",
+                "text.general",
+                "ok",
+                provider="anthropic",
+                fresh=0,
+                cached=13,
+                written=2,
+                output=5,
+                input_total=15,
+            )
+            rows = [
+                astuple(event),
+                astuple(replace(event, event_id=uuid4(), guild=2, output=None)),
+                astuple(
+                    replace(
+                        event, event_id=uuid4(), occurred=start - timedelta(days=30)
+                    )
+                ),
+            ]
+            await db.insert(rows)
+            await db.insert(rows)
+        async with asyncpg.create_pool(dsn, **options) as pool:
+            monkeypatch.setattr(db.pool, "get", lambda: pool)
+            assert await pool.fetchval("SELECT COUNT(*) FROM usage_events") == 3
+            assert await db.member_images(21) == 1
+            assert (await db.reservations(start, start + timedelta(days=1), 1))[
+                "tenths"
+            ] == 576
+            monkeypatch.setattr(
+                usage_service.config, "is_platform_owner", lambda u: u == 7
+            )
+            report = await usage_service.overview(7, 1, 1)
+            assert (
+                report.providers.total() == 1
+                and report.tokens["fresh"] == 0
+                and report.incomplete == 0
+            )
+            assert report.budget.today_images == 2
+            all_servers = await usage_service.overview(7, 30)
+            assert all_servers.providers.total() == 2 and all_servers.incomplete == 1
+            await db.prune(start - timedelta(days=29))
+            assert await pool.fetchval("SELECT COUNT(*) FROM usage_events") == 2
+            assert await pool.fetchval("SELECT COUNT(*) FROM ai_image_usage") == 2
+    finally:
+        await admin.execute(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
+        await admin.close()

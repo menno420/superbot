@@ -26,6 +26,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol, runtime_checkable
 
+from core.runtime import usage as meter
 from core.runtime.ai.contracts import AIRequest, AIToolBudget
 
 logger = logging.getLogger("bot.runtime.ai.usage")
@@ -53,6 +54,8 @@ def record_tokens(
     cache_read: int,
     cache_write: int,
     output: int,
+    observed: meter.Observation | None = None,
+    reported: object = None,
 ) -> None:
     """Log what one provider call used, so a bill can be explained.
 
@@ -60,6 +63,37 @@ def record_tokens(
     one that finished is paid for even when the answer later times out. The four
     kinds are kept apart because each has its own price. Numbers only, no text.
     """
+    if observed is not None:
+        # Logs keep their original zero fallback. The durable view preserves
+        # absent SDK fields, including OpenAI's missing cached-input detail.
+        if provider == "openai":
+            observed.input_total = meter.quantity(
+                getattr(reported, "prompt_tokens", None)
+            )
+            detail = getattr(reported, "prompt_tokens_details", None)
+            observed.cached = meter.quantity(getattr(detail, "cached_tokens", None))
+            if observed.input_total is not None and observed.cached is not None:
+                observed.fresh = meter.quantity(fresh)
+            observed.output = meter.quantity(
+                getattr(reported, "completion_tokens", None)
+            )
+        else:
+            observed.fresh = meter.quantity(getattr(reported, "input_tokens", None))
+            observed.cached = meter.quantity(
+                getattr(reported, "cache_read_input_tokens", None)
+            )
+            observed.written = meter.quantity(
+                getattr(reported, "cache_creation_input_tokens", None)
+            )
+            observed.output = meter.quantity(getattr(reported, "output_tokens", None))
+            if (
+                observed.fresh is not None
+                and observed.cached is not None
+                and observed.written is not None
+            ):
+                observed.input_total = (
+                    observed.fresh + observed.cached + observed.written
+                )
     logger.info(
         "ai tokens task=%s provider=%s model=%s input=%d cache_read=%d "
         "cache_write=%d output=%d images=%d guild=%s",

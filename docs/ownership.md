@@ -147,6 +147,7 @@ writes must come from the owning cog or a shared service.
 
 | Surface | Owner | Allowed writers |
 |---|---|---|
+| `usage_events` (migration 127) | [Product usage](operations/usage-meter.md) | Only `services/usage_writer.py` via `utils/db/usage.py`. Owner aggregates via `services/usage_service.py`. The image quota ledger remains independent. |
 | `panel_anchors` | `core.runtime.message_anchor_manager` | only the panel manager (via `upsert_panel_anchor`, `mark_panel_anchor_stale`). |
 | `runtime_sessions` | `core.runtime.session_manager` | only session_manager. |
 | `runtime_session_state` | `core.runtime.state_store` | only state_store (`set`, `set_many`, `delete`, `invalidate_guild_state`). |
