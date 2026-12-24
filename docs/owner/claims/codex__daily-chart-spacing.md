@@ -1,0 +1,1 @@
+- `codex/daily-chart-spacing` · **Usage charts** — clear the lower axis in daily reports · `disbot/utils/usage_card.py` `tests/unit/views/ai/test_usage_charts.py` · 2026-12-24 · in progress
