@@ -18,6 +18,7 @@
 | Messages | `views/adventure/painter.py` | brings Discord up to date with what is stored |
 | Pictures | `services/adventure/illustrations.py`, `utils/db/adventure_pictures.py`, migration 126 | one picture for each scene, made once; [how](../operations/ai-image-generation.md#pictures-in-adventures) |
 | AI storyteller | `services/adventure/storyteller.py`, migration 128 | tells a turn in its own words; [below](#the-ai-storyteller) |
+| AI stories | `services/adventure/inventor.py`, `shapes.py`, `simulation.py`, `library.py`, migration 129 | writes, builds, tries out and keeps a new story; [below](#stories-by-the-ai) |
 | Presses | `views/adventure/presses.py`, `views/adventure/menu.py` | who pressed what |
 | Clock | `disbot/cogs/adventure_cog.py` | ends turns, repaints what is behind |
 
@@ -53,6 +54,23 @@ open and the typed words, and answers with the key of one choice or "none" (`ser
 `views/adventure/saying.py`). The player confirms it, then it goes the way of a press. Typed text is not stored or logged.
 It counts for the same limits and costs about $0.00006. Measured 2026-12-24: 20 sentences, English and Dutch, each
 twice: every one right or "none", except that a bare order to choose an allowed move is followed.
+
+## Stories by the AI
+
+With the same switch there is **Invent a story** under **New adventure**, for whoever may start one. The AI fills in a
+form; code turns it into a story in the format below. So the AI never sets a number, a key or where a scene leads.
+
+- **`shapes.py`** has two fixed shapes, a journey and a company, and the form. The AI picks words such as "hard" or
+  "tough"; the code has the numbers. A text that names one of the form's own keys is refused.
+- **Nobody sees it before it passed** the safety check over every text, `story.check` and the simulator
+  (`simulation.py`, the same player as the tool). About 360 plays for each strength of the last enemy, which gets up to 10 per cent
+  weaker or stronger each time: at least 85% won on Normal by the weakest party, 55 to 95% alone on Hard, every ending
+  reached. What does not pass is thrown away and the member is told so.
+- **Kept for that server only** (`library.py`, `adventure_stories`), never changed after that. Staff can remove one,
+  not while somebody plays it. Its scenes get pictures from the same budget as the others.
+- **Limits:** three tries for one server on one day and twelve kept stories.
+- **Cost, measured 2026-12-24** with `gpt-5.4-mini`: about $0.011 for a story, 16 seconds to write. All of 6 passed.
+  `gpt-4o-mini` costs a tenth of that, but its stories were dull and 1 in 4 was refused.
 
 ## Add a story
 

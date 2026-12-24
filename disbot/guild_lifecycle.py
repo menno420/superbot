@@ -981,8 +981,10 @@ async def _teardown_adventures(guild_id: int) -> None:
     """Delete every adventure for the departed guild."""
     try:
         from utils.db.adventure import delete_for_guild as _adventures_delete
+        from utils.db.adventure_stories import delete_for_guild as _stories_delete
 
         count = await _adventures_delete(guild_id)
+        await _stories_delete(guild_id)
         if count:
             logger.debug(
                 "guild_lifecycle: deleted %d adventure(s) for guild=%d",
