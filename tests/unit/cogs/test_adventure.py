@@ -959,3 +959,91 @@ async def test_the_limits_hold_and_the_story_goes_on(store, ai, monkeypatch):
     monkeypatch.setattr(service, "AI_CALLS_PER_SERVER_A_DAY", 3)
     got = await asyncio.gather(*(service.take_ai_call(game) for _ in range(5)))
     assert sum(got) == 1
+
+
+# ---------------------------------------------------------- typing what you do
+
+
+@pytest.fixture
+def ears(monkeypatch):
+    """The text box is on; the AI hears the key in ``hears``."""
+    from core.runtime.ai.contracts import AIResponse, AITask
+    from services.adventure import listener
+
+    state = SimpleNamespace(hears="none")
+
+    async def execute(_request):
+        return AIResponse(
+            AITask.ADVENTURE_UNDERSTAND, "openai", "m", data={"choice": state.hears},
+        )
+
+    monkeypatch.setattr(listener, "storyteller_is_on", AsyncMock(return_value=True))
+    monkeypatch.setattr(listener.ai_gateway, "execute", execute)
+    return state
+
+
+async def _type(world: World, user_id: int, message, text: str):
+    """Press the box on a message, send a text, and get the private answer."""
+    press = MagicMock(guild_id=GUILD)
+    press.user = _user(user_id)
+    press.response.send_modal = AsyncMock()
+    custom = _id(message, "Say what you do")
+    await world.cog._on_press(press, custom.removeprefix("adventure:"), None, "")
+    box = press.response.send_modal.await_args.args[0]
+    box.typed._value = text
+    sent = MagicMock(guild_id=GUILD)
+    sent.user = press.user
+    sent.response.is_done = MagicMock(side_effect=[False] + [True] * 50)
+    sent.response.defer = AsyncMock()
+    sent.followup.send = AsyncMock()
+    await box.on_submit(sent)
+    return sent.followup.send.await_args.kwargs
+
+
+async def _confirm(view, user_id: int, label: str):
+    press = MagicMock(guild_id=GUILD)
+    press.user = _user(user_id)
+    press.response.is_done = MagicMock(side_effect=[False] + [True] * 50)
+    press.response.defer = AsyncMock()
+    press.edit_original_response = AsyncMock()
+    press.followup.edit_message = AsyncMock()
+    await next(b for b in view.children if b.label == label).callback(press)
+
+
+async def test_typed_words_become_a_choice_after_a_yes(store, ears):
+    world = World()
+    adventure_id = await _begin(world, ANN)
+    page = world.thread.newest
+    ears.hears = _id(page, "Study the seal").rsplit(":", 1)[1]
+    said = await _type(world, ANN, page, "I look closely at the seal")
+    assert said["ephemeral"] and "**Study the seal**?" in said["content"]
+    assert (await service.get(adventure_id)).state.turn == 1  # nothing yet
+    await _confirm(said["view"], ANN, "No")
+    assert (await service.get(adventure_id)).state.turn == 1
+
+    old = SimpleNamespace(view=page.view)  # as somebody still has it on screen
+    said = await _type(world, ANN, page, "I look closely at the seal")
+    await _confirm(said["view"], ANN, "Yes, do it")
+    game = await service.get(adventure_id)
+    assert game.state.turn == 2 and game.shown == game.revision
+    assert game.state.events[0]["label"] == "Study the seal"
+    # The old page and a second yes come too late.
+    assert "That turn is over" in (await _type(world, ANN, old, "again"))["content"]
+    await _confirm(said["view"], ANN, "Yes, do it")
+    assert (await service.get(adventure_id)).state.turn == 2
+
+
+async def test_unclear_words_and_outsiders_change_nothing(store, ears):
+    world = World()
+    adventure_id = await _begin(world, ANN)
+    page = world.thread.newest
+    said = await _type(world, ANN, page, "I win")
+    assert "Nothing happened" in said["content"] and said.get("view") is None
+    assert "not in this adventure" in (await _type(world, EVE, page, "I help"))["content"]
+    assert (await service.get(adventure_id)).revision == (await service.get(adventure_id)).shown
+
+
+async def test_without_the_ai_there_is_no_box(store):
+    world = World()
+    await _begin(world, ANN)
+    assert "Say what you do" not in [b.label for b in world.thread.newest.view.children]

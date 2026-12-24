@@ -82,10 +82,45 @@ async def test_migrate_replay_read_restart_retention_and_self(monkeypatch):
                 and report.incomplete == 0
             )
             assert report.budget.today_images == 2
+            assert report.timeline == {0: usage_service.Interval(0, 1, None, None)}
             all_servers = await usage_service.overview(7, 30)
             assert all_servers.providers.total() == 2 and all_servers.incomplete == 1
+            assert all_servers.timeline == {
+                29: usage_service.Interval(0, 2, None, None)
+            }
+            await db.insert(
+                [
+                    astuple(
+                        replace(
+                            event,
+                            event_id=uuid4(),
+                            kind="command",
+                            count=3,
+                            occurred=start + timedelta(minutes=15),
+                        )
+                    ),
+                    astuple(
+                        replace(
+                            event,
+                            event_id=uuid4(),
+                            kind="sample",
+                            rss_bytes=4096,
+                            pool_busy=2,
+                            guild=None,
+                            occurred=start + timedelta(minutes=46),
+                        )
+                    ),
+                ]
+            )
+            timed = usage_service.Report(1, start, False)
+            for row in await db.summary(start, start + timedelta(days=1), None):
+                timed.add(row)
+            assert sorted(timed.timeline) == [0, 1, 3]
+            assert timed.timeline[1].actions == timed.activity.total() == 3
+            assert timed.timeline[3] == usage_service.Interval(0, 0, 4096, 2)
+            assert timed.providers.total() == 2
             await db.prune(start - timedelta(days=29))
-            assert await pool.fetchval("SELECT COUNT(*) FROM usage_events") == 2
+            assert await pool.fetchval("SELECT COUNT(*) FROM usage_events") == 4
             assert await pool.fetchval("SELECT COUNT(*) FROM ai_image_usage") == 2
     finally:
         await admin.execute(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')

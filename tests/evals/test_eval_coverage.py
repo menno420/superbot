@@ -68,6 +68,8 @@ _ACK_UNCOVERED_TASKS = frozenset(
     {
         # Its answers are judged by tests/unit/services/test_adventure_storyteller.py.
         "ADVENTURE_TELL",
+        # Its answers are judged by tests/unit/services/test_adventure_listener.py.
+        "ADVENTURE_UNDERSTAND",
         "BTD6_STRATEGY_REVIEW",
         "CODE_CONTEXT_EXPLAIN",
         "HELP_ANSWER",

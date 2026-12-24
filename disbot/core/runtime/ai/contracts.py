@@ -42,6 +42,8 @@ class AITask(str, Enum):
     VIDEO_QA = "video.qa"
     # The adventure game: what the rules decided, told in other words (Q-0279).
     ADVENTURE_TELL = "adventure.tell"
+    # ...and which of their choices a player means by what they type.
+    ADVENTURE_UNDERSTAND = "adventure.understand"
 
 
 class PolicyDenialReason(str, Enum):

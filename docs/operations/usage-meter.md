@@ -8,15 +8,32 @@ The platform owner can run `/ai usage` or press **Usage** on `!ai`. The reply is
 The overview separates actions, provider calls and image requests. Choose **Today**, **7 days**
 or **30 days** (UTC, including today). **This server** limits activity and reservations to
 the current server. **Refresh** updates the same private page and keeps your selections.
+**Text report** shows the exact counts, task names and model breakdown. **Show chart**
+returns to the illustrated card. Either view keeps the same scope, window and selection.
 
 Open the **Overview** dropdown for **Activity**, **Providers**, **Images**, **Meter health**
 or an individual feature or provider. Meter health shows delayed writes and worker samples.
-The budget bars always show the share reserved across all servers today and this month.
-The numbers beside them show neurons left. **Image budget** opens the limits and breakdown.
+
+- The overview ring shows the success rate of observed provider calls. Its legend gives counts.
+  **Activity** uses action outcomes instead. Bars comparing counts scale to the largest count in
+  their section. The numbers next to them are the totals.
+- Line charts use 15-minute intervals today and UTC calendar days in longer windows.
+  The labels mark the start of each interval. The current interval may still be filling.
+  Only observed periods appear. A single dot means one sample interval. Gaps are left open.
+  Worker graphs use peak memory and peak busy database connections in each interval.
+- **Images** separates safety checks and tracked deliveries from ledger reservations. Accepted
+  requests may predate delivery tracking. The difference does not measure failed posts.
+- Budget bars show the percentage reserved across all servers today and this month, even
+  when filtering activity to a server. **Image budget** shows the limits and allocations.
 
 Members can run `/imagine usage` privately to see how many attempts they have left across
-servers and when they reset. Admitted attempts count even when generation or posting fails. A personal allowance
-does not guarantee capacity. There is no staff billing view.
+servers and when they reset. Admitted attempts count even when generation or posting fails.
+A personal allowance does not guarantee capacity. There is no staff billing view.
+
+The worker draws PNG cards locally with the shared card engine and bundled fonts. It sends
+one image with alternative text per private response. Rendering never makes a provider call
+or creates an image reservation. If the renderer is busy, unavailable or unable to attach a
+file, the same private reply falls back to text. Reopen the command if the controls time out.
 
 The overview counts commands, routed interactions and named jobs once at their observed
 terminal boundaries. A handler that answers with an application-level refusal can still

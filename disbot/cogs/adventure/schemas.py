@@ -41,9 +41,10 @@ ADVENTURE_CONFIG_SCHEMA = SubsystemSchema(
             settings_key=ADVENTURE_AI_STORYTELLER,
             capability_required="adventure.settings.configure",
             hint=(
-                "Lets the AI tell in its own words what happened. The dice and the "
-                "rules stay the same. Needs AI to be on in this server (!ai), and "
-                "sends what happens in the story to the AI provider, without names."
+                "Lets the AI tell in its own words what happened, and lets players "
+                "type what they do. The dice and the rules stay the same. Needs AI "
+                "to be on in this server (!ai), and sends the story and what "
+                "players type to the AI provider, without names."
             ),
             validator=_validate_bool,
         ),

@@ -7,21 +7,13 @@ import logging
 import discord
 
 from config import is_platform_owner
-from core.runtime.component_registry import progress_bar
 from core.runtime.interaction_helpers import safe_defer
 from services import ai_gateway
+from views.ai.usage_charts import budget_card
+from views.ai.usage_delivery import deliver
+from views.ai.usage_report import budget_meter
 
 logger = logging.getLogger("bot.views.ai.image_budget")
-
-
-def budget_meter(used: int, limit: int) -> str:
-    """Pair the shared bar with absolute headroom, including a disabled limit."""
-    if not limit:
-        return "Disabled · **0** left"
-    bar = progress_bar(used, limit)
-    if 0 < used < limit:
-        bar = bar.replace(" 0%", " <1%").replace(" 100%", " >99%")
-    return f"`{bar}`  **{max(0, limit - used):,}** left"
 
 
 def build_image_budget_embed(report: ai_gateway.ImageUsageReport) -> discord.Embed:
@@ -92,4 +84,18 @@ async def open_image_budget(interaction: discord.Interaction) -> None:
             content="I can't read the image budget right now. Please try again.",
         )
         return
-    await interaction.edit_original_response(embed=build_image_budget_embed(report))
+    embed = build_image_budget_embed(report)
+    limits = report.budget
+    caption = (
+        f"**{report.today_images:,} requests today** · {report.month_images:,} this month\n"
+        f"Member requests · {report.today_manual:,} / {limits.manual:,} neurons   "
+        f"Adventure · {report.today_adventure:,} / {limits.adventure:,}\n"
+        f"Monthly · {report.month:,} / {limits.monthly:,} neurons   "
+        f"Daily · {limits.server_share('manual'):,} per server · {limits.member_images} attempts per member\n"
+        "Quick ≈ 58 · Quality ≈ 104 neurons. Resets at midnight UTC."
+    )
+    if limits.refused:
+        caption += "\n⚠️ " + str(embed.fields[-1].value)
+    await deliver(
+        interaction, chart=lambda: budget_card(report), caption=caption, embed=embed
+    )

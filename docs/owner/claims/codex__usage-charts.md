@@ -1,1 +1,0 @@
-- `codex/usage-charts` · **Usage charts** — private usage cards and aggregate trends · `disbot/views/ai/usage.py` `disbot/views/ai/image_budget.py` `disbot/services/usage_service.py` `disbot/utils/db/usage.py` · 2026-12-24 · in progress

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T20:51:41Z",
+    "generated_at": "2026-12-24T21:27:34Z",
     "build": {
-      "commit": "b16d7758",
-      "subject": "Plain words on the website for the storyteller switch",
-      "committed_at": "2026-12-24T20:51:41Z"
+      "commit": "f7cd9a1f",
+      "subject": "Merge remote-tracking branch 'origin/claude/adventure-storyteller-listens' into claude/adventure-storyteller-listens",
+      "committed_at": "2026-12-24T21:27:34Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3674,6 +3674,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-24-usage-display.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 - Readable Discord usage reports",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-24-stock-take-and-one-plan.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — stock-take of the live bot and one ranked plan",
@@ -3821,6 +3829,14 @@
       "file": "2026-12-24-adventure-storyteller-tells.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — the AI storyteller, step 1: it tells",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-adventure-storyteller-listens.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — the AI storyteller, step 2: it listens",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -4128,22 +4144,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-btd6-answers.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — Bloons answers: farm income and the review log",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-ai-remembers-replies.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — The bot remembers its fixed answers and sees what you reply to",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4425,34 +4425,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-codex-review-verification",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-coordinator-close-out",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-round3-dispatch-coordination",
       "date": "2026-07-10",
@@ -7212,6 +7184,20 @@
       }
     },
     {
+      "session": "2026-12-24-adventure-storyteller-listens",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-24-library-updates",
       "date": "2026-12-24",
       "model": "opus-5.6",
@@ -7220,6 +7206,20 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-usage-display",
+      "date": "2026-12-24",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null
@@ -7374,7 +7374,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 131,
+          "line": 133,
           "layer": "core",
           "has_default": true
         }
@@ -15438,7 +15438,7 @@
           "constant": "ADVENTURE_AI_STORYTELLER",
           "key": "adventure_ai_storyteller",
           "type": "bool",
-          "hint": "Lets the AI tell in its own words what happened. The dice and the rules stay the same. Needs AI to be on in this server (!ai), and sends what happens in the story to the AI provider, without names.",
+          "hint": "Lets the AI tell in its own words what happened, and lets players type what they do. The dice and the rules stay the same. Needs AI to be on in this server (!ai), and sends the story and what players type to the AI provider, without names.",
           "allowed_values": [],
           "default": false
         }
