@@ -1047,3 +1047,151 @@ async def test_without_the_ai_there_is_no_box(store):
     world = World()
     await _begin(world, ANN)
     assert "Say what you do" not in [b.label for b in world.thread.newest.view.children]
+
+
+# --------------------------------------------------------- stories by the AI
+
+
+def _invented() -> dict:
+    from services.adventure import shapes
+    from tests.unit.services.test_adventure_inventor import filled
+
+    return shapes.build(shapes.SHAPES[0], filled(shapes.SHAPES[0]))
+
+
+@pytest_asyncio.fixture
+async def shelf(store, monkeypatch):
+    """``adventure_stories``: in memory, or the real table."""
+    from services.adventure import library
+    from utils.db import adventure_stories
+
+    monkeypatch.setattr(library, "_read", {})
+    if store.change is not _put_back:
+        kept: dict[int, dict] = {}
+
+        async def insert(guild_id, body):
+            kept[len(kept) + 1] = {"id": len(kept) + 1, "guild_id": guild_id, "body": body}
+            return len(kept)
+
+        async def get(story_id):
+            return kept.get(story_id)
+
+        async def of_guild(guild_id):
+            return [row for row in kept.values() if row["guild_id"] == guild_id]
+
+        async def delete(guild_id, story_id, key, *, conn):
+            busy = [
+                r for r in await db.open_for_member(guild_id, ANN) if r["story"] == key
+            ]
+            mine = kept.get(story_id, {}).get("guild_id") == guild_id
+            return mine and not busy and kept.pop(story_id) is not None
+
+        for name, fake in (
+            ("insert", insert), ("get", get), ("of_guild", of_guild), ("delete", delete),
+        ):
+            monkeypatch.setattr(adventure_stories, name, fake)
+        yield library
+        return
+    await adventure_stories.delete_for_guild(GUILD)
+    yield library
+    await adventure_stories.delete_for_guild(GUILD)
+
+
+async def test_an_invented_story_plays_to_the_end_through_a_restart(shelf):
+    story = await shelf.keep(GUILD, _invented())
+    assert shelf.is_invented(story.key)
+    world = World()
+    await menu.post_lobby(
+        world.guild, world.channel.mock, _user(ANN), story=story.key, level=2, pace="live",
+    )
+    adventure_id = (await service.mine(GUILD, ANN))[-1].id
+    await world.click(ANN, "Mage", world.channel)
+    await world.click(ANN, "Begin", world.channel)
+    shelf._read.clear()  # a new process has read nothing yet
+    world.restart()
+    with pytest.raises(shelf.LibraryError, match="Somebody is playing"):
+        await shelf.remove(GUILD, story.key)
+    await _play_to_the_end(world, ANN)
+    assert (await service.get(adventure_id)).status == service.FINISHED
+
+    page = menu.mine_embed([], await service.endings_found(GUILD, ANN), [story])
+    assert story.title in page.description
+    await shelf.remove(GUILD, story.key)
+    assert await shelf.of_server(GUILD) == []
+    assert (await service.get(adventure_id)).story is None  # and nothing breaks
+    assert "I can't find" not in str(await world.click(ANN, "Play again"))
+
+
+async def test_a_story_stays_in_its_own_server(shelf):
+    story = await shelf.keep(GUILD + 1, _invented())
+    with pytest.raises(AdventureError):
+        await service.open_lobby(
+            guild_id=GUILD, channel_id=CHANNEL, host_id=ANN, story=story.key, level=2, pace="live",
+        )
+    with pytest.raises(shelf.LibraryError):
+        await shelf.remove(GUILD, story.key)
+    await shelf.remove(GUILD + 1, story.key)
+
+
+async def test_the_page_offers_to_invent_and_shows_the_new_story(shelf, monkeypatch):
+    monkeypatch.setattr(menu.inventor, "is_on", AsyncMock(return_value=True))
+
+    async def invent(guild_id, about):
+        assert (guild_id, about) == (GUILD, "bread")
+        return await shelf.keep(guild_id, _invented())
+
+    monkeypatch.setattr(menu.inventor, "invent", invent)
+    press = _interaction(ANN)
+    page = await menu.SetupView.of(press)
+    assert "Invent a story" in [getattr(b, "label", None) for b in page.children]
+    assert "Remove this story" not in [getattr(b, "label", None) for b in page.children]
+    box = menu._AboutBox(page)
+    box.about._value = "bread"
+    await box.on_submit(press)
+    shown = press.followup.edit_message.await_args.kwargs
+    assert "Written by the AI" in shown["embed"].description
+
+    staff = _interaction(ANN, staff=True)
+    page = await menu.SetupView.of(staff, (await shelf.of_server(GUILD))[0])
+    button = next(b for b in page.children if getattr(b, "label", "") == "Remove this story")
+    await button.callback(staff)
+    assert len(await shelf.of_server(GUILD)) == 1  # asks first
+    await button.callback(_interaction(ANN, staff=True))
+    assert await shelf.of_server(GUILD) == []
+
+
+async def test_a_refused_story_says_so_and_the_page_comes_back(shelf, monkeypatch):
+    monkeypatch.setattr(menu.inventor, "is_on", AsyncMock(return_value=True))
+    monkeypatch.setattr(
+        menu.inventor, "invent", AsyncMock(side_effect=AdventureError("threw it away")),
+    )
+    press = _interaction(ANN)
+    box = menu._AboutBox(await menu.SetupView.of(press))
+    box.about._value = ""
+    await box.on_submit(press)
+    assert "threw it away" in press.followup.send.await_args.kwargs["content"]
+    assert press.followup.edit_message.await_args.kwargs["view"].children
+
+
+async def test_the_limits_of_a_day_and_of_a_server(shelf, store, monkeypatch):
+    if store.change is not _put_back:
+        pytest.skip("counted by the database")
+    for _ in range(3):
+        await shelf.take_try(GUILD)
+    with pytest.raises(shelf.LibraryError, match="tomorrow"):
+        await shelf.take_try(GUILD)
+    monkeypatch.setattr(shelf, "AI_STORIES_PER_SERVER", 1)
+    await shelf.keep(GUILD, _invented())
+    with pytest.raises(shelf.LibraryError, match="Staff can remove"):
+        await shelf.take_try(GUILD)
+
+
+def _interaction(user_id: int, *, staff: bool = False):
+    press = MagicMock(guild_id=GUILD)
+    press.user = _user(user_id, staff=staff)
+    press.response.is_done = MagicMock(side_effect=[False] + [True] * 50)
+    press.response.defer = AsyncMock()
+    press.edit_original_response = AsyncMock()
+    press.followup.send = AsyncMock()
+    press.followup.edit_message = AsyncMock()
+    return press

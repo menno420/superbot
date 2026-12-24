@@ -18,6 +18,8 @@ MAX_PER_MEMBER = 3
 # AI calls. They cost money: raising these is the owner's decision (Q-0279).
 AI_CALLS_PER_ADVENTURE = 60
 AI_CALLS_PER_SERVER_A_DAY = 200
+AI_STORY_TRIES_A_DAY = 3  # for one server
+AI_STORIES_PER_SERVER = 12  # kept at the same time; a menu holds 25 with the others
 
 LOBBY_TIME = timedelta(minutes=30)
 PAUSE_TIME = timedelta(days=14)

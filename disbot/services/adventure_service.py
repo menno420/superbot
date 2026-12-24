@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any
 
 from services import character_service, game_xp_service
-from services.adventure import rules
+from services.adventure import library, rules
 from services.adventure.config import (
     AI_CALLS_PER_ADVENTURE,
     AI_CALLS_PER_SERVER_A_DAY,
@@ -41,7 +41,7 @@ from services.adventure.heroes import (
 from services.adventure.levels import LEVELS, Level, level_of
 from services.adventure.rules import RuleError
 from services.adventure.state import Adventure, Trained
-from services.adventure.story import Scene, Story, stories
+from services.adventure.story import Scene, Story
 from utils.characters import AGILITY, HEART, MAGIC, STRENGTH, lowest_roll, spell_bonus
 from utils.db import adventure as db
 from utils.db import pool
@@ -108,7 +108,7 @@ class Game:
 
     @property
     def story(self) -> Story | None:
-        return stories().get(self.story_key)
+        return library.known(self.story_key)  # whoever made this Game loaded it
 
     @property
     def scene(self) -> Scene | None:
@@ -149,7 +149,8 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _game(row: dict[str, Any], players: list[dict[str, Any]]) -> Game:
+async def _game(row: dict[str, Any], players: list[dict[str, Any]]) -> Game:
+    await library.load(row["story"])
     return Game(
         id=int(row["id"]),
         guild_id=int(row["guild_id"]),
@@ -177,7 +178,7 @@ async def get(adventure_id: int) -> Game | None:
     row = await db.get(adventure_id)
     if row is None:
         return None
-    game = _game(row, await db.players(adventure_id))
+    game = await _game(row, await db.players(adventure_id))
     if game.state is not None and game.state.turn > 1:
         game.told = await db.told(adventure_id, game.state.turn - 1)
     return game
@@ -196,7 +197,7 @@ async def _change(adventure_id: int) -> AsyncIterator[tuple[Game, asyncpg.Connec
         row = await db.get(adventure_id, lock=True, conn=conn)
         if row is None:
             raise AdventureError("I can't find this adventure any more.")
-        game = _game(row, await db.players(adventure_id, conn=conn))
+        game = await _game(row, await db.players(adventure_id, conn=conn))
         try:
             yield game, conn
         except RuleError as exc:
@@ -311,7 +312,11 @@ async def open_lobby(
     pace: str,
 ) -> Game:
     """Start gathering a party."""
-    if story not in stories() or level not in LEVELS or pace not in PACES:
+    if (
+        level not in LEVELS
+        or pace not in PACES
+        or not await library.is_here(guild_id, story)
+    ):
         raise AdventureError("That choice does not exist any more.")
     async with pool.transaction() as conn:
         await db.lock_guild(guild_id, conn=conn)
@@ -567,7 +572,7 @@ async def keep_told(adventure_id: int, turn: int, text: str) -> None:
 
 async def mine(guild_id: int, user_id: int) -> list[Game]:
     """A member's adventures that are not over."""
-    return [_game(row, []) for row in await db.open_for_member(guild_id, user_id)]
+    return [await _game(row, []) for row in await db.open_for_member(guild_id, user_id)]
 
 
 @dataclass

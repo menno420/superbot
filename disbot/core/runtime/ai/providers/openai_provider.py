@@ -111,10 +111,10 @@ class OpenAIProvider:
             allow_tools = tool_params is not None and state.may_offer_tools(hop)
             kwargs: dict[str, Any] = {"model": model, "messages": messages}
             # Honour the request's output cap (the Anthropic adapter already
-            # does). ``max_tokens`` is the Chat Completions field; the
-            # default model (gpt-4o-mini) and other chat models accept it.
+            # does). The default model (gpt-4o-mini) takes ``max_tokens``; the
+            # gpt-5 models refuse that name.
             if request.max_output_tokens:
-                kwargs["max_tokens"] = request.max_output_tokens
+                kwargs[_output_cap_name(model)] = request.max_output_tokens
             if response_format is not None:
                 kwargs["response_format"] = response_format
             if allow_tools:
@@ -177,6 +177,10 @@ class OpenAIProvider:
         # Unreachable: the final hop sets ``allow_tools=False`` and
         # returns above. Guard anyway so a contract change is loud.
         raise RuntimeError("openai: tool loop did not terminate")
+
+
+def _output_cap_name(model: str) -> str:
+    return "max_completion_tokens" if model.startswith("gpt-5") else "max_tokens"
 
 
 def _user_content(request: AIRequest) -> str | list[dict[str, Any]]:
