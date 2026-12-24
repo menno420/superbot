@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import io
+import logging
 
 import discord
 
-from core.runtime.interaction_helpers import safe_defer, safe_followup
+from core.runtime.interaction_helpers import safe_defer
 from services import ai_gateway
+
+logger = logging.getLogger("bot.views.ai.image_generation")
 
 _STATUS_MESSAGES = {
     "disabled": "Image generation is not enabled yet.",
@@ -33,6 +36,12 @@ async def submit_image(
     """Keep the request status private and publish approved images in the channel."""
     if not await safe_defer(interaction, ephemeral=True, thinking=True):
         return
+    channel = interaction.channel
+    if not isinstance(channel, discord.abc.Messageable):
+        await interaction.edit_original_response(
+            content="Images can only be posted in a messageable channel."
+        )
+        return
     result = await ai_gateway.execute_image(
         ai_gateway.ImageRequest(
             request_id=interaction.id,
@@ -56,18 +65,17 @@ async def submit_image(
         stream, filename=f"superbot-{profile.value}.{image.extension}"
     )
     try:
-        # Resolve the deferred private response first. Discord otherwise
-        # treats the first followup as an edit and preserves its privacy.
-        await interaction.edit_original_response(
-            content="Image generated. Posting it in this channel..."
-        )
-        posted = await safe_followup(
-            interaction,
-            content=f"**{profile.value.title()} image** · {seconds:.1f}s (including safety checks)",
-            file=attachment,
-            ephemeral=False,
-            allowed_mentions=discord.AllowedMentions.none(),
-        )
+        # A channel send is independent of the private interaction webhook:
+        # the public attachment has no reply reference to a private message.
+        try:
+            posted = await channel.send(
+                content=f"**{profile.value.title()} image** · {seconds:.1f}s (including safety checks)",
+                file=attachment,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+        except discord.HTTPException as exc:
+            logger.warning("image delivery failed: %s", type(exc).__name__)
+            posted = None
         # Never retry generation or publishing after a delivery error.
         await interaction.edit_original_response(
             content=(
