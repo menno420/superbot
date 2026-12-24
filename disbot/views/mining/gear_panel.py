@@ -79,7 +79,11 @@ async def build_gear_embed(
     if empty:
         lines.append(f"Empty: {', '.join(empty)}")
     if len(empty) == len(equipment.SLOTS):
-        lines.append("Craft or buy gear in the 🔨 Workshop, then press ✨ Equip Best.")
+        inventory = await db.get_mining_inventory(suid, guild_id)
+        if best_loadout(inventory):
+            lines.append("You have gear in your pack: press ✨ Equip Best.")
+        else:
+            lines.append("Craft or buy gear in the 🔨 Workshop first.")
     set_line = _set_line(equipped)
     if set_line:
         lines.append(set_line)

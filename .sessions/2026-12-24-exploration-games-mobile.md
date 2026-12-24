@@ -29,6 +29,10 @@ for the exploration games like mining, fishing, creatures etc and find out if yo
 Every command was opened on a real Postgres as a new and as an advanced player, and every button pressed:
 no errors, no columns, nothing over Discord's limits.
 
+Live on 2026-12-24 with an ordinary member, at phone width: market, menu, mine, harvest, craft, equip,
+vault, fish log, dex, farm, Explore and a fish that got away. That showed three small things, fixed after:
+tools first in the crafting list, a gear hint that fits, and a bar that is full only when it is.
+
 ## ⚑ Self-initiated
 
 The character art is new. It is made by a script, and the owner's own pack can still replace it.
