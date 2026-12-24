@@ -99,6 +99,16 @@ CASES: list[EvalCase] = [
         grader=tool_called("get_server_time"),
     ),
     EvalCase(
+        id="tool.dice",
+        category="tool_use",
+        user_message="Roll a d20 for me please.",
+        tools=(_tool("roll_dice"), _tool("get_server_time")),
+        tool_results={
+            "roll_dice": {"result": 13, "dice": [13], "line": "🎲 d20: **13**"},
+        },
+        grader=tool_called("roll_dice"),
+    ),
+    EvalCase(
         id="tool.guild_config",
         category="tool_use",
         scope=AIScope.ADMIN,
