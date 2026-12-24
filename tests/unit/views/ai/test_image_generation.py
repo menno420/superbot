@@ -1,7 +1,7 @@
 """Discord entry points use the same gateway and never expose blocked images."""
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -14,8 +14,9 @@ from views.ai.panel import AIPanelView
 def interaction():
     return SimpleNamespace(
         id=1, guild_id=2, user=SimpleNamespace(id=3),
-        response=SimpleNamespace(is_done=lambda: False, defer=AsyncMock(), send_modal=AsyncMock(), send_message=AsyncMock()),
+        response=SimpleNamespace(is_done=Mock(side_effect=[False, True]), defer=AsyncMock(), send_modal=AsyncMock(), send_message=AsyncMock()),
         edit_original_response=AsyncMock(),
+        followup=SimpleNamespace(send=AsyncMock(return_value=SimpleNamespace(id=4))),
     )
 
 
@@ -44,9 +45,14 @@ async def test_successful_delivery(monkeypatch, profile):
     event.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
     request = run.await_args.args[0]
     assert (request.request_id, request.guild_id, request.user_id, request.profile) == (1, 2, 3, profile)
-    response = event.edit_original_response.await_args.kwargs
-    assert response["attachments"][0].filename == f"superbot-{profile.value}.jpg"
+    response = event.followup.send.await_args.kwargs
+    assert response["file"].filename == f"superbot-{profile.value}.jpg"
+    assert not response.get("ephemeral", False)
     assert "1.2s" in response["content"]
+    assert event.edit_original_response.await_count == 2
+    assert "Posting it in this channel" in event.edit_original_response.await_args_list[0].kwargs["content"]
+    assert event.edit_original_response.await_args.kwargs["content"] == "Image posted in this channel."
+    event.followup.send.assert_awaited_once()
 
 
 async def test_denial_does_not_send_attachment(monkeypatch):
@@ -56,6 +62,7 @@ async def test_denial_does_not_send_attachment(monkeypatch):
     response = event.edit_original_response.await_args.kwargs
     assert "safety" in response["content"]
     assert "attachments" not in response
+    event.followup.send.assert_not_awaited()
 
 
 async def test_panel_buttons_and_modal_gate(monkeypatch):
@@ -71,3 +78,13 @@ async def test_panel_buttons_and_modal_gate(monkeypatch):
     modal = event.response.send_modal.await_args.args[0]
     assert modal.profile is ImageProfile.QUALITY
     assert modal.prompt.max_length == 2048
+
+async def test_delivery_failure_is_private_and_never_retries(monkeypatch):
+    event = interaction()
+    event.followup.send.return_value = None
+    run = AsyncMock(return_value=ImageResult("success", GeneratedImage(b"pixels", "image/jpeg", "model"), 1234))
+    monkeypatch.setattr(ui.ai_gateway, "execute_image", run)
+    await ui.submit_image(event, ImageProfile.QUICK, "library")
+    run.assert_awaited_once()
+    event.followup.send.assert_awaited_once()
+    assert "could not deliver" in event.edit_original_response.await_args.kwargs["content"]
