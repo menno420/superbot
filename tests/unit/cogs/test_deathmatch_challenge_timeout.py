@@ -88,12 +88,8 @@ async def test_accept_stops_view_and_guards_timeout():
 
     with (
         patch(
-            "cogs.deathmatch_cog.db.get_equipment",
+            "cogs.deathmatch_cog.character_service.stats_of",
             new_callable=AsyncMock,
-            return_value={},
-        ),
-        patch(
-            "cogs.deathmatch_cog.equipment.compute_stats",
             return_value=equipment.EffectiveStats(),
         ),
         patch(

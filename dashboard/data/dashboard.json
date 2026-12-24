@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T12:30:45Z",
+    "generated_at": "2026-12-24T13:38:49Z",
     "build": {
-      "commit": "1f2331e2",
-      "subject": "Adventure engine: claim and session card",
-      "committed_at": "2026-12-24T12:30:45Z"
+      "commit": "8186d9fc",
+      "subject": "Merge pull request #2574 from menno420/claude/adventure-live-fixes",
+      "committed_at": "2026-12-24T13:38:49Z"
     },
     "schema_version": 1,
     "counts": {
@@ -16,13 +16,13 @@
       "updates": 60,
       "env_vars": 40,
       "cogs": 60,
-      "commands": 532,
+      "commands": 537,
       "setting_keys": 142,
       "setting_domains": 23,
       "typed_settings": 122,
       "visible_subsystems": 48,
       "synonyms": 87,
-      "bot_changelog": 38
+      "bot_changelog": 40
     }
   },
   "catalogue": [
@@ -3698,6 +3698,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-24-fair-dice.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — fair dice, and Combat points that count",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-24-exploration-games-mobile.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — Exploration games: simpler, and good on a phone",
@@ -3709,6 +3717,14 @@
       "file": "2026-12-24-coin-board-earned.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — the coin board shows coins earned",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-adventure-live-fixes.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — adventures: played live, and what that found",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -4128,25 +4144,21 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-bloons-remember-key.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — members can have their Bloons key remembered",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-bloons-player-stats.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — members can see their own Bloons stats",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-24",
+      "title": "Fair dice for everything",
+      "kind": "feature",
+      "summary": "You can now roll any dice with !roll d20, !roll 2d6+3 or !roll 10-20, flip a coin with !flip, choose with !pick and make random teams with !teams. Ask the AI for a roll and it uses the same dice."
+    },
+    {
+      "date": "2026-12-24",
+      "title": "Combat points count in duels",
+      "kind": "fix",
+      "summary": "Skill points in Combat now really give you extra damage and health in a Deathmatch."
+    },
     {
       "date": "2026-12-24",
       "title": "Adventures",
@@ -4377,34 +4389,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-09-fleet-manifest-venture-lab",
-      "date": "2026-07-09",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-09-eap-email-draft-v2",
-      "date": "2026-07-09",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-09-code-projects-winddown-audit",
       "date": "2026-07-09",
@@ -7165,6 +7149,34 @@
     },
     {
       "session": "2026-12-24-adventure-engine",
+      "date": "2026-12-24",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-adventure-live-fixes",
+      "date": "2026-12-24",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-fair-dice",
       "date": "2026-12-24",
       "model": "claude",
       "effort": "low",
@@ -11714,6 +11726,20 @@
           "button_backed": false
         },
         {
+          "name": "flip",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [
+            "coinflip"
+          ],
+          "brief": "Flip a coin.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
           "name": "generalmenu",
           "type": "prefix",
           "is_group": false,
@@ -11764,6 +11790,20 @@
           "button_backed": false
         },
         {
+          "name": "pick",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [
+            "choose"
+          ],
+          "brief": "Pick one of the things you name.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
           "name": "quote",
           "type": "prefix",
           "is_group": false,
@@ -11771,6 +11811,44 @@
           "access": "",
           "aliases": [],
           "brief": "Sends a random famous quote.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "roll",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [
+            "dice"
+          ],
+          "brief": "Roll dice: d20, 2d6+3, 10-20 or d20 best.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "roll",
+          "type": "slash",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [],
+          "brief": "Roll dice, fairly.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "teams",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [],
+          "brief": "Divide names into random teams.",
           "classification": "",
           "has_panel": false,
           "button_backed": false

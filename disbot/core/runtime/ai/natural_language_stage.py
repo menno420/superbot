@@ -861,7 +861,7 @@ class AINaturalLanguageStage:
             )
             return StageResult()
 
-        reply_text = (response.text or "").strip()
+        reply_text = (response.text or "").strip() or _rolled(tool_events)
         if not reply_text:
             # Differentiate "provider degraded" (gateway/provider failure)
             # from "model returned empty text" (genuine skip) so operators
@@ -1202,7 +1202,7 @@ class AINaturalLanguageStage:
             )
             rendered = None
 
-        if ticket_offer_posted:
+        if ticket_offer_posted or _rolled(tool_events):
             rendered = None  # the fixed truthful line, never a task embed
 
         sent_message: discord.Message | None = None
@@ -1693,11 +1693,28 @@ TICKET_OFFER_REPLY = (
 _DEAD_LINK_RE = re.compile(r"\[([^\]\n]{1,200})\]\(\s*#?\s*\)")
 
 
+#: ``tool_events`` prefix: what ``roll_dice`` rolled, shown by the bot itself so
+#: the model can't report another number.
+TOOL_EVENT_ROLLED = "rolled:"
+
+
+def _rolled(tool_events: list[str]) -> str:
+    return "\n".join(
+        event.removeprefix(TOOL_EVENT_ROLLED)
+        for event in tool_events
+        if event.startswith(TOOL_EVENT_ROLLED)
+    )
+
+
 def _truthful_reply_text(text: str, tool_events: list[str]) -> str:
     """Make the reply agree with what the tools actually did."""
     if TOOL_EVENT_TICKET_OFFER in tool_events:
         return TICKET_OFFER_REPLY
-    return _DEAD_LINK_RE.sub(r"\1", text)
+    text = _DEAD_LINK_RE.sub(r"\1", text)
+    rolled = _rolled(tool_events)
+    if not rolled or text == rolled:
+        return text
+    return f"{rolled}\n\n{text}"
 
 
 def _wrap_handlers_for_events(
@@ -1715,8 +1732,18 @@ def _wrap_handlers_for_events(
 
         return wrapped
 
+    def _dice(handler: ToolHandler) -> ToolHandler:
+        async def wrapped(arguments: dict[str, object]) -> object:
+            result = await handler(arguments)
+            if isinstance(result, dict) and result.get("line"):
+                tool_events.append(f"{TOOL_EVENT_ROLLED}{result['line']}")
+            return result
+
+        return wrapped
+
+    wrappers = {"open_support_ticket": _ticket, "roll_dice": _dice}
     return {
-        name: (_ticket(handler) if name == "open_support_ticket" else handler)
+        name: (wrappers[name](handler) if name in wrappers else handler)
         for name, handler in handlers.items()
     }
 
@@ -1799,9 +1826,11 @@ async def _invoke_gateway(
         AIToolBudget,
         AIToolChoice,
         AIToolSpec,
+        ToolRequirementMode,
     )
     from core.runtime.ai.feature_flags import ai_tools_enabled
     from services import ai_gateway, ai_tools
+    from utils import dice
 
     ctx = built.request_context
     specs: tuple[AIToolSpec, ...] = ()
@@ -1851,6 +1880,19 @@ async def _invoke_gateway(
                 handlers,
                 ai_tools.BTD6_GROUNDING_TOOL_NAMES,
                 ledger,
+            )
+        if tool_events is None or grounding_constraint:
+            # A second try at the words must not roll again.
+            specs = tuple(s for s in specs if s.name != "roll_dice")
+            handlers = {n: h for n, h in handlers.items() if n != "roll_dice"}
+        elif (
+            tool_choice.mode is ToolRequirementMode.AUTO
+            and any(s.name == "roll_dice" for s in specs)
+            and dice.asks_for_chance(getattr(stack, "user_message", "") or "")
+        ):
+            tool_choice = AIToolChoice(
+                ToolRequirementMode.REQUIRED_TOOL,
+                tool_name="roll_dice",
             )
         if tool_events is not None:
             handlers = _wrap_handlers_for_events(handlers, tool_events)

@@ -22,7 +22,8 @@ from typing import TYPE_CHECKING
 
 import discord
 
-from utils import db, equipment
+from services import character_service
+from utils import equipment
 from utils.terminal_guard import SettleOnceMixin
 from utils.ui_constants import GAME_COLOR
 from views.base import HubView
@@ -378,8 +379,9 @@ class _BotDuelResultView(HubView):
         _button: discord.ui.Button,
     ) -> None:
         bot_user = interaction.client.user or self.bot_user
-        player_stats = equipment.compute_stats(
-            await db.get_equipment(str(interaction.user.id), interaction.guild_id or 0),
+        player_stats = await character_service.stats_of(
+            interaction.user.id,
+            interaction.guild_id or 0,
         )
         view = _BotDuelView(interaction.user, bot_user, player_stats=player_stats)
         await interaction.response.edit_message(
@@ -632,8 +634,9 @@ class DeathmatchPanelView(HubView):
                 ephemeral=True,
             )
             return
-        player_stats = equipment.compute_stats(
-            await db.get_equipment(str(interaction.user.id), interaction.guild_id or 0),
+        player_stats = await character_service.stats_of(
+            interaction.user.id,
+            interaction.guild_id or 0,
         )
         view = _BotDuelView(interaction.user, bot_user, player_stats=player_stats)
         await interaction.response.edit_message(

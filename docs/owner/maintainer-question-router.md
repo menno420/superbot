@@ -10030,3 +10030,13 @@ own plan and a yes, because it costs money and adds a screen. The plan is there:
 what a player types (2b). Off by default per server, with a cap per adventure and per day.
 
 **Until answered:** no AI in adventures.
+
+### Q-0280 — Characters, stats, skill trees, one fight engine and fair dice (2026-12-24)
+
+**Status:** Answered (owner, in chat): "Yes thats perfect. Go ahead", on the design in
+`docs/planning/characters-and-skills-plan-2026-12-24.md`.
+
+**What it means here.** Five base characters with their own lead and learning speed; not choosing is a real
+choice (the Wanderer) and everybody can master everything. Skill trees per stat, with a limited number of moves
+taken into a fight. Duels and adventures get one fight engine. Every random result comes from the randomizer: the
+AI may set the range for fun, in a game the code takes it from the player's stats.

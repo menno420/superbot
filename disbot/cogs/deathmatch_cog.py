@@ -7,7 +7,7 @@ from discord.ext import commands
 from discord.ext.commands import BucketType, cooldown
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit
-from services import mining_workflow, score_service
+from services import character_service, mining_workflow, score_service
 from utils import db, equipment
 from utils.mining import workshop as mining_workshop
 from utils.terminal_guard import SettleOnceMixin
@@ -363,18 +363,13 @@ class _ChallengeView(discord.ui.View):
             return
         self._resolved = True
         await safe_defer(interaction)
-        # Both fighters bring their equipped combat gear (guild-scoped) into the
-        # duel via the shared EffectiveStats seam.
+        # Both fighters bring their gear and their skill points (guild-scoped).
         gid = interaction.guild_id or 0
         duel = _Duel(
             self.challenger,
             self.opponent,
-            p1_stats=equipment.compute_stats(
-                await db.get_equipment(str(self.challenger.id), gid),
-            ),
-            p2_stats=equipment.compute_stats(
-                await db.get_equipment(str(self.opponent.id), gid),
-            ),
+            p1_stats=await character_service.stats_of(self.challenger.id, gid),
+            p2_stats=await character_service.stats_of(self.opponent.id, gid),
         )
         self.cog.active_duels[self.duel_key] = duel
         # PR 8 — read the per-guild turn timeout setting. Falls back to

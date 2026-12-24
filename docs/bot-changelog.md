@@ -32,6 +32,14 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-24 — Fair dice for everything (feature)
+
+You can now roll any dice with `!roll d20`, `!roll 2d6+3` or `!roll 10-20`, flip a coin with `!flip`, choose with `!pick` and make random teams with `!teams`. Ask the AI for a roll and it uses the same dice.
+
+## 2026-12-24 — Combat points count in duels (fix)
+
+Skill points in Combat now really give you extra damage and health in a Deathmatch.
+
 ## 2026-12-24 — Adventures (feature)
 
 Type `!adventure` or `/adventure` and play a story with up to four people, or alone. You pick a hero, choose together what happens, and the dice decide whether it works. What you do early changes what you can do later. In a fight, look at what the enemy is doing: attacking is not always best. Play it together in one evening, or choose **Take your time** and give everybody a day per turn. The first story is **The Lost City of Aethermoor**, with four endings.

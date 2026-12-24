@@ -1760,7 +1760,7 @@ deliberately absent — no external calls, no PII stored.
 1. **cog_module**: `disbot/cogs/general_cog.py`
 2. **subsystem**: `general`
 3. **current_commands**: `!generalmenu`, `!fact`, `!joke`, `!quote`,
-   `!trivia`, `!motivate`, `!eightball`, `!greet`.
+   `!trivia`, `!motivate`, `!eightball`, `!greet`, `!roll`, `!flip`, `!pick`, `!teams`.
 4. **current_command_groups**: none.
 5. **current_command_panel_or_menu**: `generalmenu`.
 6. **help_menu_discoverable**: Yes.

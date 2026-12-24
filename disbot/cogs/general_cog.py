@@ -6,11 +6,13 @@ import os
 import random
 
 import discord
+from discord import app_commands
 from discord.ext import commands
 
 from core.runtime.interaction_helpers import safe_defer, safe_followup
 from services.quiz import topics
 from services.quiz_service import QuizError
+from utils import dice
 from utils.ui_constants import GENERAL_COLOR, SUCCESS_COLOR
 from views.base import BaseView, send_panel
 from views.quiz.trivia import Running, Trivia
@@ -67,7 +69,9 @@ def _overview_embed() -> discord.Embed:
             "**🧠 Trivia** — a question for the whole channel\n"
             "**💪 Motivate** — motivational message\n"
             "**🎱 8-Ball** — yes/no question modal\n"
-            "**👋 Greet** — random greeting"
+            "**👋 Greet** — random greeting\n"
+            "**🎲 Roll** — one die; `!roll d20`, `!pick`, `!flip` and `!teams` "
+            "do more"
         ),
         color=GENERAL_COLOR,
     )
@@ -192,6 +196,67 @@ class General(commands.Cog):
         embed.add_field(name="Question", value=question, inline=False)
         embed.add_field(name="Answer", value=random.choice(EIGHTBALL), inline=False)
         await ctx.send(embed=embed)
+
+    # Chance: everything random here comes from utils.dice.
+
+    async def _show_chance(self, ctx: commands.Context, make) -> None:
+        try:
+            text = make()
+        except dice.DiceError as exc:
+            text = f"❌ {exc}"
+        await ctx.reply(
+            text[:2000],
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+
+    @commands.command(name="roll", aliases=["dice"])
+    async def roll(self, ctx: commands.Context, *, what: str = "") -> None:
+        """Roll dice: d20, 2d6+3, 10-20 or d20 best."""
+        await self._show_chance(ctx, lambda: dice.roll(dice.parse(what)).line)
+
+    @app_commands.command(name="roll", description="Roll dice, fairly.")
+    @app_commands.describe(what="Like d20, 2d6+3, 10-20 or d20 best")
+    async def roll_slash(
+        self,
+        interaction: discord.Interaction,
+        what: str = "",
+    ) -> None:
+        try:
+            line = dice.roll(dice.parse(what)).line
+        except dice.DiceError as exc:
+            await interaction.response.send_message(f"❌ {exc}", ephemeral=True)
+            return
+        await interaction.response.send_message(line)
+
+    @commands.command(name="flip", aliases=["coinflip"])
+    async def flip(self, ctx: commands.Context) -> None:
+        """Flip a coin."""
+        await self._show_chance(ctx, lambda: dice.flip()[1])
+
+    @commands.command(name="pick", aliases=["choose"])
+    async def pick(self, ctx: commands.Context, *, options: str = "") -> None:
+        """Pick one of the things you name."""
+        await self._show_chance(
+            ctx,
+            lambda: dice.pick(dice.split_options(options))[1],
+        )
+
+    @commands.command(name="teams")
+    async def teams(
+        self,
+        ctx: commands.Context,
+        count: int | None = None,
+        *,
+        names: str = "",
+    ) -> None:
+        """Divide names into random teams."""
+        await self._show_chance(
+            ctx,
+            lambda: dice.teams(
+                dice.split_options(names),
+                2 if count is None else count,
+            )[1],
+        )
 
     @commands.command(name="greet", help="Greets you with a random greeting.")
     async def greet(self, ctx):
@@ -341,6 +406,20 @@ class _GeneralPanelView(BaseView):
         embed = discord.Embed(
             title="👋 Greeting",
             description=f"{random.choice(GREETINGS)} {interaction.user.mention}",
+            color=GENERAL_COLOR,
+        )
+        embed.set_footer(text="Click ↩ Overview to return.")
+        await interaction.response.edit_message(embed=embed, view=self)
+
+    @discord.ui.button(label="🎲 Roll", style=discord.ButtonStyle.green, row=2)
+    async def roll_btn(
+        self,
+        interaction: discord.Interaction,
+        _: discord.ui.Button,
+    ) -> None:
+        embed = discord.Embed(
+            title="🎲 Dice",
+            description=dice.roll(dice.Dice()).line,
             color=GENERAL_COLOR,
         )
         embed.set_footer(text="Click ↩ Overview to return.")
