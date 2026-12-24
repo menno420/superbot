@@ -5,7 +5,9 @@ from __future__ import annotations
 import asyncio
 import io
 import logging
+from collections.abc import Callable
 from contextlib import ExitStack
+from datetime import datetime, timedelta
 
 import discord
 
@@ -13,7 +15,10 @@ import config
 from core.runtime.interaction_helpers import safe_defer
 from services import admin_monitor as monitor
 from services.health_contracts import SnapshotStatus
-from views.ai.usage_charts import report_card
+from services.usage_service import Report
+from services.usage_writer import midnight
+from utils.usage_card import Card
+from views.ai.usage_charts import daily_card, report_card
 from views.ai.usage_delivery import render_chart
 
 log = logging.getLogger(__name__)
@@ -77,6 +82,10 @@ def dashboard(reading: monitor.Reading) -> discord.Embed:
         inline=False,
     )
     embed.add_field(name="Configuration", value=reading.settings, inline=False)
+    if reading.changes:
+        embed.add_field(
+            name="Last setting change", value=reading.changes[0], inline=False
+        )
     totals = "Meter unavailable"
     if usage and usage.meter_available:
         totals = (
@@ -94,6 +103,8 @@ def dashboard(reading: monitor.Reading) -> discord.Embed:
             totals += f"\n{usage.budget.today:,} of {usage.budget.budget.daily:,} neurons reserved"
         else:
             totals += "\nImage ledger unavailable"
+        if usage.text_calls:
+            totals += "\n" + cost_label(usage)
     embed.add_field(name="Today · all servers · UTC", value=totals, inline=False)
     embed.set_footer(
         text="/platform for checks  •  /ai usage for charts  •  Overdue? Check Railway"
@@ -106,6 +117,7 @@ def _state(embed: discord.Embed) -> tuple[str | None, ...]:
     return (
         embed.title,
         *(f.value for f in embed.fields[:2]),
+        *(f.value for f in embed.fields if f.name == "Last setting change"),
         "meter down"
         if any(f.value == "Meter unavailable" for f in embed.fields)
         else "meter up",
@@ -121,77 +133,163 @@ async def refresh(
         if not hook or not owner:
             return False
         previous = None
+        now = discord.utils.utcnow()
+        end = midnight(now)
+        due = (
+            isinstance(hook.created_at, datetime)
+            and hook.created_at < end
+            and now >= end + timedelta(minutes=5)
+        )
         async for message in channel.history(limit=25):
-            if (
-                message.webhook_id == hook.id
-                and message.embeds
-                and (message.embeds[0].title or "").startswith(_TITLE)
-            ):
+            if message.webhook_id != hook.id or not message.embeds:
+                continue
+            title = message.embeds[0].title or ""
+            if title == daily_title(end - timedelta(days=1)):
+                due = False
+            if previous is None and title.startswith(_TITLE):
                 previous = message
+            if previous and not due:
                 break
-        reading = await monitor.collect(bot, owner)
-        embed = dashboard(reading)
-        usage = reading.usage
-        png = None
-        if (
-            usage
-            and usage.meter_available
-            and channel.permissions_for(channel.guild.me).attach_files
-        ):
+        if due:
             try:
-                png = await render_chart(lambda: report_card(usage, "Overview"))
-            except Exception as exc:
-                log.warning("Monitor chart unavailable (%s)", type(exc).__name__)
-        # A webhook may have been moved or revoked during a slow snapshot.
-        if (
-            not monitor.private(channel)
-            or owner != channel.guild.owner_id
-            or not any(
-                h.id == hook.id and h.channel_id == channel.id
-                for h in await channel.webhooks()
-            )
-        ):
-            return False
-        with ExitStack() as stack:
-            files = []
-            if png:
-                file = discord.File(
-                    io.BytesIO(png),
-                    filename="overview.png",
-                    description=embed.fields[-1].value,
-                )
-                stack.callback(file.close)
-                files.append(file)
-                embed.set_image(url="attachment://overview.png")
-            mentions = discord.AllowedMentions.none()
-            while True:
-                try:
-                    if previous and _state(previous.embeds[0]) == _state(embed):
-                        await hook.edit_message(
-                            previous.id,
-                            embed=embed,
-                            attachments=files,
-                            allowed_mentions=mentions,
-                        )
-                    else:
-                        await hook.send(
-                            embed=embed,
-                            files=files,
-                            wait=True,
-                            allowed_mentions=mentions,
-                        )
-                    break
-                except discord.HTTPException as exc:
-                    # Only retry a definitely rejected upload, never an ambiguous send.
-                    if (
-                        not files
-                        or exc.status not in (400, 413)
-                        or not monitor.private(channel)
+                day, prior = await monitor.daily_pair(owner, end)
+                if day.meter_available and prior.meter_available:
+                    summary = daily_embed(day, prior)
+                    if await _publish(
+                        channel,
+                        owner,
+                        hook,
+                        summary,
+                        lambda: daily_card(day, cost_label(day)),
                     ):
-                        raise
-                    files = []
-                    embed.set_image(url=None)
-        return True
+                        previous = None  # Keep the live board below the archive.
+            except Exception as exc:
+                log.warning("Daily monitor report unavailable (%s)", type(exc).__name__)
+        reading = await monitor.collect(bot, owner)
+        usage = reading.usage
+        return await _publish(
+            channel,
+            owner,
+            hook,
+            dashboard(reading),
+            (lambda: report_card(usage, "Overview"))
+            if usage and usage.meter_available
+            else None,
+            previous,
+        )
+
+
+def cost_label(report: Report) -> str:
+    if not report.priced_calls:
+        return "Text cost unknown" if report.text_calls else "No text calls recorded"
+    return f"Text estimate · ${report.estimated_nano_usd / 1e9:,.4f} USD · {report.priced_calls}/{report.text_calls} calls"
+
+
+def daily_title(start: datetime) -> str:
+    return f"Daily report · {start:%Y-%m-%d} UTC"
+
+
+def daily_embed(day: Report, prior: Report | None = None) -> discord.Embed:
+    n = day.activity.total()
+    calls = day.outcomes.total()
+    lines = [
+        f"**{n:,} actions** · {day.activity['ok']:,} succeeded",
+        f"**{calls:,} provider calls** · {day.outcomes['ok']:,} succeeded",
+    ]
+    other = [f"{v:,} {key}" for key, v in day.outcomes.most_common() if key != "ok"]
+    if other:
+        lines.append(" · ".join(other))
+    if prior and prior.first and day.first:
+        lines.append(
+            f"Recorded change vs prior day · {n - prior.activity.total():+,} actions · {calls - prior.outcomes.total():+,} calls"
+        )
+    if day.first and day.last:
+        lines.append(f"Partial coverage · {day.first:%H:%M}–{day.last:%H:%M} UTC")
+    else:
+        lines.append("No meter records for this day")
+    embed = discord.Embed(
+        title=daily_title(day.start), description="\n".join(lines), colour=0x9E89FF
+    )
+    images = day.reservations
+    image_usage = (
+        f"{int(images['images']):,} image reservations · {int(images['tenths']) / 10:,.1f} neurons"
+        if images
+        else "Image ledger unavailable"
+    )
+    embed.add_field(
+        name="Resource use", value=cost_label(day) + "\n" + image_usage, inline=False
+    )
+    embed.set_footer(
+        text="Standard text rates · excludes unpriced calls and images · not an invoice"
+    )
+    return embed
+
+
+async def _publish(
+    channel: discord.TextChannel,
+    owner: int,
+    hook: discord.Webhook,
+    embed: discord.Embed,
+    chart: Callable[[], Card] | None,
+    previous: discord.Message | None = None,
+) -> bool:
+    png = None
+    if chart and channel.permissions_for(channel.guild.me).attach_files:
+        try:
+            png = await render_chart(chart)
+        except Exception as exc:
+            log.warning("Monitor chart unavailable (%s)", type(exc).__name__)
+    # A webhook may have been moved or revoked during a slow snapshot.
+    if (
+        not monitor.private(channel)
+        or owner != channel.guild.owner_id
+        or not any(
+            h.id == hook.id and h.channel_id == channel.id
+            for h in await channel.webhooks()
+        )
+    ):
+        return False
+    with ExitStack() as stack:
+        files = []
+        if png:
+            file = discord.File(
+                io.BytesIO(png),
+                filename="overview.png",
+                description=embed.fields[-1].value,
+            )
+            stack.callback(file.close)
+            files.append(file)
+            embed.set_image(url="attachment://overview.png")
+        mentions = discord.AllowedMentions.none()
+        while True:
+            try:
+                if previous and _state(previous.embeds[0]) == _state(embed):
+                    await hook.edit_message(
+                        previous.id,
+                        embed=embed,
+                        attachments=files,
+                        allowed_mentions=mentions,
+                    )
+                else:
+                    await hook.send(
+                        embed=embed,
+                        files=files,
+                        wait=True,
+                        username="SuperBot Monitor",
+                        allowed_mentions=mentions,
+                    )
+                break
+            except discord.HTTPException as exc:
+                # Only retry a definitely rejected upload, never an ambiguous send.
+                if (
+                    not files
+                    or exc.status not in (400, 413)
+                    or not monitor.private(channel)
+                ):
+                    raise
+                files = []
+                embed.set_image(url=None)
+    return True
 
 
 async def clock(bot: discord.Client) -> None:
@@ -232,3 +330,59 @@ class MonitorButton(discord.ui.Button):
                 log.warning("Monitor setup failed (%s)", type(exc).__name__)
                 result = "Could not refresh the dashboard. Check permissions and webhooks, then retry."
         await interaction.edit_original_response(content=result)
+
+
+class MonitorDetails(discord.ui.Button):
+    """Private, on-demand views. Neither path activates the webhook."""
+
+    def __init__(self, *, history: bool) -> None:
+        super().__init__(label="Change history" if history else "Daily preview", row=4)
+        self.history = history
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        from services import usage_service
+        from views.ai.usage_delivery import deliver
+
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
+        channel = interaction.channel
+        owner = interaction.user.id
+        if (
+            not isinstance(channel, discord.TextChannel)
+            or owner != channel.guild.owner_id
+            or not monitor.private(channel)
+        ):
+            await interaction.edit_original_response(
+                content="This report requires a private owner monitor channel."
+            )
+            return
+        if self.history:
+            rows = await monitor.recent_changes(interaction.client, owner)
+            text = (
+                "History unavailable"
+                if rows is None
+                else "\n".join(rows) or "No audited changes recorded"
+            )
+            embed = discord.Embed(
+                title="Recent setting changes", description=text, colour=0x9E89FF
+            )
+            embed.set_footer(
+                text="Latest 12 audited settings · values and member identities omitted"
+            )
+            await interaction.edit_original_response(
+                embed=embed, allowed_mentions=discord.AllowedMentions.none()
+            )
+        else:
+            report = await usage_service.overview(owner)
+            if not report.meter_available:
+                await interaction.edit_original_response(
+                    content="Meter unavailable. Try again shortly."
+                )
+                return
+            preview = daily_embed(report)
+            await deliver(
+                interaction,
+                chart=lambda: daily_card(report, cost_label(report)),
+                caption=f"**Today so far · preview**\n{preview.description}\n{preview.fields[0].value}",
+                embed=preview,
+            )

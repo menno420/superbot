@@ -14,6 +14,16 @@ from services import ai_gateway
 from services.usage_writer import midnight, writer
 from utils.db import usage as db
 
+# Standard text rates in nano-USD per token, 2026-12-24. See
+# docs/operations/usage-meter.md for source links and exclusions.
+# Order: fresh input, cache read, five-minute cache write, output.
+_RATES = {
+    ("openai", "gpt-4o-mini"): (150, 75, 0, 600),
+    ("openai", "gpt-5.4-mini"): (750, 75, 0, 4500),
+    ("anthropic", "claude-haiku-4-5"): (1000, 100, 1250, 5000),
+    ("anthropic", "claude-sonnet-4-6"): (3000, 300, 3750, 15000),
+}
+
 
 @dataclass(frozen=True)
 class Interval:
@@ -43,6 +53,8 @@ class Report:
     tokens: dict[str, int] = field(default_factory=dict)
     incomplete: int = 0
     text_calls: int = 0
+    priced_calls: int = 0
+    estimated_nano_usd: int = 0
     tenths: int | None = None
     peak_rss: int | None = None
     peak_busy: int | None = None
@@ -88,6 +100,15 @@ class Report:
                 self.slowest_ms = max(self.slowest_ms or 0, int(row["slowest_ms"]))
             if name.startswith("text."):
                 self.text_calls += n
+                rates = _RATES.get((row["provider"], row["model"]))
+                if rates and not row["incomplete"] and row["fresh"] is not None:
+                    self.estimated_nano_usd += sum(
+                        int(row[key] or 0) * rate
+                        for key, rate in zip(
+                            ("fresh", "cached", "written", "output"), rates, strict=True
+                        )
+                    )
+                    self.priced_calls += n
                 self.incomplete += int(row["incomplete"])
                 for key in ("fresh", "cached", "written", "output", "input_total"):
                     if row[key] is not None:
@@ -123,14 +144,24 @@ async def overview(viewer: int, days: int = 1, guild: int | None = None) -> Repo
         failures=writer.failures,
         lag=writer.lag,
     )
-    # Independent reads: the budget stays useful even if a migration is missing.
+    await asyncio.gather(_populate(report, end, guild), _live_budget(report))
+    return report
+
+
+async def _live_budget(report: Report) -> None:
+    try:
+        report.budget = await asyncio.wait_for(ai_gateway.image_usage_report(), 5)
+    except Exception:
+        report.budget = None
+
+
+async def _populate(report: Report, end: datetime, guild: int | None) -> None:
+    start = report.start
     rows: list[dict[str, Any]] | BaseException
     reservations: dict[str, Any] | BaseException
-    budget: ai_gateway.ImageUsageReport | BaseException
-    rows, reservations, budget = await asyncio.gather(
+    rows, reservations = await asyncio.gather(
         asyncio.wait_for(db.summary(start, end, guild), 5),
         asyncio.wait_for(db.reservations(start, end, guild), 5),
-        ai_gateway.image_usage_report(),
         return_exceptions=True,
     )
     if isinstance(rows, list):
@@ -140,8 +171,22 @@ async def overview(viewer: int, days: int = 1, guild: int | None = None) -> Repo
         report.meter_available = False
     if isinstance(reservations, dict):
         report.reservations = reservations
-    if isinstance(budget, ai_gateway.ImageUsageReport):
-        report.budget = budget
+
+
+async def closed_day(viewer: int, end: datetime) -> Report:
+    """One completed UTC day. Never attach the current live image balance."""
+    if not config.is_platform_owner(viewer):
+        raise PermissionError
+    if (
+        end.tzinfo is None
+        or end != midnight(end.astimezone(timezone.utc))
+        or end > datetime.now(timezone.utc)
+    ):
+        raise ValueError("Expected a past UTC midnight")
+    end = end.astimezone(timezone.utc)
+    start = end - timedelta(days=1)
+    report = Report(1, start, False)
+    await _populate(report, end, None)
     return report
 
 

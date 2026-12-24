@@ -663,6 +663,37 @@ async def mark_stale_runs_interrupted(
     return int(result.split()[-1])
 
 
+async def scheduled_success_ages(keys: list[str]) -> dict[str, float]:
+    """Only reuse the latest successful scheduled run, never a partial/manual fetch."""
+    rows = await pool.get().fetch(
+        """
+        SELECT last_run.source_key,
+               EXTRACT(EPOCH FROM (NOW() - last_run.finished_at)) AS age
+        FROM (
+            SELECT DISTINCT ON (source_key) source_key, status, started_at, finished_at
+            FROM btd6_ingestion_runs
+            WHERE source_key = ANY($1::text[]) AND triggered_by = 'scheduled'
+            ORDER BY source_key, started_at DESC, id DESC
+        ) last_run
+        WHERE last_run.status = 'ok' AND last_run.finished_at <= NOW()
+          AND NOT EXISTS (
+              SELECT 1 FROM btd6_ingestion_runs child
+              WHERE child.triggered_by = 'dependency'
+                AND child.status IN ('interrupted', 'running')
+                AND child.started_at >= last_run.started_at
+                AND NOT EXISTS (
+                    SELECT 1 FROM btd6_ingestion_runs following
+                    WHERE following.triggered_by = 'scheduled'
+                      AND following.started_at > last_run.started_at
+                      AND following.started_at <= child.started_at
+                )
+          )
+        """,
+        keys,
+    )
+    return {row["source_key"]: float(row["age"]) for row in rows}
+
+
 async def list_ingestion_runs(
     *,
     source_key: str | None = None,

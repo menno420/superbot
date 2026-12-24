@@ -175,3 +175,26 @@ async def test_each_source_keeps_its_own_interval(monkeypatch):
     assert calls.count("daily") == 1
     assert calls.count("daily_one_child_failed") == 1
     assert calls.count("daily_down") > 1
+
+
+@pytest.mark.asyncio
+async def test_restart_reuses_only_unexpired_scheduled_runs(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    sup = btd6_ingestion_supervisor
+    monkeypatch.setattr(
+        sup,
+        "_SOURCE_INTERVALS",
+        {"daily": 86400, "live": 1800, "missing": 1800, "future": 1800},
+    )
+    monkeypatch.setattr(sup, "_next_due", {})
+    query = AsyncMock(return_value={"daily": 100, "live": 1800, "future": -50})
+    monkeypatch.setattr(sup.btd6_sources_db, "scheduled_success_ages", query)
+    now = sup.time.monotonic()
+    await sup._resume_schedule()
+    assert list(sup._next_due) == ["daily"]
+    assert sup._next_due["daily"] == pytest.approx(now + 86300, abs=1, rel=0)
+    query.side_effect = RuntimeError()
+    sup._next_due.clear()
+    await sup._resume_schedule()
+    assert sup._next_due == {}

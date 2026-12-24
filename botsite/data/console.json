@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T21:53:14Z",
+    "generated_at": "2026-12-24T22:19:02Z",
     "build": {
-      "commit": "4600abf7",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/adventure-storyteller-invents",
-      "committed_at": "2026-12-24T21:53:14Z"
+      "commit": "262d37a9",
+      "subject": "AI stories: no choice with an item the player does not have; close the storyteller's docs",
+      "committed_at": "2026-12-24T22:19:02Z"
     },
     "schema_version": 1
   },
@@ -128,6 +128,14 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-fantasy-fight-pictures.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — pictures of fantasy fights",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": true
     },
     {
       "file": "2026-12-24-fair-dice.md",
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-counting-codex-findings.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — counting: three wrong answers Codex found in the new maths",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -804,20 +804,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-round3-dispatch-2",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-round3-dispatch-4-sim-lab",
       "date": "2026-07-10",
@@ -3599,6 +3585,20 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-fantasy-fight-pictures",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

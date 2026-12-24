@@ -18,15 +18,14 @@ Size: **S** is part of a session, **M** one session, **L** several.
 
 | # | Task | Size | Why it is here |
 |---|---|---|---|
-| 1 | **The AI tells the story in adventures**, next now that the image work is merged: phase 2a of [the plan](planning/adventure-engine-plan-2026-12-24.md): it tells, the rules decide. Off by default, a limit per adventure and per day. Understanding typed text (2b) follows once 2a runs well | M | The owner said yes, right after the image work, "without waiting for a game night" (Q-0279). The session that made the adventures arranges it |
-| 2 | **Use the bot as an ordinary member, then in a brand-new server**, and fix what is wrong. Left as a member: Shop, Inventory, Treasury, a ticket, Poll, Remind Me, deeper Bloons screens, Project Moon. The new server is not started; the owner adds the bot there. Each kind of bug found becomes a test over the whole bot | M | New servers are coming, and nearly everything was only seen as the owner. The first half found counting open to every member |
-| 3 | **Verify command and button counts** per server and per day, then cover direct views | S | Some private controls bypass the router. Use ordinary member tests to find gaps |
-| 4 | **Tidy the menus.** Into a bigger one: Diagnostics (Administration), Spotlight (Leaderboard), Inventory (character and mining bag), Treasury (Economy), Blackjack and Casino (one card menu), 420 and General (Utility). Hidden: UX Lab, Project Moon, Image moderation. Every command keeps working | M | The owner said yes. Fewer places to look, nothing deleted |
-| 5 | **Play the group games with several accounts**: poker, a tournament, a duel, an adventure party. Adjust the balance to what happens. Fix the chicken farm: two quick clicks can pay the same eggs twice, because the eggs are read before the lock | M | Balance was only simulated; poker and tournaments were never seen with a group |
-| 6 | **Deepen adventures and characters**: staffs, bows and robes ([plan](planning/characters-and-skills-plan-2026-12-24.md)), then a prepared picture for each character and enemy (scenes have theirs) | M | The last open parts of what was built this week |
-| 7 | **Make the work itself faster and safer**: split the tests over several machines (they already use every core of one), then cut the 1,030-line function every AI message passes through into steps. The 6,052-line Bloons file after that | M, then L | Every merge waits 6 to 7 minutes on the tests. That function changed 16 times in eight days |
-| 8 | **Leaderboard step 2**: Bloons numbers within a server, each member says yes first ([plan](subsystems/leaderboard.md)). Steps 3 and 4 compare servers and wait until more servers use the bot | M | Bloons is what members ask about most after chat |
-| 9 | **One small new feature**: away messages (AFK), first in the earlier ranking. Birthdays and automatic replies after it | M | New things belong in the mix, after the testing |
+| 1 | **Use the bot as an ordinary member, then in a brand-new server**, and fix what is wrong. Left as a member: Shop, Inventory, Treasury, a ticket, Poll, Remind Me, deeper Bloons screens, Project Moon. The new server is not started; the owner adds the bot there. Each kind of bug found becomes a test over the whole bot | M | New servers are coming, and nearly everything was only seen as the owner. The first half found counting open to every member |
+| 2 | **Verify command and button counts** per server and per day, then cover direct views | S | Some private controls bypass the router. Use ordinary member tests to find gaps |
+| 3 | **Tidy the menus.** Into a bigger one: Diagnostics (Administration), Spotlight (Leaderboard), Inventory (character and mining bag), Treasury (Economy), Blackjack and Casino (one card menu), 420 and General (Utility). Hidden: UX Lab, Project Moon, Image moderation. Every command keeps working | M | The owner said yes. Fewer places to look, nothing deleted |
+| 4 | **Play the group games with several accounts**: poker, a tournament, a duel, an adventure party. Adjust the balance to what happens. Fix the chicken farm: two quick clicks can pay the same eggs twice, because the eggs are read before the lock | M | Balance was only simulated; poker and tournaments were never seen with a group |
+| 5 | **Deepen adventures and characters**: staffs, bows and robes ([plan](planning/characters-and-skills-plan-2026-12-24.md)), then a prepared picture for each character and enemy (scenes have theirs) | M | The last open parts of what was built this week |
+| 6 | **Make the work itself faster and safer**: split the tests over several machines (they already use every core of one), then cut the 1,030-line function every AI message passes through into steps. The 6,052-line Bloons file after that | M, then L | Every merge waits 6 to 7 minutes on the tests. That function changed 16 times in eight days |
+| 7 | **Leaderboard step 2**: Bloons numbers within a server, each member says yes first ([plan](subsystems/leaderboard.md)). Steps 3 and 4 compare servers and wait until more servers use the bot | M | Bloons is what members ask about most after chat |
+| 8 | **One small new feature**: away messages (AFK), first in the earlier ranking. Birthdays and automatic replies after it | M | New things belong in the mix, after the testing |
 
 **How to use this list.** Take the highest item nobody has claimed ([`owner/claims/`](owner/claims/README.md)).
 A bug found on the way goes first. A new wish of the owner goes where he says. When an item is done, remove it;
@@ -36,6 +35,10 @@ never let the list grow past ten.
 and the website all read it. A new command gets a line there; then run `scripts/export_dashboard_data.py`.
 
 ## Waiting on the owner
+
+- **The AI storyteller** in adventures is built and on in the test server only. About $0.003 for a story of 20 turns and
+  $0.011 for a story the AI invents; at most about $0.07 a day for one server. Default: it stays off until staff switch
+  it on, and he decides when to tell his servers.
 
 In the estate's [owner queue](https://github.com/menno420/fleet-manager/blob/main/docs/owner-queue.md):
 

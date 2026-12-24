@@ -125,6 +125,31 @@ def test_a_key_in_a_text_becomes_the_name_of_the_thing():
     assert raw["scenes"]["boss"]["fight"]["win"]["text"] == "You sing the lullaby."
 
 
+def test_a_choice_that_uses_an_item_is_only_for_who_has_it():
+    """The AI wrote "you use the map" for players who had no map."""
+    shape = shapes.SHAPES[0]
+    form = filled(shape)
+    form["items"]["item3"]["label"] = "Chalk Map"
+
+    def clever():
+        options = shapes.build(shape, form)["scenes"]["gate"]["options"]
+        return next(o for o in options if o["key"] == "clever")
+
+    assert "needs" not in clever()
+    form["scenes"]["gate"]["ways"]["clever"]["works"] = "You unfold the chalk map."
+    assert clever()["needs"] == "item3"
+
+
+def test_one_choice_stays_open_when_all_of_them_use_an_item():
+    shape = next(s for s in shapes.SHAPES if s.key == "company")
+    form = filled(shape)
+    for key, way in (("item2", "clever"), ("item3", "quiet")):
+        form["items"][key]["label"] = f"Lamp {way}"
+        form["scenes"]["gate"]["ways"][way]["works"] = f"The lamp {way} does it."
+    options = shapes.build(shape, form)["scenes"]["gate"]["options"]
+    assert sum("needs" not in option for option in options) == 1
+
+
 def test_every_text_goes_to_the_safety_check():
     for shape in shapes.SHAPES:
         form = filled(shape)

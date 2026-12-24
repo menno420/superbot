@@ -159,6 +159,13 @@ class Shape:
         return self.places[0].key
 
 
+# Where an item helps: the AI wrote "you use the map" for players who had no map.
+_BARE = (
+    "A way that needs no item at all, with only hands, eyes, words or wits. It names "
+    "none of the items."
+)
+
+
 def _rest(helped_by: str) -> Place:
     return Place(
         "rest",
@@ -167,7 +174,7 @@ def _rest(helped_by: str) -> Place:
             Way("sleep", "Rest here. It always works.", "boss", heal=14),
             Way(
                 "search",
-                "Look for its weakness; that is item5.",
+                "Look around here for its weakness; that is item5. No other item is named.",
                 "boss",
                 "boss",
                 gives="item5",
@@ -227,10 +234,10 @@ _END = (
 _JOURNEY = Shape(
     "journey",
     {
-        "item1": "from opening.first; helps with road.second",
+        "item1": "from opening.first; handy for road.second, which can be done without it",
         "item2": "from opening.second; opens gate.key",
-        "item3": "from opening.third; helps with gate.clever",
-        "item4": "from road.first; helps with rest.search",
+        "item3": "from opening.third; handy for gate.clever, which can be done without it",
+        "item4": "from road.first; handy for rest.search, which can be done without it",
         "item5": "the weakness of the last enemy: something to know or to use",
     },
     (
@@ -257,7 +264,7 @@ _JOURNEY = Shape(
                 ),
                 Way(
                     "second",
-                    "item1 helps here.",
+                    _BARE,
                     "gate",
                     "gate",
                     helped_by="item1",
@@ -271,7 +278,7 @@ _JOURNEY = Shape(
             "A guarded place. When a way fails, the first enemy comes.",
             (
                 Way("key", "Uses item2. It always works.", "rest", needs="item2"),
-                Way("clever", "item3 helps.", "rest", "guard", helped_by="item3"),
+                Way("clever", _BARE, "rest", "guard", helped_by="item3"),
                 Way("strong", "The direct way.", "rest", "guard"),
                 Way("quiet", "The quiet way.", "rest", "guard"),
             ),
@@ -292,9 +299,9 @@ _COMPANY = Shape(
     "company",
     {
         "item1": "from opening.first; opens gate.key",
-        "item2": "from opening.second; helps with gate.clever",
-        "item3": "from opening.third; helps with gate.quiet",
-        "item4": "from opening.fourth; helps with rest.search",
+        "item2": "from opening.second; handy for gate.clever, which can be done without it",
+        "item3": "from opening.third; handy for gate.quiet, which can be done without it",
+        "item4": "from opening.fourth; handy for rest.search, which can be done without it",
         "item5": "the weakness of the last enemy: something to know or to use",
     },
     (
@@ -319,8 +326,8 @@ _COMPANY = Shape(
             "A guarded place. When a way fails, the first enemy comes.",
             (
                 Way("key", "Uses item1. It always works.", "rest", needs="item1"),
-                Way("clever", "item2 helps.", "rest", "guard", helped_by="item2"),
-                Way("quiet", "item3 helps.", "rest", "guard", helped_by="item3"),
+                Way("clever", _BARE, "rest", "guard", helped_by="item2"),
+                Way("quiet", _BARE, "rest", "guard", helped_by="item3"),
             ),
         ),
         Place(
@@ -573,6 +580,22 @@ def _enemy(form: dict[str, Any], numbers: dict[str, tuple[int, int]]) -> dict[st
     return {**raw, **gift} if numbers is _LAST else raw
 
 
+def _only_with_the_item(scene: dict[str, Any], items: dict[str, Any]) -> None:
+    """A choice whose words use the item that helps it is only for who has it.
+
+    One choice always stays open to everybody.
+    """
+    for option in scene.get("options", ()):
+        item = option.get("check", {}).get("helped_by")
+        others = [o for o in scene["options"] if o is not option]
+        if item is None or all("needs" in other for other in others):
+            continue
+        told = [option["label"], option["win"]["text"], option["fail"]["text"]]
+        used = set(re.findall(r"\w+", " ".join(told).lower()))
+        if used.issuperset(re.findall(r"\w+", items[item]["label"].lower())):
+            option["needs"] = item
+
+
 def build(shape: Shape, form: dict[str, Any]) -> dict[str, Any]:
     """The form as a story file (raises :class:`StoryError`)."""
     try:
@@ -583,7 +606,7 @@ def build(shape: Shape, form: dict[str, Any]) -> dict[str, Any]:
                 for key in shape.items
             },
         )
-        return {
+        raw = {
             "title": _clean(form["title"], _TITLE),
             "emoji": _pick(form["emoji"], EMOJIS),
             "teaser": _clean(form["teaser"], _TEASER),
@@ -604,6 +627,9 @@ def build(shape: Shape, form: dict[str, Any]) -> dict[str, Any]:
         }
     except (KeyError, TypeError, AttributeError) as exc:
         raise StoryError(f"the form is not complete: {exc}") from exc
+    for scene in raw["scenes"].values():
+        _only_with_the_item(scene, raw["items"])
+    return raw
 
 
 # Fields of a story that are for the program; everything else is read by players.

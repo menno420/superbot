@@ -1,6 +1,6 @@
 # Adventure engine and AI Dungeon Master: the plan
 
-> **Status:** `plan` — phase 1 and 2a are built; **phase 2 has the owner's yes (Q-0279, 2026-12-24)** and of it 2b and 2d are built, 2c is not; later phases start with his yes. **Horizon:** Now.
+> **Status:** `plan` — phase 1 is built, and of phase 2 (his yes: Q-0279, 2026-12-24) 2a, 2b and 2d; 2c is not; later phases start with his yes. **Horizon:** Now.
 > **Source:** the owner's brainstorm with ChatGPT of 2026-12-24 (*Universal Adventure & AI Dungeon Master
 > Engine*, input per Q-0120), checked against source at `6c2eb1df`.
 > **How it works today:** [`../subsystems/adventure.md`](../subsystems/adventure.md).

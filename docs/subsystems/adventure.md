@@ -61,7 +61,8 @@ With the same switch there is **Invent a story** under **New adventure**, for wh
 form; code turns it into a story in the format below. So the AI never sets a number, a key or where a scene leads.
 
 - **`shapes.py`** has two fixed shapes, a journey and a company, and the form. The AI picks words such as "hard" or
-  "tough"; the code has the numbers. A text that names one of the form's own keys is refused.
+  "tough"; the code has the numbers. A text that names one of the form's own keys is refused. A choice whose words use
+  the item that helps it is offered only to who has that item.
 - **Nobody sees it before it passed** the safety check over every text, `story.check` and the simulator
   (`simulation.py`, the same player as the tool). About 360 plays for each strength of the last enemy, which gets up to 10 per cent
   weaker or stronger each time: at least 85% won on Normal by the weakest party, 55 to 95% alone on Hard, every ending
@@ -69,8 +70,8 @@ form; code turns it into a story in the format below. So the AI never sets a num
 - **Kept for that server only** (`library.py`, `adventure_stories`), never changed after that. Staff can remove one,
   not while somebody plays it. Its scenes get pictures from the same budget as the others.
 - **Limits:** three tries for one server on one day and twelve kept stories.
-- **Cost, measured 2026-12-24** with `gpt-5.4-mini`: about $0.011 for a story, 16 seconds to write. All of 6 passed.
-  `gpt-4o-mini` costs a tenth of that, but its stories were dull and 1 in 4 was refused.
+- **Cost, measured 2026-12-24** with `gpt-5.4-mini`: about $0.011 for a story, 16 seconds to write. In the end
+  8 of 8 passed. `gpt-4o-mini` costs a tenth of that, but its stories were dull and 1 in 4 was refused.
 
 ## Add a story
 
@@ -145,7 +146,13 @@ Only defending wins 1 to 5% on Normal, pressing at random 21 to 87%.
 - Found and fixed: a turned page kept "This turn ends" and "Waiting for", "helped by the the", "are playing" for one.
 - The Sleeping Mountain alone, as a Warrior: a task he is bad at, the giant healing, the dragon changing halfway and
   opening, an ending. Not yet live: tasks with two or more players, Legend.
-- Never seen live: three or four players, a server where the bot may not make threads.
+- The AI storyteller, alone: a story told to its ending, also through a restart of the bot; typed choices in Dutch and
+  English, a learned move by typing, and a text that tried to trick the AI (nothing happened, nobody pinged); a story
+  made by the AI, with its pictures, played to an ending.
+- Found and fixed: companions for a hero who plays alone, an enemy told as hitting back while it only prepared, and
+  choices with an item that the player did not have.
+- Never seen live: three or four players, a server where the bot may not make threads. Of the storyteller: two or more
+  players, a reached limit, removing an AI story.
 
 ## Not stored
 

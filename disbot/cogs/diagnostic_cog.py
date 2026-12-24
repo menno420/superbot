@@ -32,7 +32,7 @@ from views.diagnostic import (
     _PlatformHubView,
     build_platform_hub_embed,
 )
-from views.diagnostic.monitor import MonitorButton, clock
+from views.diagnostic.monitor import MonitorButton, MonitorDetails, clock
 
 logger = logging.getLogger("bot")
 
@@ -142,6 +142,8 @@ class DiagnosticCog(PlatformCommandsMixin, commands.Cog):
                 inline=False,
             )
             view.add_item(MonitorButton())
+            view.add_item(MonitorDetails(history=False))
+            view.add_item(MonitorDetails(history=True))
         await interaction.response.send_message(
             embed=embed,
             view=view,

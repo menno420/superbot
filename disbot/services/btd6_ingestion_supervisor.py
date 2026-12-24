@@ -60,6 +60,25 @@ _next_due: dict[str, float] = {}
 # ---------------------------------------------------------------------------
 
 
+async def _resume_schedule() -> None:
+    """Rebuild monotonic deadlines once per start, even across rolling deploys."""
+    try:
+        ages = await asyncio.wait_for(
+            btd6_sources_db.scheduled_success_ages(list(_SOURCE_INTERVALS)), timeout=5
+        )
+    except Exception as exc:
+        logger.warning("BTD6 schedule history unavailable (%s)", type(exc).__name__)
+        return
+    now = time.monotonic()
+    for key, interval in _SOURCE_INTERVALS.items():
+        age = ages.get(key)
+        if age is not None and 0 <= age < interval:
+            _next_due[key] = now + interval - age
+    logger.info(
+        "BTD6 resumed %d fresh sources", sum(t > now for t in _next_due.values())
+    )
+
+
 async def start_supervisor() -> None:
     """Spawn the ingestion loop.  No-op if disabled or already running."""
     global _supervisor_task
@@ -79,6 +98,7 @@ async def start_supervisor() -> None:
             "failed to recover stale ingestion runs on startup",
             exc_info=True,
         )
+    await _resume_schedule()
     _stop_event.clear()
     _supervisor_task = tasks.spawn(
         "btd6_ingestion:supervisor",
@@ -156,7 +176,8 @@ async def _run_loop() -> None:
                 )
                 results = await child_task
                 # One child failing must not refetch a daily source every hour.
-                if any(r.status == "ok" for r in results):
+                succeeded = any(r.status == "ok" for r in results)
+                if succeeded:
                     _next_due[source_key] = time.monotonic() + interval_s
                 failed = [
                     r
@@ -168,7 +189,12 @@ async def _run_loop() -> None:
                         _backoff.get(source_key, _BACKOFF_BASE_S) * 2,
                         _BACKOFF_CAP_S,
                     )
-                    _backoff[source_key] = new_backoff
+                    if succeeded:
+                        # The successful parent is already gated by its interval.
+                        _backoff.pop(source_key, None)
+                        new_backoff = interval_s
+                    else:
+                        _backoff[source_key] = new_backoff
                     # Persistent DB-write failures are more dangerous than
                     # upstream HTTP errors — bump the log level so they
                     # surface to operators without log spelunking.
@@ -205,7 +231,16 @@ async def _run_loop() -> None:
         if _stop_event.is_set():
             break
         try:
-            await asyncio.wait_for(_stop_event.wait(), timeout=_DEFAULT_INTERVAL_S)
+            # A restored deadline can be minutes away. Do not sleep a full extra
+            # cycle past it. Ignore expired deadlines (including failed sources).
+            now = time.monotonic()
+            delay = min(
+                [
+                    _DEFAULT_INTERVAL_S,
+                    *(at - now for at in _next_due.values() if at > now),
+                ]
+            )
+            await asyncio.wait_for(_stop_event.wait(), timeout=delay)
         except asyncio.TimeoutError:
             pass
         except asyncio.CancelledError:
