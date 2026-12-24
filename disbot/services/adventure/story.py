@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from services.adventure.heroes import SKILLS
+from services.fights.moves import KINDS
 
 _FOLDER = Path(__file__).parents[2] / "data" / "adventure"
 
@@ -47,6 +48,8 @@ class Enemy:
     health: int  # against one hero on Normal
     damage: int
     wind_up: str  # what it looks like when the big hit is coming
+    weak: str = ""  # which kind of hit hurts it more (services.fights.moves)
+    strong: str = ""  # and which one less
 
 
 @dataclass(frozen=True)
@@ -218,6 +221,9 @@ def check(story: Story) -> None:
 
     if story.start not in story.scenes:
         raise wrong("start", f"no scene {story.start!r}")
+    for enemy in story.enemies.values():
+        if {enemy.weak, enemy.strong} - {"", *KINDS}:
+            raise wrong(enemy.key, "weak or strong against something unknown")
     for scene in story.scenes.values():
         kinds = [bool(scene.options), bool(scene.fight), bool(scene.ending)]
         if sum(kinds) != 1:

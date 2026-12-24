@@ -37,8 +37,8 @@ DEATHMATCH_SETTINGS: tuple[SettingSpec, ...] = (
         settings_key=DEATHMATCH_TURN_TIMEOUT,
         capability_required="deathmatch.game.challenge",
         hint=(
-            "Seconds each player has to respond on their turn before "
-            "the duel times out and the opponent wins by default."
+            "Seconds both players have to choose a move in every round. "
+            "Who is too late loses."
         ),
         validator=_validate_positive_int,
         input_hint="numeric_presets",

@@ -40,7 +40,7 @@ every story 360 times at random to an ending. Then run `python tools/game_sim/ad
 **What players bring along:** their trained stats, read once when the story begins (`services/character_service.py`,
 `utils/characters.py`): a better lowest roll and stronger special moves. Every roll and move trains them.
 
-**A new hero** is one row; a new special move also needs its effect in `rules.py`. **A new kind of event**
+**A new hero** is one row; a new special move also needs its effect in `services/fights/engine.py`. **A new kind of event**
 needs its line in `EVENT_LINES`.
 
 ## The rules in short
@@ -48,7 +48,9 @@ needs its line in `EVENT_LINES`.
 - Everybody chooses at the same time, once per turn. Most votes win; the dice decide a tie.
 - A roll is a d20 plus the best hero's skill, +2 for everybody else who chose it, +4 for the right item.
   Easy lowers the target by 2, Hard raises it by 2.
-- In a fight the enemy sometimes prepares a big hit on everybody. Defend, Shield wall and Trip stop it.
+- Fights use the shared engine (`services/fights`, see the games folio). The enemy shows a big hit on everybody
+  (Defend, Shield wall and Trip stop it) and shows when it raises its guard (only a Trick gets past).
+  Its other turns are attacks or hidden tricks. `weak` and `strong` in the story: `force`, `magic` or `cunning`.
 - Losing a fight leads to another part of the story. Nobody can lose a hero, items or coins.
 - *Together now* is 3 minutes per turn, *Take your time* a day. Who is away is skipped; in a fight they defend.
   When nobody chooses, the adventure pauses for up to 14 days.
@@ -58,8 +60,10 @@ needs its line in `EVENT_LINES`.
 
 | Party | Normal, thinking | Normal, only attacking | Hard, thinking |
 |---|---|---|---|
-| one hero | 88 to 96% | 3 to 39% | 49 to 66% |
-| two to four | 100% | 23 to 65% | 98 to 100% |
+| one hero | 98 to 100% | 18 to 44% | 78 to 89% |
+| two to four | 100% | 26 to 55% | 98 to 100% |
+
+Only defending wins 1 to 5% on Normal, pressing at random 21 to 87%.
 
 ## Seen live (2026-12-24, test server, two accounts)
 

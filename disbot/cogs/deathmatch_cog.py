@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-import random
+import asyncio
+import logging
+from datetime import datetime, timedelta, timezone
 
 import discord
 from discord.ext import commands
@@ -13,80 +15,25 @@ from services import (
     mining_workflow,
     score_service,
 )
-from utils import db, equipment
+from services.fights.duel import Duel, DuelError
+from services.fights.moves import SPECIAL
+from utils import db
 from utils.mining import workshop as mining_workshop
 from utils.terminal_guard import SettleOnceMixin
+from views.games.fight_screen import MoveButton, add_moves, rules_text, side
 
-# Base duel constants — the floor every fighter starts from before equipped
-# combat gear (utils.equipment.EffectiveStats) tilts it.
-BASE_HP = 100
-BASE_ATTACK_DAMAGE = 15
-BASE_CRIT_DAMAGE = 30
-
-
-class _Duel:
-    def __init__(
-        self,
-        player1: discord.Member,
-        player2: discord.Member,
-        *,
-        p1_stats: equipment.EffectiveStats | None = None,
-        p2_stats: equipment.EffectiveStats | None = None,
-    ):
-        # Combat stats come from each player's equipped gear (the cross-game
-        # EffectiveStats seam).  They default to an all-zero block so a bare
-        # fighter — and every existing caller/test that omits them — duels at
-        # exactly the historical 100 HP / 15 damage.
-        self.player1 = player1
-        self.player2 = player2
-        self.p1_stats = p1_stats or equipment.EffectiveStats()
-        self.p2_stats = p2_stats or equipment.EffectiveStats()
-        self.player1_max_hp = BASE_HP + self.p1_stats.max_health
-        self.player2_max_hp = BASE_HP + self.p2_stats.max_health
-        self.player1_hp = self.player1_max_hp
-        self.player2_hp = self.player2_max_hp
-        self.turn = player1
-        self.is_over = False
-        self.defense: dict[int, bool] = {player1.id: False, player2.id: False}
-
-    def _stats_for(self, player_id: int) -> equipment.EffectiveStats:
-        return self.p1_stats if player_id == self.player1.id else self.p2_stats
-
-    def attack(
-        self,
-        attacker_id: int,
-        defender_id: int,
-        *,
-        times: int = 1,
-    ) -> tuple[int, bool]:
-        """Hit once; ``times`` makes it a bigger hit."""
-        critical = random.random() < 0.1
-        base = BASE_CRIT_DAMAGE if critical else BASE_ATTACK_DAMAGE
-        damage = (base + self._stats_for(attacker_id).damage) * times
-        if self.defense.get(defender_id, False):
-            damage = damage // 2
-            self.defense[defender_id] = False
-        # Armor (defender defense) is flat damage reduction, floored at 1 so an
-        # attack always lands for *something*.
-        damage = max(1, damage - self._stats_for(defender_id).defense)
-        if defender_id == self.player1.id:
-            self.player1_hp -= damage
-        else:
-            self.player2_hp -= damage
-        return damage, critical
-
-    def defend(self, player_id: int) -> None:
-        self.defense[player_id] = True
+logger = logging.getLogger("bot.cogs.deathmatch")
 
 
 async def _award_duel_xp(
     guild_id: int,
-    winner: discord.Member,
-    loser: discord.Member,
+    *fighters: discord.Member,
+    winner: discord.Member | None,
 ) -> list[str]:
     """Both members of a duel that was played to the end learn from it."""
     notes = []
-    for member, action in ((winner, "duel_win"), (loser, "duel")):
+    for member in fighters:
+        action = "duel_win" if member == winner else "duel"
         if getattr(member, "bot", False):
             continue
         async with db.transaction() as conn:
@@ -136,196 +83,179 @@ async def _tick_duel_gear_wear(
 # BaseView's disable-and-edit; same ownership class as views/rps/ and
 # views/blackjack/.
 class _DuelView(SettleOnceMixin, discord.ui.View):
+    """A duel between two members: both choose, then the round is played.
+
+    ``own`` is a duel with everybody's own gear: that wears the gear and stays off
+    the leaderboard. An equal duel is the other way round.
+    """
+
     def __init__(
         self,
         cog: Deathmatch,
-        duel: _Duel,
+        duel: Duel,
+        players: tuple[discord.Member, discord.Member],
         duel_key: tuple,
-        ctx: commands.Context,
         *,
+        guild_id: int,
+        own: bool = False,
         timeout: float = 60.0,
-        guild_id: int | None = None,
     ):
-        # PR 8 — ``timeout`` is now a keyword arg; defaults to the
-        # historical 60s value when called without the setting-aware
-        # path (e.g. from tests). Callers reading the guild setting
-        # pass the configured value explicitly.
         super().__init__(timeout=timeout)
         self.cog = cog
         self.duel = duel
+        self.players = players
         self.duel_key = duel_key
-        self.ctx = ctx
-        # The originating guild for the leaderboard / gear-wear writes. The
-        # panel-initiated PvP path constructs this view with ``ctx=None`` (it
-        # only has an interaction), so reading ``ctx.guild.id`` on resolve used
-        # to raise ``AttributeError`` mid-duel — callers now pass ``guild_id``
-        # explicitly. The ctx fallback preserves the command path + existing
-        # tests that build a ``_DuelView`` with a real ``ctx`` and no guild_id.
-        if guild_id is None:
-            guild_id = ctx.guild.id if ctx and getattr(ctx, "guild", None) else 0
         self.guild_id = guild_id
+        self.own = own
         self.message: discord.Message | None = None
+        self._painting = asyncio.Lock()
+        add_moves(self, self._pressed)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if interaction.user != self.duel.turn:
-            await interaction.response.send_message(
-                "It's not your turn!",
-                ephemeral=True,
+        """Refusing here also keeps the clock of the turn running."""
+        user, duel = interaction.user, self.duel
+        problem = None
+        if user not in self.players:
+            problem = "This is not your duel."
+        elif duel.is_over:
+            problem = "This duel is over."
+        elif user.id in duel.choices:
+            problem = "You already chose. Now the other one."
+        elif self._wants_special(interaction) and duel.fighter(user.id).rest:
+            rest = duel.fighter(user.id).rest
+            problem = (
+                f"Your special move is ready again in {rest} "
+                f"{'round' if rest == 1 else 'rounds'}."
             )
-            return False
-        return True
+        if problem is None:
+            return True
+        await interaction.response.send_message(problem, ephemeral=True)
+        return False
 
-    def build_embed(self, last_action: str = "") -> discord.Embed:
-        duel = self.duel
-        desc = (
-            f"**{duel.player1.display_name}** — "
-            f"{max(duel.player1_hp, 0)}/{duel.player1_max_hp} HP\n"
-            f"**{duel.player2.display_name}** — "
-            f"{max(duel.player2_hp, 0)}/{duel.player2_max_hp} HP\n\n"
-            f"It's **{duel.turn.display_name}**'s turn!"
+    def _wants_special(self, interaction: discord.Interaction) -> bool:
+        pressed = (interaction.data or {}).get("custom_id")
+        return any(
+            isinstance(item, MoveButton)
+            and item.move == SPECIAL
+            and item.custom_id == pressed
+            for item in self.children
         )
-        if last_action:
-            desc += f"\n\n{last_action}"
+
+    def build_embed(self) -> discord.Embed:
+        duel = self.duel
+        ends = datetime.now(tz=timezone.utc) + timedelta(seconds=self.timeout or 0)
+        waiting = " and ".join(
+            p.mention for p in self.players if p.id in duel.waiting_for
+        )
+        text = [
+            *(side(duel, who, chose=who.key in duel.choices) for who in duel.duelists),
+            "",
+            *(duel.lines or ["Both choose in secret. Then you see what happens."]),
+            "",
+            f"Waiting for {waiting} · <t:{int(ends.timestamp())}:R>",
+        ]
         return discord.Embed(
-            title="⚔️ Deathmatch In Progress",
-            description=desc,
+            title=f"⚔️ Duel · round {duel.round}",
+            description="\n".join(text),
             color=discord.Color.dark_red(),
-        )
+        ).set_footer(text=_kind(self.own))
 
-    async def on_timeout(self) -> None:
+    async def _pressed(self, interaction: discord.Interaction, move: str) -> None:
+        # Choosing and playing happen before any await: two presses at once can't
+        # play a round twice.
         duel = self.duel
-        # Shares the settle-once claim with ``_resolve`` so a timeout firing
-        # just as the finishing blow lands can't write a second W/L + gear-wear
-        # settlement (the Gate-V Arm-D live-confirmed double-write).
-        if not self.claim_settlement():
+        try:
+            duel.choose(interaction.user.id, move)
+        except DuelError as exc:
+            await interaction.response.send_message(str(exc), ephemeral=True)
             return
-        opponent = duel.player2 if duel.turn == duel.player1 else duel.player1
-        duel.is_over = True
-        self.cog.active_duels.pop(self.duel_key, None)
-        await self.cog.update_leaderboard(
-            winner_id=opponent.id,
-            loser_id=duel.turn.id,
-            guild_id=self.guild_id,
-        )
-        wear_notes = await _tick_duel_gear_wear(
-            self.guild_id,
-            duel.player1,
-            duel.player2,
-        )
-        description = (
-            f"{duel.turn.mention} took too long to respond.\n"
-            f"🏆 {opponent.mention} wins by default!"
-        )
-        if wear_notes:
-            description += "\n\n" + "\n".join(wear_notes)
+        if duel.is_ready:
+            duel.play()
+        finished = duel.is_over and self.claim_settlement()
+        await safe_defer(interaction)
+        if finished:
+            self.stop()
+            async with self._painting:
+                await self._finish(interaction)
+            return
+        # In order: an older picture must never replace a newer one.
+        async with self._painting:
+            if not self.is_settled:
+                await safe_edit(interaction, embed=self.build_embed(), view=self)
+
+    async def _finish(self, interaction: discord.Interaction) -> None:
+        duel = self.duel
+        winner = next((p for p in self.players if p.id == duel.winner), None)
+        notes = await _award_duel_xp(self.guild_id, *self.players, winner=winner)
+        notes += await self._settle(winner)
+        text = [*duel.lines, "", *(side(duel, who) for who in duel.duelists), ""]
+        if winner is None:
+            text.append("🤝 **A draw!** You were exactly as strong.")
+        else:
+            text.append(f"🏆 {winner.mention} **wins!**")
+            if duel.both_fell:
+                text.append("-# You both fell, but the winner had more health left.")
         embed = discord.Embed(
-            title="⚔️ Deathmatch — Timeout",
-            description=description,
-            color=discord.Color.orange(),
-        )
-        if self.message:
-            try:
-                # Swap to the terminal result view (Help + Games nav + Rematch)
-                # so a timed-out PvP duel is never a dead-end (owner directive
-                # 2026-06-23, previously applied only to the bot path).
-                from views.games.deathmatch_panel import _PvpDuelResultView
+            title="⚔️ The duel is over",
+            description="\n".join([*text, *(["", *notes] if notes else [])]),
+            color=discord.Color.gold(),
+        ).set_footer(text=_kind(self.own))
+        await safe_edit(interaction, embed=embed, view=self._result_view())
 
-                await self.message.edit(
-                    embed=embed,
-                    view=_PvpDuelResultView(self.cog, duel.player1, duel.player2),
-                )
-            except Exception:
-                pass
+    def _result_view(self) -> discord.ui.View:
+        from views.games.deathmatch_panel import _PvpDuelResultView
 
-    @discord.ui.button(label="⚔️ Attack", style=discord.ButtonStyle.danger, row=0)
-    async def btn_attack(self, interaction: discord.Interaction, _: discord.ui.Button):
-        duel = self.duel
-        current = duel.turn
-        opponent = duel.player2 if current == duel.player1 else duel.player1
-        damage, critical = duel.attack(current.id, opponent.id)
-        result = f"**{current.display_name}** attacks for **{damage} damage**!"
-        if critical:
-            result += " ⚡ **Critical Hit!**"
-        await self._resolve(interaction, result)
+        return _PvpDuelResultView(self.cog, *self.players)
 
-    @discord.ui.button(label="🛡️ Defend", style=discord.ButtonStyle.blurple, row=0)
-    async def btn_defend(self, interaction: discord.Interaction, _: discord.ui.Button):
-        duel = self.duel
-        current = duel.turn
-        duel.defend(current.id)
-        await self._resolve(
-            interaction,
-            f"🛡️ **{current.display_name}** takes a defensive stance!",
-        )
-
-    async def _resolve(
-        self,
-        interaction: discord.Interaction,
-        action_text: str,
-    ) -> None:
-        duel = self.duel
-        current = duel.turn
-        opponent = duel.player2 if current == duel.player1 else duel.player1
-        duel.turn = opponent
-
-        winner = loser = None
-        if duel.player1_hp <= 0:
-            winner, loser = duel.player2, duel.player1
-        elif duel.player2_hp <= 0:
-            winner, loser = duel.player1, duel.player2
-
-        if winner:
-            # Settle-once: claim inside the winner branch (a non-finishing
-            # move must not consume the claim), before any await, so a
-            # finishing-blow double-click or a racing timeout short-circuits.
-            if not self.claim_settlement():
-                await safe_defer(interaction)
-                return
-            duel.is_over = True
-            await safe_defer(interaction)
-            self.cog.active_duels.pop(self.duel_key, None)
+    async def _settle(self, winner: discord.Member | None) -> list[str]:
+        self.cog.active_duels.pop(self.duel_key, None)
+        if self.own:
+            return await _tick_duel_gear_wear(self.guild_id, *self.players)
+        if winner is not None:
+            loser = next(p for p in self.players if p != winner)
             await self.cog.update_leaderboard(
                 winner_id=winner.id,
                 loser_id=loser.id,
                 guild_id=self.guild_id,
             )
-            level_notes = await _award_duel_xp(self.guild_id, winner, loser)
-            wear_notes = await _tick_duel_gear_wear(
-                self.guild_id,
-                duel.player1,
-                duel.player2,
-            )
-            wear_notes = level_notes + wear_notes
-            description = (
-                f"{action_text}\n\n"
-                f"**{duel.player1.display_name}** — "
-                f"{max(duel.player1_hp, 0)}/{duel.player1_max_hp} HP\n"
-                f"**{duel.player2.display_name}** — "
-                f"{max(duel.player2_hp, 0)}/{duel.player2_max_hp} HP\n\n"
-                f"🏆 {winner.mention} wins!"
-            )
-            if wear_notes:
-                description += "\n\n" + "\n".join(wear_notes)
-            embed = discord.Embed(
-                title="⚔️ Deathmatch Ended",
-                description=description,
-                color=discord.Color.gold(),
-            )
-            # Swap to the terminal result view (Help + Games nav + Rematch) so a
-            # finished PvP duel is never a dead-end (owner directive 2026-06-23,
-            # previously applied only to the bot path via _BotDuelResultView).
-            from views.games.deathmatch_panel import _PvpDuelResultView
+        return []
 
-            await safe_edit(
-                interaction,
-                embed=embed,
-                view=_PvpDuelResultView(self.cog, duel.player1, duel.player2),
+    async def on_timeout(self) -> None:
+        # Shares the settle-once claim with ``_pressed`` so a timeout firing
+        # just as the last round is played can't settle the duel twice.
+        if not self.claim_settlement():
+            return
+        late = [p for p in self.players if p.id in self.duel.waiting_for]
+        if len(late) == 1:
+            winner = next(p for p in self.players if p not in late)
+            notes = await self._settle(winner)
+            description = (
+                f"{late[0].mention} took too long to choose.\n"
+                f"🏆 {winner.mention} wins by default!"
             )
+            if notes:
+                description += "\n\n" + "\n".join(notes)
         else:
-            await interaction.response.edit_message(
-                embed=self.build_embed(action_text),
-                view=self,
-            )
+            self.cog.active_duels.pop(self.duel_key, None)
+            description = "Nobody chose a move, so this duel stopped. Nobody won."
+        embed = discord.Embed(
+            title="⚔️ Too late",
+            description=description,
+            color=discord.Color.orange(),
+        )
+        if self.message:
+            try:
+                await self.message.edit(embed=embed, view=self._result_view())
+            except discord.HTTPException as exc:
+                logger.info("duel: the result could not be shown: %s", exc)
+
+
+def _kind(own: bool) -> str:
+    return (
+        "🎒 With your own gear: does not count for the leaderboard."
+        if own
+        else "⚖️ Equal duel: counts for the leaderboard."
+    )
 
 
 # Extends discord.ui.View directly (not BaseView): specialized game-state
@@ -340,14 +270,12 @@ class _ChallengeView(discord.ui.View):
         challenger: discord.Member,
         opponent: discord.Member,
         duel_key: tuple,
-        ctx: commands.Context,
     ):
         super().__init__(timeout=30.0)
         self.cog = cog
         self.challenger = challenger
         self.opponent = opponent
         self.duel_key = duel_key
-        self.ctx = ctx
         self.message: discord.Message | None = None
         # Set once the challenge is accepted or declined. accept/decline also
         # call self.stop() (which cancels the timeout), but this flag guards the
@@ -388,53 +316,42 @@ class _ChallengeView(discord.ui.View):
             except Exception:
                 pass
 
-    @discord.ui.button(label="✅ Accept", style=discord.ButtonStyle.green)
-    async def btn_accept(self, interaction: discord.Interaction, _: discord.ui.Button):
+    @discord.ui.button(label="Equal duel", emoji="⚖️", style=discord.ButtonStyle.green)
+    async def btn_equal(self, interaction: discord.Interaction, _: discord.ui.Button):
+        await self._accept(interaction, own=False)
+
+    @discord.ui.button(label="Own gear", emoji="🎒", style=discord.ButtonStyle.blurple)
+    async def btn_own(self, interaction: discord.Interaction, _: discord.ui.Button):
+        await self._accept(interaction, own=True)
+
+    async def _accept(self, interaction: discord.Interaction, *, own: bool) -> None:
         if self._resolved:  # a second press while the duel is being set up
             await safe_defer(interaction)
             return
         self._resolved = True
         await safe_defer(interaction)
-        # Both fighters bring their gear and their skill points (guild-scoped).
         gid = interaction.guild_id or 0
-        duel = _Duel(
-            self.challenger,
-            self.opponent,
-            p1_stats=await character_service.stats_of(self.challenger.id, gid),
-            p2_stats=await character_service.stats_of(self.opponent.id, gid),
-        )
+        players = (self.challenger, self.opponent)
+        one, two = [
+            await character_service.duelist(gid, p.id, p.display_name, own=own)
+            for p in players
+        ]
+        duel = Duel(one, two)
         self.cog.active_duels[self.duel_key] = duel
-        # PR 8 — read the per-guild turn timeout setting. Falls back to
-        # the historical 60s default when unset or unparseable (the
-        # resolver coerces + validates and degrades invalid rows to the
-        # SettingSpec default).
+        # The setting falls back to 60 seconds when it is unset or invalid.
         from services.settings_resolution import resolve_value
 
-        turn_timeout = float(
-            await resolve_value(
-                interaction.guild_id or 0,
-                "deathmatch",
-                "turn_timeout",
-                60,
-            ),
-        )
+        seconds = await resolve_value(gid, "deathmatch", "turn_timeout", 60)
         duel_view = _DuelView(
             self.cog,
             duel,
+            players,
             self.duel_key,
-            self.ctx,
-            timeout=turn_timeout,
-            # Thread the originating guild explicitly: the panel-initiated PvP
-            # path builds this challenge with ctx=None, so the duel must take
-            # its guild from the accept interaction rather than ``ctx.guild``
-            # (which would AttributeError on resolve).
             guild_id=gid,
+            own=own,
+            timeout=float(seconds),
         )
-        await safe_edit(
-            interaction,
-            embed=duel_view.build_embed(),
-            view=duel_view,
-        )
+        await safe_edit(interaction, embed=duel_view.build_embed(), view=duel_view)
         duel_view.message = await interaction.original_response()
         # Cancel this challenge view's 30s timeout — the duel owns the message
         # lifecycle now (and _DuelView has its own turn timeout). Without this
@@ -466,7 +383,7 @@ class _ChallengeView(discord.ui.View):
 class Deathmatch(commands.Cog):
     def __init__(self, bot) -> None:
         self.bot = bot
-        self.active_duels: dict[tuple, _Duel] = {}
+        self.active_duels: dict[tuple, Duel] = {}
 
     async def cog_load(self) -> None:
         """PR 8 — register the Deathmatch settings schema so
@@ -534,16 +451,10 @@ class Deathmatch(commands.Cog):
                 await ctx.send("Either you or the opponent is already in a duel.")
                 return
 
-        embed = discord.Embed(
-            title="⚔️ Deathmatch Challenge",
-            description=(
-                f"{ctx.author.mention} has challenged {opponent.mention} to a duel!\n\n"
-                "Press **Accept** or **Decline** below."
-            ),
-            color=discord.Color.red(),
-        )
-        embed.set_footer(text="You have 30 seconds to respond.")
-        view = _ChallengeView(self, ctx.author, opponent, duel_key, ctx)  # type: ignore[arg-type]
+        from views.games.deathmatch_panel import build_deathmatch_challenge_embed
+
+        embed = build_deathmatch_challenge_embed(ctx.author, opponent)
+        view = _ChallengeView(self, ctx.author, opponent, duel_key)  # type: ignore[arg-type]
         view.message = await ctx.send(embed=embed, view=view)
 
     async def _send_panel(self, ctx: commands.Context) -> None:
@@ -576,8 +487,7 @@ class Deathmatch(commands.Cog):
                 "**Commands:**\n"
                 "`!deathmatch @User` — Challenge a user to a duel.\n"
                 "`!leaderboard deathmatch` — View the top duelists.\n\n"
-                "**During a Duel:**\n"
-                "Use the **⚔️ Attack** and **🛡️ Defend** buttons in the duel message."
+                "**In a duel** you both choose in secret:\n" + rules_text()
             ),
             color=discord.Color.blue(),
         )

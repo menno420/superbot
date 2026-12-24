@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T14:42:23Z",
+    "generated_at": "2026-12-24T14:59:56Z",
     "build": {
-      "commit": "16330b69",
-      "subject": "Merge branch 'claude/characters' of https://github.com/menno420/superbot into claude/characters",
-      "committed_at": "2026-12-24T14:42:23Z"
+      "commit": "8b096345",
+      "subject": "Merge pull request #2576 from menno420/claude/characters",
+      "committed_at": "2026-12-24T14:59:56Z"
     },
     "schema_version": 1
   },
@@ -37,6 +37,14 @@
       "file": "2026-12-24-quiz-review-fixes.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — quiz and leaderboard review: three known bugs",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-fight-engine.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — one fight engine",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-earlier-pictures.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — the AI trusts what it saw in an earlier picture",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-24",
+      "title": "Duels and adventures fight by the same rules",
+      "kind": "feature",
+      "summary": "In a duel you both choose a move in secret, and then you see what happens. Attack beats Trick, Trick gets past Defend, and Defend holds an Attack and hits back. Every character also has a special move. In an equal duel everybody is just as strong, and only those count for the leaderboard. You can also fight with your own gear: better gear helps, but you can now win against it. Enemies in adventures have weak spots, and show when they raise their guard."
+    },
     {
       "date": "2026-12-24",
       "title": "Choose your character",
@@ -786,20 +792,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-gen1-gen2-doctrine-review",
-      "date": "2026-07-10",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-09-gen1-grand-review",
       "date": "2026-07-10",
@@ -3574,6 +3566,20 @@
     },
     {
       "session": "2026-12-24-characters",
+      "date": "2026-12-24",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-fight-engine",
       "date": "2026-12-24",
       "model": "claude",
       "effort": "low",

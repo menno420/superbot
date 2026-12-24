@@ -39,9 +39,7 @@ def _challenge_view():
     cog.active_duels = {}
     challenger = _player(100, "Challenger")
     opponent = _player(200, "Opponent")
-    ctx = MagicMock()
-    ctx.guild = SimpleNamespace(id=1)
-    view = _ChallengeView(cog, challenger, opponent, (1, 100, 200), ctx)
+    view = _ChallengeView(cog, challenger, opponent, (100, 200))
     view.message = AsyncMock()  # the original challenge message
     return view, cog, opponent
 
@@ -81,27 +79,28 @@ async def test_decline_stops_view_and_guards_timeout():
 
 
 @pytest.mark.asyncio
-async def test_accept_stops_view_and_guards_timeout():
+@pytest.mark.parametrize(("label", "own"), [("Equal duel", False), ("Own gear", True)])
+async def test_accept_stops_view_and_guards_timeout(label, own):
     view, cog, opponent = _challenge_view()
 
-    from utils import equipment
+    from services.fights.duel import Duelist
 
     with (
         patch(
-            "cogs.deathmatch_cog.character_service.stats_of",
-            new_callable=AsyncMock,
-            return_value=equipment.EffectiveStats(),
-        ),
+            "cogs.deathmatch_cog.character_service.duelist",
+            AsyncMock(side_effect=lambda _g, key, name, **_k: Duelist(key, name)),
+        ) as asked,
         patch(
             "services.settings_resolution.resolve_value",
             new_callable=AsyncMock,
             return_value=60,
         ),
     ):
-        await _button(view, "✅").callback(_stub_interaction(opponent))  # type: ignore[union-attr]
+        await _button(view, label).callback(_stub_interaction(opponent))  # type: ignore[union-attr]
 
     assert view._resolved is True
     assert view.is_finished(), "accept must stop the view so the timeout is cancelled"
+    assert [call.kwargs for call in asked.await_args_list] == [{"own": own}] * 2
     assert view.duel_key in cog.active_duels, "accept registers the active duel"
 
     # The exact reported bug: the stale challenge timer must NOT clobber the

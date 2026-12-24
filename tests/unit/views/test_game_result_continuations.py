@@ -12,10 +12,12 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 import pytest
+
+from services.fights.duel import Duel, Duelist
 
 _DISBOT = Path(__file__).parents[3] / "disbot"
 if str(_DISBOT) not in sys.path:
@@ -47,7 +49,7 @@ def _bot_user(id_: int = 999) -> SimpleNamespace:
 
 
 def test_bot_duel_result_view_offers_play_again_and_standard_nav():
-    view = _BotDuelResultView(_player(), _bot_user())
+    view = _BotDuelResultView(_player())
     assert _ids(view) == {"bot_duel_result:again", "nav:help", "nav:hub:games"}
 
 
@@ -63,14 +65,16 @@ def test_fishing_done_view_offers_cast_again_and_standard_nav():
 
 @pytest.mark.asyncio
 async def test_bot_duel_finish_swaps_to_a_continuation_view_not_a_dead_end():
-    """``_BotDuelView._finish`` must render the result on a continuation view
-    (Play again + nav), never the old all-disabled ``self``.
-    """
-    duel = _BotDuelView(_player(), _bot_user())
+    """The result comes on a continuation view (Play again + nav)."""
+    one = Duelist(_player().id, "Ann", "mage")
+    duel = _BotDuelView(_player(), Duel(one, Duelist(2, "Bot", "mage")))
+    duel.duel.fighters[1].health = 1
     interaction = MagicMock()
+    interaction.user = _player()
     interaction.response.edit_message = AsyncMock()
 
-    await duel._finish(interaction, "Final blow!")
+    with patch("services.fights.minds.duelist", return_value="attack"):
+        await duel._pressed(interaction, "attack")
 
     interaction.response.edit_message.assert_awaited_once()
     swapped = interaction.response.edit_message.await_args.kwargs["view"]

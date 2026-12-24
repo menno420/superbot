@@ -131,10 +131,8 @@ STAT_GLYPHS: dict[str, str] = {
 
 # Which slot each gear item fits, and the stats it contributes.
 #
-# Combat numbers are bounded by the duel constants (cogs/deathmatch_cog.py:
-# 15 base damage / 100 base HP, flat defense reduction floored at 1): the
-# full-diamond defense total (14) stays below the 15 base attack so a bare
-# fighter's hits always land, and same/adjacent-tier fights stay competitive.
+# Duels turn these points into shares (services/fights/duel.py), so every point
+# helps a little less than the one before it and nobody becomes untouchable.
 # Full design record: docs/planning/gear-set-numbers-2026-06-11.md.
 _GEAR: dict[str, tuple[str, EffectiveStats]] = {
     # Mining gear → mining stats.  The "deeper ladders" tiers (gold/diamond,
@@ -210,8 +208,7 @@ _GEAR: dict[str, tuple[str, EffectiveStats]] = {
 # Same-tier full-set bonus (Q-0092): equipping all six SET_SLOTS with gear of
 # one tier adds ``damage = tier_index`` and ``max_health = 3 × tier_index``
 # (bronze +1/+3 … diamond +5/+15).  Small on purpose — the set is a collection
-# goal, not a power cliff; defense is deliberately NOT in the bonus so the
-# full-diamond defense total stays below the 15 base attack damage.
+# goal, not a power cliff.
 SET_BONUS_DAMAGE_PER_TIER = 1
 SET_BONUS_HEALTH_PER_TIER = 3
 

@@ -18,14 +18,17 @@
       "emoji": "🧟",
       "health": 26,
       "damage": 5,
-      "wind_up": "The watchman lifts his rusty anchor high above his head."
+      "wind_up": "The watchman lifts his rusty anchor high above his head.",
+      "weak": "magic"
     },
     "guardian": {
       "name": "Stone Guardian",
       "emoji": "🗿",
       "health": 46,
       "damage": 6,
-      "wind_up": "The guardian raises both fists. Dust falls from the ceiling."
+      "wind_up": "The guardian raises both fists. Dust falls from the ceiling.",
+      "weak": "cunning",
+      "strong": "force"
     }
   },
   "scenes": {

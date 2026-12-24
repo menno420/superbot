@@ -8,6 +8,18 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from services.fights.moves import (
+    FIREBALL,
+    FORCE,
+    GUARD,
+    IMPROVISE,
+    MAGIC,
+    MEND,
+    SPECIALS,
+    TRIP,
+    Special,
+)
+
 SKILLS: dict[str, tuple[str, str]] = {
     "might": ("💪", "Might"),
     "agility": ("🤸", "Agility"),
@@ -24,37 +36,6 @@ SKILL_STATS: dict[str, str] = {
     "heart": "heart",
 }
 
-GUARD = "guard"
-TRIP = "trip"
-FIREBALL = "fireball"
-MEND = "mend"
-IMPROVISE = "improvise"
-
-
-@dataclass(frozen=True)
-class Special:
-    key: str
-    label: str
-    emoji: str
-    description: str
-
-
-SPECIALS: dict[str, Special] = {
-    s.key: s
-    for s in (
-        Special(GUARD, "Shield wall", "🛡️", "nobody is hurt this round"),
-        Special(TRIP, "Trip", "🪢", "a small hit, and the enemy loses its turn"),
-        Special(FIREBALL, "Fireball", "🔥", "a very hard hit"),
-        Special(MEND, "Mend", "✨", "everybody gets health back"),
-        Special(
-            IMPROVISE,
-            "Improvise",
-            "🎭",
-            "the last special move of a friend, or a random one",
-        ),
-    )
-}
-
 
 @dataclass(frozen=True)
 class HeroClass:
@@ -62,10 +43,16 @@ class HeroClass:
     label: str
     emoji: str
     health: int
-    power: int  # added to the d6 of a hit
+    power: int
     skills: dict[str, int]
     special: str
     description: str
+    kind: str = FORCE  # what a normal hit is made of
+
+    @property
+    def hit(self) -> float:
+        """A normal hit, on average."""
+        return 3.5 + self.power
 
 
 HEROES: dict[str, HeroClass] = {
@@ -100,6 +87,7 @@ HEROES: dict[str, HeroClass] = {
             {"might": 0, "agility": 1, "wits": 4, "heart": 1},
             FIREBALL,
             "reads old signs, and hits hardest",
+            MAGIC,
         ),
         HeroClass(
             "healer",
@@ -110,6 +98,7 @@ HEROES: dict[str, HeroClass] = {
             {"might": 1, "agility": 0, "wits": 1, "heart": 4},
             MEND,
             "talks well, and keeps everybody going",
+            MAGIC,
         ),
         HeroClass(
             "wanderer",

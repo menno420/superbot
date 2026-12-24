@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-24 — Duels and adventures fight by the same rules (feature)
+
+In a duel you both choose a move in secret, and then you see what happens. Attack beats Trick, Trick gets past Defend, and Defend holds an Attack and hits back. Every character also has a special move. In an equal duel everybody is just as strong, and only those count for the leaderboard. You can also fight with your own gear: better gear helps, but you can now win against it. Enemies in adventures have weak spots, and show when they raise their guard.
+
 ## 2026-12-24 — Choose your character (feature)
 
 You can now be a Warrior, Scout, Mage, Healer or Wanderer, each with its own look. Six stats grow with what you play: mining trains Strength, fishing Agility, quizzes Wits. What you trained helps you in adventures and duels. Start with `!characters`; the first choice is free.

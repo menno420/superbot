@@ -73,7 +73,7 @@ STATS: dict[str, Stat] = {
             "✨",
             (160, 134, 244),
             "creature battles, exploring",
-            "stronger special moves in adventures",
+            "stronger special moves",
         ),
         Stat(
             HEART,
@@ -81,7 +81,7 @@ STATS: dict[str, Stat] = {
             "💛",
             (240, 190, 80),
             "the farm, catching creatures",
-            "+2 health in duels per level",
+            "more health in duels",
         ),
         Stat(
             LUCK,

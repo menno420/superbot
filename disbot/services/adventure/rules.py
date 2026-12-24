@@ -19,31 +19,33 @@ from typing import Any
 from services.adventure import heroes as h
 from services.adventure.state import Adventure, Foe, Hero
 from services.adventure.story import Option, Outcome, Scene, Story
+from services.fights import engine, minds, words
+from services.fights.engine import SPECIAL_REST
+from services.fights.moves import (
+    ATTACK,
+    BIG_HIT,
+    DEFEND,
+    MOVES,
+    SPECIAL,
+    TRICK,
+    WIND_UP,
+)
 from services.quiz.levels import EASY, HARD, NORMAL
 
 Event = dict[str, Any]
 
-ATTACK = "attack"
-DEFEND = "defend"
-SPECIAL = "special"
-MOVES = (ATTACK, DEFEND, SPECIAL)
-
 MAX_PARTY = 4
 HELP_BONUS = 2  # per other hero who chose the same
 ITEM_BONUS = 4
-SPECIAL_REST = 3  # rounds
 
 _TARGET = {EASY.key: -2, NORMAL.key: 0, HARD.key: 2}
-_FOE_HEALTH = {EASY.key: 0.8, NORMAL.key: 1.0, HARD.key: 1.2}
-_FOE_DAMAGE = {EASY.key: -1, NORMAL.key: 0, HARD.key: 1}
+_FOE_HEALTH = {EASY.key: 0.8, NORMAL.key: 1.1, HARD.key: 1.45}
+_FOE_DAMAGE = {EASY.key: -1, NORMAL.key: 0, HARD.key: 2}
 _PER_HERO = 1.15  # health for every hero after the first; a party also protects itself
 _CROWD = 3  # from this many heroes on, a normal hit lands on two of them
 _WEAKENED = 0.7
-_WIND_UP_CHANCE = 0.35
-_MOST_CALM_ROUNDS = 2  # then it winds up for sure: no fight without a choice
-_BIG_HIT = 2.2
-_MEND = 10
-_TIRED_AFTER = 14  # rounds; then the party has to give up
+_CRITICAL = 0.1
+_TIRED_AFTER = 16  # rounds; then the party has to give up
 
 
 class RuleError(ValueError):
@@ -310,25 +312,54 @@ def _fight_round(
     fight, foe = scene.fight, state.foe
     assert fight is not None  # noqa: S101 — the caller looked
     assert foe is not None  # noqa: S101
+    enemy = story.enemies[foe.key]
     acting = [hero for hero in state.party if hero.is_standing]
+    fighters = [_fighter(state, hero) for hero in acting]
+    against = engine.Fighter(
+        _FOE,
+        _FOE,
+        foe.health,
+        foe.most,
+        enemy.damage + _FOE_DAMAGE[state.level.key],
+        weak=enemy.weak,
+        strong=enemy.strong,
+    )
     # Who did not choose keeps their guard up.
-    moves = {hero.user_id: state.choices.get(hero.user_id, DEFEND) for hero in acting}
-    specials = _specials(foe, acting, moves, dice)
-    used = set(specials.values())
-    for hero in acting:
-        move = moves[hero.user_id]
-        _act(state, foe, hero, move, specials.get(hero.user_id, ""), dice)
-    if foe.health <= 0:
+    acts = {
+        hero.user_id: engine.Act(state.choices.get(hero.user_id, DEFEND))
+        for hero in acting
+    }
+    move = minds.monster(foe, dice)
+    acts[_FOE] = engine.Act(move, _aims_at(acting, move, dice))
+    did = engine.play_round(
+        [*fighters, against],
+        acts,
+        dice,
+        seen=foe.seen,
+        first=_PARTY,
+    )
+    for hero, fighter in zip(acting, fighters, strict=True):
+        hero.health, hero.rest = fighter.health, fighter.rest
+    foe.health = against.health
+    made = [d.special for d in did if d.special and not d.improvised]
+    foe.seen = made[-1] if made else foe.seen
+    *heroes, its = did
+    state.events += [
+        {"kind": "move", "user": each.key, "enemy": foe.key, **words.event_of(each)}
+        for each in heroes
+    ]
+    if foe.health <= 0 and not its.blows:
         state.events.append({"kind": "beaten", "enemy": foe.key})
         _end_fight(story, state, fight.win)
         return
-    if h.TRIP in used:
-        foe.winding_up = False
-        foe.calm = 0
-        state.events.append({"kind": "tripped", "enemy": foe.key})
-    else:
-        safe = {uid for uid, move in moves.items() if move == DEFEND}
-        _enemy_turn(story, state, foe, acting, safe, h.GUARD in used, dice)
+    state.events += _foe_events(state, foe, its)
+    if foe.health <= 0:  # somebody hit back
+        state.events.append({"kind": "beaten", "enemy": foe.key})
+        _end_fight(story, state, fight.win)
+        return
+    minds.after(foe, move, its.lost, dice)
+    if foe.guarding:
+        state.events.append({"kind": "guards", "enemy": foe.key})
     if not any(hero.is_standing for hero in state.party) or foe.round >= _TIRED_AFTER:
         state.events.append({"kind": "defeated", "enemy": foe.key})
         _end_fight(story, state, fight.lose)
@@ -336,113 +367,63 @@ def _fight_round(
     foe.round += 1
 
 
-def _specials(
-    foe: Foe,
-    acting: list[Hero],
-    moves: dict[int, str],
-    dice: random.Random,
-) -> dict[int, str]:
-    """The special move everybody who uses one ends up making.
-
-    Improvising copies what a friend does now or did last in this fight; without
-    any example it is a surprise.
-    """
-    using = [hero for hero in acting if moves[hero.user_id] == SPECIAL]
-    made = {hero.user_id: hero.hero_class.special for hero in using}
-    examples = [key for key in made.values() if key != h.IMPROVISE]
-    if examples:
-        foe.seen = examples[-1]
-    for user_id, key in made.items():
-        if key == h.IMPROVISE:
-            made[user_id] = foe.seen or dice.choice(
-                [h.GUARD, h.TRIP, h.FIREBALL, h.MEND],
-            )
-    return made
+_PARTY, _FOE = 0, -1  # sides; the enemy's key too, because members have a real id
 
 
-def _act(
-    state: Adventure,
-    foe: Foe,
-    hero: Hero,
-    move: str,
-    special: str,
-    dice: random.Random,
-) -> None:
-    event: Event = {"kind": "move", "user": hero.user_id, "move": move}
-    if move == SPECIAL:
-        hero.rest = SPECIAL_REST
-        event["special"] = special
-        if hero.hero_class.special == h.IMPROVISE:
-            event["improvised"] = True
-    elif hero.rest:
-        hero.rest -= 1
-    damage = 0
-    if move == ATTACK:
-        damage = dice.randint(1, 6) + hero.hero_class.power
-    elif move == SPECIAL and special == h.FIREBALL:
-        damage = dice.randint(3, 8) + 4 * hero.hero_class.power + hero.spell
-    elif move == SPECIAL and special == h.TRIP:
-        damage = hero.hero_class.power + hero.spell
-    elif move == SPECIAL and special == h.MEND:
-        for other in state.party:
-            if other.is_standing:
-                _heal(other, _MEND + hero.spell)
-        event["healed"] = _MEND + hero.spell
-    if damage:
-        foe.health = max(0, foe.health - damage)
-        event["damage"] = damage
-    state.events.append(event)
+def _fighter(state: Adventure, hero: Hero) -> engine.Fighter:
+    kind = hero.hero_class
+    return engine.Fighter(
+        hero.user_id,
+        _PARTY,
+        hero.health,
+        kind.health,
+        kind.hit,
+        kind.special,
+        hero.spell,
+        hero.rest,
+        critical=_CRITICAL,
+        kind=kind.kind,
+    )
 
 
-def _enemy_turn(
-    story: Story,
-    state: Adventure,
-    foe: Foe,
-    acting: list[Hero],
-    safe: set[int],
-    is_guarded: bool,
-    dice: random.Random,
-) -> None:
-    normal = story.enemies[foe.key].damage + _FOE_DAMAGE[state.level.key]
-    if foe.winding_up:
-        foe.winding_up = False
-        foe.calm = 0
-        hit = [x for x in acting if x.user_id not in safe] if not is_guarded else []
-        amount = round(normal * _BIG_HIT)
-        for hero in hit:
-            hero.health = max(0, hero.health - amount)
-        state.events.append(
+def _aims_at(acting: list[Hero], move: str, dice: random.Random) -> tuple[int, ...]:
+    ids = [hero.user_id for hero in acting]
+    if move not in (ATTACK, TRICK):
+        return tuple(ids)
+    return tuple(dice.sample(ids, 2 if len(ids) >= _CROWD else 1))
+
+
+def _foe_events(state: Adventure, foe: Foe, its: engine.Did) -> list[Event]:
+    if its.lost:
+        return [{"kind": "tripped", "enemy": foe.key}]
+    if its.move == WIND_UP:
+        return [{"kind": "wind_up", "enemy": foe.key}]
+    down = {hero.user_id for hero in state.party if not hero.is_standing}
+    if its.move == BIG_HIT:
+        hit = [blow for blow in its.blows if blow.amount]
+        return [
             {
                 "kind": "big_hit",
                 "enemy": foe.key,
-                "amount": amount,
-                "users": [x.user_id for x in hit],
-                "down": [x.user_id for x in hit if not x.is_standing],
+                "amount": max((blow.amount for blow in hit), default=0),
+                "users": [blow.target for blow in hit],
+                "down": [blow.target for blow in hit if blow.target in down],
             },
-        )
-        return
-    if foe.calm >= _MOST_CALM_ROUNDS or dice.random() < _WIND_UP_CHANCE:
-        foe.winding_up = True
-        state.events.append({"kind": "wind_up", "enemy": foe.key})
-        return
-    foe.calm += 1
-    if is_guarded:
-        state.events.append({"kind": "blocked", "enemy": foe.key})
-        return
-    for hero in dice.sample(acting, 2 if len(acting) >= _CROWD else 1):
-        amount = max(1, normal + dice.randint(-1, 2))
-        if hero.user_id in safe:
-            amount = max(1, amount // 2)
-        hero.health = max(0, hero.health - amount)
-        state.events.append(
-            {
-                "kind": "hit",
-                "enemy": foe.key,
-                "user": hero.user_id,
-                "amount": amount,
-                "down": not hero.is_standing,
-            },
-        )
+        ]
+    if its.blows and all(blow.how == engine.BLOCKED for blow in its.blows):
+        return [{"kind": "blocked", "enemy": foe.key}]
+    return [
+        {
+            "kind": "hit",
+            "enemy": foe.key,
+            "user": blow.target,
+            "amount": blow.amount,
+            "down": blow.target in down,
+            "back": blow.back,
+            "how": blow.how,
+        }
+        for blow in its.blows
+    ]
 
 
 def _end_fight(story: Story, state: Adventure, outcome: Outcome) -> None:
@@ -459,6 +440,8 @@ __all__ = [
     "MAX_PARTY",
     "MOVES",
     "SPECIAL",
+    "SPECIAL_REST",
+    "TRICK",
     "RuleError",
     "begin",
     "chance",

@@ -13,9 +13,11 @@ from typing import TYPE_CHECKING
 
 from core.events import bus
 from services import economy_service
+from services.fights.duel import Duelist
 from utils import db
 from utils.characters import (
     CHARACTERS,
+    MAGIC,
     TRAINS,
     WANDERER,
     Character,
@@ -23,6 +25,7 @@ from utils.characters import (
     character_of,
     gains,
     level_bonus,
+    spell_bonus,
     stat_levels,
 )
 from utils.equipment import EffectiveStats, compute_stats
@@ -86,6 +89,18 @@ async def extra_of(
     return points + level_bonus(
         (await sheet(guild_id, user_id, as_character)).levels,
     )
+
+
+async def duelist(guild_id: int, user_id: int, name: str, *, own: bool) -> Duelist:
+    """This member in a duel: as their character, with their *own* gear and stats
+    or with the same as everybody.
+    """
+    mine = await sheet(guild_id, user_id)
+    who = Duelist(user_id, name, mine.character.key)
+    if own:
+        who.stats = await stats_of(user_id, guild_id)
+        who.spell = spell_bonus(mine.levels[MAGIC])
+    return who
 
 
 async def train(
@@ -174,6 +189,7 @@ __all__ = [
     "Choice",
     "Sheet",
     "choose",
+    "duelist",
     "extra_of",
     "sheet",
     "stats_of",

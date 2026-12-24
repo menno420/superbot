@@ -601,6 +601,7 @@ async def test_deathmatch_panel_is_not_empty_view() -> None:
 @pytest.mark.asyncio
 async def test_deathmatch_panel_fight_bot_spawns_new_view() -> None:
     """PR 6 regression pin: Fight Bot must spawn ``_BotDuelView``."""
+    from services.fights.duel import Duelist
     from views.games import deathmatch_panel
 
     panel = deathmatch_panel.DeathmatchPanelView(
@@ -616,9 +617,8 @@ async def test_deathmatch_panel_fight_bot_spawns_new_view() -> None:
     # before spawning the duel — stub that DB read so the classifier reaches
     # the view-spawn.
     with patch(
-        "views.games.deathmatch_panel.character_service.stats_of",
-        new_callable=AsyncMock,
-        return_value=None,
+        "views.games.deathmatch_panel.character_service.duelist",
+        AsyncMock(return_value=Duelist(111, "tester")),
     ):
         klass = await _classify_button(btn, panel)
     assert klass in ACTION_CLASSES, (

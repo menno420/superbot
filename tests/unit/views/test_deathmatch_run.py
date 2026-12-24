@@ -10,6 +10,7 @@ import discord
 import pytest
 
 from services import game_run_service, quiz_service
+from services.fights.duel import Duelist
 from services.quiz.levels import HARD, NORMAL
 from views.games import deathmatch_run as screens
 from views.games.deathmatch_panel import DeathmatchPanelView
@@ -69,6 +70,11 @@ def kept():
         patch.object(quiz_service, "saved_level", AsyncMock(return_value=NORMAL)),
         patch.object(quiz_service, "save_level", AsyncMock()) as level,
         patch.object(screens.pictures, "may_attach", lambda *_a: False),
+        patch.object(
+            screens.character_service,
+            "duelist",
+            AsyncMock(return_value=Duelist(1, "Ann", "warrior")),
+        ),
     ):
         keep.level = level
         with patch.object(screens, "_LOOK_SECONDS", 0):
@@ -102,7 +108,7 @@ async def test_from_the_panel_to_a_new_record(kept):
     assert "Opponent 1" in screen.text and "❤️❤️" in screen.text
 
     for number in (1, 2):
-        _duel(screen).player2_hp = 1
+        _duel(screen).fighters[1].health = 1
         await screen.click("Attack")
         assert f"You beat opponent {number}!" in screen.text
         assert kept.await_args.args == (42, 1, "deathmatch", NORMAL, number)
@@ -110,8 +116,8 @@ async def test_from_the_panel_to_a_new_record(kept):
     assert "Opponent 3" in screen.text
 
     for left in ("❤️🖤", None):
-        _duel(screen).player1_hp = 1
-        screen.view.run.rules.winding_up = True
+        _duel(screen).fighters[0].health = 1
+        screen.view.run.rules.mood.winding_up = True
         await screen.click("Attack")
         if left:
             assert left in screen.text
@@ -132,7 +138,7 @@ async def test_a_double_click_plays_one_turn(kept):
     turns = []
     random.seed(1)
     with patch.object(
-        view.run.rules, "turn", side_effect=lambda *_a: turns.append(1) or ["x"]
+        view.run.rules, "turn", side_effect=lambda *_a: turns.append(1)
     ):
         attack = next(c for c in view.children if c.label == "Attack")
         await asyncio.gather(
@@ -197,7 +203,7 @@ async def test_a_double_click_on_next_does_not_stop_the_run(kept):
     screen = await _started()
     last = max(c.row or 0 for c in screen.view.children)
     assert [c.label for c in screen.view.children if (c.row or 0) == last] == ["Stop"]
-    _duel(screen).player2_hp = 1
+    _duel(screen).fighters[1].health = 1
     await screen.click("Attack")
     assert screen.labels == ["Stop", "Next opponent"]
 
@@ -234,7 +240,7 @@ async def test_too_slow_costs_a_life_and_an_old_button_does_nothing(kept):
 @pytest.mark.asyncio
 async def test_stopping_and_walking_away_show_the_score(kept):
     screen = await _started()
-    _duel(screen).player2_hp = 1
+    _duel(screen).fighters[1].health = 1
     await screen.click("Attack")
     await screen.view.on_timeout()
     assert "nothing happened" in screen.text and "1 beaten" in screen.text
@@ -251,7 +257,7 @@ async def test_the_result_has_a_picture_where_that_is_allowed(kept):
         patch.object(screens.pictures, "avatar", AsyncMock(return_value=None)),
     ):
         screen = await _started()
-        _duel(screen).player2_hp = 1
+        _duel(screen).fighters[1].health = 1
         await screen.click("Attack")
         await screen.click("Stop")
         assert screen.edits[-1]["attachments"]
