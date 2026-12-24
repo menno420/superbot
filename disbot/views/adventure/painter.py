@@ -16,7 +16,7 @@ import discord
 
 from core.runtime import guild_resources, tasks, usage
 from services import adventure_service as service
-from services.adventure import illustrations, storyteller
+from services.adventure import illustrations, listener, storyteller
 from services.adventure_service import ACTIVE, FINISHED, LOBBY, Game
 from services.ai_gateway import GeneratedImage, adventure_images_admitted
 from utils.discord_retry import DISCORD_ERRORS
@@ -150,7 +150,8 @@ class Painter:
         place = await self._place(game.thread_id or game.channel_id)
         assert game.state is not None  # noqa: S101 — the caller looked
         deeds = await service.deeds(game.id) if game.status == FINISHED else None
-        embed, view = turn_embed(game, deeds), turn_buttons(game)
+        embed = turn_embed(game, deeds)
+        view = turn_buttons(game, can_type=await listener.is_on(game))
         is_new_scene = game.shown_scene != game.state.scene
         try:
             if game.message_id is not None and not is_new_scene:

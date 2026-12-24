@@ -40,6 +40,7 @@ _DEFAULT_MODELS: dict[AITask, str] = {
     AITask.VIDEO_COMPARE: "gpt-4o-mini",
     AITask.VIDEO_QA: "gpt-4o-mini",
     AITask.ADVENTURE_TELL: "gpt-4o-mini",
+    AITask.ADVENTURE_UNDERSTAND: "gpt-4o-mini",
 }
 
 
@@ -102,6 +103,7 @@ _ANTHROPIC_DEFAULT_MODELS: dict[AITask, str] = {
     AITask.VIDEO_QA: "claude-haiku-4-5",
     # Many small calls while people play → Haiku.
     AITask.ADVENTURE_TELL: "claude-haiku-4-5",
+    AITask.ADVENTURE_UNDERSTAND: "claude-haiku-4-5",
 }
 
 _OPENAI_FALLBACK_MODEL = "gpt-4o-mini"

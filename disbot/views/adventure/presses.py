@@ -19,6 +19,7 @@ from services.fights.moves import SPECIALS
 from views.adventure.menu import is_staff, post_lobby
 from views.adventure.painter import Painter
 from views.adventure.render import sheet_embed
+from views.adventure.saying import open_box
 from views.base import BaseView
 from views.games.fight_screen import SpecialPicker
 
@@ -33,6 +34,9 @@ async def handle_press(
     """``action`` is the id without its prefix."""
     name, *parts = action.split(":")
     press = _PRESSES.get(name)
+    if name == "say":
+        await open_box(painter, interaction, parts)
+        return
     if press is None or not parts or not parts[0].isdigit():
         return
     # Discord gives three seconds; the database may need them.
