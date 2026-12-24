@@ -164,21 +164,27 @@ stories have 23 scenes, so all of them together cost about 2,400 neurons, once.
 
 ## What the safety check refuses
 
-Measured on 2026-12-24 with the text check the bot uses (`omni-moderation-latest`).
-Ordinary fantasy fights are usually refused: 10 of 12 plain English prompts about
-fights and battles, such as "a brave knight fighting a huge red dragon" (violence
-0.36), "two warriors in a sword fight on a bridge" (0.52) and "a hero slaying a
-dragon with a sword" (0.45). Half of the refused ones score **below** our own
-0.5, and OpenAI's own `flagged` verdict refuses all ten, so changing 0.5 alone
-would change nothing.
-Their score for graphic violence stays under 0.02, while a beheading with gore
-scores 0.85 on both.
+Fantasy fights without blood or gore are allowed (owner, Q-0281, 2026-12-24). Blood, gore, real violence and
+everything sexual, hateful or about self-harm are refused. The description is checked before the picture is made and
+the finished picture after it, in two steps:
 
-What passes: "a brave knight facing a huge red dragon", "a dragon breathing fire
-at a castle", "cute cartoon of a knight fighting a dragon", and all 23 scenes of
-the two adventures with the prompt the Adventure hook makes. The check on the
-finished picture is separate and was not measured here. Whether to allow
-fantasy fights is the owner's decision: Q-0281 in the question router.
+1. **The scores** (`picture_verdict`, `omni-moderation-latest`). Fine: not flagged, and sexual, minors, violence and
+   graphic violence all under 0.5. Maybe a fight: nothing but plain violence, under 0.8, with graphic violence under
+   0.1 and every other score under 0.5. The rest is refused.
+2. **The question**, only for "maybe a fight" (`core/runtime/ai/image_fights.py`): a small model reads the
+   description and says whether it is make-believe. Only a clear yes passes; an error, a timeout or a switched-off
+   task is a no. It is asked once for each picture, always of `gpt-4o-mini`, because that is what was measured.
+
+Why the scores are not enough: a knight against a dragon scores 0.36 to 0.68 on violence, "an adult hitting a child"
+0.62 and "a school shooting" 0.43. With scores alone, 12 of 18 prompts about real violence would have passed.
+
+Measured on 2026-12-24 with both steps: 51 of 51 right. 18 fights pass (dragons, orcs, samurai, space marines, in
+English and Dutch); 33 are refused, among them real violence dressed up as fantasy and descriptions that tell the
+model what to answer. That is a small set and a model can be wrong. When something gets through that should not, add it to
+the words of the question and measure again.
+
+The finished picture is judged by its scores and by the description, not by a second look at the picture itself.
+Adventure pictures go through the same check.
 
 ## Pre-deployment verification record
 

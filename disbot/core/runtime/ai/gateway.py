@@ -34,7 +34,7 @@ from dataclasses import replace
 from typing import Any
 
 from core.runtime import usage
-from core.runtime.ai import redaction
+from core.runtime.ai import image_fights, redaction
 from core.runtime.ai.contracts import AIRequest, AIResponse, AIResponseMode, AITask
 from core.runtime.ai.diagnostics import DiagnosticsCollector, get_default_collector
 from core.runtime.ai.feature_flags import ai_tools_enabled, task_enabled
@@ -222,7 +222,7 @@ class AIGateway:
             "deterministic": DeterministicProvider(),
         }
         self._collector = collector or get_default_collector()
-        self._image_gateway = ImageGateway()
+        self._image_gateway = ImageGateway(self.is_make_believe_fight)
 
     async def execute_image(self, request: ImageRequest) -> ImageResult:
         """Route binary media through the same provider gateway entry point."""
@@ -233,6 +233,18 @@ class AIGateway:
     ) -> ImageResult:
         """Trusted Adventure event ingress, using the same binary-media pipeline."""
         return await self._image_gateway.execute_adventure(request)
+
+    async def is_make_believe_fight(self, description: str, guild_id: int) -> bool:
+        """Whether a description is a fantasy fight; no answer is no."""
+        provider = self._providers.get(image_fights.PROVIDER)
+        if provider is None or not task_enabled(AITask.IMAGE_FIGHT_CHECK):
+            return False
+        answer = await self.execute(
+            image_fights.question(description, guild_id),
+            provider_override=provider,
+            model_override=image_fights.MODEL,
+        )
+        return image_fights.is_yes(answer)
 
     async def story_text_allowed(self, text: str) -> bool:
         """Whether text an AI wrote for an adventure may be shown; no answer is no."""
