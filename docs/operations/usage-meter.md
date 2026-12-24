@@ -5,12 +5,17 @@
 ## Reading the numbers
 
 The platform owner can run `/ai usage` or press **Usage** on `!ai`. The reply is private.
-Choose today, 7 or 30 UTC calendar days including today. **This server** limits activity and
-reservations to the server where the page opened. The bot-wide remaining capacity is explicitly
-global even there. The selector opens activity, provider and image details and the busiest
-individual features and providers. **Image budget** opens the existing limits page.
-Members can run `/imagine usage` privately to see their own manual admissions today across
-servers. Admitted attempts count even when generation or posting fails. A personal allowance
+The overview separates actions, provider calls and image requests. Choose **Today**, **7 days**
+or **30 days** (UTC, including today). **This server** limits activity and reservations to
+the current server. **Refresh** updates the same private page and keeps your selections.
+
+Open the **Overview** dropdown for **Activity**, **Providers**, **Images**, **Meter health**
+or an individual feature or provider. Meter health shows delayed writes and worker samples.
+The budget bars always show the share reserved across all servers today and this month.
+The numbers beside them show neurons left. **Image budget** opens the limits and breakdown.
+
+Members can run `/imagine usage` privately to see how many attempts they have left across
+servers and when they reset. Admitted attempts count even when generation or posting fails. A personal allowance
 does not guarantee capacity. There is no staff billing view.
 
 The overview counts commands, routed interactions and named jobs once at their observed
