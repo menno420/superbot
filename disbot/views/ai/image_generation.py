@@ -6,7 +6,7 @@ import io
 
 import discord
 
-from core.runtime.interaction_helpers import safe_defer
+from core.runtime.interaction_helpers import safe_defer, safe_followup
 from services import ai_gateway
 
 _STATUS_MESSAGES = {
@@ -30,7 +30,7 @@ async def submit_image(
     profile: ai_gateway.ImageProfile,
     prompt: str,
 ) -> None:
-    """Acknowledge quickly, then render the result privately."""
+    """Keep the request status private and publish approved images in the channel."""
     if not await safe_defer(interaction, ephemeral=True, thinking=True):
         return
     result = await ai_gateway.execute_image(
@@ -56,15 +56,25 @@ async def submit_image(
         stream, filename=f"superbot-{profile.value}.{image.extension}"
     )
     try:
+        # Resolve the deferred private response first. Discord otherwise
+        # treats the first followup as an edit and preserves its privacy.
         await interaction.edit_original_response(
+            content="Image generated. Posting it in this channel..."
+        )
+        posted = await safe_followup(
+            interaction,
             content=f"**{profile.value.title()} image** · {seconds:.1f}s (including safety checks)",
-            attachments=[attachment],
+            file=attachment,
+            ephemeral=False,
             allowed_mentions=discord.AllowedMentions.none(),
         )
-    except discord.HTTPException:
-        # Do not generate another image on delivery failure.
+        # Never retry generation or publishing after a delivery error.
         await interaction.edit_original_response(
-            content="The image was generated but Discord could not deliver it.",
+            content=(
+                "Image posted in this channel."
+                if posted is not None
+                else "The image was generated but Discord could not deliver it."
+            )
         )
     finally:
         attachment.close()
@@ -73,8 +83,8 @@ async def submit_image(
 
 class ImagePromptModal(discord.ui.Modal):
     prompt: discord.ui.TextInput = discord.ui.TextInput(
-        label="Describe your image",
-        placeholder="Sent to Cloudflare for generation and OpenAI for safety checks.",
+        label="Describe your image (posted publicly)",
+        placeholder="Sent to Cloudflare and OpenAI for safety checks. Image posted here.",
         style=discord.TextStyle.paragraph,
         min_length=1,
         max_length=2048,
