@@ -48,9 +48,9 @@ def tell(event: Event, who: str, enemy: str) -> str:
     if move == WIND_UP:
         return f"⚠️ {who} winds up for a big hit!"
     if move == BIG_HIT and how == engine.BLOCKED:
-        return f"✨ The big hit of {who} hurts nobody."
+        return f"✨ {who} swings hard, but the big hit hurts nobody."
     if move == BIG_HIT:
-        return f"💥 The big hit of {who} lands: **{event['damage']}**!"
+        return f"💥 {who} lands the big hit for **{event['damage']}**!"
     emoji, damage = LABELS[move].emoji, f"**{event['damage']}**"
     if how == engine.TOO_LATE:
         return f"{emoji} {who} tries a trick, but {enemy} hits first."

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T14:59:56Z",
+    "generated_at": "2026-12-24T16:14:12Z",
     "build": {
-      "commit": "8b096345",
-      "subject": "Merge pull request #2576 from menno420/claude/characters",
-      "committed_at": "2026-12-24T14:59:56Z"
+      "commit": "9b52675e",
+      "subject": "Merge pull request #2577 from menno420/claude/fight-engine",
+      "committed_at": "2026-12-24T16:14:12Z"
     },
     "schema_version": 1
   },
@@ -45,6 +45,14 @@
       "file": "2026-12-24-fight-engine.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — one fight engine",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-fight-engine-live-test.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — fight engine tested live",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -477,14 +485,6 @@
       "file": "2026-12-22-front-doors.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — a front page, and the end of \"frozen\"",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-finished-plans-to-the-archive.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — finished plans to the archive, and folders that say what they are for",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
