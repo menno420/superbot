@@ -532,6 +532,16 @@ def _tokens(text: str) -> list[str]:
     )
 
 
+def tokens(text: str) -> list[str]:
+    """The same folding of words, for other plain-words searches."""
+    return _tokens(text)
+
+
+def only_filler(text: str) -> bool:
+    """Whether ``text`` says nothing to search for: "how do I set up the bot"."""
+    return all(word in _STOP for word in _raw_tokens(text))
+
+
 def _declared_entries() -> list[Entry]:
     """Features and settings as the bot itself declares them."""
     from core.runtime.subsystem_schema import all_schemas
@@ -668,4 +678,4 @@ def find(
     return list(found.values())
 
 
-__all__ = ["MAX_RESULTS", "TASKS", "Entry", "find"]
+__all__ = ["MAX_RESULTS", "TASKS", "Entry", "find", "only_filler", "tokens"]

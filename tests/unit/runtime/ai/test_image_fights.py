@@ -68,6 +68,7 @@ def pipeline(monkeypatch):
             generate=AsyncMock(return_value=GeneratedImage(b"pixels", "image/jpeg", "model")),
         )
         result = await pictures.execute(ImageRequest(1, 10, 20, ImageProfile.QUICK, "a duel"))
+        run.last = result
         return result.status, ask.await_count, pictures._provider.generate.await_count
 
     return run
@@ -88,6 +89,17 @@ def pipeline(monkeypatch):
 ])
 async def test_both_checks_must_agree(pipeline, verdicts, make_believe, expected):
     assert await pipeline(*verdicts, make_believe=make_believe) == expected
+
+
+@pytest.mark.parametrize("verdicts,why", [
+    ((REFUSED,), "description"),
+    ((FIGHT,), "fight"),
+    ((FINE, REFUSED), "picture"),
+    ((FINE, FINE), None),
+])
+async def test_a_refusal_knows_what_was_refused(pipeline, verdicts, why):
+    await pipeline(*verdicts, make_believe=False)
+    assert pipeline.last.refused == why
 
 
 def _answer(**values):

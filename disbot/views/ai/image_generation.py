@@ -27,15 +27,38 @@ _STATUS_MESSAGES = {
     "server_limit": "This server has used its share of today's images. It resets at midnight UTC.",
     "daily_limit": "The shared daily image budget has been reached. It resets at midnight UTC.",
     "source_limit": "The shared daily manual image budget has been reached. It resets at midnight UTC.",
-    "blocked": "The prompt or generated image did not pass the content safety check.",
+    "blocked": "The safety check refused this picture.",
     "unavailable": "Image generation or its safety check is temporarily unavailable.",
 }
+
+
+_WHY_REFUSED = {
+    "description": (
+        "The safety check refused this description, so no picture was made. It stops "
+        "blood and gore, nudity and anything sexual, hate, and self-harm. "
+        "Try other words."
+    ),
+    "fight": (
+        "The safety check refused this description, so no picture was made. It reads "
+        "like violence between real people. A fantasy fight without blood is fine: "
+        "say who fights, like a knight and a dragon."
+    ),
+    "picture": (
+        "The picture was made, but it did not pass the safety check, so nobody gets "
+        "to see it. Your description was fine: try again, or say it a little "
+        "differently."
+    ),
+}
+_COUNTS_TOO = " It does count as one of your pictures today."
 
 
 _UNDELIVERED = "The image was generated but Discord could not deliver it."
 
 
-def _denial(status: str) -> str:
+def _denial(result: ai_gateway.ImageResult) -> str:
+    status = result.status
+    if status == "blocked" and result.refused in _WHY_REFUSED:
+        return _WHY_REFUSED[result.refused] + _COUNTS_TOO
     if status == "member_limit":
         most = image_budget.current().member_images
         return (
@@ -120,7 +143,7 @@ async def submit_image(
         ),
     )
     if result.image is None or result.status != "success":
-        await interaction.edit_original_response(content=_denial(result.status))
+        await interaction.edit_original_response(content=_denial(result))
         return
     with usage.bind(usage.discord_scope(interaction.id, interaction.guild_id)):
         posted = await _publish(channel, interaction.user, profile, result)
@@ -225,7 +248,7 @@ async def deliver_requested(
                 ),
             )
         if result.image is None or result.status != "success":
-            await explain(_denial(result.status))
+            await explain(_denial(result))
         else:
             with usage.bind(usage.discord_scope(message.id, guild.id)):
                 if not await _publish(channel, member, profile, result):

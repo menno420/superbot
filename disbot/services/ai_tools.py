@@ -2328,6 +2328,47 @@ def _make_btd6_ct_team_status(guild_id: int) -> ToolHandler:
     return handler
 
 
+# --- find_bot_command ---------------------------------------------------
+
+_FIND_BOT_COMMAND_SPEC = AIToolSpec(
+    name="find_bot_command",
+    description=(
+        "Find the commands of THIS bot for something a user wants to do or know "
+        "('how do I sell fish', 'waar zie ik mijn waarschuwingen'). Call it before "
+        "you name any command that is not in the bot_guide span, and before you say "
+        "that the bot cannot do something. It returns only commands the user may "
+        "use, and when there are none it says why: tell the user that. Never answer with a command it did not return."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "what": {
+                "type": "string",
+                "description": (
+                    "What the user wants to do, in a few ENGLISH words, whatever "
+                    "language they wrote in. Example: 'sell fish'."
+                ),
+            },
+        },
+        "required": ["what"],
+        "additionalProperties": False,
+    },
+    min_scope=AIScope.USER,
+)
+
+
+def _make_find_bot_command(member: Any) -> ToolHandler:
+    async def handler(arguments: dict[str, Any]) -> dict[str, Any]:
+        from services import bot_guide, bot_knowledge_service
+
+        return bot_guide.look_up(
+            str(arguments.get("what") or ""),
+            bot_knowledge_service.resolve_user_tier(member),
+        )
+
+    return handler
+
+
 # --- self-awareness tools (answerability Phase 3, Q-0047/Q-0048) -------
 #
 # Thin read-only wrappers over ``services.ai_introspection_service`` (the #616
@@ -2661,6 +2702,7 @@ _ALL_TOOL_SPECS: tuple[AIToolSpec, ...] = (
     _USER_STANDING_SPEC,
     _SERVER_TIME_SPEC,
     _ROLL_DICE_SPEC,
+    _FIND_BOT_COMMAND_SPEC,
     _MAKE_PICTURE_SPEC,
     _BTD6_LOOKUP_SPEC,
     _BTD6_LIST_ROSTER_SPEC,
@@ -2765,6 +2807,7 @@ def build_registry(
         (_USER_STANDING_SPEC, _make_user_standing(guild_id, actor_id, member)),
         (_SERVER_TIME_SPEC, _server_time),
         (_ROLL_DICE_SPEC, _roll_dice),
+        (_FIND_BOT_COMMAND_SPEC, _make_find_bot_command(member)),
         (_BTD6_LOOKUP_SPEC, _btd6_lookup),
         (_BTD6_LIST_ROSTER_SPEC, _btd6_list_roster),
         (_BTD6_CAPABILITY_SPEC, _btd6_capability_lookup),

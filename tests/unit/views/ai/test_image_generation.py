@@ -67,6 +67,16 @@ async def test_successful_delivery(monkeypatch, profile):
     event.followup.send.assert_not_awaited()
 
 
+@pytest.mark.parametrize(
+    ("refused", "said"),
+    [("description", "gore"), ("fight", "a knight and a dragon"), ("picture", "Your description was fine")],
+)
+def test_a_refusal_says_why_and_that_it_counts(refused, said):
+    text = ui._denial(ImageResult("blocked", refused=refused))
+    assert said in text
+    assert "count as one of your pictures" in text
+
+
 async def test_denial_does_not_send_attachment(monkeypatch):
     event = interaction()
     monkeypatch.setattr(ui.ai_gateway, "execute_image", AsyncMock(return_value=ImageResult("blocked")))
