@@ -149,11 +149,12 @@ Only defending wins 1 to 5% on Normal, pressing at random 21 to 87%.
   opening, an ending. Not yet live: tasks with two or more players, Legend.
 - The AI storyteller, alone: a story told to its ending, also through a restart of the bot; typed choices in Dutch and
   English, a learned move by typing, and a text that tried to trick the AI (nothing happened, nobody pinged); a story
-  made by the AI, with its pictures, played to an ending.
+  made by the AI, with its pictures, played to an ending; a second one, about a Dutch subject, accepted but not played.
 - Found and fixed: companions for a hero who plays alone, an enemy told as hitting back while it only prepared, and
   choices with an item that the player did not have.
 - Never seen live: three or four players, a server where the bot may not make threads. Of the storyteller: two or more
-  players, a reached limit, removing an AI story.
+  players, a reached limit, an AI that fails during a story, removing an AI story, and a second server where it is on
+  only because of the default.
 
 ## Not stored
 

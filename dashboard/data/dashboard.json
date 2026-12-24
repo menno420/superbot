@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T22:30:55Z",
+    "generated_at": "2026-12-24T23:05:40Z",
     "build": {
-      "commit": "86c707fb",
-      "subject": "Merge pull request #2602 from menno420/claude/adventure-storyteller-closing",
-      "committed_at": "2026-12-24T22:30:55Z"
+      "commit": "5202d91b",
+      "subject": "Storyteller close-out: changelog entry and complete records",
+      "committed_at": "2026-12-24T23:05:40Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 123,
       "visible_subsystems": 48,
       "synonyms": 87,
-      "bot_changelog": 46
+      "bot_changelog": 47
     }
   },
   "catalogue": [
@@ -3738,6 +3738,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-24-monitor-followups.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 - Owner monitoring follow-ups",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-24-mixed-teams.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — mixed teams",
@@ -3818,11 +3826,27 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-24-daily-chart-spacing.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 - Daily chart spacing",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-24-coin-board-earned.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — the coin board shows coins earned",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-close-out-plan.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — the plan after a full day",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -4120,33 +4144,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-features-default-on.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — More features on by default",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-event-signups.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — sign-ups for events",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-event-signups-live-test.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — event sign-ups, tried in Discord",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-24",
+      "title": "The AI tells your adventure",
+      "kind": "feature",
+      "summary": "In a server where AI is on, the AI tells every turn of !adventure in its own words. Press Say what you do to type your action, and Invent a story to have a new story written, about anything you like. The dice, the damage and the rules stay the game's own. Staff can turn it off under !settings, Adventures."
+    },
     {
       "date": "2026-12-24",
       "title": "A new story for mixed teams",
@@ -4425,48 +4431,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-round3-dispatch-3b",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-round3-dispatch-4b-trading-package",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-round3-dispatch-4c-selfawareness",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-round3-dispatch-4d-prompt-registry",
       "date": "2026-07-10",
@@ -7217,6 +7181,48 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-monitor-followups",
+      "date": "2026-12-24",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-daily-chart-spacing",
+      "date": "2026-12-24",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-close-out-plan",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "docs-only",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

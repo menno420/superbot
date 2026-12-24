@@ -43,7 +43,7 @@ Each one is playable on its own. A phase starts after the owner has played the o
 
 `!adventure`: invitation, four heroes, two paces, three levels, votes, rolls, fights, four endings, restart-proof.
 
-### 2. The AI storyteller — approved (Q-0279)
+### 2. The AI storyteller — built, except 2c (Q-0279)
 
 - **2a, it tells — built** ([how](../subsystems/adventure.md#the-ai-storyteller)). After a turn the AI rewrites the outcome from the events, the scene and the last few journal
   rows. The fixed text is shown first and replaced when the AI is done; when it is late, off or out of budget, the
