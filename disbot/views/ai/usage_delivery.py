@@ -17,6 +17,14 @@ log = logging.getLogger(__name__)
 _slots = asyncio.Semaphore(2)
 
 
+async def render_chart(chart: Callable[[], Card]) -> bytes | None:
+    """Share the off-thread render limit with the scheduled owner dashboard."""
+    if _slots.locked():
+        return None
+    async with _slots:
+        return await asyncio.to_thread(render_usage, chart())
+
+
 async def deliver(
     interaction: discord.Interaction,
     *,
@@ -27,10 +35,9 @@ async def deliver(
     view: discord.ui.View | None = None,
 ) -> None:
     """Only edit the deferred private response. Never post a channel fallback."""
-    if chart is not None and not _slots.locked():
+    if chart is not None:
         try:
-            async with _slots:
-                png = await asyncio.to_thread(render_usage, chart())
+            png = await render_chart(chart)
             if png:
                 description = text or ""
                 if embed:
