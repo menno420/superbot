@@ -91,6 +91,11 @@ def build_ai_panel_embed() -> discord.Embed:
             inline=False,
         )
     embed.set_footer(text="!ai status / !ai diagnostics / !ai providers / !ai routing")
+    embed.add_field(
+        name="Image generation",
+        value="Use /imagine quick or /imagine quality, or the image buttons below.",
+        inline=False,
+    )
     return embed
 
 
@@ -98,9 +103,8 @@ def build_ai_panel_embed() -> discord.Embed:
 class AIPanelView(PersistentView):
     """Persistent AI Platform panel — administrator-only.
 
-    The panel is intentionally read-only. Every button refreshes one
-    of the existing diagnostic views; no button performs a provider
-    call or any state mutation.
+    Diagnostics are read-only; image buttons open a prompt modal and
+    share the slash command's admission and generation pipeline.
     """
 
     SUBSYSTEM = "ai"
@@ -285,6 +289,39 @@ class AIPanelView(PersistentView):
             view=ToolsChooserView(),
         )
 
+    @discord.ui.button(
+        label="Quick image",
+        style=discord.ButtonStyle.primary,
+        row=2,
+        custom_id="ai:image_quick",
+    )
+    async def image_quick_btn(
+        self,
+        interaction: discord.Interaction,
+        _: discord.ui.Button,
+    ) -> None:
+        await _open_image_prompt(interaction, "quick")
+
+    @discord.ui.button(
+        label="Quality image",
+        style=discord.ButtonStyle.primary,
+        row=2,
+        custom_id="ai:image_quality",
+    )
+    async def image_quality_btn(
+        self,
+        interaction: discord.Interaction,
+        _: discord.ui.Button,
+    ) -> None:
+        await _open_image_prompt(interaction, "quality")
+
+
+async def _open_image_prompt(interaction: discord.Interaction, profile: str) -> None:
+    from services.ai_gateway import ImageProfile
+    from views.ai.image_generation import open_prompt
+
+    await open_prompt(interaction, ImageProfile(profile))
+
 
 # ---------------------------------------------------------------------------
 # Shared dispatch + interaction-router handler
@@ -441,6 +478,10 @@ async def handle_ai_interaction(
                 embed=build_tools_embed(snapshot),
                 view=ToolsChooserView(),
             )
+            return
+
+        if action in {"image_quick", "image_quality"}:
+            await _open_image_prompt(interaction, action.removeprefix("image_"))
             return
 
         embed = _embed_for_ai_panel_action(action)

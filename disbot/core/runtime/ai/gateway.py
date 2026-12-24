@@ -37,6 +37,12 @@ from core.runtime.ai import redaction
 from core.runtime.ai.contracts import AIRequest, AIResponse, AIResponseMode, AITask
 from core.runtime.ai.diagnostics import DiagnosticsCollector, get_default_collector
 from core.runtime.ai.feature_flags import ai_tools_enabled, task_enabled
+from core.runtime.ai.image_contracts import (
+    AdventureImageRequest,
+    ImageRequest,
+    ImageResult,
+)
+from core.runtime.ai.image_gateway import ImageGateway
 from core.runtime.ai.providers import (
     AnthropicProvider,
     DeterministicFallbackError,
@@ -212,6 +218,17 @@ class AIGateway:
             "deterministic": DeterministicProvider(),
         }
         self._collector = collector or get_default_collector()
+        self._image_gateway = ImageGateway()
+
+    async def execute_image(self, request: ImageRequest) -> ImageResult:
+        """Route binary media through the same provider gateway entry point."""
+        return await self._image_gateway.execute(request)
+
+    async def execute_adventure_image(
+        self, request: AdventureImageRequest
+    ) -> ImageResult:
+        """Trusted Adventure event ingress, using the same binary-media pipeline."""
+        return await self._image_gateway.execute_adventure(request)
 
     def get_provider(self, name: str) -> Provider | None:
         return self._providers.get(name)

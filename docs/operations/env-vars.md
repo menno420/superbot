@@ -13,12 +13,14 @@ it reads it, and whether it is **required** (read without a default anywhere) or
 only — never a value**; the values live in Railway service variables
 (see [`production-deployment.md`](production-deployment.md)).
 
-**40 variables** — 3 required · 37 optional.
+**43 variables** — 5 required · 38 optional.
 
 ## Required (read without a default — the deploy must set these)
 
 | Variable | Layers | Usages |
 |---|---|---|
+| `CLOUDFLARE_ACCOUNT_ID` | core | `disbot/core/runtime/ai/providers/cloudflare_image.py:86` *(default)*<br>`disbot/core/runtime/ai/providers/cloudflare_image.py:94` |
+| `CLOUDFLARE_API_TOKEN` | core | `disbot/core/runtime/ai/providers/cloudflare_image.py:87` *(default)*<br>`disbot/core/runtime/ai/providers/cloudflare_image.py:96` |
 | `DATABASE_URL` | utils | `disbot/utils/db/pool.py:41` |
 | `DISCORD_BOT_TOKEN_PRODUCTION` | config | `disbot/config.py:19` |
 | `YOUTUBE_API_KEY` | services | `disbot/services/diagnostic_embeds.py:1417`<br>`disbot/services/youtube_fetch_service.py:22` |
@@ -27,9 +29,10 @@ only — never a value**; the values live in Railway service variables
 
 | Variable | Layers | Usages |
 |---|---|---|
-| `AI_DEFAULT_PROVIDER` | config, core | `disbot/config.py:241` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:66` *(default)* |
+| `AI_DEFAULT_PROVIDER` | config, core | `disbot/config.py:241` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:71` *(default)* |
 | `AI_ENABLED` | config | `disbot/config.py:240` *(default)* |
 | `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:128` *(default)* |
+| `AI_IMAGE_GENERATION_TEST_GUILD_ID` | core | `disbot/core/runtime/ai/image_gateway.py:38` *(default)* |
 | `ANTHROPIC_API_KEY` | config, core | `disbot/config.py:224` *(default)*<br>`disbot/core/runtime/ai/providers/anthropic_provider.py:96` *(default)* |
 | `AUTOMATION_SCHEDULER_ENABLED` | services | `disbot/services/automation_scheduler.py:396` *(default)* |
 | `AUTO_SYNC_COMMANDS` | config | `disbot/config.py:287` *(default)* |
@@ -62,7 +65,7 @@ only — never a value**; the values live in Railway service variables
 | `PARAGON_API_KEY` | config, services | `disbot/config.py:254` *(default)*<br>`disbot/services/paragon_service.py:50` *(default)* |
 | `RAILWAY_GIT_COMMIT_SHA` | core | `disbot/core/runtime/command_manifest.py:243` *(default)* |
 | `SETUP_ADVISOR_OPENAI_MODEL` | config, services | `disbot/config.py:222` *(default)*<br>`disbot/services/setup_ai_advisor.py:204` *(default)* |
-| `SETUP_ADVISOR_PROVIDER` | config, core, services | `disbot/config.py:221` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:129` *(default)*<br>`disbot/services/setup_ai_advisor.py:477` *(default)* |
+| `SETUP_ADVISOR_PROVIDER` | config, core, services | `disbot/config.py:221` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:146` *(default)*<br>`disbot/services/setup_ai_advisor.py:477` *(default)* |
 | `STRICT_DISABLED` | bot1 | `disbot/bot1.py:197` *(default)* |
 
 <!-- END GENERATED — everything below is hand-maintained (web-tier env vars the disbot scanner can't see); the scanner preserves it across --write-doc. -->
