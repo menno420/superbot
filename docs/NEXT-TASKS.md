@@ -9,8 +9,9 @@ expects slow growth, "not beyond 10-20. so plan around that for now". So a new s
 early, and work for hundreds of servers is not on the list. The work is a careful mix: test what exists, finish
 it, add to it, and fix what turns up. Claude and ChatGPT do much of the testing by taking over his screen.
 
-**Being built now, in another session:** asking the AI for a picture in ordinary words, and pictures in the
-adventure game. The limit stays 10 pictures per member per day. Cost is not much of a problem for now.
+**Being built now, in another session:** pictures in the adventure game. Asking the AI for a picture in ordinary
+words was merged on 2026-12-24 (#2587). The limit stays 10 pictures per member per day. Cost is not much of a
+problem for now.
 
 Size: **S** is part of a session, **M** one session, **L** several.
 
