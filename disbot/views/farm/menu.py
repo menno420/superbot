@@ -41,7 +41,7 @@ def build_farm_embed(
     *away_summary* (the optional "while you were away" blurb) renders as the first
     field when something accrued since the player's last action.
     """
-    capacity = farm_mod.coop_capacity(state.coop_level)
+    capacity = farm_mod.coop_capacity(state.coop_level, state.chickens)
     rate = farm_mod.lay_rate_per_hour(state.chickens)
     full = state.eggs >= capacity
     if full:
@@ -59,7 +59,8 @@ def build_farm_embed(
         f"🪙 Worth **{farm_mod.collect_value(state.eggs)}**{until}",
         f"🐔 **{state.chickens}** {'hen' if state.chickens == 1 else 'hens'}, "
         f"{rate} eggs an hour",
-        f"🏠 Coop level **{state.coop_level}**",
+        f"🏠 Coop level **{state.coop_level}**, holds "
+        f"{farm_mod.coop_hours(state.coop_level)} hours of eggs",
     ]
     embed = discord.Embed(
         title="🐔 Chicken Farm",
@@ -68,6 +69,30 @@ def build_farm_embed(
     )
     embed.set_footer(text=f"You have {balance} 🪙")
     return embed
+
+
+def _offer(
+    price: int,
+    state: farm_mod.FarmState,
+    *,
+    chickens: int | None = None,
+    coop_level: int | None = None,
+) -> str:
+    """The price, what it adds in a day, and when it is earned back."""
+    more = farm_mod.coins_a_day(
+        chickens or state.chickens,
+        coop_level or state.coop_level,
+    ) - farm_mod.coins_a_day(state.chickens, state.coop_level)
+    days = farm_mod.days_to_earn_back(price, more)
+    if days is None:
+        # At this many visits the coop never fills up, so more room gives time.
+        hours = farm_mod.coop_hours(coop_level or state.coop_level)
+        return f"**{price:,}** 🪙, lets you stay away for {hours} hours"
+    return (
+        f"**{price:,}** 🪙, gives about **{more:,}** 🪙 more a day\n"
+        f"Earned back in {days} {'day' if days == 1 else 'days'} "
+        f"if you collect {farm_mod.VISITS_A_DAY} times a day"
+    )
 
 
 def build_shop_embed(
@@ -83,25 +108,39 @@ def build_shop_embed(
     embed = discord.Embed(
         title="🛒 Farm Shop",
         description=(
-            "**🐔 Buy hen**: more eggs an hour.\n"
-            "**🏠 Upgrade coop**: room for more eggs, so you can stay away longer."
+            "**🐔 Buy hen**: more eggs every time you collect.\n"
+            "**🏠 Upgrade coop**: an hour more of eggs, so you can stay away longer.\n"
+            "✨ One egg in a hundred is golden."
         ),
         color=GAME_COLOR,
     )
     if state is not None:
         if farm_mod.can_buy_chicken(state.chickens):
-            hen = f"**{farm_mod.chicken_price(state.chickens)}** 🪙 (own {state.chickens})"
+            hen = _offer(
+                farm_mod.chicken_price(state.chickens),
+                state,
+                chickens=state.chickens + 1,
+            )
         else:
             hen = "maxed"
         if farm_mod.can_upgrade_coop(state.coop_level):
-            coop = (
-                f"**{farm_mod.coop_upgrade_price(state.coop_level)}** 🪙 "
-                f"→ holds {farm_mod.coop_capacity(state.coop_level + 1)}"
+            coop = _offer(
+                farm_mod.coop_upgrade_price(state.coop_level),
+                state,
+                coop_level=state.coop_level + 1,
             )
         else:
             coop = "maxed"
-        embed.add_field(name="🐔 Next hen", value=hen, inline=False)
-        embed.add_field(name="🏠 Next coop", value=coop, inline=False)
+        embed.add_field(
+            name=f"🐔 Next hen (you have {state.chickens})",
+            value=hen,
+            inline=False,
+        )
+        embed.add_field(
+            name=f"🏠 Next coop (level {state.coop_level} now)",
+            value=coop,
+            inline=False,
+        )
     if balance is not None:
         embed.set_footer(text=f"Balance: {balance} 🪙")
     return embed

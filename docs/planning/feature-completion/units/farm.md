@@ -54,9 +54,8 @@
       a full coop (`farm_workflow.py:39`; `test_farm_workflow.py:24`).
 - [x] **Timeout** — `HubView` 180 s; buttons disable + edit on timeout.
 - [x] **Authority re-checked** — `BaseView.interaction_check` pins the author per callback.
-- [ ] **Concurrency** — a rapid double-collect could in principle settle the same accrual twice (settle
-      happens *before* the txn; no row lock). Low risk in practice (Discord serializes a user's button
-      interactions), but not hardened. → punch-list #2.
+- [x] **Concurrency** — a double collect did pay twice, shown on a real database; fixed 2026-12-25 with
+      `@one_at_a_time` (#2610, `tests/unit/services/test_two_presses_at_once.py`).
 - [x] **Restart per ADR-002** — all state in the `chicken_farm` row; settling is deterministic; no
       out-of-band tracker.
 
@@ -64,8 +63,7 @@
 - [x] **Audited seam** — collect credits + buy/upgrade debits all go through `economy_service`
       `*_in_txn` inside `db.transaction()`; `InsufficientFundsError` rolls back with a friendly message
       (`farm_workflow.py:132,210,270`); events emit post-commit.
-- [ ] **No mint window** — within a transaction, yes; the *settle-before-txn* ordering leaves a narrow
-      theoretical double-settle window under true concurrency (see D / punch-list #2). Not a live bug.
+- [x] **No mint window** — one member does one thing at a time (see D).
 - [x] **Recovery paths** — no escrow to strand; coin moves are single audited writes.
 
 ### F. Wiring & discoverability
