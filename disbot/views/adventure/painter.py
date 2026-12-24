@@ -16,12 +16,13 @@ import discord
 
 from core.runtime import guild_resources, tasks, usage
 from services import adventure_service as service
-from services.adventure import illustrations
+from services.adventure import illustrations, storyteller
 from services.adventure_service import ACTIVE, FINISHED, LOBBY, Game
 from services.ai_gateway import GeneratedImage, adventure_images_admitted
 from utils.discord_retry import DISCORD_ERRORS
 from views.adventure.render import (
     NO_PINGS,
+    event_text,
     lobby_buttons,
     lobby_embed,
     turn_buttons,
@@ -42,6 +43,7 @@ class Painter:
     def __init__(self, bot: Any) -> None:
         self.bot = bot
         self._locks: dict[int, asyncio.Lock] = {}
+        self._asked: dict[int, int] = {}  # the last turn the AI was asked to tell
 
     async def paint(self, adventure_id: int) -> None:
         lock = self._locks.setdefault(adventure_id, asyncio.Lock())
@@ -60,7 +62,11 @@ class Painter:
             except DISCORD_ERRORS as exc:
                 logger.warning("adventure: #%s not painted: %s", game.id, exc)
         if not game.is_open:
-            self._locks.pop(adventure_id, None)
+            self._forget(adventure_id)
+
+    def _forget(self, adventure_id: int) -> None:
+        self._locks.pop(adventure_id, None)
+        self._asked.pop(adventure_id, None)
 
     async def _paint(self, game: Game) -> None:
         if self.bot.get_guild(game.guild_id) is None:
@@ -83,6 +89,11 @@ class Painter:
                 "adventure:picture",
                 self._add_picture(game.id, game.state.scene),
             )
+        turn = game.state.turn - 1
+        if turn and not game.told and self._asked.get(game.id) != turn:
+            # Once for each turn, also after the page is there: it can't delay it.
+            self._asked[game.id] = turn
+            tasks.spawn("adventure:tell", self._retell(game, turn))
 
     async def _place(self, place_id: int) -> Any:
         """A channel or thread; an archived thread is not in the cache."""
@@ -192,6 +203,37 @@ class Painter:
                 logger.info("adventure: #%s got no picture: %s", adventure_id, exc)
         if not game.is_open:
             self._locks.pop(adventure_id, None)
+
+    async def _retell(self, seen: Game, turn: int) -> None:
+        """Have the AI tell a turn, and show that if the turn is still on show."""
+        if seen.story is None or seen.state is None:
+            return
+        adventure_id = seen.id
+        lines = event_text(seen.state.events, seen.story)
+        if await storyteller.tell(adventure_id, turn, lines) is None:
+            return
+        async with self._locks.setdefault(adventure_id, asyncio.Lock()):
+            game = await service.get(adventure_id)
+            if (
+                game is None
+                or game.message_id is None
+                or game.state is None
+                or game.state.turn != turn + 1
+                or game.shown_scene != game.state.scene
+                or not game.told
+            ):
+                return
+            deeds = await service.deeds(game.id) if game.status == FINISHED else None
+            try:
+                place = await self._place(game.thread_id or game.channel_id)
+                await place.get_partial_message(game.message_id).edit(
+                    embed=turn_embed(game, deeds),
+                    allowed_mentions=NO_PINGS,
+                )
+            except (PlaceGoneError, *DISCORD_ERRORS) as exc:
+                logger.info("adventure: #%s keeps its text: %s", adventure_id, exc)
+        if not game.is_open:
+            self._forget(adventure_id)
 
     def _first_words(self, game: Game) -> dict[str, Any]:
         """The first message calls the party, which also adds them to the thread."""

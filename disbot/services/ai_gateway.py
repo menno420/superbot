@@ -22,6 +22,7 @@ from core.runtime.ai.contracts import (
     AISuggestionKind,
     AITask,
 )
+from core.runtime.ai.feature_flags import task_enabled
 from core.runtime.ai.gateway import AIGateway, get_default_gateway
 from core.runtime.ai.image_contracts import (
     MAX_PROMPT_CHARS,
@@ -64,12 +65,19 @@ __all__ = [
     "image_guild_admitted",
     "ImageUsageReport",
     "image_usage_report",
+    "story_text_allowed",
+    "task_enabled",
 ]
 
 
 async def execute_image(request: ImageRequest) -> ImageResult:
     """Generate an image through the central gateway."""
     return await get_default_gateway().execute_image(request)
+
+
+async def story_text_allowed(text: str) -> bool:
+    """The safety check for text an AI wrote for an adventure."""
+    return await get_default_gateway().story_text_allowed(text)
 
 
 async def execute_adventure_image(request: AdventureImageRequest) -> ImageResult:
