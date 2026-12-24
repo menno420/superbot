@@ -43,6 +43,9 @@ The owner approved a green-CI rollout and limited tests in the designated Discor
 
 - Focused real adapter, private view, access and retry tests passed. Isolated PostgreSQL passed 20 tests
   including replay after reconnect and the existing fair-share ledger. No production DSN used.
+- Integrated #2586 and kept its ranked priorities. The 1,040-test local rerun passed, including
+  the earlier gate, manifest, migration and import failures. Deployment evidence goes in
+  [PR #2589](https://github.com/menno420/superbot/pull/2589).
 - Mypy passed. Refer to the PR checks for the final full-suite and architecture results.
 - Runtime verification belongs to the deployment of the merged SHA. No live evidence is inferred from unit tests.
 - Next · compare the first week against existing diagnostics, then close the largest callback and service gaps.

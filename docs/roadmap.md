@@ -6,7 +6,11 @@
 > ▶ pointer de-staled to the live band + the new [plan index](planning/README.md); restructured by
 > sector 2026-06-14, [sector map](repo-sector-map.md)).
 >
-> **▶ The live queue — read [`docs/current-state.md`](current-state.md) ▶ Next action.** That is the
+> **⚠ 2026-12-24: this page no longer sets the order.** The one ranked list is
+> [`NEXT-TASKS.md`](NEXT-TASKS.md). Below is the June picture, kept because the sector checks read it; many plans
+> it calls active are finished ([stock-take](audits/stock-take-2026-12-24.md)).
+>
+> **(June) The live queue — read [`docs/current-state.md`](current-state.md) ▶ Next action.** That is the
 > single live "what is startable right now" pointer; this page intentionally **does not restate it**
 > (restating it inline is exactly what kept going stale — the pointer used to lag several bands behind).
 > The current 30-PR band queue is owned by the **newest** reconciliation pass —
@@ -146,29 +150,29 @@
 
 ### S3 — AI-Memory system  ·  *the mechanism — the self-improving-agent engine (shippable on its own)*
 - **Now:** **▶ round 3 (gen-3 prep) is live (2026-07-10)** — the owner is pasting the
-  **[round3-launch-pack](planning/round3-launch-pack-2026-07-10.md)** (manager brief · lane
+  **[round3-launch-pack](archive/planning/round3-launch-pack-2026-07-10.md)** (manager brief · lane
   continuation + night-review prompts · games completion wave · Codex external reviews · owner
   decision sheet); doctrine input = the
   [EAP program review](eap/eap-program-review-2026-07-10.md) §5/§6.
 - **Now:** **the rebuild is UN-GATED and in motion (2026-07-07).** Plan of record =
-  **[rebuild-canonical-plan-2026-07-06.md](planning/rebuild-canonical-plan-2026-07-06.md)** (#1770;
+  **[rebuild-canonical-plan-2026-07-06.md](archive/planning/rebuild-canonical-plan-2026-07-06.md)** (#1770;
   supersedes the design-spec / linchpin / handoff framing below). **Q-0241 (#1776)** retired the owner
   go/no-go gate — the coordinator builds in logical order, live-tests in a server, silence=consent. **Gate
   V is COMPLETE (#1767)**; **Phase-2.5 is CLOSED** (#1775 FAIL-as-tested → the adopt-render fix + re-run
   pair, final-review session #1778); **the FINAL plan review ran 2026-07-07** (#1778 — verdict: ready,
-  §11 amendments folded; [report](planning/rebuild-final-review-report-2026-07-07.md)). ▶ next per
+  §11 amendments folded; [report](archive/planning/rebuild-final-review-report-2026-07-07.md)). ▶ next per
   canonical §5: **create `superbot-next` (step 6)** → bootstrap kit (7) → control plane (8) → kernel
   S1–S9 → layer V → K10 → port bands; **Projects-EAP as the coordinator**
-  ([owner-sendable review](planning/projects-eap-product-review-2026-07-07.md)).
+  ([owner-sendable review](archive/planning/projects-eap-product-review-2026-07-07.md)).
   *(Historical: the 👤 owner-gate framing + the design-spec/linchpin/handoff pointers are superseded by
   the canonical plan §9.)*
 - **Now:** **▶ FINALIZE THE MEMORY SUBSTRATE** — owner-queued 2026-07-02 as a **Fable 5 ultracode**
   session; canonical startup prompt =
-  **[rebuild handoff §5.B](planning/rebuild-ultracode-handoff-2026-07-02.md)** (extended with the
+  **[rebuild handoff §5.B](archive/planning/rebuild-ultracode-handoff-2026-07-02.md)** (extended with the
   context-economy engine per **Q-0214** / the
   [retention plan](planning/memory-retention-and-context-economy-plan-2026-07-02.md) §10 + a verified
   gap/uncertainty addendum). Subsumes the old "resume at the PR-2 remainder → PR 3" framing of the
-  **[portable substrate-kit](planning/portable-substrate-kit-extraction-2026-06-13.md)** OSS arc.
+  **[portable substrate-kit](archive/planning/portable-substrate-kit-extraction-2026-06-13.md)** OSS arc.
   **Owner re-elevated this to top focus 2026-06-30** (fresh-rebuild vision #1589/#1590: "bot is  mostly production ready, focus on the AI-memory project now") — this **supersedes any earlier "demoted
   after fourth band-carry" language** in the cross-horizon snapshot below. The **autonomous-loop
   mechanism** is live (#742/#753–#761; operating layer hardened #863/#865/#868/#869/#870) — its
@@ -195,7 +199,7 @@
   sector-map session flagged).
 - **Next:** idea-backlog **grooming** cadence (Q-0015 — every idea ends implemented or discussed) ·
   orientation-route upkeep mined from `.sessions/` **context-deltas** · doc-reachability maintenance ·
-  **▶ the reconciliation-routine tooling-debt batch** [`planning/routine-debt.md`](planning/routine-debt.md)
+  **▶ the reconciliation-routine tooling-debt batch** [`archive/planning/routine-debt.md`](archive/planning/routine-debt.md)
   (four converging ungated `check_*`/workflow ideas the 49th–52nd passes surfaced — items 2/3/4 ship as
   one self-mergeable docs-tooling PR; item 1, the dashboard-refresh coalesce, is owner-gated).
 - **Later / recurring:** the **Q-0107 reconciliation** *content* pass (de-stale docs · refactor the
@@ -236,7 +240,7 @@
 
 | Horizon | Items |
 |---|---|
-| **Now** | The **[band-#930 decade queue](archive/planning/reconciliation-pass-2026-06-15-band930.md)** (ninth Q-0107 pass, issue #931): the **safety/community band ✅ COMPLETE** (#772 automod · #774 logging · #775 welcome+counters) + backup posture ✅ #769/#862 + **native auto-merge migration ✅ #786/#787 (Q-0123)**. **The P0 integrity spine, P1-2, AND P1-1's whole offline eval half are COMPLETE** ([hardening roadmap](planning/production-readiness/hardening-roadmap-2026-06-12.md) — **P0-3 ✅** (#777/#794 + #817, Q-0098); **P0-4 ✅** (#820 + #825, Q-0100); **P0-2 ✅** (media retention #829, Q-0099); **P1-2 ✅** health-findings lifecycle #843, Q-0097; **P1-1 eval matrix ✅** offline half DONE — AI tool-surface coverage **34/34 full** #878→#896 + the self-cleaning drift guard #879; **absence-guard Layer A ✅ #855**). **Active Now = the now-ungated turn-key slices + the gated remainder:** the **games-economy faucet/sink diagnostic** (read-only economy-flow observability — promoted to a plan this pass, its sink-heavy gate cleared by respec #912 + structures #905/#910) · **myprofile PR A** (read-only profile card, plan exists). The band-#900 `ready` queue **shipped**: P1-3 invariants ✅#917/#918 · mining structures lane COMPLETE (Forge #905 · Home #910 · respec/titles #912) · Railway log-triage ✅#906 · BUG-0009 3/4 ✅#924/#926. **In flight:** security service tiers 1+2 (#929, `needs-hermes-review`). **Gated/deferred:** the remaining P1-1 (absence-guard **Layer B** + the live-quality battery — creds/design-for-review) · BUG-0009 slice 3 (newest-towers — data-gated) · image moderation + NL event scheduler (plan-first). **Owner-action (off the plannable queue):** the **[portable substrate-kit](planning/portable-substrate-kit-extraction-2026-06-13.md)** OSS arc — **demoted after its fourth carry** (§6 escalation); returns when the owner re-steers it. The product lanes stay open as owner-steered alternates: **mining** (V-16 phase 2 — gated on the owner's PNG pack) · **BTD6** (decode ⭐ item 3 demand-driven; owner live spot-check owed) · **AI** (§7 workflow families post-prod-check; BUG-0009 open in the [bug book](health/bug-book.md)) |
+| **Now** | The **[band-#930 decade queue](archive/planning/reconciliation-pass-2026-06-15-band930.md)** (ninth Q-0107 pass, issue #931): the **safety/community band ✅ COMPLETE** (#772 automod · #774 logging · #775 welcome+counters) + backup posture ✅ #769/#862 + **native auto-merge migration ✅ #786/#787 (Q-0123)**. **The P0 integrity spine, P1-2, AND P1-1's whole offline eval half are COMPLETE** ([hardening roadmap](planning/production-readiness/hardening-roadmap-2026-06-12.md) — **P0-3 ✅** (#777/#794 + #817, Q-0098); **P0-4 ✅** (#820 + #825, Q-0100); **P0-2 ✅** (media retention #829, Q-0099); **P1-2 ✅** health-findings lifecycle #843, Q-0097; **P1-1 eval matrix ✅** offline half DONE — AI tool-surface coverage **34/34 full** #878→#896 + the self-cleaning drift guard #879; **absence-guard Layer A ✅ #855**). **Active Now = the now-ungated turn-key slices + the gated remainder:** the **games-economy faucet/sink diagnostic** (read-only economy-flow observability — promoted to a plan this pass, its sink-heavy gate cleared by respec #912 + structures #905/#910) · **myprofile PR A** (read-only profile card, plan exists). The band-#900 `ready` queue **shipped**: P1-3 invariants ✅#917/#918 · mining structures lane COMPLETE (Forge #905 · Home #910 · respec/titles #912) · Railway log-triage ✅#906 · BUG-0009 3/4 ✅#924/#926. **In flight:** security service tiers 1+2 (#929, `needs-hermes-review`). **Gated/deferred:** the remaining P1-1 (absence-guard **Layer B** + the live-quality battery — creds/design-for-review) · BUG-0009 slice 3 (newest-towers — data-gated) · image moderation + NL event scheduler (plan-first). **Owner-action (off the plannable queue):** the **[portable substrate-kit](archive/planning/portable-substrate-kit-extraction-2026-06-13.md)** OSS arc — **demoted after its fourth carry** (§6 escalation); returns when the owner re-steers it. The product lanes stay open as owner-steered alternates: **mining** (V-16 phase 2 — gated on the owner's PNG pack) · **BTD6** (decode ⭐ item 3 demand-driven; owner live spot-check owed) · **AI** (§7 workflow families post-prod-check; BUG-0009 open in the [bug book](health/bug-book.md)) |
 | **Next** | Safety/community lane remainder (image moderation · security tiers 1+2 · NL event scheduler — all plan-first, see the lane section) · P1-1 versioned AI eval/smoke matrix · myprofile PR A ([plan](planning/myprofile-foundation-plan-2026-06-10.md), turn-key) · help home/navigation plan (editor-UI gate cleared via #677/#679) · V-14 harvest structuring ([dossier](ideas/competitive-teardown-2026-06-10.md); ecosystem-#2 = fishing, owner ratification pending) · the 2026-06-10 [consolidated implementation plan](archive/planning/consolidated-implementation-plan-2026-06-10.md) is **FULLY EXECUTED** (`historical`; [EOD verification](audits/past-day-verification-2026-06-10.md)) |
 | **Later** | P1-2 health findings lifecycle (Q-0097 answered 2026-06-12 — operator-managed; ready when queued) · continuation dispatch = the **Routine seam** (Stage 0's GH Action folded in — Q-0115; activates on Routine wired + calibrated) · BTD6 post-cutover decode backlog · server-management **PR13 AI generation layer** + deferred governance setup (gated — Q-0008/Q-0011) · broad AI expansion beyond the active lanes (gated) · media channel-summary (now shaped by Q-0099) · games deferred follow-ups |
 | **Someday** | The ideas backlog — not approved (see [§Someday](#someday--ideas-not-approved--capture-only)) |
@@ -319,7 +323,7 @@ numbers: [discord-platform-limits](operations/discord-platform-limits.md).
 - **Later (owner-directed, plan-first)** — **Karma (thanks/upvote reputation)**: members grant each
   other peer reputation; per-user totals + a leaderboard provider, on an audited mutation seam
   modelled on economy/XP. Buildable 2–3-PR spec in
-  [karma-reputation-plan](planning/karma-reputation-plan-2026-06-22.md); gate: the owner's answers to
+  [karma-reputation-plan](archive/planning/karma-reputation-plan-2026-06-22.md); gate: the owner's answers to
   the 5 design questions (grant surface · downvotes · pure-rep vs. economy bridge · karma-roles ·
   defaults). Idea: [karma-reputation-system](ideas/karma-reputation-system-2026-06-22.md).
 
@@ -600,7 +604,7 @@ context-compiler · governance scaffolding). Content-agnostic and liftable; the
 [autonomous routines](operations/autonomous-routines.md).
 
 - **Now (owner-steered OSS arc — #813)** — the
-  [portable substrate-kit extraction](planning/portable-substrate-kit-extraction-2026-06-13.md):
+  [portable substrate-kit extraction](archive/planning/portable-substrate-kit-extraction-2026-06-13.md):
   externalize the workflow substrate into a single-file, stdlib-only kit (built in-tree as `substrate-kit/`;
   **graduated 2026-07-08 to [menno420/substrate-kit](https://github.com/menno420/substrate-kit), v1.0.0 — in-tree copy removed #1882, pin = `substrate.config.json`**) that
   bootstraps the loop in any project. **PRs 1a/1b + the 1b tail are DONE** (#789 · #791–#793 · #802 —
@@ -656,7 +660,7 @@ condition — every sector non-empty).*
   Q-0170/Q-0172 — relocate ~25% of always-loaded `CLAUDE.md` into on-demand skills; **batch 1 shipped
   #1029**, batches 2–4 next, incorporating the PR-#1028 Codex review notes) · the **thin architecture
   atlas** (PR 2 of
-  [`extension-taxonomy-crosswalk-plan-2026-06-16.md`](planning/extension-taxonomy-crosswalk-plan-2026-06-16.md);
+  [`extension-taxonomy-crosswalk-plan-2026-06-16.md`](archive/planning/extension-taxonomy-crosswalk-plan-2026-06-16.md);
   Q-0151a — a companion to orientation, composing `context_map`/`wiring_map`/`review_scope` + the role
   data into one repo-wide CI-`--check` index) · idea-backlog **grooming** (Q-0015 — every idea ends
   implemented or discussed) · orientation-route upkeep mined from `.sessions/` **context-deltas** ·
@@ -677,7 +681,7 @@ secrets set? is Hermes up? **Every recent silent failure lived here.** Entry:
 sector" (Q-0137); under-planned before — populated here.*
 
 - **Now (governance/supply-chain baseline, Q-0177)** — the
-  [repo-structure improvement plan](planning/repo-structure-improvement-plan-2026-06-19.md) shipped the
+  [repo-structure improvement plan](archive/planning/repo-structure-improvement-plan-2026-06-19.md) shipped the
   outward-facing layer the repo lacked: `LICENSE` (MIT) · `SECURITY.md` · `CONTRIBUTING.md` ·
   `CITATION.cff` · `.github/dependabot.yml` · CodeQL · a **dashboard-CI** job (the dashboard tests were
   silently `importorskip`-skipped) · issue/PR templates. **Routed next:** dependency-lock strategy ·
@@ -699,13 +703,13 @@ sector" (Q-0137); under-planned before — populated here.*
 - **Quick-win** — [backup-dump integrity check](ideas/backup-integrity-check-2026-06-13.md): a
   `CREATE TABLE`-count gate in `backup-db.yml` so a silent empty dump never uploads as a "backup".
 - **Next — usage-limit-aware routines**
-  ([plan](planning/usage-limit-aware-routines-plan-2026-07-08.md), structured 2026-07-08 from the
+  ([plan](archive/planning/usage-limit-aware-routines-plan-2026-07-08.md), structured 2026-07-08 from the
   2026-07-07 idea): every routine prompt + orchestration treats the account usage-limit error as
   its own failure class — `limit-deferred` + `send_later` re-arm at the stated reset, limit-killed
   lanes never counted as evidence — plus a stdlib deferral counter for the Q-0248/Q-0249 spend
   dataset. 2 PRs, ungated.
 - **Next — per-repo settings state ledger**
-  ([plan](planning/per-repo-settings-state-ledger-2026-07-08.md), owner-raised 2026-07-08): a
+  ([plan](archive/planning/per-repo-settings-state-ledger-2026-07-08.md), owner-raised 2026-07-08): a
   durable, ideally auto-generated per-repo settings ledger (rulesets · merge gate · token map ·
   auto-mode capability facts) sessions read at orientation instead of guessing repo state. Phase 1
   (capture doc) shippable now.
@@ -720,15 +724,15 @@ sector" (Q-0137); under-planned before — populated here.*
 > **Sector:** these are all **S1 Bot product** (BTD6 product-extension → **S2**) — captured drafts on
 > the *Later/Someday* horizon, not active dispatch targets. They feed S1/S2's *Later* once a gate clears.
 
-- **Later** — [social/community/progression](planning/social-community-progression-roadmap-2026-06-08.md): guilds, achievements, profiles, leaderboards, and notifications; gate: privacy/new-owner decision (Q-0038 answered 2026-06-09: server-scoped clans).
-- **Later** — [economy/marketplace/rewards](planning/economy-marketplace-rewards-roadmap-2026-06-08.md): trade, rewards, sinks, onboarding, and crafting; gate: economy-health review + chance-reward review (Q-0039 answered 2026-06-09: donation = cosmetic-only, no bot-side billing) — the fairness boundary now sits under the **Q-0190 "free for everyone" North Star**.
-- **Later** — [games/mining/idle growth](planning/games-mining-idle-roadmap-2026-06-08.md): poker, blackjack follow-ups, mining depth/co-op/idle; gate: ADR-002 + balance/ownership review.
+- **Later** — [social/community/progression](archive/planning/social-community-progression-roadmap-2026-06-08.md): guilds, achievements, profiles, leaderboards, and notifications; gate: privacy/new-owner decision (Q-0038 answered 2026-06-09: server-scoped clans).
+- **Later** — [economy/marketplace/rewards](archive/planning/economy-marketplace-rewards-roadmap-2026-06-08.md): trade, rewards, sinks, onboarding, and crafting; gate: economy-health review + chance-reward review (Q-0039 answered 2026-06-09: donation = cosmetic-only, no bot-side billing) — the fairness boundary now sits under the **Q-0190 "free for everyone" North Star**.
+- **Later** — [games/mining/idle growth](archive/planning/games-mining-idle-roadmap-2026-06-08.md): poker, blackjack follow-ups, mining depth/co-op/idle; gate: ADR-002 + balance/ownership review.
 - **Later (needs source verification)** — **mining UX polish** (from [voice-mode capture](ideas/voice-mode-planning-capture-2026-06-11.md) §4): crafting category filters + craft-and-equip shortcut + inventory/gear display consistency. Identified as the strongest near-term candidates from the 2026-06-11 brainstorm; gate: source verification of existing crafting/equipment flow ownership before planning.
 - **Later (fully gated)** — [AI product-extension routing](ai/ai-product-extension-routing-2026-06-08.md): DM/events/NL/tool ideas routed under the authoritative AI roadmap; gate: all AI readiness/orchestration/action decisions (Q-0040 answered 2026-06-09: bounded-menu DM posture; building still needs its plan + per-exposure lift).
 - **Later (gated)** — [BTD6 product-extension routing](btd6/btd6-product-extension-routing-2026-06-08.md): rules/trivia, challenges, runs, leaderboards; gate: ADR-006/provenance/source-health.
-- **Existing plans** — [server-management/setup/access/routine extension routing](planning/server-management-extension-routing-2026-06-08.md): announcements, anti-spam, availability, explanations, analytics; gate: authoritative trackers and privacy/AI decisions.
-- **Someday / Later** — [integrations/media/voice/website](planning/integrations-media-voice-website-roadmap-2026-06-08.md): provider alerts, activity, voice, and web projection; gate: privacy/security/moderation review (Q-0041/Q-0042 answered 2026-06-09: YouTube-first posture; staged Someday website).
-- **Later** — [UX/discoverability/mobile-first](planning/ux-discoverability-mobile-roadmap-2026-06-08.md): help, changelog, copy, and mobile conformance through existing UI standards; gate: authoritative interface sequencing and copy/release-manifest decisions.
+- **Existing plans** — [server-management/setup/access/routine extension routing](archive/planning/server-management-extension-routing-2026-06-08.md): announcements, anti-spam, availability, explanations, analytics; gate: authoritative trackers and privacy/AI decisions.
+- **Someday / Later** — [integrations/media/voice/website](archive/planning/integrations-media-voice-website-roadmap-2026-06-08.md): provider alerts, activity, voice, and web projection; gate: privacy/security/moderation review (Q-0041/Q-0042 answered 2026-06-09: YouTube-first posture; staged Someday website).
+- **Later** — [UX/discoverability/mobile-first](archive/planning/ux-discoverability-mobile-roadmap-2026-06-08.md): help, changelog, copy, and mobile conformance through existing UI standards; gate: authoritative interface sequencing and copy/release-manifest decisions.
 - **Next (editor UI only)** — [Help cog customization audit and roadmap](archive/planning/help-cog-customization-audit-2026-06-09.md): the **seam (#657) and the HLP-3 overlay store/mutation/render integration (#659) both merged 2026-06-10** (audit Phases 1+2+3); the **editor UI executed 2026-06-10** ([plan](archive/planning/help-overlay-editor-ui-plan-2026-06-10.md) → **PR A #677** editor · **PR B #679** Q-0059 Home builder, mandatory preview, migration 067); the remaining piece is Phase 4 command/panel-action records (Q-0057 rider: no ordering until stable action identities). *(The #656 Help Preview migration onto the seam — [EOD verification §4](audits/past-day-verification-2026-06-10.md)'s Tier-2 finding — shipped in PR #671, 2026-06-10.)*
 - Routing ledger: [idea-to-roadmap inventory](archive/planning/idea-roadmap-inventory-2026-06-08.md).
 

@@ -22,7 +22,7 @@
     [`botsite-deploy.md`](botsite-deploy.md).
   The inventory of 2026-07-02 (triggers, healthchecks, backups, token capabilities) + the
   new-project Railway plan live in
-  [`planning/railway-setup-plan-2026-07-02.md`](../planning/railway-setup-plan-2026-07-02.md).
+  [`archive/planning/railway-setup-plan-2026-07-02.md`](../archive/planning/railway-setup-plan-2026-07-02.md).
 - **Runtime secrets** (Discord token, `DATABASE_URL`, AI provider keys, …) live in
   Railway **service variables**, not in the repo. For the complete inventory of every
   environment variable the bot reads — where each is read, and whether it is required or

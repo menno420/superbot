@@ -4,7 +4,7 @@
 > **Subsystem:** none (agent-workflow / meta — improves the *workflow*, the real artifact).
 > **Provenance:** session idea (Q-0089) from the PROMPT-B surface+proving foundations audit
 > (PR #1691). Companion to the reusable two-session brief
-> [`../planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md`](../planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md).
+> [`../archive/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md`](../archive/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md).
 
 ## The observation (directly experienced this session)
 

@@ -7,13 +7,13 @@
 
 ## What shipped (all in PR #1713)
 
-1. **[`docs/planning/rebuild-gate0-grammar-freeze-opus-brief-2026-07-04.md`](../docs/planning/rebuild-gate0-grammar-freeze-opus-brief-2026-07-04.md)**
+1. **[`docs/archive/planning/rebuild-gate0-grammar-freeze-opus-brief-2026-07-04.md`](../docs/archive/planning/rebuild-gate0-grammar-freeze-opus-brief-2026-07-04.md)**
    — the paste-ready brief: quick-launch + THE PROMPT (6 deliverables — the frozen L0 grammar · the
    amendment registry · closing the pending cross-spec wiring · resolving the register (freeze 19
    defaults + an owner-decision packet for the 12 owner-only calls) · the L-24 riders · the L0
    build-order plan) + hard scope fences (consolidate not redesign; render owner-only, never decide;
    no code, no new-repo bootstrap, not Stage-2) + a curated Appendix.
-2. **[`docs/planning/rebuild-gate0-worklist-2026-07-04.md`](../docs/planning/rebuild-gate0-worklist-2026-07-04.md)**
+2. **[`docs/archive/planning/rebuild-gate0-worklist-2026-07-04.md`](../docs/archive/planning/rebuild-gate0-worklist-2026-07-04.md)**
    — the grounded work-list companion (harvested by a 3-agent workflow from the 14 shipped specs):
    Part 1 the grammar fold list (87 primitives / 18 attach-points, each with type/default/role + what
    it retires), Part 2 the register disposition (19 ratify-default / 12 owner-only of 31), Part 3 the

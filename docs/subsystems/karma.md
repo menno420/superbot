@@ -2,7 +2,7 @@
 
 > **Status:** `living-ledger` (area index). Source + `docs/current-state.md` win.
 > **Last updated:** 2026-06-22 (built — owner-directed; plan
-> [`planning/karma-reputation-plan-2026-06-22.md`](../planning/karma-reputation-plan-2026-06-22.md)).
+> [`archive/planning/karma-reputation-plan-2026-06-22.md`](../archive/planning/karma-reputation-plan-2026-06-22.md)).
 
 ## What & where
 

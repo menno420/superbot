@@ -1,7 +1,7 @@
 # Rebuild — parallel-execution plan & realistic schedule (2026-07-02)
 
 > **⚠ SUPERSEDED (2026-07-06):** gates + sequencing live in
-> [`rebuild-canonical-plan-2026-07-06.md`](../../planning/rebuild-canonical-plan-2026-07-06.md) §4/§5 — this
+> [`rebuild-canonical-plan-2026-07-06.md`](rebuild-canonical-plan-2026-07-06.md) §4/§5 — this
 > doc's "two gates" (linchpin proof; kit shipped) **both cleared** (#1639/#1649), and its
 > "K4/K5/K6 run concurrently off the K7→K8 spine" claim is **corrected** there (D-19: the
 > edge-verified S0–S15 order shows S8/K7 consumes K4–K6; parallelism is within-band fan-out).
@@ -9,7 +9,7 @@
 > phantom (the handoff ends at §E).
 
 > **Status:** `historical` — the execution-timing companion to
-> [`rebuild-design-spec-2026-07-02.md`](../../planning/rebuild-design-spec-2026-07-02.md) (which specifies *what* to
+> [`rebuild-design-spec-2026-07-02.md`](rebuild-design-spec-2026-07-02.md) (which specifies *what* to
 > build and in *what order*, but puts no clock on it). This doc answers **"how long, really?"** by
 > grounding the estimate in **this project's observed agent-fleet velocity**, not a traditional
 > software-team estimate — and by separating the work that compresses under parallelism from the work
@@ -113,7 +113,7 @@ move:
 model into a date.* Spend generously on harness coverage; it directly buys the port's parallelism, the
 single biggest chunk of calendar.
 
-> **MEASURED (same day, #1639 — [the evidence package](../../planning/rebuild-linchpin-validation-2026-07-02.md)):**
+> **MEASURED (same day, #1639 — [the evidence package](rebuild-linchpin-validation-2026-07-02.md)):**
 > both throttles came in **strong**. (1) Harness coverage: **96% of prefix commands (390/406), 88% of
 > slash, 94% of persistent-panel components** — replay-deterministic at full-corpus scale (465 goldens,
 > final gating replay 459/459 green + a 5-case named advisory tail);

@@ -4,7 +4,7 @@
 
 ## What this session did
 Owner-directed (continues the EAP-feedback thread). Restructured the send-ready Anthropic email
-(`docs/planning/projects-eap-anthropic-email-2026-07-08.md`) into the owner's two-consumers form:
+(`docs/archive/planning/projects-eap-anthropic-email-2026-07-08.md`) into the owner's two-consumers form:
 
 - **Framing note** to Anthropic: the product has **two consumers** (operator + agent workforce), so
   the feedback is written by both and asks to be read by both. Reframed the subject to "feedback from

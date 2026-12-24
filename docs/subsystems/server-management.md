@@ -186,7 +186,7 @@ that **auto-create the roles** via the audited `RoleLifecycleService`, packs, te
 with expiry (`!temprole`, `role_grants`), role-pickup analytics, and PIL banner cards — via
 **#1219 / #1220 / #1234 / #1237 / #1242 / #1243 / #1245 / #1246 / #1248 / #1250 / #1279**. Only the
 **web builder (Surface A)** remains, owner-paced. Record:
-[`planning/reaction-roles-overhaul-plan-2026-06-21.md`](../planning/reaction-roles-overhaul-plan-2026-06-21.md)
+[`archive/planning/reaction-roles-overhaul-plan-2026-06-21.md`](../archive/planning/reaction-roles-overhaul-plan-2026-06-21.md)
 (now `historical`); live state: [`current-state/S1-bot.md`](../current-state/S1-bot.md).
 
 ## Ideas (not approved)
@@ -235,4 +235,4 @@ reusable so a web companion is *possible* later, but do not start web work now.
 
 ## Extension routing (not a competing tracker)
 
-The [server-management/setup/access/routine extension routing draft](../planning/server-management-extension-routing-2026-06-08.md) sends scheduled announcements, anti-spam, availability/explanation, guidance, and analytics ideas back to this tracker and the adaptive setup/access plan. It creates no new active sequence or mutation path.
+The [server-management/setup/access/routine extension routing draft](../archive/planning/server-management-extension-routing-2026-06-08.md) sends scheduled announcements, anti-spam, availability/explanation, guidance, and analytics ideas back to this tracker and the adaptive setup/access plan. It creates no new active sequence or mutation path.

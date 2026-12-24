@@ -1,12 +1,12 @@
 # SuperBot coordinator — gen-1 fleet self-review (answers to the #1901 question set)
 
 > **Status:** `audit` — the coordinator lane's answers to the fleet retro protocol
-> [`docs/planning/fleet-retro-questions-2026-07-09.md`](../planning/fleet-retro-questions-2026-07-09.md)
+> [`docs/archive/planning/fleet-retro-questions-2026-07-09.md`](../archive/planning/fleet-retro-questions-2026-07-09.md)
 > (planted by this lane via PR #1901; every other lane answered — this closes the 10th).
 > **Provenance:** written 2026-07-10 by a shift session (PR #1924 lane), **assembled from the
 > committed corpus** — the grand review ([`../eap/gen1-grand-review-2026-07-09.md`](../eap/gen1-grand-review-2026-07-09.md)),
 > the campaign self-audit ([`../eap/campaign-self-audit-2026-07-08.md`](../eap/campaign-self-audit-2026-07-08.md)),
-> the EAP eval log ([`../planning/projects-eap-evaluation-log.md`](../planning/projects-eap-evaluation-log.md)),
+> the EAP eval log ([`../archive/planning/projects-eap-evaluation-log.md`](../archive/planning/projects-eap-evaluation-log.md)),
 > `.sessions/` cards, and the CLAUDE.md Q-number provenance chain — not from any one live
 > session's memory (the idea file's own sizing: "mostly assembly, not archaeology"). Where the
 > record doesn't answer a question, "not measured" is said rather than estimated.

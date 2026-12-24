@@ -1,6 +1,6 @@
 # Adventure engine and AI Dungeon Master: the plan
 
-> **Status:** `plan` — phase 1 is built; every later phase starts with the owner's yes. **Horizon:** Now.
+> **Status:** `plan` — phase 1 is built; **phase 2 has the owner's yes (Q-0279, 2026-12-24), 2a first**; later phases start with his yes. **Horizon:** Now.
 > **Source:** the owner's brainstorm with ChatGPT of 2026-12-24 (*Universal Adventure & AI Dungeon Master
 > Engine*, input per Q-0120), checked against source at `6c2eb1df`.
 > **How it works today:** [`../subsystems/adventure.md`](../subsystems/adventure.md).
@@ -43,7 +43,7 @@ Each one is playable on its own. A phase starts after the owner has played the o
 
 `!adventure`: invitation, four heroes, two paces, three levels, votes, rolls, fights, four endings, restart-proof.
 
-### 2. The AI storyteller — next, needs Q-0279
+### 2. The AI storyteller — next, approved (Q-0279)
 
 - **2a, it tells.** After a turn the AI rewrites the outcome from the events, the scene and the last few journal
   rows. The fixed text is shown first and replaced when the AI is done; when it is late, off or out of budget, the

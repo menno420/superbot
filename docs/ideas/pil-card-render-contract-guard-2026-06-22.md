@@ -52,4 +52,4 @@ that has to guess valid inputs; that also documents the family in one place.
 - Reversible / disposable: delete it if it proves noisy.
 
 → relates `utils/welcome_render.py` · `utils/role_menu_render.py` ·
-[reaction-roles overhaul plan §4.6d](../planning/reaction-roles-overhaul-plan-2026-06-21.md).
+[reaction-roles overhaul plan §4.6d](../archive/planning/reaction-roles-overhaul-plan-2026-06-21.md).

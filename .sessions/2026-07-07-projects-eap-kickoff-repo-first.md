@@ -5,7 +5,7 @@
 
 Owner decided to create `menno420/superbot-next` manually before creating the Project, to confirm
 the repo picker supports selecting multiple repos up front rather than adding one after the fact.
-Updated `docs/planning/projects-eap-coordinator-kickoff-2026-07-07.md` §1 and §3 to make that the
+Updated `docs/archive/planning/projects-eap-coordinator-kickoff-2026-07-07.md` §1 and §3 to make that the
 primary path (repo already exists + already in Project scope ⇒ coordinator starts at §5 step 7,
 not step 6), keeping the original coordinator-creates-it sequencing as a documented fallback.
 

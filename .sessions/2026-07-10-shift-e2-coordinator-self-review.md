@@ -10,7 +10,7 @@ planted (#1901); assemble its answers from the committed corpus (grand review,
 campaign self-audit, EAP eval log, session cards, CLAUDE.md Q-chain) so the gen-2
 blueprint input covers all ten lanes. **Path decision (decide-and-flag):** filed at
 the protocol-canonical `docs/retro/self-review-2026-07-09.md` (question-set date,
-per `docs/planning/fleet-retro-questions-2026-07-09.md` §Purpose) rather than the
+per `docs/archive/planning/fleet-retro-questions-2026-07-09.md` §Purpose) rather than the
 shift plan's `docs/eap/coordinator-self-review-2026-07-10.md` name — cross-lane
 comparability via one glob is the idea's entire "why"; indexed from
 `docs/eap/README.md`. Second PR of the shift-E session (first: #1923; built stacked

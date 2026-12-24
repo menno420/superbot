@@ -8,7 +8,7 @@
 ## Arc
 
 Owner asked to refine the shipped reaction-roles feature
-(`docs/planning/reaction-roles-overhaul-plan-2026-06-21.md`, PRs 1–5 merged) on two points the
+(`docs/archive/planning/reaction-roles-overhaul-plan-2026-06-21.md`, PRs 1–5 merged) on two points the
 plan didn't cover. **Mid-session the owner corrected my first reading of point 1** — see Findings.
 
 1. **Link multiple emotes to one message, each emote its own role.** The emoji *data model*

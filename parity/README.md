@@ -2,7 +2,7 @@
 
 > **Status:** `shipped` (2026-07-02, linchpin-validation session) — the
 > rebuild design spec's Phase-0.5 deliverable
-> ([design spec §6](../docs/planning/rebuild-design-spec-2026-07-02.md)),
+> ([design spec §6](../docs/archive/planning/rebuild-design-spec-2026-07-02.md)),
 > built and coverage-measured BEFORE the Phase-3 owner gate. It doubles as a
 > current-bot behavioral regression net today.
 

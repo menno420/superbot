@@ -14,7 +14,7 @@
 > which is collision-proof — the name-merged graph would otherwise mark whole game domains auditable off
 > a generic verb like `credit`/`award`). The db-write dimension now fires **only** on bug #6 (unaudited
 > write to an audited domain), never on economy/games/session writes. Baseline: 6 findings, all triaged
-> legit + allowlisted with reasons. Full write-up: `docs/planning/ci-followups-handoff-2026-07-05.md` §5.
+> legit + allowlisted with reasons. Full write-up: `docs/archive/planning/ci-followups-handoff-2026-07-05.md` §5.
 
 ## The pattern this would catch
 
@@ -120,5 +120,5 @@ starts calibrated (Q-0105 "confirm against ground truth"):
   This is genuinely FP-prone (reachability through indirection) → **build it warn-only with an
   `architecture_rules/` allowlist, validate over several sessions before any G promotion.** Not shipped
   in #1737 (a naive stub would be noise); shipped instead: the ground-truth measurement above + the
-  precise spec in [`../planning/ci-setup-redesign-2026-07-05.md`](../planning/ci-setup-redesign-2026-07-05.md)
+  precise spec in [`../archive/planning/ci-setup-redesign-2026-07-05.md`](../archive/planning/ci-setup-redesign-2026-07-05.md)
   §C.5.

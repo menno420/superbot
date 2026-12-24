@@ -17,12 +17,12 @@
   "✅ COMPLETE".
 - **`audits/command-reachability-gaps-2026-06-23.md`** — said "1 GAP (`!temproles`)"; cleared in #1377 →
   **0 GAP, baseline empty** (temproles surfaced via the Time Roles panel).
-- **`planning/consolidation-discoverability-audit-brief-2026-06-23.md`** — "Sessions 2/3 remain" status
+- **`archive/planning/consolidation-discoverability-audit-brief-2026-06-23.md`** — "Sessions 2/3 remain" status
   header → **✅ AUDIT COMPLETE** with the full disposition; §7/Appendix-A marked historical.
 - **`planning/consolidation-fleet-plan-2026-06-23.md`** — `plan` → `historical` (✅ EXECUTED #1375–#1378).
 - **`archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md`** — `plan` → `historical` (✅ SHIPPED #1376;
   AI-advisor half via #1386/#1390); dropped the retired `needs-hermes-review` framing (Q-0197).
-- **`planning/repo-consistency-linter-plan-2026-06-17.md`** — "edit_in_place can't graduate until AI-nav
+- **`archive/planning/repo-consistency-linter-plan-2026-06-17.md`** — "edit_in_place can't graduate until AI-nav
   clears its 17" → **✅ all 4 rules graduated to error** (#1375).
 - **`planning/README.md`** — the brief + fleet-plan + AI-nav entries flipped to COMPLETE/historical.
 

@@ -5,7 +5,7 @@
 ## What I did
 
 Executed the follow-up chore named in the kit-lab founding plan §4.2
-(substrate-kit `docs/planning/kit-lab-founding-plan-2026-07-07.md`: "the
+(substrate-kit `docs/archive/planning/kit-lab-founding-plan-2026-07-07.md`: "the
 in-tree `substrate-kit/` source dir deletion stays a follow-up superbot
 chore"). The kit graduated to **menno420/substrate-kit** (v1.0.0 released;
 KL-1 + KL-2 merged there — the graduated repo has evolved past this

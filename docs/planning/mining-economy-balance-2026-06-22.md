@@ -1,6 +1,7 @@
 # Mining economy balance — sim-pinned numbers (2026-06-22)
 
-> **Status:** `plan` — design record; numbers produced by a simulation, for the owner
+> **Status:** `historical` — closed in the 2026-12-24 stock-take: the work it describes is built, or was replaced by what is live.
+> *Earlier status line:*  — design record; numbers produced by a simulation, for the owner
 > to approve before any runtime change. Not binding; source + merged PRs win.
 > Sibling of [`gear-set-numbers-2026-06-11.md`](gear-set-numbers-2026-06-11.md)
 > (the "simulation-sane numbers" discipline) and the creature-game sim record.

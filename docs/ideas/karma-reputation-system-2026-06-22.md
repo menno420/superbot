@@ -47,6 +47,6 @@ giver→receiver / giver-since), exactly as `economy_audit_log` backs the econom
 
 ## Routed to
 
-→ Plan: [`docs/planning/karma-reputation-plan-2026-06-22.md`](../planning/karma-reputation-plan-2026-06-22.md)
+→ Plan: [`docs/archive/planning/karma-reputation-plan-2026-06-22.md`](../archive/planning/karma-reputation-plan-2026-06-22.md)
 (buildable, 2–3 PRs). Roadmap horizon: `docs/roadmap.md` S1 — **Later** (wants the owner's answers to
 the 5 questions before PR 1).

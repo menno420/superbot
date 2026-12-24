@@ -113,5 +113,5 @@ reason) is solved there, so it is solvable here.
 
 - Lane: AI tooling UX / views conformance (RS10's natural follow-on; V-02 navigation doctrine).
 - Unblocks: consistency-linter rule 1 graduation
-  ([linter plan](../../planning/repo-consistency-linter-plan-2026-06-17.md)).
+  ([linter plan](repo-consistency-linter-plan-2026-06-17.md)).
 - Pairs with: the Help home / navigation plan (same doctrine).

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T20:12:08Z",
+    "generated_at": "2026-12-24T20:22:37Z",
     "build": {
-      "commit": "81b862c4",
-      "subject": "Persist operations and provider observations with owner diagnostics and private self usage",
-      "committed_at": "2026-12-24T20:12:08Z"
+      "commit": "5a735f96b",
+      "subject": "Merge pull request #2586 from menno420/claude/stock-take-and-one-plan",
+      "committed_at": "2026-12-24T20:22:37Z"
     }
   },
   "counts": {

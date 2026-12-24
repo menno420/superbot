@@ -27,7 +27,7 @@ A **new Project Moon knowledge-domain program** was also stood up as design (Q-0
   for the Add flow — no more copy-paste message ID (#1243); role presets + management-panel UX (#1245);
   gradient presets gallery (#1246); **dead-binding self-heal** — cleanup on role-delete + a panel hint
   (#1248) and auto-heal on the live reaction-listener path (#1250). The arc is now mature; only PR 6 (PIL
-  banner cards) + the gated web builder remain ([plan](../../planning/reaction-roles-overhaul-plan-2026-06-21.md)).
+  banner cards) + the gated web builder remain ([plan](reaction-roles-overhaul-plan-2026-06-21.md)).
 - **BTD6 buff-uptime + data auto-seed/drift (#1235 · #1249 · #1251 · #1255 · #1258 · #1263).** The
   **buff-uptime upgrade-detail** model — `btd6_upgrade_detail_service` + an AI tool + `parse_gamedata`
   extraction (#1235), data verify + populate (alchemist, #1249), **multi-target** uptime (#1251); then the

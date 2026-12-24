@@ -66,7 +66,7 @@ seats' wakes, copilot the owner through the seat 4–6 boots, draft what the ord
 - **Part-2 close-out reviewed item-by-item** (owner-pasted): 2 items superseded by
   Q-0264, 2 resolved by verification, rest carried → part-4 brief §2.4–§2.5.
 - **Next-session brief written:**
-  [`round3-dispatch-part4-brief-2026-07-10.md`](../docs/planning/round3-dispatch-part4-brief-2026-07-10.md)
+  [`round3-dispatch-part4-brief-2026-07-10.md`](../docs/archive/planning/round3-dispatch-part4-brief-2026-07-10.md)
   — paste-ready opener, snapshot, priority queue (incl. the games-web ORDER-001
   dispatch paste, now durable), the twice-proven seeding recipe. Journal: masked-exit
   `;echo` variant + empty-clone refspec quirk added; the stale "send_later never
@@ -112,7 +112,7 @@ open.
 ## Handoff
 
 **Next session:** paste
-[`round3-dispatch-part4-brief-2026-07-10.md`](../docs/planning/round3-dispatch-part4-brief-2026-07-10.md)
+[`round3-dispatch-part4-brief-2026-07-10.md`](../docs/archive/planning/round3-dispatch-part4-brief-2026-07-10.md)
 §0. Live state: runbook §3/§5. In flight at close: forge Project boot + calibration +
 ORDER 001 relay; sim-lab clicks + seed (recipe in brief §3) — its first wake must pull
 idea-engine PROPOSAL 001 (the pipeline's end-to-end proof); open verifications + owner

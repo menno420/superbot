@@ -15,7 +15,7 @@ exception; provenance **Q-0177**).
 
 ## Shipped (PR #1064)
 
-- **The plan:** [`planning/repo-structure-improvement-plan-2026-06-19.md`](../docs/planning/repo-structure-improvement-plan-2026-06-19.md)
+- **The plan:** [`archive/planning/repo-structure-improvement-plan-2026-06-19.md`](../docs/archive/planning/repo-structure-improvement-plan-2026-06-19.md)
   — a verification table (each report claim → live finding → *already-shipped* / *deliberately-decided*
   / *genuine-gap*), a prioritized P0–P3 backlog, routed decisions, S5 roadmap slot.
 - **Governance foundation:** `LICENSE` (MIT), `SECURITY.md`, `CONTRIBUTING.md`, `CITATION.cff`.

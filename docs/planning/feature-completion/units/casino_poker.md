@@ -8,7 +8,7 @@
 > Source: `disbot/cogs/casino_cog.py` · `disbot/views/casino/` (`hub.py` · `poker_table.py`) ·
 > `disbot/utils/poker/` (`engine.py` · `evaluate.py`) · `disbot/utils/cards/__init__.py` ·
 > registry `disbot/utils/subsystem_registry.py:742` (`casino`).
-> Design: [`../../casino-poker-design-2026-06-22.md`](../../casino-poker-design-2026-06-22.md).
+> Design: [`../../../archive/planning/casino-poker-design-2026-06-22.md`](../../../archive/planning/casino-poker-design-2026-06-22.md).
 
 > Assessed during the completion-first deepening run (Q-0209), grounded in a code read (evidence
 > spot-verified against source). Casino poker is a **full, self-contained Texas Hold'em** built on a

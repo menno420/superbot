@@ -1,14 +1,14 @@
 # 2026-07-06 — GATE V Arm D: empirical live-testing evidence pack
 
 > **Status:** `complete` — deliberate final flip (born-red gate, Q-0133). Docs-only diff in the repo
-> (`docs/planning/LIVE-VERIFIED-EVIDENCE-PACK.md` + a launch-pad amendment); all empirical work ran
+> (`docs/archive/planning/LIVE-VERIFIED-EVIDENCE-PACK.md` + a launch-pad amendment); all empirical work ran
 > against the sandbox's dedicated test bot/guild + local throwaway Postgres, never production/Railway.
 > `check_docs.py --strict` green, `check_current_state_ledger.py --strict` clean (own PR pending
 > reconciliation next pass).
 
 ## What this session did
 
-Executed [`rebuild-gate-v-verification-fleet-2026-07-06.md`](../docs/planning/rebuild-gate-v-verification-fleet-2026-07-06.md)
+Executed [`rebuild-gate-v-verification-fleet-2026-07-06.md`](../docs/archive/planning/rebuild-gate-v-verification-fleet-2026-07-06.md)
 §7 (Arm D — the empirical live-testing arm of the GATE V verification fleet). §7 frames this as
 **operator-run** (a human with a live Discord client); this session ran as an **unattended agent**, so
 the first real decision was methodology, not execution: no second, low-privilege human/user Discord
@@ -41,11 +41,11 @@ fidelity (no converters/cooldowns/`before_invoke`/error handler), labelled hones
   evidence for the "can L3 move later" question this fleet exists to answer.
 
 Full detail, contradiction ledger (§3.3-keyed), and the Gate-V-lift assessment:
-[`LIVE-VERIFIED-EVIDENCE-PACK.md`](../docs/planning/LIVE-VERIFIED-EVIDENCE-PACK.md).
+[`LIVE-VERIFIED-EVIDENCE-PACK.md`](../docs/archive/planning/LIVE-VERIFIED-EVIDENCE-PACK.md).
 
 ## Shipped (this PR)
 
-- **New:** `docs/planning/LIVE-VERIFIED-EVIDENCE-PACK.md` — Arm D's required output (§7's exact named
+- **New:** `docs/archive/planning/LIVE-VERIFIED-EVIDENCE-PACK.md` — Arm D's required output (§7's exact named
   filename), all 8 required sections + a §3.3 contradiction ledger + a §3.6 scope note.
 - **Amended:** the launch pad's §7 gained the sandbox-methodology fallback paragraph above, so a future
   Arm D re-run (or another unattended session) doesn't have to re-derive this from scratch.

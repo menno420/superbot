@@ -5,7 +5,7 @@
 ## Arc
 
 Executed the live ▶ Next action (band-#1050 queue, **Lane A2** of the
-[repo-consistency-linter plan](../docs/planning/repo-consistency-linter-plan-2026-06-17.md),
+[repo-consistency-linter plan](../docs/archive/planning/repo-consistency-linter-plan-2026-06-17.md),
 Q-0170): migrated the **7 remaining `select_option_truncation` findings** — the per-panel
 embedded selects that front-truncate their option list (`options[:25]` / `specs[:25]` /
 `rules[:25]`, the #1040 silent-drop class) — onto the #1050 `attach_windowed_select` embedded

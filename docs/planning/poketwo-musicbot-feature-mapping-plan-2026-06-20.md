@@ -214,7 +214,7 @@ Each lane, when greenlit, is its own runtime-verified, small-PR session — not 
 - Pre-edit: `python3.10 scripts/context_map.py <file>` + `check_architecture.py --mode strict`.
 
 → relates [explore-hub plan](explore-hub-federated-world-plan-2026-06-19.md) ·
-[economy-marketplace roadmap](economy-marketplace-rewards-roadmap-2026-06-08.md) ·
+[economy-marketplace roadmap](../archive/planning/economy-marketplace-rewards-roadmap-2026-06-08.md) ·
 [pets-companions plan](pets-companions-plan-2026-06-09.md) ·
 [fishing plan](fishing-open-world-expansion-plan-2026-06-18.md) ·
 [voice/music arch-review pack](voice-music-architecture-review-2026-06-20.md) ·

@@ -19,5 +19,5 @@
 > its own Q-0105 kill-switch header (superbot PR #1974).
 >
 > Original protocol (historical):
-> [fleet-coordination-protocol-2026-07-09.md](../planning/fleet-coordination-protocol-2026-07-09.md).
+> [fleet-coordination-protocol-2026-07-09.md](../archive/planning/fleet-coordination-protocol-2026-07-09.md).
 > Seeded 2026-07-09T12:07Z at manager kickoff; last hand re-stamp 2026-07-10T16:38Z.

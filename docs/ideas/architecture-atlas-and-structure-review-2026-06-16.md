@@ -78,7 +78,7 @@ the one place the review found a true blind spot. **Built (Q-0151c, owner-approv
 `architecture_rules/extension_roles.yaml` + `scripts/extension_crosswalk.py` →
 [`docs/architecture/extension-taxonomy-crosswalk.md`](../architecture/extension-taxonomy-crosswalk.md), enforced by
 `tests/unit/scripts/test_extension_crosswalk.py`** — see
-[the plan](../planning/extension-taxonomy-crosswalk-plan-2026-06-16.md).
+[the plan](../archive/planning/extension-taxonomy-crosswalk-plan-2026-06-16.md).
 *(Count-correction: the live registry has **33** identities, not the 32 first written here — fixed
 2026-06-16; the crosswalk is now the self-correcting source.)*
 
@@ -88,7 +88,7 @@ CI-`--check` + on-demand): **`scripts/atlas.py`** composes `context_map` / `_rev
 `extension_crosswalk` into a repo-wide provenance-stamped index; the down-payment surfaces `role` in
 `scripts/context_map.py`; the curated companion is
 [`docs/architecture/repo-atlas.md`](../architecture/repo-atlas.md). See
-[the plan](../planning/extension-taxonomy-crosswalk-plan-2026-06-16.md) § "PR 2".
+[the plan](../archive/planning/extension-taxonomy-crosswalk-plan-2026-06-16.md) § "PR 2".
 
 The review's real surviving insight: the facts are all generable but **scattered** across
 `context_map` / `wiring_map` / `review_scope` / `command_surface_dump` / `settings_lane_matrix` /

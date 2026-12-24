@@ -5,7 +5,7 @@
 ## Arc
 
 Continuation of the rebuild-direction management-layer session
-([handoff](../docs/planning/rebuild-direction-handoff-2026-07-08.md)). This slice:
+([handoff](../docs/archive/planning/rebuild-direction-handoff-2026-07-08.md)). This slice:
 
 1. Pulled the rebuild Project's live state directly from GitHub (`superbot-next` +
    `substrate-kit`, added to session scope) rather than waiting for a pasted status
@@ -19,7 +19,7 @@ Continuation of the rebuild-direction management-layer session
 3. Added `.github/CODEOWNERS` to both `superbot-next` and `substrate-kit` (PR #31, #3 —
    merged) so the owner's pending branch-protection pass has something to enforce.
 4. Wrote a repeatable audit checklist
-   (`docs/planning/rebuild-project-audit-checklist-2026-07-08.md`) for confirming the
+   (`docs/archive/planning/rebuild-project-audit-checklist-2026-07-08.md`) for confirming the
    Project's work is directing correctly *and* spec-correct, not just trusting commit
    messages — grew directly out of two things caught by reading source instead of
    prose: `superbot-next/docs/current-state.md` is still the unfilled kit template, and
@@ -31,7 +31,7 @@ Continuation of the rebuild-direction management-layer session
 
 ## Shipped (this repo)
 
-- `docs/planning/rebuild-project-audit-checklist-2026-07-08.md` (new).
+- `docs/archive/planning/rebuild-project-audit-checklist-2026-07-08.md` (new).
 - `docs/planning/README.md` — added missing handoff-doc row + the new checklist row.
 
 ## Shipped (other repos, via this directing session)

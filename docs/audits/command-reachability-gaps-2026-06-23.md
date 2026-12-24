@@ -94,4 +94,4 @@ lock-step. Re-run `python3.10 scripts/check_command_reachability.py` to confirm.
 - `scripts/check_command_reachability.py` — the checker.
 - `tests/unit/invariants/test_command_reachability.py` — the warn-first ratchet.
 - `tests/unit/invariants/test_discoverability.py` — the subsystem-level sibling.
-- `docs/planning/consolidation-discoverability-audit-brief-2026-06-23.md` — the audit mandate + per-cog rubric.
+- `docs/archive/planning/consolidation-discoverability-audit-brief-2026-06-23.md` — the audit mandate + per-cog rubric.

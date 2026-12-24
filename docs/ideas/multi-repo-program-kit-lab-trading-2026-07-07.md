@@ -4,7 +4,7 @@
 > PRs #1791–#1793), captured same day with the strengthening the owner asked for ("use your
 > advanced reasoning to strengthen my ideas"). This is a **program-level** capture: it frames
 > three repos and answers the repo-start-mechanics question. Nothing here changes the canonical
-> rebuild plan ([`rebuild-canonical-plan-2026-07-06.md`](../planning/rebuild-canonical-plan-2026-07-06.md))
+> rebuild plan ([`rebuild-canonical-plan-2026-07-06.md`](../archive/planning/rebuild-canonical-plan-2026-07-06.md))
 > — part 1 *is* that plan; parts 2–3 are new program surface.
 > **Subsystem:** none (agent-workflow / program architecture).
 
@@ -73,7 +73,7 @@ complete freedom — is sound, and it already has a founding document
 The strengthening it needs is **fitness functions, not vibes**:
 
 1. **A standing, measurable benchmark.** The Phase-2.5 A/B protocol
-   ([companion D](../planning/rebuild-phase-2.5-procedure-2026-07-06.md)) is exactly this and
+   ([companion D](../archive/planning/rebuild-phase-2.5-procedure-2026-07-06.md)) is exactly this and
    already exists: cold-start paired sessions on throwaway repos, measured orientation footprint,
    wrong-turn count, task completion, judge-scored. The lab re-runs it per kit release. **Its
    founding challenge is already known and honest:** the 2026-07-07 re-run left the kit's
@@ -197,7 +197,7 @@ ships as kit-planted templates that each repo instantiates.
 
 - ~~Kit-repo timing: extract at step 7 (recommended) vs immediately vs after the port completes.~~
   **RATIFIED (Q-0247, 2026-07-07): extract at step 7; both repos created in the kickoff session
-  (brief: [`../planning/rebuild-kickoff-steps-6-8-brief-2026-07-07.md`](../planning/rebuild-kickoff-steps-6-8-brief-2026-07-07.md)).**
+  (brief: [`../archive/planning/rebuild-kickoff-steps-6-8-brief-2026-07-07.md`](../archive/planning/rebuild-kickoff-steps-6-8-brief-2026-07-07.md)).**
 - ~~The lab's Railway budget cap~~ **superseded by Q-0249 (2026-07-07): no caps yet — spend
   telemetry + a ~2-month observation window first; security rails (scoped credentials, the
   trading real-money brake) stand regardless.** Still open: which extra work surfaces to
@@ -215,7 +215,7 @@ ships as kit-planted templates that each repo instantiates.
 
 Program-level; touches the rebuild plan only at the step-7 extraction note. **Sequencing ratified
 same day (Q-0247)** and the kickoff is packaged:
-**[`../planning/rebuild-kickoff-steps-6-8-brief-2026-07-07.md`](../planning/rebuild-kickoff-steps-6-8-brief-2026-07-07.md)**
+**[`../archive/planning/rebuild-kickoff-steps-6-8-brief-2026-07-07.md`](../archive/planning/rebuild-kickoff-steps-6-8-brief-2026-07-07.md)**
 (paste-ready; creates both repos, pre-decides the extraction fork ⚑, owner-input checklist).
 The trading repo gets its own founding brief when its turn comes (third, rail-before-scale) —
 its rigor list above is the skeleton. Related rulings landed after capture: Q-0248

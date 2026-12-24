@@ -106,7 +106,7 @@ fixed here as a **fresh follow-up PR** off `main`:
   idea) — two promoted plans are months-dead because DOCS-ONLY + frozen-repo means nothing ships them.
   Owner call: allow the routine to ship its own self-scoped `check_*` fixes, schedule a routine-debt drain
   seat, or make Q-0089 skippable under freeze so the backlog stops growing.
-- **⚑ Routine-debt:** 4 items (3 self-mergeable) in [`planning/routine-debt.md`](../docs/planning/routine-debt.md),
+- **⚑ Routine-debt:** 4 items (3 self-mergeable) in [`archive/planning/routine-debt.md`](../docs/archive/planning/routine-debt.md),
   **carried 2 passes** — a tooling-capable dispatch/routine session can ship items 2/3/4 as one docs-tooling
   PR; item 1 is owner-gated (workflow change). This pass's idea surfaces *why* it keeps aging: no executor exists.
 - **⚑ Owner manual steps:** `none`

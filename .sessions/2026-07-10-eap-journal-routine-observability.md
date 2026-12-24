@@ -6,7 +6,7 @@
 
 ## What happened
 
-Appended one entry to `docs/planning/projects-eap-evaluation-log.md` (2026-07-10
+Appended one entry to `docs/archive/planning/projects-eap-evaluation-log.md` (2026-07-10
 ~11:01–11:04Z, owner-observed, lived incidents — screen recordings 13:01 + 13:04 CEST)
 recording the two routine-observability bugs the round-3 launch pack §1(d) ordered logged:
 
@@ -93,7 +93,7 @@ justified, not speculative.
 
 - **Did:** appended the §1(d) routine-observability bug entry to the EAP evaluation journal
   · **Outcome:** shipped
-- **Shipped:** PR #1936 — `docs/planning/projects-eap-evaluation-log.md` (one entry)
+- **Shipped:** PR #1936 — `docs/archive/planning/projects-eap-evaluation-log.md` (one entry)
 - **Run type:** `manual` (coordinator-dispatched worker task, round-3 brief §1 task 3)
 - **⚑ Owner decisions needed:** none
 - **⚑ Owner manual steps:** none

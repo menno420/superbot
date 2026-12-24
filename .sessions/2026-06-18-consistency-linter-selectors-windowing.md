@@ -5,7 +5,7 @@
 ## Arc
 
 Executed the live ▶ Next action (band-#1050 queue, Lane A1 of the
-[repo-consistency-linter plan](../docs/planning/repo-consistency-linter-plan-2026-06-17.md),
+[repo-consistency-linter plan](../docs/archive/planning/repo-consistency-linter-plan-2026-06-17.md),
 Q-0170): migrated the shared `views/selectors/` primitives off front-truncating
 `discord.ui.Select` subclasses (`options[:25]`, the #1040 silent-drop class) onto
 the #1050 `attach_windowed_select` embedded helper.

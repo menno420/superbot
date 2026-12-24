@@ -1,6 +1,7 @@
 # Website two-site split — implementation plan + ultracode decomposition
 
-> **Status:** `plan` — the implementation plan executing the **brief**
+> **Status:** `historical` — closed in the 2026-12-24 stock-take: the work it describes is built, or was replaced by what is live.
+> *Earlier status line:*  — the implementation plan executing the **brief**
 > ([`website-two-site-split-planning-brief-2026-06-19.md`](../archive/planning/website-two-site-split-planning-brief-2026-06-19.md))
 > and the owner decisions in router **Q-0178** + **Q-0179**. Owner-directed 2026-06-19. Source code +
 > merged PRs win over this document. The next step after this plan is an **ultracode build run** on the

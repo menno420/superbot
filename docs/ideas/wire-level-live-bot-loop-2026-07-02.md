@@ -6,7 +6,7 @@
 > (`ext/commands/bot.py:1413`) and disbot drops them again (`core/runtime/message_pipeline.py:279`
 > + per-cog guards) — and slash/component interactions cannot be fabricated (Discord-minted
 > tokens). The adopted replacement is the **two-lane fidelity model** in
-> [`../planning/rebuild-test-guild-design-2026-07-06.md`](../planning/rebuild-test-guild-design-2026-07-06.md)
+> [`../archive/planning/rebuild-test-guild-design-2026-07-06.md`](../archive/planning/rebuild-test-guild-design-2026-07-06.md)
 > §4 (in-process synthetic gateway + real-HTTP-for-prefix hybrid; human lane for interactions).
 > Kept for provenance. Original framing below.
 > Session idea (Q-0089, owner-requested harvest). Not approved for

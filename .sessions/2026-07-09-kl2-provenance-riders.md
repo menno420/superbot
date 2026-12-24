@@ -6,7 +6,7 @@
 
 substrate-kit PR #12 merged the canonical program-law register
 (`docs/program/rulings.md`: PL-001…PL-009). Per the kit-lab founding plan
-§8.3(3) (substrate-kit `docs/planning/kit-lab-founding-plan-2026-07-07.md`),
+§8.3(3) (substrate-kit `docs/archive/planning/kit-lab-founding-plan-2026-07-07.md`),
 this session added the prescribed one-line **"canonical home" rider** to each
 of the eight superbot origin Q-blocks in
 `docs/owner/maintainer-question-router.md`:

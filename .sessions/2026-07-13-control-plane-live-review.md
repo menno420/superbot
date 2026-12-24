@@ -13,7 +13,7 @@ centralized; asked for a thorough review of the live control-plane
 (homepage + /fleet /freshness /projects /prompts /queue /directory via WebFetch) and
 cross-referenced against the architecture I mapped for the #2066 data-plane design.
 
-**Shipped:** [`docs/planning/control-plane-centralization-review-2026-07-13.md`](../docs/planning/control-plane-centralization-review-2026-07-13.md)
+**Shipped:** [`docs/archive/planning/control-plane-centralization-review-2026-07-13.md`](../docs/archive/planning/control-plane-centralization-review-2026-07-13.md)
 — headline: the same fleet renders as **6 different sizes** across pages (homepage 4 ·
 prompts 9 · projects 11 · directory 15 · fleet 18 · freshness 18) = non-centralization made
 visible (root cause: six source-of-truth lists). Six findings: (1) six lists, (2) homepage

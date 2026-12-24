@@ -42,8 +42,8 @@ landed), exactly as the #763 band did when two owner-steered arcs displaced the 
 - **Portable substrate-kit — PR 1a + 1b DONE (#788–#796, #798).** The repo's *real artifact*
   (cross-session memory + self-improving workflow) extracted into a self-contained,
   stdlib-only `substrate-kit/` tree that **never mutates superbot's live `.claude/`/`docs/`**
-  ([extraction plan](../../planning/portable-substrate-kit-extraction-2026-06-13.md), owner-approved after
-  10 external-review rounds; [revision report](../../planning/portable-agent-substrate-revision-2026-06-13.md)).
+  ([extraction plan](portable-substrate-kit-extraction-2026-06-13.md), owner-approved after
+  10 external-review rounds; [revision report](portable-agent-substrate-revision-2026-06-13.md)).
   PR 1a (#789) = locked-contract skeleton + state-backend interface; PR 1b (#791→#792→#793)
   = the staged-learning loop (interview engine, template render + core orientation docs, the
   6-doc orientation template set). **Resume point: the 1b tail (two stdlib checker ports) →
@@ -123,7 +123,7 @@ gating decision is answered (Q-0098/0099/0100 + Q-0097), so nothing waits on the
 | 3 | **P0-4 — server-mgmt channel-ownership convergence** | [hardening §P0-4](../../planning/production-readiness/hardening-roadmap-2026-06-12.md); converge create/clone/overwrite/category under the audited seam + extend the channel invariant | Q-0100 (answered) |
 | 4 | **P0-2 — media/YouTube retention + data-minimization** | [hardening §P0-2](../../planning/production-readiness/hardening-roadmap-2026-06-12.md); bounded projection, wire `purge_expired_video_cache` through the managed-task owner, fix `YOUTUBE_CONTEXT_ENABLED` ownership | Q-0099 (answered) |
 | 5 | **P1-1 — versioned AI/BTD6 eval-smoke matrix + BTD6 absence-claim guard** | [hardening §P1-1](../../planning/production-readiness/hardening-roadmap-2026-06-12.md); gates/fallback/tool-use/grounding-refusal/audit; implements the absence-claim guard (relates **BUG-0009**) | needs prod-like creds for the live half |
-| 6 | **Substrate-kit PR 1b tail + PR 2** (owner-steered, active thread) | [extraction plan §Execution log](../../planning/portable-substrate-kit-extraction-2026-06-13.md) — the two stdlib checker ports, then the capability/modes/triggers layer | owner-approved; resume recipe pinned |
+| 6 | **Substrate-kit PR 1b tail + PR 2** (owner-steered, active thread) | [extraction plan §Execution log](portable-substrate-kit-extraction-2026-06-13.md) — the two stdlib checker ports, then the capability/modes/triggers layer | owner-approved; resume recipe pinned |
 | 7 | **Safety lane — security service tiers 1+2** (plan-first) | Q-0111 — raid detection + account-age filter (tiers 3+4 declined); cite `ux/pattern-library.md` `mock_security_*` pattern_ids | family plan; plan-first |
 | 8 | **Safety lane — welcome phase 2 (PIL cards)** | Q-0110 — the `render_welcome_card` prototype exists; small follow-up on the stable embed-first v1 | quick-win |
 | 9 | **P1-2 — health findings lifecycle + retention** | [hardening §P1-2](../../planning/production-readiness/hardening-roadmap-2026-06-12.md); transition findings through the sole `health_findings_service` writer + scheduled retention | Q-0097 (answered) |

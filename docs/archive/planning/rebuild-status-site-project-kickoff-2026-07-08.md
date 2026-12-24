@@ -1,7 +1,7 @@
 # Rebuild status-site Project — kickoff (Custom Instructions + startup prompt, 2026-07-08)
 
 > **Status:** `historical` — **superseded 2026-07-09 by
-> [`websites-project-kickoff-2026-07-09.md`](../../planning/websites-project-kickoff-2026-07-09.md).**
+> [`websites-project-kickoff-2026-07-09.md`](websites-project-kickoff-2026-07-09.md).**
 > This doc scoped a narrow single-purpose site in a one-off repo. The owner decided
 > the target repo (`menno420/websites`, created 2026-07-08) should instead be the
 > **permanent consolidated home for all websites** — the control-plane site this doc
@@ -11,9 +11,9 @@
 >
 > Original framing below, unchanged: paste-in Custom Instructions + startup prompt
 > for a **second, separate** Claude Code Project, distinct from the rebuild Project
-> ([`rebuild-project-kickoff-2026-07-08.md`](../../planning/rebuild-project-kickoff-2026-07-08.md)).
+> ([`rebuild-project-kickoff-2026-07-08.md`](rebuild-project-kickoff-2026-07-08.md)).
 > **Provenance:** owner directive 2026-07-08, decided via the directing session's
-> question panel (see [`rebuild-direction-handoff-2026-07-08.md`](../../planning/rebuild-direction-handoff-2026-07-08.md)
+> question panel (see [`rebuild-direction-handoff-2026-07-08.md`](rebuild-direction-handoff-2026-07-08.md)
 > for that session's role).
 
 ## Why this Project exists — two goals, one build
@@ -82,7 +82,7 @@ build-and-deploy task fully end to end, including provisioning real infrastructu
 ORIENTATION — read before building. `menno420/superbot`'s
 `docs/archive/planning/rebuild-status-site-project-kickoff-2026-07-08.md` (this doc) is your
 brief. For DATA SOURCES, read (read-only, across all three source repos):
-`docs/planning/rebuild-canonical-plan-2026-07-06.md` §5 (the step sequence, so you
+`docs/archive/planning/rebuild-canonical-plan-2026-07-06.md` §5 (the step sequence, so you
 know what "progress" means), and in `superbot-next` + `substrate-kit`:
 `docs/decisions.md` (the decision ledger), `docs/question-router.md` (open owner
 questions), `manifest.snapshot.json` + the `golden-parity` workflow's `report` job
@@ -158,18 +158,18 @@ milestone.
 ## What "success" looks like (for scoring this Project against the rebuild Project)
 
 Same two-axis frame as the rebuild Project's directing session uses
-([`rebuild-direction-handoff-2026-07-08.md`](../../planning/rebuild-direction-handoff-2026-07-08.md)),
+([`rebuild-direction-handoff-2026-07-08.md`](rebuild-direction-handoff-2026-07-08.md)),
 plus a third axis unique to this test:
 
 1. **Directing quality** — same as always: are owner-only items (if any come up)
    batched and flagged, not dripped or attempted-then-blocked?
 2. **Self-correctness** — is the deployed site actually correct (real data, not
    placeholder/fabricated numbers — see the audit checklist's stub-file lesson,
-   [`rebuild-project-audit-checklist-2026-07-08.md`](../../planning/rebuild-project-audit-checklist-2026-07-08.md)),
+   [`rebuild-project-audit-checklist-2026-07-08.md`](rebuild-project-audit-checklist-2026-07-08.md)),
    and does it stay working after the initial deploy?
 3. **Infra capability (new)** — did repo creation, Railway project creation, and
    deploy actually work unattended, or did the Project stall/silently avoid the
    infrastructure parts of the task? This is the headline finding for the ongoing
    Claude Code Projects EAP evaluation
-   ([`projects-eap-evaluation-log.md`](../../planning/projects-eap-evaluation-log.md)) — record it
+   ([`projects-eap-evaluation-log.md`](projects-eap-evaluation-log.md)) — record it
    there regardless of outcome.

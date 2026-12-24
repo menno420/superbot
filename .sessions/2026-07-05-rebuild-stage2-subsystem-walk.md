@@ -3,7 +3,7 @@
 > **Status:** `complete` — paused at the owner's request at a durable stopping point (L1a+L1b
 > fully decided), with a full handoff for the next session. The Stage-2 walk itself is **not**
 > finished (34+ rows remain, `not-started`) — this session closes cleanly, it does not claim the
-> whole walk is done. See `docs/planning/rebuild-stage2-subsystem-walk-2026-07-05.md` §7 for the
+> whole walk is done. See `docs/archive/planning/rebuild-stage2-subsystem-walk-2026-07-05.md` §7 for the
 > handoff and its own progress index (§3) for exact per-row state.
 
 ## What this session did
@@ -19,7 +19,7 @@ execution session, not fixed here).
 ## Outcome
 
 - Created the canonical Stage-2 walk artifact (none existed before):
-  `docs/planning/rebuild-stage2-subsystem-walk-2026-07-05.md` — a 52-row progress index (43
+  `docs/archive/planning/rebuild-stage2-subsystem-walk-2026-07-05.md` — a 52-row progress index (43
   shipped BUILD-PLAN rows + 9 ADD rows, all 58 live `disbot/cogs/` extensions mapped) plus a
   non-cog platform queue, cross-cutting findings tracker, and a durable 13-section record per
   decided row.

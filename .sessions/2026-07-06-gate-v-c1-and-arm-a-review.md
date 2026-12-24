@@ -10,7 +10,7 @@ Owner asked (in-session) to review the **last Codex PR** (C1 re-run) and the **U
 both now done. An independent 2-agent review fan-out verified both against live source; results folded
 into the corrections doc, taking the Gate V evidence layer to **fleet-complete**.
 
-**Shipped (PR #1759):** updated `docs/planning/rebuild-gate-v-findings-corrections-2026-07-06.md`:
+**Shipped (PR #1759):** updated `docs/archive/planning/rebuild-gate-v-findings-corrections-2026-07-06.md`:
 
 - **§1 fleet state → COMPLETE** — all arms A–D + C1 verified sound; Arm Σ (synthesis) unblocked.
 - **§6 (new): C1 + Arm A verification.**

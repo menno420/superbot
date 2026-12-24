@@ -448,7 +448,7 @@ refuted:               # do-not-re-propose; one-line refutation
 # tools/check_amendments.py  (~40 lines, required check)
 def check_amendments(
     registry="docs/planning/rebuild-amendments.yml",
-    spec="docs/planning/rebuild-design-spec-2026-07-02.md",
+    spec="docs/archive/planning/rebuild-design-spec-2026-07-02.md",
 ) -> list[str]:
     # 1. G-/R-/P- ids unique and contiguous (next-free-number; no gaps, no dups)
     # 2. every status:in-spec entry's spec_ref names a section that exists in `spec`

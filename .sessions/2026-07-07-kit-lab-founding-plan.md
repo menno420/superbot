@@ -5,12 +5,12 @@
 
 ## What happened
 
-Executed [`docs/planning/kit-lab-repo-founding-brief-2026-07-07.md`](../docs/planning/kit-lab-repo-founding-brief-2026-07-07.md)
+Executed [`docs/archive/planning/kit-lab-repo-founding-brief-2026-07-07.md`](../docs/archive/planning/kit-lab-repo-founding-brief-2026-07-07.md)
 (program session 2 of 4, Q-0252): a 7-lane ultracode research fan-out (+ completeness critic +
 8 gap-fills; 16 agents, ~1.7M tokens) over the substrate-kit source, the program docs, the
 Phase-2.5 evidence, the routine fleet, and the shipped console shell (PR #1802 head) → the
 **executable founding plan**
-[`docs/planning/kit-lab-founding-plan-2026-07-07.md`](../docs/planning/kit-lab-founding-plan-2026-07-07.md):
+[`docs/archive/planning/kit-lab-founding-plan-2026-07-07.md`](../docs/archive/planning/kit-lab-founding-plan-2026-07-07.md):
 
 - **Release discipline** (§4): semver `v1.0.0` at extraction; GitHub Releases with pinned
   `bootstrap.py` + sha256 + `release.json`; the new `upgrade` verb (dist archived *before*

@@ -3,7 +3,7 @@
 > **Status:** `complete`
 
 **Scope:** owner-directed — store the per-repo settings so future sessions read state, not guess.
-Docs-only. Executes Phase 1 of `docs/planning/per-repo-settings-state-ledger-2026-07-08.md`.
+Docs-only. Executes Phase 1 of `docs/archive/planning/per-repo-settings-state-ledger-2026-07-08.md`.
 
 ## What happened
 - Owner sent a screen recording of the `superbot-next` General settings. The session has no video
