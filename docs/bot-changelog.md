@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-24 — Adventures (feature)
+
+Type `!adventure` or `/adventure` and play a story with up to four people, or alone. You pick a hero, choose together what happens, and the dice decide whether it works. What you do early changes what you can do later. In a fight, look at what the enemy is doing: attacking is not always best. Play it together in one evening, or choose **Take your time** and give everybody a day per turn. The first story is **The Lost City of Aethermoor**, with four endings.
+
 ## 2026-12-23 — Old menus stay away (fix)
 
 When you opened a game from a menu, the greyed-out buttons of that menu could come back a few minutes later, in the middle of your game. That no longer happens, in any menu of the bot. In endless duels the big hit now comes at least every fourth turn, so Defend always matters.

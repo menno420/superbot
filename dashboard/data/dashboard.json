@@ -1,28 +1,28 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T20:32:38Z",
+    "generated_at": "2026-12-24T12:30:45Z",
     "build": {
-      "commit": "2170a2e3",
-      "subject": "Merge pull request #2563 from menno420/claude/trivia-and-duel-runs",
-      "committed_at": "2026-12-23T20:32:38Z"
+      "commit": "1f2331e2",
+      "subject": "Adventure engine: claim and session card",
+      "committed_at": "2026-12-24T12:30:45Z"
     },
     "schema_version": 1,
     "counts": {
-      "functions": 47,
+      "functions": 48,
       "ideas": 256,
       "bugs": 36,
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
       "env_vars": 40,
-      "cogs": 59,
-      "commands": 530,
-      "setting_keys": 141,
-      "setting_domains": 22,
-      "typed_settings": 121,
-      "visible_subsystems": 47,
+      "cogs": 60,
+      "commands": 532,
+      "setting_keys": 142,
+      "setting_domains": 23,
+      "typed_settings": 122,
+      "visible_subsystems": 48,
       "synonyms": 87,
-      "bot_changelog": 37
+      "bot_changelog": 38
     }
   },
   "catalogue": [
@@ -470,6 +470,37 @@
         "treasury.pool.view",
         "treasury.pool.contribute",
         "treasury.pool.disburse"
+      ]
+    },
+    {
+      "key": "adventure",
+      "display_name": "Adventures",
+      "description": "Stories to play together: choices, dice, fights and endings",
+      "emoji": "🏰",
+      "visibility_tier": "user",
+      "visibility_mode": "normal",
+      "category": "games",
+      "tags": [
+        "games",
+        "adventure",
+        "rpg",
+        "story",
+        "dice",
+        "coop",
+        "dungeon"
+      ],
+      "entry_points": [
+        "adventure"
+      ],
+      "related_subsystems": [
+        "mining",
+        "fishing",
+        "deathmatch"
+      ],
+      "capabilities": [
+        "adventure.game.play",
+        "adventure.game.host",
+        "adventure.settings.configure"
       ]
     },
     {
@@ -3635,6 +3666,62 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-24-resetxp-keeps-coins.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — !resetxp leaves the coins alone",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-quiz-review-live-checks.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — quiz review: the live checks",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-quiz-review-hardening.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — quiz review: the code nobody had reviewed",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-quiz-review-fixes.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — quiz and leaderboard review: three known bugs",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-exploration-games-mobile.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — Exploration games: simpler, and good on a phone",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-coin-board-earned.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — the coin board shows coins earned",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-adventure-engine.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — adventure engine: the plan and the first story",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-23-weekly-winners.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — weekly winners and /leaderboard",
@@ -3923,6 +4010,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-23-ai-checks-equations.md",
+      "date": "2026-12-23",
+      "title": "2026-12-23 — the AI checks its equations before posting them",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-22-who-said-what.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — the AI knows who said what, and bugs show their real status",
@@ -4049,73 +4144,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-bloons-import.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — the Bloons import looks at the events people play now",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-ai-sees-pictures.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — the AI can look at pictures and GIFs",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-ai-remembers-more.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — the AI mix-up came from seeing only three messages",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-ai-mix-up-remeasured.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — the AI mix-up measured again with ten messages",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-xp-levelup-once.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — level-up messages post once, in the economy log by default",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-uwulock.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — uwulock: a timed uwu speech lock",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-uwulock-styles.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — uwulock v2: speech styles (uwu, pirate, gangster)",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-21-uwulock-server.md",
-      "date": "2026-12-21",
-      "title": "2026-12-21 — uwulock v2: lock the whole server",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-24",
+      "title": "Adventures",
+      "kind": "feature",
+      "summary": "Type !adventure or /adventure and play a story with up to four people, or alone. You pick a hero, choose together what happens, and the dice decide whether it works. What you do early changes what you can do later. In a fight, look at what the enemy is doing: attacking is not always best. Play it together in one evening, or choose Take your time and give everybody a day per turn. The first story is The Lost City of Aethermoor, with four endings."
+    },
     {
       "date": "2026-12-23",
       "title": "Old menus stay away",
@@ -4340,90 +4377,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-09-kl6-console-telemetry",
-      "date": "2026-07-09",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "kernel/architecture design",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-09-console-feed-contract",
-      "date": "2026-07-09",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "kernel/architecture design",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-09-dependabot-policy-backlog",
-      "date": "2026-07-09",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "review/verify",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-09-telemetry-gate-guard",
-      "date": "2026-07-09",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "runtime bugfix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-09-fleet-spec-heartbeat-mirror",
-      "date": "2026-07-09",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-09-external-review-pack",
-      "date": "2026-07-09",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-09-fleet-manifest-venture-lab",
       "date": "2026-07-09",
@@ -6903,6 +6856,20 @@
       }
     },
     {
+      "session": "2026-12-23-ai-checks-equations",
+      "date": "2026-12-23",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": 2549,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-23-quiz",
       "date": "2026-12-23",
       "model": "claude",
@@ -7111,6 +7078,104 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-24-quiz-review-fixes",
+      "date": "2026-12-24",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-quiz-review-hardening",
+      "date": "2026-12-24",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-quiz-review-live-checks",
+      "date": "2026-12-24",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-coin-board-earned",
+      "date": "2026-12-24",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-resetxp-keeps-coins",
+      "date": "2026-12-24",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-exploration-games-mobile",
+      "date": "2026-12-24",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-adventure-engine",
+      "date": "2026-12-24",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -7179,7 +7244,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 240,
+          "line": 241,
           "layer": "config",
           "has_default": true
         },
@@ -7201,7 +7266,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 239,
+          "line": 240,
           "layer": "config",
           "has_default": true
         }
@@ -7234,7 +7299,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 223,
+          "line": 224,
           "layer": "config",
           "has_default": true
         },
@@ -7272,7 +7337,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 286,
+          "line": 287,
           "layer": "config",
           "has_default": true
         }
@@ -7320,7 +7385,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 278,
+          "line": 279,
           "layer": "config",
           "has_default": true
         }
@@ -7368,7 +7433,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 266,
+          "line": 267,
           "layer": "config",
           "has_default": true
         }
@@ -7384,7 +7449,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 269,
+          "line": 270,
           "layer": "config",
           "has_default": true
         }
@@ -7400,7 +7465,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 272,
+          "line": 273,
           "layer": "config",
           "has_default": true
         }
@@ -7560,7 +7625,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 185,
+          "line": 186,
           "layer": "config",
           "has_default": true
         }
@@ -7656,7 +7721,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 186,
+          "line": 187,
           "layer": "config",
           "has_default": true
         }
@@ -7674,7 +7739,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 222,
+          "line": 223,
           "layer": "config",
           "has_default": true
         },
@@ -7715,7 +7780,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 249,
+          "line": 250,
           "layer": "config",
           "has_default": true
         },
@@ -7738,7 +7803,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 253,
+          "line": 254,
           "layer": "config",
           "has_default": true
         },
@@ -7777,7 +7842,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 221,
+          "line": 222,
           "layer": "config",
           "has_default": true
         },
@@ -7801,7 +7866,7 @@
       "usages": [
         {
           "file": "disbot/config.py",
-          "line": 220,
+          "line": 221,
           "layer": "config",
           "has_default": true
         },
@@ -9386,6 +9451,40 @@
       ]
     },
     {
+      "cog": "AdventureCog",
+      "file": "disbot/cogs/adventure_cog.py",
+      "subsystem": "adventure",
+      "is_cog": true,
+      "commands": [
+        {
+          "name": "adventure",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [
+            "adventures"
+          ],
+          "brief": "Open the adventure menu.",
+          "classification": "",
+          "has_panel": true,
+          "button_backed": true
+        },
+        {
+          "name": "adventure",
+          "type": "slash",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [],
+          "brief": "Play a story together, or alone.",
+          "classification": "",
+          "has_panel": true,
+          "button_backed": true
+        }
+      ]
+    },
+    {
       "cog": "Automod",
       "file": "disbot/cogs/automod_cog.py",
       "subsystem": "automod",
@@ -10692,8 +10791,8 @@
           ],
           "brief": "Head into the wild to find and catch a creature.",
           "classification": "",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         },
         {
           "name": "creatures",
@@ -10721,8 +10820,8 @@
           ],
           "brief": "Show your creature collection — every creature you've caught.",
           "classification": "",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         },
         {
           "name": "dextop",
@@ -11393,8 +11492,8 @@
           ],
           "brief": "Show your fishing collection — every species you've caught.",
           "classification": "",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         },
         {
           "name": "fishtop",
@@ -12172,7 +12271,7 @@
           "parent": null,
           "access": "",
           "aliases": [],
-          "brief": "Lists only what the user can currently build based on their inventory.",
+          "brief": "Open the crafting screen, which starts with what you can make now.",
           "classification": "panel_action",
           "has_panel": false,
           "button_backed": true
@@ -12184,7 +12283,7 @@
           "parent": null,
           "access": "",
           "aliases": [],
-          "brief": "Shows all craftable structures from recipes.json.",
+          "brief": "Open the crafting screen: every recipe, by category.",
           "classification": "panel_action",
           "has_panel": false,
           "button_backed": true
@@ -12213,7 +12312,7 @@
           ],
           "brief": "Show your full mining character — the paper-doll, location, stats, wealth.",
           "classification": "panel_action",
-          "has_panel": false,
+          "has_panel": true,
           "button_backed": true
         },
         {
@@ -12309,8 +12408,8 @@
           "aliases": [],
           "brief": "Show your equipped gear, its condition, and the stats it grants.",
           "classification": "hidden",
-          "has_panel": false,
-          "button_backed": false
+          "has_panel": true,
+          "button_backed": true
         },
         {
           "name": "home",
@@ -12347,7 +12446,7 @@
           "aliases": [],
           "brief": "Show the mining market — sellable resources + the gear shop.",
           "classification": "panel_action",
-          "has_panel": false,
+          "has_panel": true,
           "button_backed": true
         },
         {
@@ -12395,7 +12494,7 @@
           "parent": null,
           "access": "",
           "aliases": [],
-          "brief": "Shows your total mining items and number of unique items.",
+          "brief": "Your level, deepest place, gear and wealth (the character screen).",
           "classification": "panel_action",
           "has_panel": false,
           "button_backed": true
@@ -12433,7 +12532,7 @@
           "aliases": [],
           "brief": "Repair a worn gear item for coins (e.g. `!repair pickaxe`).",
           "classification": "panel_action",
-          "has_panel": false,
+          "has_panel": true,
           "button_backed": true
         },
         {
@@ -12587,7 +12686,7 @@
           "parent": null,
           "access": "",
           "aliases": [],
-          "brief": "Open the workshop — repair worn gear, craft replacements.",
+          "brief": "Open the workshop: craft, repair, forge and market.",
           "classification": "panel_action",
           "has_panel": true,
           "button_backed": true
@@ -14980,6 +15079,20 @@
   ],
   "settings": [
     {
+      "domain": "adventure",
+      "purpose": "Settings keys owned by the adventure subsystem (cogs.adventure_cog).",
+      "keys": [
+        {
+          "constant": "ADVENTURE_MEMBERS_CAN_START",
+          "key": "adventure_members_can_start",
+          "type": "bool",
+          "hint": "Lets every member start an adventure. Off: only staff can. Everybody can still join one.",
+          "allowed_values": [],
+          "default": true
+        }
+      ]
+    },
+    {
       "domain": "ai",
       "purpose": "Settings keys owned by the AI Platform subsystem (cogs.ai_cog).",
       "keys": [
@@ -16162,6 +16275,12 @@
             "emoji": "🏛️"
           },
           {
+            "key": "adventure",
+            "display_name": "Adventures",
+            "category": "games",
+            "emoji": "🏰"
+          },
+          {
             "key": "btd6",
             "display_name": "BTD6 Assistant",
             "category": "games",
@@ -16432,7 +16551,7 @@
         "subsystems": []
       }
     ],
-    "total_visible": 47,
+    "total_visible": 48,
     "internal_count": 0
   },
   "synonyms": [

@@ -23,7 +23,7 @@ Post-PR-#142 routing summary (relevant to every row in §2):
   routes call the host cog's `build_help_menu_view` hook for hub +
   subsystem destinations and fall back to a command-list embed only
   when the hook is missing or raises.
-- 47 of the 63 loaded extensions (`config.INITIAL_EXTENSIONS`) define
+- 48 of the 64 loaded extensions (`config.INITIAL_EXTENSIONS`) define
   `build_help_menu_view` — equivalently, 43 of the 44 subsystem-owning
   cogs expose it. The 16 extensions without the hook: the bootstrap
   access guard (not a Help surface), `help_cog` itself (it IS the Help
@@ -95,8 +95,8 @@ so every feature is reachable in ≤ 3 clicks with no paginated-Advanced detour.
 
 ## 2. Subsystem inventory
 
-47 registered subsystems in `utils/subsystem_registry.py` (one row
-each below); 63 loaded extensions in `config.INITIAL_EXTENSIONS` (the
+48 registered subsystems in `utils/subsystem_registry.py` (one row
+each below); 64 loaded extensions in `config.INITIAL_EXTENSIONS` (the
 extension↔subsystem mapping is many-to-one — see the routing summary
 above for the 15 extensions without a hook). Every subsystem's host cog
 defines `build_help_menu_view` except `help` itself, so the Help route
@@ -134,6 +134,7 @@ falls back to the command-list embed when the hook is missing or raises.
 | `fishing` | `fishing_cog.py` | `fish`, `fishlog`/`fishdex`, `fishtop`/`topfishers` | — | `FishingCog` | `!help fishing` → static fishing overview (Help hook; no persistent panel yet) | hub-less; surfaced via the typed `!fish`/`!fishlog`/`!fishtop` commands (user tier) | hub-less for PR 1 (like `welcome`/`counters`); an actionable Games/Explore-hub panel is a later plan slice |
 | `creature` | `creature_cog.py` (+ `creature_battle_cog.py`) | `creatures`/`creaturemenu`/`pets`, `catch`/`hunt`, `dex`/`collection`, `dextop`/`topcatchers` | — | `CreatureMenuView` (both cogs' Help hooks) | `!help creature` → interactive `CreatureMenuView` panel (Help hook) | Games-hub child → the `CreatureMenuView` panel (catch · dex browser · challenge · ladder · how-to) | catch+collection + level-normalized PvP (`creature_battle_cog`: `!cbattle`/`!cbattletop`/`!cbrecord`); the interactive game panel + dex browser shipped 2026-06-29 (#1546, completion cert #1/#2) |
 | `farm` | `farm_cog.py` | `farm`/`chickenfarm`/`coop` | — | `FarmCog` | `!help farm` → actionable Farm panel (Help hook → `FarmMenuView`: Collect · Shop · Refresh) | Games-hub child (`activities`, user tier); also reachable via `!farm` and the Explore world hub | the bot's first **idle** game — hens lay eggs over time (pure `settle()` accrual), collected for coins + game XP; coins buy hens / coop upgrades |
+| `adventure` | `adventure_cog.py` | `adventure`/`adventures`, `/adventure` | — | `AdventureHomeView` | `!help adventure` → opens the adventure menu (shared resolver) | reached via Games and Explore; `parent_hub="games"` (2026-12-24), user tier | hub child (Games) — declared |
 | `quiz` | `quiz_cog.py` | `quiz [topic]`, `quizadmin` (staff), `/quiz`, `/quizadmin` | — | `QuizHomeView` | `!help quiz` → opens the quiz menu (shared resolver) | reached via Games; `parent_hub="games"` (2026-12-23), user tier | hub child (Games) — declared |
 | `project_moon` | `project_moon_cog.py` | `pm`/`limbus`/`projectmoon` (+ `pm sinner`/`sin`/`status`/`ego`/`damage`/`lookup`/`list` subcommands) | — | `LimbusBrowseView` | `!help project_moon` → Limbus browse panel (Help hook → `LimbusBrowseView`: one button per category) | its own **top-level Project Moon hub** (like BTD6 — a knowledge domain, not a Games activity); also reachable via `!pm` and `/pm` | read-only Limbus knowledge (Q-0192 Project Moon program, PR 1) — structural/lore facts; AI grounding path is a later PR |
 | `moderation` | `moderation_cog.py` | `modmenu`, `warn`, `timeout`, `kick`, `ban`, `unban`, `clearwarnings`, `modlogs` | — | `ModPanelView` | `!help moderation` → opens Moderation panel (shared resolver) | dropdown Moderation → panel | hub top-level |

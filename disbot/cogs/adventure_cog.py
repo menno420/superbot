@@ -1,0 +1,148 @@
+"""Adventures — ``!adventure`` / ``/adventure``.
+
+The cog connects the parts: it opens the menu, gives presses to
+:mod:`views.adventure.presses`, and runs the clock that ends turns and repaints
+messages that are behind. The rules are in :mod:`services.adventure`, the rows
+in :mod:`services.adventure_service`. Nothing about a running adventure lives in
+this process, so a restart needs no recovery of its own: the clock does it.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+
+import discord
+from discord import app_commands
+from discord.ext import commands
+
+from core.runtime import interaction_router, session_manager, tasks
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
+from services import adventure_service
+from services.world_registry import WorldEntry, register_world_entry
+from views.adventure.menu import AdventureHomeView, home_embed
+from views.adventure.painter import Painter
+from views.adventure.presses import handle_press
+from views.adventure.render import ADVENTURE_EMOJI, PREFIX
+from views.base import send_panel
+
+logger = logging.getLogger("bot.cogs.adventure")
+
+_CLOCK_SECONDS = 10
+
+
+class AdventureCog(commands.Cog):
+    """Open the adventure menu and keep the adventures going."""
+
+    def __init__(self, bot: commands.Bot) -> None:
+        self.bot = bot
+        self.painter = Painter(bot)
+        self._is_awake = False
+
+    async def cog_load(self) -> None:
+        from cogs.adventure.schemas import register_schemas
+
+        register_schemas()
+        interaction_router.register(PREFIX, self._on_press)
+        _register_world()
+        # A reload while connected gets no new on_ready.
+        if self.bot.is_ready():
+            self._wake_up()
+
+    def cog_unload(self) -> None:
+        tasks.cancel_by_prefix("adventure:")
+
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        if not self._is_awake:
+            self._wake_up()
+
+    def _wake_up(self) -> None:
+        self._is_awake = True
+        tasks.spawn("adventure:clock", self._clock())
+
+    async def _on_press(
+        self,
+        interaction: discord.Interaction,
+        action: str,
+        _session: session_manager.Session | None,
+        _request_id: str,
+    ) -> None:
+        await handle_press(self.painter, interaction, action)
+
+    # --------------------------------------------------------------- the clock
+
+    async def _clock(self) -> None:
+        while True:
+            try:
+                await self.look_around()
+            except Exception:  # noqa: BLE001 — one bad moment must not stop the clock
+                logger.exception("adventure: the clock missed a beat")
+            await asyncio.sleep(_CLOCK_SECONDS)
+
+    async def look_around(self) -> None:
+        """End what is over time, and repaint what is behind."""
+        for adventure_id, guild_id, is_due in await adventure_service.needs_attention():
+            if self.bot.get_guild(guild_id) is None:
+                continue  # Discord is away; nobody could have pressed
+            try:
+                if is_due:
+                    await adventure_service.time_is_up(adventure_id)
+                await self.painter.paint(adventure_id)
+            except Exception:  # noqa: BLE001 — the other adventures go on
+                logger.exception("adventure: #%s has a problem", adventure_id)
+
+    # ------------------------------------------------------------ the commands
+
+    async def build_help_menu_view(
+        self,
+        interaction: discord.Interaction,
+    ) -> tuple[discord.Embed, discord.ui.View]:
+        """Help-menu direct-navigation hook (returns the adventure menu)."""
+        return home_embed(), AdventureHomeView(interaction.user)
+
+    @commands.guild_only()
+    @commands.command(name="adventure", aliases=["adventures"])
+    async def adventure(self, ctx: commands.Context) -> None:
+        """Open the adventure menu."""
+        await send_panel(ctx, embed=home_embed(), view=AdventureHomeView(ctx.author))
+
+    @app_commands.command(
+        name="adventure",
+        description="Play a story together, or alone.",
+    )
+    @app_commands.guild_only()
+    async def adventure_slash(self, interaction: discord.Interaction) -> None:
+        if not await safe_defer(interaction, ephemeral=True):
+            return
+        view = AdventureHomeView(interaction.user)
+        view.message = await safe_followup(
+            interaction,
+            embed=home_embed(),
+            view=view,
+            ephemeral=True,
+        )
+
+
+def _register_world() -> None:
+    """Dock the adventures into the Explore hub (idempotent)."""
+
+    async def _open(interaction: discord.Interaction, _view: discord.ui.View) -> None:
+        home = AdventureHomeView(interaction.user)
+        home.message = interaction.message
+        await safe_edit(interaction, embed=home_embed(), view=home, attachments=[])
+
+    register_world_entry(
+        WorldEntry(
+            key="adventure",
+            label="Adventure",
+            emoji=ADVENTURE_EMOJI,
+            description="Play a story together, or alone.",
+            opener=_open,
+            order=50,
+        ),
+    )
+
+
+async def setup(bot: commands.Bot) -> None:
+    await bot.add_cog(AdventureCog(bot))

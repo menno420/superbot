@@ -518,6 +518,35 @@ whole channel. Seam `services/quiz_service.py`; rules and questions in `services
 20. **target_mutation_path**: `SettingsMutationPipeline` (settings), `quiz_service` (results).
 21. **target_help_or_menu_route**: Games hub button, Settings → Quiz group.
 
+### adventure
+
+Adventures (2026-12-24, owner-directed): stories for one to four people. Seam
+`services/adventure_service.py`; rules and stories in `services/adventure/`.
+
+1. **cog_module**: `disbot/cogs/adventure_cog.py` (+ `disbot/cogs/adventure/schemas.py`).
+2. **subsystem**: `adventure` (homed under the Games hub).
+3. **current_commands**: `!adventure`, `/adventure`.
+4. **current_command_groups**: none.
+5. **current_command_panel_or_menu**: `AdventureHomeView`.
+6. **help_menu_discoverable**: Yes — `SUBSYSTEMS["adventure"]` + `build_help_menu_view`.
+7. **dedicated_panel_command**: `!adventure`.
+8. **help_menu_direct_navigation_hook**: `build_help_menu_view` (the adventure menu).
+9. **existing_SettingSpec_declarations**: `members_can_start`.
+10. **existing_settings_keys**: `ADVENTURE_MEMBERS_CAN_START` (`adventure_members_can_start`).
+11. **existing_BindingSpec_entries**: none.
+12. **existing_ResourceRequirement_entries**: none.
+13. **current_access_policy_behavior**: everybody plays; ending somebody else's adventure needs Manage
+    Channels; changing the setting needs `adventure.settings.configure`.
+14. **hardcoded_or_env_only_behavior**: limits and paces (`services/adventure/config.py`).
+15. **current_resource_dependencies**: View Channel, Send Messages and Embed Links; with Create Public
+    Threads it plays in a thread, without it in the channel.
+16. **target_settings_fields**: as built; the AI storyteller will add its own switch, off by default.
+17. **target_bindings**: none.
+18. **target_access_controls**: Manage Channels for staff actions.
+19. **acceptance_or_validation_rules**: yes or no.
+20. **target_mutation_path**: `SettingsMutationPipeline` (settings), `adventure_service` (games).
+21. **target_help_or_menu_route**: Games hub button, Explore hub button, Settings → Adventures group.
+
 ### image_moderation
 
 image moderation v1 (owner decision Q-0108) — the automated **image**-filter

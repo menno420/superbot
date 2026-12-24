@@ -1,0 +1,513 @@
+"""Adventures — the write boundary for ``adventures``, ``adventure_players``
+and ``adventure_turns``.
+
+Every change locks the row, checks it against what is stored now, applies the
+pure rules (:mod:`services.adventure.rules`) and saves, all in one transaction.
+So two presses at once, a press on an old message and a turn that ends while
+somebody presses cannot count twice. Discord is never called in here: the cog
+paints what is stored, and paints again when that failed.
+"""
+
+from __future__ import annotations
+
+import random
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from typing import TYPE_CHECKING, Any
+
+from services.adventure import rules
+from services.adventure.config import (
+    LOBBY_TIME,
+    MAX_PER_MEMBER,
+    MAX_PER_SERVER,
+    PACES,
+    PAUSE_TIME,
+    Pace,
+    pace_of,
+)
+from services.adventure.heroes import HEROES
+from services.adventure.rules import RuleError
+from services.adventure.state import Adventure
+from services.adventure.story import Scene, Story, stories
+from services.quiz.levels import LEVELS, Level, level_of
+from utils.db import adventure as db
+from utils.db import pool
+
+if TYPE_CHECKING:
+    import asyncpg
+
+LOBBY = "lobby"
+ACTIVE = "active"
+PAUSED = "paused"
+FINISHED = "finished"
+CANCELLED = "cancelled"
+OPEN = (LOBBY, ACTIVE, PAUSED)
+
+# How long a message may be behind before the clock paints it again.
+_STALE = timedelta(seconds=30)
+
+_dice = random.SystemRandom()
+
+
+class AdventureError(ValueError):
+    """A request that cannot be carried out; the message is user-facing."""
+
+
+@dataclass(frozen=True)
+class Player:
+    user_id: int
+    hero: str
+    is_gone: bool = False
+
+
+@dataclass
+class Game:
+    """One stored adventure."""
+
+    id: int
+    guild_id: int
+    channel_id: int
+    host_id: int
+    story_key: str
+    level_key: int
+    pace_key: str
+    status: str
+    revision: int
+    shown: int
+    thread_id: int | None = None
+    lobby_id: int | None = None
+    message_id: int | None = None
+    shown_scene: str | None = None
+    ending: str | None = None
+    note: str = ""
+    deadline: datetime | None = None
+    state: Adventure | None = None
+    players: list[Player] = field(default_factory=list)
+
+    @property
+    def story(self) -> Story | None:
+        return stories().get(self.story_key)
+
+    @property
+    def scene(self) -> Scene | None:
+        if self.story is None or self.state is None:
+            return None
+        return self.story.scenes.get(self.state.scene)
+
+    @property
+    def can_go_on(self) -> bool:
+        """``False`` when an update changed the story under this adventure."""
+        return (
+            self.story is not None
+            and self.state is not None
+            and rules.fits(self.story, self.state)
+        )
+
+    @property
+    def level(self) -> Level:
+        return level_of(self.level_key)
+
+    @property
+    def pace(self) -> Pace:
+        return pace_of(self.pace_key)
+
+    @property
+    def is_open(self) -> bool:
+        return self.status in OPEN
+
+    @property
+    def party(self) -> list[Player]:
+        return [p for p in self.players if not p.is_gone]
+
+    def player(self, user_id: int) -> Player | None:
+        return next((p for p in self.party if p.user_id == user_id), None)
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _game(row: dict[str, Any], players: list[dict[str, Any]]) -> Game:
+    return Game(
+        id=int(row["id"]),
+        guild_id=int(row["guild_id"]),
+        channel_id=int(row["channel_id"]),
+        host_id=int(row["host_id"]),
+        story_key=row["story"],
+        level_key=int(row["level"]),
+        pace_key=row["pace"],
+        status=row["status"],
+        revision=int(row["revision"]),
+        shown=int(row["shown"]),
+        thread_id=row["thread_id"],
+        lobby_id=row["lobby_id"],
+        message_id=row["message_id"],
+        shown_scene=row["shown_scene"],
+        ending=row["ending"],
+        note=row["note"],
+        deadline=row["deadline"],
+        state=Adventure.from_json(row["state"]) if row["state"] else None,
+        players=[Player(int(p["user_id"]), p["hero"], p["is_gone"]) for p in players],
+    )
+
+
+async def get(adventure_id: int) -> Game | None:
+    row = await db.get(adventure_id)
+    return _game(row, await db.players(adventure_id)) if row else None
+
+
+# ----------------------------------------------------------------- one change
+
+
+@asynccontextmanager
+async def _change(adventure_id: int) -> AsyncIterator[tuple[Game, asyncpg.Connection]]:
+    """Lock an adventure; whatever the block changed on it is saved after it.
+
+    An error inside the block saves nothing.
+    """
+    async with pool.transaction() as conn:
+        row = await db.get(adventure_id, lock=True, conn=conn)
+        if row is None:
+            raise AdventureError("I can't find this adventure any more.")
+        game = _game(row, await db.players(adventure_id, conn=conn))
+        try:
+            yield game, conn
+        except RuleError as exc:
+            raise AdventureError(str(exc)) from exc
+        game.revision = await db.save(
+            adventure_id,
+            status=game.status,
+            state=game.state.to_json() if game.state else None,
+            ending=game.ending,
+            note=game.note,
+            deadline=game.deadline if game.is_open else None,
+            conn=conn,
+        )
+
+
+def _playing(game: Game) -> tuple[Story, Adventure]:
+    """The story and state of a game that is going on."""
+    if game.story is None or game.state is None or not game.can_go_on:
+        raise AdventureError("This story has changed, so it can't go on.")
+    return game.story, game.state
+
+
+async def _resolve(game: Game, conn: asyncpg.Connection) -> None:
+    """End the turn, write it in the journal, and set the next deadline."""
+    story, state = _playing(game)
+    turn, scene, choices = state.turn, state.scene, dict(state.choices)
+    rules.resolve(story, state, _dice)
+    await db.add_turn(
+        game.id,
+        turn,
+        scene,
+        {str(uid): choice for uid, choice in choices.items()},
+        state.events,
+        conn=conn,
+    )
+    game.deadline = _now() + game.pace.turn
+    _finish_if_over(game)
+
+
+def _finish_if_over(game: Game) -> None:
+    if game.state is not None and game.state.ending is not None:
+        game.status, game.ending = FINISHED, game.state.ending
+
+
+# ------------------------------------------------------------------ the lobby
+
+
+async def _check_member_limit(
+    guild_id: int,
+    user_id: int,
+    conn: asyncpg.Connection,
+    *,
+    besides: int = 0,
+) -> None:
+    mine = await db.open_for_member(guild_id, user_id, conn=conn)
+    if len([row for row in mine if row["id"] != besides]) >= MAX_PER_MEMBER:
+        raise AdventureError(
+            f"You are in {MAX_PER_MEMBER} adventures already. Finish or leave one "
+            "first: see **My adventures** in `!adventure`.",
+        )
+
+
+async def open_lobby(
+    *,
+    guild_id: int,
+    channel_id: int,
+    host_id: int,
+    story: str,
+    level: int,
+    pace: str,
+) -> Game:
+    """Start gathering a party."""
+    if story not in stories() or level not in LEVELS or pace not in PACES:
+        raise AdventureError("That choice does not exist any more.")
+    async with pool.transaction() as conn:
+        await db.lock_guild(guild_id, conn=conn)
+        if await db.count_open(guild_id, conn=conn) >= MAX_PER_SERVER:
+            raise AdventureError(
+                f"{MAX_PER_SERVER} adventures are going on in this server already. "
+                "Wait until one is done.",
+            )
+        await _check_member_limit(guild_id, host_id, conn)
+        adventure_id = await db.insert(
+            guild_id=guild_id,
+            channel_id=channel_id,
+            host_id=host_id,
+            story=story,
+            level=level,
+            pace=pace,
+            deadline=_now() + LOBBY_TIME,
+            conn=conn,
+        )
+    game = await get(adventure_id)
+    assert game is not None  # noqa: S101 — inserted just now
+    return game
+
+
+def _in_lobby(game: Game) -> None:
+    if game.status != LOBBY:
+        raise AdventureError("This adventure has already started.")
+
+
+async def join(adventure_id: int, user_id: int, hero: str) -> Game:
+    """Join as a hero, or change heroes."""
+    if hero not in HEROES:
+        raise AdventureError("That hero does not exist.")
+    async with _change(adventure_id) as (game, conn):
+        _in_lobby(game)
+        if game.player(user_id) is None:
+            if len(game.party) >= rules.MAX_PARTY:
+                raise AdventureError("This party is full.")
+            await _check_member_limit(
+                game.guild_id,
+                user_id,
+                conn,
+                besides=adventure_id,
+            )
+        await db.put_player(adventure_id, user_id, hero, conn=conn)
+    return await _fresh(adventure_id)
+
+
+async def begin(adventure_id: int, user_id: int) -> Game:
+    """The host starts the story with whoever joined."""
+    async with _change(adventure_id) as (game, _conn):
+        _in_lobby(game)
+        if user_id != game.host_id:
+            raise AdventureError(
+                f"Only <@{game.host_id}> can begin. Pick a hero while you wait.",
+            )
+        if not game.party:
+            raise AdventureError("Pick a hero first.")
+        if game.story is None:
+            raise AdventureError("This story does not exist any more.")
+        game.state = rules.begin(
+            game.story,
+            game.level_key,
+            [(p.user_id, p.hero) for p in game.party],
+        )
+        game.status = ACTIVE
+        game.deadline = _now() + game.pace.turn
+    return await _fresh(adventure_id)
+
+
+async def _fresh(adventure_id: int) -> Game:
+    game = await get(adventure_id)
+    if game is None:
+        raise AdventureError("I can't find this adventure any more.")
+    return game
+
+
+# ---------------------------------------------------------------- the playing
+
+
+async def choose(adventure_id: int, turn: int, user_id: int, choice: str) -> Game:
+    """One member's choice; the last one in ends the turn."""
+    async with _change(adventure_id) as (game, conn):
+        if game.status == PAUSED:
+            raise AdventureError("This adventure is paused. Press **Go on** first.")
+        if game.status != ACTIVE:
+            raise AdventureError("This adventure is over.")
+        story, state = _playing(game)
+        if game.player(user_id) is None:
+            raise AdventureError(
+                "You are not in this adventure. Start your own with `!adventure`.",
+            )
+        if turn != state.turn:
+            raise AdventureError("That turn is over. Look at the newest message.")
+        rules.choose(story, state, user_id, choice)
+        if not state.waiting_for:
+            await _resolve(game, conn)
+    return await _fresh(adventure_id)
+
+
+async def resume(adventure_id: int, user_id: int) -> Game:
+    """Go on after a pause."""
+    async with _change(adventure_id) as (game, _conn):
+        if game.player(user_id) is None:
+            raise AdventureError("You are not in this adventure.")
+        if game.status != PAUSED:
+            raise AdventureError("This adventure is not paused.")
+        game.status = ACTIVE
+        game.deadline = _now() + game.pace.turn
+    return await _fresh(adventure_id)
+
+
+async def leave(adventure_id: int, user_id: int) -> Game:
+    """Stop playing; the others go on. The last one out ends it."""
+    async with _change(adventure_id) as (game, conn):
+        if not game.is_open:
+            raise AdventureError("This adventure is over.")
+        if game.player(user_id) is None:
+            raise AdventureError("You are not in this adventure.")
+        if game.status == LOBBY:
+            await db.remove_player(adventure_id, user_id, conn=conn)
+        else:
+            story, state = _playing(game)
+            rules.leave(story, state, user_id)
+            await db.mark_gone(adventure_id, user_id, conn=conn)
+            if not state.party:
+                game.status, game.note = CANCELLED, "Everybody left."
+            elif state.choices and not state.waiting_for:
+                await _resolve(game, conn)
+            else:
+                _finish_if_over(game)
+    return await _fresh(adventure_id)
+
+
+async def stop(adventure_id: int, user_id: int, *, is_staff: bool) -> Game:
+    """End it for everybody: the host, or staff."""
+    async with _change(adventure_id) as (game, _conn):
+        if not (is_staff or user_id == game.host_id):
+            raise AdventureError("Only the host and staff can end this for everybody.")
+        if not game.is_open:
+            raise AdventureError("This adventure is over.")
+        game.status, game.note = CANCELLED, f"<@{user_id}> ended it."
+    return await _fresh(adventure_id)
+
+
+async def give_up(adventure_id: int, note: str) -> None:
+    """The bot itself has to end it, for example when the channel is gone."""
+    async with _change(adventure_id) as (game, _conn):
+        if game.is_open:
+            game.status, game.note = CANCELLED, note
+
+
+# ------------------------------------------------------------------ the clock
+
+
+async def needs_attention() -> list[tuple[int, int, bool]]:
+    """``(id, guild, time is up)`` of every adventure the clock must look at."""
+    now = _now()
+    rows = await db.needs_attention(now, now - _STALE)
+    return [(int(r["id"]), int(r["guild_id"]), bool(r["is_due"])) for r in rows]
+
+
+async def time_is_up(adventure_id: int) -> None:
+    """The deadline passed: go on without who is away, or pause."""
+    async with _change(adventure_id) as (game, conn):
+        if not game.is_open or game.deadline is None or game.deadline > _now():
+            return
+        if game.status == LOBBY:
+            game.status, game.note = CANCELLED, "It did not begin in time."
+        elif game.status == PAUSED:
+            game.status, game.note = CANCELLED, "Nobody came back to it."
+        elif game.state is None or not game.can_go_on:
+            game.status = CANCELLED
+            game.note = "The story has changed, so it can't go on."
+        elif game.state.choices:
+            await _resolve(game, conn)
+        else:
+            # Nobody is here. Nothing happens to heroes nobody is playing.
+            game.status, game.deadline = PAUSED, _now() + PAUSE_TIME
+
+
+# ------------------------------------------------------------- what is on show
+
+
+async def set_lobby_message(adventure_id: int, message_id: int) -> None:
+    await db.set_lobby_message(adventure_id, message_id)
+
+
+async def set_thread(adventure_id: int, thread_id: int) -> None:
+    await db.set_thread(adventure_id, thread_id)
+
+
+async def mark_shown(game: Game, message_id: int | None) -> None:
+    await db.mark_shown(
+        game.id,
+        game.revision,
+        message_id,
+        game.state.scene if game.state else None,
+    )
+
+
+# ------------------------------------------------------------------- the pages
+
+
+async def mine(guild_id: int, user_id: int) -> list[Game]:
+    """A member's adventures that are not over."""
+    return [_game(row, []) for row in await db.open_for_member(guild_id, user_id)]
+
+
+@dataclass
+class Deeds:
+    """What one member did in an adventure."""
+
+    damage: int = 0
+    rolls_won: int = 0
+
+
+async def deeds(adventure_id: int) -> dict[int, Deeds]:
+    """Read the journal back as one line per member."""
+    done: dict[int, Deeds] = {}
+    for turn in await db.turns(adventure_id):
+        for event in turn["events"]:
+            if event["kind"] == "move":
+                mine_ = done.setdefault(event["user"], Deeds())
+                mine_.damage += event.get("damage", 0)
+            elif event["kind"] == "roll" and event["won"]:
+                done.setdefault(event["user"], Deeds()).rolls_won += 1
+    return done
+
+
+async def endings_found(guild_id: int, user_id: int) -> dict[str, dict[str, int]]:
+    """Per story: the endings this member reached, and how often."""
+    found: dict[str, dict[str, int]] = {}
+    for row in await db.endings(guild_id, user_id):
+        found.setdefault(row["story"], {})[row["ending"]] = int(row["times"])
+    return found
+
+
+__all__ = [
+    "ACTIVE",
+    "CANCELLED",
+    "FINISHED",
+    "LOBBY",
+    "PAUSED",
+    "AdventureError",
+    "Deeds",
+    "Game",
+    "Player",
+    "begin",
+    "choose",
+    "deeds",
+    "endings_found",
+    "get",
+    "give_up",
+    "join",
+    "leave",
+    "mark_shown",
+    "mine",
+    "needs_attention",
+    "open_lobby",
+    "resume",
+    "set_lobby_message",
+    "set_thread",
+    "stop",
+    "time_is_up",
+]

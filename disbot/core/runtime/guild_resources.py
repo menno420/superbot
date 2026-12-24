@@ -258,6 +258,31 @@ def resolve_category(
     return None
 
 
+async def open_thread(
+    channel: discord.TextChannel,
+    message_id: int,
+    name: str,
+) -> discord.Thread | None:
+    """The thread under a message, made when it is not there yet.
+
+    ``None`` when the bot may not make threads here, or Discord refuses.
+    """
+    mine = channel.permissions_for(channel.guild.me)
+    if not (mine.create_public_threads and mine.send_messages_in_threads):
+        return None
+    try:
+        return await channel.get_partial_message(message_id).create_thread(
+            name=name[:100],
+            auto_archive_duration=10080,  # a week
+        )
+    except discord.HTTPException as exc:
+        # A thread on a message has the id of that message.
+        existing = channel.guild.get_thread(message_id)
+        if existing is None:
+            logger.info("open_thread: no thread under %s: %s", message_id, exc)
+        return existing
+
+
 async def ensure_category(
     guild: discord.Guild,
     name: str,

@@ -218,6 +218,9 @@ async def teardown(guild_id: int) -> None:
     # 39. Records of endless runs.
     await _teardown_game_runs(guild_id)
 
+    # 40. Adventures — with (by cascade) their players and journal.
+    await _teardown_adventures(guild_id)
+
     logger.info("guild_lifecycle.teardown: complete for guild=%d", guild_id)
 
 
@@ -969,6 +972,26 @@ async def _teardown_game_runs(guild_id: int) -> None:
     except Exception as exc:
         logger.warning(
             "guild_lifecycle: game runs teardown failed for guild=%d: %s",
+            guild_id,
+            exc,
+        )
+
+
+async def _teardown_adventures(guild_id: int) -> None:
+    """Delete every adventure for the departed guild."""
+    try:
+        from utils.db.adventure import delete_for_guild as _adventures_delete
+
+        count = await _adventures_delete(guild_id)
+        if count:
+            logger.debug(
+                "guild_lifecycle: deleted %d adventure(s) for guild=%d",
+                count,
+                guild_id,
+            )
+    except Exception as exc:
+        logger.warning(
+            "guild_lifecycle: adventure teardown failed for guild=%d: %s",
             guild_id,
             exc,
         )

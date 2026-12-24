@@ -349,6 +349,15 @@
     "visibility_tier": "user"
    },
    {
+    "description": "Stories to play together: choices, dice, fights and endings",
+    "display_name": "Adventures",
+    "emoji": "🏰",
+    "key": "adventure",
+    "parent_hub": "games",
+    "top_level": false,
+    "visibility_tier": "user"
+   },
+   {
     "description": "Collaborative counting game",
     "display_name": "Counting",
     "emoji": "🔢",
@@ -557,6 +566,21 @@
   "parts_off": []
  },
  "settings": {
+  "adventure": [
+   {
+    "allowed_values": [],
+    "capability_required": "adventure.settings.configure",
+    "default": true,
+    "hint": "Lets every member start an adventure. Off: only staff can. Everybody can still join one.",
+    "input_hint": "",
+    "name": "members_can_start",
+    "provenance": "default",
+    "settings_key": "adventure_members_can_start",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   }
+  ],
   "ai": [
    {
     "allowed_values": [],

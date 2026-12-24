@@ -1,0 +1,554 @@
+"""Adventures from the invitation to the ending, by pressing the real buttons.
+
+Discord is a small fake that keeps messages. The rows are kept in memory, and in
+a real Postgres as well when ``DATABASE_URL`` is set (not with ``-n``: the tests
+share one server id).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import copy
+import os
+import random
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+
+import discord
+import pytest
+import pytest_asyncio
+
+from cogs.adventure_cog import AdventureCog
+from services import adventure_service as service
+from services.adventure.config import MAX_PER_MEMBER
+from services.adventure_service import AdventureError
+from utils.db import adventure as db
+from utils.db import pool
+from views.adventure import menu
+
+GUILD = 9_000_000_000_000_000_122
+CHANNEL = 500
+ANN, BOB, EVE = 1, 2, 3
+
+
+class Memory:
+    """``utils.db.adventure`` with dictionaries, one transaction at a time."""
+
+    def __init__(self) -> None:
+        self.rows: dict[int, dict] = {}
+        self.people: dict[int, dict[int, dict]] = {}
+        self.journal: dict[int, list[dict]] = {}
+        self.lock = asyncio.Lock()
+
+    @asynccontextmanager
+    async def transaction(self):
+        async with self.lock:
+            before = copy.deepcopy((self.rows, self.people, self.journal))
+            try:
+                yield None
+            except BaseException:
+                self.rows, self.people, self.journal = before
+                raise
+
+    async def lock_guild(self, guild_id, *, conn):
+        pass
+
+    async def insert(self, *, conn, **values):
+        new = len(self.rows) + 1
+        self.rows[new] = {
+            "id": new, "status": "lobby", "state": None, "revision": 1, "shown": 0,
+            "thread_id": None, "lobby_id": None, "message_id": None, "note": "",
+            "shown_scene": None, "ending": None, "updated_at": _now(), **values,
+        }
+        self.people[new], self.journal[new] = {}, []
+        return new
+
+    async def get(self, adventure_id, *, lock=False, conn=None):
+        return copy.deepcopy(self.rows.get(adventure_id))
+
+    async def players(self, adventure_id, *, conn=None):
+        return copy.deepcopy(list(self.people[adventure_id].values()))
+
+    async def save(self, adventure_id, *, conn, **values):
+        row = self.rows[adventure_id]
+        row.update(copy.deepcopy(values), revision=row["revision"] + 1, updated_at=_now())
+        return row["revision"]
+
+    async def add_turn(self, adventure_id, turn, scene, choices, events, *, conn):
+        assert turn not in [t["turn"] for t in self.journal[adventure_id]]
+        self.journal[adventure_id].append(
+            copy.deepcopy({"turn": turn, "scene": scene, "choices": choices, "events": events}),
+        )
+
+    async def put_player(self, adventure_id, user_id, hero, *, conn):
+        self.people[adventure_id].setdefault(user_id, {"user_id": user_id, "is_gone": False})
+        self.people[adventure_id][user_id]["hero"] = hero
+
+    async def remove_player(self, adventure_id, user_id, *, conn):
+        del self.people[adventure_id][user_id]
+
+    async def mark_gone(self, adventure_id, user_id, *, conn):
+        self.people[adventure_id][user_id]["is_gone"] = True
+
+    async def set_lobby_message(self, adventure_id, message_id):
+        self.rows[adventure_id]["lobby_id"] = message_id
+
+    async def set_thread(self, adventure_id, thread_id):
+        self.rows[adventure_id]["thread_id"] = thread_id
+
+    async def mark_shown(self, adventure_id, revision, message_id, scene):
+        row = self.rows[adventure_id]
+        if row["shown"] <= revision:
+            row.update(shown=revision, message_id=message_id, shown_scene=scene)
+
+    async def needs_attention(self, now, stale):
+        found = []
+        for row in self.rows.values():
+            is_open = row["status"] in service.OPEN
+            is_due = bool(row["deadline"] and row["deadline"] <= now)
+            behind = row["shown"] < row["revision"] and row["updated_at"] <= stale
+            if (is_open and is_due) or behind:
+                found.append({"id": row["id"], "guild_id": row["guild_id"], "is_due": is_due})
+        return found
+
+    async def count_open(self, guild_id, *, conn):
+        return sum(r["status"] in service.OPEN for r in self.rows.values())
+
+    async def open_for_member(self, guild_id, user_id, *, conn=None):
+        return [
+            copy.deepcopy(row)
+            for row in self.rows.values()
+            if row["status"] in service.OPEN
+            and (
+                (user_id in self.people[row["id"]]
+                 and not self.people[row["id"]][user_id]["is_gone"])
+                or (row["status"] == "lobby" and row["host_id"] == user_id)
+            )
+        ]
+
+    async def endings(self, guild_id, user_id):
+        return [
+            {"story": r["story"], "ending": r["ending"], "times": 1}
+            for r in self.rows.values()
+            if r["status"] == "finished" and user_id in self.people[r["id"]]
+        ]
+
+    async def turns(self, adventure_id):
+        return copy.deepcopy(self.journal[adventure_id])
+
+    async def put_back(self, adventure_id, **values):
+        self.rows[adventure_id].update(values)
+
+
+async def _put_back(adventure_id, **values):
+    """Change a stored row behind the service's back (time travel)."""
+    for column, value in values.items():
+        await pool.execute(
+            f"UPDATE adventures SET {column}=$2 WHERE id=$1",  # noqa: S608
+            (adventure_id, value),
+        )
+
+
+@pytest_asyncio.fixture(params=["memory", "postgres"])
+async def store(request, monkeypatch):
+    monkeypatch.setattr(menu, "members_can_start", AsyncMock(return_value=True))
+    monkeypatch.setattr(service, "_dice", random.Random(4))
+    if request.param == "memory":
+        memory = Memory()
+        for name in dir(Memory):
+            if not name.startswith("_") and hasattr(db, name):
+                monkeypatch.setattr(db, name, getattr(memory, name))
+        monkeypatch.setattr(pool, "transaction", memory.transaction)
+        yield SimpleNamespace(change=memory.put_back)
+        return
+    if not os.environ.get("DATABASE_URL"):
+        pytest.skip("DATABASE_URL unset — real-Postgres test skipped (CI)")
+    await pool.init()
+    await db.delete_for_guild(GUILD)
+    try:
+        yield SimpleNamespace(change=_put_back)
+    finally:
+        await db.delete_for_guild(GUILD)
+        await pool.close()
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+# --------------------------------------------------------------- a small Discord
+
+
+class Place:
+    """A channel or thread that keeps its messages."""
+
+    def __init__(self, world: World, place_id: int, kind: type) -> None:
+        self.world, self.id = world, place_id
+        self.messages: dict[int, SimpleNamespace] = {}
+        self.fails = 0
+        self.mock = MagicMock(spec=kind)
+        self.mock.id = place_id
+        self.mock.guild = world.guild
+        self.mock.send = self.send
+        self.mock.get_partial_message = self.partial
+        rights = discord.Permissions.all()
+        self.mock.permissions_for = lambda _member: rights
+
+    def _fail(self) -> None:
+        if self.fails:
+            self.fails -= 1
+            raise discord.HTTPException(MagicMock(status=500), "down")
+
+    async def send(self, content=None, *, embed, view=None, allowed_mentions=None):
+        self._fail()
+        message = SimpleNamespace(
+            id=self.world.next_id(), content=content, embed=embed, view=view,
+            pings=allowed_mentions, jump_url="https://discord.com/x",
+        )
+        self.messages[message.id] = message
+        return message
+
+    def partial(self, message_id: int):
+        async def edit(**changes):
+            self._fail()
+            if message_id not in self.messages:
+                raise discord.NotFound(MagicMock(status=404), "gone")
+            vars(self.messages[message_id]).update(changes)
+
+        async def create_thread(**_options):
+            thread = Place(self.world, message_id, discord.Thread)
+            thread.mock.parent = self.mock
+            self.world.places[message_id] = thread
+            return thread.mock
+
+        return SimpleNamespace(edit=edit, create_thread=create_thread)
+
+    @property
+    def newest(self) -> SimpleNamespace:
+        return self.messages[max(self.messages)]
+
+
+class World:
+    def __init__(self) -> None:
+        self._id = 1000
+        self.guild = MagicMock(id=GUILD)
+        self.places: dict[int, Place] = {}
+        self.places[CHANNEL] = Place(self, CHANNEL, discord.TextChannel)
+        self.bot = MagicMock()
+        self.bot.get_guild = lambda gid: self.guild if gid == GUILD else None
+        self.bot.get_channel = lambda cid: (
+            self.places[cid].mock if cid in self.places else None
+        )
+        self.bot.fetch_channel = AsyncMock(
+            side_effect=discord.NotFound(MagicMock(status=404), "gone"),
+        )
+        self.cog = AdventureCog(self.bot)
+
+    def next_id(self) -> int:
+        self._id += 1
+        return self._id
+
+    @property
+    def channel(self) -> Place:
+        return self.places[CHANNEL]
+
+    @property
+    def thread(self) -> Place:
+        return next(p for key, p in self.places.items() if key != CHANNEL)
+
+    def restart(self) -> None:
+        """A new process: nothing but the database and Discord is left."""
+        self.cog = AdventureCog(self.bot)
+
+    async def press(self, user_id: int, custom_id: str, place: Place | None = None):
+        """Press a button by its id; returns what was said in private."""
+        interaction = MagicMock()
+        interaction.user = _user(user_id)
+        interaction.guild, interaction.guild_id = self.guild, GUILD
+        interaction.channel = (place or self.channel).mock
+        interaction.response.is_done = MagicMock(side_effect=[False] + [True] * 50)
+        interaction.response.defer = AsyncMock()
+        interaction.followup.send = AsyncMock()
+        await self.cog._on_press(interaction, custom_id.removeprefix("adventure:"), None, "")
+        interaction.response.defer.assert_awaited()
+        return [
+            call.kwargs.get("content") or call.kwargs["embed"].title
+            for call in interaction.followup.send.await_args_list
+        ]
+
+    async def click(self, user_id: int, label: str, place: Place | None = None):
+        """Press the button with this label on the newest message."""
+        place = place or self.thread
+        return await self.press(user_id, _id(place.newest, label), place)
+
+
+def _user(user_id: int, *, staff: bool = False):
+    user = MagicMock(spec=discord.Member)
+    user.id = user_id
+    user.guild_permissions = discord.Permissions(manage_channels=staff)
+    return user
+
+
+def _id(message, label: str) -> str:
+    return next(b.custom_id for b in message.view.children if b.label == label)
+
+
+async def _invite(world: World, host: int = ANN, pace: str = "live") -> int:
+    await menu.post_lobby(
+        world.guild, world.channel.mock, _user(host),
+        story="aethermoor", level=2, pace=pace,
+    )
+    return (await service.mine(GUILD, host))[-1].id
+
+
+async def _begin(world: World, *members: int, pace: str = "live") -> int:
+    adventure_id = await _invite(world, pace=pace)
+    for user_id, hero in zip(members, ("Warrior", "Mage", "Scout"), strict=False):
+        assert await world.click(user_id, hero, world.channel) == []
+    assert await world.click(members[0], "Begin", world.channel) == []
+    return adventure_id
+
+
+async def _play_to_the_end(world: World, *members: int) -> None:
+    for _ in range(120):
+        message = world.thread.newest
+        first = message.view.children[0]
+        if first.label == "Play again":
+            return
+        for user_id in members:
+            if world.thread.newest is message and first.custom_id in [
+                b.custom_id for b in message.view.children
+            ]:
+                await world.press(user_id, first.custom_id, world.thread)
+    raise AssertionError("the adventure did not end")
+
+
+# ------------------------------------------------------------------- the tests
+
+
+@pytest.mark.asyncio
+async def test_two_members_play_a_whole_story_through_restarts(store):
+    world = World()
+    adventure_id = await _begin(world, ANN, BOB)
+    opening = world.thread.newest
+    assert opening.content == "<@1> <@2>"  # calls the party, once
+    assert "are playing" in world.channel.newest.embed.description
+    assert world.channel.newest.view is None
+
+    assert await world.click(ANN, "Study the seal") == []
+    assert "Waiting for <@2>" in world.thread.newest.embed.description
+    world.restart()
+    await world.click(BOB, "Study the seal")
+    assert world.thread.newest is not opening
+    assert opening.view is None  # a turned page has no buttons
+    assert world.thread.newest.content is None
+
+    await _play_to_the_end(world, ANN, BOB)
+    game = await service.get(adventure_id)
+    assert game.status == service.FINISHED
+    assert game.shown == game.revision
+    assert "The end:" in world.thread.newest.embed.description
+    assert "finished this story" in world.channel.newest.embed.description
+    found = await service.endings_found(GUILD, ANN)
+    assert found == {"aethermoor": {game.ending: 1}}
+    page = menu.mine_embed(await service.mine(GUILD, ANN), found)
+    assert "1 of 4 endings found" in page.description
+
+    said = await world.click(ANN, "Play again")
+    assert "A new invitation" in said[0]
+    assert "The party (0 of 4)" in world.channel.newest.embed.description
+
+
+@pytest.mark.asyncio
+async def test_a_turn_ends_once_however_often_somebody_presses(store):
+    world = World()
+    adventure_id = await _begin(world, ANN)
+    old = _id(world.thread.newest, "Follow the tracks")
+    said = await asyncio.gather(*(world.press(ANN, old, world.thread) for _ in range(4)))
+    assert sum(1 for s in said if s == []) == 1
+    assert all("That turn is over" in s[0] for s in said if s)
+    game = await service.get(adventure_id)
+    assert game.state.turn == 2
+    assert len(await db.turns(adventure_id)) == 1
+
+
+@pytest.mark.asyncio
+async def test_two_votes_at_the_same_moment_both_count(store):
+    world = World()
+    adventure_id = await _begin(world, ANN, BOB)
+    vote = _id(world.thread.newest, "Follow the tracks")
+    await asyncio.gather(
+        world.press(ANN, vote, world.thread),
+        world.press(BOB, vote, world.thread),
+    )
+    (turn,) = await db.turns(adventure_id)
+    assert turn["choices"] == {"1": "track", "2": "track"}
+
+
+@pytest.mark.asyncio
+async def test_outsiders_and_wrong_moments_are_refused(store):
+    world = World()
+    await _invite(world)
+    assert "Pick a hero first" in (await world.click(ANN, "Begin", world.channel))[0]
+    await world.click(BOB, "Mage", world.channel)
+    assert "Only <@1> can begin" in (await world.click(BOB, "Begin", world.channel))[0]
+    join = _id(world.channel.newest, "Scout")
+    await world.click(ANN, "Scout", world.channel)
+    await world.click(ANN, "Begin", world.channel)
+    assert "already started" in (await world.press(EVE, join))[0]
+    said = await world.click(EVE, "Follow the tracks")
+    assert "not in this adventure" in said[0]
+
+
+@pytest.mark.asyncio
+async def test_a_full_party_and_the_limit_per_member(store):
+    world = World()
+    await _invite(world)
+    for user_id in range(10, 14):
+        assert await world.click(user_id, "Mage", world.channel) == []
+    assert "full" in (await world.click(20, "Mage", world.channel))[0]
+    assert await world.click(10, "Scout", world.channel) == []  # changing is fine
+    for _ in range(MAX_PER_MEMBER - 1):
+        await _invite(world)
+    with pytest.raises(AdventureError, match="already"):
+        await _invite(world)
+
+
+@pytest.mark.asyncio
+async def test_time_goes_on_without_who_is_away_and_pauses_when_nobody_is_there(store):
+    world = World()
+    adventure_id = await _begin(world, ANN, BOB)
+    await world.click(ANN, "Follow the tracks")
+    await store.change(adventure_id, deadline=_now() - timedelta(seconds=1))
+    await world.cog.look_around()
+    game = await service.get(adventure_id)
+    assert (game.status, game.state.turn) == (service.ACTIVE, 2)
+
+    await store.change(adventure_id, deadline=_now() - timedelta(seconds=1))
+    await world.cog.look_around()
+    assert (await service.get(adventure_id)).status == service.PAUSED
+    assert "Paused" in world.thread.newest.embed.description
+    assert await world.click(BOB, "Go on") == []
+    game = await service.get(adventure_id)
+    assert (game.status, game.state.turn) == (service.ACTIVE, 2)
+    assert game.deadline > _now()
+
+
+@pytest.mark.asyncio
+async def test_a_message_discord_refused_is_painted_later_and_nothing_rolls_twice(store):
+    world = World()
+    adventure_id = await _begin(world, ANN)
+    page = world.thread.newest
+    world.thread.fails = 1
+    await world.click(ANN, "Study the seal")
+    assert world.thread.newest is page
+    stored = await service.get(adventure_id)
+    assert (stored.state.turn, stored.shown < stored.revision) == (2, True)
+    await store.change(adventure_id, updated_at=_now() - timedelta(minutes=1))
+    await world.cog.look_around()
+    assert world.thread.newest is not page
+    after = await service.get(adventure_id)
+    assert after.state == stored.state
+    assert after.shown == after.revision
+
+
+@pytest.mark.asyncio
+async def test_a_deleted_message_comes_back_and_a_deleted_thread_ends_it(store):
+    world = World()
+    adventure_id = await _begin(world, ANN, BOB)
+    vote = _id(world.thread.newest, "Follow the tracks")
+    world.thread.messages.clear()
+    await world.press(ANN, vote, world.thread)
+    assert "✅ Follow the tracks" in world.thread.newest.embed.description
+    del world.places[world.thread.id]
+    await world.press(BOB, vote)
+    game = await service.get(adventure_id)
+    assert game.status == service.CANCELLED
+    assert game.shown == game.revision
+
+
+@pytest.mark.asyncio
+async def test_leaving_goes_on_with_the_rest_and_the_last_one_ends_it(store):
+    world = World()
+    adventure_id = await _begin(world, ANN, BOB)
+    await world.click(ANN, "Follow the tracks")
+    await service.leave(adventure_id, BOB)  # everybody who is left has chosen
+    game = await service.get(adventure_id)
+    assert game.state.turn == 2
+    await world.cog.painter.paint(adventure_id)
+    assert "<@2>" not in world.thread.newest.embed.description
+    game = await service.leave(adventure_id, ANN)
+    assert (game.status, game.note) == (service.CANCELLED, "Everybody left.")
+
+
+@pytest.mark.asyncio
+async def test_only_the_host_and_staff_end_it_for_everybody(store):
+    world = World()
+    adventure_id = await _begin(world, ANN, BOB)
+    with pytest.raises(AdventureError, match="Only the host"):
+        await service.stop(adventure_id, BOB, is_staff=False)
+    game = await service.stop(adventure_id, EVE, is_staff=True)
+    await world.cog.painter.paint(adventure_id)
+    assert game.status == service.CANCELLED
+    assert world.thread.newest.view is None
+    assert "stopped" in world.channel.newest.embed.description
+
+
+@pytest.mark.asyncio
+async def test_an_invitation_nobody_begins_is_taken_down(store):
+    world = World()
+    adventure_id = await _invite(world)
+    await store.change(adventure_id, deadline=_now() - timedelta(seconds=1))
+    await world.cog.look_around()
+    assert "did not begin in time" in world.channel.newest.embed.description
+    assert world.channel.newest.view is None
+
+
+@pytest.mark.asyncio
+async def test_a_story_that_changed_under_an_adventure_stops_it_kindly(store):
+    world = World()
+    adventure_id = await _begin(world, ANN)
+    game = await service.get(adventure_id)
+    state = game.state.to_json() | {"scene": "gone"}
+    vote = _id(world.thread.newest, "Follow the tracks")
+    await store.change(
+        adventure_id, state=state, deadline=_now() - timedelta(seconds=1),
+    )
+    assert "has changed" in (await world.press(ANN, vote, world.thread))[0]
+    await world.cog.look_around()
+    assert (await service.get(adventure_id)).status == service.CANCELLED
+    assert "has changed" in world.thread.newest.embed.description
+
+
+@pytest.mark.asyncio
+async def test_without_the_right_to_make_threads_it_plays_in_the_channel(store):
+    world = World()
+    rights = discord.Permissions.all()
+    rights.update(create_public_threads=False)
+    world.channel.mock.permissions_for = lambda _member: rights
+    adventure_id = await _begin(world, ANN)
+    assert list(world.places) == [CHANNEL]
+    assert "The missing caravan" in world.channel.newest.embed.description
+    assert (await service.get(adventure_id)).thread_id is None
+
+
+@pytest.mark.asyncio
+async def test_a_member_cannot_start_when_only_staff_may(store, monkeypatch):
+    monkeypatch.setattr(menu, "members_can_start", AsyncMock(return_value=False))
+    world = World()
+    with pytest.raises(AdventureError, match="only staff"):
+        await _invite(world)
+    await menu.post_lobby(
+        world.guild, world.channel.mock, _user(ANN, staff=True),
+        story="aethermoor", level=2, pace="live",
+    )
+
+
+@pytest.mark.asyncio
+async def test_more_shows_the_hero_and_an_outsider_gets_no_buttons(store):
+    world = World()
+    await _begin(world, ANN)
+    assert await world.click(ANN, "More") == ["⚔️ You are the Warrior"]
+    assert await world.click(EVE, "More") == ["🏰 This adventure"]

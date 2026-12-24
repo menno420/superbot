@@ -1,16 +1,16 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T11:30:57Z",
+    "generated_at": "2026-12-24T12:30:45Z",
     "build": {
-      "commit": "88685cb9",
-      "subject": "Merge pull request #2570 from menno420/claude/resetxp-live-note",
-      "committed_at": "2026-12-24T11:30:57Z"
+      "commit": "1f2331e2",
+      "subject": "Adventure engine: claim and session card",
+      "committed_at": "2026-12-24T12:30:45Z"
     }
   },
   "counts": {
-    "commands": 530,
-    "features": 47,
-    "games": 11
+    "commands": 532,
+    "features": 48,
+    "games": 12
   },
   "catalogue": [
     {
@@ -299,6 +299,26 @@
         "economy"
       ],
       "is_game": false
+    },
+    {
+      "key": "adventure",
+      "display_name": "Adventures",
+      "description": "Stories to play together: choices, dice, fights and endings",
+      "emoji": "🏰",
+      "category": "games",
+      "tags": [
+        "games",
+        "adventure",
+        "rpg",
+        "story",
+        "dice",
+        "coop",
+        "dungeon"
+      ],
+      "badges": [
+        "games"
+      ],
+      "is_game": true
     },
     {
       "key": "btd6",
@@ -4946,6 +4966,44 @@
           "status": "ideas"
         }
       ],
+      "notes": null
+    },
+    {
+      "name": "adventure",
+      "parent": "",
+      "type": "prefix",
+      "feature": "adventure",
+      "aliases": [
+        "adventures"
+      ],
+      "category": "games",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Play a story with choices, dice and fights: together, or alone.",
+      "usage": "Open the adventure menu.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "adventure",
+      "parent": "",
+      "type": "slash",
+      "feature": "adventure",
+      "aliases": [],
+      "category": "games",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Play a story with choices, dice and fights: together, or alone.",
+      "usage": "Play a story together, or alone.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
       "notes": null
     },
     {
@@ -16465,6 +16523,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-24",
+      "title": "Adventures",
+      "kind": "feature",
+      "summary": "Type !adventure or /adventure and play a story with up to four people, or alone. You pick a hero, choose together what happens, and the dice decide whether it works. What you do early changes what you can do later. In a fight, look at what the enemy is doing: attacking is not always best. Play it together in one evening, or choose Take your time and give everybody a day per turn. The first story is The Lost City of Aethermoor, with four endings."
+    },
     {
       "date": "2026-12-23",
       "title": "Old menus stay away",

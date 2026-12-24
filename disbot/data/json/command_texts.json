@@ -6,6 +6,7 @@
   "420": "Opens the 420 page: wisdom and number facts.",
   "admin": "Opens everything for administrators.",
   "adminmenu": "Opens everything for administrators.",
+  "adventure": "Play a story with choices, dice and fights: together, or alone.",
   "ai": "Opens the menu for AI answers.",
   "ai forget": "Makes the AI forget the conversation in this channel.",
   "ai policy": "Shows whether the AI may answer in a channel, and which setting decides that.",
@@ -321,6 +322,7 @@
   "xpmenu": "Shows your level and XP."
  },
  "more": {
+  "adventure": "Post an invitation, let up to four people pick a hero, and press **Begin**. **My adventures** shows what is still going on and the endings you found.",
   "boathouse": "Coral sometimes comes up when you fish in deep water (`!sail`).",
   "btd6 events event": "Pick the kind first: race, boss, ct or odyssey. `!btd6 events live` shows the events and their ids.",
   "btd6 strat submit": "Discord can only open the form from the slash version: `/btd6 strat submit`.",
