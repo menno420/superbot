@@ -71,8 +71,14 @@ class ImageGateway:
         if request.request_id <= 0 or request.user_id <= 0:
             return ImageResult("invalid_request")
         return await self._queued_execute(
-            _ImageJob(f"manual:{request.request_id}", request.guild_id, request.user_id,
-                      ImageSource.MANUAL, request.profile, request.prompt),
+            _ImageJob(
+                f"manual:{request.request_id}",
+                request.guild_id,
+                request.user_id,
+                ImageSource.MANUAL,
+                request.profile,
+                request.prompt,
+            ),
         )
 
     async def execute_adventure(self, request: AdventureImageRequest) -> ImageResult:
@@ -82,14 +88,21 @@ class ImageGateway:
         if not image_guild_admitted(request.guild_id):
             return ImageResult("guild_restricted")
         if (
-            request.run_id <= 0 or request.revision < 0
+            request.run_id <= 0
+            or request.revision < 0
             or re.fullmatch(r"[a-z0-9_-]{1,48}", request.slot) is None
         ):
             return ImageResult("invalid_request")
         key = f"adventure:{request.guild_id}:{request.run_id}:{request.revision}:{request.slot}"
         return await self._queued_execute(
-            _ImageJob(key, request.guild_id, None, ImageSource.ADVENTURE,
-                      request.profile, request.prompt),
+            _ImageJob(
+                key,
+                request.guild_id,
+                None,
+                ImageSource.ADVENTURE,
+                request.profile,
+                request.prompt,
+            ),
         )
 
     async def _queued_execute(self, job: _ImageJob) -> ImageResult:
@@ -114,7 +127,10 @@ class ImageGateway:
         # A queued job rechecks the switches after waiting, before any provider.
         if not image_guild_admitted(job.guild_id):
             return ImageResult("disabled")
-        if job.source is ImageSource.ADVENTURE and not adventure_image_generation_enabled():
+        if (
+            job.source is ImageSource.ADVENTURE
+            and not adventure_image_generation_enabled()
+        ):
             return ImageResult("disabled")
         prompt = job.prompt.strip()
         if not prompt or len(prompt) > MAX_PROMPT_CHARS:

@@ -224,7 +224,9 @@ class AIGateway:
         """Route binary media through the same provider gateway entry point."""
         return await self._image_gateway.execute(request)
 
-    async def execute_adventure_image(self, request: AdventureImageRequest) -> ImageResult:
+    async def execute_adventure_image(
+        self, request: AdventureImageRequest
+    ) -> ImageResult:
         """Trusted Adventure event ingress, using the same binary-media pipeline."""
         return await self._image_gateway.execute_adventure(request)
 

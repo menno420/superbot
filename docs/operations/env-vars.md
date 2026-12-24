@@ -65,7 +65,7 @@ only — never a value**; the values live in Railway service variables
 | `PARAGON_API_KEY` | config, services | `disbot/config.py:254` *(default)*<br>`disbot/services/paragon_service.py:50` *(default)* |
 | `RAILWAY_GIT_COMMIT_SHA` | core | `disbot/core/runtime/command_manifest.py:243` *(default)* |
 | `SETUP_ADVISOR_OPENAI_MODEL` | config, services | `disbot/config.py:222` *(default)*<br>`disbot/services/setup_ai_advisor.py:204` *(default)* |
-| `SETUP_ADVISOR_PROVIDER` | config, core, services | `disbot/config.py:221` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:144` *(default)*<br>`disbot/services/setup_ai_advisor.py:477` *(default)* |
+| `SETUP_ADVISOR_PROVIDER` | config, core, services | `disbot/config.py:221` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:146` *(default)*<br>`disbot/services/setup_ai_advisor.py:477` *(default)* |
 | `STRICT_DISABLED` | bot1 | `disbot/bot1.py:197` *(default)* |
 
 <!-- END GENERATED — everything below is hand-maintained (web-tier env vars the disbot scanner can't see); the scanner preserves it across --write-doc. -->

@@ -28,7 +28,11 @@ async def reserve(
     well beyond the gateway's bounded 65s external call window. Reservations
     are not refunded on errors, ambiguous timeouts or moderator rejection.
     """
-    if source not in SOURCE_TENTHS or cost <= 0 or (source == "manual") != (user_id is not None):
+    if (
+        source not in SOURCE_TENTHS
+        or cost <= 0
+        or (source == "manual") != (user_id is not None)
+    ):
         raise ValueError("invalid image reservation")
     async with pool.get().acquire() as conn, conn.transaction():
         await conn.execute("SELECT pg_advisory_xact_lock($1)", _LOCK)

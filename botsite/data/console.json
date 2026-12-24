@@ -1,7 +1,11 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T17:30:13Z",
-    "build": {},
+    "generated_at": "2026-12-24T17:31:56Z",
+    "build": {
+      "commit": "d92c255",
+      "subject": "Expand image quotas, prepare Adventure scene adapter, and repair CI invariants",
+      "committed_at": "2026-12-24T17:31:56Z"
+    },
     "schema_version": 1
   },
   "sessions": [

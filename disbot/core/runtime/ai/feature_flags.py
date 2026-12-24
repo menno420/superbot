@@ -116,7 +116,9 @@ def image_generation_enabled() -> bool:
 
 def adventure_image_generation_enabled() -> bool:
     """Adventure auto-art is independently gated until a producer is wired."""
-    return image_generation_enabled() and _bool_env("AI_ADVENTURE_IMAGE_GENERATION_ENABLED")
+    return image_generation_enabled() and _bool_env(
+        "AI_ADVENTURE_IMAGE_GENERATION_ENABLED"
+    )
 
 
 def ai_server_member_lookup_enabled() -> bool:
