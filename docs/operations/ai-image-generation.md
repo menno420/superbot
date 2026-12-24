@@ -136,7 +136,8 @@ one that does not exist, and emits `ai.picture_requested`. `AICog` subscribes an
 
 Each scene of a story gets one picture, made the first time a group gets there
 and then shown to every group (`adventure_pictures`, migration 126). The two
-stories have 23 scenes, so all of them together cost about 2,400 neurons, once.
+written stories have 23 scenes, so all of them together cost about 2,400 neurons, once. A story invented by the AI
+adds its own scenes to that, from the same Adventure budget.
 
 - `views/adventure/painter.py` posts a scene at once, with its picture when there
   is one. When there is none it has one made afterwards and adds it to the message,
@@ -192,5 +193,19 @@ Adventure pictures go through the same check.
 (Schnell 1.714s, Klein 3.691s). Both actual output JPEGs were replayed
 through the adapter's strict decoder. The automated test suite covers
 wire formats, permissions, quotas, malformed responses, moderation failure,
-duplicate admission and attachment delivery. Live Discord, live moderation
-and real PostgreSQL validation remain deployment gates, not claimed successes.
+duplicate admission and attachment delivery. What was tried on
+the live bot after that is in the next section.
+
+## Seen live, and not
+
+In the test server on 2026-12-24, by a Claude session using the owner's account.
+
+**Seen:** `/imagine quick` with the member's name and no ping; a refusal that only the asker sees; asking the AI in
+ordinary words ("Draw me a friendly dragon reading a book"), its honest line after a refusal, and no picture for "Can
+you make pictures?"; the Image budget page; adventure pictures in both looks (4 of the 23 scenes of the two written
+stories), one that stays during a fight, a kept one for a second group and after a restart; a knight fighting a dragon
+gets a picture, a warrior covered in blood does not.
+
+**Not seen, tests only:** a member reaching 10 in a day, a server reaching its half, the daily and monthly ceilings,
+and a changed budget variable. No limit was reached and no budget number was changed. Also not seen: the other 19
+scenes, a picture for a member who is not the owner, and an adventure fight through the new check.
