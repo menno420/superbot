@@ -20,6 +20,8 @@ from typing import TYPE_CHECKING, Any
 from services import character_service, game_xp_service
 from services.adventure import rules
 from services.adventure.config import (
+    AI_CALLS_PER_ADVENTURE,
+    AI_CALLS_PER_SERVER_A_DAY,
     LOBBY_TIME,
     MAX_PER_MEMBER,
     MAX_PER_SERVER,
@@ -65,6 +67,10 @@ class AdventureError(ValueError):
     """A request that cannot be carried out; the message is user-facing."""
 
 
+class _NoCallsLeftError(Exception):
+    """This server used its AI calls of today."""
+
+
 @dataclass(frozen=True)
 class Player:
     user_id: int
@@ -92,6 +98,7 @@ class Game:
     shown_scene: str | None = None
     ending: str | None = None
     note: str = ""
+    told: str = ""  # the last turn in the words of the AI, when there are any
     deadline: datetime | None = None
     state: Adventure | None = None
     players: list[Player] = field(default_factory=list)
@@ -168,7 +175,12 @@ def _game(row: dict[str, Any], players: list[dict[str, Any]]) -> Game:
 
 async def get(adventure_id: int) -> Game | None:
     row = await db.get(adventure_id)
-    return _game(row, await db.players(adventure_id)) if row else None
+    if row is None:
+        return None
+    game = _game(row, await db.players(adventure_id))
+    if game.state is not None and game.state.turn > 1:
+        game.told = await db.told(adventure_id, game.state.turn - 1)
+    return game
 
 
 # ----------------------------------------------------------------- one change
@@ -516,6 +528,40 @@ async def mark_shown(game: Game, message_id: int | None) -> None:
     )
 
 
+# ---------------------------------------------------------- the AI storyteller
+
+
+async def journal(adventure_id: int) -> list[dict[str, Any]]:
+    """Every turn that is over, oldest first."""
+    return await db.turns(adventure_id)
+
+
+async def take_ai_call(game: Game) -> bool:
+    """Count an AI call before it is made; ``False`` when a limit is reached."""
+    try:
+        async with pool.transaction() as conn:
+            if not await db.count_ai_call(
+                game.id,
+                AI_CALLS_PER_ADVENTURE,
+                conn=conn,
+            ):
+                return False
+            if not await db.count_ai_call_today(
+                game.guild_id,
+                AI_CALLS_PER_SERVER_A_DAY,
+                conn=conn,
+            ):
+                raise _NoCallsLeftError  # takes back the one for the adventure
+    except _NoCallsLeftError:
+        return False
+    return True
+
+
+async def keep_told(adventure_id: int, turn: int, text: str) -> None:
+    """Keep the AI's words with the turn they are about."""
+    await db.set_told(adventure_id, turn, text)
+
+
 # ------------------------------------------------------------------- the pages
 
 
@@ -572,6 +618,8 @@ __all__ = [
     "get",
     "give_up",
     "join",
+    "journal",
+    "keep_told",
     "leave",
     "mark_shown",
     "mine",
@@ -581,5 +629,6 @@ __all__ = [
     "set_lobby_message",
     "set_thread",
     "stop",
+    "take_ai_call",
     "time_is_up",
 ]

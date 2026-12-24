@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T19:38:39Z",
+    "generated_at": "2026-12-24T20:12:58Z",
     "build": {
-      "commit": "15a7013b",
-      "subject": "AI: a member can ask for a picture in ordinary words",
-      "committed_at": "2026-12-24T19:38:39Z"
+      "commit": "e278b29f",
+      "subject": "Adventure storyteller, step 1: claim and card",
+      "committed_at": "2026-12-24T20:12:58Z"
     },
     "schema_version": 1,
     "counts": {
@@ -17,9 +17,9 @@
       "env_vars": 49,
       "cogs": 60,
       "commands": 541,
-      "setting_keys": 142,
+      "setting_keys": 143,
       "setting_domains": 23,
-      "typed_settings": 122,
+      "typed_settings": 123,
       "visible_subsystems": 48,
       "synonyms": 87,
       "bot_changelog": 46
@@ -3794,6 +3794,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-24-adventure-storyteller-tells.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — the AI storyteller, step 1: it tells",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-24-adventure-pictures.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — pictures in the adventure game",
@@ -4133,14 +4141,6 @@
       "file": "2026-12-22-website-front-door.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — the website is for visitors and server owners now",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-timed-access-transcript-none.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — Timed Access works, and a transcript channel can be cleared",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -7374,7 +7374,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 128,
+          "line": 131,
           "layer": "core",
           "has_default": true
         }
@@ -7949,7 +7949,7 @@
         },
         {
           "file": "disbot/core/runtime/ai/providers/openai_moderation.py",
-          "line": 68,
+          "line": 71,
           "layer": "core",
           "has_default": true
         },
@@ -15409,6 +15409,14 @@
           "hint": "Lets every member start an adventure. Off: only staff can. Everybody can still join one.",
           "allowed_values": [],
           "default": true
+        },
+        {
+          "constant": "ADVENTURE_AI_STORYTELLER",
+          "key": "adventure_ai_storyteller",
+          "type": "bool",
+          "hint": "Lets the AI tell in its own words what happened. The dice and the rules stay the same. Needs AI to be on in this server (!ai), and sends what happens in the story to the AI provider, without names.",
+          "allowed_values": [],
+          "default": false
         }
       ]
     },

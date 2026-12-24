@@ -17,6 +17,7 @@
 | Look | `views/adventure/render.py` | a stored game becomes an embed and buttons |
 | Messages | `views/adventure/painter.py` | brings Discord up to date with what is stored |
 | Pictures | `services/adventure/illustrations.py`, `utils/db/adventure_pictures.py`, migration 126 | one picture for each scene, made once; [how](../operations/ai-image-generation.md#pictures-in-adventures) |
+| AI storyteller | `services/adventure/storyteller.py`, migration 127 | tells a turn in its own words; [below](#the-ai-storyteller) |
 | Presses | `views/adventure/presses.py`, `views/adventure/menu.py` | who pressed what |
 | Clock | `disbot/cogs/adventure_cog.py` | ends turns, repaints what is behind |
 
@@ -28,6 +29,24 @@
 3. When everybody chose (or time is up) the rules work the turn out into **events**. State, journal row and
    new deadline are saved in one transaction.
 4. The painter shows it. When Discord refuses, the clock tries again: a message is never a second roll.
+
+## The AI storyteller
+
+After a turn the page is there at once with the written text. The painter then has the turn told
+(`Painter._retell`), and when the words come while that turn is still on show, they take the place of the written
+text. The rolls, damage and items under it are always the game's own lines.
+
+- **It can't change anything.** It gets the lines the players read, the place, how the heroes are doing and the last
+  two texts, and gives back text. Members' names and ids are never sent: heroes are "the Mage".
+- **Three switches:** the bot's (`AI_ENABLED`, and `AI_TASK_ADVENTURE_TELL_ENABLED=false` to stop only this), the
+  server's AI switch (`!ai`) and **ai_storyteller** in the adventure settings, off by default.
+- **Two limits:** 60 calls for one adventure and 200 for one server on one day (UTC), counted before the call
+  (`config.py`; raising them is the owner's decision).
+- **Not shown:** an answer with a digit in it (numbers are the game's) or a link, one the safety check refuses or can't
+  check, and one that takes more than 20 seconds. Markup and mentions are taken out, half a sentence is cut off.
+  The check allows plain violence, because the written stories have fights too, and nothing else it names.
+- **Cost, measured 2026-12-24** with `gpt-4o-mini`: about $0.00016 for a turn, $0.003 for a story of 20 turns, 2 seconds
+  for an answer. The limit of one server is then about $0.03 a day.
 
 ## Add a story
 

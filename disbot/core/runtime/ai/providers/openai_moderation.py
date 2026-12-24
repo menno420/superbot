@@ -34,6 +34,9 @@ logger = logging.getLogger("bot.runtime.ai.openai_moderation")
 DEFAULT_MODERATION_MODEL = "omni-moderation-latest"
 
 
+_REQUIRED = frozenset({"sexual", "sexual/minors", "violence", "violence/graphic"})
+
+
 class OpenAIModerationProvider:
     """Async OpenAI moderation adapter for image inputs.
 
@@ -102,6 +105,31 @@ class OpenAIModerationProvider:
             if text is not None
             else [{"type": "image_url", "image_url": {"url": image_url}}]
         )
+        flagged, scores, _ = await self._verdict(input_value)
+        return not flagged and all(scores[key] < 0.5 for key in _REQUIRED)
+
+    async def story_allowed(self, text: str) -> bool:
+        """The same check for the text of an adventure, where people do fight.
+
+        Plain violence is what a fight with a dragon scores, and the written
+        stories have those too. Graphic violence and every other category count as
+        strictly as for a picture. Raises when there is no verdict.
+        """
+        flagged, scores, named = await self._verdict([{"type": "text", "text": text}])
+        if flagged and named != {"violence"}:
+            return False
+        return scores["violence/graphic"] < 0.3 and all(
+            score < 0.5 for key, score in scores.items() if key != "violence"
+        )
+
+    async def _verdict(
+        self,
+        input_value: Any,
+    ) -> tuple[bool, dict[str, float], set[str]]:
+        """OpenAI's own verdict, its scores and the categories it names.
+
+        Raises when the verdict or the scores are missing.
+        """
         response = await self._ensure_client().moderations.create(
             model=self._model,
             input=input_value,
@@ -118,15 +146,24 @@ class OpenAIModerationProvider:
         # SDK Pydantic fields use Python names such as sexual_minors;
         # the safety contract below uses the API's slash-separated aliases.
         dump = getattr(response, "model_dump", None)
-        scores = _extract_category_scores(
-            dump(by_alias=True) if callable(dump) else response,
-        )
-        required = {"sexual", "sexual/minors", "violence", "violence/graphic"}
-        if not required <= scores.keys() or not all(
+        plain = dump(by_alias=True) if callable(dump) else response
+        scores = _extract_category_scores(plain)
+        if _REQUIRED - scores.keys() or not all(
             0 <= score <= 1 for score in scores.values()
         ):
             raise ProviderUnavailableError("moderation scores unavailable")
-        return not flagged and all(scores[key] < 0.5 for key in required)
+        return flagged, scores, _named_categories(plain)
+
+
+def _named_categories(plain: Any) -> set[str]:
+    """The categories that a verdict says yes to; empty when it does not say."""
+    first = plain["results"][0] if isinstance(plain, dict) else plain.results[0]
+    found = (
+        first.get("categories")
+        if isinstance(first, dict)
+        else getattr(first, "categories", None)
+    )
+    return {k for k, v in found.items() if v} if isinstance(found, dict) else set()
 
 
 def _extract_category_scores(response: Any) -> dict[str, float]:

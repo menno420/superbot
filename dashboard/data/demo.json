@@ -579,6 +579,19 @@
     "valid": true,
     "value": true,
     "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "adventure.settings.configure",
+    "default": false,
+    "hint": "Lets the AI tell in its own words what happened. The dice and the rules stay the same. Needs AI to be on in this server (!ai), and sends what happens in the story to the AI provider, without names.",
+    "input_hint": "",
+    "name": "ai_storyteller",
+    "provenance": "default",
+    "settings_key": "adventure_ai_storyteller",
+    "valid": true,
+    "value": false,
+    "value_type": "bool"
    }
   ],
   "ai": [

@@ -52,6 +52,9 @@ from core.runtime.ai.providers import (
     ProviderUnavailableError,
 )
 from core.runtime.ai.providers.base import ToolDispatch, ToolHandler
+from core.runtime.ai.providers.openai_moderation import (
+    default_provider as default_moderator,
+)
 from core.runtime.ai.routing import RoutingTarget, default_model_for, resolve
 from core.runtime.ai.safety import precheck
 from services import metrics
@@ -229,6 +232,14 @@ class AIGateway:
     ) -> ImageResult:
         """Trusted Adventure event ingress, using the same binary-media pipeline."""
         return await self._image_gateway.execute_adventure(request)
+
+    async def story_text_allowed(self, text: str) -> bool:
+        """Whether text an AI wrote for an adventure may be shown; no answer is no."""
+        try:
+            return await asyncio.wait_for(default_moderator().story_allowed(text), 5)
+        except Exception as exc:  # noqa: BLE001 — unchecked text is not shown
+            logger.warning("story text not checked: %s", type(exc).__name__)
+            return False
 
     def get_provider(self, name: str) -> Provider | None:
         return self._providers.get(name)

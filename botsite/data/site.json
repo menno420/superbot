@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T19:38:39Z",
+    "generated_at": "2026-12-24T20:12:58Z",
     "build": {
-      "commit": "15a7013b",
-      "subject": "AI: a member can ask for a picture in ordinary words",
-      "committed_at": "2026-12-24T19:38:39Z"
+      "commit": "e278b29f",
+      "subject": "Adventure storyteller, step 1: claim and card",
+      "committed_at": "2026-12-24T20:12:58Z"
     }
   },
   "counts": {
