@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T14:59:56Z",
+    "generated_at": "2026-12-24T16:28:20Z",
     "build": {
-      "commit": "8b096345",
-      "subject": "Merge pull request #2576 from menno420/claude/characters",
-      "committed_at": "2026-12-24T14:59:56Z"
+      "commit": "8f5a3d20",
+      "subject": "Say the big hit lines better after the live fight test",
+      "committed_at": "2026-12-24T16:28:20Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3706,6 +3706,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-24-fight-engine-live-test.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — fight engine tested live",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-24-fair-dice.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — fair dice, and Combat points that count",
@@ -4136,14 +4144,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-finished-plans-to-the-archive.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — finished plans to the archive, and folders that say what they are for",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4413,20 +4413,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-09-gen1-grand-review",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-gpt-5-6-sol-eval",
       "date": "2026-07-10",
@@ -7205,6 +7191,20 @@
       "model": "claude",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-fight-engine-live-test",
+      "date": "2026-12-24",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "review/verify",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
