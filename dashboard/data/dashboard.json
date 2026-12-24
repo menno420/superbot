@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T20:12:58Z",
+    "generated_at": "2026-12-24T20:42:54Z",
     "build": {
-      "commit": "e278b29f",
-      "subject": "Adventure storyteller, step 1: claim and card",
-      "committed_at": "2026-12-24T20:12:58Z"
+      "commit": "e39c14d6",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/adventure-storyteller-tells",
+      "committed_at": "2026-12-24T20:42:54Z"
     },
     "schema_version": 1,
     "counts": {
@@ -1892,7 +1892,7 @@
       "title": "Idea — mechanize the critical-review rubric (the checker backlog)",
       "status": "ideas",
       "date": "2026-07-03",
-      "summary": "The [critical-review rubric](../../docs/archive/planning/rebuild-critical-review-rubric-2026-07-03.md) has ten",
+      "summary": "The [critical-review rubric](../archive/planning/rebuild-critical-review-rubric-2026-07-03.md) has ten",
       "subsystems": null
     },
     {
@@ -2465,7 +2465,7 @@
       "title": "Channel-deployed component-menu primitive (role menus · starboard · polls)",
       "status": "ideas",
       "date": "2026-06-21",
-      "summary": "The reaction-roles overhaul plan ([`archive/planning/reaction-roles-overhaul-plan-2026-06-21.md`](../../docs/archive/planning/reaction-roles-overhaul-plan-2026-06-21.md))",
+      "summary": "The reaction-roles overhaul plan ([`archive/planning/reaction-roles-overhaul-plan-2026-06-21.md`](../archive/planning/reaction-roles-overhaul-plan-2026-06-21.md))",
       "subsystems": [
         "role"
       ]
@@ -3666,6 +3666,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-24-stock-take-and-one-plan.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — stock-take of the live bot and one ranked plan",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-24-skill-trees.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — skill trees",
@@ -3719,6 +3727,14 @@
       "title": "2026-12-24 — mixed teams tested live",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-library-updates.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — the waiting library updates",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -3797,7 +3813,7 @@
       "file": "2026-12-24-adventure-storyteller-tells.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — the AI storyteller, step 1: it tells",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
@@ -3805,6 +3821,14 @@
       "file": "2026-12-24-adventure-pictures.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — pictures in the adventure game",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-adventure-picture-looks.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — the look of the adventure pictures",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -4120,30 +4144,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-who-said-what.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — the AI knows who said what, and bugs show their real status",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-website-live.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — the website is online",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-website-front-door.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — the website is for visitors and server owners now",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4425,62 +4425,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-shift-e2-coordinator-self-review",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-eap-verification-corrections",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-fleet-overnight-review",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-eap-journal-routine-observability",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-sol-eval-scoring",
       "date": "2026-07-10",
@@ -7198,6 +7142,20 @@
       }
     },
     {
+      "session": "2026-12-24-stock-take-and-one-plan",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "high",
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": 2,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-24-ai-makes-pictures",
       "date": "2026-12-24",
       "model": "opus-5.6",
@@ -7217,6 +7175,48 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-adventure-storyteller-tells",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-adventure-picture-looks",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-library-updates",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "mechanical refactor",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

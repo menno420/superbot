@@ -243,8 +243,8 @@
 
 **▶ Next** (from the ranked list, [`NEXT-TASKS.md`](../NEXT-TASKS.md)):
 
-- `[offline]` **Chicken farm: read the eggs inside the lock** — item 6.
-- `[needs-live-bot]` **The bot as a member and in a new server** — item 2.
+- `[offline]` **Chicken farm: read the eggs inside the lock**.
+- `[needs-live-bot]` **The bot as a member and in a new server**.
 
 **Next, as it was in the summer (do not work from it):**
 *(offline-fit tags — `[offline]` self-mergeable now · `[needs-live-bot]` needs a running bot / runtime
