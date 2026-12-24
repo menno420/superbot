@@ -13,7 +13,8 @@ The owner on Q-0279: "Yes, build it sooner." Step 2: players type what they do, 
 ## Done
 
 - **Say what you do** under a turn: a text box, then "You mean: … ?" in private. Only a yes counts as a choice.
-- Seen in step 1's live test and fixed: a hero who plays alone got companions from the AI.
+- Seen in step 1's live test and fixed: a hero who plays alone got companions from the AI, and an enemy that only
+  prepared a hit was told as hitting back. The AI now reads that nobody else is there, and that the enemy does not strike.
 - The design of step 3, new adventures, in the plan.
 
 ## Decisions made alone

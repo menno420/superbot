@@ -73,6 +73,21 @@ def test_a_hero_alone_gets_no_companions():
     assert "alone" not in heard
 
 
+def test_an_enemy_that_does_not_strike_is_said_to_hit_nobody():
+    said = {True: 0, False: 0}
+    for seed in range(6):
+        for game, turns, lines in played(seed=seed):
+            kinds = {e["kind"] for e in turns[-1]["events"]}
+            heard = storyteller.what_it_hears(game, turns, lines)
+            quiet = any("does not swing" in line for line in heard["happened"])
+            if "move" in kinds:
+                assert quiet == (not kinds & {"hit", "big_hit", "blocked", "beaten", "defeated"})
+                said[quiet] += 1
+            else:
+                assert not quiet
+    assert all(said.values())
+
+
 def test_two_of_the_same_hero_are_told_apart():
     game, *_ = next(played(party=((ANN, "mage"), (BOB, "mage"))))
     assert storyteller.names(game.state) == {ANN: "the first Mage", BOB: "the second Mage"}
