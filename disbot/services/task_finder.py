@@ -287,6 +287,14 @@ TASKS: tuple[Entry, ...] = (
     ),
     # --- fun
     _task(
+        "Play an adventure",
+        "panel:adventure",
+        "adventure",
+        "adventure story rpg dungeon dragons dnd dice quest coop party friends fight play together alone",
+        "A story with choices, dice and fights, for one to four people.",
+        "🏰",
+    ),
+    _task(
         "Play a quiz",
         "panel:quiz",
         "quiz",

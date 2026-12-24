@@ -13,6 +13,7 @@ additions should land in the appropriate submodule rather than directly in
 this ``__init__``.
 """
 
+from utils.settings_keys.adventure import ADVENTURE_MEMBERS_CAN_START
 from utils.settings_keys.ai import (
     AI_COOLDOWN_SECONDS,
     AI_DEFAULT_MODEL,
@@ -196,6 +197,7 @@ from utils.settings_keys.xp import (
 )
 
 __all__ = [
+    "ADVENTURE_MEMBERS_CAN_START",
     "ACTIVE_TOURNAMENT",
     "AI_COOLDOWN_SECONDS",
     "AI_DEFAULT_MODEL",

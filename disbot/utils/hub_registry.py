@@ -116,6 +116,7 @@ HUBS: tuple[HubEntry, ...] = (
             "creature",
             "farm",
             "quiz",
+            "adventure",
         ),
         minimum_tier="user",
     ),

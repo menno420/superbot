@@ -1,0 +1,384 @@
+"""The adventure menu: start one, go on with yours, and the endings you found."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import discord
+
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
+from core.runtime.permission_checks import member_has_perms_or_owner
+from services import adventure_service as service
+from services.adventure.config import (
+    LOBBY_TIME,
+    PACES,
+    Pace,
+    members_can_start,
+    pace_of,
+)
+from services.adventure.story import Story, stories
+from services.adventure_service import AdventureError, Game
+from services.quiz.levels import LEVELS, NORMAL, Level
+from utils.discord_retry import DISCORD_ERRORS
+from views.adventure.render import (
+    ADVENTURE_COLOR,
+    ADVENTURE_EMOJI,
+    NO_PINGS,
+    lobby_buttons,
+    lobby_embed,
+)
+from views.base import BaseView, HubView
+from views.navigation import attach_back_button
+
+_LEVEL_TEXT = {
+    1: "easier rolls, weaker enemies",
+    2: "think in a fight, and you will make it",
+    3: "harder rolls, strong enemies; bring friends",
+}
+
+
+def is_staff(user: object) -> bool:
+    """Who may end somebody else's adventure."""
+    return member_has_perms_or_owner(user, manage_channels=True)
+
+
+async def post_lobby(
+    guild: discord.Guild | None,
+    channel: Any,
+    host: discord.Member | discord.User,
+    *,
+    story: str,
+    level: int,
+    pace: str,
+) -> discord.Message:
+    """Post an invitation in this channel (raises AdventureError)."""
+    if guild is None or not hasattr(channel, "permissions_for"):
+        raise AdventureError("Do this in a channel of a server.")
+    if not (is_staff(host) or await members_can_start(guild.id)):
+        raise AdventureError("In this server only staff can start an adventure.")
+    mine = channel.permissions_for(guild.me)
+    can_send = (
+        mine.send_messages_in_threads
+        if isinstance(channel, discord.Thread)
+        else mine.send_messages
+    )
+    if not (mine.view_channel and can_send and mine.embed_links):
+        raise AdventureError(
+            "I need View Channel, Send Messages and Embed Links in this channel.",
+        )
+    game = await service.open_lobby(
+        guild_id=guild.id,
+        channel_id=channel.id,
+        host_id=host.id,
+        story=story,
+        level=level,
+        pace=pace,
+    )
+    view = lobby_buttons(game)
+    try:
+        message = await channel.send(
+            embed=lobby_embed(game),
+            view=view,
+            allowed_mentions=NO_PINGS,
+        )
+        await service.set_lobby_message(game.id, message.id)
+        await service.mark_shown(game, None)
+    except DISCORD_ERRORS as exc:
+        await service.give_up(game.id, "The invitation could not be posted.")
+        raise AdventureError(
+            "Discord did not accept the message. Please try again.",
+        ) from exc
+    finally:
+        if view is not None:
+            view.stop()  # the router handles its presses
+    return message
+
+
+# ------------------------------------------------------------------- the home
+
+
+def home_embed() -> discord.Embed:
+    lines = [
+        "Play a story together, or alone. You choose what happens, the dice decide "
+        "whether it works, and one choice changes the next.",
+        "",
+    ]
+    lines += [
+        f"{story.emoji} **{story.title}** · {story.minutes}\n-# {story.teaser}"
+        for story in stories().values()
+    ]
+    return discord.Embed(
+        title=f"{ADVENTURE_EMOJI} Adventures",
+        description="\n".join(lines),
+        color=ADVENTURE_COLOR,
+    )
+
+
+def _attach_home_button(view: discord.ui.View) -> None:
+    async def _build(
+        interaction: discord.Interaction,
+    ) -> tuple[discord.Embed, discord.ui.View]:
+        home = AdventureHomeView(interaction.user)
+        home.message = interaction.message
+        return home_embed(), home
+
+    attach_back_button(
+        view,
+        label="↩ Adventures",
+        custom_id="adventure_menu:home",
+        parent_builder=_build,
+    )
+
+
+class AdventureHomeView(HubView):
+    """The front page of ``!adventure`` and ``/adventure``."""
+
+    SUBSYSTEM = "adventure"
+
+    @discord.ui.button(
+        label="New adventure",
+        emoji="▶️",
+        style=discord.ButtonStyle.success,
+        row=0,
+    )
+    async def new(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,
+    ) -> None:
+        view = SetupView(interaction.user)
+        view.message = interaction.message
+        await safe_edit(interaction, embed=view.build_embed(), view=view)
+
+    @discord.ui.button(
+        label="My adventures",
+        emoji="📖",
+        style=discord.ButtonStyle.primary,
+        row=0,
+    )
+    async def mine(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,
+    ) -> None:
+        if interaction.guild_id is None or not await safe_defer(interaction):
+            return
+        view = MineView(interaction.user)
+        view.message = interaction.message
+        await safe_edit(
+            interaction,
+            embed=mine_embed(
+                await service.mine(interaction.guild_id, interaction.user.id),
+                await service.endings_found(interaction.guild_id, interaction.user.id),
+            ),
+            view=view,
+        )
+
+
+# ---------------------------------------------------------------- the choosing
+
+
+class SetupView(BaseView):
+    """Story, level and pace on one page; the defaults are good."""
+
+    def __init__(self, author: discord.Member | discord.User) -> None:
+        super().__init__(author)
+        self.story: Story = next(iter(stories().values()))
+        self.level: Level = NORMAL
+        self.pace: Pace = pace_of("live")
+        self._fill()
+
+    def _fill(self) -> None:
+        self.clear_items()
+        if len(stories()) > 1:
+            self.add_item(_StorySelect(self))
+        for level in LEVELS.values():
+            self.add_item(
+                _Choice(self, "level", level, level.label, level.emoji, row=1),
+            )
+        for pace in PACES.values():
+            self.add_item(_Choice(self, "pace", pace, pace.label, pace.emoji, row=2))
+        self.add_item(_PostButton(self))
+        _attach_home_button(self)
+
+    def build_embed(self) -> discord.Embed:
+        return discord.Embed(
+            title=f"{self.story.emoji} {self.story.title}",
+            description=(
+                f"{self.story.teaser}\n\n"
+                f"{self.level.emoji} **{self.level.label}**: "
+                f"{_LEVEL_TEXT[self.level.key]}\n"
+                f"{self.pace.emoji} **{self.pace.label}**: {self.pace.description}\n\n"
+                "The next step is an invitation in this channel. Up to four people "
+                "pick a hero, or only you."
+            ),
+            color=ADVENTURE_COLOR,
+        )
+
+    async def redraw(self, interaction: discord.Interaction) -> None:
+        self._fill()
+        await safe_edit(interaction, embed=self.build_embed(), view=self)
+
+
+class _StorySelect(discord.ui.Select):
+    def __init__(self, setup: SetupView) -> None:
+        super().__init__(
+            placeholder="Which story",
+            options=[
+                discord.SelectOption(
+                    label=story.title,
+                    value=story.key,
+                    emoji=story.emoji,
+                    description=story.minutes,
+                    default=story.key == setup.story.key,
+                )
+                for story in stories().values()
+            ],
+            row=0,
+        )
+        self.setup = setup
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        self.setup.story = stories()[self.values[0]]
+        await self.setup.redraw(interaction)
+
+
+class _Choice(discord.ui.Button):
+    """One level or pace; the chosen one is pressed in."""
+
+    def __init__(
+        self,
+        setup: SetupView,
+        name: str,
+        value: Level | Pace,
+        label: str,
+        emoji: str,
+        *,
+        row: int,
+    ) -> None:
+        chosen = getattr(setup, name) is value
+        super().__init__(
+            label=label,
+            emoji=emoji,
+            style=(
+                discord.ButtonStyle.primary if chosen else discord.ButtonStyle.secondary
+            ),
+            disabled=chosen,
+            row=row,
+        )
+        self.setup = setup
+        self.name = name
+        self.value = value
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        setattr(self.setup, self.name, self.value)
+        await self.setup.redraw(interaction)
+
+
+class _PostButton(discord.ui.Button):
+    def __init__(self, setup: SetupView) -> None:
+        super().__init__(
+            label="Post the invitation",
+            emoji="📣",
+            style=discord.ButtonStyle.success,
+            row=3,
+        )
+        self.setup = setup
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        if self.setup.is_finished() or not await safe_defer(interaction):
+            return
+        self.setup.stop()  # before the first wait: two presses, one invitation
+        try:
+            message = await post_lobby(
+                interaction.guild,
+                interaction.channel,
+                interaction.user,
+                story=self.setup.story.key,
+                level=self.setup.level.key,
+                pace=self.setup.pace.key,
+            )
+        except AdventureError as exc:
+            again = SetupView(interaction.user)
+            again.message = interaction.message
+            await safe_edit(interaction, embed=again.build_embed(), view=again)
+            await safe_followup(interaction, f"❌ {exc}", ephemeral=True)
+            return
+        minutes = int(LOBBY_TIME.total_seconds() // 60)
+        done = MineView(interaction.user)
+        done.message = interaction.message
+        await safe_edit(
+            interaction,
+            embed=discord.Embed(
+                title=f"{ADVENTURE_EMOJI} Your invitation is posted",
+                description=(
+                    f"{message.jump_url}\n\nPick your hero there and press **Begin** "
+                    f"when everybody is in. It stays open for {minutes} minutes."
+                ),
+                color=ADVENTURE_COLOR,
+            ),
+            view=done,
+        )
+
+
+# ---------------------------------------------------------------- my own page
+
+
+class MineView(BaseView):
+    """A page with only the way back."""
+
+    def __init__(self, author: discord.Member | discord.User) -> None:
+        super().__init__(author)
+        _attach_home_button(self)
+
+
+def _link(game: Game) -> str:
+    place = game.thread_id or game.channel_id
+    message = game.message_id or game.lobby_id
+    if message is None:
+        return f"<#{place}>"
+    return f"https://discord.com/channels/{game.guild_id}/{place}/{message}"
+
+
+def mine_embed(
+    games: list[Game],
+    found: dict[str, dict[str, int]],
+) -> discord.Embed:
+    lines = ["**Going on**"]
+    for game in games:
+        title = game.story.title if game.story else "A story that is gone"
+        state = {service.LOBBY: "gathering players", service.PAUSED: "paused"}.get(
+            game.status,
+            f"turn {game.state.turn}" if game.state else "",
+        )
+        lines.append(f"{game.level.emoji} {title} · {state} · {_link(game)}")
+    if not games:
+        lines.append("Nothing now.")
+    for story in stories().values():
+        got = found.get(story.key, {})
+        known = {key: ending for key, ending in story.endings.items() if key in got}
+        lines += [
+            "",
+            f"**{story.title}** · {len(known)} of {len(story.endings)} endings found",
+        ]
+        lines += [
+            f"{ending.emoji} {ending.title}"
+            + (f" · {got[key]} times" if got[key] > 1 else "")
+            for key, ending in known.items()
+        ]
+    return discord.Embed(
+        title="📖 My adventures",
+        description="\n".join(lines),
+        color=ADVENTURE_COLOR,
+    )
+
+
+__all__ = [
+    "AdventureHomeView",
+    "MineView",
+    "SetupView",
+    "home_embed",
+    "is_staff",
+    "mine_embed",
+    "post_lobby",
+]

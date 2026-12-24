@@ -1,0 +1,374 @@
+"""The adventure rules and stories: pure, so tested without mocks."""
+
+from __future__ import annotations
+
+import copy
+import json
+import random
+
+import pytest
+
+from services.adventure import rules, story
+from services.adventure.heroes import HEROES, SPECIALS
+from services.adventure.state import Adventure, Foe
+from services.adventure_service import ACTIVE, FINISHED, Deeds, Game, Player
+from views.adventure.render import EVENT_LINES, turn_buttons, turn_embed
+
+STORIES = list(story.stories().values())
+
+
+class Dice(random.Random):
+    """Dice that always roll the same."""
+
+    def __init__(self, die: int = 10, chance: float = 0.99) -> None:
+        super().__init__(1)
+        self.die, self.luck = die, chance
+
+    def randint(self, a: int, b: int) -> int:
+        return max(a, min(b, self.die))
+
+    def random(self) -> float:
+        return self.luck
+
+
+def _tiny(**scenes) -> dict:
+    return {
+        "title": "Tiny",
+        "emoji": "🧪",
+        "teaser": "A test.",
+        "minutes": "1 minute",
+        "start": "door",
+        "items": {"rope": {"label": "Rope", "emoji": "🪢"}},
+        "enemies": {
+            "rat": {
+                "name": "Rat",
+                "emoji": "🐀",
+                "health": 20,
+                "damage": 5,
+                "wind_up": "It crouches.",
+            },
+        },
+        "scenes": {
+            "door": {
+                "title": "Door",
+                "text": "A door.",
+                "options": [
+                    {
+                        "key": "push",
+                        "label": "Push",
+                        "emoji": "💪",
+                        "check": {"skill": "might", "target": 12, "helped_by": "rope"},
+                        "win": {"text": "Open.", "goto": "end", "gain": ["rope"]},
+                        "fail": {"text": "Ouch.", "goto": "cellar", "hurt": 99},
+                    },
+                    {
+                        "key": "wait",
+                        "label": "Wait",
+                        "emoji": "⏳",
+                        "win": {"text": "You fall.", "goto": "cellar"},
+                    },
+                    {
+                        "key": "climb",
+                        "label": "Climb",
+                        "emoji": "🪢",
+                        "needs": "rope",
+                        "win": {"text": "Up.", "goto": "end"},
+                    },
+                ],
+            },
+            "cellar": {
+                "title": "Cellar",
+                "text": "A rat.",
+                "fight": {
+                    "enemy": "rat",
+                    "weakened_by": "rope",
+                    "win": {"text": "Won.", "goto": "end"},
+                    "lose": {"text": "Lost.", "goto": "bad"},
+                },
+            },
+            "end": {
+                "title": "End",
+                "text": "Done.",
+                "ending": {"key": "good", "title": "Good", "emoji": "🙂"},
+            },
+            "bad": {
+                "title": "End",
+                "text": "Done.",
+                "ending": {"key": "bad", "title": "Bad", "emoji": "🙁"},
+            },
+            **scenes,
+        },
+    }
+
+
+TINY = story.parse("tiny", _tiny())
+
+
+def _begin(*heroes: str, level: int = 2) -> Adventure:
+    return rules.begin(TINY, level, list(enumerate(heroes, 1)))
+
+
+def _all_choose(state: Adventure, choice: str, dice: random.Random) -> None:
+    for hero in state.to_move:
+        rules.choose(TINY, state, hero.user_id, choice)
+    rules.resolve(TINY, state, dice)
+
+
+def _kinds(state: Adventure) -> list[str]:
+    return [event["kind"] for event in state.events]
+
+
+# ------------------------------------------------------------------ the stories
+
+
+@pytest.mark.parametrize("tale", STORIES, ids=lambda s: s.key)
+@pytest.mark.parametrize("size", [1, 2, 4])
+def test_every_story_ends_and_every_screen_fits(tale, size):
+    """Random play: always an ending, and nothing over Discord's limits."""
+    reached = set()
+    for seed in range(120):
+        dice = random.Random(seed)
+        party = [(uid, dice.choice(list(HEROES))) for uid in range(1, size + 1)]
+        state = rules.begin(tale, dice.choice([1, 2, 3]), party)
+        for _ in range(100):
+            _check_screen(tale, state)
+            assert rules.fits(tale, state)
+            if state.ending:
+                break
+            for hero in state.to_move:
+                if state.foe:
+                    open_ = [rules.ATTACK, rules.DEFEND]
+                    open_ += [] if hero.rest else [rules.SPECIAL]
+                else:
+                    open_ = [o.key for o in rules.options(tale, state)]
+                rules.choose(tale, state, hero.user_id, dice.choice(open_))
+            rules.resolve(tale, state, dice)
+            state = Adventure.from_json(json.loads(json.dumps(state.to_json())))
+        assert state.ending in tale.endings
+        reached.add(state.ending)
+    assert len(reached) >= 3
+
+
+def _check_screen(tale, state):
+    user_ids = {h.user_id: 10**18 + h.user_id for h in state.heroes}  # as long as real
+    shown = copy.deepcopy(state)
+    for hero in shown.heroes:
+        hero.user_id = user_ids[hero.user_id]
+    for event in shown.events:
+        assert event["kind"] in EVENT_LINES
+    game = Game(
+        id=10**9,
+        guild_id=1,
+        channel_id=1,
+        host_id=1,
+        story_key=tale.key,
+        level_key=state.level_key,
+        pace_key="live",
+        status=FINISHED if state.ending else ACTIVE,
+        revision=1,
+        shown=0,
+        ending=state.ending,
+        state=shown,
+        players=[Player(h.user_id, h.kind) for h in shown.heroes],
+    )
+    embed = turn_embed(game, {h.user_id: Deeds(5, 1) for h in shown.heroes})
+    assert len(embed.description) <= 4096
+    view = turn_buttons(game)
+    assert view is not None
+    ids = [item.custom_id for item in view.children]
+    assert len(set(ids)) == len(ids)
+    assert all(len(i) <= 100 and i.startswith("adventure:") for i in ids)
+    assert all(len(item.label) <= 80 for item in view.children)
+
+
+def test_all_stories_fit_in_one_menu():
+    assert len(STORIES) <= 25
+
+
+def _scene(name: str, **change) -> dict:
+    raw = _tiny()
+    raw["scenes"][name] = {**raw["scenes"][name], **change}
+    return raw
+
+
+@pytest.mark.parametrize(
+    ("raw", "message"),
+    [
+        (_tiny(lost=_tiny()["scenes"]["end"] | {"ending": {"key": "x", "title": "X", "emoji": "❌"}}), "nothing leads here"),
+        (_tiny() | {"start": "nowhere"}, "no scene"),
+        (_scene("cellar", fight={**_tiny()["scenes"]["cellar"]["fight"], "win": {"text": "", "goto": "door"}}), "circle"),
+        (_scene("cellar", fight={**_tiny()["scenes"]["cellar"]["fight"], "enemy": "cat"}), "no enemy"),
+        (_scene("door", options=[{"key": "a", "label": "A", "emoji": "🅰️", "needs": "rope", "win": {"text": "", "goto": "cellar"}}]), "every option needs an item"),
+        (_scene("door", options=[{"key": "a", "label": "A", "emoji": "🅰️", "win": {"text": "", "goto": "cellar", "gain": ["sword"]}}]), "no item"),
+        (_scene("door", options=[{"key": "a", "label": "A", "emoji": "🅰️", "check": {"skill": "luck", "target": 10}, "win": {"text": "", "goto": "cellar"}, "fail": {"text": "", "goto": "cellar"}}]), "no skill"),
+        (_scene("door", options=[{"key": "a", "label": "A", "emoji": "🅰️", "check": {"skill": "wits", "target": 10}, "win": {"text": "", "goto": "cellar"}}]), "belong together"),
+    ],
+)
+def test_a_broken_story_is_refused(raw, message):
+    with pytest.raises(story.StoryError, match=message):
+        story.parse("broken", raw)
+
+
+# -------------------------------------------------------------------- a choice
+
+
+def test_the_most_votes_win_and_the_best_of_them_rolls():
+    state = _begin("mage", "warrior", "scout")
+    rules.choose(TINY, state, 1, "push")
+    rules.choose(TINY, state, 2, "push")
+    rules.choose(TINY, state, 3, "wait")
+    rules.resolve(TINY, state, Dice(6))
+    roll = state.events[1]
+    # Might +4 of the warrior, +2 because the mage helps: 12, exactly enough.
+    assert (roll["user"], roll["bonus"], roll["won"]) == (2, 6, True)
+    assert state.items == ["rope"]
+    assert state.ending == "good"
+
+
+def test_a_tie_is_decided_by_the_dice_and_says_so():
+    state = _begin("mage", "warrior")
+    rules.choose(TINY, state, 1, "push")
+    rules.choose(TINY, state, 2, "wait")
+    rules.resolve(TINY, state, Dice(1))
+    assert state.events[0]["tie"]
+
+
+def test_a_failed_choice_never_knocks_anybody_out():
+    state = _begin("mage")
+    _all_choose(state, "push", Dice(1))
+    assert state.heroes[0].health == 1
+    assert state.foe is not None
+
+
+def test_level_and_item_move_the_chance():
+    option = TINY.scenes["door"].options[0]
+    chances = [rules.chance(_begin("warrior", level=n), option) for n in (1, 2, 3)]
+    assert chances == [75, 65, 55]
+    state = _begin("warrior")
+    state.items.append("rope")
+    assert rules.chance(state, option) == 85
+
+
+def test_an_option_that_needs_an_item_is_hidden_and_refused():
+    state = _begin("scout")
+    assert "climb" not in [o.key for o in rules.options(TINY, state)]
+    with pytest.raises(rules.RuleError):
+        rules.choose(TINY, state, 1, "climb")
+    state.items.append("rope")
+    rules.choose(TINY, state, 1, "climb")
+
+
+# --------------------------------------------------------------------- a fight
+
+
+def _fight(*heroes: str) -> Adventure:
+    state = _begin(*heroes)
+    _all_choose(state, "wait", Dice())
+    assert state.foe is not None
+    return state
+
+
+def test_defending_stops_the_big_hit_and_attacking_does_not():
+    state = _fight("warrior", "scout")
+    state.foe.winding_up = True
+    rules.choose(TINY, state, 1, rules.DEFEND)
+    rules.choose(TINY, state, 2, rules.ATTACK)
+    rules.resolve(TINY, state, Dice(1))
+    assert state.heroes[0].health == HEROES["warrior"].health
+    assert state.heroes[1].health == HEROES["scout"].health - 11
+
+
+@pytest.mark.parametrize("hero", ["warrior", "scout"])
+def test_shield_wall_and_trip_save_everybody_from_the_big_hit(hero):
+    state = _fight(hero, "mage")
+    state.foe.winding_up = True
+    rules.choose(TINY, state, 1, rules.SPECIAL)
+    rules.choose(TINY, state, 2, rules.ATTACK)
+    rules.resolve(TINY, state, Dice(1))
+    assert all(h.health == h.hero_class.health for h in state.heroes)
+    assert not state.foe.winding_up
+
+
+def test_mend_heals_and_a_special_move_has_to_rest():
+    state = _fight("healer")
+    state.heroes[0].health = 5
+    _all_choose(state, rules.SPECIAL, Dice(1, chance=0.0))  # the rat only winds up
+    assert state.heroes[0].health == 15
+    with pytest.raises(rules.RuleError, match="ready again in 3 rounds"):
+        rules.choose(TINY, state, 1, rules.SPECIAL)
+    for _ in range(3):
+        _all_choose(state, rules.DEFEND, Dice(1, chance=0.0))
+    rules.choose(TINY, state, 1, rules.SPECIAL)
+
+
+def test_who_is_away_defends():
+    state = _fight("warrior", "scout")
+    rules.choose(TINY, state, 1, rules.ATTACK)
+    rules.resolve(TINY, state, Dice(1))
+    moves = {e["user"]: e["move"] for e in state.events if e["kind"] == "move"}
+    assert moves == {1: rules.ATTACK, 2: rules.DEFEND}
+
+
+def test_who_is_knocked_out_waits_and_gets_up_after_the_fight():
+    state = _fight("warrior", "scout")
+    state.heroes[1].health = 0
+    assert [h.user_id for h in state.waiting_for] == [1]
+    with pytest.raises(rules.RuleError, match="knocked out"):
+        rules.choose(TINY, state, 2, rules.ATTACK)
+    state.foe.health = 1
+    _all_choose(state, rules.ATTACK, Dice())
+    assert state.heroes[1].health > 0
+    assert state.ending == "good"
+
+
+def test_losing_a_fight_goes_on_in_the_story():
+    state = _fight("mage")
+    state.heroes[0].health = 1
+    state.foe.winding_up = True
+    _all_choose(state, rules.ATTACK, Dice(1))
+    assert "defeated" in _kinds(state)
+    assert state.ending == "bad"
+
+
+def test_a_fight_in_which_everybody_only_defends_ends():
+    state = _fight("warrior")
+    for _ in range(20):
+        if state.foe is None:
+            break
+        _all_choose(state, rules.DEFEND, Dice(1))
+    assert state.ending == "bad"
+
+
+def test_when_the_last_one_standing_leaves_the_fight_is_over():
+    state = _fight("warrior", "scout")
+    state.heroes[1].health = 0
+    rules.leave(TINY, state, 1)
+    assert state.foe is None
+    assert [h.user_id for h in state.party] == [2]
+
+
+def test_an_item_from_before_weakens_the_enemy():
+    strong, weak = _begin("mage"), _begin("mage")
+    weak.items.append("rope")
+    for state in (strong, weak):
+        _all_choose(state, "wait", Dice())
+    assert weak.foe.most < strong.foe.most
+
+
+def test_a_changed_story_is_noticed():
+    state = _fight("mage")
+    assert rules.fits(TINY, state)
+    state.foe = Foe("cat", 1, 1)
+    assert not rules.fits(TINY, state)
+    state.scene = "gone"
+    assert not rules.fits(TINY, state)
+
+
+def test_every_hero_has_a_special_move_of_their_own():
+    assert sorted(h.special for h in HEROES.values()) == sorted(SPECIALS)
+
+
+def test_a_party_has_one_to_four_heroes():
+    for size in (0, 5):
+        with pytest.raises(rules.RuleError):
+            _begin(*["mage"] * size)

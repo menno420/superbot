@@ -401,6 +401,10 @@ async def _build_panel_for(
         from cogs.farm_cog import FarmCog
 
         cog = FarmCog(MagicMock())
+    elif subsystem == "adventure":
+        from cogs.adventure_cog import AdventureCog
+
+        cog = AdventureCog(MagicMock())
     elif subsystem == "quiz":
         from cogs.quiz_cog import QuizCog
         from services.quiz.config import QuizPolicy
@@ -446,6 +450,8 @@ async def _build_panel_for(
         pytest.param("farm"),
         # Quiz menu: Quick play · Choose · Challenge · With everybody.
         pytest.param("quiz"),
+        # Adventure menu: New adventure · My adventures.
+        pytest.param("adventure"),
         # Homed under the Games hub by the help-menu regrouping (PR #1290).
         # Both still return an instruction-only overview (empty View) — an
         # actionable in-panel surface is a later game slice — so they are
@@ -663,6 +669,7 @@ def test_actionability_targets_match_registry_games_children() -> None:
         # Idle chicken farm — actionable from day one (FarmMenuView).
         "farm",
         "quiz",
+        "adventure",
         # Homed under Games by the help-menu regrouping (PR #1290); carried as
         # xfail targets above until their panels become actionable.
         "fishing",

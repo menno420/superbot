@@ -10017,3 +10017,16 @@ make more of the features default on instead of default off."
 servers" is `services.new_server_defaults`, written once when the bot joins a server it has no setup record
 of, and only where nothing is stored. Do not turn it into a changed default: a running server's log
 channel would fill up by itself.
+
+### Q-0279 — May the AI Dungeon Master be built on the adventure game? (2026-12-24)
+
+**Status:** Open (DISCUSS). Asked in chat on 2026-12-24.
+
+**Why it is asked.** Q-0040 set the posture (the AI chooses from approved menus) and said that building needs its
+own plan and a yes, because it costs money and adds a screen. The plan is there:
+`docs/planning/adventure-engine-plan-2026-12-24.md`, phase 2. The game underneath is built and works without AI.
+
+**Recommendation:** yes, in the order of the plan: first it only tells the story (2a), then it also understands
+what a player types (2b). Off by default per server, with a cap per adventure and per day.
+
+**Until answered:** no AI in adventures.

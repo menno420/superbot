@@ -37,11 +37,11 @@ const AREAS = [
     "tagline": "Quick, replayable fun that keeps members coming back.",
     "description": "A suite of games members can play right in chat — cards, dice, fishing, word games and more, with leaderboards and rewards.",
     "points": [
+      "Adventures",
       "BTD6 Assistant",
       "Blackjack",
       "Casino",
-      "Chicken Farm",
-      "Counting"
+      "Chicken Farm"
     ]
   },
   {
@@ -242,6 +242,23 @@ const COMMANDS = [
     "usage": "!adminmenu",
     "aliases": [],
     "permissions": "Administrators",
+    "cooldown": null,
+    "examples": [],
+    "planned": []
+  },
+  {
+    "name": "adventure",
+    "area": "games",
+    "feature": "adventure",
+    "status": "finished",
+    "summary": "Play a story with choices, dice and fights: together, or alone.",
+    "description": "Play a story with choices, dice and fights: together, or alone.",
+    "words": "Open the adventure menu.",
+    "usage": "!adventure",
+    "aliases": [
+      "adventures"
+    ],
+    "permissions": "anyone",
     "cooldown": null,
     "examples": [],
     "planned": []
@@ -5422,10 +5439,24 @@ const GAMES = [
     ]
   },
   {
+    "id": "adventure",
+    "name": "Adventures",
+    "icon": "gamepad",
+    "color": "var(--pink)",
+    "command": "adventure",
+    "tagline": "Stories with choices, dice and fights, for one to four people.",
+    "description": "Stories with choices, dice and fights, for one to four people.",
+    "howTo": [
+      "Type !adventure, press New adventure and post the invitation.",
+      "Up to four people pick a hero. Then the host presses Begin.",
+      "Choose together what happens. The dice decide whether it works."
+    ]
+  },
+  {
     "id": "quiz",
     "name": "Quiz",
     "icon": "gamepad",
-    "color": "var(--pink)",
+    "color": "var(--amber)",
     "command": "quiz",
     "tagline": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the…",
     "description": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the whole channel.",
@@ -5439,7 +5470,7 @@ const GAMES = [
     "id": "chain",
     "name": "Word Chain",
     "icon": "gamepad",
-    "color": "var(--amber)",
+    "color": "var(--indigo)",
     "command": "chain create",
     "tagline": "A channel where only one word is allowed. Keep the chain going.",
     "description": "A channel where only one word is allowed. Keep the chain going.",
@@ -5453,9 +5484,21 @@ const GAMES = [
 
 const CHANGELOG = [
   {
+    "version": "2026.12.24",
+    "date": "Dec 24, 2026",
+    "build": "1f2331e2",
+    "title": "Adventures",
+    "changes": [
+      {
+        "type": "added",
+        "text": "Type !adventure or /adventure and play a story with up to four people, or alone. You pick a hero, choose together what happens, and the dice decide whether it works. What you do early changes what you can do later. In a fight, look at what the enemy is doing: attacking is not always best. Play it together in one evening, or choose Take your time and give everybody a day per turn. The first story is The Lost City of Aethermoor, with four endings."
+      }
+    ]
+  },
+  {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Old menus stay away",
     "changes": [
       {
@@ -5467,7 +5510,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Trivia for everybody, and endless duels",
     "changes": [
       {
@@ -5479,7 +5522,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Endless runs in the quiz",
     "changes": [
       {
@@ -5491,7 +5534,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Easy, Normal and Hard in the quiz",
     "changes": [
       {
@@ -5503,7 +5546,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Original and English names in the Norse quiz",
     "changes": [
       {
@@ -5515,7 +5558,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Winners of the week, and /leaderboard",
     "changes": [
       {
@@ -5527,7 +5570,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Backgrounds for quizzes and rankings",
     "changes": [
       {
@@ -5539,7 +5582,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "New leaderboards",
     "changes": [
       {
@@ -5551,7 +5594,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Hide me works",
     "changes": [
       {
@@ -5563,7 +5606,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Plan a quiz, and knockout",
     "changes": [
       {
@@ -5575,7 +5618,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Play a quiz",
     "changes": [
       {
@@ -5587,7 +5630,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Help in plain words",
     "changes": [
       {
@@ -5599,7 +5642,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Many more Bloons answers",
     "changes": [
       {
@@ -5611,7 +5654,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "The bot knows what you reply to",
     "changes": [
       {
@@ -5623,7 +5666,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "More is ready from the start",
     "changes": [
       {
@@ -5635,7 +5678,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Sign-ups for events",
     "changes": [
       {
@@ -5647,7 +5690,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "The AI remembers 10 messages",
     "changes": [
       {
@@ -5659,7 +5702,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "The AI can look at pictures and GIFs",
     "changes": [
       {
@@ -5671,7 +5714,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "One answer when a feature is off",
     "changes": [
       {
@@ -5683,7 +5726,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Readable text in every picture",
     "changes": [
       {
@@ -5695,7 +5738,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Turning a feature off in a channel now works",
     "changes": [
       {
@@ -5707,7 +5750,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "The AI everywhere, but only when mentioned",
     "changes": [
       {
@@ -5719,7 +5762,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Old buttons tell you they expired",
     "changes": [
       {
@@ -5731,7 +5774,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "A rank picture you can read",
     "changes": [
       {
@@ -5743,7 +5786,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Light speech styles show too",
     "changes": [
       {
@@ -5755,7 +5798,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Setup names your new Staff role",
     "changes": [
       {
@@ -5767,7 +5810,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "A speech lock always shows",
     "changes": [
       {
@@ -5779,7 +5822,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Back works on the self-roles page",
     "changes": [
       {
@@ -5791,7 +5834,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Start a giveaway from !giveaway",
     "changes": [
       {
@@ -5803,7 +5846,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "One switch for the AI, and an answer for the owner",
     "changes": [
       {
@@ -5815,7 +5858,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -5827,7 +5870,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -5839,7 +5882,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -5851,7 +5894,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -5863,7 +5906,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "New public bot website",
     "changes": [
       {
@@ -5875,7 +5918,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -5887,7 +5930,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "88685cb9",
+    "build": "1f2331e2",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -6912,6 +6955,23 @@ const FEATURES = [
     "is_game": false
   },
   {
+    "key": "adventure",
+    "name": "Adventures",
+    "emoji": "🏰",
+    "area": "games",
+    "description": "Stories to play together: choices, dice, fights and endings",
+    "tags": [
+      "games",
+      "adventure",
+      "rpg",
+      "story",
+      "dice",
+      "coop",
+      "dungeon"
+    ],
+    "is_game": true
+  },
+  {
     "key": "btd6",
     "name": "Bloons TD 6",
     "emoji": "🐵",
@@ -7333,15 +7393,15 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "88685cb9",
-  "subject": "Merge pull request #2570 from menno420/claude/resetxp-live-note",
-  "committed_at": "2026-12-24T11:30:57Z"
+  "commit": "1f2331e2",
+  "subject": "Adventure engine: claim and session card",
+  "committed_at": "2026-12-24T12:30:45Z"
 };
 
 const COUNTS = {
-  "commands": 530,
-  "features": 47,
-  "games": 11
+  "commands": 532,
+  "features": 48,
+  "games": 12
 };
 
 const ADD_URL = "https://discord.com/oauth2/authorize?client_id=1403818430758654132";
@@ -7877,6 +7937,15 @@ const GUIDE = {
         "Type !count_rules in that channel to see how it is played."
       ],
       "text": "Count up together in one channel, from simple counting to number puzzles."
+    },
+    "adventure": {
+      "command": "adventure",
+      "how_to": [
+        "Type !adventure, press New adventure and post the invitation.",
+        "Up to four people pick a hero. Then the host presses Begin.",
+        "Choose together what happens. The dice decide whether it works."
+      ],
+      "text": "Stories with choices, dice and fights, for one to four people."
     },
     "quiz": {
       "command": "quiz",

@@ -141,6 +141,7 @@ INITIAL_EXTENSIONS = [
     "cogs.proof_channel_cog",
     "cogs.event_signup_cog",
     "cogs.quiz_cog",
+    "cogs.adventure_cog",
     "cogs.mining_cog",
     "cogs.mining_relay_cog",
     "cogs.fishing_cog",

@@ -36,11 +36,13 @@ SPECIAL_REST = 3  # rounds
 _TARGET = {EASY.key: -2, NORMAL.key: 0, HARD.key: 2}
 _FOE_HEALTH = {EASY.key: 0.8, NORMAL.key: 1.0, HARD.key: 1.2}
 _FOE_DAMAGE = {EASY.key: -1, NORMAL.key: 0, HARD.key: 1}
+_PER_HERO = 1.15  # health for every hero after the first; a party also protects itself
+_CROWD = 3  # from this many heroes on, a normal hit lands on two of them
 _WEAKENED = 0.7
 _WIND_UP_CHANCE = 0.35
 _MOST_CALM_ROUNDS = 2  # then it winds up for sure: no fight without a choice
 _BIG_HIT = 2.2
-_MEND = 7
+_MEND = 10
 _TIRED_AFTER = 14  # rounds; then the party has to give up
 
 
@@ -60,6 +62,16 @@ def begin(story: Story, level_key: int, party: list[tuple[int, str]]) -> Adventu
     )
     _enter(story, state)
     return state
+
+
+def fits(story: Story, state: Adventure) -> bool:
+    """Whether this adventure can go on in the story as it is now."""
+    scene = story.scenes.get(state.scene)
+    if scene is None or any(item not in story.items for item in state.items):
+        return False
+    if state.foe is None:
+        return scene.fight is None
+    return scene.fight is not None and scene.fight.enemy == state.foe.key
 
 
 def options(story: Story, state: Adventure) -> list[Option]:
@@ -95,6 +107,14 @@ def target(state: Adventure, option: Option) -> int:
     return option.check.target + _TARGET[state.level.key]
 
 
+def chance(state: Adventure, option: Option) -> int | None:
+    """The chance in percent when the whole party chooses this."""
+    if option.check is None:
+        return None
+    _, bonus, _ = _bonus(state, option, state.party)
+    return max(0, min(100, 5 * (21 - target(state, option) + bonus)))
+
+
 def resolve(story: Story, state: Adventure, dice: random.Random) -> None:
     """End the turn with the choices that were made."""
     if state.ending is not None:
@@ -111,13 +131,19 @@ def resolve(story: Story, state: Adventure, dice: random.Random) -> None:
     state.turn += 1
 
 
-def leave(state: Adventure, user_id: int) -> None:
+def leave(story: Story, state: Adventure, user_id: int) -> None:
     """A member stops; the others go on without them."""
     hero = state.hero(user_id)
     if hero is None or hero.is_gone:
         raise RuleError("You are not in this adventure.")
     hero.is_gone = True
     state.choices.pop(user_id, None)
+    fight = story.scenes[state.scene].fight
+    if state.foe is not None and fight is not None and state.party:
+        if not state.to_move:  # the last one on their feet left
+            state.events = [{"kind": "defeated", "enemy": state.foe.key}]
+            _end_fight(story, state, fight.lose)
+            state.turn += 1
 
 
 # ------------------------------------------------------------------- a choice
@@ -125,8 +151,10 @@ def leave(state: Adventure, user_id: int) -> None:
 
 def _decide(story: Story, scene: Scene, state: Adventure, dice: random.Random) -> None:
     votes = Counter(state.choices.values())
-    most = max(votes.values())
-    tied = [o for o in options(story, state) if votes[o.key] == most]
+    open_ = options(story, state)
+    # An option can be gone when the story was changed during this turn.
+    most = max(votes[o.key] for o in open_)
+    tied = [o for o in open_ if votes[o.key] == most]
     option = dice.choice(tied)
     chosen_by = [uid for uid, key in state.choices.items() if key == option.key]
     state.events.append(
@@ -152,14 +180,9 @@ def _roll(
     dice: random.Random,
 ) -> bool:
     """The best of those who chose it tries; the others and an item help."""
-    check = option.check
-    assert check is not None  # noqa: S101 — the caller looked
-    able = [hero for hero in state.party if hero.user_id in chosen_by]
-    best = max(able, key=lambda hero: hero.hero_class.skills[check.skill])
-    bonus = best.hero_class.skills[check.skill] + HELP_BONUS * (len(able) - 1)
-    item = check.helped_by if check.helped_by in state.items else None
-    if item:
-        bonus += ITEM_BONUS
+    assert option.check is not None  # noqa: S101 — the caller looked
+    able = [x for x in state.party if x.user_id in chosen_by] or state.party
+    best, bonus, item = _bonus(state, option, able)
     die = dice.randint(1, 20)
     needed = target(state, option)
     won = die + bonus >= needed
@@ -167,7 +190,7 @@ def _roll(
         {
             "kind": "roll",
             "user": best.user_id,
-            "skill": check.skill,
+            "skill": option.check.skill,
             "die": die,
             "bonus": bonus,
             "target": needed,
@@ -176,6 +199,20 @@ def _roll(
         },
     )
     return won
+
+
+def _bonus(
+    state: Adventure,
+    option: Option,
+    able: list[Hero],
+) -> tuple[Hero, int, str | None]:
+    """Who tries it, with which bonus, and the item that helps."""
+    check = option.check
+    assert check is not None  # noqa: S101 — the callers looked
+    best = max(able, key=lambda hero: hero.hero_class.skills[check.skill])
+    bonus = best.hero_class.skills[check.skill] + HELP_BONUS * (len(able) - 1)
+    item = check.helped_by if check.helped_by in state.items else None
+    return best, bonus + (ITEM_BONUS if item else 0), item
 
 
 def _apply(story: Story, state: Adventure, outcome: Outcome) -> None:
@@ -213,8 +250,7 @@ def _enter(story: Story, state: Adventure) -> None:
     if scene.fight is None:
         return
     enemy = story.enemies[scene.fight.enemy]
-    # Two heroes hit twice as often, but the enemy still hits one at a time.
-    size = 1 + 0.95 * (len(state.party) - 1)
+    size = 1 + _PER_HERO * (len(state.party) - 1)
     health = enemy.health * size * _FOE_HEALTH[state.level.key]
     if scene.fight.weakened_by in state.items:
         health *= _WEAKENED
@@ -234,7 +270,8 @@ def _fight_round(
     dice: random.Random,
 ) -> None:
     fight, foe = scene.fight, state.foe
-    assert fight is not None and foe is not None  # noqa: S101 — the caller looked
+    assert fight is not None  # noqa: S101 — the caller looked
+    assert foe is not None  # noqa: S101
     acting = [hero for hero in state.party if hero.is_standing]
     # Who did not choose keeps their guard up.
     moves = {hero.user_id: state.choices.get(hero.user_id, DEFEND) for hero in acting}
@@ -328,20 +365,20 @@ def _enemy_turn(
     if is_guarded:
         state.events.append({"kind": "blocked", "enemy": foe.key})
         return
-    hero = dice.choice(acting)
-    amount = max(1, normal + dice.randint(-1, 2))
-    if hero.user_id in safe:
-        amount = max(1, amount // 2)
-    hero.health = max(0, hero.health - amount)
-    state.events.append(
-        {
-            "kind": "hit",
-            "enemy": foe.key,
-            "user": hero.user_id,
-            "amount": amount,
-            "down": not hero.is_standing,
-        },
-    )
+    for hero in dice.sample(acting, 2 if len(acting) >= _CROWD else 1):
+        amount = max(1, normal + dice.randint(-1, 2))
+        if hero.user_id in safe:
+            amount = max(1, amount // 2)
+        hero.health = max(0, hero.health - amount)
+        state.events.append(
+            {
+                "kind": "hit",
+                "enemy": foe.key,
+                "user": hero.user_id,
+                "amount": amount,
+                "down": not hero.is_standing,
+            },
+        )
 
 
 def _end_fight(story: Story, state: Adventure, outcome: Outcome) -> None:
@@ -360,7 +397,9 @@ __all__ = [
     "SPECIAL",
     "RuleError",
     "begin",
+    "chance",
     "choose",
+    "fits",
     "leave",
     "options",
     "resolve",

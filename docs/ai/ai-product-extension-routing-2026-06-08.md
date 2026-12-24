@@ -8,6 +8,8 @@
 > hard caps deterministic code enforces; fully AI-*invented* rewards/difficulty stay
 > behind the dedicated action-authority decision. Posture only — building still needs
 > its own plan, a small bounded-authority decision, and the per-exposure lift.
+> **The plan exists since 2026-12-24:** [`adventure-engine-plan`](../planning/adventure-engine-plan-2026-12-24.md);
+> the game without AI is built, the AI is its phase 2.
 
 ## Planning contract
 

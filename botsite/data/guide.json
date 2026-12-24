@@ -530,6 +530,15 @@
    ],
    "text": "Count up together in one channel, from simple counting to number puzzles."
   },
+  "adventure": {
+   "command": "adventure",
+   "how_to": [
+    "Type !adventure, press New adventure and post the invitation.",
+    "Up to four people pick a hero. Then the host presses Begin.",
+    "Choose together what happens. The dice decide whether it works."
+   ],
+   "text": "Stories with choices, dice and fights, for one to four people."
+  },
   "quiz": {
    "command": "quiz",
    "how_to": [

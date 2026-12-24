@@ -1,0 +1,90 @@
+# Adventure engine and AI Dungeon Master: the plan
+
+> **Status:** `plan` — phase 1 is built; every later phase starts with the owner's yes. **Horizon:** Now.
+> **Source:** the owner's brainstorm with ChatGPT of 2026-12-24 (*Universal Adventure & AI Dungeon Master
+> Engine*, input per Q-0120), checked against source at `6c2eb1df`.
+> **How it works today:** [`../subsystems/adventure.md`](../subsystems/adventure.md).
+
+## The goal
+
+Friends play a story together in Discord that feels alive, while the game stays fair. The AI Dungeon Master is
+the owner's highest-regret-if-missing feature (owner-vision §25). It needs a game underneath that it cannot
+break, so that game comes first.
+
+## The foundation: five choices everything else rests on
+
+1. **One rules core, without Discord, database or AI.** State, choices and dice go in; the next state and a list
+   of events come out. Every later mode uses the same core.
+2. **Stories are data.** A new story, theme or season is a file, checked by a program. No code per story.
+3. **The database is the game; a message is a picture of it.** Every merge restarts the bot, so a game that lives
+   in memory dies several times a day. Every choice is saved. This also makes slow, day-long play possible.
+4. **A turn is the same everywhere:** everybody chooses once, then it is worked out. Alone, together, voting and
+   fighting are one mechanism. Nobody waits for the person before them.
+5. **Events are the only thing a storyteller sees.** The screens read them now, the AI reads the same list later.
+   It can tell what happened, and it has no way to change it.
+
+## What was changed from the brainstorm, and why
+
+| Proposed | Decided | Why |
+|---|---|---|
+| Fight turns one after the other | everybody at the same time | with four people a round would take four waits |
+| Sessions end at a restart (Q-0040 draft, ADR-002) | they go on | ADR-002 lets a feature choose this; see point 3 |
+| Asynchronous play in phase 3 | in phase 1, as a pace | it came nearly free with stored turns |
+| Generic adapters for mining, fishing, quiz | none yet | the story has mining and fishing as choices; an adapter waits for its first real user |
+| Admin command and settings pages | one setting, and **More** on the message | nothing else needs configuring yet |
+| Off by default (Q-0040) | the game is on, the AI will be off | Q-0278: on when it is silent until somebody starts it; Q-0040 is about the AI |
+| Game XP and coins | none | endings found are the reward; farming cannot exist |
+
+## Phases
+
+Each one is playable on its own. A phase starts after the owner has played the one before.
+
+### 1. The first story — built
+
+`!adventure`: invitation, four heroes, two paces, three levels, votes, rolls, fights, four endings, restart-proof.
+
+### 2. The AI storyteller — next, needs Q-0279
+
+- **2a, it tells.** After a turn the AI rewrites the outcome from the events, the scene and the last few journal
+  rows. The fixed text is shown first and replaced when the AI is done; when it is late, off or out of budget, the
+  fixed text stays. It cannot delay or change a turn.
+- **2b, it understands.** *"I use my rod to pull the lever"* becomes one of the options that are open now, or a
+  roll from a short approved list of checks (skill, and easy, normal or hard). The player sees the choice and
+  confirms it. The rules roll.
+- **2c, it directs.** Between scenes it chooses from an approved menu: a side scene, an enemy, a find.
+- Limits: off by default per server, a cap per adventure and per server per day, through the existing AI gateway
+  and budgets. Player text is quoted material for the AI, never an instruction. No chat is stored.
+- Done when: a member plays a whole story with it on, the same story works with it off, and a test shows that no
+  AI answer, however strange, can change health, items or the scene outside the menu.
+
+### 3. More to play
+
+Two or three more stories in other settings; an endless dungeon with a record (`game_run_service`); a riddle scene
+that takes its question from the quiz. Done when a new story needs no code.
+
+### 4. Your own hero
+
+A hero that is kept between stories, with what they did. Optionally a capped copy of your mining gear as a bonus
+(`utils/mining/character.py`), read only: an adventure never takes or wears out real gear. Rewards in the shared
+game XP under its daily cap, if the owner wants them.
+
+### 5. Team against team
+
+Two parties in the same story, with equal heroes and the same dice, in their own private threads. First one to the
+end wins. Needs private threads, a shared start and a tie rule; the rules core stays as it is.
+
+### 6. The whole server
+
+A raid that members prepare for by mining, fishing and quizzing, counted once per action from the scorebook.
+After that: factions, settlements, a map. Those are products of their own and get their own plans; the shared map
+stays deferred (Q-0182).
+
+## Not planned
+
+Permanent loss of a hero, paid advantages, AI that invents rewards or numbers, a second currency, a world that
+runs while nobody plays.
+
+## Checks for every phase
+
+Whole story played by pressing the real buttons in a test, on memory and on Postgres; the simulation again after a
+change of numbers; live in the test server with an ordinary member, including a restart.

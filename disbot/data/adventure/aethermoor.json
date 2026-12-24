@@ -1,0 +1,350 @@
+{
+  "title": "The Lost City of Aethermoor",
+  "emoji": "🏛️",
+  "teaser": "A caravan has vanished near a city that nobody has seen for three hundred years.",
+  "minutes": "15 to 30 minutes",
+  "start": "caravan",
+  "items": {
+    "map": {"label": "Muddy map", "emoji": "🗺️"},
+    "whistle": {"label": "Ferryman's whistle", "emoji": "📯"},
+    "rune": {"label": "Broken seal", "emoji": "🔖"},
+    "key": {"label": "Bronze key", "emoji": "🗝️"},
+    "crystal": {"label": "Glowing crystal", "emoji": "💎"},
+    "name": {"label": "The guardian's true name", "emoji": "📜"}
+  },
+  "enemies": {
+    "drowned": {
+      "name": "Drowned Watchman",
+      "emoji": "🧟",
+      "health": 26,
+      "damage": 5,
+      "wind_up": "The watchman lifts his rusty anchor high above his head."
+    },
+    "guardian": {
+      "name": "Stone Guardian",
+      "emoji": "🗿",
+      "health": 46,
+      "damage": 6,
+      "wind_up": "The guardian raises both fists. Dust falls from the ceiling."
+    }
+  },
+  "scenes": {
+    "caravan": {
+      "title": "The missing caravan",
+      "text": "Three wagons stand on the old moor road. The horses are gone and the fires are still warm. An old trader sits against a wheel, shaking. On the last wagon somebody has pressed a grey seal that no kingdom uses any more.\n\nThe rain is washing the tracks away. You have time for one thing.",
+      "options": [
+        {
+          "key": "track",
+          "label": "Follow the tracks",
+          "emoji": "👣",
+          "check": {"skill": "agility", "target": 11},
+          "win": {
+            "text": "The tracks run between the reeds to a hollow tree. Somebody hid a map there, still wet, with a stair drawn under the lake.",
+            "goto": "river",
+            "gain": ["map"]
+          },
+          "fail": {
+            "text": "The tracks lead straight into a bog. You get out, cold and without a boot, but on the far side you see where the wagons were heading.",
+            "goto": "river",
+            "hurt": 4
+          }
+        },
+        {
+          "key": "trader",
+          "label": "Calm the trader",
+          "emoji": "🫂",
+          "check": {"skill": "heart", "target": 11},
+          "win": {
+            "text": "He drinks, breathes, and talks. His brother rows a boat on the water below the city. \"Blow this,\" he says, \"and he will come.\"",
+            "goto": "river",
+            "gain": ["whistle"]
+          },
+          "fail": {
+            "text": "He only repeats one word: \"Below.\" Then he runs off into the rain. Below it is, then.",
+            "goto": "river"
+          }
+        },
+        {
+          "key": "seal",
+          "label": "Study the seal",
+          "emoji": "🔎",
+          "check": {"skill": "wits", "target": 11},
+          "win": {
+            "text": "It is the seal of Aethermoor. The letters around the edge are a question, and half of the answer. You break it loose and take it with you.",
+            "goto": "river",
+            "gain": ["rune"]
+          },
+          "fail": {
+            "text": "The seal grows hot and bursts in your hand. The crack points north, like a compass. You follow it with a burnt thumb.",
+            "goto": "river",
+            "hurt": 3
+          }
+        }
+      ]
+    },
+    "river": {
+      "title": "The flooded passage",
+      "text": "A stair goes down under the lake and ends at black water. The bridge across it has fallen in. On a rock in the middle lies a skeleton with something bronze around its neck. Loose stone is everywhere, and pieces of a wagon float by.",
+      "options": [
+        {
+          "key": "mine",
+          "label": "Break stone for a crossing",
+          "emoji": "⛏️",
+          "check": {"skill": "might", "target": 12},
+          "win": {
+            "text": "Stone after stone goes into the water until you can jump across. In the last block sits a crystal that lights up when you hold it.",
+            "goto": "gate",
+            "gain": ["crystal"]
+          },
+          "fail": {
+            "text": "The wall gives way all at once. You swim the rest, with stones raining down behind you.",
+            "goto": "gate",
+            "hurt": 6
+          }
+        },
+        {
+          "key": "fish",
+          "label": "Fish for the bronze thing",
+          "emoji": "🎣",
+          "check": {"skill": "agility", "target": 13, "helped_by": "map"},
+          "win": {
+            "text": "A line, a bent nail, and patience. On the third throw the chain catches: a key as long as your hand. The map shows a dry ledge along the wall, and you cross.",
+            "goto": "gate",
+            "gain": ["key"]
+          },
+          "fail": {
+            "text": "Something else bites first, and it is strong. It pulls you halfway across before the line breaks. At least you are on the other side.",
+            "goto": "gate",
+            "hurt": 5
+          }
+        },
+        {
+          "key": "raft",
+          "label": "Build a raft from the wagon",
+          "emoji": "🪵",
+          "check": {"skill": "wits", "target": 11},
+          "win": {
+            "text": "Four planks, a wheel and a rope. It should not float, but it does. You arrive dry, rested, and a little proud.",
+            "goto": "gate",
+            "heal": 5
+          },
+          "fail": {
+            "text": "It floats for exactly half of the way.",
+            "goto": "gate",
+            "hurt": 4
+          }
+        },
+        {
+          "key": "whistle",
+          "label": "Blow the ferryman's whistle",
+          "emoji": "📯",
+          "needs": "whistle",
+          "win": {
+            "text": "A lamp comes out of the dark, and under it a man with the trader's nose. He rows without a word. At the end he takes the key from the skeleton and gives it to you. \"He was the last one who did not knock,\" he says.",
+            "goto": "gate",
+            "gain": ["key"],
+            "lose": ["whistle"],
+            "heal": 4
+          }
+        }
+      ]
+    },
+    "gate": {
+      "title": "The ancient gate",
+      "text": "The gate of Aethermoor is as high as a church. Letters glow on it:\n\n*\"I am taken before you give me, and kept after you give me. What am I?\"*\n\nBehind the gate something heavy walks up and down. To the left the water has made a crack in the wall.",
+      "options": [
+        {
+          "key": "key",
+          "label": "Use the bronze key",
+          "emoji": "🗝️",
+          "needs": "key",
+          "win": {
+            "text": "The key turns as if it was oiled yesterday. The letters go out one by one, almost disappointed.",
+            "goto": "hall",
+            "lose": ["key"]
+          }
+        },
+        {
+          "key": "word",
+          "label": "Answer: \"Your word\"",
+          "emoji": "💬",
+          "check": {"skill": "wits", "target": 12, "helped_by": "rune"},
+          "win": {
+            "text": "\"Your word,\" you say, and you mean it. The gate thinks about that for a long time. Then it opens, and warm air comes out that smells of old books.",
+            "goto": "hall",
+            "heal": 4
+          },
+          "fail": {
+            "text": "The answer is right, but the gate does not believe you. The letters turn red, and in the water behind you somebody wakes up.",
+            "goto": "watchman"
+          }
+        },
+        {
+          "key": "push",
+          "label": "Push it open",
+          "emoji": "💪",
+          "check": {"skill": "might", "target": 15},
+          "win": {
+            "text": "Nobody has tried that in three hundred years. The hinges scream, and the gate moves just far enough.",
+            "goto": "hall"
+          },
+          "fail": {
+            "text": "The gate does not move. The noise does: it rolls over the water and back, and it brings company.",
+            "goto": "watchman"
+          }
+        },
+        {
+          "key": "crack",
+          "label": "Squeeze through the crack",
+          "emoji": "🕳️",
+          "check": {"skill": "agility", "target": 13},
+          "win": {
+            "text": "Breathe out, one shoulder first, and do not think about the spiders. You are in.",
+            "goto": "hall"
+          },
+          "fail": {
+            "text": "You are stuck. While you wriggle, a wet hand closes around your ankle.",
+            "goto": "watchman"
+          }
+        }
+      ]
+    },
+    "watchman": {
+      "title": "The one who still keeps watch",
+      "text": "He has been standing in the water since the city sank, and nobody ever told him that his shift is over.",
+      "fight": {
+        "enemy": "drowned",
+        "win": {
+          "text": "\"Relieved,\" he says, and he salutes. He sinks slowly. The gate swings open for whoever took his place.",
+          "goto": "hall",
+          "heal": 6
+        },
+        "lose": {
+          "text": "He throws you through the gate like a sack of flour. \"Move along,\" he says. It hurts, but you are inside.",
+          "goto": "hall"
+        }
+      }
+    },
+    "hall": {
+      "title": "The library of lights",
+      "text": "Thousands of small lamps burn without oil. The people of the caravan are here, asleep between the shelves, unharmed. Beyond them the floor shakes: the guardian of the city is coming to see who is making noise.\n\nA pale librarian looks up from her desk. She does not seem surprised.",
+      "options": [
+        {
+          "key": "ask",
+          "label": "Ask the librarian for help",
+          "emoji": "👻",
+          "check": {"skill": "heart", "target": 12},
+          "win": {
+            "text": "\"He was a mason once,\" she says. \"He listens to his name.\" She writes it down and blows the ink dry with no breath at all.",
+            "goto": "guardian",
+            "gain": ["name"]
+          },
+          "fail": {
+            "text": "\"Do you have a library card?\" You do not. She goes back to her book, and the floor shakes harder.",
+            "goto": "guardian"
+          }
+        },
+        {
+          "key": "search",
+          "label": "Search the shelves",
+          "emoji": "📚",
+          "check": {"skill": "wits", "target": 13, "helped_by": "crystal"},
+          "win": {
+            "text": "In the light of the lamps you find the book of builders. On page nine stands the man who was turned to stone, with his name under the drawing.",
+            "goto": "guardian",
+            "gain": ["name"]
+          },
+          "fail": {
+            "text": "A shelf falls over, and then the next one, and then all of them. It is an impressive sound. The guardian thinks so too.",
+            "goto": "guardian",
+            "hurt": 3
+          }
+        },
+        {
+          "key": "rest",
+          "label": "Catch your breath",
+          "emoji": "🔥",
+          "win": {
+            "text": "You sit down between the sleeping travellers. The lamps are warm. For a few minutes nobody wants anything from you.",
+            "goto": "guardian",
+            "heal": 12
+          }
+        }
+      ]
+    },
+    "guardian": {
+      "title": "The Stone Guardian",
+      "text": "The guardian fills the arch from wall to wall. In his chest burns a light, as big as a fist. He looks at the sleeping people, then at you, and he makes a decision.",
+      "fight": {
+        "enemy": "guardian",
+        "weakened_by": "name",
+        "win": {
+          "text": "The guardian goes down on one knee. Carefully, as if it might break, he takes the light out of his chest and holds it out to you.",
+          "goto": "heart"
+        },
+        "lose": {
+          "text": "You wake up on the road with a headache. All around you people are waking up too: the whole caravan, carried up the stairs one by one. Behind you there is only a lake.",
+          "goto": "carried"
+        }
+      }
+    },
+    "heart": {
+      "title": "The heart of Aethermoor",
+      "text": "The light is warm, and it beats. All the lamps in the library beat with it. The travellers are waking up. Water begins to drip from the ceiling.\n\n\"One of you must choose,\" says the librarian. \"It has always been like that.\"",
+      "options": [
+        {
+          "key": "take",
+          "label": "Take the light home",
+          "emoji": "🏠",
+          "win": {
+            "text": "You run up the stairs with the light in your arms and the whole caravan behind you. The lake closes over the city with a sigh.",
+            "goto": "home"
+          }
+        },
+        {
+          "key": "return",
+          "label": "Put it back in his chest",
+          "emoji": "🤲",
+          "win": {
+            "text": "The dripping stops. The guardian stands up, walks to the gate, and for the first time in three hundred years he opens it from the inside.",
+            "goto": "keeper"
+          }
+        },
+        {
+          "key": "wake",
+          "label": "Wake the whole city",
+          "emoji": "🌅",
+          "check": {"skill": "heart", "target": 15, "helped_by": "name"},
+          "win": {
+            "text": "You hold up the light and say it out loud: it is morning. Somewhere a window opens. Then a hundred.",
+            "goto": "dawn"
+          },
+          "fail": {
+            "text": "For one moment you hear a market, a bell, children. Then it fades. The guardian lays a hand on your shoulder, lighter than you expected, and takes his heart back.",
+            "goto": "keeper"
+          }
+        }
+      ]
+    },
+    "home": {
+      "title": "The light on the hill",
+      "text": "The light now hangs above the inn on the moor road. Nobody has lost the way there since. Some nights, when it is quiet, it beats a little faster, as if it remembers something.",
+      "ending": {"key": "home", "title": "The light on the hill", "emoji": "🏮"}
+    },
+    "keeper": {
+      "title": "Friends of the city",
+      "text": "The caravan goes on with a story that nobody believes. You know better. On your table lies a library card, with your name on it, and no date by which you have to bring anything back.",
+      "ending": {"key": "keeper", "title": "Friends of the city", "emoji": "📖"}
+    },
+    "dawn": {
+      "title": "Aethermoor wakes",
+      "text": "The lake drains away in one night, and in the morning there is a city on the moor, yawning. They have three hundred years of questions. They start with yours: who are you, and would you like breakfast?",
+      "ending": {"key": "dawn", "title": "Aethermoor wakes", "emoji": "🌅"}
+    },
+    "carried": {
+      "title": "Carried home",
+      "text": "Everybody is alive, and nobody can explain it. In your pocket is a note in very old handwriting: *\"Please knock next time.\"*",
+      "ending": {"key": "carried", "title": "Carried home", "emoji": "🌧️"}
+    }
+  }
+}

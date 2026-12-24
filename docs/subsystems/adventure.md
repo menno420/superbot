@@ -1,0 +1,63 @@
+# Adventure — folio
+
+> **Status:** `living-ledger` (area index). Source + `docs/current-state.md` win.
+> **Last updated:** 2026-12-24 (built that day, owner-directed). What comes next:
+> [the plan](../planning/adventure-engine-plan-2026-12-24.md).
+
+## What & where
+
+| Part | File | Knows |
+|---|---|---|
+| Stories | `disbot/data/adventure/*.json`, read and checked by `services/adventure/story.py` | text and odds |
+| Heroes | `services/adventure/heroes.py` | one row per hero |
+| One adventure | `services/adventure/state.py` | a value that goes to JSON and back |
+| **Rules** | `services/adventure/rules.py` | all dice, damage and decisions; no Discord, no database |
+| Rows | `services/adventure_service.py` (the only write seam), `utils/db/adventure.py`, migration 122 | locks and transactions |
+| Look | `views/adventure/render.py` | a stored game becomes an embed and buttons |
+| Messages | `views/adventure/painter.py` | brings Discord up to date with what is stored |
+| Presses | `views/adventure/presses.py`, `views/adventure/menu.py` | who pressed what |
+| Clock | `disbot/cogs/adventure_cog.py` | ends turns, repaints what is behind |
+
+## How a turn goes
+
+1. A button's id holds the adventure, the turn and the choice (`adventure:pick:12:5:fish`). The interaction
+   router brings it in, so it works the same after a restart.
+2. The service locks the row, checks player, turn and choice, and notes it.
+3. When everybody chose (or time is up) the rules work the turn out into **events**. State, journal row and
+   new deadline are saved in one transaction.
+4. The painter shows it. When Discord refuses, the clock tries again: a message is never a second roll.
+
+## Add a story
+
+One JSON file in `disbot/data/adventure/`. Copy the shape of `aethermoor.json`. A scene has options, a fight or an
+ending. `story.check` refuses a dead end, a circle, an unknown name and a text that is too long; a test plays
+every story 360 times at random to an ending. Then run `python tools/game_sim/adventure_sim.py` for the odds.
+
+- Everything somebody can have or know is an **item**. Items open options (`needs`), help a roll
+  (`helped_by`, +4) and weaken an enemy (`weakened_by`).
+- Changing a story that people are playing is safe: an adventure whose place is gone stops with a clear text.
+
+**A new hero** is one row; a new special move also needs its effect in `rules.py`. **A new kind of event**
+needs its line in `EVENT_LINES`.
+
+## The rules in short
+
+- Everybody chooses at the same time, once per turn. Most votes win; the dice decide a tie.
+- A roll is a d20 plus the best hero's skill, +2 for everybody else who chose it, +4 for the right item.
+  Easy lowers the target by 2, Hard raises it by 2.
+- In a fight the enemy sometimes prepares a big hit on everybody. Defend, Shield wall and Trip stop it.
+- Losing a fight leads to another part of the story. Nobody can lose a hero, items or coins.
+- *Together now* is 3 minutes per turn, *Take your time* a day. Who is away is skipped; in a fight they defend.
+  When nobody chooses, the adventure pauses for up to 14 days.
+- Ten adventures per server, three per member. An invitation stays open for 30 minutes.
+
+## Balance (2026-12-24, simulated, last fight won)
+
+| Party | Normal, thinking | Normal, only attacking | Hard, thinking |
+|---|---|---|---|
+| one hero | 88 to 96% | 3 to 39% | 49 to 66% |
+| two to four | 100% | 23 to 65% | 98 to 100% |
+
+## Not stored
+
+Chat messages. The journal (`adventure_turns`) holds choices and events only.

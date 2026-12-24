@@ -1,0 +1,205 @@
+"""What a press on an adventure's message does.
+
+The ids look like ``adventure:pick:12:5:fish``. Everything that matters is in
+the id and the database, so a press works the same before and after a restart.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+import discord
+
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
+from services import adventure_service as service
+from services.adventure_service import AdventureError, Game
+from views.adventure.menu import is_staff, post_lobby
+from views.adventure.painter import Painter
+from views.adventure.render import sheet_embed
+from views.base import BaseView
+
+logger = logging.getLogger("bot.views.adventure")
+
+
+async def handle_press(
+    painter: Painter,
+    interaction: discord.Interaction,
+    action: str,
+) -> None:
+    """``action`` is the id without its prefix."""
+    name, *parts = action.split(":")
+    press = _PRESSES.get(name)
+    if press is None or not parts or not parts[0].isdigit():
+        return
+    # Discord gives three seconds; the database may need them.
+    if not await safe_defer(interaction):
+        return
+    adventure_id = int(parts[0])
+    try:
+        game = await service.get(adventure_id)
+        if game is None or game.guild_id != interaction.guild_id:
+            raise AdventureError("I can't find this adventure any more.")
+        await press(painter, interaction, game, parts[1:])
+    except AdventureError as exc:
+        await safe_followup(interaction, str(exc), ephemeral=True)
+    # Also after a refusal: the message may simply be behind.
+    await painter.paint(adventure_id)
+
+
+async def _hero(
+    _painter: Painter,
+    interaction: discord.Interaction,
+    game: Game,
+    parts: list[str],
+) -> None:
+    await service.join(game.id, interaction.user.id, parts[0] if parts else "")
+
+
+async def _begin(
+    _painter: Painter,
+    interaction: discord.Interaction,
+    game: Game,
+    _parts: list[str],
+) -> None:
+    await service.begin(game.id, interaction.user.id)
+
+
+async def _pick(
+    _painter: Painter,
+    interaction: discord.Interaction,
+    game: Game,
+    parts: list[str],
+) -> None:
+    if len(parts) != 2 or not parts[0].isdigit():
+        return
+    await service.choose(game.id, int(parts[0]), interaction.user.id, parts[1])
+
+
+async def _resume(
+    _painter: Painter,
+    interaction: discord.Interaction,
+    game: Game,
+    _parts: list[str],
+) -> None:
+    await service.resume(game.id, interaction.user.id)
+
+
+async def _again(
+    _painter: Painter,
+    interaction: discord.Interaction,
+    game: Game,
+    _parts: list[str],
+) -> None:
+    """The same story, level and pace, as a new invitation in the channel."""
+    channel: Any = interaction.channel
+    if isinstance(channel, discord.Thread) and channel.id == game.thread_id:
+        channel = channel.parent
+    if game.player(interaction.user.id) is None:
+        raise AdventureError("Start your own with `!adventure`.")
+    message = await post_lobby(
+        interaction.guild,
+        channel,
+        interaction.user,
+        story=game.story_key,
+        level=game.level_key,
+        pace=game.pace_key,
+    )
+    await safe_followup(
+        interaction,
+        f"A new invitation: {message.jump_url}",
+        ephemeral=True,
+    )
+
+
+async def _more(
+    painter: Painter,
+    interaction: discord.Interaction,
+    game: Game,
+    _parts: list[str],
+) -> None:
+    view = MoreView(painter, interaction.user, game)
+    view.message = await safe_followup(
+        interaction,
+        embed=sheet_embed(game, interaction.user.id),
+        view=view,
+        ephemeral=True,
+    )
+
+
+_PRESSES = {
+    "hero": _hero,
+    "begin": _begin,
+    "pick": _pick,
+    "resume": _resume,
+    "again": _again,
+    "more": _more,
+}
+
+
+class MoreView(BaseView):
+    """Under a member's private page: leave, or end it for everybody."""
+
+    def __init__(
+        self,
+        painter: Painter,
+        user: discord.Member | discord.User,
+        game: Game,
+    ) -> None:
+        super().__init__(user)
+        self.painter = painter
+        self.game_id = game.id
+        if not game.is_open or game.player(user.id) is None:
+            self.remove_item(self.leave)
+        if not game.is_open or not (user.id == game.host_id or is_staff(user)):
+            self.remove_item(self.end)
+
+    async def _done(self, interaction: discord.Interaction, text: str) -> None:
+        self.stop()
+        await safe_edit(
+            interaction,
+            embed=discord.Embed(description=text),
+            view=discord.ui.View(),
+        )
+        await self.painter.paint(self.game_id)
+
+    @discord.ui.button(label="Leave", emoji="🚪", style=discord.ButtonStyle.secondary)
+    async def leave(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,
+    ) -> None:
+        if not await safe_defer(interaction):
+            return
+        try:
+            await service.leave(self.game_id, interaction.user.id)
+        except AdventureError as exc:
+            await self._done(interaction, str(exc))
+            return
+        await self._done(interaction, "You left this adventure.")
+
+    @discord.ui.button(
+        label="End it for everybody",
+        emoji="🛑",
+        style=discord.ButtonStyle.danger,
+    )
+    async def end(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,
+    ) -> None:
+        if not await safe_defer(interaction):
+            return
+        try:
+            await service.stop(
+                self.game_id,
+                interaction.user.id,
+                is_staff=is_staff(interaction.user),
+            )
+        except AdventureError as exc:
+            await self._done(interaction, str(exc))
+            return
+        await self._done(interaction, "You ended this adventure for everybody.")
+
+
+__all__ = ["MoreView", "handle_press"]
