@@ -31,10 +31,10 @@ only — never a value**; the values live in Railway service variables
 |---|---|---|
 | `AI_DEFAULT_PROVIDER` | config, core | `disbot/config.py:241` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:71` *(default)* |
 | `AI_ENABLED` | config | `disbot/config.py:240` *(default)* |
-| `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:133` *(default)* |
+| `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:135` *(default)* |
 | `AI_IMAGE_ADVENTURE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:94` *(default)* |
 | `AI_IMAGE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:80` *(default)* |
-| `AI_IMAGE_GENERATION_TEST_GUILD_ID` | core | `disbot/core/runtime/ai/image_gateway.py:68` *(default)* |
+| `AI_IMAGE_GENERATION_TEST_GUILD_ID` | core | `disbot/core/runtime/ai/image_gateway.py:72` *(default)* |
 | `AI_IMAGE_MANUAL_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:87` *(default)* |
 | `AI_IMAGE_MEMBER_DAILY_IMAGES` | core | `disbot/core/runtime/ai/image_budget.py:108` *(default)* |
 | `AI_IMAGE_MONTHLY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:101` *(default)* |
@@ -66,7 +66,7 @@ only — never a value**; the values live in Railway service variables
 | `HEALTH_PORT` | healthserver | `disbot/healthserver.py:64` *(default)* |
 | `IDENTITY_CONTRACT_STRICT` | bot1 | `disbot/bot1.py:207` *(default)* |
 | `LOG_LEVEL` | config | `disbot/config.py:187` *(default)* |
-| `OPENAI_API_KEY` | config, core, services | `disbot/config.py:223` *(default)*<br>`disbot/core/runtime/ai/providers/openai_moderation.py:73` *(default)*<br>`disbot/core/runtime/ai/providers/openai_provider.py:78` *(default)*<br>`disbot/services/setup_ai_advisor.py:206` *(default)*<br>`disbot/services/setup_ai_advisor.py:490` *(default)* |
+| `OPENAI_API_KEY` | config, core, services | `disbot/config.py:223` *(default)*<br>`disbot/core/runtime/ai/providers/openai_moderation.py:82` *(default)*<br>`disbot/core/runtime/ai/providers/openai_provider.py:78` *(default)*<br>`disbot/services/setup_ai_advisor.py:206` *(default)*<br>`disbot/services/setup_ai_advisor.py:490` *(default)* |
 | `PARAGON_API_BASE_URL` | config, services | `disbot/config.py:250` *(default)*<br>`disbot/services/paragon_service.py:50` *(default)* |
 | `PARAGON_API_KEY` | config, services | `disbot/config.py:254` *(default)*<br>`disbot/services/paragon_service.py:51` *(default)* |
 | `RAILWAY_GIT_COMMIT_SHA` | core | `disbot/core/runtime/command_manifest.py:243` *(default)* |

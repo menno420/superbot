@@ -44,6 +44,8 @@ class AITask(str, Enum):
     ADVENTURE_TELL = "adventure.tell"
     # ...and which of their choices a player means by what they type.
     ADVENTURE_UNDERSTAND = "adventure.understand"
+    # Is the violence in a picture somebody asks for a make-believe fight (Q-0281)?
+    IMAGE_FIGHT_CHECK = "image.fight_check"
 
 
 class PolicyDenialReason(str, Enum):

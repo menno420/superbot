@@ -73,6 +73,8 @@ _ACK_UNCOVERED_TASKS = frozenset(
         "BTD6_STRATEGY_REVIEW",
         "CODE_CONTEXT_EXPLAIN",
         "HELP_ANSWER",
+        # Its answers are judged by tests/unit/runtime/ai/test_image_fights.py.
+        "IMAGE_FIGHT_CHECK",
         "LOGS_TRIAGE",
         "MODERATION_ASSIST",
         "PLATFORM_EXPLAIN_CONSISTENCY",

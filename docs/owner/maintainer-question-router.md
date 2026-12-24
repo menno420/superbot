@@ -10045,18 +10045,19 @@ AI may set the range for fun, in a game the code takes it from the player's stat
 
 ### Q-0281 — May members make pictures of ordinary fantasy fights? (2026-12-24)
 
-**Status:** Open (DISCUSS). Raised by the image budget work of 2026-12-24.
+**Status:** Answered (owner, in chat, 2026-12-24): "Allow them", to the question "Should the bot allow pictures of
+fantasy fights without blood or gore?"
 
-**Why it is asked.** The safety check refuses most plain fantasy fights ("a brave knight fighting a huge red
-dragon"), and the member only reads that the check was not passed. Numbers:
-`docs/operations/ai-image-generation.md` § What the safety check refuses.
+**Why it was asked.** The safety check refused most plain fantasy fights ("a brave knight fighting a huge red
+dragon"), and the member only read that the check was not passed.
 
-**A — recommended:** allow fights without gore: accept a refusal that is only about violence when violence stays
-under 0.8 and graphic violence under 0.1. Blood, gore and everything sexual, hateful or about self-harm stays
-refused, for the prompt and for the finished picture.
-**B:** leave it as it is.
+**What it means here.** Fights without blood or gore pass, for the prompt and for the finished picture. Blood, gore
+and everything sexual, hateful or about self-harm stays refused.
 
-**Until answered:** B. The check is unchanged.
+**Added while building it:** the limits first proposed here (violence under 0.8, graphic violence under 0.1) would
+also have let real violence through, such as "an adult hitting a child". The answer was about fantasy, so a small
+model must also say that the fight is make-believe. Numbers: `docs/operations/ai-image-generation.md` § What the
+safety check refuses.
 
 ### Q-0282 — Who the bot is for next, what the work is about, and tidier menus (2026-12-24)
 
