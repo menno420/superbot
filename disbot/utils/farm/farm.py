@@ -21,28 +21,37 @@ upgrade, with the coin legs) lives in :mod:`services.farm_workflow`.
 
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass
 
-# --- Idle-farm tunables (conservative faucet — the owner's standing "rewards
-# too large & too frequent" caution from the mining rebalance applies to every
-# new faucet). One free starter hen lays 1 egg / 5 min into a 20-egg coop, so an
-# idle player banks at most ~40 coins over ~100 min before the coop caps — a
-# small fraction of a `!daily`. Buying hens scales the faucet but each costs more
-# coins (the sink), so the loop stays self-balancing. Tune against live play.
-LAY_INTERVAL_SECONDS = 300  # one egg per hen every 5 minutes
+# --- The numbers. Until 2026-12-25 a coop held a fixed number of eggs, so ten hens
+# paid exactly as much per visit as one, and the farm was "just a money drain" (the
+# owner). Now a coop holds *hours* of laying: every hen pays on every visit, and a
+# bigger coop lets you stay away longer. Played four times a day, reinvesting:
+# about 1,800 coins a day after the first day, 5,000 after a week, 5,800 at the end,
+# next to about 1,700 for one `!daily`. Again: `python tools/game_sim/farm_sim.py`.
+LAY_INTERVAL_SECONDS = 600  # one egg per hen every 10 minutes
 EGG_VALUE = 2  # coins paid per egg on collect
+
+GOLDEN_CHANCE = 0.01  # one egg in a hundred is golden
+GOLDEN_VALUE = 25  # coins on top for a golden egg
 
 STARTER_CHICKENS = 1  # every farmer starts with one free hen
 MAX_CHICKENS = 100  # soft flock ceiling (price growth makes this self-limiting)
 MAX_COOP_LEVEL = 10  # coop upgrade ceiling
 
-BASE_CAPACITY = 20  # eggs a level-0 coop holds before it caps
-CAPACITY_PER_LEVEL = 15  # +eggs of capacity per coop level
+BASE_HOURS = 3  # hours of laying a level-0 coop holds
+HOURS_PER_LEVEL = 1
+# A coop never holds less than it did under the old rule, so nobody lost room.
+BASE_CAPACITY = 20
+CAPACITY_PER_LEVEL = 15
 
 BASE_CHICKEN_PRICE = 40  # cost of the 2nd hen (when you own 1)
-CHICKEN_PRICE_GROWTH = 1.55  # each additional hen costs this much more
+CHICKEN_PRICE_GROWTH = 1.4  # each additional hen costs this much more
 BASE_COOP_PRICE = 100  # cost of coop level 1
-COOP_PRICE_GROWTH = 1.8  # each coop level costs this much more
+COOP_PRICE_GROWTH = 1.6  # each coop level costs this much more
+
+VISITS_A_DAY = 3  # what "earned back in" in the shop counts with
 
 
 @dataclass(frozen=True)
@@ -60,9 +69,15 @@ class FarmState:
     coop_level: int
 
 
-def coop_capacity(coop_level: int) -> int:
-    """Max eggs a coop of *coop_level* can hold before it stops accruing."""
-    return BASE_CAPACITY + CAPACITY_PER_LEVEL * max(0, coop_level)
+def coop_hours(coop_level: int) -> int:
+    """How many hours of laying a coop of *coop_level* holds."""
+    return BASE_HOURS + HOURS_PER_LEVEL * max(0, coop_level)
+
+
+def coop_capacity(coop_level: int, chickens: int) -> int:
+    """Max eggs the coop holds: some hours of laying, for the whole flock."""
+    least = BASE_CAPACITY + CAPACITY_PER_LEVEL * max(0, coop_level)
+    return max(least, lay_rate_per_hour(chickens) * coop_hours(coop_level))
 
 
 def settle(state: FarmState, now: int) -> FarmState:
@@ -73,7 +88,7 @@ def settle(state: FarmState, now: int) -> FarmState:
     remainder is preserved in the returned ``updated_at`` so repeated settles
     never discard partial progress (settling every second equals settling once).
     """
-    cap = coop_capacity(state.coop_level)
+    cap = coop_capacity(state.coop_level, state.chickens)
     if state.chickens <= 0:
         # No hens → no laying; keep eggs, just advance the clock.
         return FarmState(state.chickens, min(state.eggs, cap), now, state.coop_level)
@@ -95,7 +110,7 @@ def settle(state: FarmState, now: int) -> FarmState:
 def seconds_until_full(state: FarmState, now: int) -> int:
     """Seconds of passive laying until the coop is full (0 if already / no hens)."""
     s = settle(state, now)
-    cap = coop_capacity(s.coop_level)
+    cap = coop_capacity(s.coop_level, s.chickens)
     if s.chickens <= 0 or s.eggs >= cap:
         return 0
     remaining = cap - s.eggs
@@ -108,6 +123,19 @@ def seconds_until_full(state: FarmState, now: int) -> int:
 def collect_value(eggs: int) -> int:
     """Coins paid out for collecting *eggs* (the modest faucet leg)."""
     return max(0, eggs) * EGG_VALUE
+
+
+def golden_eggs(eggs: int, rng: random.Random | None = None) -> int:
+    """How many of *eggs* turn out to be golden; rolled when they are collected."""
+    roll = (rng or random).random
+    return sum(roll() < GOLDEN_CHANCE for _ in range(eggs))
+
+
+def coins_a_day(chickens: int, coop_level: int) -> int:
+    """What the farm pays somebody who collects :data:`VISITS_A_DAY` times a day."""
+    laid = lay_rate_per_hour(chickens) * 24
+    kept = coop_capacity(coop_level, chickens) * VISITS_A_DAY
+    return collect_value(min(laid, kept))
 
 
 def chicken_price(current_chickens: int) -> int:
@@ -139,6 +167,11 @@ def can_upgrade_coop(coop_level: int) -> bool:
 def lay_rate_per_hour(chickens: int) -> int:
     """Eggs laid per hour at a flock of *chickens* (for the panel blurb)."""
     return max(0, chickens) * (3600 // LAY_INTERVAL_SECONDS)
+
+
+def days_to_earn_back(price: int, more_a_day: int) -> int | None:
+    """Whole days until *price* is earned back, or ``None`` when it never is."""
+    return -(-price // more_a_day) if more_a_day > 0 else None
 
 
 def egg_bar(eggs: int, capacity: int, *, width: int = 10) -> str:

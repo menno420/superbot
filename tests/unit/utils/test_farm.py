@@ -7,6 +7,10 @@ capped, and remainder-preserving (settling repeatedly == settling once).
 
 from __future__ import annotations
 
+import importlib.util
+import random
+from pathlib import Path
+
 import pytest
 
 from utils import farm as farm_mod
@@ -20,20 +24,49 @@ def _state(chickens=1, eggs=0, updated_at=0, coop_level=0) -> FarmState:
 # --------------------------------------------------------------------- capacity
 
 
-def test_coop_capacity_grows_with_level():
-    assert farm_mod.coop_capacity(0) == farm_mod.BASE_CAPACITY
-    assert (
-        farm_mod.coop_capacity(1)
-        == farm_mod.BASE_CAPACITY + farm_mod.CAPACITY_PER_LEVEL
-    )
-    assert (
-        farm_mod.coop_capacity(3)
-        == farm_mod.BASE_CAPACITY + 3 * farm_mod.CAPACITY_PER_LEVEL
-    )
+def test_every_hen_pays_on_every_visit():
+    """A coop with a fixed size made ten hens pay the same as one."""
+    one, ten = farm_mod.coop_capacity(0, 1), farm_mod.coop_capacity(0, 10)
+    assert ten >= 8 * one
+    assert farm_mod.coop_capacity(3, 10) > ten
+
+
+@pytest.mark.parametrize("level", range(farm_mod.MAX_COOP_LEVEL + 1))
+def test_nobody_lost_room(level):
+    old = 20 + 15 * level
+    assert all(farm_mod.coop_capacity(level, hens) >= old for hens in (1, 2, 10))
 
 
 def test_coop_capacity_floors_negative_level():
-    assert farm_mod.coop_capacity(-5) == farm_mod.BASE_CAPACITY
+    assert farm_mod.coop_capacity(-5, 1) == farm_mod.BASE_CAPACITY
+
+
+def test_buying_is_worth_it():
+    """The first ten hens are earned back within two weeks, the first coops in one."""
+    for hens in range(1, 11):
+        more = farm_mod.coins_a_day(hens + 1, 1) - farm_mod.coins_a_day(hens, 1)
+        assert farm_mod.days_to_earn_back(farm_mod.chicken_price(hens), more) <= 14
+    for level in range(5):
+        more = farm_mod.coins_a_day(8, level + 1) - farm_mod.coins_a_day(8, level)
+        assert farm_mod.days_to_earn_back(farm_mod.coop_upgrade_price(level), more) <= 7
+    assert farm_mod.days_to_earn_back(10, 0) is None
+
+
+def test_the_farm_does_not_drown_the_other_coins():
+    """Next to about 1,700 for a daily and 1,000 to 2,000 for an hour's best job."""
+    path = Path(__file__).resolve().parents[3] / "tools/game_sim/farm_sim.py"
+    spec = importlib.util.spec_from_file_location("farm_sim", path)
+    sim = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sim)
+    played = sim.play(60)
+    assert 1000 < played[1][2] < 3000
+    assert played[60][2] < 7000
+
+
+def test_golden_eggs_are_rare_and_counted_per_egg():
+    assert farm_mod.golden_eggs(0) == 0
+    found = farm_mod.golden_eggs(100_000, random.Random(1))
+    assert found == pytest.approx(100_000 * farm_mod.GOLDEN_CHANCE, rel=0.15)
 
 
 # ----------------------------------------------------------------------- settle
@@ -49,7 +82,7 @@ def test_settle_accrues_eggs_per_interval_per_hen():
 def test_settle_caps_at_capacity():
     # One hen, a huge elapsed time → caps at the level-0 coop capacity.
     out = farm_mod.settle(_state(chickens=1, updated_at=0), 10**9)
-    assert out.eggs == farm_mod.coop_capacity(0)
+    assert out.eggs == farm_mod.coop_capacity(0, 1)
     assert out.updated_at == 10**9  # capped → clock snaps to now
 
 
@@ -79,21 +112,21 @@ def test_settle_with_no_hens_lays_nothing():
 
 def test_settle_never_exceeds_higher_capacity_after_upgrade():
     out = farm_mod.settle(_state(chickens=1, coop_level=2, updated_at=0), 10**9)
-    assert out.eggs == farm_mod.coop_capacity(2)
+    assert out.eggs == farm_mod.coop_capacity(2, 1)
 
 
 # ----------------------------------------------------------- seconds_until_full
 
 
 def test_seconds_until_full_zero_when_capped():
-    capped = _state(chickens=1, eggs=farm_mod.coop_capacity(0), updated_at=0)
+    capped = _state(chickens=1, eggs=farm_mod.coop_capacity(0, 1), updated_at=0)
     assert farm_mod.seconds_until_full(capped, 0) == 0
 
 
 def test_seconds_until_full_counts_remaining_batches():
     # Empty level-0 coop, 1 hen: needs `capacity` intervals to fill.
     out = farm_mod.seconds_until_full(_state(chickens=1, updated_at=0), 0)
-    assert out == farm_mod.coop_capacity(0) * farm_mod.LAY_INTERVAL_SECONDS
+    assert out == farm_mod.coop_capacity(0, 1) * farm_mod.LAY_INTERVAL_SECONDS
 
 
 def test_seconds_until_full_zero_with_no_hens():

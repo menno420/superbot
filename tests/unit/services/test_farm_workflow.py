@@ -84,7 +84,7 @@ async def test_get_status_flags_capacity():
     ):
         status = await farm_workflow.get_status(123, 456)
     assert status.at_capacity is True
-    assert status.state.eggs == farm_mod.coop_capacity(0)
+    assert status.state.eggs == farm_mod.coop_capacity(0, 1)
 
 
 # ------------------------------------------------- 2026-12-20: first egg never laid

@@ -65,6 +65,7 @@ async def test_gear_that_is_spared_does_not_wear(perks, no_store, monkeypatch):
 
 
 async def test_eggs_are_worth_more(perks, no_store, monkeypatch):
+    monkeypatch.setattr(farm_workflow.farm_mod, "golden_eggs", lambda _eggs: 0)
     db = farm_workflow.db
     monkeypatch.setattr(db, "get_chicken_farm", AsyncMock(return_value=(2, 10, 1, 1)))
     monkeypatch.setattr(db, "set_chicken_farm", AsyncMock())
