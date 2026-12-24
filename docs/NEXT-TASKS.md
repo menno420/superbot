@@ -76,8 +76,8 @@ next steps to pick up in the re-created project.
    status.md reports 51/51 parity rows ported and CUT-1 done; drive the write-parity stack +
    energy-core integration to green and schedule the **CUT-3 token swap** under the reversible
    shadow-first path (N=7d rollback, reverse-import valve). Plan of record:
-   [`planning/rebuild-canonical-plan-2026-07-06.md`](planning/rebuild-canonical-plan-2026-07-06.md)
-   · design spec [`planning/rebuild-design-spec-2026-07-02.md`](planning/rebuild-design-spec-2026-07-02.md).
+   [`archive/planning/rebuild-canonical-plan-2026-07-06.md`](archive/planning/rebuild-canonical-plan-2026-07-06.md)
+   · design spec [`archive/planning/rebuild-design-spec-2026-07-02.md`](archive/planning/rebuild-design-spec-2026-07-02.md).
 
 3. **Curate the backlog into one ranked set + archive the historical scaffolding.**
    Triage `docs/ideas/` (~248 files) + the live `docs/planning/` product designs into a short
@@ -104,9 +104,9 @@ next steps to pick up in the re-created project.
 
 6. **(Product, when capacity returns) ship one user-facing feature from the game-design backlog.**
    The product runtime has idled behind fleet/EAP meta-work. Candidates already designed:
-   casino/poker ([`planning/casino-poker-design-2026-06-22.md`](planning/casino-poker-design-2026-06-22.md)),
+   casino/poker ([`archive/planning/casino-poker-design-2026-06-22.md`](archive/planning/casino-poker-design-2026-06-22.md)),
    creature sim ([`planning/creature-game-design-and-sim-2026-06-20.md`](planning/creature-game-design-and-sim-2026-06-20.md)),
    fishing open-world ([`planning/fishing-minigame-design-2026-06-22.md`](planning/fishing-minigame-design-2026-06-22.md)),
-   giveaway/karma ([`planning/giveaway-system-plan-2026-06-23.md`](planning/giveaway-system-plan-2026-06-23.md) ·
-   [`planning/karma-reputation-plan-2026-06-22.md`](planning/karma-reputation-plan-2026-06-22.md)).
+   giveaway/karma ([`archive/planning/giveaway-system-plan-2026-06-23.md`](archive/planning/giveaway-system-plan-2026-06-23.md) ·
+   [`archive/planning/karma-reputation-plan-2026-06-22.md`](archive/planning/karma-reputation-plan-2026-06-22.md)).
    Note: only pursue if the owner re-opens product work — the standing posture is oracle-freeze.

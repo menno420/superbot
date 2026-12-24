@@ -7,7 +7,7 @@
 
 ## The pattern
 
-The reaction-roles overhaul plan ([`planning/reaction-roles-overhaul-plan-2026-06-21.md`](../planning/reaction-roles-overhaul-plan-2026-06-21.md))
+The reaction-roles overhaul plan ([`archive/planning/reaction-roles-overhaul-plan-2026-06-21.md`](../archive/planning/reaction-roles-overhaul-plan-2026-06-21.md))
 needs a `PersistentView` an operator **deploys to an arbitrary channel**: build it in a panel →
 post the message → store its `message_id` → re-attach on restart → toggle state server-side. That
 exact shape recurs in at least three captured features:
@@ -35,4 +35,4 @@ rewrite into a one-time platform capability, and gives every deployed message re
 guild-teardown for free (the INV-I hook lives in one place, not three).
 
 → relates `core/runtime/persistent_views.py` · `core/runtime/message_anchor_manager.py` ·
-`planning/reaction-roles-overhaul-plan-2026-06-21.md` · `ideas/fun-and-ease-brainstorm-2026-06-09.md` §B1.
+`archive/planning/reaction-roles-overhaul-plan-2026-06-21.md` · `ideas/fun-and-ease-brainstorm-2026-06-09.md` §B1.

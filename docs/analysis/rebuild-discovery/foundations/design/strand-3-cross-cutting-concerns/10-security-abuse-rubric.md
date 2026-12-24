@@ -4,7 +4,7 @@
 
 > **NOT SOURCE OF TRUTH for runtime.** A Phase-B **design contract** for one never-surfaced
 > foundational concern: the rebuild has **no security/abuse review lens anywhere**, and the frozen
-> 10-class review rubric (`docs/planning/rebuild-critical-review-rubric-2026-07-03.md`) has **no
+> 10-class review rubric (`docs/archive/planning/rebuild-critical-review-rubric-2026-07-03.md`) has **no
 > security/cost/privacy class** — so the blindness self-propagates into the Stage-2 walk, the Phase-B
 > completeness pass, and Gate-V by construction (FJ **L-19**). This dossier closes it two ways: it
 > **designs rubric classes 11 (cost/quota/abuse), 12 (privacy/retention/erasure), 13
@@ -403,7 +403,7 @@ recommendation), so Stage-1 need not be re-walked 43×.
 
 | Response | Lands exactly at | Cannot evaporate because |
 |---|---|---|
-| Classes 11 / 12 / 13 (text above) | `docs/planning/rebuild-critical-review-rubric-2026-07-03.md` → **rubric v2**, after class 10 | applied 43× in Stage-2, once in the Phase-B pass, and re-fired at Gate-V (Q-0234) |
+| Classes 11 / 12 / 13 (text above) | `docs/archive/planning/rebuild-critical-review-rubric-2026-07-03.md` → **rubric v2**, after class 10 | applied 43× in Stage-2, once in the Phase-B pass, and re-fired at Gate-V (Q-0234) |
 | Victim-axis orthogonality + **total precedence 13>12>11** | rubric v2 **"Applying the rubric"** section | makes Q-0236 one-class-per-issue scoring deterministic for multi-victim chains (the §6.10 Vallespir fix) |
 | The adversarial-abuse pass | a **Gate-0 checklist line** ("run the pass; every ⚑ is a Gate-0 edit") + **this dossier §2.B as its saved procedure** | Gate-0 cannot ratify with an open ⚑ (arch decision, §4 T-4) |
 | Class-11 cost/quota mechanic | **`CommandSpec.cost_posture` + `quota_ref`** (frozen ref-bearing home, findings §8.4) + `check_cost_posture` (🔧, two-phase, §2.A); cardinality leg → existing `check_metric_cardinality` (05 §3.3) | an `effect="external"` ref with no posture, or a paid posture with no counter and no FAIL_CLOSED, is CI-red |

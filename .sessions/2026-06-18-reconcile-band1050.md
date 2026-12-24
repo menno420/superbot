@@ -88,5 +88,5 @@ Also resynced onto `origin/main` (the #1052 dashboard-refresh merge landed mid-f
 - **⚑ Owner manual steps:** `none`
 - **⚑ Self-initiated:** `none` (reconciliation pass — the Q-0089 idea is captured, not built)
 - **↪ Next:** consistency-linter Lane A1 — migrate the `views/selectors/` API-ripple set onto
-  `attach_windowed_select` as one focused PR ([plan](../docs/planning/repo-consistency-linter-plan-2026-06-17.md));
+  `attach_windowed_select` as one focused PR ([plan](../docs/archive/planning/repo-consistency-linter-plan-2026-06-17.md));
   then Lane A2 / procedures→skills Batch 1 / owner-review-inbox Phase 1.

@@ -72,7 +72,7 @@ PR 2–3 are turn-key once the owner sets up dashboard auth (PR 1), low-risk (re
 markdown, no AI), and they **unblock** the higher-stakes AI-ticket session by giving it a defined,
 correctly-gated destination. It also retires the duplication risk of a second feedback store.
 
-→ relates [owner-review-inbox-plan](owner-review-inbox-plan-2026-06-17.md) ·
+→ relates [owner-review-inbox-plan](../archive/planning/owner-review-inbox-plan-2026-06-17.md) ·
 [ai-correction-report-and-ticket-service](../ideas/ai-correction-report-and-ticket-service-2026-06-19.md) ·
 [per-command-feedback-threads](../ideas/per-command-feedback-threads-2026-06-19.md) ·
 the website-split redaction contract · Q-0183 (AI audience routing) · Q-0169 (review inbox) ·

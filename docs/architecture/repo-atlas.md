@@ -4,7 +4,7 @@
 > the atlas *body* is generated on demand and intentionally not committed** (owner decision Q-0151a:
 > the atlas is a **companion** to `AGENT_ORIENTATION.md`, not a replacement). Born from the
 > architecture-atlas review ([capture](../ideas/architecture-atlas-and-structure-review-2026-06-16.md),
-> PR #957) and [the plan](../planning/extension-taxonomy-crosswalk-plan-2026-06-16.md) (PR 2).
+> PR #957) and [the plan](../archive/planning/extension-taxonomy-crosswalk-plan-2026-06-16.md) (PR 2).
 
 ## What it is
 

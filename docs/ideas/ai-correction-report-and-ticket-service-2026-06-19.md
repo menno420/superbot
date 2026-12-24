@@ -72,7 +72,7 @@ AI-monitors user submissions (aliases, comments, …) for foul language / pranks
 ## Existing rails (don't rebuild these)
 
 - **Owner review inbox** — the `/reviews` board (Phase 1 shipped #1091);
-  [owner-review-inbox-plan](../planning/owner-review-inbox-plan-2026-06-17.md). *The near-term write target.*
+  [owner-review-inbox-plan](../archive/planning/owner-review-inbox-plan-2026-06-17.md). *The near-term write target.*
 - **Website submissions DB + moderation pipeline + GitHub-issue mirror** (website split) — the public
   intake path the ticket service would *route to* only after an explicit human approve step.
 - [per-command-feedback-threads](./per-command-feedback-threads-2026-06-19.md) — AI-moderated per-command
@@ -98,7 +98,7 @@ AI-monitors user submissions (aliases, comments, …) for foul language / pranks
 - **Dedup** ("was this already reported?") and **abuse/cost controls** (stranger-grade, Q-0080/Q-0082).
 - The **"correct response"** back to the reporting user (acknowledge · "filed for review" · resolution).
 
-→ relates [owner-review-inbox-plan](../planning/owner-review-inbox-plan-2026-06-17.md) ·
+→ relates [owner-review-inbox-plan](../archive/planning/owner-review-inbox-plan-2026-06-17.md) ·
 [per-command-feedback-threads](./per-command-feedback-threads-2026-06-19.md) ·
 [hermes-bug-triage-flow](./hermes-bug-triage-flow-2026-06-13.md) · the website-split redaction contract ·
 the [ai folio](../subsystems/ai.md) · Q-0048 (AI write gate) · Q-0121 (Hermes triage write scope).

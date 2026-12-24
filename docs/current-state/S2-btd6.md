@@ -1,5 +1,8 @@
 # S2 — BTD6 · live state
 
+> **⚠ 2026-12-24: history.** What is next is only in [`NEXT-TASKS.md`](../NEXT-TASKS.md); what is true now is in
+> [`current-state.md`](../current-state.md). The "Next" lines below are from July and August.
+
 > **Status:** `living-ledger` — per-sector live snapshot (Q-0195).
 
 > Per-sector snapshot (Q-0195). Hub: [`../current-state.md`](../current-state.md) ·

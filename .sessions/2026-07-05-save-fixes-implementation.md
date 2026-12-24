@@ -8,7 +8,7 @@
 ## What this session did
 
 Executed the handoff from the 2026-07-05 Stage-2 subsystem walk
-(`docs/planning/rebuild-stage2-subsystem-walk-2026-07-05.md` §7): implemented the **8 owner-decided
+(`docs/archive/planning/rebuild-stage2-subsystem-walk-2026-07-05.md` §7): implemented the **8 owner-decided
 "fix now" current-bot bugs** (§7.1), each with unit coverage. Framed by the rebuild-backport
 strategy — maximize **safe executable lock-in** (audit-seam completeness, lifecycle guarantees,
 authority correctness, restart-safety) in the *current* bot while deliberately **refusing** the
@@ -128,7 +128,7 @@ for building it next.
 
 - `docs/ownership.md` — updated the `cleanup` and `proof_channel` rows (both went stale from this
   session's new audited seams + the new `proof_channel_locks` table).
-- `docs/planning/rebuild-stage2-subsystem-walk-2026-07-05.md` §7 — added an IMPLEMENTED status
+- `docs/archive/planning/rebuild-stage2-subsystem-walk-2026-07-05.md` §7 — added an IMPLEMENTED status
   banner for §7.1 pointing at #1728 (durable home for "what's left").
 - New docs: 1 idea file + its README index entry.
 - `docs/current-state.md` Recently-shipped: **not** touched — convention is merged-PRs-only; the

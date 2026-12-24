@@ -68,7 +68,7 @@ specific knowledge?"* → **S3 (mechanism)**. *"Is this SuperBot's specific know
 - **Middle layer:** [`docs/operations/autonomous-routines.md`](operations/autonomous-routines.md),
   [`docs/operations/hook-policy.md`](operations/hook-policy.md),
   [`docs/ideas/autonomous-improvement-loop-vision-2026-06-12.md`](ideas/autonomous-improvement-loop-vision-2026-06-12.md),
-  [`docs/planning/portable-substrate-kit-extraction-2026-06-13.md`](planning/portable-substrate-kit-extraction-2026-06-13.md).
+  [`docs/archive/planning/portable-substrate-kit-extraction-2026-06-13.md`](archive/planning/portable-substrate-kit-extraction-2026-06-13.md).
 - **Roadmap:** the agent-ecosystem lane.
 
 ### S4 — Documentation system  *(the content/product the engine generates)*

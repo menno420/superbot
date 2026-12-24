@@ -22,7 +22,7 @@ flight"). `check_current_state_ledger --strict` now clean.
 
 ### 2. Repo consistency linter PR 1 (owner-directed, Q-0170)
 Built the first slice of `scripts/check_consistency.py` — the owner's "CI but
-specifically for UX/interaction inconsistencies" tool ([plan](../docs/planning/repo-consistency-linter-plan-2026-06-17.md)):
+specifically for UX/interaction inconsistencies" tool ([plan](../docs/archive/planning/repo-consistency-linter-plan-2026-06-17.md)):
 
 - **The harness** — a `Finding` model + `Rule` registry + the
   `architecture_rules/consistency_exceptions.yml` allowlist loader (path-prefix or

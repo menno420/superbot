@@ -24,6 +24,6 @@ rebuild's importer discipline (§5.2's "verified against a snapshot fixture" is 
 ## Route
 
 S5 (operations) · free-to-ship CI lane (Q-0194); one workflow + a small assertion script. Supersedes
-R6-as-one-shot in `../planning/railway-setup-plan-2026-07-02.md` §6 when built (the first green run
+R6-as-one-shot in `../archive/planning/railway-setup-plan-2026-07-02.md` §6 when built (the first green run
 *is* the drill). Postgres major must match the server (18 — the workflow already documents the PGDG
 pattern).

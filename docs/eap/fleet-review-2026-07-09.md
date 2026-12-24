@@ -3,9 +3,9 @@
 > **Status:** `reference` — an independent review session's honest verdict over the four
 > repos the Claude Code Projects (EAP) fleet has produced. **Not binding.** Source code and
 > merged PRs win over this doc. Companion evidence: the
-> [evaluation log](../planning/projects-eap-evaluation-log.md) ·
+> [evaluation log](../archive/planning/projects-eap-evaluation-log.md) ·
 > [campaign self-audit](campaign-self-audit-2026-07-08.md) ·
-> [permission-probe report](../planning/projects-eap-permission-probe-report-2026-07-08.md).
+> [permission-probe report](../archive/planning/projects-eap-permission-probe-report-2026-07-08.md).
 > Deep follow-up: the [four-reviewer quality review](fleet-quality-review-2026-07-09.md)
 > (owner-requested; help/visuals forensic · old-vs-new architecture · fleet output audit ·
 > speed-vs-quality process review). Outside-audit entry point: the
@@ -207,7 +207,7 @@ first-party re-run and the render/engage pattern.
    render-and-engages by default or gates on it — the highest-leverage single improvement.
 3. **Demonstrate the first `superbot-next` parity flip** — turn "instrumented" into "proven" for
    one subsystem; it converts the biggest honesty caveat into a milestone.
-4. **Stand up the manager Project** ([brief](../planning/eap-manager-project-brief-2026-07-09.md))
+4. **Stand up the manager Project** ([brief](../archive/planning/eap-manager-project-brief-2026-07-09.md))
    before widening the fleet — oversight first, then scale.
 5. **Launch the model-comparison arms** (`eap-project-fleet-2026-07-09.md`): kit-lab + the two
    coding arms (Fable 5 vs Opus 4.8, identical brief) — the one experiment no single Project can

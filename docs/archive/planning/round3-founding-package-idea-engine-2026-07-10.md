@@ -17,7 +17,7 @@
 > superbot-homed design is superseded (its history is in git). Paste order: owner
 > pre-clicks (§0) → environment (§3) → Custom Instructions (§1) → chat brief (§2,
 > first message in a fresh chat). Companions:
-> [`round3-dispatch-runbook-2026-07-10.md`](../../planning/round3-dispatch-runbook-2026-07-10.md) ·
+> [`round3-dispatch-runbook-2026-07-10.md`](round3-dispatch-runbook-2026-07-10.md) ·
 > [`round3-founding-package-simulator-2026-07-10.md`](round3-founding-package-simulator-2026-07-10.md)
 > · router **Q-0264** (the design's provenance) · probe battery source:
 > [`../ideas/idea-probe-brainstorm-simulator-2026-07-10.md`](../../ideas/idea-probe-brainstorm-simulator-2026-07-10.md).

@@ -5,7 +5,7 @@
 
 ## What shipped (PR #1684)
 
-1. **[`docs/planning/rebuild-hub-navigation-presets-2026-07-03.md`](../docs/planning/rebuild-hub-navigation-presets-2026-07-03.md)**
+1. **[`docs/archive/planning/rebuild-hub-navigation-presets-2026-07-03.md`](../docs/archive/planning/rebuild-hub-navigation-presets-2026-07-03.md)**
    — Phase-A companion decisions log #3:
    - **Hub topology (Q-0230):** one unified help hub; admin a permission-gated node inside it
      (button locked without authority, re-checked at click time) + `!admin` direct-open; five

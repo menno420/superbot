@@ -28,7 +28,7 @@ review-surfaced mechanical-consistency shape — exactly what the linter plan re
   allowlist section (empty; warn-only triage in follow-up).
 - `tests/unit/scripts/test_check_consistency.py` — +6 tests: positive (front-truncated
   options) + windowed / string-limit / non-select / cogs-scope / allowlist negatives.
-- De-staled the [linter plan](../docs/planning/repo-consistency-linter-plan-2026-06-17.md)
+- De-staled the [linter plan](../docs/archive/planning/repo-consistency-linter-plan-2026-06-17.md)
   (rule 4 row + PR-4 shipped note) and current-state ▶ Next action.
 
 **First-run count: 53** — the #1040 silent-drop is a *widespread* class, not an isolated

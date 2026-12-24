@@ -3,7 +3,7 @@
 > **Status:** `complete`
 
 ## What this session did
-Owner-directed finalization of the EAP email (`docs/planning/projects-eap-anthropic-email-2026-07-08.md`),
+Owner-directed finalization of the EAP email (`docs/archive/planning/projects-eap-anthropic-email-2026-07-08.md`),
 after the Project campaign + coordinator self-audit (#1859) went terminal. Folded into Part 2:
 
 1. **Two-layer workflow explanation** — why a separate directing chat runs *alongside* the Project:

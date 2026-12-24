@@ -56,4 +56,4 @@ For context when assessing a report, the design already assumes a hostile networ
 
 Hardening still on the roadmap (request signing / HMAC + timestamp, idempotency keys on
 writes, token rotation) is tracked in
-`docs/planning/repo-structure-improvement-plan-2026-06-19.md` and router **Q-0177**.
+`docs/archive/planning/repo-structure-improvement-plan-2026-06-19.md` and router **Q-0177**.

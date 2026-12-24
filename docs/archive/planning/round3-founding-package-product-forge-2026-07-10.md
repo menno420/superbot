@@ -8,8 +8,8 @@
 > pattern), **born-right per fleet-manager `docs/gen2-blueprint.md` §1**. Drafted by the
 > dispatch-coordination session on the runbook §2 pattern. Paste order: owner creates the
 > repo (§0 — agent wall) → environment (§3) → Custom Instructions (§1) → chat brief (§2).
-> Companion: [`round3-dispatch-runbook-2026-07-10.md`](../../planning/round3-dispatch-runbook-2026-07-10.md)
-> · [`round3-launch-pack-2026-07-10.md`](../../planning/round3-launch-pack-2026-07-10.md) §5.
+> Companion: [`round3-dispatch-runbook-2026-07-10.md`](round3-dispatch-runbook-2026-07-10.md)
+> · [`round3-launch-pack-2026-07-10.md`](round3-launch-pack-2026-07-10.md) §5.
 >
 > **Design decisions (decide-and-flag, this session):** (a) products live one-per-subtree
 > (`products/<slug>/`), self-contained, no cross-product imports — the codetool-labs

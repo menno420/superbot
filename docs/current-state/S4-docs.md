@@ -1,5 +1,8 @@
 # S4 — Documentation system (the content) · live state
 
+> **⚠ 2026-12-24: history.** What is next is only in [`NEXT-TASKS.md`](../NEXT-TASKS.md); what is true now is in
+> [`current-state.md`](../current-state.md). The "Next" lines below are from July and August.
+
 > **Status:** `living-ledger` — per-sector live snapshot (Q-0195).
 
 > Per-sector snapshot (Q-0195). Hub: [`../current-state.md`](../current-state.md) ·
@@ -105,7 +108,7 @@
   kept for the record:)* Next: (A) one more owner-led **content review pass** over the whole
   surface (commands / functions / methods), then (B) **one 100%-complete design plan per step**
   before any code. Process + gates + start sequence now canonical in
-  [`planning/rebuild-canonical-plan-2026-07-06.md`](../planning/rebuild-canonical-plan-2026-07-06.md)
+  [`archive/planning/rebuild-canonical-plan-2026-07-06.md`](../archive/planning/rebuild-canonical-plan-2026-07-06.md)
   (PR #1770). The gates were retired by Q-0241/#1776 (2026-07-07); the rebuild is LIVE in
   menno420/superbot-next (50/51 parity rows ported per parity/parity.yml@33d3073 — only
   _unmapped pending; deep-game goldens owner-gated on D-0043).

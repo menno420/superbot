@@ -18,7 +18,7 @@
 > chat brief (§2, first message in a fresh chat). **Repo SEEDED born-right 2026-07-10
 > (`32dc75d` on main, gate run #1 green) — §0.1 done, §2 step 1 de-staled to the seeded
 > reality (part-4 session).** Companions:
-> [`round3-dispatch-runbook-2026-07-10.md`](../../planning/round3-dispatch-runbook-2026-07-10.md) ·
+> [`round3-dispatch-runbook-2026-07-10.md`](round3-dispatch-runbook-2026-07-10.md) ·
 > [`round3-founding-package-idea-engine-2026-07-10.md`](round3-founding-package-idea-engine-2026-07-10.md)
 > · router **Q-0264**.
 >
@@ -179,7 +179,7 @@ BOOT NOW, in order:
    instead.
 2. Reference pass (your calibration-by-doing): read superbot
    tools/sim/gen3_deployment_sim.py + its consumer
-   docs/planning/gen3-deployment-standard-2026-07-10.md via raw, and write
+   docs/archive/planning/gen3-deployment-standard-2026-07-10.md via raw, and write
    sims/REFERENCE.md — a worked example of your own verdict grammar
    applied to that sim (method label, gate answers, what it settled). This
    is the reference every later verdict imitates; it costs no new sim.

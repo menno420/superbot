@@ -87,9 +87,9 @@ docs (depth well beyond the 30-PR cadence):
   design plan per step over the frozen
   [`NEW-BOT-BUILD-PLAN.md`](../../analysis/rebuild-discovery/new-bot-capability-audit/findings/NEW-BOT-BUILD-PLAN.md),
   applying the Stage-1 standards (S-1 generalization / S-2 foundation-before-consumer) and the frozen
-  conventions ([Stage-1](../../planning/rebuild-stage1-global-review-2026-07-03.md) /
-  [conventions](../../planning/rebuild-conventions-invocation-authority-2026-07-03.md) decisions logs).
-- [`fresh-rebuild-strategy-2026-07-02.md`](../../planning/fresh-rebuild-strategy-2026-07-02.md) /
+  conventions ([Stage-1](rebuild-stage1-global-review-2026-07-03.md) /
+  [conventions](rebuild-conventions-invocation-authority-2026-07-03.md) decisions logs).
+- [`fresh-rebuild-strategy-2026-07-02.md`](fresh-rebuild-strategy-2026-07-02.md) /
   [`rebuild-parallel-execution-plan-2026-07-02.md`](rebuild-parallel-execution-plan-2026-07-02.md) — the
   plan-of-plans + schedule behind the walk.
 - [`memory-retention-and-context-economy-plan-2026-07-02.md`](../../planning/memory-retention-and-context-economy-plan-2026-07-02.md)

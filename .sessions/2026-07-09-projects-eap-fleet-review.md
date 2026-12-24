@@ -22,10 +22,10 @@ open PRs, and capture two forward asks (a manager Project; prep for the parallel
 
 - `docs/eap/fleet-review-2026-07-09.md` (new) — the honest verdict, comparison, open-PR reviews,
   first-party verification, and the render/engage cross-repo finding.
-- `docs/planning/eap-manager-project-brief-2026-07-09.md` (new, `plan`) — paste-ready founding
+- `docs/archive/planning/eap-manager-project-brief-2026-07-09.md` (new, `plan`) — paste-ready founding
   brief for a cross-repo oversight/direction manager Project (leans on the `websites`
   control-plane board; audits via the rebuild audit checklist).
-- `docs/planning/projects-eap-evaluation-log.md` — 3 first-party eval entries.
+- `docs/archive/planning/projects-eap-evaluation-log.md` — 3 first-party eval entries.
 - `docs/planning/README.md` — homed the manager brief.
 
 ## Findings (headline)

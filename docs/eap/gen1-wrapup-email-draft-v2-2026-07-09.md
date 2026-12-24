@@ -1,12 +1,12 @@
 > **Status:** `reference` — DRAFT, not sent. Drafted 2026-07-09 in the `superbot-games`
 > coordinator session (gen-1 wind-down). Supersedes the interim email draft + Addendum v2 in
-> [docs/planning/projects-eap-anthropic-email-interim-2026-07-09.md](../planning/projects-eap-anthropic-email-interim-2026-07-09.md)
+> [docs/archive/planning/projects-eap-anthropic-email-interim-2026-07-09.md](../archive/planning/projects-eap-anthropic-email-interim-2026-07-09.md)
 > as the send-candidate. Finalize once all lanes' wind-downs complete: Part 1
 > (owner slot) plus fleet-manager / websites / venture-lab placeholders remain open.
 > Finalization aids (2026-07-10 coordinator close-out): the owner's Part 1 framing
 > questions are in [gen1-wrapup-email-part1-questions-2026-07-09.md](gen1-wrapup-email-part1-questions-2026-07-09.md);
 > the paste-ready grand-review session prompt that produces the send-ready candidate is
-> [docs/planning/gen1-grand-review-session-prompt-2026-07-10.md](../planning/gen1-grand-review-session-prompt-2026-07-10.md).
+> [docs/archive/planning/gen1-grand-review-session-prompt-2026-07-10.md](../archive/planning/gen1-grand-review-session-prompt-2026-07-10.md).
 
 # DRAFT — Claude Code Projects review, gen-1 wrap-up (do not send; finalize when all lanes are wound down)
 
@@ -19,7 +19,7 @@
 - **Remaining assumptions:**
   1. Facts verified as of **2026-07-09 evening UTC**; several lanes still mid-wind-down — the "re-verify at finalization" list is at the bottom.
   2. Placeholder sections marked `[PLACEHOLDER — …]` for lanes not readable from the drafting session (fleet-manager, websites, venture-lab) and for Part 1.
-  3. This draft folds in (and supersedes as the send-candidate) the committed interim draft `superbot/docs/planning/projects-eap-anthropic-email-interim-2026-07-09.md` + its Addendum v2 — several findings below are lifted from there; don't send both.
+  3. This draft folds in (and supersedes as the send-candidate) the committed interim draft `superbot/docs/archive/planning/projects-eap-anthropic-email-interim-2026-07-09.md` + its Addendum v2 — several findings below are lifted from there; don't send both.
 
 ---
 
@@ -128,7 +128,7 @@ Everything here exists *because* a native mechanism doesn't. That's the most use
 - Re-verify counts (~1,900 superbot PRs; 35 sessions / 41+ kit PRs) at send time.
 - Part 1.
 
-**Read this with an agent too, as before.** Everything is public and re-runnable. Best single entry points: the external review pack (`superbot/docs/eap/external-review-pack-2026-07-09.md` — written for an outside reviewer with no GitHub auth, raw URLs throughout), the running incident journal (`superbot/docs/planning/projects-eap-evaluation-log.md`), and for the densest single lived account, the exploration lane's wind-down retro + succession doc (`superbot-games/docs/retro/project-review-wind-down-2026-07-09-exploration.md`, `docs/succession-exploration.md` — the "known walls, exact error text" format is itself one of our answers to this platform).
+**Read this with an agent too, as before.** Everything is public and re-runnable. Best single entry points: the external review pack (`superbot/docs/eap/external-review-pack-2026-07-09.md` — written for an outside reviewer with no GitHub auth, raw URLs throughout), the running incident journal (`superbot/docs/archive/planning/projects-eap-evaluation-log.md`), and for the densest single lived account, the exploration lane's wind-down retro + succession doc (`superbot-games/docs/retro/project-review-wind-down-2026-07-09-exploration.md`, `docs/succession-exploration.md` — the "known walls, exact error text" format is itself one of our answers to this platform).
 
 Thanks again — happy to run any structured probe you'd find useful; there's a concrete, re-runnable incident behind every finding above.
 
@@ -141,6 +141,6 @@ Menno van Hattum
 ## Drafting notes (not part of the email)
 
 - **Reframe provenance:** rewritten 2026-07-09 (late evening) per owner confirmation: recipient = claude-code-early-access@anthropic.com; purpose = Projects-experience review, two-part structure preserved; accomplishments demoted to evidence section (e).
-- **Verified sources read for this draft:** superbot-games origin/main (docs/retro/* incl. the wind-down retro, docs/gen2-feedback-exploration.md, docs/succession-exploration.md, mining project review); superbot origin/main (docs/planning/projects-eap-evaluation-log.md, docs/planning/projects-eap-anthropic-email-interim-2026-07-09.md + Addendum v2, docs/eap/external-review-pack-2026-07-09.md, docs/eap/fleet-manifest.md — i.e. the #1901–#1905 content); coordinator-side incident list as relayed in the task brief. fleet-manager/websites facts remain CI-mail-only → placeholders.
+- **Verified sources read for this draft:** superbot-games origin/main (docs/retro/* incl. the wind-down retro, docs/gen2-feedback-exploration.md, docs/succession-exploration.md, mining project review); superbot origin/main (docs/archive/planning/projects-eap-evaluation-log.md, docs/archive/planning/projects-eap-anthropic-email-interim-2026-07-09.md + Addendum v2, docs/eap/external-review-pack-2026-07-09.md, docs/eap/fleet-manifest.md — i.e. the #1901–#1905 content); coordinator-side incident list as relayed in the task brief. fleet-manager/websites facts remain CI-mail-only → placeholders.
 - **Retro-doc vs coordinator-list reconciliation:** no contradictions found; all coordinator-side incidents (PR #3 self-merge refusal + ~1.5h wait, 4096-byte cap, Agent-type error, run_in_background ignored, webhook gaps, sibling 403s, ~2h00m PING-ACK latency, born-red composition) appear verbatim or corroborated in the committed retros. Two *nuances* worth knowing: (1) the wind-down retro flags the coordinator's own relayed timestamp for PR #8's merge (~18:30Z) as wrong against git (17:06:06Z) — folded in as friction 13; (2) the superbot interim addendum's "arming while checks pend is permitted" is qualified by the games lane's lived both-ways arming failure — reconciled in friction 11 as permission-layer true / API-state-layer fragile.
 - The interim draft + Addendum v2 in `superbot/docs/planning/` overlap heavily with this draft (findings 6–10 are lifted from there). At send time, this draft supersedes; don't send both.

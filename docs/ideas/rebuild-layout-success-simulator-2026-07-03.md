@@ -44,8 +44,8 @@ discoverability *and* the NL router (invocation rung 3) — one test set, two co
 
 Belongs to the rebuild's UX-optimization tooling (Gate-0-adjacent; runs during Stage 2 to choose
 hub arrangement, and at Gate V as part of the verification fleet). Detail on how it fits:
-[`../planning/rebuild-hub-navigation-presets-2026-07-03.md`](../planning/rebuild-hub-navigation-presets-2026-07-03.md)
-(arrangement) · [`../planning/rebuild-critical-review-rubric-2026-07-03.md`](../planning/rebuild-critical-review-rubric-2026-07-03.md)
+[`../archive/planning/rebuild-hub-navigation-presets-2026-07-03.md`](../archive/planning/rebuild-hub-navigation-presets-2026-07-03.md)
+(arrangement) · [`../archive/planning/rebuild-critical-review-rubric-2026-07-03.md`](../archive/planning/rebuild-critical-review-rubric-2026-07-03.md)
 (class 8 oracle) · `simulation-driven-design-2026-07-02.md` (the standing rule). Not current-repo
 work, though the 5 existing sims are the prior art to fold in.
 

@@ -1,5 +1,8 @@
 # Per-sector live state
 
+> **⚠ 2026-12-24: history.** What is next is only in [`NEXT-TASKS.md`](../NEXT-TASKS.md); what is true now is in
+> [`current-state.md`](../current-state.md). The "Next" lines below are from July and August.
+
 > **Status:** `living-ledger` — per-sector "what's true right now + next ▶" snapshots
 > (owner decision **Q-0195**, 2026-06-22). The cross-cutting hub stays at
 > [`../current-state.md`](../current-state.md); this directory splits its all-sector

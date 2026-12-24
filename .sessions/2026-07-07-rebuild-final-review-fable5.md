@@ -2,13 +2,13 @@
 
 > **Status:** `complete`
 > **Branch:** `claude/superbot-rebuild-final-review-nezu89` · **PR:** #1778 (+ fix PRs #1781, #1782 — both merged→deployed)
-> **Brief:** `docs/planning/rebuild-final-review-fable5-ultracode-brief-2026-07-07.md` (§3 mandate A–H, Q-0241)
+> **Brief:** `docs/archive/planning/rebuild-final-review-fable5-ultracode-brief-2026-07-07.md` (§3 mandate A–H, Q-0241)
 
 ## What happened (close-out)
 
 The full A–H mandate executed; deliverables:
 
-1. **The A–H report** — [`docs/planning/rebuild-final-review-report-2026-07-07.md`](../docs/planning/rebuild-final-review-report-2026-07-07.md):
+1. **The A–H report** — [`docs/archive/planning/rebuild-final-review-report-2026-07-07.md`](../docs/archive/planning/rebuild-final-review-report-2026-07-07.md):
    candid verdict (**plan ready — the new repo can start now; zero blocking work ahead of §5
    step 6**), per-step readiness table (ground-truth-verified), the single biggest risk (layer V
    is the least-built part now that the human gates are retired), and the decisions log
@@ -27,7 +27,7 @@ The full A–H mandate executed; deliverables:
    untouched. Companion C's interaction-token constraint **validated against official Discord
    docs + frozen** (Ed25519 webhook signatures; no cross-app invocation endpoint).
 5. **Projects-EAP product review** (owner-sendable) —
-   [`docs/planning/projects-eap-product-review-2026-07-07.md`](../docs/planning/projects-eap-product-review-2026-07-07.md),
+   [`docs/archive/planning/projects-eap-product-review-2026-07-07.md`](../docs/archive/planning/projects-eap-product-review-2026-07-07.md),
    grounded in this repo's hand-rolled equivalents; cross-cutting normal-Claude-Code feedback
    separated (7 items, incl. two incidents from this session).
 6. **Phase-2.5 G2 close-out (H1):** the adopt-renders-what-it-knows kit fix (new
@@ -35,7 +35,7 @@ The full A–H mandate executed; deliverables:
    vendored `bootstrap.py` fixing the staged-hook paths; `run_session` no longer clobbers derived
    values; 432/432 kit tests; dist regenerated; live-smoked cold) + the **T2/T4 re-run pair**
    with scripted M1 + independent judge → results + honest verdict in the
-   [G2 report's §5 addendum](../docs/planning/phase-2.5-cold-start-report-2026-07-07.md).
+   [G2 report's §5 addendum](../docs/archive/planning/phase-2.5-cold-start-report-2026-07-07.md).
 7. **Live-bot fixes (H2, verify-first):** **#1781 merged** — settle-once retrofits (deathmatch
    `_DuelView`, blackjack free-tourney, **+ the RPS free-tourney race found during
    verification**) + Rule-6 widening + 12 regressions; **#1782 merged** — `!pay`/`!transfer`

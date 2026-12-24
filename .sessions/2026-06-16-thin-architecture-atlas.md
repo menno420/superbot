@@ -6,7 +6,7 @@
 ## What I did
 
 PR 2 of the architecture-atlas plan
-([plan](../docs/planning/extension-taxonomy-crosswalk-plan-2026-06-16.md), owner-approved Q-0151a:
+([plan](../docs/archive/planning/extension-taxonomy-crosswalk-plan-2026-06-16.md), owner-approved Q-0151a:
 *"I agree with your recommendations, and the readme is not required but not off limits"*). PR 1 (the
 extension-taxonomy crosswalk) shipped in #958.
 

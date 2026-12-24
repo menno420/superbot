@@ -2,7 +2,7 @@
 
 > **Status:** `reference` — entry point for the EAP (Early Access Program) corpus in this
 > repo. The running incident journal and the older planning-side EAP docs live in
-> [`docs/planning/`](../planning/projects-eap-evaluation-log.md) (files prefixed
+> [`docs/planning/`](../archive/planning/projects-eap-evaluation-log.md) (files prefixed
 > `projects-eap-*`). Newest first within each group.
 
 ## Follow-up + de-wall evidence (2026-07-18)
@@ -93,7 +93,7 @@
 
 ## Gen-1 wrap-up (2026-07-09 → 10)
 
-- [`../planning/round3-launch-pack-2026-07-10.md`](../planning/round3-launch-pack-2026-07-10.md) —
+- [`../archive/planning/round3-launch-pack-2026-07-10.md`](../archive/planning/round3-launch-pack-2026-07-10.md) —
   the round-3 (gen-3 prep) launch pack: manager brief, per-lane continuation prompts, games
   wave, Codex review prompts, owner decision sheet (§4b records the Q-0259 owner rulings),
   standing autonomous core (§5), fleet-watching guide.
@@ -157,4 +157,4 @@
   coordinator lane's own answers to the #1901 fleet retro question set (written
   2026-07-10, assembled from this corpus) — the 10th and final lane's answers, closing
   the gap the grand review §5 flagged. Question set:
-  [`../planning/fleet-retro-questions-2026-07-09.md`](../planning/fleet-retro-questions-2026-07-09.md).
+  [`../archive/planning/fleet-retro-questions-2026-07-09.md`](../archive/planning/fleet-retro-questions-2026-07-09.md).

@@ -1,6 +1,7 @@
 # Plan — Fishing minigame: the interactive catch loop (sim-backed design)
 
-> **Status:** `plan` — design exploration 2026-06-22, owner-directed. Answers the **Q-0175 open
+> **Status:** `historical` — closed in the 2026-12-24 stock-take: the work it describes is built, or was replaced by what is live.
+> *Earlier status line:*  — design exploration 2026-06-22, owner-directed. Answers the **Q-0175 open
 > question** "Catch mechanic: deterministic roll, or a minigame? what determines success?" with a
 > **simulation** (`tools/sim/fishing_minigame_sim.py`) rather than a guess. The owner is the
 > designer and is "still finalizing the idea — we can go many directions"; this captures a

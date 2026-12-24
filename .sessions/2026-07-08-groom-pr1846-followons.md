@@ -20,7 +20,7 @@ the `docs/ideas/README.md` lifecycle. No code/checker changes.
 `code-quality` check ran green in 12 seconds (11:06:56→11:07:08Z) on head `faaa29f` because the
 workflow's docs-only fast path skips ruff/mypy/pytest; `check_docs --strict` (which does run on
 docs-only PRs) checks reachability/badges, not plan homing. #1843 added
-`docs/planning/per-repo-settings-state-ledger-2026-07-08.md` without a routing-doc link, so
+`docs/archive/planning/per-repo-settings-state-ledger-2026-07-08.md` without a routing-doc link, so
 `test_live_repo_plans_are_all_homed` — a live-tree test validating the checked-out tree, not
 the diff — failed on every subsequent full-CI branch until parallel sessions homed the plan
 (#1845 `75a495a`, #1846-lane `58a2e24`, dedup `0dc13f6`). Not a stale-base race, not a red

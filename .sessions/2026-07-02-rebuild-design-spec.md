@@ -9,14 +9,14 @@
 ## What I'm about to do (intentions — as declared born-red)
 
 Produce the comprehensive from-scratch rebuild **design spec** for SuperBot at
-`docs/planning/rebuild-design-spec-2026-07-02.md`, grounded in the verified preserve map
+`docs/archive/planning/rebuild-design-spec-2026-07-02.md`, grounded in the verified preserve map
 (`codex-preserve-map-synthesis-2026-07-02.md`, §1 corrections binding) + the strategy + the
 simulation-driven-design standing rule, via a judge-panel multi-agent workflow, honoring the three
 binding constraints (ActionSpec rename · extend-not-recreate shipped types · §5 backward-compat).
 
 ## What shipped
 
-**[`docs/planning/rebuild-design-spec-2026-07-02.md`](../docs/planning/rebuild-design-spec-2026-07-02.md)**
+**[`docs/archive/planning/rebuild-design-spec-2026-07-02.md`](../docs/archive/planning/rebuild-design-spec-2026-07-02.md)**
 (~15,900 words, sections 0–10) — the one picture:
 
 - **Architecture (§1):** `sb/` kernel-engines + manifest-declared domains; no hand-written views/cogs
@@ -127,7 +127,7 @@ verification fleets, and a candidate substrate-kit template convention (fits str
   correction note + session idea
 - **Run type:** `manual` (owner-directed, ultracode)
 - **⚑ Owner decisions needed:** **THE owner gate** — approve
-  [`rebuild-design-spec-2026-07-02.md`](../docs/planning/rebuild-design-spec-2026-07-02.md)
+  [`rebuild-design-spec-2026-07-02.md`](../docs/archive/planning/rebuild-design-spec-2026-07-02.md)
   (§10.2 lists exactly what approval ratifies; §10.1 the risks). Optional first: run the handoff §E
   external full-tier review prompt in Codex/ChatGPT.
 - **⚑ Owner manual steps:** none mechanical (the gate is a decision; §E is optional)

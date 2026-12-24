@@ -16,7 +16,7 @@ issue #1771 (auto-opened by `reconciliation-trigger.yml` at the multiple-of-30 b
    irreversible before the gate stops-and-waits) + the surgical `.claude/CLAUDE.md` Act-vs-ask
    clarification (owner-directed, so applied in-session per the Q-0106 exception) + the Fable brief
    revision; #1770 executed the consolidation via a 7-lane Ultracode source-verification fan-out →
-   `planning/rebuild-canonical-plan-2026-07-06.md` (corrected foundational taxonomy: K10 = AI-invocation
+   `archive/planning/rebuild-canonical-plan-2026-07-06.md` (corrected foundational taxonomy: K10 = AI-invocation
    kernel; automation = the K5+K9+K7 spread; verification = a defined layer V) + the test-guild design +
    runnable Phase-2.5 package.
 

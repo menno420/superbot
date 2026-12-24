@@ -1,9 +1,9 @@
 # Next-session priority — is "finish the substrate kit" the right call? (2026-07-05)
 
 > **⚠ SUPERSEDED (2026-07-06):** absorbed into
-> [`rebuild-canonical-plan-2026-07-06.md`](../../planning/rebuild-canonical-plan-2026-07-06.md) §5 steps 1–4
+> [`rebuild-canonical-plan-2026-07-06.md`](rebuild-canonical-plan-2026-07-06.md) §5 steps 1–4
 > (same recommendation, now sequenced: kit tail ① → Phase-2.5 per
-> [companion D](../../planning/rebuild-phase-2.5-procedure-2026-07-06.md) → check_amendments → walk L1c).
+> [companion D](rebuild-phase-2.5-procedure-2026-07-06.md) → check_amendments → walk L1c).
 
 > **Status:** `historical` — an owner-requested priority assessment written at the close of the save-fixes
 > session, to prime the next session. **Not binding** — the live queues in
@@ -23,7 +23,7 @@ the highest-leverage *offline* thing on the rebuild critical path:
 - **Phase-2.5 cold-start substrate-on/off A/B** — `[offline]`, and it **gates Phase 3**. This is the
   "prove the substrate actually helps" experiment: adopt the kit into a fresh scratch repo from
   `dist/bootstrap.py`, run agent sessions *with* vs *without* it, measure the difference. It's the
-  owner-flag-2 acceptance tier ([handoff §5.B-addendum flag 2](../../planning/rebuild-ultracode-handoff-2026-07-02.md)),
+  owner-flag-2 acceptance tier ([handoff §5.B-addendum flag 2](rebuild-ultracode-handoff-2026-07-02.md)),
   and its result is **evidence that feeds the rebuild go/no-go decision** you still owe (below). So it
   is doubly valuable: a hard Phase-3 prerequisite *and* go/no-go evidence.
 - **Extract to a standalone repo** — `[owner]`. Deliberately owner-driven (flag 1: no external
@@ -36,8 +36,8 @@ the kit," and it is *offline-startable now*.**
 
 The **whole rebuild is behind an owner gate**: no Phase-3 new-repo code until you ratify the Phase-2
 design spec + the backward-compat contract + the go/no-go
-([design spec §10.2](../../planning/rebuild-design-spec-2026-07-02.md); the evidence package —
-[linchpin validation #1639](../../planning/rebuild-linchpin-validation-2026-07-02.md) — is already in). The
+([design spec §10.2](rebuild-design-spec-2026-07-02.md); the evidence package —
+[linchpin validation #1639](rebuild-linchpin-validation-2026-07-02.md) — is already in). The
 Phase-2.5 A/B produces one more piece of that evidence, but the **decision itself is the binding
 constraint**, and only you can make it.
 
@@ -57,7 +57,7 @@ is a live owner disposition; the walk doc §7.5 + the S3 note both say so).
 - It's the rebuild's Stage-2 critical path and **can't be done autonomously** (every row is a live
   owner disposition). **33 rows remain** (L1c = visual card engine, welcome, ux_lab; then L2 9 · L3
   14 · L4 6 · L5 4 + the non-cog platform queue). Source of truth:
-  [`rebuild-stage2-subsystem-walk-2026-07-05.md`](../../planning/rebuild-stage2-subsystem-walk-2026-07-05.md) §3
+  [`rebuild-stage2-subsystem-walk-2026-07-05.md`](rebuild-stage2-subsystem-walk-2026-07-05.md) §3
   progress index + §7 handoff. Highest-value use of *your* live time.
 
 **If the next session is autonomous (you're away) → two equally-good picks; choose by appetite:**
@@ -72,8 +72,8 @@ is a live owner disposition; the walk doc §7.5 + the S3 note both say so).
   risk, immediate value.
 - **(ii) Advance the rebuild's evidence — the Phase-2.5 cold-start A/B.** Offline, on the rebuild
   critical path, produces go/no-go evidence (Sonnet runs the paired sessions, Opus interprets).
-  Turn-key start: [handoff §5.B](../../planning/rebuild-ultracode-handoff-2026-07-02.md) +
-  [strategy §3 phase sequence](../../planning/fresh-rebuild-strategy-2026-07-02.md). Heavier (paired agent runs +
+  Turn-key start: [handoff §5.B](rebuild-ultracode-handoff-2026-07-02.md) +
+  [strategy §3 phase sequence](fresh-rebuild-strategy-2026-07-02.md). Heavier (paired agent runs +
   in-session measurement design), and it clears only *one* of the two Phase-3 gates — so it's the
   more strategic but not more *urgent* pick.
 

@@ -11,6 +11,8 @@
 > what an agent does with leftover capacity once its main work + PR are done (see §
 > "Backlog grooming").
 
+> **What is built next is not decided here** but in [`NEXT-TASKS.md`](../NEXT-TASKS.md).
+
 ## What lives here
 
 Pure brainstorm backlogs — capture without commitment. Each file should carry an
@@ -315,7 +317,7 @@ Current broad captures:
   never *attempt* destructive git (forward-only by design), run real work through it, and measure
   the actual quality cost — the empirical version of "the permission wall is friction, not a
   work-stopper," and strong evidence for the Anthropic feedback. Pairs with the per-repo settings
-  ledger plan (`docs/planning/per-repo-settings-state-ledger-2026-07-08.md`).
+  ledger plan (`docs/archive/planning/per-repo-settings-state-ledger-2026-07-08.md`).
 - [`agent-readable-external-reviewer-entrypoint-2026-07-08.md`](./agent-readable-external-reviewer-entrypoint-2026-07-08.md) —
   **session idea (2026-07-08, Q-0089, EAP email two-reviewer session):** add a stable top-level
   `EXTERNAL-REVIEWER-START-HERE.md` (or `docs/eap/README.md`) written for an external agent reviewer
@@ -389,7 +391,7 @@ Current broad captures:
   fleet returned an empty "success" when the 5-hour limit hit mid-flight. One prompt clause +
   one orchestration rule converts silent lost firings into scheduled retries; the counter feeds
   the Q-0248/Q-0249 spend dataset. **→ PROMOTED to a plan (2026-07-08, grooming lane C, #1845):**
-  [`usage-limit-aware-routines-plan`](../planning/usage-limit-aware-routines-plan-2026-07-08.md).
+  [`usage-limit-aware-routines-plan`](../archive/planning/usage-limit-aware-routines-plan-2026-07-08.md).
 - [`substrate-kit-auto-drafted-handoff-2026-07-07.md`](./substrate-kit-auto-drafted-handoff-2026-07-07.md) —
   **session idea (2026-07-07, Q-0089, final-review session #1778):** the Phase-2.5 A/B measured the
   same failure twice — sessions with a rendered ledger/session-log scaffolding in-repo still write
@@ -397,7 +399,7 @@ Current broad captures:
   the kit's session-close/Stop-hook **auto-draft** the handoff card from evidence (git diff, test
   state, docs touched) so the agent edits a draft instead of authoring from memory; a follow-up T4
   re-run then measures whether continuity finally moves. **→ SCHEDULED into the
-  [kit-lab founding plan](../planning/kit-lab-founding-plan-2026-07-07.md) band KL-5 (2026-07-07,
+  [kit-lab founding plan](../archive/planning/kit-lab-founding-plan-2026-07-07.md) band KL-5 (2026-07-07,
   PR #1804)** — it is the ruled prerequisite for the standing cold-start A/B routine's first firing.
 - [`claude-code-projects-for-the-rebuild-2026-07-07.md`](./claude-code-projects-for-the-rebuild-2026-07-07.md) —
   **session idea (2026-07-07, Q-0089, Projects-EAP + Q-0241 PR #1776):** use the Claude Code Projects
@@ -828,7 +830,7 @@ Current broad captures:
   **owner-directed (2026-06-23):** maintainer shared jagrosh's GiveawayBot and asked what it does, what we
   lack (no giveaway system today), and how to beat it. Teardown + beat-it feature list (entry requirements,
   weighted/bonus entries, auto-paid coin prizes, recurring) → routed to a 2–3-PR
-  [plan](../planning/giveaway-system-plan-2026-06-23.md). Community lane.
+  [plan](../archive/planning/giveaway-system-plan-2026-06-23.md). Community lane.
 - [`fishing-bait-crafting-2026-06-22.md`](./fishing-bait-crafting-2026-06-22.md) —
   **captured by the fishing-bait dispatch run (2026-06-22, PR #1329):** close the fishing economy loop by
   letting the cook/campfire loop (#1289) also craft small caught fish into bait, so catch → craft → bait →
@@ -845,7 +847,7 @@ Current broad captures:
   **owner-dropped "Karma" (2026-06-22), clarified to thanks/upvote reputation:** members grant each other
   peer reputation; per-user totals + a leaderboard, on an audited mutation seam modelled on economy/XP.
   Anti-abuse (no self/bot, per-giver→receiver cooldown, daily cap, positive-only) is the hard part.
-  Routed → [`../planning/karma-reputation-plan-2026-06-22.md`](../planning/karma-reputation-plan-2026-06-22.md).
+  Routed → [`../archive/planning/karma-reputation-plan-2026-06-22.md`](../archive/planning/karma-reputation-plan-2026-06-22.md).
   Community lane.
 - [`audited-score-subsystem-scaffold-2026-06-22.md`](./audited-score-subsystem-scaffold-2026-06-22.md) —
   **captured by the Karma planning session (2026-06-22):** economy/xp/karma repeat the identical six-piece
@@ -946,7 +948,7 @@ Current broad captures:
   shape — role menus (the overhaul plan PR 2), starboard (`fun-and-ease` §B1), polls/suggestions
   (`superbot-vision` AG-15) — so extract it at consumer #1 (role menus) and starboard reuses it free.
   → relates `core/runtime/persistent_views.py` · `core/runtime/message_anchor_manager.py` ·
-  `planning/reaction-roles-overhaul-plan-2026-06-21.md`.
+  `archive/planning/reaction-roles-overhaul-plan-2026-06-21.md`.
 - [`permission-overlap-guard-2026-06-21.md`](./permission-overlap-guard-2026-06-21.md) —
   **agent-observed, SHIPPED (2026-06-21, self-initiated Q-0172):** a stdlib config-lint
   (`scripts/check_permission_overlap.py`) that flags an `allow` rule shadowed by a broader
@@ -1117,14 +1119,14 @@ Current broad captures:
   `CONTRIBUTING.md`/`SECURITY.md` still resolve — `check_docs.py` scopes `docs/**` only, so these root
   files are unguarded. "Executable verification over prose" applied to the governance layer. Quick-win,
   disposable (Q-0105). → relates `scripts/check_docs.py` · the P0 work in
-  [`planning/repo-structure-improvement-plan-2026-06-19.md`](../planning/repo-structure-improvement-plan-2026-06-19.md).
+  [`archive/planning/repo-structure-improvement-plan-2026-06-19.md`](../archive/planning/repo-structure-improvement-plan-2026-06-19.md).
 - [`repo-consistency-linter-2026-06-17.md`](./repo-consistency-linter-2026-06-17.md) —
   **owner-directed (2026-06-17, Q-0170):** *"something like CI but specifically to find
   inconsistencies"* — panels missing a back button, cogs not following the arch rules, cogs sending
   ephemeral follow-ups instead of editing in place. A new `scripts/check_consistency.py` (stdlib AST,
   the `check_architecture.py` house style) with a per-rule allowlist + warn-first graduation. **The
   flagship buildable lane** (one rule per PR = a real slice, feeds Q-0164). Executable plan:
-  [`repo-consistency-linter-plan-2026-06-17.md`](../planning/repo-consistency-linter-plan-2026-06-17.md).
+  [`repo-consistency-linter-plan-2026-06-17.md`](../archive/planning/repo-consistency-linter-plan-2026-06-17.md).
   → relates `scripts/check_architecture.py` · `disbot/views/` · `disbot/cogs/`.
 - [`product-lanes-gated-balance-flag-2026-06-18.md`](./product-lanes-gated-balance-flag-2026-06-18.md) —
   **session idea (2026-06-18, Q-0089, from the band-#1050 reconciliation pass):** a warn-only
@@ -1138,7 +1140,7 @@ Current broad captures:
   reviews** that sessions read and act on, with a visible open→resolved status (the owner forgets
   cog-review notes mid-session and has no "is it fixed?" view). Near-term = a dashboard "Review board"
   backed by labeled issues / a committed markdown inbox; eventual = a standalone communication site.
-  Executable plan: [`owner-review-inbox-plan-2026-06-17.md`](../planning/owner-review-inbox-plan-2026-06-17.md).
+  Executable plan: [`owner-review-inbox-plan-2026-06-17.md`](../archive/planning/owner-review-inbox-plan-2026-06-17.md).
   → relates `dashboard/` · the bug book · Q-0159.
 - [`agent-tooling-automation-shortlist-2026-06-17.md`](./agent-tooling-automation-shortlist-2026-06-17.md) —
   **owner-directed (2026-06-17, Q-0170):** a shortlist to pick from for **dedicated Claude Code
@@ -1267,7 +1269,7 @@ Current broad captures:
   dashboard" is **~80% already shipped** as `context_map.py`. Genuinely-new signal: an **extension-type
   taxonomy crosswalk** (43 ext ↔ 33 subsystems, 10 non-1:1) → **✅ SHIPPED PR #958** (overlay +
   `scripts/extension_crosswalk.py` → `docs/architecture/extension-taxonomy-crosswalk.md`,
-  [plan](../planning/extension-taxonomy-crosswalk-plan-2026-06-16.md)); a *thin* unified atlas (→ PR 2)
+  [plan](../archive/planning/extension-taxonomy-crosswalk-plan-2026-06-16.md)); a *thin* unified atlas (→ PR 2)
   + a root-README question → **Q-0151** (answered); count-cite guard → fold into
   `readiness-maps-cite-regen-command`. → relates `scripts/{context_map,wiring_map,review_scope}.py` ·
   `utils/subsystem_registry.py` · `architecture_rules/layers.yaml`.
@@ -1624,7 +1626,7 @@ Current broad captures:
   reorientation**: lead with memory/workflow-substrate improvements so sessions auto-execute
   bot work. Core hard problem = mechanism-vs-content separation; sequencing = harden in-repo
   first (no approval needed), extract later. → **GRADUATED 2026-06-13 to an approved executable
-  plan:** [`../planning/portable-substrate-kit-extraction-2026-06-13.md`](../planning/portable-substrate-kit-extraction-2026-06-13.md)
+  plan:** [`../archive/planning/portable-substrate-kit-extraction-2026-06-13.md`](../archive/planning/portable-substrate-kit-extraction-2026-06-13.md)
   (10 review rounds + owner approval; entry point PR 1a).
 - [`multi-repo-program-kit-lab-trading-2026-07-07.md`](./multi-repo-program-kit-lab-trading-2026-07-07.md) —
   **maintainer vision (2026-07-07, live drop, captured strengthened):** the program frame above

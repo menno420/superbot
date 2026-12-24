@@ -7,7 +7,7 @@
 > `projects/UNIVERSAL.md` — the **manager is that registry's only writer**, so this file is a
 > reviewable proposal the manager applies (I did not touch the registry, to avoid colliding
 > with the live fleet-manager lane). Encodes the four finalized decisions
-> ([consolidation blueprint](../planning/fleet-consolidation-and-next-round-2026-07-11.md)).
+> ([consolidation blueprint](../archive/planning/fleet-consolidation-and-next-round-2026-07-11.md)).
 
 ## 1. Verification — what exists (all present; mostly current)
 

@@ -64,11 +64,11 @@ self-fires**. Control-plane table unchanged.
 ### Planning — next full band (Q-0144 + Q-0164)
 
 **No `PLAN-BACKLOG-THIN` flag.** Forward buildable depth is well over the 30-PR cadence: the frozen
-**rebuild Phase-B canonical plan** ([`rebuild-canonical-plan-2026-07-06.md`](../../planning/rebuild-canonical-plan-2026-07-06.md),
+**rebuild Phase-B canonical plan** ([`rebuild-canonical-plan-2026-07-06.md`](rebuild-canonical-plan-2026-07-06.md),
 16-step S0–S15 build-order) plus the **live SuperBot Project program** (kit extraction → `superbot-next`
 kickoff — now demonstrably unblocked for git-push after the #1847 Contents-API bootstrap — plus the kit-lab
 + trading founding sessions per the
-[three-program-sessions launch index](../../planning/program-three-sessions-launch-index-2026-07-07.md)) dominate the
+[three-program-sessions launch index](program-three-sessions-launch-index-2026-07-07.md)) dominate the
 queue. Additional freshly-planned buildable work landed this band: the **usage-limit-aware routines** 2-PR
 plan (#1845) and the **per-repo settings ledger Phase 2** generator (#1848/#1849). No idea→plan promotion
 was needed to fill the band.

@@ -86,7 +86,7 @@ dominated by the **S3 rebuild** work, now in its most active phase (audit → ju
 design), with executable process docs well beyond the 30-PR cadence:
 
 - **▶ Rebuild — foundational kernel DESIGN → Gate-0 / L0-plannable** (in flight in #1708, brief
-  [`rebuild-foundational-design-opus-brief-2026-07-03.md`](../../planning/rebuild-foundational-design-opus-brief-2026-07-03.md)):
+  [`rebuild-foundational-design-opus-brief-2026-07-03.md`](rebuild-foundational-design-opus-brief-2026-07-03.md)):
   design each ~10 kernel engine to buildable Phase-B depth, close the 5 never-surfaced foundational
   concerns, harvest the decision register. Followed by **Stage 2 — the per-subsystem walk**
   ([`rebuild-planning-phase-2026-07-03.md`](rebuild-planning-phase-2026-07-03.md)): one 100%-complete
@@ -95,7 +95,7 @@ design), with executable process docs well beyond the 30-PR cadence:
   applying the Stage-1 standards + frozen conventions.
 - The **7 Tier-1 owner decisions** (Q-0237, #1703) and the 2 new owner ideas (#1704) are queued for
   the next design/execution slices.
-- [`fresh-rebuild-strategy-2026-07-02.md`](../../planning/fresh-rebuild-strategy-2026-07-02.md) /
+- [`fresh-rebuild-strategy-2026-07-02.md`](fresh-rebuild-strategy-2026-07-02.md) /
   [`rebuild-parallel-execution-plan-2026-07-02.md`](rebuild-parallel-execution-plan-2026-07-02.md) —
   the plan-of-plans + schedule behind the walk.
 - [`memory-retention-and-context-economy-plan-2026-07-02.md`](../../planning/memory-retention-and-context-economy-plan-2026-07-02.md)

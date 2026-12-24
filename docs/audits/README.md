@@ -10,6 +10,8 @@ moment, and the reasoning behind it. Read the binding docs (`architecture.md`, `
 
 ## Investigations
 
+- [Stock-take of the live bot, 2026-12-24](stock-take-2026-12-24.md) — 48 features with usage and a verdict, risky code, plans.
+
 - [`eap-project-audit-2026-07-14.md`](eap-project-audit-2026-07-14.md) — the hub seat's EAP
   closeout audit (fleet-manager 11-section format): measured identity & scale, tooling built
   vs. walled (verbatim classifier denials), merge/scheduling/environment friction, ceremony

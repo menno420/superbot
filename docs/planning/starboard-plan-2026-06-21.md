@@ -1,6 +1,7 @@
 # Starboard / Hall of Fame — buildable plan
 
-> **Status:** `plan` — buildable spec (2026-06-21). Cross-check source before implementing;
+> **Status:** `historical` — closed in the 2026-12-24 stock-take: the work it describes is built, or was replaced by what is live.
+> *Earlier status line:*  — buildable spec (2026-06-21). Cross-check source before implementing;
 > `docs/current-state.md` owns what is live. **Sector:** S1 — Bot product.
 > **⚑ Self-initiated** (Q-0172): promoted from idea B1 after the reaction-roles arc hardened the
 > raw-reaction seam this reuses. Not yet owner-reviewed — greenlight or redirect before/at build.
@@ -22,7 +23,7 @@
 
 `docs/ideas/fun-and-ease-brainstorm-2026-06-09.md` §B1 captured Starboard as **"Size S-M · Risk low ·
 Route: quick-win / plan"** — the classic zero-typing community-memory feature SuperBot lacks, and the
-[reaction-roles overhaul plan](reaction-roles-overhaul-plan-2026-06-21.md) §6 named it **"the
+[reaction-roles overhaul plan](../archive/planning/reaction-roles-overhaul-plan-2026-06-21.md) §6 named it **"the
 highest-value, lowest-risk next Carl-parity item"** precisely because it **reuses the now-hardened
 raw-reaction seam** (the audited `reaction_role_service` listener pattern, PRs #1234–#1250). N
 ⭐-reactions on any message → the message is immortalized in a hall-of-fame channel with a jump link;

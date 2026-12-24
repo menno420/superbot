@@ -37,7 +37,7 @@ finished first as its foundation.
    — clears the vision doc's open gate. Capabilities in strategy §0.
 3. **7-agent verification fleet** → the verified baseline (settings · substrate-kit real state · router ·
    test-oracle viability · binding-doc rot · arch debt · memory-improvement harvest). Corrected drifted figures.
-4. **Wrote** `docs/planning/fresh-rebuild-strategy-2026-07-02.md` — verified baseline + plan-of-plans +
+4. **Wrote** `docs/archive/planning/fresh-rebuild-strategy-2026-07-02.md` — verified baseline + plan-of-plans +
    design principles + memory-package improvements.
 5. **Integrated two external GPT streams** (UI/command grammar; control-plane/CI), verified against source
    (Q-0120) — caught the `ActionSpec` collision + the false "no PR/issue templates" and "hundreds of stale

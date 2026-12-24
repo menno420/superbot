@@ -3,7 +3,7 @@
 
 > **Status:** `historical` — **superseded 2026-07-07 by botsite v2 on the program design system**
 > (the last-Fable-day design session, brief
-> [`website-design-fable-brief-2026-07-07.md`](../../planning/website-design-fable-brief-2026-07-07.md)): the owner's
+> [`website-design-fable-brief-2026-07-07.md`](website-design-fable-brief-2026-07-07.md)): the owner's
 > "improved own version" ask was fulfilled as a **no-build vanilla SPA** (`botsite/site/v2/` on
 > `botsite/ds/`), keeping the iterate-cheaply property this React path would have traded away. The
 > §9 count-honesty goal shipped in v2 (unique-vs-registered counts labeled); the React

@@ -10,7 +10,7 @@
 
 Owner directive: *"finish everything you can do without my help; you can choose decisions yourself."* So
 this session completed the **safe, self-contained** remainder of the CI-followups arc
-(`docs/planning/ci-followups-handoff-2026-07-05.md`) and made the design calls autonomously — while
+(`docs/archive/planning/ci-followups-handoff-2026-07-05.md`) and made the design calls autonomously — while
 holding the safety brakes (nothing that rewires branch protection or executable config, or that risks
 the merge gate, was taken; each is flagged below for explicit owner sign-off).
 

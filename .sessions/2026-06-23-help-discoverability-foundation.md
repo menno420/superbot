@@ -1,7 +1,7 @@
 # 2026-06-23 — Discoverability audit Session 1: help-findability foundation
 
 > **Status:** `complete` — Session 1 of the owner-directed consolidation/discoverability audit
-> ([brief](../docs/planning/consolidation-discoverability-audit-brief-2026-06-23.md) Appendix A)
+> ([brief](../docs/archive/planning/consolidation-discoverability-audit-brief-2026-06-23.md) Appendix A)
 > shipped (PR #1370). Full CI mirror green (12108 passed); arch strict 0. Owner-directed (the
 > previous session staged this as the explicit next task) → merge on green (Q-0191).
 

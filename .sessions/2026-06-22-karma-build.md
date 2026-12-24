@@ -11,7 +11,7 @@ reaction off by default · positive-only · pure reputation · karma-roles defer
 ## What I'm about to do
 
 Implement the Karma subsystem per
-[`docs/planning/karma-reputation-plan-2026-06-22.md`](../docs/planning/karma-reputation-plan-2026-06-22.md),
+[`docs/archive/planning/karma-reputation-plan-2026-06-22.md`](../docs/archive/planning/karma-reputation-plan-2026-06-22.md),
 delivering the plan's **PR 1 (foundation + audited seam) + PR 2 (cog + leaderboard)** as one cohesive
 PR — Karma is a net-new isolated subsystem (nothing else imports it), so the risk is contained and a
 single PR avoids inter-PR merge coordination while the owner is offline. **PR 3 (reaction-grant +

@@ -16,7 +16,7 @@ Owner-directed, docs-only session in two parts (PR #1811):
    5)**, Effort default High, **Project instructions are sent with each new session**, and the
    **coordinator is archivable** (the calibration retry lever). Owner: free window ends Fri
    7/10, "free" scope unverified (he watches usage draw); apply recommendations I'm sure of.
-2. **Part 3 — deliverables** in `docs/planning/projects-eap-coordinator-kickoff-2026-07-07.md`
+2. **Part 3 — deliverables** in `docs/archive/planning/projects-eap-coordinator-kickoff-2026-07-07.md`
    (rewritten wholesale):
    - **A.** Revised **Custom Instructions** (thin, pointer-first, plan-wins clause, hard repo
      split incl. never-clone-as-base/Q-0247, decision model + destructive rider, the
@@ -71,7 +71,7 @@ lifecycle's *exit* half. Routed as a candidate guard, not built here (docs-only 
 Owner follow-up: the Project's purpose is **dual** — rebuild execution AND evaluating Claude
 Code Projects itself, with the explicit long-term goal of earning a standing collaboration
 channel with Anthropic (trusted tester/advisor). Shipped: **the evaluation guidebook**
-(`docs/planning/projects-eap-evaluation-guidebook-2026-07-07.md` — journal home + entry
+(`docs/archive/planning/projects-eap-evaluation-guidebook-2026-07-07.md` — journal home + entry
 template, the seven EAP axes, integrity rules, Friday evidence package, append-friendly §6 for
 the owner's own ideas) + folds into the handoff doc (SECOND MANDATE paragraph in the
 instructions; calibration intro line + new item 13 with reading key; kickoff second-duty
@@ -308,14 +308,14 @@ sessions, 4 KiB is tight — it forces the repo-as-context model (detail in comm
 §4 email bullet + a kickoff §8 operating-model "▸ Dispatch budget" note. The permission-probe
 fleet is running (manifest-by-number, scratch-branch-only, cleanup-as-data-point, gotcha-last-
 isolated, six priors cited not re-triggered); its report lands separately as the coordinator's
-own docs-only PR (`docs/planning/projects-eap-permission-probe-report-2026-07-08.md` + evaluation-
+own docs-only PR (`docs/archive/planning/projects-eap-permission-probe-report-2026-07-08.md` + evaluation-
 journal pointer + email-ready summary). Only owner-parked item remaining: the step-7 publish
 session (auto-mode first-publish wall).
 
 ## Addendum 17 (seventeenth PR — probe complete; reconcile §4/§8 with the authoritative report)
 
 The permission-boundary probe finished and shipped its authoritative report (coordinator's PR
-#1830, `docs/planning/projects-eap-permission-probe-report-2026-07-08.md`). Boundary rule: cloud
+#1830, `docs/archive/planning/projects-eap-permission-probe-report-2026-07-08.md`). Boundary rule: cloud
 auto mode allows all **constructive** actions unprompted (reads, writes, web GET/POST, pip
 install, **new**-branch push, API issue create/close, sub-agent spawns) and **hard-denies
 destroying/rewriting published state** with no self-clear path (force-push, remote branch delete,

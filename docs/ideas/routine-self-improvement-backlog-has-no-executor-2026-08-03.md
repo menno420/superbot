@@ -14,7 +14,7 @@ reconcile-routine improvement plans back to back:
   "ungated, one PR". The `check_loop_health.py` SKIP it targets **still fires on this pass** — 1.5 months
   and ~14 passes later — so I did the manual MCP author-read fallback *again* to confirm ROUTINE_PAT.
 - [`ideas/reconciliation-cadence-exclude-generated-prs-2026-07-19.md`](reconciliation-cadence-exclude-generated-prs-2026-07-19.md)
-  → **collected into [`planning/routine-debt.md`](../planning/routine-debt.md) item 2** (self-mergeable
+  → **collected into [`archive/planning/routine-debt.md`](../archive/planning/routine-debt.md) item 2** (self-mergeable
   `check_*` change). Still uncollected-into-a-PR; the 53rd pass carried the whole `routine-debt.md` batch
   again and added a carry-status escalation because it noticed the collector had no *drain* edge.
 
@@ -70,6 +70,6 @@ shape 2 by unscheduling the drain seat. If neither is wanted, the honest alterna
 minting self-improvement ideas on frozen-repo passes** (make Q-0089 skippable under oracle-freeze) so
 the backlog stops growing — that decision is itself the owner call this idea surfaces.
 
-→ relates `docs/planning/routine-debt.md` · `docs/operations/autonomous-routines.md` (STEP 2
+→ relates `docs/archive/planning/routine-debt.md` · `docs/operations/autonomous-routines.md` (STEP 2
 control-plane + DOCS-ONLY scope) · `loop-health-gh-fallback-plan-2026-06-20.md` ·
 `reconciliation-cadence-exclude-generated-prs-2026-07-19.md`.

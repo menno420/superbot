@@ -55,7 +55,7 @@ commit · chat-only material swept: rulings → router (Q-0263), verifications �
 
 ## HANDOFF → successor dispatch session (owner booted one; read this first)
 
-State lives in `docs/planning/round3-dispatch-runbook-2026-07-10.md` (§3 checklist +
+State lives in `docs/archive/planning/round3-dispatch-runbook-2026-07-10.md` (§3 checklist +
 §5 verification log). In flight at handoff:
 1. **Builder first-slice PR** not yet at HEAD (booted ~16:36Z; verify ender catch-up +
    heartbeat + compensator fixes; its 18:00Z wake reads ORDERs 009/010/011).

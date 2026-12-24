@@ -73,7 +73,7 @@ hub. Reached via `Games → 🎰 Casino` and `!casino` / `!poker`.
   `game_wager_workflow` (the money-safety seam), plus game-XP on table finish.
 - **ADR-002:** in-flight table state is in-memory and **not restart-safe** by
   design, exactly like blackjack/RPS.
-- **Design + research record:** [`../planning/casino-poker-design-2026-06-22.md`](../planning/casino-poker-design-2026-06-22.md)
+- **Design + research record:** [`../archive/planning/casino-poker-design-2026-06-22.md`](../archive/planning/casino-poker-design-2026-06-22.md)
   (the `tools/sim/casino_games_sim.py` scorecard that picked Hold'em + the engine's
   Monte-Carlo chip-conservation/odds validation). **Follow-ups:** real-coin
   buy-in · roulette · multiplayer blackjack table · custom raise-amount modal.
@@ -379,4 +379,4 @@ ideas promotion path before implementing unapproved game expansions.
 
 ## Product-growth roadmap drafts (not approved)
 
-The [games/mining/idle roadmap draft](../planning/games-mining-idle-roadmap-2026-06-08.md) routes poker, blackjack variants, mining depth/co-op/idle, and crafting handoffs while preserving ADR-002. Cross-cutting game-facing ideas are routed through the [social/community/progression](../planning/social-community-progression-roadmap-2026-06-08.md) and [economy/marketplace/rewards](../planning/economy-marketplace-rewards-roadmap-2026-06-08.md) drafts. The [idea inventory](../archive/planning/idea-roadmap-inventory-2026-06-08.md) owns lifecycle outcomes; none of these drafts is an active implementation lane.
+The [games/mining/idle roadmap draft](../archive/planning/games-mining-idle-roadmap-2026-06-08.md) routes poker, blackjack variants, mining depth/co-op/idle, and crafting handoffs while preserving ADR-002. Cross-cutting game-facing ideas are routed through the [social/community/progression](../archive/planning/social-community-progression-roadmap-2026-06-08.md) and [economy/marketplace/rewards](../archive/planning/economy-marketplace-rewards-roadmap-2026-06-08.md) drafts. The [idea inventory](../archive/planning/idea-roadmap-inventory-2026-06-08.md) owns lifecycle outcomes; none of these drafts is an active implementation lane.

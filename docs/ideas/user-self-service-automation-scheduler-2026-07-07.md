@@ -6,7 +6,7 @@
 > subsystems once built).
 >
 > **Timing note:** this is worth folding in *before* K9 is built (canonical plan
-> [`rebuild-canonical-plan-2026-07-06.md`](../planning/rebuild-canonical-plan-2026-07-06.md) §5
+> [`rebuild-canonical-plan-2026-07-06.md`](../archive/planning/rebuild-canonical-plan-2026-07-06.md) §5
 > step 10), not after — K9's `ManagedTaskSpec`/`sb_due_queue` machinery already exists on paper for
 > exactly this shape of problem (Interval/Cron/OneShot/EventTrigger, misfire/catch-up, boot-reconcile).
 > Bolting a user-facing variant on after the port bands ship would recreate the "smeared feature"
@@ -141,14 +141,14 @@ back once players have spent real in-game currency on it.
 **ROUTED — the kernel primitive is folded into the plan of record (2026-07-07, same day,
 idea-consolidation session):**
 
-1. **Canonical-plan amendment [`§11b A-13`](../planning/rebuild-canonical-plan-2026-07-06.md)** +
+1. **Canonical-plan amendment [`§11b A-13`](../archive/planning/rebuild-canonical-plan-2026-07-06.md)** +
    registry mints **R-17** (quiet-hours/delivery-window field, condition-poll TriggerKind,
    fire-time creator-ActorRef rule) and **P-5** (`CommandSpec.automation_eligibility`) in
    `rebuild-amendments.yml`. Category B ships exactly as sketched here — **structurally reserved
    but compile-fenced OFF** (an `action` declaration is a SEMANTIC_VIOLATION until the pricing
    session's ruling Q) — and the split was verified genuinely uncoupled: the economy engine ports
    at band 3, after K9 at step 10, so neither session can force the other. Full shape + evidence:
-   [`rebuild-idea-consolidation-report-2026-07-07.md`](../planning/rebuild-idea-consolidation-report-2026-07-07.md) §2.2.
+   [`rebuild-idea-consolidation-report-2026-07-07.md`](../archive/planning/rebuild-idea-consolidation-report-2026-07-07.md) §2.2.
    One load-bearing addition the guardrail list above missed (now in A-13): user-scoped fires
    **re-resolve K6 authority at fire time with the creator's ActorRef** — never the frozen
    SYSTEM_ACTOR scripted bypass — so an automation can't fire in a channel its creator's roles no

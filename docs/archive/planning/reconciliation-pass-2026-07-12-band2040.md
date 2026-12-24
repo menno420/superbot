@@ -69,7 +69,7 @@ login) → **ROUTINE_PAT set / loop self-fires** ✓. No control-plane table dri
 ## Plan-band depth (Q-0144 / Q-0164)
 
 Forward queue **still deep — no `PLAN-BACKLOG-THIN` flag**. The rebuild Phase-B canonical plan
-([`rebuild-canonical-plan-2026-07-06.md`](../../planning/rebuild-canonical-plan-2026-07-06.md)) + the live SuperBot
+([`rebuild-canonical-plan-2026-07-06.md`](rebuild-canonical-plan-2026-07-06.md)) + the live SuperBot
 Project 8-seat program (round-3 seats continuous per Q-0265, the games program, venture mandate) +
 the SuperBot retention application (`check_retention.py`, PR 1 startable) dominate the next band's
 worth of buildable work. No promotion from `docs/ideas/` was needed to fill the band.

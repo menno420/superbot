@@ -4,7 +4,7 @@
 
 ## What I did
 
-The previous session's fleet plan (`docs/planning/eap-project-fleet-2026-07-09.md`, PR #1877)
+The previous session's fleet plan (`docs/archive/planning/eap-project-fleet-2026-07-09.md`, PR #1877)
 treated kit-lab as one of 11 roughly co-launched Projects. Owner correction, live in this
 session: kit-lab is not a peer of the domain-breadth test fleet — it's the long-term manager of
 the **real production repos** (superbot, superbot-next, botsite), per the already-decided
@@ -18,7 +18,7 @@ whether to add more. Owner picked the coding-tool task run on **Fable 5 and Opus
 originally-suggested Sonnet 5) as the 2 — i.e. collapse the 3-model comparison to the two
 higher-tier models, dropping Sonnet 5 from today's launch.
 
-Updated `docs/planning/eap-project-fleet-2026-07-09.md` with a "Corrected launch scope" section:
+Updated `docs/archive/planning/eap-project-fleet-2026-07-09.md` with a "Corrected launch scope" section:
 kit-lab launches alone first via its existing §7.2 checklist and keeps its original mandate
 (manage the real program repos, unchanged); the domain-breadth test fleet is a separate,
 throwaway eval that kit-lab does not govern; today's actual launch list is trimmed to kit-lab +

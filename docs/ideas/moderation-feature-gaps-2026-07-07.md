@@ -52,10 +52,10 @@ since it's a common request in servers that don't want a full automod rule for a
 ## Recommended routing
 
 **ROUTED — thin decide-at-port anchors folded as canonical-plan
-[`§11b A-14`](../planning/rebuild-canonical-plan-2026-07-06.md) (2026-07-07, same day,
+[`§11b A-14`](../archive/planning/rebuild-canonical-plan-2026-07-06.md) (2026-07-07, same day,
 idea-consolidation session).** The verification confirmed all three absences but corrected this
 doc in two places (full evidence:
-[`rebuild-idea-consolidation-report-2026-07-07.md`](../planning/rebuild-idea-consolidation-report-2026-07-07.md) §2.3):
+[`rebuild-idea-consolidation-report-2026-07-07.md`](../archive/planning/rebuild-idea-consolidation-report-2026-07-07.md) §2.3):
 
 - **Item 2 is partially subsumed by an owner decision two days older than this doc:** Stage-2 walk
   row 6 (2026-07-05) already commits a **case/appeal system** as required Phase-B scope. A-14

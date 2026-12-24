@@ -2,7 +2,7 @@
 
 > **Status:** `complete` — ready to merge (Q-0133). Run type: manual · owner-directed.
 > Docs-only; `check_docs --strict` ✓, ledger ✓ (benign newest-merge lag only). PR #1637.
-> Scope: revision of `docs/planning/rebuild-design-spec-2026-07-02.md` (merged #1635) folding in the
+> Scope: revision of `docs/archive/planning/rebuild-design-spec-2026-07-02.md` (merged #1635) folding in the
 > owner's **two external GPT review sessions** (the handoff §E seam, now exercised and closed).
 
 **Branch:** `claude/superbot-rebuild-design-spec-de4mh7` (restarted from `main` @ #1636; #1635 merged).
@@ -14,7 +14,7 @@ decline with reasons what doesn't). Owner-endorsed headline: a plain-language su
 
 ## What shipped
 
-All in `docs/planning/rebuild-design-spec-2026-07-02.md` (now ~1,790 lines):
+All in `docs/archive/planning/rebuild-design-spec-2026-07-02.md` (now ~1,790 lines):
 
 - **Plain-language summary** (new, before §0) — what/why/what-changes/what-you're-approving in
   non-engineer language, with a one-glance build-flow block and a reader's guide. The owner-gate
@@ -117,7 +117,7 @@ durable home for that).
 - **Shipped:** #1637 — spec revision + handoff §E closure + README row + 1 idea
 - **Run type:** `manual` (owner-directed)
 - **⚑ Owner decisions needed:** **the owner gate stands** — approve
-  [`rebuild-design-spec-2026-07-02.md`](../docs/planning/rebuild-design-spec-2026-07-02.md) (start
+  [`rebuild-design-spec-2026-07-02.md`](../docs/archive/planning/rebuild-design-spec-2026-07-02.md) (start
   at its new plain-language summary; §10.2 = what approval means, now incl. §10.3's ops contracts)
 - **⚑ Owner manual steps:** none
 - **⚑ Self-initiated:** none (owner-directed revision; idea file is capture)

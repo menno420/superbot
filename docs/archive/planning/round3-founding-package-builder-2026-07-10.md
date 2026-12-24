@@ -14,7 +14,7 @@
 > launch-pack §2 continuation prompt to the standard package shape. Drafted by the
 > dispatch-coordination session on the runbook §2 pattern. Paste order: finalize-first
 > (§0) → Custom Instructions (§1) → chat brief (§2, first message in a fresh chat).
-> Companions: [`round3-dispatch-runbook-2026-07-10.md`](../../planning/round3-dispatch-runbook-2026-07-10.md)
+> Companions: [`round3-dispatch-runbook-2026-07-10.md`](round3-dispatch-runbook-2026-07-10.md)
 > · launch-readiness Seat 3 (fleet-manager `docs/launch-readiness-2026-07-10.md` @ `7af63f8`)
 > · the canonical rebuild plan (owner directive Q-0241 — never-wait, overnight pace).
 >

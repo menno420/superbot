@@ -1,6 +1,7 @@
 # Mining hub redesign — declutter + grid Mine + open-world Explore (2026-06-15)
 
-> **Status:** `plan` — owner-directed, live design session 2026-06-15 (Galaxy Bot#6724 test
+> **Status:** `historical` — closed in the 2026-12-24 stock-take: the work it describes is built, or was replaced by what is live.
+> *Earlier status line:*  — owner-directed, live design session 2026-06-15 (Galaxy Bot#6724 test
 > server). Captures the agreed information architecture so the build is turn-key. Cross-check
 > source before implementing; the owner is the designer.
 

@@ -5,7 +5,7 @@
 > **Verify against source** — `.github/workflows/*.yml`, `scripts/check_*.py`, and `.claude/settings.json`
 > churn; when this table and a file disagree, the file wins. Built 2026-07-05 from the CI-setup
 > redesign (PR #1737); the target-state columns are the **proposed** design in
-> [`../planning/ci-setup-redesign-2026-07-05.md`](../planning/ci-setup-redesign-2026-07-05.md), not yet
+> [`../archive/planning/ci-setup-redesign-2026-07-05.md`](../archive/planning/ci-setup-redesign-2026-07-05.md), not yet
 > applied.
 
 ## Why this doc exists
@@ -115,7 +115,7 @@ Still local/routine-only (candidates for a verified follow-up, not yet gating):
 docs-only, so its required `code-quality` run on head `faaa29f` completed green in **12 s**
 (11:06:56→11:07:08Z): the fast path (§1 row 1) skipped ruff/mypy/**pytest**, and the doc-hygiene
 gate that *does* run on docs-only PRs (`check_docs --strict` — reachability/badges) does **not**
-check plan homing. The PR added `docs/planning/per-repo-settings-state-ledger-2026-07-08.md`
+check plan homing. The PR added `docs/archive/planning/per-repo-settings-state-ledger-2026-07-08.md`
 with no routing-doc link, so `test_check_plan_homing.py::test_live_repo_plans_are_all_homed` — a
 **live-tree** test that validates the checked-out tree, not the diff — failed on every
 subsequent branch containing that merge where pytest actually ran, until parallel sessions homed
@@ -184,4 +184,4 @@ session) should be surfaced prominently in the SessionStart banner.
 The **target-state** for every row above — the one aggregate required context (`ci-gate`), the CodeQL
 merge-protection ruleset, the ruff consolidation, the reliability fixes, and the phased owner-gated
 migration — is in
-[`../planning/ci-setup-redesign-2026-07-05.md`](../planning/ci-setup-redesign-2026-07-05.md).
+[`../archive/planning/ci-setup-redesign-2026-07-05.md`](../archive/planning/ci-setup-redesign-2026-07-05.md).

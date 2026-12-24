@@ -72,7 +72,7 @@ login) → **ROUTINE_PAT set / loop self-fires** ✓. No control-plane table dri
 ## Plan-band depth (Q-0144 / Q-0164)
 
 Forward queue **still deep — no `PLAN-BACKLOG-THIN` flag**. The rebuild Phase-B canonical plan
-([`rebuild-canonical-plan-2026-07-06.md`](../../planning/rebuild-canonical-plan-2026-07-06.md)) + the live
+([`rebuild-canonical-plan-2026-07-06.md`](rebuild-canonical-plan-2026-07-06.md)) + the live
 SuperBot Project program (round-3 dispatch, gen-3 verify-and-consolidate, the 3-repo games
 program and venture mandate minted by Q-0259) dominate the next band's worth of buildable work.
 

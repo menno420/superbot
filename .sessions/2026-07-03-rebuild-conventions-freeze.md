@@ -7,7 +7,7 @@
 
 ## What shipped (PR #1680)
 
-1. **[`docs/planning/rebuild-conventions-invocation-authority-2026-07-03.md`](../docs/planning/rebuild-conventions-invocation-authority-2026-07-03.md)**
+1. **[`docs/archive/planning/rebuild-conventions-invocation-authority-2026-07-03.md`](../docs/archive/planning/rebuild-conventions-invocation-authority-2026-07-03.md)**
    — Phase-A companion decisions log #2:
    - **Naming (Q-0224):** namespace `/area verb` **only** for verbs shared by 2+ subsystems, flat
      otherwise; the shared-verb set is **computed once from the known 271-command corpus** so no

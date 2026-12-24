@@ -1,6 +1,7 @@
 # Safety & community platform — family plan (2026-06-13)
 
-> **Status:** `plan` — the lane entry doc the roadmap's *"🚨 Server safety &
+> **Status:** `historical` — closed in the 2026-12-24 stock-take: the work it describes is built, or was replaced by what is live.
+> *Earlier status line:*  — the lane entry doc the roadmap's *"🚨 Server safety &
 > community platform"* section calls for (it had "no folio yet — the **family
 > plan** below becomes the lane's entry doc"). Owner scope decisions are
 > **already made** (Q-0108–Q-0112, recorded in the router + both idea docs);

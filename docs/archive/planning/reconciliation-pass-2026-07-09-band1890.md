@@ -77,13 +77,13 @@ verdict stays ✅ (this pass is one more live re-confirmation).
 **No `PLAN-BACKLOG-THIN` flag.** Forward buildable depth is well over the 30-PR cadence:
 
 - the frozen **rebuild Phase-B canonical plan**
-  ([`rebuild-canonical-plan-2026-07-06.md`](../../planning/rebuild-canonical-plan-2026-07-06.md), 16-step S0–S15
+  ([`rebuild-canonical-plan-2026-07-06.md`](rebuild-canonical-plan-2026-07-06.md), 16-step S0–S15
   build-order) remains the spine; and
 - the **live SuperBot Project fleet** — now four repos with a dedicated **manager-Project brief**
-  ([`eap-manager-project-brief-2026-07-09.md`](../../planning/eap-manager-project-brief-2026-07-09.md)), the
+  ([`eap-manager-project-brief-2026-07-09.md`](eap-manager-project-brief-2026-07-09.md)), the
   **EAP Project fleet plan** (7 domain projects + kit-lab), the **kit-lab founding plan** (KL bands
   — KL-2/KL-6 companions landed this band, more queued), and the **websites Project**
-  ([`websites-project-kickoff-2026-07-09.md`](../../planning/websites-project-kickoff-2026-07-09.md)) — dominates the
+  ([`websites-project-kickoff-2026-07-09.md`](websites-project-kickoff-2026-07-09.md)) — dominates the
   active execution queue.
 
 Freshly-planned buildable work landed **this** band (no idea→plan promotion was needed to fill it): the

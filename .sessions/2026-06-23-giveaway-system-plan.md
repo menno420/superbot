@@ -12,7 +12,7 @@ A competitive teardown + buildable plan, no runtime code:
   minimal: button entry, `<time> <winners> <prize>`, reroll, list, color/emoji settings — **no**
   requirements/weighting/bypass/payout/recurring), where we stand (no giveaway system today), and the
   beat-it feature list.
-- `docs/planning/giveaway-system-plan-2026-06-23.md` — 2–3-PR plan. Migration 095 (`giveaways` /
+- `docs/archive/planning/giveaway-system-plan-2026-06-23.md` — 2–3-PR plan. Migration 095 (`giveaways` /
   `giveaway_entries` (with `weight`) / `giveaway_winners`) → `utils/db/giveaways` → audited
   `giveaway_service` (eligibility, weighted draw, `economy_service.credit()` payout) → `giveaway_cog`
   (`!giveaway` group + `GiveawayEntryView` button) → auto-end via the automation scheduler. PR 1
