@@ -112,7 +112,7 @@ commands counted as messages.
 
 Seen on 2026-12-24 with two members: both on one weekly quiz board with the gap between them; `!rank messages` of
 a member who hides XP stays private while their mining rank still shows; `!reset_inventory` takes a member off the
-mining board. Not tried live: `!resetxp`, because it also deletes coins and no command gives them back (tests only).
+mining board; `!resetxp` clears XP, level and messages, while the coins and the coin place stay.
 
 ## Next candidates
 
