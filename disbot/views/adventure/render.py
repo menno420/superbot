@@ -538,7 +538,8 @@ def _more(view: AdventureButtons, game: Game) -> None:
     )
 
 
-def turn_buttons(game: Game) -> AdventureButtons | None:
+def turn_buttons(game: Game, *, can_type: bool = False) -> AdventureButtons | None:
+    """What the party can press; *can_type* adds the box for own words."""
     story, state = game.story, game.state
     view = AdventureButtons()
     if game.status == FINISHED:
@@ -579,6 +580,14 @@ def turn_buttons(game: Game) -> AdventureButtons | None:
                 option.label,
                 option.emoji,
             )
+    if can_type:
+        view.button(
+            custom_id("say", game.id, state.turn),
+            "Say what you do",
+            "💬",
+            discord.ButtonStyle.secondary,
+            row=1,
+        )
     _more(view, game)
     return view
 
