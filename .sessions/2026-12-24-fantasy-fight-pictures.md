@@ -21,7 +21,8 @@ The owner answered Q-0281 with "Allow them": fantasy fights without blood or gor
 
 - 51 of 51 prompts right with the real models and this code: 18 fights pass, 33 others refused.
 - Tests for each border of the scores, each route through both checks, and every kind of unclear answer.
-- Not measured: finished pictures of fights. The live try after the merge shows the first ones.
+- Seen live after the merge: a knight fighting a dragon gets a picture, a warrior covered in blood does not. One of
+  each; more finished pictures of fights were not measured.
 
 ## Context delta
 
@@ -45,4 +46,4 @@ measurement from the start.
 - **⚑ Owner decisions needed:** none
 - **⚑ Owner manual steps:** none
 - **⚑ Self-initiated:** the make-believe question, to keep real violence refused
-- **↪ Next:** see a fight and a refusal live
+- **↪ Next:** none; both seen live

@@ -18,8 +18,8 @@ Live try of the adventure pictures, after the owner had them turned on.
 
 ## Checks
 
-- Adventure tests, and the new line passes the text check. Not seen live yet: the picture is made the next time a
-  group gets there.
+- Adventure tests, and the new line passes the text check. The picture was seen live after the merge, the same
+  evening.
 
 ## Context delta
 
@@ -41,4 +41,4 @@ Testing prompts only as text was not enough; the live try found what it missed.
 - **⚑ Owner decisions needed:** none new (Q-0281 is open)
 - **⚑ Owner manual steps:** none
 - **⚑ Self-initiated:** none
-- **↪ Next:** see the new picture in a game
+- **↪ Next:** none; seen in a game
