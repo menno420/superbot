@@ -10,6 +10,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
+from core.runtime import usage as meter
 from core.runtime.ai import image_budget, redaction
 from core.runtime.ai.feature_flags import (
     adventure_image_generation_enabled,
@@ -140,6 +141,32 @@ class ImageGateway:
         )
 
     async def _queued_execute(self, job: _ImageJob) -> ImageResult:
+        manual = job.source is ImageSource.MANUAL
+        scope = meter.Scope(
+            meter.identity("discord", job.key.removeprefix("manual:"))
+            if manual
+            else meter.identity("scene", job.key),
+            job.guild_id,
+            "member" if manual else "system",
+        )
+        with (
+            meter.bind(scope),
+            meter.observe(
+                "task", f"image.{job.source.value}.{job.profile.value}"
+            ) as observed,
+        ):
+            result = await self._queue(job)
+            if result.status == "blocked":
+                observed.outcome = "blocked"
+            elif result.status == "duplicate":
+                observed.outcome = "duplicate"
+            elif result.status in ("unavailable", "busy"):
+                observed.outcome = "unavailable"
+            elif result.status != "success":
+                observed.outcome = "denied"
+            return result
+
+    async def _queue(self, job: _ImageJob) -> ImageResult:
         """Small shared FIFO wait queue, backed by DB-wide concurrency leases."""
         if self._queued >= 8:
             return ImageResult("busy")
@@ -192,6 +219,23 @@ class ImageGateway:
         except Exception as exc:
             logger.warning("image admission failed: %s", type(exc).__name__)
             return ImageResult("unavailable")
+        # Only the existing transaction admits a job. Record its decision once.
+        if reserved in {
+            "monthly_limit",
+            "daily_limit",
+            "source_limit",
+            "member_limit",
+            "server_limit",
+            "busy",
+            "duplicate",
+        }:
+            meter.record(
+                "budget",
+                "image." + reserved,
+                "duplicate" if reserved == "duplicate" else "denied",
+            )
+        elif reserved == "reserved":
+            meter.record("budget", "image.admitted", unique=True)
         if reserved != "reserved":
             return ImageResult(reserved)
         started = time.monotonic()

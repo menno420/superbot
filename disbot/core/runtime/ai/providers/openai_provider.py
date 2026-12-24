@@ -15,6 +15,7 @@ import logging
 import os
 from typing import Any
 
+from core.runtime import usage as meter
 from core.runtime.ai.contracts import (
     AIRequest,
     AIResponseMode,
@@ -121,22 +122,30 @@ class OpenAIProvider:
                 kwargs["tools"] = tool_params
                 kwargs["tool_choice"] = _openai_tool_choice(choice, hop)
 
-            response = await client.chat.completions.create(**kwargs)
-            usage = getattr(response, "usage", None)
-            # OpenAI counts the cached part inside ``prompt_tokens``.
-            cached = token_count(
-                getattr(usage, "prompt_tokens_details", None),
-                "cached_tokens",
-            )
-            record_tokens(
-                request,
-                provider=self.name,
+            with meter.observe(
+                "provider",
+                "text." + request.context.task.value,
+                provider="openai",
                 model=model,
-                fresh=token_count(usage, "prompt_tokens") - cached,
-                cache_read=cached,
-                cache_write=0,
-                output=token_count(usage, "completion_tokens"),
-            )
+            ) as hop_usage:
+                response = await client.chat.completions.create(**kwargs)
+                usage = getattr(response, "usage", None)
+                # OpenAI counts the cached part inside ``prompt_tokens``.
+                cached = token_count(
+                    getattr(usage, "prompt_tokens_details", None),
+                    "cached_tokens",
+                )
+                record_tokens(
+                    request,
+                    provider=self.name,
+                    observed=hop_usage,
+                    reported=usage,
+                    model=model,
+                    fresh=token_count(usage, "prompt_tokens") - cached,
+                    cache_read=cached,
+                    cache_write=0,
+                    output=token_count(usage, "completion_tokens"),
+                )
             message = _message_of(response)
             tool_calls = getattr(message, "tool_calls", None) if message else None
 
