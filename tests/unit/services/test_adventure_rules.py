@@ -787,3 +787,33 @@ def _begin_fight(level):
     state = _begin("mage", "warrior", level=level)
     _all_choose(state, "wait", Dice())
     return state
+
+
+def test_hitting_back_on_the_weak_side_opens_it():
+    opened = {}
+    for hero in ("mage", "warrior"):
+        tale, state = _facing([hero], scales=0.5)
+        for seed in range(30):  # until it makes a normal attack
+            _all_choose_with(tale, state, "defend", random.Random(seed))
+            if any(e.get("back") for e in state.events):
+                break
+        opened[hero] = "opened" in _kinds(state)
+    assert opened == {"mage": True, "warrior": False}
+
+
+def _all_choose_with(tale, state, move, dice):
+    state.foe.winding_up = state.foe.guarding = False
+    for hero in state.to_move:
+        hero.health = hero.most
+        rules.choose(tale, state, hero.user_id, move)
+    rules.resolve(tale, state, dice)
+
+
+def test_it_does_not_heal_in_any_round_that_it_is_open():
+    tale, state = _facing(["warrior"] * 4, 100, heals=0.1)
+    state.foe.open = 2
+    healed = []
+    for _ in range(3):
+        _all_choose_in(tale, state, "defend")
+        healed.append("regrows" in _kinds(state))
+    assert healed == [False, False, True]
