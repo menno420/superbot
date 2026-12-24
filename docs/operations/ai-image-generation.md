@@ -66,7 +66,7 @@ deployment and actual schema. Existing AI-guild settings remain authoritative.
 | `AI_ENABLED` | Existing global AI master switch must be true. |
 | `AI_IMAGE_GENERATION_ENABLED` | New independent kill switch. Default false. |
 | `AI_IMAGE_GENERATION_TEST_GUILD_ID` | Optional restriction to one Discord guild. Unset allows AI-enabled guilds; invalid denies all. |
-| `AI_ADVENTURE_IMAGE_GENERATION_ENABLED` | Separate trusted Adventure switch. Default false. |
+| `AI_ADVENTURE_IMAGE_GENERATION_ENABLED` | Pictures in adventures. They follow image generation; `false` turns them off. |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID; 32 hexadecimal characters. |
 | `CLOUDFLARE_API_TOKEN` | Scoped Workers AI token; seal/store only as a worker secret. |
 | `OPENAI_API_KEY` | Existing moderation credential, must be authorized for the moderation endpoint. |
@@ -132,20 +132,28 @@ one that does not exist, and emits `ai.picture_requested`. `AICog` subscribes an
   2026-12-24 with `gpt-4o-mini`: 16 of 16 sentences right, among them "can you
   make pictures?" and "make the last picture darker" without a picture.
 
-## Adventure integration seam (not activated)
+## Pictures in adventures
 
-The adventure painter can call
-`services.adventure.illustrations.illustrate_published_scene(adventure_id, guild_id, scene_key)`
-only after persisting and revealing the scene. The adapter verifies its
-guild, the scene the players are in and the scene that is on show, derives a prompt exclusively
-from the player-visible scene, and rechecks the publication after generation.
-It returns a typed result, not a Discord send. The future painter must attach
-only to the still-matching scene. The key is guild/run/scene/slot: a story never
-returns to a scene, so one scene is one picture and one charge. The adventure's
-`revision` is not in it, because that goes up with every choice of every
-player. A failed attempt is not tried again for the same scene. Adventure has its own reservation budget.
-The gateway refuses Adventure requests until its independent flag is enabled.
-No automatic scene hook is wired or enabled in this increment.
+Each scene of a story gets one picture, made the first time a group gets there
+and then shown to every group (`adventure_pictures`, migration 126). The two
+stories have 23 scenes, so all of them together cost about 2,400 neurons, once.
+
+- `views/adventure/painter.py` posts a scene at once, with its picture when there
+  is one. When there is none it has one made afterwards and adds it to the message,
+  but only while that scene is still on show. A picture that fails, is refused or
+  comes too late changes nothing in the story.
+- `services/adventure/illustrations.py` makes and keeps them. The prompt is the
+  title and text the players can read, nothing the story still hides. A picture is
+  found by the words it was made from: a changed scene gets a new one.
+- A picture is kept also when the players moved on meanwhile. Two groups in one
+  scene cost one picture. A scene the safety check refuses is not tried again until
+  the bot restarts; another failure is tried again by the next group.
+- The ledger key is guild/run/scene/slot, without the adventure's `revision`: that
+  goes up with every choice of every player.
+- `AI_ADVENTURE_IMAGE_GENERATION_ENABLED=false` stops both making and showing.
+  Making one also needs AI to be on in that server; showing a kept one does not,
+  because nothing is sent anywhere.
+- To have one made again: delete its row (`story`, `scene`) in `adventure_pictures`.
 
 ## What the safety check refuses
 

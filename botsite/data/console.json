@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T19:37:38Z",
+    "generated_at": "2026-12-24T19:38:39Z",
     "build": {
-      "commit": "bb61ef17",
-      "subject": "Merge branch 'claude/image-fair-budget' into claude/ai-makes-pictures",
-      "committed_at": "2026-12-24T19:37:38Z"
+      "commit": "15a7013b",
+      "subject": "AI: a member can ask for a picture in ordinary words",
+      "committed_at": "2026-12-24T19:38:39Z"
     },
     "schema_version": 1
   },
@@ -133,6 +133,14 @@
       "file": "2026-12-24-ai-makes-pictures.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — asking the AI for a picture",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-adventure-pictures.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — pictures in the adventure game",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-switches-privacy-stored-values.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — switches that switch off, private text that stays private, forms that show what is stored",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -804,20 +804,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-reconcile-band1920",
-      "date": "2026-07-10",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-shift-e2-coordinator-self-review",
       "date": "2026-07-10",
@@ -3592,6 +3578,20 @@
     },
     {
       "session": "2026-12-24-ai-makes-pictures",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-adventure-pictures",
       "date": "2026-12-24",
       "model": "opus-5.6",
       "effort": "low",

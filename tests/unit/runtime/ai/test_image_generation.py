@@ -144,7 +144,7 @@ def pipeline(monkeypatch):
     monkeypatch.setenv("AI_ENABLED", "true")
     monkeypatch.setenv("AI_IMAGE_GENERATION_ENABLED", "true")
     monkeypatch.setenv("AI_IMAGE_GENERATION_TEST_GUILD_ID", "10")
-    monkeypatch.delenv("AI_ADVENTURE_IMAGE_GENERATION_ENABLED", raising=False)
+    monkeypatch.setenv("AI_ADVENTURE_IMAGE_GENERATION_ENABLED", "false")
     policy = AsyncMock(return_value={"enabled": True})
     reserve = AsyncMock(return_value="reserved")
     settle = AsyncMock()
@@ -281,7 +281,7 @@ async def test_adventure_source_is_separate_and_gated(pipeline, monkeypatch):
     req = AdventureImageRequest(10, 42, "forest", "scene", "A misty forest")
     assert (await gateway.execute_adventure(req)).status == "disabled"
     reserve.assert_not_awaited()
-    monkeypatch.setenv("AI_ADVENTURE_IMAGE_GENERATION_ENABLED", "true")
+    monkeypatch.delenv("AI_ADVENTURE_IMAGE_GENERATION_ENABLED")  # it follows image generation
     assert (await gateway.execute_adventure(req)).status == "success"
     reserve.assert_awaited_once_with(
         request_key="adventure:10:42:forest:scene", guild_id=10, user_id=None,

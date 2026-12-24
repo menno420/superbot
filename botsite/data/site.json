@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T19:37:38Z",
+    "generated_at": "2026-12-24T19:38:39Z",
     "build": {
-      "commit": "bb61ef17",
-      "subject": "Merge branch 'claude/image-fair-budget' into claude/ai-makes-pictures",
-      "committed_at": "2026-12-24T19:37:38Z"
+      "commit": "15a7013b",
+      "subject": "AI: a member can ask for a picture in ordinary words",
+      "committed_at": "2026-12-24T19:38:39Z"
     }
   },
   "counts": {

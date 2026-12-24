@@ -8,14 +8,17 @@ cut off at any point: the clock sees that ``shown`` is behind and calls it again
 from __future__ import annotations
 
 import asyncio
+import io
 import logging
 from typing import Any
 
 import discord
 
-from core.runtime import guild_resources
+from core.runtime import guild_resources, tasks
 from services import adventure_service as service
+from services.adventure import illustrations
 from services.adventure_service import ACTIVE, FINISHED, LOBBY, Game
+from services.ai_gateway import GeneratedImage, adventure_images_admitted
 from utils.discord_retry import DISCORD_ERRORS
 from views.adventure.render import (
     NO_PINGS,
@@ -72,7 +75,14 @@ class Painter:
         if is_first or not game.is_open:
             # Before the turn: if Discord refuses it, all of this is done again.
             await self._paint_lobby(game)
-        await service.mark_shown(game, await self._paint_turn(game))
+        message_id, lacks_picture = await self._paint_turn(game)
+        await service.mark_shown(game, message_id)
+        if lacks_picture and adventure_images_admitted(game.guild_id):
+            # After the scene is on show, and apart from it: nobody waits for it.
+            tasks.spawn(
+                "adventure:picture",
+                self._add_picture(game.id, game.state.scene),
+            )
 
     async def _place(self, place_id: int) -> Any:
         """A channel or thread; an archived thread is not in the cache."""
@@ -120,8 +130,12 @@ class Painter:
         await service.set_thread(game.id, thread.id)
         return int(thread.id)
 
-    async def _paint_turn(self, game: Game) -> int:
-        """The rounds of one fight share a message; a new scene gets its own."""
+    async def _paint_turn(self, game: Game) -> tuple[int, bool]:
+        """The rounds of one fight share a message; a new scene gets its own.
+
+        Also says whether a new message still lacks the picture of its scene. An
+        edit leaves the picture alone: it is an attachment, not part of the embed.
+        """
         place = await self._place(game.thread_id or game.channel_id)
         assert game.state is not None  # noqa: S101 — the caller looked
         deeds = await service.deeds(game.id) if game.status == FINISHED else None
@@ -135,15 +149,41 @@ class Painter:
                         view=view,
                         allowed_mentions=NO_PINGS,
                     )
-                    return game.message_id
+                    return game.message_id, False
                 except discord.NotFound:
                     pass  # somebody deleted it: post it again
-            sent = await place.send(**self._first_words(game), embed=embed, view=view)
+            picture = await illustrations.stored(game)
+            may_show = _may_show_pictures(place)
+            words = self._first_words(game)
+            if picture is not None and may_show:
+                sent = await _send_with(place, picture, words, embed, view)
+            else:
+                sent = await place.send(**words, embed=embed, view=view)
         finally:
             _hand_to_router(view)
         if game.message_id is not None:
             await self._retire(place, game.message_id)
-        return int(sent.id)
+        return int(sent.id), picture is None and may_show
+
+    async def _add_picture(self, adventure_id: int, scene_key: str) -> None:
+        """Have the picture made, and add it if the scene is still on show."""
+        picture = await illustrations.make(adventure_id, scene_key)
+        if picture is None:
+            return
+        async with self._locks.setdefault(adventure_id, asyncio.Lock()):
+            game = await service.get(adventure_id)
+            if game is None or not illustrations.shows(game, scene_key):
+                return
+            try:
+                place = await self._place(game.thread_id or game.channel_id)
+                await place.get_partial_message(game.message_id).edit(
+                    attachments=[_file(picture)],
+                    allowed_mentions=NO_PINGS,
+                )
+            except (PlaceGoneError, *DISCORD_ERRORS) as exc:
+                logger.info("adventure: #%s got no picture: %s", adventure_id, exc)
+        if not game.is_open:
+            self._locks.pop(adventure_id, None)
 
     def _first_words(self, game: Game) -> dict[str, Any]:
         """The first message calls the party, which also adds them to the thread."""
@@ -171,6 +211,34 @@ class Painter:
             await page.edit(**changes)
         except DISCORD_ERRORS as exc:
             logger.info("adventure: old page %s kept its buttons: %s", message_id, exc)
+
+
+def _file(picture: GeneratedImage) -> discord.File:
+    return discord.File(io.BytesIO(picture.data), filename=f"scene.{picture.extension}")
+
+
+def _may_show_pictures(place: Any) -> bool:
+    guild = getattr(place, "guild", None)
+    if guild is None or guild.me is None:
+        return False
+    return bool(place.permissions_for(guild.me).attach_files)
+
+
+async def _send_with(
+    place: Any,
+    picture: GeneratedImage,
+    words: dict[str, Any],
+    embed: discord.Embed,
+    view: discord.ui.View | None,
+) -> Any:
+    """Post a scene with its picture; without it when Discord refuses the file."""
+    try:
+        return await place.send(**words, embed=embed, view=view, file=_file(picture))
+    except discord.NotFound:
+        raise  # the place is gone, picture or not
+    except discord.HTTPException as exc:
+        logger.warning("adventure: a picture was refused: %s", exc)
+        return await place.send(**words, embed=embed, view=view)
 
 
 def _hand_to_router(view: discord.ui.View | None) -> None:

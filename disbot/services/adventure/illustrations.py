@@ -1,66 +1,127 @@
-"""Opt-in integration seam for illustrations of published Adventure scenes.
+"""A picture for each scene of a story: made once, then shown to every group.
 
-The future painter calls this after committing and publishing a new scene,
-not on every turn or on a player-controlled text event. No caller is wired
-yet, and the separate Adventure image switch defaults off.
+The painter asks for a stored picture when it posts a scene and never waits for a
+new one. When there is none it has one made afterwards and adds it. Everything here
+answers ``None`` when there is no picture, for whatever reason: the story goes on.
 """
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
+import logging
+
 from services import adventure_service, ai_gateway
+from services.adventure.story import Scene
+from services.ai_gateway import GeneratedImage
+from utils.db import adventure_pictures as db
+
+logger = logging.getLogger("bot.services.adventure.illustrations")
+
+_locks: dict[tuple[str, str], asyncio.Lock] = {}
+# Scenes the safety check refused; asking again would only cost another image.
+_refused: set[tuple[str, str, str]] = set()
 
 
-def _shows(game: adventure_service.Game | None, guild_id: int, scene: str) -> bool:
+def shows(game: adventure_service.Game | None, scene_key: str) -> bool:
     """Whether the players are in this scene and can see it.
 
-    The revision says nothing here: it goes up with every choice of every
-    player, while the scene and its picture stay the same.
+    The revision says nothing here: it goes up with every choice of every player,
+    while the scene and its picture stay the same.
     """
     return (
         game is not None
-        and game.guild_id == guild_id
         and game.message_id is not None
         and game.scene is not None
-        and game.scene.key == scene
-        and game.shown_scene == scene
+        and game.scene.key == scene_key
+        and game.shown_scene == scene_key
     )
 
 
-async def illustrate_published_scene(
-    *,
-    adventure_id: int,
-    guild_id: int,
-    scene_key: str,
-) -> ai_gateway.ImageResult:
-    """Generate only from a persisted, already-visible scene.
-
-    The painter owns dispatch only on scene changes, and attachment to the
-    message that shows the scene now: a lost message is painted again, and the
-    picture still fits it. This helper never mutates adventure state or posts.
-    """
-    game = await adventure_service.get(adventure_id)
-    if game is None or game.scene is None or not _shows(game, guild_id, scene_key):
-        return ai_gateway.ImageResult("stale_event")
-    scene = game.scene
-    prompt = (
+def _prompt(scene: Scene) -> str:
+    """Only what the players can read: nothing the story still hides."""
+    return (
         "Original illustrated fantasy tabletop adventure scene. "
         "Cinematic setting, atmosphere, visible characters and obstacles. "
         "No text, labels or graphic injury. Depict only the following revealed scene: "
         f"{scene.title}. {scene.text}"
     )
-    result = await ai_gateway.execute_adventure_image(
-        ai_gateway.AdventureImageRequest(
-            guild_id=guild_id,
-            run_id=adventure_id,
-            scene=scene.key,
-            slot="scene",
-            prompt=prompt,
-        ),
-    )
-    if result.image is not None:
-        # The players may have moved on during the external call. Never return
-        # old art to a painter that could attach it to the next scene.
-        current = await adventure_service.get(adventure_id)
-        if not _shows(current, guild_id, scene_key):
-            return ai_gateway.ImageResult("stale_event")
-    return result
+
+
+def _fingerprint(scene: Scene) -> str:
+    return hashlib.sha256(_prompt(scene).encode()).hexdigest()
+
+
+async def _read(story_key: str, scene: Scene) -> GeneratedImage | None:
+    try:
+        row = await asyncio.wait_for(
+            db.get(story_key, scene.key, _fingerprint(scene)), 3
+        )
+    except Exception as exc:  # noqa: BLE001 — a scene is posted without its picture
+        logger.warning("adventure picture not read: %s", type(exc).__name__)
+        return None
+    if row is None:
+        return None
+    return GeneratedImage(bytes(row["image"]), row["mime"], row["model"])
+
+
+async def stored(game: adventure_service.Game) -> GeneratedImage | None:
+    """The picture of the scene a game is in, when there is one already."""
+    if game.scene is None or not ai_gateway.adventure_images_admitted(game.guild_id):
+        return None
+    return await _read(game.story_key, game.scene)
+
+
+async def make(adventure_id: int, scene_key: str) -> GeneratedImage | None:
+    """Have a picture made for a scene that is on show, and keep it for everybody.
+
+    It is kept also when the players moved on meanwhile: the next group gets it.
+    """
+    game = await adventure_service.get(adventure_id)
+    if game is None or game.scene is None or not shows(game, scene_key):
+        return None
+    if not ai_gateway.adventure_images_admitted(game.guild_id):
+        return None
+    scene, story_key = game.scene, game.story_key
+    fingerprint = _fingerprint(scene)
+    # Two groups in the same scene: the second waits and finds the first one's.
+    async with _locks.setdefault((story_key, scene_key), asyncio.Lock()):
+        if (story_key, scene_key, fingerprint) in _refused:
+            return None
+        picture = await _read(story_key, scene)
+        if picture is not None:
+            return picture
+        result = await ai_gateway.execute_adventure_image(
+            ai_gateway.AdventureImageRequest(
+                guild_id=game.guild_id,
+                run_id=adventure_id,
+                scene=scene_key,
+                slot="scene",
+                prompt=_prompt(scene),
+            ),
+        )
+        if result.status == "blocked":
+            _refused.add((story_key, scene_key, fingerprint))
+        if result.image is None:
+            logger.info(
+                "no adventure picture for %s/%s: %s",
+                story_key,
+                scene_key,
+                result.status,
+            )
+            return None
+        try:
+            await db.put(
+                story=story_key,
+                scene=scene_key,
+                fingerprint=fingerprint,
+                mime=result.image.mime,
+                model=result.image.model,
+                image=result.image.data,
+            )
+        except Exception as exc:  # noqa: BLE001 — this group can still have it
+            logger.warning("adventure picture not kept: %s", type(exc).__name__)
+        return result.image
+
+
+__all__ = ["make", "shows", "stored"]

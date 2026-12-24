@@ -26,12 +26,14 @@ from core.runtime.ai.gateway import AIGateway, get_default_gateway
 from core.runtime.ai.image_contracts import (
     MAX_PROMPT_CHARS,
     AdventureImageRequest,
+    GeneratedImage,
     ImageProfile,
     ImageRequest,
     ImageResult,
 )
 from core.runtime.ai.image_gateway import (
     ImageUsageReport,
+    adventure_images_admitted,
     image_guild_admitted,
     image_usage_report,
 )
@@ -53,6 +55,8 @@ __all__ = [
     "ImageProfile",
     "MAX_PROMPT_CHARS",
     "AdventureImageRequest",
+    "GeneratedImage",
+    "adventure_images_admitted",
     "ImageRequest",
     "ImageResult",
     "execute_image",
