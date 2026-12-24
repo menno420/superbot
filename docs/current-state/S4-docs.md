@@ -100,7 +100,9 @@
   isn't homed, and a **tool-pin CI guard (#1320)** closes the three-places-pin-drift class at the root.
 - **Ledger / docs in sync** — `check_current_state_ledger.py` and `check_docs.py` green.
 
-**▶ Next:**
+**▶ Next:** see [`NEXT-TASKS.md`](../NEXT-TASKS.md).
+
+**Next, as it was in the summer (do not work from it):**
 - **▶ Rebuild — (historical) the review-then-plan phase (owner-directed 2026-07-03; capstone #1674 merged):** the
   new-bot capability audit is complete — verdict **GO-with-amendments** (measured all-43 fit 85.1%),
   and [`NEW-BOT-BUILD-PLAN.md`](../analysis/rebuild-discovery/new-bot-capability-audit/findings/NEW-BOT-BUILD-PLAN.md)

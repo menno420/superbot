@@ -241,7 +241,9 @@
   + `utils/poker/` (eval + engine w/ side pots, fully tested) + the `views/casino/` ephemeral
   broadcast table. [design](../archive/planning/casino-poker-design-2026-06-22.md).
 
-**▶ Next startable (one of):**
+**▶ Next:** see [`NEXT-TASKS.md`](../NEXT-TASKS.md).
+
+**Next, as it was in the summer (do not work from it):**
 *(offline-fit tags — `[offline]` self-mergeable now · `[needs-live-bot]` needs a running bot / runtime
 creds · `[owner]` needs an owner decision/action; see [`../repo-sector-map.md`](../repo-sector-map.md)
 § "the offline-fit startability tag". A tag reflects the arc's *next actionable* step.)*

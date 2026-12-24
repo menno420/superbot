@@ -161,7 +161,9 @@
   warn→error** (#1375) once the `views/ai/` in-place-nav migration cleared its last findings
   ([plan, now historical](../archive/planning/ai-panel-inplace-navigation-plan-2026-06-19.md)).
 
-**▶ Next startable:**
+**▶ Next:** see [`NEXT-TASKS.md`](../NEXT-TASKS.md).
+
+**Next, as it was in the summer (do not work from it):**
 *(offline-fit tags — `[offline]` self-mergeable now · `[needs-live-bot]` needs a running bot / runtime
 creds · `[owner]` needs an owner decision/action; see [`../repo-sector-map.md`](../repo-sector-map.md)
 § "the offline-fit startability tag".)*

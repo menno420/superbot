@@ -10020,7 +10020,7 @@ channel would fill up by itself.
 
 ### Q-0279 — May the AI Dungeon Master be built on the adventure game? (2026-12-24)
 
-**Status:** Open (DISCUSS). Asked in chat on 2026-12-24.
+**Status:** Answered (owner, question panel, 2026-12-24): "Yes, build it now". Order: `docs/NEXT-TASKS.md`, item 2.
 
 **Why it is asked.** Q-0040 set the posture (the AI chooses from approved menus) and said that building needs its
 own plan and a yes, because it costs money and adds a screen. The plan is there:
@@ -10029,7 +10029,7 @@ own plan and a yes, because it costs money and adds a screen. The plan is there:
 **Recommendation:** yes, in the order of the plan: first it only tells the story (2a), then it also understands
 what a player types (2b). Off by default per server, with a cap per adventure and per day.
 
-**Until answered:** no AI in adventures.
+**What it means here.** Phase 2a first: the AI only tells the story. Off by default, with a limit per adventure and per day.
 
 ### Q-0280 — Characters, stats, skill trees, one fight engine and fair dice (2026-12-24)
 
@@ -10040,3 +10040,17 @@ what a player types (2b). Off by default per server, with a cap per adventure an
 choice (the Wanderer) and everybody can master everything. Skill trees per stat, with a limited number of moves
 taken into a fight. Duels and adventures get one fight engine. Every random result comes from the randomizer: the
 AI may set the range for fun, in a game the code takes it from the player's stats.
+
+### Q-0281 — Who the bot is for next, what the work is about, and tidier menus (2026-12-24)
+
+**Status:** Answered (owner, question panel), after the stock-take in `docs/audits/stock-take-2026-12-24.md`.
+
+- **For whom:** "My own servers". Not a no to many servers: settings stay per server.
+- **Focus:** a mix, in his words: "the bot should improve what it has in a careful way. I can get a lot of testing
+  done with Claude and chatGPT when you're taking over my screen [...] so we can mix these goals a bit and improve
+  what we find along the way".
+- **Menus:** yes to moving nine small features into bigger ones and hiding UX Lab, Project Moon and Image
+  moderation. All commands keep working.
+
+**What it means here.** The order is in `docs/NEXT-TASKS.md`. This does not answer
+`OQ-SUPERBOT-SUCCESSOR-SCOPE`, which is about a successor bot.

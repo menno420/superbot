@@ -42,7 +42,9 @@
   (#1258), `!btd6ops seed-data` changed-report (#1263). **Closes the standing "owner must remember
   to run `seed-data`" manual step.**
 
-**▶ Next startable:**
+**▶ Next:** see [`NEXT-TASKS.md`](../NEXT-TASKS.md).
+
+**Next, as it was in the summer (do not work from it):**
 *(offline-fit tags — `[offline]` self-mergeable now · `[needs-live-bot]` needs a running bot / runtime
 creds · `[owner]` needs an owner decision/action; see [`../repo-sector-map.md`](../repo-sector-map.md)
 § "the offline-fit startability tag".)*
