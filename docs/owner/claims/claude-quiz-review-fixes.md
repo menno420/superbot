@@ -1,0 +1,1 @@
+- `claude/quiz-review-fixes` · review of the quiz, leaderboards and endless runs (PRs 2550 to 2564): hidden rank, trophies, big quiz result · `cogs/xp_cog.py`, `services/score_service.py`, `views/quiz/` · 2026-12-24
