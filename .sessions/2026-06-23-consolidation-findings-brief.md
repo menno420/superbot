@@ -36,7 +36,7 @@ Docs-only consolidation pass (no `disbot/` runtime). Three deliverables:
 
 ## What shipped this session
 
-- **New durable brief:** [`planning/consolidation-discoverability-audit-brief-2026-06-23.md`](../planning/consolidation-discoverability-audit-brief-2026-06-23.md)
+- **New durable brief:** [`archive/planning/consolidation-discoverability-audit-brief-2026-06-23.md`](../docs/archive/planning/consolidation-discoverability-audit-brief-2026-06-23.md)
   — the reconciled, code-verified findings + a per-cog audit rubric + first targets + open live-repro
   questions. The handoff the next-session full audit reads first.
 - **Stale-claim fixes:** `planning/README.md` status column for reaction-roles (largely shipped, web

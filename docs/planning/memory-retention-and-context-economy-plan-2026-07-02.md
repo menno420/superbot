@@ -4,7 +4,7 @@
 > provenance). **Extends** [`orientation-cost-reduction-plan-2026-06-30.md`](orientation-cost-reduction-plan-2026-06-30.md)
 > (which stays authoritative for the boot-path compression it covers) and supplies the concrete design
 > for the fresh-rebuild strategy's §5.2 "substrate's own context budget" gap
-> ([`fresh-rebuild-strategy-2026-07-02.md`](fresh-rebuild-strategy-2026-07-02.md)). Method:
+> ([`fresh-rebuild-strategy-2026-07-02.md`](../archive/planning/fresh-rebuild-strategy-2026-07-02.md)). Method:
 > [`simulation-driven-design-2026-07-02.md`](simulation-driven-design-2026-07-02.md) applied to the
 > memory system itself — the simulator is **built and run**: `tools/sim/retention_policy_sim.py`.
 > Every number below is a 2026-07-02 measurement or a sim output labeled as such.

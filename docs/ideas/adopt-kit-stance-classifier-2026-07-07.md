@@ -31,7 +31,7 @@ understanding before work starts. The stance classifier is the *broader* mechani
 question was really asking about, but adopting a kit subsystem into this repo's live workflow is
 real scope: it touches `.claude/settings.json` (hooks — owner-gated per Q-0106) and changes how
 every session opens. That's a design decision for the kit-lab program
-(`docs/planning/kit-lab-founding-plan-2026-07-07.md`), which already owns the kit's evolution
+(`docs/archive/planning/kit-lab-founding-plan-2026-07-07.md`), which already owns the kit's evolution
 and has the benchmark machinery (B1's A/B harness) to actually measure whether adopting it
 helps — rather than a quick chat-directed change deciding it unmeasured.
 

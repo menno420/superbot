@@ -7,7 +7,7 @@
 ## What this session did
 
 Picked up exactly where PR 798 ended — the plan
-([`portable-substrate-kit-extraction-2026-06-13.md`](../docs/planning/portable-substrate-kit-extraction-2026-06-13.md))
+([`portable-substrate-kit-extraction-2026-06-13.md`](../docs/archive/planning/portable-substrate-kit-extraction-2026-06-13.md))
 named the 1b tail precisely: lift `check_docs` + `check_session_log` into the kit as **generic,
 config-driven** ports. Delivered:
 

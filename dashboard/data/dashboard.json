@@ -1892,7 +1892,7 @@
       "title": "Idea — mechanize the critical-review rubric (the checker backlog)",
       "status": "ideas",
       "date": "2026-07-03",
-      "summary": "The [critical-review rubric](../planning/rebuild-critical-review-rubric-2026-07-03.md) has ten",
+      "summary": "The [critical-review rubric](../../docs/archive/planning/rebuild-critical-review-rubric-2026-07-03.md) has ten",
       "subsystems": null
     },
     {
@@ -2465,7 +2465,7 @@
       "title": "Channel-deployed component-menu primitive (role menus · starboard · polls)",
       "status": "ideas",
       "date": "2026-06-21",
-      "summary": "The reaction-roles overhaul plan ([`planning/reaction-roles-overhaul-plan-2026-06-21.md`](../planning/reaction-roles-overhaul-plan-2026-06-21.md))",
+      "summary": "The reaction-roles overhaul plan ([`archive/planning/reaction-roles-overhaul-plan-2026-06-21.md`](../../docs/archive/planning/reaction-roles-overhaul-plan-2026-06-21.md))",
       "subsystems": [
         "role"
       ]

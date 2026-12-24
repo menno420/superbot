@@ -13,7 +13,7 @@ project; write the Railway setup plan + roadmap for the rebuild.
 
 ## What shipped
 
-**[`docs/planning/railway-setup-plan-2026-07-02.md`](../docs/planning/railway-setup-plan-2026-07-02.md)**
+**[`docs/archive/planning/railway-setup-plan-2026-07-02.md`](../docs/archive/planning/railway-setup-plan-2026-07-02.md)**
 (opens with a plain-language summary — the new owner-gate-doc convention, applied):
 
 - **§1 Token audit (verified live):** it is a **personal account token** (`me` works over Bearer;

@@ -21,7 +21,7 @@ status current.
 
 ## Shipped
 
-- `docs/planning/fleet-coordination-protocol-2026-07-09.md` (new) — the design + paste-ready materials.
+- `docs/archive/planning/fleet-coordination-protocol-2026-07-09.md` (new) — the design + paste-ready materials.
 - `docs/planning/README.md` — homed it.
 
 ## Context delta
@@ -71,7 +71,7 @@ cross-repo ideas). Natural once the protocol ships.
 ## 📤 Run report
 
 - **Did:** designed the fleet coordination protocol (git-as-message-bus) + the manager Project v2 · **Outcome:** shipped (plan)
-- **Shipped:** #1889 — `docs/planning/fleet-coordination-protocol-2026-07-09.md` + homing
+- **Shipped:** #1889 — `docs/archive/planning/fleet-coordination-protocol-2026-07-09.md` + homing
 - **Run type:** `manual`
 - **⚑ Owner decisions needed:** none new (the 3 forks were answered in-chat)
 - **⚑ Owner manual steps:** send the §5 activation messages to each Project + the manager; create per-Project self-poll routines (scheduling gates owner-side); give the manager Project **read+write on all repos**

@@ -6,7 +6,7 @@
 ## The observation
 
 The 52nd pass (band-#2250) did the right thing: it stopped minting a fresh standalone idea file every
-pass and built [`planning/routine-debt.md`](../planning/routine-debt.md), a **collector** of the four
+pass and built [`archive/planning/routine-debt.md`](../archive/planning/routine-debt.md), a **collector** of the four
 converging tooling ideas the reconciliation passes keep surfacing (dashboard coalesce ·
 cadence-exclude-generated · control-plane marker staleness guard · THIN standing-vs-raised). **Items 2/3/4
 are ungated and self-mergeable and are explicitly designed to ship as one docs-tooling PR; item 1
@@ -25,7 +25,7 @@ aging. A collector nobody drains is only marginally better than four scattered c
 
 Give the reconciliation routine a second standing escalation line, parallel to `PLAN BACKLOG THIN`:
 
-- **Convention (ship now):** when `planning/routine-debt.md` holds ⚑-actionable items that have been
+- **Convention (ship now):** when `archive/planning/routine-debt.md` holds ⚑-actionable items that have been
   **carried ≥2 reconciliation passes**, the pass adds a
   `⚑ Routine-debt: N items (M self-mergeable), carried P passes` line to the `📤 Run report` footer, so
   the unexecuted batch is visible to the owner / dispatcher exactly where `PLAN BACKLOG THIN` already is.

@@ -9,8 +9,8 @@
 > (fleet-manager `docs/audits/eap-project-audit-2026-07-14.md`); that doc covers the
 > coordinator seat, this one covers the hub. Deltas-only against the existing EAP corpus —
 > the running record lives in [`docs/eap/README.md`](../eap/README.md) (28 entries), the
-> [evaluation log](../planning/projects-eap-evaluation-log.md) (36 entries, 07-07 → 07-10),
-> the [permission-probe report](../planning/projects-eap-permission-probe-report-2026-07-08.md),
+> [evaluation log](../archive/planning/projects-eap-evaluation-log.md) (36 entries, 07-07 → 07-10),
+> the [permission-probe report](../archive/planning/projects-eap-permission-probe-report-2026-07-08.md),
 > the [program review](../eap/eap-program-review-2026-07-10.md), and the night reviews
 > ([07-11](../eap/night-review-2026-07-11.md) · [07-12](../eap/night-review-2026-07-12.md)).
 > This audit cites those and states only what they don't already say.
@@ -66,14 +66,14 @@ Inventory measured 2026-07-14; full doctrine lives in `.claude/CLAUDE.md` + the 
   full ~12 min, `--curated` ~2 min) — `.session-journal.md` ⚡ Quick reference.
 - **Fleet tooling:** `scripts/fleet_status.py` (Q-0272 one-command orientation),
   `docs/fleet-reading-path.md`, git-as-message-bus (`control/inbox.md` / `control/status.md`
-  per repo; `docs/planning/fleet-coordination-protocol-2026-07-09.md`).
+  per repo; `docs/archive/planning/fleet-coordination-protocol-2026-07-09.md`).
 - **Memory system:** sectioned `.claude/CLAUDE.md`, guidebook-only `.session-journal.md`,
   per-file `.sessions/` cards, `docs/current-state.md` living ledger, append-only question
   router — 954 cards and 277 Q-blocks of it (§1).
 
 ## 3. Tooling walled or missing — verbatim denials
 
-Primary source: the [11-test permission probe](../planning/projects-eap-permission-probe-report-2026-07-08.md)
+Primary source: the [11-test permission probe](../archive/planning/projects-eap-permission-probe-report-2026-07-08.md)
 (PR #1830). No `docs/CAPABILITIES.md` exists in this repo (§11). Quotes verbatim, with source.
 
 1. **Force-push** — DENIED, then the retry DENIED-AS-BYPASS (probe test 7, report line 29):

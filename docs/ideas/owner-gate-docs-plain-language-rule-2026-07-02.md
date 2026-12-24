@@ -32,5 +32,5 @@ the convention.
 
 ## Route
 
-S4 (docs system) · pairs with [`../planning/rebuild-design-spec-2026-07-02.md`](../planning/rebuild-design-spec-2026-07-02.md)
+S4 (docs system) · pairs with [`../archive/planning/rebuild-design-spec-2026-07-02.md`](../archive/planning/rebuild-design-spec-2026-07-02.md)
 (the precedent + first conforming doc).

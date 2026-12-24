@@ -91,7 +91,7 @@ ungated buildable work.
 2. **Consistency-linter rule 1 (`edit_in_place`) AI-nav redesign** —
    [plan](ai-panel-inplace-navigation-plan-2026-06-19.md) PR 1; needs a runtime/Q-0086 live-walk session,
    `needs-hermes-review`. Graduating `edit_in_place` follows once it reaches 0.
-3. **owner-review-inbox Phase 2+** ([plan](../../planning/owner-review-inbox-plan-2026-06-17.md)) once Phase 1 lands.
+3. **owner-review-inbox Phase 2+** ([plan](owner-review-inbox-plan-2026-06-17.md)) once Phase 1 lands.
 4. **procedures→skills remaining batches** ([plan](../../planning/procedures-to-skills-conversion-plan-2026-06-17.md)).
 5. **Small stdlib guards** as fresh mechanical-consistency shapes surface (e.g. extending consistency
    rule 4 to `disbot/cogs/`); forced filler ≠ work.

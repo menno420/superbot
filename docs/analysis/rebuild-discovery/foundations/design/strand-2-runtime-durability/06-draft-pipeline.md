@@ -3,10 +3,10 @@
 > **Status:** `reference` — foundational design artifact (2026-07-04). **NOT SOURCE OF TRUTH** — a design contract; shipped source + the frozen upstream contracts win (Q-0120).
 
 > **Phase-B design spec. Buildable-depth. DOCS-ONLY — authors no `disbot/` and no `sb/` code.**
-> Design INTO the frozen design-spec (`docs/planning/rebuild-design-spec-2026-07-02.md`) §2.6
+> Design INTO the frozen design-spec (`docs/archive/planning/rebuild-design-spec-2026-07-02.md`) §2.6
 > (PanelActionSpec), §2.7 (WorkflowResult / MutationPreview / ConfirmationSpec), §4.5 (legacy-KV
 > route-truth) and the conventions freeze
-> (`docs/planning/rebuild-conventions-invocation-authority-2026-07-03.md`) §2.4 (goal→draft→preview→
+> (`docs/archive/planning/rebuild-conventions-invocation-authority-2026-07-03.md`) §2.4 (goal→draft→preview→
 > Accept→execute), §4 (authority), §6 (C-2 centralization). Design AGAINST frozen router answers
 > Q-0219…Q-0237 (incl. Q-0237a-g) — never re-decide them.
 >

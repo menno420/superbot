@@ -23,7 +23,7 @@ bands' product/linter focus.
 - **Repo-governance + supply-chain baseline (#1064).** The first open-source-grade governance layer:
   a CodeQL workflow, `dependabot.yml`, issue/PR templates, `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`,
   `CITATION.cff`, and a dashboard-CI workflow — plus the
-  [repo-structure-improvement plan](../../planning/repo-structure-improvement-plan-2026-06-19.md).
+  [repo-structure-improvement plan](repo-structure-improvement-plan-2026-06-19.md).
 - **Dependabot dependency-bump band (#1065–#1073, #1075–#1078).** The new `dependabot.yml` immediately
   raised the backlog of pinned deps: GitHub Actions majors (cache-5, codeql-action-4, github-script-9,
   checkout-7, setup-python-6) + pip deps (anthropic, uvicorn, httpx, fastapi, jinja2 — root + dashboard).
@@ -93,7 +93,7 @@ flight** via the ultracode fleet:
 4. **Consistency-linter rule 1 (`edit_in_place`) AI-nav redesign** —
    [plan](ai-panel-inplace-navigation-plan-2026-06-19.md) PR 1; needs a runtime/Q-0086 live-walk
    session, `needs-hermes-review`. Graduating `edit_in_place` follows once it reaches 0.
-5. **owner-review-inbox Phase 2+** ([plan](../../planning/owner-review-inbox-plan-2026-06-17.md)) once Phase 1 (B7) lands.
+5. **owner-review-inbox Phase 2+** ([plan](owner-review-inbox-plan-2026-06-17.md)) once Phase 1 (B7) lands.
 6. **procedures→skills remaining batches** ([plan](../../planning/procedures-to-skills-conversion-plan-2026-06-17.md)).
 
 Gated/owner-paced (not in the buildable count): BTD6 floors (exhausted), fishing follow-ons (Q-0175

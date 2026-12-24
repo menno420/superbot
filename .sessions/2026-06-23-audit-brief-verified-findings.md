@@ -10,7 +10,7 @@
 ## What I'm about to do
 
 While scoping a slice of the just-staged consolidation audit
-(`docs/planning/consolidation-discoverability-audit-brief-2026-06-23.md`), I verified three of its open
+(`docs/archive/planning/consolidation-discoverability-audit-brief-2026-06-23.md`), I verified three of its open
 questions against source. None is a buildable code fix (the audit's real targets need live Discord
 repro / owner decisions), but the findings are durable and remove research the audit session would
 otherwise repeat. Recording them in the brief is first-class orientation work.

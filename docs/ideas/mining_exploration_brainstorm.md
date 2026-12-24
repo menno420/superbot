@@ -458,4 +458,4 @@ abstraction before its first concrete use.
 
 ## Routing update — 2026-06-08
 
-The shipped-engine wiring remains owned by [`../archive/planning/mining-wire-exploration-plan.md`](../archive/planning/mining-wire-exploration-plan.md); deeper floors, bosses, events, co-op, idle extension, and crafting handoff are routed to [`../planning/games-mining-idle-roadmap-2026-06-08.md`](../planning/games-mining-idle-roadmap-2026-06-08.md). This brainstorm remains preserved and unapproved.
+The shipped-engine wiring remains owned by [`../archive/planning/mining-wire-exploration-plan.md`](../archive/planning/mining-wire-exploration-plan.md); deeper floors, bosses, events, co-op, idle extension, and crafting handoff are routed to [`../archive/planning/games-mining-idle-roadmap-2026-06-08.md`](../archive/planning/games-mining-idle-roadmap-2026-06-08.md). This brainstorm remains preserved and unapproved.

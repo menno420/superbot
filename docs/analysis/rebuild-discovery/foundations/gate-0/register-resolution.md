@@ -7,7 +7,7 @@
 > [`owner-decision-packet.md`](owner-decision-packet.md) (the 12 OWNER-ONLY rows + L-21).
 >
 > **Sources verified against:** `design/question-register.md` (the 31 rows), Part 2 of
-> `planning/rebuild-gate0-worklist-2026-07-04.md` (the disposition), and
+> `archive/planning/rebuild-gate0-worklist-2026-07-04.md` (the disposition), and
 > `design/seam-consistency-matrix.md` (the F-fork PIN numbering — authoritative for F-labels).
 
 ---

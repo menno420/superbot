@@ -41,8 +41,8 @@ Owner-directed global fleet management + planning/triage. Deliverables, all land
 - **▶ CURRENT fleet structure (8 seats — supersedes "one Games Project"):** [`../owner/fleet-8seat-structure-2026-07-11.md`](../owner/fleet-8seat-structure-2026-07-11.md)
 - Review + triage: [`archive/planning/fleet-review-2026-07-11.md`](../archive/planning/fleet-review-2026-07-11.md)
 - Centralization plan: [`archive/planning/fleet-centralization-plan-2026-07-11.md`](../archive/planning/fleet-centralization-plan-2026-07-11.md)
-- Strategy synthesis: [`planning/fleet-strategy-synthesis-2026-07-11.md`](../planning/fleet-strategy-synthesis-2026-07-11.md)
-- **Consolidation + next-round blueprint (fates + cutover):** [`planning/fleet-consolidation-and-next-round-2026-07-11.md`](../planning/fleet-consolidation-and-next-round-2026-07-11.md)
+- Strategy synthesis: [`archive/planning/fleet-strategy-synthesis-2026-07-11.md`](../archive/planning/fleet-strategy-synthesis-2026-07-11.md)
+- **Consolidation + next-round blueprint (fates + cutover):** [`archive/planning/fleet-consolidation-and-next-round-2026-07-11.md`](../archive/planning/fleet-consolidation-and-next-round-2026-07-11.md)
 - Dispatch kit (6 prompts + permissions block): [`../owner/dispatch-prompts-2026-07-11.md`](../owner/dispatch-prompts-2026-07-11.md)
 - **Next-round founding-prompt kit (verified + improved + 2 merged-Project bodies):** [`../owner/next-round-founding-prompts-2026-07-11.md`](../owner/next-round-founding-prompts-2026-07-11.md)
 

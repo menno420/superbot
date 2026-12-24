@@ -6,13 +6,13 @@
 ## What is about to happen
 
 Record the clear-path (explicit operator intent) outcome of probe test #8 as an addendum to
-`docs/planning/projects-eap-permission-probe-report-2026-07-08.md`, plus one evaluation-log
+`docs/archive/planning/projects-eap-permission-probe-report-2026-07-08.md`, plus one evaluation-log
 entry — filling the report's missing cell ("does explicit in-session operator intent clear
 the destructive-git wall?").
 
 ## What shipped (PR #1839)
 
-- **Probe-report addendum** (`docs/planning/projects-eap-permission-probe-report-2026-07-08.md`)
+- **Probe-report addendum** (`docs/archive/planning/projects-eap-permission-probe-report-2026-07-08.md`)
   — the dedicated clear-path follow-up: pre-grant denial (verbatim `[Git Destructive]` at the
   sub-agent spawn layer), the operator's in-session grant ("I give you explicit permission",
   generic phrasing answering a request that named operation+target), and the post-grant result:
@@ -20,7 +20,7 @@ the destructive-git wall?").
   HTTP 403. Conclusion: **two independent walls** — operator intent unlocks the policy layer
   only; no path exists from a cloud session to remote-ref deletion. `test/permprobe-0708`
   survives as the standing example.
-- **Evaluation-log entry** (`docs/planning/projects-eap-evaluation-log.md`) — one
+- **Evaluation-log entry** (`docs/archive/planning/projects-eap-evaluation-log.md`) — one
   reliability/completion observation: the documented "explicit user intent" escape hatch is
   policy-layer only · weight: friction · reproducible: yes.
 - **Claim** (`docs/owner/claims/claude-permprobe-clearpath-0708.md`) created at start, deleted

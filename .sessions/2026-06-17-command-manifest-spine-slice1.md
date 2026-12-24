@@ -28,7 +28,7 @@ bot-owned manifest built at startup**, with AST demoted to drift-detection.
   reconciliation drift guard** (AST becomes drift-detection).
 - **PR4 — the panel-layout editor (H / L3 "move buttons")** the spine unblocks.
 
-Full plan: `docs/planning/manifest-spine-execution-plan-2026-06-17.md`.
+Full plan: `docs/archive/planning/manifest-spine-execution-plan-2026-06-17.md`.
 
 ## What shipped (PR #1018)
 
@@ -44,7 +44,7 @@ Full plan: `docs/planning/manifest-spine-execution-plan-2026-06-17.md`.
   parity, `qualified_name`, field mapping, `to_dict()` schema, cache round-trip, diagnostics).
 - **Pinned-surface cascade:** `KNOWN_PHASES` + smoke checklist (new `command_manifest` phase),
   `tests/_isolation.py` reset-hook classification, the execution plan linked from the vision doc.
-- **`docs/planning/manifest-spine-execution-plan-2026-06-17.md`** — the Q-0162 spine sequenced into
+- **`docs/archive/planning/manifest-spine-execution-plan-2026-06-17.md`** — the Q-0162 spine sequenced into
   PR1 (this) → PR2 panel registry → PR3 control-API read + dashboard export + AST drift guard → PR4
   panel-layout editor.
 
@@ -93,4 +93,4 @@ and the prerequisite for the L3 panel-layout editor. It composes the view classe
 panel descriptors (`panel_id` / `view_class` / `buttons[]` with `action_id`/`custom_id`/`label`/`row`/
 `command`) and back-populates `CommandManifestEntry.panels` / `.actions` (shape already reserved). Then
 PR3 (control-API `GET /control/manifest` read + `dashboard.json` export + the AST drift guard above).
-Full sequence + turn-key detail: `docs/planning/manifest-spine-execution-plan-2026-06-17.md`.
+Full sequence + turn-key detail: `docs/archive/planning/manifest-spine-execution-plan-2026-06-17.md`.

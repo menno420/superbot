@@ -2,7 +2,7 @@
 
 > **Status:** `reference` — the **current** fleet seat structure, decided live with the owner on
 > 2026-07-11 (after the earlier consolidation blueprint). This **supersedes** two items in
-> [`../planning/fleet-consolidation-and-next-round-2026-07-11.md`](../planning/fleet-consolidation-and-next-round-2026-07-11.md):
+> [`../archive/planning/fleet-consolidation-and-next-round-2026-07-11.md`](../archive/planning/fleet-consolidation-and-next-round-2026-07-11.md):
 > decision 3 ("all games → ONE Games Project") is now **two** game seats, and the "core 6 → 5"
 > framing is now **8 standing Projects**. The paste-ready Custom Instructions + starting prompts
 > for every seat live in the **Fleet Dispatch Pack** artifact (owner's claude.ai). The **Project
@@ -83,7 +83,7 @@ chain · **failsafe** cron) + `failsafe-prompt.md` (the cron config). When build
 **Routine arming is the AGENT's job, never the owner's** — the owner CANNOT arm a project's
 routines from the Routines screen. This is corrected doctrine: **agent-armed routines work**
 (owner-verified 2026-07-10 — trading-strategy, kit, manager, websites are live proof;
-`docs/planning/round3-dispatch-runbook-2026-07-10.md` + the `docs/eap` capability correction that
+`docs/archive/planning/round3-dispatch-runbook-2026-07-10.md` + the `docs/eap` capability correction that
 retired the old "owner-arms-routines / owner-queue" doctrine as *partially invalid*). Arming is
 **seat-inconsistent**, so every seat prompt must give the concrete calls + the worker-retry path:
 

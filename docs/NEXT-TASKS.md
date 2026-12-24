@@ -1,112 +1,56 @@
 # SuperBot — next tasks
 
-> **Status:** `living-ledger` — what comes next for the live bot, in order. True as of **2026-12-24**.
-> **Not binding — source code + merged PRs win.** What is true right now:
-> [`current-state.md`](current-state.md). What each session did: [`../.sessions/`](../.sessions/README.md).
+> **Status:** `living-ledger` — **the one ranked list** for the live bot. Set on **2026-12-24** from the owner's
+> answers (Q-0282) and the [stock-take](audits/stock-take-2026-12-24.md). Source code and merged PRs win.
+> What is true now: [`current-state.md`](current-state.md).
 
-The bot is live and actively improved. The owner's question list lives in one place, the estate's
-[owner queue](https://github.com/menno420/fleet-manager/blob/main/docs/owner-queue.md); this page
-names the entry instead of copying it.
+**Direction (owner, 2026-12-24).** The bot is first for his own servers. It is used in about 5 servers now and he
+expects slow growth, "not beyond 10-20. so plan around that for now". So a new server and an ordinary member come
+early, and work for hundreds of servers is not on the list. The work is a careful mix: test what exists, finish
+it, add to it, and fix what turns up. Claude and ChatGPT do much of the testing by taking over his screen.
 
-## Next, in order
+**Pictures:** asking the AI for a picture in ordinary words (#2587) and a picture for each adventure scene (#2588)
+were merged on 2026-12-24. The limit stays 10 pictures per member per day. Cost is not much of a problem for now.
 
-1. **Use the bot the way an ordinary member and a new owner do, and fix what is wrong.** Nearly every live
-   test was done as the server owner. Two things have never been seen live: what a member **without** staff
-   rights can see and do, and what a brand-new server gets when the bot joins (the defaults of Q-0278). Go
-   through the menus and commands of each group in `!help`, not only the ones that changed last. The screens
-   of #2501 to #2504 belong in it. **Half done on 2026-12-23:** results per group, and what is still open, are in
-   [the session card](../.sessions/2026-12-23-member-panels.md). The brand-new server is not started.
-2. **Turn each kind of bug the live tests found into a test over the whole bot**, so the next one of that
-   kind fails in CI: a switch that is read only when something is created, private text posted in a channel
-   everyone can read, a settings screen that does not show what is stored, and an answer that says
-   something does not exist while it is only left out of a list (#2542).
-3. **The next feature is the owner's pick.** AFK, birthdays or autoresponders are ranked and not started:
-   `OQ-SUPERBOT-LIVE-PICKS` (A). On 2026-12-23 he picked the quiz: it is built, with planned
-   and repeating quizzes and a knockout mode ([`subsystems/quiz.md`](subsystems/quiz.md)). He then asked for one
-   leaderboard system for the whole bot: step 1 of 4 is built, the rest is planned in
-   [`subsystems/leaderboard.md`](subsystems/leaderboard.md). On 2026-12-24 he asked for
-   adventures: the first story is live ([`subsystems/adventure.md`](subsystems/adventure.md)); the AI storyteller
-   waits for his answer to Q-0279. Until he picks more, nothing else new is built. On or off by default follows
-   Q-0278: on when it stays silent until staff choose a channel or start something, otherwise off.
-4. **Finish features before adding more.** Each feature's page in
-   [`subsystems/`](subsystems/README.md) lists its own next candidates; the buildable plans are in
-   [`planning/README.md`](planning/README.md).
+**Being built now:** item 4, by ChatGPT (#2589).
+
+Size: **S** is part of a session, **M** one session, **L** several.
+
+| # | Task | Size | Why it is here |
+|---|---|---|---|
+| 1 | **The AI tells the story in adventures**, next now that the image work is merged: phase 2a of [the plan](planning/adventure-engine-plan-2026-12-24.md): it tells, the rules decide. Off by default, a limit per adventure and per day. Understanding typed text (2b) follows once 2a runs well | M | The owner said yes, right after the image work, "without waiting for a game night" (Q-0279). The session that made the adventures arranges it |
+| 2 | **Use the bot as an ordinary member, then in a brand-new server**, and fix what is wrong. Left as a member: Shop, Inventory, Treasury, a ticket, Poll, Remind Me, deeper Bloons screens, Project Moon. The new server is not started; the owner adds the bot there. Each kind of bug found becomes a test over the whole bot | M | New servers are coming, and nearly everything was only seen as the owner. The first half found counting open to every member |
+| 3 | **Library updates**: the 13 open dependabot pull requests, oldest from August. `certifi` (#2465) and `anyio` (#2455) in the dashboard first, small ones together, checked live; #2469 fails its checks | S | GitHub shows open security alerts, some critical: those two in the live dashboard, and tools of the design system that only builders use |
+| 4 | **Count which commands and buttons are used**, per server and per day, without names | S | Today nobody can say what is used. Every later choice needs it |
+| 5 | **Tidy the menus.** Into a bigger one: Diagnostics (Administration), Spotlight (Leaderboard), Inventory (character and mining bag), Treasury (Economy), Blackjack and Casino (one card menu), 420 and General (Utility). Hidden: UX Lab, Project Moon, Image moderation. Every command keeps working | M | The owner said yes. Fewer places to look, nothing deleted |
+| 6 | **Play the group games with several accounts**: poker, a tournament, a duel, an adventure party. Adjust the balance to what happens. Fix the chicken farm: two quick clicks can pay the same eggs twice, because the eggs are read before the lock | M | Balance was only simulated; poker and tournaments were never seen with a group |
+| 7 | **Deepen adventures and characters**: staffs, bows and robes ([plan](planning/characters-and-skills-plan-2026-12-24.md)), then a prepared picture for each character and enemy (scenes have theirs) | M | The last open parts of what was built this week |
+| 8 | **Make the work itself faster and safer**: split the tests over several machines (they already use every core of one), then cut the 1,030-line function every AI message passes through into steps. The 6,052-line Bloons file after that | M, then L | Every merge waits 6 to 7 minutes on the tests. That function changed 16 times in eight days |
+| 9 | **Leaderboard step 2**: Bloons numbers within a server, each member says yes first ([plan](subsystems/leaderboard.md)). Steps 3 and 4 compare servers and wait until more servers use the bot | M | Bloons is what members ask about most after chat |
+| 10 | **One small new feature**: away messages (AFK), first in the earlier ranking. Birthdays and automatic replies after it | M | New things belong in the mix, after the testing |
+
+**How to use this list.** Take the highest item nobody has claimed ([`owner/claims/`](owner/claims/README.md)).
+A bug found on the way goes first. A new wish of the owner goes where he says. When an item is done, remove it;
+never let the list grow past ten.
 
 **Texts:** what a command does is written once, in `disbot/data/json/command_texts.json`. `!help`, the `/` menu
 and the website all read it. A new command gets a line there; then run `scripts/export_dashboard_data.py`.
 
 ## Waiting on the owner
 
+- **Q-0281** in the [question router](owner/maintainer-question-router.md): may members make pictures of ordinary
+  fantasy fights? Until he answers, the safety check stays as strict as it is.
+
+In the estate's [owner queue](https://github.com/menno420/fleet-manager/blob/main/docs/owner-queue.md):
+
 - `OQ-SUPERBOT-LIVE-PICKS`: small choices about the live bot. Each has a default already in effect.
-- `OQ-SUPERBOT-SUCCESSOR-SCOPE`: whether the successor is for one server or for many. Its design
-  waits on this; the live bot does not.
+- `OQ-SUPERBOT-SUCCESSOR-SCOPE`: is a *successor* for one server or for many? His answer above is about the live
+  bot. Nothing on this list waits for it.
 
-## Parked
+## Not on the list, on purpose
 
-- The dependabot pull requests: left open on purpose, not abandoned work.
-- Image moderation: left off at the owner's request.
+- Moving servers over from other bots, a public listing, server against server: not needed for 10 to 20 servers.
+- Image moderation: off at the owner's request. More Project Moon: two people used it.
+- The plans under "Parked" in [`planning/README.md`](planning/README.md).
 
----
-
-## History: the 2026-07-17 list
-
-*Kept as it was written, when the repo was frozen as a reference for the `superbot-next` rebuild.
-That freeze is over and the rebuild is parked. Do not work from this list; item 1's web-write
-endpoint is still an owner decision if it ever comes back.*
-
-Context: the Claude Code Projects EAP goes **read-only Tue 2026-07-21**; the owner is
-**winding down** the autonomous coordinator→worker apparatus and will **recreate the Projects**
-with better coordination. (The mid-July "permission-classifier freeze" belief did not hold —
-agents merge their own green PRs normally; see `current-state.md`.) These are the highest-value
-next steps to pick up in the re-created project.
-
-### Ranked next steps (2026-07-17)
-
-1. **(Owner call — mineverse FLAG 2, the HMAC-signed mining WRITE endpoint.)** The prior
-   attempt **PR #2061 was closed unmerged on 2026-07-17** (it carried a real merge conflict with
-   `main` and a live web-write endpoint is an owner deploy-safety decision, so it was retired
-   rather than rebased-and-held). FLAG 1 (#2058, the READ relay) is already merged and dormant. If
-   the WRITE endpoint is still wanted, it reopens as **fresh work off the current `main`** (not by
-   reviving the stale draft): re-port the executor, then take the **owner go/no-go** on activating a
-   live web-write endpoint. If go: set `MINING_WRITE_SHARED_SECRET` + `MINING_WRITE_GUILD_ALLOWLIST`
-   on Railway and the matching secret + `MINING_WRITE_ENDPOINT` on the mineverse web host.
-   Owner-gated for deploy safety (Q-0193).
-
-2. **Finish the `superbot-next` rebuild cutover, using superbot as the frozen oracle.**
-   status.md reports 51/51 parity rows ported and CUT-1 done; drive the write-parity stack +
-   energy-core integration to green and schedule the **CUT-3 token swap** under the reversible
-   shadow-first path (N=7d rollback, reverse-import valve). Plan of record:
-   [`planning/rebuild-canonical-plan-2026-07-06.md`](planning/rebuild-canonical-plan-2026-07-06.md)
-   · design spec [`planning/rebuild-design-spec-2026-07-02.md`](planning/rebuild-design-spec-2026-07-02.md).
-
-3. **Curate the backlog into one ranked set + archive the historical scaffolding.**
-   Triage `docs/ideas/` (~248 files) + the live `docs/planning/` product designs into a short
-   ranked list, and move the ~60 `docs/planning/reconciliation-pass-*.md` band logs and the
-   dated `round3-*` / fleet-dispatch order docs out of the active planning surface into an
-   archive subdir (updating their inbound links so `check_docs --strict` stays green).
-
-4. **Complete the autonomy-apparatus wind-down (machinery teardown).**
-   This PR corrected the *doctrine* in `.claude/CLAUDE.md` (merge doctrine, `silence = consent`,
-   the boot-triad "no special limitations" rider, the born-red gate framing) and bannered the
-   dead docs. The **machinery teardown** is deferred to the full wind-down when the Projects are
-   recreated: retire `scripts/check_session_gate.py` + the `.sessions/` born-red mandate, and the
-   autonomous-babysitting workflows (`reconciliation-trigger`, `codex-final-review`,
-   `pr-auto-update`, `ci-rerun-watchdog`, `pr-conflict-guard`, and the control-plane
-   `control/inbox.md` ORDER bus + `docs/owner/claims/` lane apparatus). **Keep
-   `auto-merge-enabler.yml`** — it is the *working* server-side land-path (findings §7), retire it
-   only as the last step of a full wind-down, never while autonomous PRs still flow.
-
-5. **Refresh the remaining stale status surfaces.**
-   This PR rewrote the `docs/current-state.md` top banner. `control/status.md` and
-   `control/inbox.md` are bannered retired; when the Projects are recreated, replace the whole
-   `control/` heartbeat + ORDER-bus apparatus with the new coordination model rather than
-   patching it.
-
-6. **(Product, when capacity returns) ship one user-facing feature from the game-design backlog.**
-   The product runtime has idled behind fleet/EAP meta-work. Candidates already designed:
-   casino/poker ([`planning/casino-poker-design-2026-06-22.md`](planning/casino-poker-design-2026-06-22.md)),
-   creature sim ([`planning/creature-game-design-and-sim-2026-06-20.md`](planning/creature-game-design-and-sim-2026-06-20.md)),
-   fishing open-world ([`planning/fishing-minigame-design-2026-06-22.md`](planning/fishing-minigame-design-2026-06-22.md)),
-   giveaway/karma ([`planning/giveaway-system-plan-2026-06-23.md`](planning/giveaway-system-plan-2026-06-23.md) ·
-   [`planning/karma-reputation-plan-2026-06-22.md`](planning/karma-reputation-plan-2026-06-22.md)).
-   Note: only pursue if the owner re-opens product work — the standing posture is oracle-freeze.
+The list of July: [`archive/next-tasks-2026-07-17.md`](archive/next-tasks-2026-07-17.md).

@@ -40,7 +40,7 @@ session-ender v3.4), and the **control-plane live review + EAP email-3 send-read
    owning superbot-next artifact; the retired "▶ Rebuild review-then-plan" framing re-badged historical).
 4. **Codex onboarding-telemetry + control-plane live review + EAP email-3 send-ready + owner batch**
    (#2069 · #2070 · #2071) — #2069 the friend-onboarding webshop prompt + telemetry append; #2070 the
-   control-plane live centralization review (`planning/control-plane-centralization-review-2026-07-13.md`
+   control-plane live centralization review (`archive/planning/control-plane-centralization-review-2026-07-13.md`
    — the same fleet renders as **6 different sizes** across pages = non-centralization made visible; six
    findings, homed in S5-ops); #2071 the EAP email-3 draft made send-ready (Part-2 evidence filled from
    the night review: 51/51 parity, 18 hands-free idea→verdict cycles, ~215k words prose, 6 game builds,

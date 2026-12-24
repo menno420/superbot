@@ -2,7 +2,7 @@
 
 > **Status:** `complete`
 > **Branch:** `claude/rebuild-plan-consolidation-c34c0b` · **PR:** #1791
-> **Brief:** `docs/planning/rebuild-idea-consolidation-fable5-ultracode-brief-2026-07-07.md`
+> **Brief:** `docs/archive/planning/rebuild-idea-consolidation-fable5-ultracode-brief-2026-07-07.md`
 > **Governance:** Q-0241 (never-wait, decide-and-flag), Q-0240.
 
 ## What was about to happen (opening declaration)
@@ -16,7 +16,7 @@ re-verify the plan against the brief's §3.C five critique points + a free hunt.
 All four captures folded, all five §3.C points produced verdicts, and the free hunt landed five
 genuine finds — **§11b amendments A-12…A-20** on the canonical plan, registry mints
 **R-16 / R-17 / P-5** in `rebuild-amendments.yml` (checker green), the consolidation report
-(`docs/planning/rebuild-idea-consolidation-report-2026-07-07.md`, decisions IC-1…IC-16 all
+(`docs/archive/planning/rebuild-idea-consolidation-report-2026-07-07.md`, decisions IC-1…IC-16 all
 ⚑-flagged), the owner-briefing human-pacing correction, all four idea docs re-routed to their
 landings (with three factual corrections to the idea docs themselves), and the S3 ledger updated.
 Method: a 9-lane parallel source-verification workflow (~1.17M subagent tokens, 376 tool calls,

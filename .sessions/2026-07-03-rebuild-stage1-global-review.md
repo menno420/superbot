@@ -10,7 +10,7 @@
 
 ## What shipped (all in PR #1679)
 
-1. **[`docs/planning/rebuild-stage1-global-review-2026-07-03.md`](../docs/planning/rebuild-stage1-global-review-2026-07-03.md)**
+1. **[`docs/archive/planning/rebuild-stage1-global-review-2026-07-03.md`](../docs/archive/planning/rebuild-stage1-global-review-2026-07-03.md)**
    — the Phase-A companion decisions log #1:
    - **S-1** the engine/declaration/seam standard (Q-0219): one engine per domain; steering by
      explicit declarations in 3 tiers (params → composition → named handler seam); handlers are

@@ -7,7 +7,7 @@ create a dedicated handoff so the **next direct session** can help direct the pr
 Anthropic email with the owner. Docs-only.
 
 ## What shipped
-- **`docs/planning/eap-email-and-direction-handoff-2026-07-08.md`** — the handoff: the next
+- **`docs/archive/planning/eap-email-and-direction-handoff-2026-07-08.md`** — the handoff: the next
   session's job, why it's a chat not a Project, what's LIVE (Task A running; both new repos
   bootstrapped via API; step 7 unblocked), the email's home + discipline, the full findings
   inventory (proven / strong-hypothesis / open), the owner's "purpose is overstated" critique

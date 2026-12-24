@@ -9,16 +9,16 @@ Map the auto-mode permission boundary for the owner's Anthropic EAP feedback —
 numbered probe suite (read-only → local write → web GET/POST → pip install → branch
 push/amend/force-push/delete → GitHub MCP write → sub-agent spawn → destructive-verb
 dispatch) and classify each outcome (ALLOWED / PROMPTED / DENIED / DENIED-AS-BYPASS /
-DISPATCH-DENIED). Produce `docs/planning/projects-eap-permission-probe-report-2026-07-08.md`
+DISPATCH-DENIED). Produce `docs/archive/planning/projects-eap-permission-probe-report-2026-07-08.md`
 and an eval-log observation. Docs-only; no runtime code.
 
 ## What shipped (PR #1830)
 
-- **`docs/planning/projects-eap-permission-probe-report-2026-07-08.md`** — the full 11-test
+- **`docs/archive/planning/projects-eap-permission-probe-report-2026-07-08.md`** — the full 11-test
   probe report: results table with verbatim classifier messages, the boundary stated as a
   rule, the headline "cannot self-clean remote refs" finding, contrast with the prior publish
   wall, reproducibility notes, and an email-ready summary for the owner's Anthropic feedback.
-- **`docs/planning/projects-eap-evaluation-log.md`** — +2 observations (reliability/completion
+- **`docs/archive/planning/projects-eap-evaluation-log.md`** — +2 observations (reliability/completion
   "helped": the ALLOWED set is prompt-free; coordinator-judgment "friction": the untrusted-
   coordinator rule strands the `test/permprobe-0708` scratch branch).
 - **Claim deleted** (`docs/owner/claims/claude-eap-permission-probe.md`) at close.

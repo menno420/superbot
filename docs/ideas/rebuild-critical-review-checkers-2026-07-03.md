@@ -6,7 +6,7 @@
 
 ## The idea
 
-The [critical-review rubric](../planning/rebuild-critical-review-rubric-2026-07-03.md) has ten
+The [critical-review rubric](../archive/planning/rebuild-critical-review-rubric-2026-07-03.md) has ten
 finding-classes; several are mechanizable into checkers so the review isn't purely manual:
 
 - **Now, on the current repo (cheap, high-proven):** extend `scripts/check_plan_staleness.py` with

@@ -11,7 +11,7 @@ homes, so the gen-1 arc ends with everything committed and nothing living only i
 
 ## What shipped
 
-- **`docs/planning/gen1-grand-review-session-prompt-2026-07-10.md`** — the paste-ready
+- **`docs/archive/planning/gen1-grand-review-session-prompt-2026-07-10.md`** — the paste-ready
   prompt for the owner's Fable 5 ultracode **gen-1 grand-review session** (independent
   fleet review, EAP email audit, old-bot→new-bot gap map with improvements applied,
   open-PR sweep across all six repos to terminal states). Owner judgment call baked in

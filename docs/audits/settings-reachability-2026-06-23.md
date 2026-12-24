@@ -2,7 +2,7 @@
 
 > **Status:** `audit` — the finding + exemption ledger for the settings half of the
 > consolidation/discoverability audit
-> ([brief](../planning/consolidation-discoverability-audit-brief-2026-06-23.md) §3.4). Emitted/checked by
+> ([brief](../archive/planning/consolidation-discoverability-audit-brief-2026-06-23.md) §3.4). Emitted/checked by
 > `scripts/check_settings_reachability.py` (the static guard) + `tests/unit/invariants/test_settings_reachability.py`
 > (the CI ratchet). Source code + merged PRs win over this doc.
 

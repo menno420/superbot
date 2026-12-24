@@ -2,9 +2,9 @@
 
 > **Status:** `plan` — **Arm Σ**, the final Gate V synthesis (Q-0234). Reconciles the four verified
 > evidence arms into one verdict + a Phase-B punch-list. Built on the verified evidence layer
-> [`../../../planning/rebuild-gate-v-findings-corrections-2026-07-06.md`](../../../planning/rebuild-gate-v-findings-corrections-2026-07-06.md)
+> [`../../../archive/planning/rebuild-gate-v-findings-corrections-2026-07-06.md`](../../../archive/planning/rebuild-gate-v-findings-corrections-2026-07-06.md)
 > and the arm reports (Arm A `SONNET-5-ULTRACODE-CORE-READINESS-REVIEW.md`; Arm B Codex C1–C5 PRs
-> #1758/#1755/#1754/#1753/#1752; Arm C Agent Mode; Arm D `../../../planning/LIVE-VERIFIED-EVIDENCE-PACK.md`).
+> #1758/#1755/#1754/#1753/#1752; Arm C Agent Mode; Arm D `../../../archive/planning/LIVE-VERIFIED-EVIDENCE-PACK.md`).
 > **Ledgers joined on the §3.3 claim-anchor key; disagreements adjudicated by evidence tier
 > (live/test-confirmed > source-read > inference), never by majority vote.** Genuine owner decisions
 > are *routed* to the question router, **not decided here**.
@@ -225,7 +225,7 @@ These need the maintainer; the synthesis does not decide them.
 Arm A `docs/analysis/rebuild-discovery/gate-v/SONNET-5-ULTRACODE-CORE-READINESS-REVIEW.md` (merged);
 Arm B Codex C1–C5 PRs #1758/#1755/#1754/#1753/#1752 (all source-read; verified sound); Arm C Agent Mode
 (external constraints; `ci-gate` error rejected per corrections-doc §3); Arm D
-`docs/planning/LIVE-VERIFIED-EVIDENCE-PACK.md` (operator live run — the only **test-confirmed** tier,
+`docs/archive/planning/LIVE-VERIFIED-EVIDENCE-PACK.md` (operator live run — the only **test-confirmed** tier,
 service-layer fidelity; command-pipeline tier still `NEEDS_EXTERNAL_VALIDATION`). Reconciliation method
-+ per-arm verification: `docs/planning/rebuild-gate-v-findings-corrections-2026-07-06.md`. Source wins
++ per-arm verification: `docs/archive/planning/rebuild-gate-v-findings-corrections-2026-07-06.md`. Source wins
 over every arm (Q-0120).

@@ -9,7 +9,7 @@ the workflow substrate itself (the *real artifact*, per `.claude/CLAUDE.md`).
 
 > **▶ UPDATE 2026-06-13 — GRADUATED TO AN APPROVED PLAN.** This vision is now a concrete,
 > owner-approved, finalization-ready **executable plan** (10 external-review rounds + ExitPlanMode
-> approval): [`../planning/portable-substrate-kit-extraction-2026-06-13.md`](../planning/portable-substrate-kit-extraction-2026-06-13.md).
+> approval): [`../archive/planning/portable-substrate-kit-extraction-2026-06-13.md`](../archive/planning/portable-substrate-kit-extraction-2026-06-13.md).
 > This file is preserved as the **origin capture**; the discuss-lane questions below were resolved
 > by the maintainer directing the work in-session. Execution = that plan (entry point: PR 1a).
 
@@ -101,4 +101,4 @@ doing it now, with the "mechanism vs. content" question (step 2) kept in mind. P
 rounds) now exists for this idea. An independent revision/complement of it — prior-art positioning, a
 known-AI-weakness audit, the missing **task-stance "mode"** axis (question/analysis/etc.), forgotten
 steps, and assumptions to test — is recorded in
-[`../planning/portable-agent-substrate-revision-2026-06-13.md`](../planning/portable-agent-substrate-revision-2026-06-13.md).
+[`../archive/planning/portable-agent-substrate-revision-2026-06-13.md`](../archive/planning/portable-agent-substrate-revision-2026-06-13.md).

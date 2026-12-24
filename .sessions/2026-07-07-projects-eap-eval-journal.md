@@ -5,13 +5,13 @@
 
 ## What is about to happen
 
-Create `docs/planning/projects-eap-evaluation-log.md` exactly as the evaluation guidebook
-(`docs/planning/projects-eap-evaluation-guidebook-2026-07-07.md` §2) prescribes, and seed it
+Create `docs/archive/planning/projects-eap-evaluation-log.md` exactly as the evaluation guidebook
+(`docs/archive/planning/projects-eap-evaluation-guidebook-2026-07-07.md` §2) prescribes, and seed it
 with the coordinator's five onboarding observations. Docs-only; no runtime code.
 
 ## What shipped (PR #1820)
 
-- **`docs/planning/projects-eap-evaluation-log.md`** — the second-mandate journal, exactly per
+- **`docs/archive/planning/projects-eap-evaluation-log.md`** — the second-mandate journal, exactly per
   guidebook §2: verbatim entry template, the seven §3 axes named, §4 integrity rules pointed to,
   append-at-bottom structure (no shared top anchor). Seeded with the coordinator's five
   onboarding observations (2× use-case fit, reliability/completion, coordinator judgment,

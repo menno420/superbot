@@ -20,11 +20,11 @@
 
 ## Required reading checked
 
-- `docs/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md`
+- `docs/archive/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md`
 - `docs/analysis/rebuild-discovery/foundations/runtime-logic-mechanics-2026-07-03.md`
-- `docs/planning/rebuild-critical-review-rubric-2026-07-03.md`
-- `docs/planning/rebuild-conventions-invocation-authority-2026-07-03.md`
-- `docs/planning/rebuild-hub-navigation-presets-2026-07-03.md`
+- `docs/archive/planning/rebuild-critical-review-rubric-2026-07-03.md`
+- `docs/archive/planning/rebuild-conventions-invocation-authority-2026-07-03.md`
+- `docs/archive/planning/rebuild-hub-navigation-presets-2026-07-03.md`
 - Current source behind sampled high-impact Prompt A claims.
 
 Prompt B's expected report file, `docs/analysis/rebuild-discovery/foundations/presentation-verification-mechanics-2026-07-03.md`, was not present in this checkout. The only local foundations report was Prompt A's runtime/logic report.
@@ -258,14 +258,14 @@ Recommended sequence:
 - `pwd && rg --files -g 'AGENTS.md' -g 'docs/planning/**' -g 'docs/analysis/rebuild-discovery/foundations/**' | sed -n '1,120p'`
 - `find .. -name AGENTS.md -print`
 - `git status --short`
-- `sed -n '1,220p' docs/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md`
+- `sed -n '1,220p' docs/archive/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md`
 - `sed -n '1,260p' docs/analysis/rebuild-discovery/foundations/runtime-logic-mechanics-2026-07-03.md`
 - `gh pr view 1691 --json state,headRefName,files,title,body,url`
 - `git fetch origin pull/1691/head:pr-1691 --no-tags`
 - opened `https://github.com/menno420/superbot/pull/1691/files`
-- `sed -n '1,260p' docs/planning/rebuild-critical-review-rubric-2026-07-03.md`
-- `sed -n '1,260p' docs/planning/rebuild-conventions-invocation-authority-2026-07-03.md`
-- `sed -n '1,220p' docs/planning/rebuild-hub-navigation-presets-2026-07-03.md`
+- `sed -n '1,260p' docs/archive/planning/rebuild-critical-review-rubric-2026-07-03.md`
+- `sed -n '1,260p' docs/archive/planning/rebuild-conventions-invocation-authority-2026-07-03.md`
+- `sed -n '1,220p' docs/archive/planning/rebuild-hub-navigation-presets-2026-07-03.md`
 - `rg -n "^## Ranked|^### Issue|^\\| [0-9]+|Owner-decision|needs-owner" docs/analysis/rebuild-discovery/foundations/runtime-logic-mechanics-2026-07-03.md`
 - `rg --files disbot | rg '(command_resolution|events.py|command_access.py)$'`
 - `nl -ba disbot/utils/command_resolution.py | sed -n '1,220p'`

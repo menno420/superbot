@@ -5,7 +5,7 @@
 ## Arc
 
 Executed the owner-directed Gate-0 grammar-freeze brief
-(`docs/planning/rebuild-gate0-grammar-freeze-opus-brief-2026-07-04.md`) — a CONSOLIDATE + RATIFY + PLAN
+(`docs/archive/planning/rebuild-gate0-grammar-freeze-opus-brief-2026-07-04.md`) — a CONSOLIDATE + RATIFY + PLAN
 session (docs/spec only, no code). Orchestrated a fan-out workflow (amendment registry first → 17
 per-group fold agents + 5 specialized deliverable agents → grammar assembly → a 6-lens
 adversarial-completeness + ratification-readiness critic with a fix round → V-3 continuity), then

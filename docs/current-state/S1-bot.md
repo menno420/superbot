@@ -1,5 +1,8 @@
 # S1 — Bot product · live state
 
+> **⚠ 2026-12-24: history.** What is next is only in [`NEXT-TASKS.md`](../NEXT-TASKS.md); what is true now is in
+> [`current-state.md`](../current-state.md). The "Next" lines below are from July and August.
+
 > **Status:** `living-ledger` — per-sector live snapshot (Q-0195).
 
 > Per-sector snapshot (Q-0195). Hub: [`../current-state.md`](../current-state.md) ·
@@ -130,7 +133,7 @@
   `schedule_count_refresh`); a **📣 Event RSVP** starter template (button + `unique` + counts) and
   matching role pack make the multi-option "Going / Maybe / Can't make it" live poll two taps away.
   Threaded through the audited `create_menu`/`update_menu` seam; +35 tests; no new commands; self-merge
-  on green ([plan](../planning/reaction-roles-overhaul-plan-2026-06-21.md)).
+  on green ([plan](../archive/planning/reaction-roles-overhaul-plan-2026-06-21.md)).
 - **Counters completion deepening** (PR #1568, completion-first deepening) — closed the Counters
   completion cert's offline punch-list #1/#2/#4/#5. Added a curated `{count}` **template preset** catalog
   (`TEMPLATE_PRESETS`: default/minimal/brackets/bullet) + `!counterpreset [name]` (lists them, or applies
@@ -194,7 +197,7 @@
   multi-emote-per-message, channel/message pickers, role + gradient presets, free temp-roles
   member view, dead-binding self-heal. **PR 6 (PIL banner cards) shipped (#1279);** only the gated web
   builder (Surface A) remains
-  ([plan](../planning/reaction-roles-overhaul-plan-2026-06-21.md)).
+  ([plan](../archive/planning/reaction-roles-overhaul-plan-2026-06-21.md)).
 - **Creature game** — runtime catch/collection (#1208), level-normalized PvP engine + flow
   (#1213/#1230), leaderboard provider (#1244).
 - **Mining grid** — seed-deterministic (x,y,z) grid + dig-moves-you (#1281/#1282).
@@ -236,9 +239,14 @@
 - **Casino — multiplayer poker** (PR #1333) — a new Games-hub child for **group** card games with
   **per-player auto-updating ephemeral** hands; v1 = Texas Hold'em (play-chips). Pure `utils/cards/`
   + `utils/poker/` (eval + engine w/ side pots, fully tested) + the `views/casino/` ephemeral
-  broadcast table. [design](../planning/casino-poker-design-2026-06-22.md).
+  broadcast table. [design](../archive/planning/casino-poker-design-2026-06-22.md).
 
-**▶ Next startable (one of):**
+**▶ Next** (from the ranked list, [`NEXT-TASKS.md`](../NEXT-TASKS.md)):
+
+- `[offline]` **Chicken farm: read the eggs inside the lock** — item 6.
+- `[needs-live-bot]` **The bot as a member and in a new server** — item 2.
+
+**Next, as it was in the summer (do not work from it):**
 *(offline-fit tags — `[offline]` self-mergeable now · `[needs-live-bot]` needs a running bot / runtime
 creds · `[owner]` needs an owner decision/action; see [`../repo-sector-map.md`](../repo-sector-map.md)
 § "the offline-fit startability tag". A tag reflects the arc's *next actionable* step.)*
@@ -435,7 +443,7 @@ creds · `[owner]` needs an owner decision/action; see [`../repo-sector-map.md`]
   [`planning/setup-wizard-restructure-plan-2026-06-24.md`](../planning/setup-wizard-restructure-plan-2026-06-24.md).
 - `[needs-live-bot]` **✅ Consolidation / discoverability audit — COMPLETE (owner-directed, 2026-06-23).** All five goals
   shipped and CI-guarded where possible. Staging brief + per-cog rubric:
-  [`planning/consolidation-discoverability-audit-brief-2026-06-23.md`](../planning/consolidation-discoverability-audit-brief-2026-06-23.md).
+  [`archive/planning/consolidation-discoverability-audit-brief-2026-06-23.md`](../archive/planning/consolidation-discoverability-audit-brief-2026-06-23.md).
   - **Every command findable + buttonized** — per-command reachability guard (#1370); gap cogs closed
     (`btd6strat` #1372, `temproles` #1377) → **0 gaps**, baseline emptied, CI-enforced.
   - **No loose ends / forgotten panels** — the ultracode fleet cleared the `edit_in_place` backlog and

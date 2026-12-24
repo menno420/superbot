@@ -174,7 +174,7 @@ The non-rebuild fleet output today is genuinely correct work, not fast scaffoldi
 
 ## Process review: what the fleet's speed traded away
 
-**Sources read in full:** superbot-next@main (443617a) — `docs/status/rebuild-orchestration-retrospective-2026-07-09.md`, `docs/status/testing-report-2026-07-09.md` (all 285 lines), `docs/decisions.md` D-0050–D-0055, `control/{inbox,status,README}.md`, PR metadata #14–#74 via GitHub MCP (incl. merge timestamps); superbot@main via FETCH_HEAD — `.session-journal.md` (cross-agent rules section in full), `architecture_rules/layers.yaml` + `duplicate_allowlist.yaml`, `docs/eap/fleet-review-2026-07-09.md` (full), `docs/planning/projects-eap-evaluation-log.md` (full), `docs/planning/fleet-coordination-protocol-2026-07-09.md` (§0–1); websites/substrate-kit/superbot-games git logs.
+**Sources read in full:** superbot-next@main (443617a) — `docs/status/rebuild-orchestration-retrospective-2026-07-09.md`, `docs/status/testing-report-2026-07-09.md` (all 285 lines), `docs/decisions.md` D-0050–D-0055, `control/{inbox,status,README}.md`, PR metadata #14–#74 via GitHub MCP (incl. merge timestamps); superbot@main via FETCH_HEAD — `.session-journal.md` (cross-agent rules section in full), `architecture_rules/layers.yaml` + `duplicate_allowlist.yaml`, `docs/eap/fleet-review-2026-07-09.md` (full), `docs/archive/planning/projects-eap-evaluation-log.md` (full), `docs/archive/planning/fleet-coordination-protocol-2026-07-09.md` (§0–1); websites/substrate-kit/superbot-games git logs.
 
 ### 1. Rework ledger — built once, rebuilt/fixed the same day
 

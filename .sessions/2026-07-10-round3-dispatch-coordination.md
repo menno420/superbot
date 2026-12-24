@@ -10,7 +10,7 @@
 
 Copiloted the owner through the round-3 dispatch (runbook §3), verified every fleet claim
 against ground truth, and shipped the round's doctrine. All in
-`docs/planning/round3-dispatch-runbook-2026-07-10.md` (checklist + §5 verification log)
+`docs/archive/planning/round3-dispatch-runbook-2026-07-10.md` (checklist + §5 verification log)
 unless noted:
 
 - **Manager boot verified LIVE** (§3.1 ✓): calibration GOOD (caught two premise errors in

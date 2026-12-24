@@ -69,7 +69,7 @@ re-confirmation of row 1.
 **No `PLAN-BACKLOG-THIN` flag.** Forward buildable depth is well over the 30-PR cadence:
 
 - the frozen **rebuild Phase-B canonical plan**
-  ([`rebuild-canonical-plan-2026-07-06.md`](../../planning/rebuild-canonical-plan-2026-07-06.md), 16-step S0–S15
+  ([`rebuild-canonical-plan-2026-07-06.md`](rebuild-canonical-plan-2026-07-06.md), 16-step S0–S15
   build-order) remains the spine; and
 - the **live SuperBot Project fleet** — now a 10-Project gen-2 fleet under the `fleet-manager` Project,
   with the kit-lab founding plan (render/engage `adopt`-gap fix queued), the trading-strategy lane, and

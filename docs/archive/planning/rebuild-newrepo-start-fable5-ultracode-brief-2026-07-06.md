@@ -1,9 +1,9 @@
 # Rebuild — Fable 5 Ultracode brief: finalize the new-repo-start method + consolidate the foundational plan (2026-07-06)
 
 > **✅ EXECUTED (2026-07-06, PR #1770):** the session ran; its output is
-> [`rebuild-canonical-plan-2026-07-06.md`](../../planning/rebuild-canonical-plan-2026-07-06.md) + companions
-> ([test-guild](../../planning/rebuild-test-guild-design-2026-07-06.md) ·
-> [Phase-2.5](../../planning/rebuild-phase-2.5-procedure-2026-07-06.md)). One framing correction found in
+> [`rebuild-canonical-plan-2026-07-06.md`](rebuild-canonical-plan-2026-07-06.md) + companions
+> ([test-guild](rebuild-test-guild-design-2026-07-06.md) ·
+> [Phase-2.5](rebuild-phase-2.5-procedure-2026-07-06.md)). One framing correction found in
 > execution (canonical D-14): the §3 line "the ONE open kit item … is the Phase-2.5 A/B"
 > undercounts Q-0223 — there is also one open *code* item, kit tail ① (re-entrant transaction /
 > atomic `apply_review_verdict`), still unshipped. Do not re-run this brief.
@@ -13,7 +13,7 @@
 > into one comprehensive, correctly-layered, internally-consistent plan** — verifying that every
 > *foundational* capability (AI integration, automation, the live verification/command-probing tooling)
 > has a correct home in the layer model. It does **not** start the repo. Mirrors the launch-pad style of
-> [`rebuild-ultracode-handoff-2026-07-02.md`](../../planning/rebuild-ultracode-handoff-2026-07-02.md) §5, tuned for how
+> [`rebuild-ultracode-handoff-2026-07-02.md`](rebuild-ultracode-handoff-2026-07-02.md) §5, tuned for how
 > Fable 5 actually behaves. Source + merged PRs win over this doc; the prompt re-verifies against live
 > source (Q-0120). **Decision model: the session DECIDES its own calls and flags the high-stakes ones —
 > it does not route decisions to the owner** (owner directive **Q-0240**;

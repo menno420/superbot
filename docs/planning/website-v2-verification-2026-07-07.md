@@ -1,8 +1,9 @@
 <!-- badge: audit -->
 # Verification record — program design system · botsite v2 · program console (PR #1802)
 
-> **Status:** `audit` — the rendered-proof record for the 2026-07-07 last-Fable-day design session
-> (brief: [`website-design-fable-brief-2026-07-07.md`](website-design-fable-brief-2026-07-07.md)).
+> **Status:** `historical` — closed in the 2026-12-24 stock-take: it organised the July fleet of projects, which was wound down.
+> *Earlier status line:*  — the rendered-proof record for the 2026-07-07 last-Fable-day design session
+> (brief: [`website-design-fable-brief-2026-07-07.md`](../archive/planning/website-design-fable-brief-2026-07-07.md)).
 > Everything below was verified **live** against the running FastAPI app in real Chromium.
 > Screenshots: [`assets/website-v2-2026-07-07/`](assets/website-v2-2026-07-07/) (12 curated of the
 > 72 captured — every page × dark/light × 375/768/1280).

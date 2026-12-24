@@ -2,7 +2,7 @@
 
 > **Status:** `ideas` — capture only (owner-directed 2026-06-17; he chose "capture as idea + plan,
 > build later" via `AskUserQuestion`). Decision provenance: **Q-0169**. Plan:
-> [`owner-review-inbox-plan-2026-06-17.md`](../planning/owner-review-inbox-plan-2026-06-17.md).
+> [`owner-review-inbox-plan-2026-06-17.md`](../archive/planning/owner-review-inbox-plan-2026-06-17.md).
 > Source code + the binding contracts win over this file.
 > **Subsystem:** none — the dashboard review board (infra, not a bot subsystem).
 

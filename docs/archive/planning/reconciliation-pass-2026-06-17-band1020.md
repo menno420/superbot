@@ -106,7 +106,7 @@ toward:
 |---|---|---|---|
 | 1 | **This pass** — reconcile (#995–#1020) + plan + open-PR disposition + the moderation-DM idea→plan promotion + bookkeeping-wall prune | — | Q-0107 (issue #1021) |
 | 2 | **Moderation-DM config (Q-0147 sibling)** — per-action moderation DMs | `ready` | [moderation-dm-config-plan](moderation-dm-config-plan-2026-06-17.md) — turn-key, extends `ModerationPolicy.dm_on_action` + `dm_actions`, no migration |
-| 3 | **Dashboard — manifest spine PR4** (panel-layout editor) | `owner`/`creds` | [manifest-spine-execution-plan](../../planning/manifest-spine-execution-plan-2026-06-17.md) PR4; control-API *write* surface — plan with the owner on write-side pacing |
+| 3 | **Dashboard — manifest spine PR4** (panel-layout editor) | `owner`/`creds` | [manifest-spine-execution-plan](manifest-spine-execution-plan-2026-06-17.md) PR4; control-API *write* surface — plan with the owner on write-side pacing |
 | 4 | **AI §7 next workflow family** (post comparison/rosters) | `plan-first` | the AI orchestration §7 families beyond the now-complete deterministic floors; plan-level |
 | 5 | **Image moderation (#941) lands** | `owner`/review | finish the Q-0117 Hermes review (resolve any conflict first) |
 | 6 | **Security tiers 1+2 (#929) lands** | `owner`/review | finish the Q-0117 Hermes review |

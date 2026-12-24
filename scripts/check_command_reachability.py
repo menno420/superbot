@@ -33,7 +33,7 @@ once the baseline is empty and it has run clean across a few sessions.
 
 Provenance / reliability (Q-0105):
   - Added 2026-06-23 for the consolidation/discoverability audit (Session 1):
-    `docs/planning/consolidation-discoverability-audit-brief-2026-06-23.md` §3.2/§4.2.
+    `docs/archive/planning/consolidation-discoverability-audit-brief-2026-06-23.md` §3.2/§4.2.
   - **Unverified:** the static cog→subsystem resolution mirrors the live
     ``_cog_for_subsystem`` but cannot see hand-wired hub-panel buttons; confirm a
     flagged command really is unreachable in a live guild before homing it, and

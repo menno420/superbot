@@ -5,7 +5,7 @@
 
 ## What shipped (PR #1685)
 
-1. **[`docs/planning/rebuild-critical-review-rubric-2026-07-03.md`](../docs/planning/rebuild-critical-review-rubric-2026-07-03.md)**
+1. **[`docs/archive/planning/rebuild-critical-review-rubric-2026-07-03.md`](../docs/archive/planning/rebuild-critical-review-rubric-2026-07-03.md)**
    — the rubric: **ten finding-classes**, each a probing question + the day's real example + a
    mechanization tag (🧠 human-probe / ⚙️ exists / 🔧 build):
    1. dependency-order inversion (welcome ← card engine)

@@ -9,7 +9,7 @@
 Owner correction recorded and executed as **Q-0253**:
 
 1. **Session 1 re-cut to the websites** — the last-Fable-day capacity goes to design:
-   `docs/planning/website-design-fable-brief-2026-07-07.md` (priority-ordered mandate: the
+   `docs/archive/planning/website-design-fable-brief-2026-07-07.md` (priority-ordered mandate: the
    program design system as an improved evolution of the botsite neon look → botsite v2 with
    v1's design-owned files untouched → the program-console shell with honest placeholder lanes →
    pragmatic sim-informed UX checks; Playwright-verified screenshots as the proof bar).
