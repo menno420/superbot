@@ -1,0 +1,1 @@
+- `claude/stock-take-and-one-plan` · stock-take of the live bot, planning files to the archive, one ranked list · docs only (`docs/planning/`, `docs/archive/`, `docs/current-state.md`, `docs/roadmap.md`, `docs/NEXT-TASKS.md`) · 2026-12-24
