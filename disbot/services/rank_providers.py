@@ -274,36 +274,20 @@ class MessagesProvider(ScorebookProvider):
         return f"{amount:,} {'message' if amount == 1 else 'messages'}"
 
 
-class CoinsProvider(RankProvider):
-    """All time is the balance; a period is what was earned in it."""
+class CoinsProvider(ScorebookProvider):
+    """Coins earned, not coins held: spending never costs a place."""
 
     name = "coins"
     display_title = "🪙 Coin Leaderboard"
-    select_label = "Coins"
+    select_label = "Coins earned"
     select_emoji = "🪙"
     empty_hint = (
-        "No coin totals yet. Use `!daily` once per day or `!work` to start earning."
+        "No coins earned yet. Use `!daily` once per day or `!work` to start earning."
     )
     stat = score_service.COINS
 
     def amount(self, amount: int) -> str:
         return f"{amount:,} 🪙 earned"
-
-    async def all_time(self, guild: discord.Guild) -> list[Standing]:
-        rows = await db.fetchall(
-            "SELECT user_id, coins FROM xp WHERE guild_id=$1 AND coins > 0 "
-            "ORDER BY coins DESC, user_id",
-            (guild.id,),
-        )
-        return [
-            Standing(
-                r["user_id"],
-                r["coins"],
-                f"{r['coins']} 🪙",
-                f"{r['coins']:,} 🪙",
-            )
-            for r in rows
-        ]
 
 
 class JobsProvider(ScorebookProvider):

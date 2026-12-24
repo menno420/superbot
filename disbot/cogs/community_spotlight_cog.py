@@ -82,7 +82,7 @@ async def _build_main_embed(guild: discord.Guild) -> discord.Embed:
             medal = MEDALS[i] if i < 3 else f"`#{i + 1}`"
             coins_lines.append(f"{medal} {entry.label}")
     embed.add_field(
-        name="💰 Richest Members",
+        name="💰 Most Coins Earned",
         value="\n".join(coins_lines) if coins_lines else "*No coins earned yet*",
         inline=True,
     )
@@ -153,7 +153,9 @@ class SpotlightView(BaseView):
         embed = await _build_provider_embed("xp", self.guild)
         await interaction.edit_original_response(embed=embed, view=self)
 
-    @discord.ui.button(label="Richest", style=discord.ButtonStyle.blurple, emoji="💰")
+    @discord.ui.button(
+        label="Coins earned", style=discord.ButtonStyle.blurple, emoji="💰"
+    )
     async def richest(
         self,
         interaction: discord.Interaction,
