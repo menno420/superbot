@@ -119,7 +119,7 @@ MAY = discord.Permissions(send_messages=True, attach_files=True)
 
 
 def _message(member=MAY):
-    channel = MagicMock(spec=discord.TextChannel)
+    channel = MagicMock(spec=discord.TextChannel, id=9)
     channel.send = AsyncMock()
     author = MagicMock(spec=discord.Member, id=3, display_name="Rose")
     author.name = "rose"
@@ -179,3 +179,13 @@ async def test_the_event_returns_at_once(monkeypatch):
     await ui.on_picture_requested(message=_message(), reply=None, profile="quick", prompt="a cat")
     await asyncio.wait_for(started.wait(), 2)
     assert ui.deliver_requested.await_args.args[2] is ImageProfile.QUICK
+
+
+async def test_the_ai_remembers_that_there_was_no_picture(monkeypatch):
+    # Seen live: asked later, it said it had made the picture that was refused.
+    memory = ui.ai_conversation_service
+    memory._reset_for_tests()
+    await _deliver(monkeypatch, ImageResult("blocked"), _message())
+    turn = memory.recent_turns(2, 9, window_minutes=5, min_floor=1, limit=5)[-1]
+    assert turn.role == "assistant"
+    assert turn.text.startswith('No picture was posted for "a cat"') and "safety" in turn.text
