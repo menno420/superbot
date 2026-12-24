@@ -17,6 +17,9 @@
 - 23:18–23:20 UTC, existing test server. Seven typed commands plus one measuring slash command matched an all-server delta of eight from the refreshed dashboard. Three non-successes were consistent with one permission denial and two missing arguments. Eleven member UI actions were also exercised, including two Back presses and one invalid modal. No separate increment for those controls was distinguishable. Expired preview excluded. Background work, provider retries and other guilds cannot be isolated from that aggregate. No timeout tuning.
 - 23:22–23:23 UTC, new test server. Member denial and owner recovery worked with limited permissions. See the [test round](../docs/planning/test-round-plan-2026-12-24.md) for results. No paid calls, contributions or purchases requested.
 
+- 23:20–23:27 UTC. All-server delta +11 matches nine typed or slash commands across both roles on the new server, one measuring platform command and a scheduled media purge. The existing media diagnostic placed that purge around 23:26 after #2611. Provider attempts are separate. No per-guild attribution inferred.
+- 23:28 UTC. Owner usage opened at the previous preview total, then text mode showed +1 command. Activity and Refresh showed no further change. The report attributed all observed interaction rows to Adventure and all named job rows to media cleanup. The later media diagnostic is outside the comparison. Remaining direct controls include usage filters and report refresh.
+
 ## Context delta
 
 - Needed but not pointed to — direct Discord view callbacks can finish without a registered router handler.
@@ -26,4 +29,4 @@
 
 ## Gates and next step
 
-Focused callback tests, isolated database replay, architecture and type checks exercised locally. See PR checks for the final tree. Repeat the same member sequence after approved deployment. Count preview itself only in the following flushed snapshot.
+Focused callback tests, isolated database replay, architecture and type checks exercised locally. The earlier full suite passed 16,941 tests. Rechecking strict docs and plan homing after restoring the #2609 plan links cleared both local failures. See PR #2612 for the integrated checks. Repeat the same member sequence after approved deployment. Count preview itself only in the following flushed snapshot.
