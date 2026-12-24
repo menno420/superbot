@@ -1,4 +1,4 @@
--- Migration 129: adventures that an AI wrote for one server.
+-- Migration 128: adventures that an AI wrote for one server.
 --
 -- `adventure_stories.body` is a story in the format of disbot/data/adventure/*.json.
 -- It passed the story check, the safety check and the simulator before it was kept,

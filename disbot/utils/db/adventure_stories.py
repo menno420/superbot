@@ -1,4 +1,4 @@
-"""CRUD primitives for ``adventure_stories`` (migration 129): stories by an AI.
+"""CRUD primitives for ``adventure_stories`` (migration 128): stories by an AI.
 
 The write boundary is ``services/adventure/library.py``. Pure SQL, no rules.
 """

@@ -1190,6 +1190,7 @@ def _interaction(user_id: int, *, staff: bool = False):
     press = MagicMock(guild_id=GUILD)
     press.user = _user(user_id, staff=staff)
     press.response.is_done = MagicMock(side_effect=[False] + [True] * 50)
+    press.response.edit_message = AsyncMock()
     press.response.defer = AsyncMock()
     press.edit_original_response = AsyncMock()
     press.followup.send = AsyncMock()
