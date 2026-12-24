@@ -83,6 +83,26 @@ def test_values_are_independent_and_the_ring_accounts_for_all_calls():
     assert "Meter health" in chart_caption(r, "Providers")
 
 
+@pytest.mark.parametrize("single", [True, False])
+def test_daily_price_has_its_own_line_below_time_axis(monkeypatch, single):
+    report = sample()
+    if single:
+        report.timeline.pop(2)
+    card = charts.daily_card(report, "Text estimate · $0.0257 USD · 40/40 calls")
+    positions = {}
+    draw_text = usage_card._text
+
+    def record(canvas, x, y, value, *args, **kwargs):
+        positions[value] = y  # The lower axis is drawn last.
+        draw_text(canvas, x, y, value, *args, **kwargs)
+
+    monkeypatch.setattr(usage_card, "_text", record)
+    assert usage_card.render_usage(card)
+    assert positions[card.note] - positions["00:00"] >= 28
+    if not single:
+        assert positions[card.note] - positions["00:30"] >= 28
+
+
 def test_actual_png_for_all_pages_and_no_pillow_fallback(monkeypatch):
     r = sample()
     cards = [charts.report_card(r, name) for name in (*SECTIONS, *r.breakdowns)]
