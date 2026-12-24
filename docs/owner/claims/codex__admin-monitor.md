@@ -1,0 +1,1 @@
+- `codex/admin-monitor` · **Admin monitoring** — owner dashboard, alerts and live QA · `disbot/cogs/diagnostic_cog.py` `disbot/services/admin_monitor.py` · 2026-12-24 · in progress
