@@ -1,5 +1,7 @@
 # Private SuperBot monitor
 
+> **Status:** `reference` · [Health and diagnostics](../subsystems/health-diagnostics.md)
+
 Use a dedicated server you own. Keep the existing Railway deployment webhook
 in its own channel. The worker cannot post if it is down or disconnected.
 

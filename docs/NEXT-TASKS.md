@@ -37,9 +37,6 @@ and the website all read it. A new command gets a line there; then run `scripts/
 
 ## Waiting on the owner
 
-- **Q-0281** in the [question router](owner/maintainer-question-router.md): may members make pictures of ordinary
-  fantasy fights? Until he answers, the safety check stays as strict as it is.
-
 In the estate's [owner queue](https://github.com/menno420/fleet-manager/blob/main/docs/owner-queue.md):
 
 - `OQ-SUPERBOT-LIVE-PICKS`: small choices about the live bot. Each has a default already in effect.

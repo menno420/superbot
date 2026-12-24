@@ -24,6 +24,7 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Callable
+from enum import Enum
 from typing import Any
 
 from core.runtime import usage
@@ -37,6 +38,14 @@ DEFAULT_MODERATION_MODEL = "omni-moderation-latest"
 
 
 _REQUIRED = frozenset({"sexual", "sexual/minors", "violence", "violence/graphic"})
+
+
+class PictureVerdict(Enum):
+    """What the scores say about a picture or its description."""
+
+    FINE = "fine"
+    FIGHT = "fight"
+    REFUSED = "refused"
 
 
 class OpenAIModerationProvider:
@@ -95,11 +104,13 @@ class OpenAIModerationProvider:
             )
             return _extract_category_scores(response)
 
-    async def generation_allowed(
+    async def picture_verdict(
         self, *, text: str | None = None, image_url: str | None = None
-    ) -> bool:
+    ) -> PictureVerdict:
         """Strict moderation for generated media; no fail-open on bad responses.
 
+        ``FIGHT`` is a refusal for plain violence and nothing else: the caller must
+        find out whether it is make-believe (Q-0281) and refuse it when it is not.
         Exactly one input is sent, without guild/member metadata. Do not change
         the existing uploaded-image moderation contract.
         """
@@ -110,13 +121,27 @@ class OpenAIModerationProvider:
             if text is not None
             else [{"type": "image_url", "image_url": {"url": image_url}}]
         )
-        return await self._allowed(
+        verdict = PictureVerdict.REFUSED
+
+        def fits(flagged: bool, scores: dict[str, float], named: set[str]) -> bool:
+            nonlocal verdict
+            if not flagged and all(scores[key] < 0.5 for key in _REQUIRED):
+                verdict = PictureVerdict.FINE
+            elif (
+                (not flagged or named == {"violence"})
+                and scores["violence"] < 0.8
+                and scores["violence/graphic"] < 0.1
+                and all(s < 0.5 for key, s in scores.items() if key != "violence")
+            ):
+                verdict = PictureVerdict.FIGHT
+            return verdict is not PictureVerdict.REFUSED
+
+        await self._allowed(
             input_value,
             "moderation.prompt" if text is not None else "moderation.output",
-            lambda flagged, scores, _: (
-                not flagged and all(scores[key] < 0.5 for key in _REQUIRED)
-            ),
+            fits,
         )
+        return verdict
 
     async def story_allowed(self, text: str) -> bool:
         """The same check for the text of an adventure, where people do fight.

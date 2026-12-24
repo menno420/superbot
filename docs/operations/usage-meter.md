@@ -127,4 +127,4 @@ findings store can delay its own alert. Check logs and the budget independently.
    distinct from forecasts. Add spending controls only after a separate owner decision.
 4. Expose sanitized aggregates through existing export consumers after scope review.
    Neither Fleet Manager nor public site exports receive private runtime history in v1.
-   Storyteller and moderation decisions Q-0279 and Q-0281 remain separate.
+   Storyteller decision Q-0279 remains separate.

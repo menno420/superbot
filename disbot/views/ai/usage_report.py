@@ -41,6 +41,7 @@ _NAMES = {
     "moderation.prompt": "Prompt check",
     "moderation.story": "Story check",
     "text.adventure.tell": "Adventure story",
+    "text.image.fight_check": "Fantasy fight check",
     "text.general": "AI chat",
     "adventure.component": "Adventure controls",
     "moderation.output": "Generated image check",

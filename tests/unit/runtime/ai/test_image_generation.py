@@ -14,7 +14,7 @@ from core.runtime.ai import image_budget, image_gateway as module
 from core.runtime.ai.image_contracts import AdventureImageRequest, GeneratedImage, ImageProfile, ImageRequest
 from core.runtime.ai.providers import cloudflare_image as cf
 from core.runtime.ai.providers.base import ProviderUnavailableError
-from core.runtime.ai.providers.openai_moderation import OpenAIModerationProvider
+from core.runtime.ai.providers.openai_moderation import OpenAIModerationProvider, PictureVerdict
 from services import ai_gateway
 
 
@@ -151,7 +151,7 @@ def pipeline(monkeypatch):
     monkeypatch.setattr(module.ai_db, "get_guild_policy", policy)
     monkeypatch.setattr(module.usage, "reserve", reserve)
     monkeypatch.setattr(module.usage, "settle", settle)
-    moderator = SimpleNamespace(generation_allowed=AsyncMock(return_value=True))
+    moderator = SimpleNamespace(picture_verdict=AsyncMock(return_value=PictureVerdict.FINE))
     monkeypatch.setattr(module, "default_provider", lambda: moderator)
     gateway = module.ImageGateway()
     gateway._provider = SimpleNamespace(
@@ -181,8 +181,8 @@ async def test_gateway_success_and_redaction(pipeline, profile):
     args = gateway._provider.generate.await_args.args
     assert args[0] is profile
     assert "someone@example.com" not in args[1]
-    assert moderator.generation_allowed.await_args_list[0].kwargs == {"text": args[1]}
-    assert moderator.generation_allowed.await_args_list[1].kwargs == {
+    assert moderator.picture_verdict.await_args_list[0].kwargs == {"text": args[1]}
+    assert moderator.picture_verdict.await_args_list[1].kwargs == {
         "image_url": "data:image/jpeg;base64,cGl4ZWxz",
     }
 
@@ -198,7 +198,7 @@ async def test_admission_denies_before_any_external_call(pipeline, guild, user, 
     assert (await gateway.execute(request(guild=guild, user=user, prompt=prompt))).status == status
     policy.assert_not_awaited()
     reserve.assert_not_awaited()
-    moderator.generation_allowed.assert_not_awaited()
+    moderator.picture_verdict.assert_not_awaited()
     gateway._provider.generate.assert_not_awaited()
 
 
@@ -215,7 +215,7 @@ async def test_quota_denials(pipeline, status):
     gateway, _, reserve, settle, moderator = pipeline
     reserve.return_value = status
     assert (await gateway.execute(request())).status == status
-    moderator.generation_allowed.assert_not_awaited()
+    moderator.picture_verdict.assert_not_awaited()
     settle.assert_not_awaited()
 
 
@@ -230,18 +230,18 @@ async def test_fail_closed_before_provider(pipeline, failure):
         reserve.side_effect = RuntimeError("secret")
     result = await gateway.execute(request())
     assert result.status == ("guild_ai_off" if failure == "guild_off" else "unavailable")
-    moderator.generation_allowed.assert_not_awaited()
+    moderator.picture_verdict.assert_not_awaited()
 
 
 @pytest.mark.parametrize("verdicts,generated,status", [
-    ([False], False, "blocked"),
-    ([True, False], True, "blocked"),
+    ([PictureVerdict.REFUSED], False, "blocked"),
+    ([PictureVerdict.FINE, PictureVerdict.REFUSED], True, "blocked"),
     ([RuntimeError("secret")], False, "unavailable"),
-    ([True, RuntimeError("secret")], True, "unavailable"),
+    ([PictureVerdict.FINE, RuntimeError("secret")], True, "unavailable"),
 ])
 async def test_prompt_and_output_moderation(pipeline, verdicts, generated, status):
     gateway, _, _, settle, moderator = pipeline
-    moderator.generation_allowed.side_effect = verdicts
+    moderator.picture_verdict.side_effect = verdicts
     result = await gateway.execute(request())
     assert result.image is None
     assert result.status == status
@@ -350,8 +350,8 @@ async def test_strict_moderation(flagged, score, allowed):
     }]}
     client = SimpleNamespace(moderations=SimpleNamespace(create=AsyncMock(return_value=response)))
     provider = OpenAIModerationProvider(client=client)
-    assert await provider.generation_allowed(text="library") == allowed
-    assert await provider.generation_allowed(image_url="data:image/jpeg;base64,eA==") == allowed
+    for sent in ({"text": "library"}, {"image_url": "data:image/jpeg;base64,eA=="}):
+        assert (await provider.picture_verdict(**sent) is PictureVerdict.FINE) == allowed
 
 
 @pytest.mark.parametrize("response", [
@@ -361,7 +361,7 @@ async def test_strict_moderation(flagged, score, allowed):
 async def test_malformed_moderation_fails_closed(response):
     client = SimpleNamespace(moderations=SimpleNamespace(create=AsyncMock(return_value=response)))
     with pytest.raises(ProviderUnavailableError):
-        await OpenAIModerationProvider(client=client).generation_allowed(text="library")
+        await OpenAIModerationProvider(client=client).picture_verdict(text="library")
 
 
 async def test_real_sdk_moderation_score_aliases():
@@ -382,7 +382,7 @@ async def test_real_sdk_moderation_score_aliases():
 
     response = Response(results=[Verdict(flagged=False, category_scores=scores)])
     client = SimpleNamespace(moderations=SimpleNamespace(create=AsyncMock(return_value=response)))
-    assert await OpenAIModerationProvider(client=client).generation_allowed(text="library")
+    assert await OpenAIModerationProvider(client=client).picture_verdict(text="library") is PictureVerdict.FINE
 
 
 async def test_service_gateway_delegation(monkeypatch):

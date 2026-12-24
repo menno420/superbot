@@ -46,6 +46,8 @@ class AITask(str, Enum):
     ADVENTURE_UNDERSTAND = "adventure.understand"
     # ...and a whole new story, as a form that code checks and builds.
     ADVENTURE_INVENT = "adventure.invent"
+    # Is the violence in a picture somebody asks for a make-believe fight (Q-0281)?
+    IMAGE_FIGHT_CHECK = "image.fight_check"
 
 
 class PolicyDenialReason(str, Enum):
