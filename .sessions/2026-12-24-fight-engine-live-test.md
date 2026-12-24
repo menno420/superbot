@@ -3,7 +3,7 @@
 > **Status:** `complete`
 > **Run type:** owner-directed test
 
-- **📊 Model:** claude · opus-5.6 · low · test/verification
+- **📊 Model:** claude · opus-5.6 · low · review/verify
 - **📍 Venue:** owner laptop (Windows)
 
 ## Order
