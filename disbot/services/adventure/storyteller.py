@@ -47,6 +47,8 @@ causes: a movement, a sound. Every sentence tells something from happened.
 - Never add a thing, a person, an enemy, a wound, a death, a choice or a feeling that \
 is not in the data. No mood, no weather, no summary, no looking ahead.
 - Call the heroes by their names in heroes. A hero is "they", never "he" or "she".
+- The enemy strikes only when a line in happened says that it does. Raising its guard \
+or preparing a hit is not a blow.
 - What fails, fails; what works, works. Say so when a hero is hit or knocked out.
 - No digits and no game words such as damage, health, roll, turn, round or bonus.
 - No blood or gore, no lists, no headings, no questions.
@@ -61,6 +63,8 @@ Answer with the text only."""
 _MARKUP = re.compile(r"[<>@#`*_~|\[\]\\]")
 _LINK = re.compile(r"://|www\.|discord\.gg", re.IGNORECASE)
 _MENTION = re.compile(r"<@(\d+)>")
+# Events in which the enemy strikes, or that say that it does not.
+_ENEMY_ACTS = frozenset({"hit", "big_hit", "blocked", "beaten", "defeated"})
 _EVERYBODY = re.compile(r"\b[Ee]verybody\b")
 _SENTENCE_END = re.compile(r"[.!?…][\"'”’)]*(?=\s|$)")
 
@@ -131,7 +135,11 @@ def what_it_hears(
         heard["alone"] = f"{alone} has no companions. Nobody else is there to help."
     fought = [e["enemy"] for e in now["events"] if e.get("enemy") in story.enemies]
     if fought:
-        heard["enemy"] = f"the {story.enemies[fought[0]].name}"
+        enemy = story.enemies[fought[0]].name
+        heard["enemy"] = f"the {enemy}"
+        if not {e["kind"] for e in now["events"]} & _ENEMY_ACTS:
+            # Without this line the AI has it hit back, because fights go like that.
+            heard["happened"].append(f"The {enemy} does not swing or strike yet.")
         if not _written(now["events"]):
             heard["words"] = _WORDS_IN_A_FIGHT
     if where.key != scene.key:

@@ -7,47 +7,55 @@ import logging
 import discord
 
 from config import is_platform_owner
+from core.runtime.component_registry import progress_bar
 from core.runtime.interaction_helpers import safe_defer
 from services import ai_gateway
 
 logger = logging.getLogger("bot.views.ai.image_budget")
 
 
+def budget_meter(used: int, limit: int) -> str:
+    """Pair the shared bar with absolute headroom, including a disabled limit."""
+    if not limit:
+        return "Disabled · **0** left"
+    bar = progress_bar(used, limit)
+    if 0 < used < limit:
+        bar = bar.replace(" 0%", " <1%").replace(" 100%", " >99%")
+    return f"`{bar}`  **{max(0, limit - used):,}** left"
+
+
 def build_image_budget_embed(report: ai_gateway.ImageUsageReport) -> discord.Embed:
     budget = report.budget
     embed = discord.Embed(
-        title="Image budget",
+        title="🖼️ Image budget",
         description=(
-            "The whole bot, all servers together. Amounts are Cloudflare neurons "
-            "the bot reserved; Cloudflare's own page has the real bill.\n"
-            "A quick image is about 58, a quality image about 104."
+            "**All servers** · Cloudflare neurons reserved\n"
+            "Quick ≈ 58 neurons  ·  Quality ≈ 104 neurons"
         ),
         color=discord.Color.blurple(),
     )
+
+    def add(name: str, used: int, limit: int, images: int | None = None) -> None:
+        count = (
+            ""
+            if images is None
+            else f" · {images:,} {'request' if images == 1 else 'requests'}"
+        )
+        embed.add_field(
+            name=name,
+            value=f"{budget_meter(used, limit)}\n{used:,} of {limit:,}{count}",
+            inline=images is None,
+        )
+
+    add("Today", report.today, budget.daily, report.today_images)
+    add("Member requests today", report.today_manual, budget.manual)
+    add("Adventure today", report.today_adventure, budget.adventure)
+    add("This month", report.month, budget.monthly, report.month_images)
     embed.add_field(
-        name="Today",
-        value=f"{report.today:,} of {budget.daily:,} · {report.today_images} images",
-        inline=False,
-    )
-    embed.add_field(
-        name="Asked by members",
-        value=f"{report.today_manual:,} of {budget.manual:,}",
-    )
-    embed.add_field(
-        name="Adventure pictures",
-        value=f"{report.today_adventure:,} of {budget.adventure:,}",
-    )
-    embed.add_field(
-        name="This month",
-        value=f"{report.month:,} of {budget.monthly:,} · {report.month_images} images",
-        inline=False,
-    )
-    embed.add_field(
-        name="Limits",
+        name="Daily limits",
         value=(
-            f"One server: {budget.server_share('manual'):,} a day "
-            f"({budget.server_percent}% of what members share)\n"
-            f"One member: {budget.member_images} images a day"
+            f"Per server · **{budget.server_share('manual'):,}** neurons ({budget.server_percent}% of the member budget)\n"
+            f"Per member · **{budget.member_images}** requests across all servers"
         ),
         inline=False,
     )
@@ -55,12 +63,14 @@ def build_image_budget_embed(report: ai_gateway.ImageUsageReport) -> discord.Emb
         embed.add_field(
             name="⚠️ Settings not used",
             value=(
-                "These are not a number the bot accepts, so the normal value counts: "
+                "Using defaults for invalid settings · "
                 + ", ".join(f"`{name}`" for name in budget.refused)
             ),
             inline=False,
         )
-    embed.set_footer(text="Days and months start at midnight UTC.")
+    embed.set_footer(
+        text="Resets at 00:00 UTC daily and on the first of each month. Reservations are estimates."
+    )
     return embed
 
 
