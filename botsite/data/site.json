@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T22:30:55Z",
+    "generated_at": "2026-12-24T22:56:10Z",
     "build": {
-      "commit": "86c707fb",
-      "subject": "Merge pull request #2602 from menno420/claude/adventure-storyteller-closing",
-      "committed_at": "2026-12-24T22:30:55Z"
+      "commit": "6053ac8",
+      "subject": "Merge pull request #2605 from menno420/codex/daily-chart-spacing",
+      "committed_at": "2026-12-24T22:56:10Z"
     }
   },
   "counts": {
@@ -16927,6 +16927,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-24",
+      "title": "The AI tells your adventure",
+      "kind": "feature",
+      "summary": "In a server where AI is on, the AI tells every turn of !adventure in its own words. Press Say what you do to type your action, and Invent a story to have a new story written, about anything you like. The dice, the damage and the rules stay the game's own. Staff can turn it off under !settings, Adventures."
+    },
     {
       "date": "2026-12-24",
       "title": "A new story for mixed teams",

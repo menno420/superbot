@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T22:30:55Z",
+    "generated_at": "2026-12-24T22:56:10Z",
     "build": {
-      "commit": "86c707fb",
-      "subject": "Merge pull request #2602 from menno420/claude/adventure-storyteller-closing",
-      "committed_at": "2026-12-24T22:30:55Z"
+      "commit": "6053ac8",
+      "subject": "Merge pull request #2605 from menno420/codex/daily-chart-spacing",
+      "committed_at": "2026-12-24T22:56:10Z"
     },
     "schema_version": 1
   },
@@ -77,6 +77,14 @@
       "file": "2026-12-24-quiz-review-fixes.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — quiz and leaderboard review: three known bugs",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-monitor-followups.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 - Owner monitoring follow-ups",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -159,6 +167,14 @@
       "title": "2026-12-24 — dual Cloudflare image generation",
       "status": "complete",
       "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-daily-chart-spacing.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 - Daily chart spacing",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -472,22 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-event-signups.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — sign-ups for events",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-event-signups-live-test.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — event sign-ups, tried in Discord",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-24",
+      "title": "The AI tells your adventure",
+      "kind": "feature",
+      "summary": "In a server where AI is on, the AI tells every turn of !adventure in its own words. Press Say what you do to type your action, and Invent a story to have a new story written, about anything you like. The dice, the damage and the rules stay the game's own. Staff can turn it off under !settings, Adventures."
+    },
     {
       "date": "2026-12-24",
       "title": "A new story for mixed teams",
@@ -804,34 +810,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-round3-dispatch-3b",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-round3-dispatch-4b-trading-package",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-round3-dispatch-4c-selfawareness",
       "date": "2026-07-10",
@@ -3599,6 +3577,34 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-monitor-followups",
+      "date": "2026-12-24",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-daily-chart-spacing",
+      "date": "2026-12-24",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

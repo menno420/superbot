@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-24 — The AI tells your adventure (feature)
+
+In a server where AI is on, the AI tells every turn of `!adventure` in its own words. Press **Say what you do** to type your action, and **Invent a story** to have a new story written, about anything you like. The dice, the damage and the rules stay the game's own. Staff can turn it off under `!settings`, Adventures.
+
 ## 2026-12-24 — A new story for mixed teams (feature)
 
 The Sleeping Mountain is a second adventure. In some scenes everybody does a different task at the same time, so a team with different heroes gets much further than four of the same. Some enemies heal or have hard scales until you find the right way to hit them. For who has learned many skills there is a new level: Legend.
