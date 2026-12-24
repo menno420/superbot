@@ -580,6 +580,44 @@ class AICog(commands.Cog):
         default_permissions=discord.Permissions(administrator=True),
     )
 
+    imagine_app_group = app_commands.Group(
+        name="imagine",
+        description="Generate an image using Quick or Quality (limited pilot).",
+        guild_only=True,
+    )
+
+    @imagine_app_group.command(
+        name="quick", description="Generate a quick FLUX.1 Schnell image."
+    )
+    @app_commands.describe(
+        prompt="Describe the image. Cloudflare generates it; OpenAI checks safety."
+    )
+    async def imagine_quick(
+        self,
+        interaction: discord.Interaction,
+        prompt: app_commands.Range[str, 1, 2048],
+    ) -> None:
+        from services.ai_gateway import ImageProfile
+        from views.ai.image_generation import submit_image
+
+        await submit_image(interaction, ImageProfile.QUICK, prompt)
+
+    @imagine_app_group.command(
+        name="quality", description="Generate a FLUX.2 Klein quality image."
+    )
+    @app_commands.describe(
+        prompt="Describe the image. Cloudflare generates it; OpenAI checks safety."
+    )
+    async def imagine_quality(
+        self,
+        interaction: discord.Interaction,
+        prompt: app_commands.Range[str, 1, 2048],
+    ) -> None:
+        from services.ai_gateway import ImageProfile
+        from views.ai.image_generation import submit_image
+
+        await submit_image(interaction, ImageProfile.QUALITY, prompt)
+
     @ai_app_group.command(name="status", description="AI gateway status summary.")
     @app_admin_or_owner()
     async def ai_status_slash(self, interaction: discord.Interaction) -> None:

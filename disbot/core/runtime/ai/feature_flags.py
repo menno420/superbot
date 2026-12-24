@@ -24,6 +24,9 @@ Recognised env vars:
   gateway offer read-only tools to the model (function calling).
   Layers under :func:`ai_enabled`; default off, so tool calling is
   inert until an operator opts in.
+* ``AI_IMAGE_GENERATION_ENABLED`` - explicit opt-in for the Cloudflare
+  image generation pilot; default off and requires the global AI switch.
+  ``AI_IMAGE_GENERATION_TEST_GUILD_ID`` selects its single allowed guild.
 * ``AI_SERVER_MEMBER_LOOKUP_ENABLED`` — ``"1"``/``"true"`` to let the
   server-introspection tools expose member-level data (member lookup
   and aggregate member count). Layers under :func:`ai_tools_enabled`;
@@ -102,6 +105,11 @@ def ai_tools_enabled() -> bool:
     if not ai_enabled():
         return False
     return _bool_env("AI_TOOLS_ENABLED", default=False)
+
+
+def image_generation_enabled() -> bool:
+    """Image generation is an explicit opt-in under the global AI switch."""
+    return ai_enabled() and _bool_env("AI_IMAGE_GENERATION_ENABLED")
 
 
 def ai_server_member_lookup_enabled() -> bool:

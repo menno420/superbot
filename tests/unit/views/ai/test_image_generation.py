@@ -1,0 +1,73 @@
+"""Discord entry points use the same gateway and never expose blocked images."""
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
+
+from cogs.ai_cog import AICog
+from core.runtime.ai.image_contracts import GeneratedImage, ImageProfile, ImageResult
+from views.ai import image_generation as ui
+from views.ai.panel import AIPanelView
+
+
+def interaction():
+    return SimpleNamespace(
+        id=1, guild_id=2, user=SimpleNamespace(id=3),
+        response=SimpleNamespace(defer=AsyncMock(), send_modal=AsyncMock(), send_message=AsyncMock()),
+        edit_original_response=AsyncMock(),
+    )
+
+
+@pytest.mark.parametrize("name,profile", [
+    ("quick", ImageProfile.QUICK), ("quality", ImageProfile.QUALITY),
+])
+async def test_slash_registration_and_callback(monkeypatch, name, profile):
+    commands = {cmd.name: cmd for cmd in AICog.imagine_app_group.commands}
+    assert set(commands) == {"quick", "quality"}
+    cmd = commands[name]
+    assert cmd.parameters[0].min_value == 1
+    assert cmd.parameters[0].max_value == 2048
+    run = AsyncMock()
+    monkeypatch.setattr(ui, "submit_image", run)
+    event = interaction()
+    await cmd.callback(None, event, "library")
+    run.assert_awaited_once_with(event, profile, "library")
+
+
+@pytest.mark.parametrize("profile", list(ImageProfile))
+async def test_successful_delivery(monkeypatch, profile):
+    event = interaction()
+    run = AsyncMock(return_value=ImageResult("success", GeneratedImage(b"pixels", "image/jpeg", "model"), 1234))
+    monkeypatch.setattr(ui.ai_gateway, "execute_image", run)
+    await ui.submit_image(event, profile, "library")
+    event.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+    request = run.await_args.args[0]
+    assert (request.request_id, request.guild_id, request.user_id, request.profile) == (1, 2, 3, profile)
+    response = event.edit_original_response.await_args.kwargs
+    assert response["attachments"][0].filename == f"superbot-{profile.value}.jpg"
+    assert "1.2s" in response["content"]
+
+
+async def test_denial_does_not_send_attachment(monkeypatch):
+    event = interaction()
+    monkeypatch.setattr(ui.ai_gateway, "execute_image", AsyncMock(return_value=ImageResult("blocked")))
+    await ui.submit_image(event, ImageProfile.QUICK, "library")
+    response = event.edit_original_response.await_args.kwargs
+    assert "safety" in response["content"]
+    assert "attachments" not in response
+
+
+async def test_panel_buttons_and_modal_gate(monkeypatch):
+    view = AIPanelView()
+    buttons = {child.custom_id for child in view.children}
+    assert {"ai:image_quick", "ai:image_quality"} <= buttons
+    event = interaction()
+    monkeypatch.setattr(ui.ai_gateway, "pilot_admitted", lambda *_: False)
+    await ui.open_prompt(event, ImageProfile.QUICK)
+    event.response.send_modal.assert_not_awaited()
+    monkeypatch.setattr(ui.ai_gateway, "pilot_admitted", lambda *_: True)
+    await ui.open_prompt(event, ImageProfile.QUALITY)
+    modal = event.response.send_modal.await_args.args[0]
+    assert modal.profile is ImageProfile.QUALITY
+    assert modal.prompt.max_length == 2048

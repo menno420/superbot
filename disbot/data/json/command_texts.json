@@ -366,6 +366,8 @@
   "ai providers": "Shows which AI companies the bot can use.",
   "ai routing": "Shows which AI does which job.",
   "ai support-report": "Makes a report about the AI that you can copy. Nothing is sent.",
+  "imagine quick": "Generates a quick FLUX.1 Schnell image (limited test-server pilot).",
+  "imagine quality": "Generates a FLUX.2 Klein quality image (limited test-server pilot).",
   "aimenu": "Opens the menu for AI answers.",
   "btd6menu": "Opens the Bloons TD 6 menu.",
   "btd6 diagnostics": "Shows the technical details of the Bloons data.",
