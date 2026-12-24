@@ -156,6 +156,11 @@ stories have 23 scenes, so all of them together cost about 2,400 neurons, once.
   Making one also needs AI to be on in that server; showing a kept one does not,
   because nothing is sent anywhere.
 - To have one made again: delete its row (`story`, `scene`) in `adventure_pictures`.
+- On in production since 2026-12-24 (the switch was still `false` from the pilot). Seen live that day: both looks,
+  a picture that stays during a fight, and a second group that got the kept one at once.
+- No picture for one scene: look for `no adventure picture for <story>/<scene>` in the worker's log. `blocked` with a
+  text that passes means that the finished picture was refused. The flooded passage had that with its skeleton; the
+  `picture` line now leaves it out and the story keeps it. A refused scene is tried again after a restart.
 
 ## What the safety check refuses
 
