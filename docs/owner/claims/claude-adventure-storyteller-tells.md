@@ -1,1 +1,0 @@
-- `claude/adventure-storyteller-tells` · AI storyteller for `!adventure`, step 1 of 3: the AI tells what happened (plan 2a, Q-0279) · `services/adventure/storyteller.py` (new), `services/adventure_service.py`, `views/adventure/{painter,render}.py`, `utils/db/adventure.py`, one migration, `core/runtime/ai/{contracts,routing}.py` · 2026-12-24
