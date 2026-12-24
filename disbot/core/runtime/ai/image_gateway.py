@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
 from core.runtime import usage as meter
@@ -25,7 +26,10 @@ from core.runtime.ai.image_contracts import (
     ImageSource,
 )
 from core.runtime.ai.providers.cloudflare_image import CloudflareImageProvider
-from core.runtime.ai.providers.openai_moderation import default_provider
+from core.runtime.ai.providers.openai_moderation import (
+    PictureVerdict,
+    default_provider,
+)
 from utils.db import ai as ai_db
 from utils.db import ai_image_usage as usage
 
@@ -93,7 +97,12 @@ class _ImageJob:
 class ImageGateway:
     """One typed image pipeline with bounded calls and durable accounting."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        make_believe: Callable[[str, int], Awaitable[bool]] | None = None,
+    ) -> None:
+        """``make_believe`` says whether a description is a fantasy fight (Q-0281)."""
+        self._make_believe = make_believe
         self._provider = CloudflareImageProvider()
         self._slots = asyncio.Semaphore(usage.MAX_CONCURRENT)
         self._queued = 0
@@ -184,6 +193,16 @@ class ImageGateway:
                 self._slots.release()
             self._queued -= 1
 
+    async def _passes(
+        self, verdict: PictureVerdict, description: str, guild_id: int
+    ) -> bool:
+        """Plain violence passes only for a make-believe fight; no answer is no."""
+        if verdict is not PictureVerdict.FIGHT:
+            return verdict is PictureVerdict.FINE
+        return self._make_believe is not None and await self._make_believe(
+            description, guild_id
+        )
+
     async def _execute_job(self, job: _ImageJob) -> ImageResult:
         # A queued job rechecks the switches after waiting, before any provider.
         if not image_guild_admitted(job.guild_id):
@@ -244,10 +263,11 @@ class ImageGateway:
         try:
             prompt = redaction.redact_text(prompt).value
             moderator = default_provider()
-            if not await asyncio.wait_for(
-                moderator.generation_allowed(text=prompt),
+            before = await asyncio.wait_for(
+                moderator.picture_verdict(text=prompt),
                 timeout=15,
-            ):
+            )
+            if not await self._passes(before, prompt, job.guild_id):
                 status = "blocked"
             else:
                 candidate = await asyncio.wait_for(
@@ -255,11 +275,15 @@ class ImageGateway:
                     timeout=30,
                 )
                 encoded = base64.b64encode(candidate.data).decode("ascii")
-                if await asyncio.wait_for(
-                    moderator.generation_allowed(
+                after = await asyncio.wait_for(
+                    moderator.picture_verdict(
                         image_url=f"data:{candidate.mime};base64,{encoded}",
                     ),
                     timeout=15,
+                )
+                if (
+                    after is before  # the description was judged already
+                    or await self._passes(after, prompt, job.guild_id)
                 ):
                     image = candidate
                     status = "success"

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T22:00:42Z",
+    "generated_at": "2026-12-24T22:19:02Z",
     "build": {
-      "commit": "edfbe116",
-      "subject": "Merge pull request #2599 from menno420/claude/adventure-storyteller-invents",
-      "committed_at": "2026-12-24T22:00:42Z"
+      "commit": "262d37a9",
+      "subject": "AI stories: no choice with an item the player does not have; close the storyteller's docs",
+      "committed_at": "2026-12-24T22:19:02Z"
     }
   },
   "counts": {
