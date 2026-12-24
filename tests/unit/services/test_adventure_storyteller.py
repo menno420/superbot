@@ -62,6 +62,17 @@ def test_a_fight_names_the_enemy_and_is_told_shorter():
     assert any(heard["words"] < 55 for heard in fights)
 
 
+def test_a_hero_alone_gets_no_companions():
+    game, turns, _ = next(played(party=((ANN, "mage"),)))
+    heard = storyteller.what_it_hears(game, turns, "💔 Everybody loses 3 health.")
+    assert heard["happened"] == ["💔 the Mage loses 3 health."]
+    assert "no companions" in heard["alone"]
+    game, turns, _ = next(played())
+    heard = storyteller.what_it_hears(game, turns, "💔 Everybody loses 3 health.")
+    assert heard["happened"] == ["💔 Everybody loses 3 health."]
+    assert "alone" not in heard
+
+
 def test_two_of_the_same_hero_are_told_apart():
     game, *_ = next(played(party=((ANN, "mage"), (BOB, "mage"))))
     assert storyteller.names(game.state) == {ANN: "the first Mage", BOB: "the second Mage"}

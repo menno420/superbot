@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T21:03:38Z",
+    "generated_at": "2026-12-24T21:16:23Z",
     "build": {
-      "commit": "4c2020a7",
-      "subject": "Merge branch 'claude/adventure-storyteller-listens' into claude/adventure-storyteller-invents",
-      "committed_at": "2026-12-24T21:03:38Z"
+      "commit": "54401e1a",
+      "subject": "Storyteller step 3: stories by an AI, with its records",
+      "committed_at": "2026-12-24T21:16:23Z"
     }
   },
   "counts": {
