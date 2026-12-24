@@ -20,7 +20,7 @@ moved to [`docs/archive/planning/`](../archive/planning/README.md), never delete
 |---|---|
 | [ai-btd6-answerability-roadmap-2026-06-09](ai-btd6-answerability-roadmap-2026-06-09.md) | phases 1 to 3 built; settings screens left |
 | [ai-roadmap-2026-06-07](ai-roadmap-2026-06-07.md) | June picture of the AI area |
-| [bot-migration-assistant-plan-2026-06-24](bot-migration-assistant-plan-2026-06-24.md) | not built; only useful when other servers install the bot |
+| [bot-migration-assistant-plan-2026-06-24](bot-migration-assistant-plan-2026-06-24.md) | not built; not needed for 10 to 20 servers |
 | [explore-hub-federated-world-plan-2026-06-19](explore-hub-federated-world-plan-2026-06-19.md) | built except a skill tree per game |
 | [feedback-board-generalization-plan-2026-06-19](feedback-board-generalization-plan-2026-06-19.md) | not built; nobody sends feedback yet |
 | [memory-retention-and-context-economy-plan-2026-07-02](memory-retention-and-context-economy-plan-2026-07-02.md) | belongs with the one above |

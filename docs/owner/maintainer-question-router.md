@@ -10020,7 +10020,9 @@ channel would fill up by itself.
 
 ### Q-0279 — May the AI Dungeon Master be built on the adventure game? (2026-12-24)
 
-**Status:** Answered (owner, question panel, 2026-12-24): "Yes, build it now". Order: `docs/NEXT-TASKS.md`, item 2.
+**Status:** Answered (owner, question panel, 2026-12-24): "Yes, build it now". Asked
+again the same day by the session that made the adventures, which passed on: "Yes, build it sooner. I put it right
+after the image work, without waiting for a game night". Order: `docs/NEXT-TASKS.md`, item 1.
 
 **Why it is asked.** Q-0040 set the posture (the AI chooses from approved menus) and said that building needs its
 own plan and a yes, because it costs money and adds a screen. The plan is there:
@@ -10061,6 +10063,8 @@ refused, for the prompt and for the finished picture.
 **Status:** Answered (owner, question panel), after the stock-take in `docs/audits/stock-take-2026-12-24.md`.
 
 - **For whom:** "My own servers". Not a no to many servers: settings stay per server.
+- **How many:** passed on by the same session: "The bot is currently actively being used in about 5 servers. I think
+  this will slowly start growing in the coming days but not beyond 10-20. so plan around that for now".
 - **Focus:** a mix, in his words: "the bot should improve what it has in a careful way. I can get a lot of testing
   done with Claude and chatGPT when you're taking over my screen [...] so we can mix these goals a bit and improve
   what we find along the way".

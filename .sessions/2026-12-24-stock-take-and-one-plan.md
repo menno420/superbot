@@ -57,6 +57,6 @@ so the folder looked busy. Check the badge against the code when a feature merge
 - **Did:** stock-take, paper in order, one ranked list · **Outcome:** shipped
 - **Run type:** manual
 - **⚑ Owner decisions needed:** none
-- **⚑ Owner manual steps:** none now; item 1 needs him to add the bot to a new server
+- **⚑ Owner manual steps:** none now; item 2 needs him to add the bot to a new server
 - **⚑ Self-initiated:** none
 - **↪ Next:** `docs/NEXT-TASKS.md`, item 1
