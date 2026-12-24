@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T18:42:47Z",
+    "generated_at": "2026-12-24T18:52:18Z",
     "build": {
-      "commit": "6d14beda",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/mixed-teams",
-      "committed_at": "2026-12-24T18:42:47Z"
+      "commit": "e531d092",
+      "subject": "Merge pull request #2581 from menno420/claude/mixed-teams",
+      "committed_at": "2026-12-24T18:52:18Z"
     }
   },
   "counts": {

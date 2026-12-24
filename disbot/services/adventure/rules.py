@@ -457,6 +457,9 @@ def _fight_round(
         return
     found = its.lost or bool(its.poison) or bool(foe.status.get(POISON))
     found = found or any(blow.felt == "weak" for did_ in heroes for blow in did_.blows)
+    # Hitting back counts too.
+    kinds = {fighter.key: fighter.kind for fighter in fighters}
+    found = found or any(blow.back and kinds[blow.target] == weak for blow in its.blows)
     _show_its_answers(state, enemy, foe, found=found, uses=uses)
     minds.after(foe, move, its.lost, dice)
     if foe.guarding:
@@ -485,12 +488,13 @@ def _show_its_answers(
     """Its healing and scales, unless somebody *found* the answer to them."""
     if (enemy.scales or enemy.heals) and found and not foe.open:
         state.events.append({"kind": "opened", "enemy": foe.key})
+    was_open = found or foe.open > 0  # also in the last round of it
     foe.open = _OPEN if found else max(0, foe.open - 1)
     if enemy.half and not foe.changed and foe.health * 2 <= foe.most:
         # Before it heals: this happens once, and it starts closed.
         foe.changed, foe.open = True, 0
         state.events.append({"kind": "changes", "enemy": foe.key})
-    elif enemy.heals and not foe.open and foe.health < foe.most:
+    elif enemy.heals and not was_open and foe.health < foe.most:
         amount = max(1, round(foe.most * enemy.heals * uses))
         amount = min(amount, foe.most - foe.health)
         foe.health += amount

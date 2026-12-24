@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T18:42:47Z",
+    "generated_at": "2026-12-24T18:52:18Z",
     "build": {
-      "commit": "6d14beda",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/mixed-teams",
-      "committed_at": "2026-12-24T18:42:47Z"
+      "commit": "e531d092",
+      "subject": "Merge pull request #2581 from menno420/claude/mixed-teams",
+      "committed_at": "2026-12-24T18:52:18Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3714,6 +3714,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-24-mixed-teams-live-test.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — mixed teams tested live",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-24-fight-engine.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — one fight engine",
@@ -4136,14 +4144,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-speech-styles-stronger.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — PR #2508 checked live, and speech styles that always show",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4425,20 +4425,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-command-collision-checker",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "test writing",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-shift-d-dashboard-contract",
       "date": "2026-07-10",
@@ -7213,6 +7199,20 @@
     },
     {
       "session": "2026-12-24-dual-image-generation",
+      "date": "2026-12-24",
+      "model": "gpt-6.2",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": 1,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-mixed-teams-live-test",
       "date": "2026-12-24",
       "model": "gpt-6.2",
       "effort": null,

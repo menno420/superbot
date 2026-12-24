@@ -64,7 +64,7 @@ needs its line in `EVENT_LINES`.
   the lower one. With three or more tasks one may go wrong; each one that does costs everybody health. Alone you
   pick one task.
 - **Enemies with an answer:** `heals` and `scales` work until somebody hits the weak side, poisons or trips it; then it
-  is open for two rounds. A party of one meets 40% of it, two 70%, three 90%. `half` gives another weak side below
+  is open for two rounds. Hitting back while defending counts too. A party of one meets 40% of it, two 70%, three 90%. `half` gives another weak side below
   half of its health.
 - **Legend** is for a team that learned many skills. Losing costs nothing there either.
 
@@ -73,8 +73,8 @@ needs its line in `EVENT_LINES`.
 | Party | Hard, nothing learned | Legend, first rings | Legend, everything |
 |---|---|---|---|
 | one of each | 100% | 58% | 95% |
-| four of the same | 4 to 48% | 0 to 43% | 60 to 93% |
-| one hero | 73 to 93% | 35 to 47% | 87 to 96% |
+| four of the same | 5 to 49% | 0 to 44% | 60 to 95% |
+| one hero | 73 to 93% | 35 to 47% | 88 to 96% |
 
 The bridge on Normal goes well for 75% of mixed teams and 20 to 25% of four of the same (Wanderers 60%). Again:
 `python tools/game_sim/adventure_sim.py 100`.
@@ -94,6 +94,8 @@ Only defending wins 1 to 5% on Normal, pressing at random 21 to 87%.
 - Alone: a whole story with a fight to an ending, then Play again. Nobody chose for three minutes: paused.
 - With two: a tie, a changed vote, the +2 for choosing the same, items that helped later, Shield wall and Fireball.
 - Found and fixed: a turned page kept "This turn ends" and "Waiting for", "helped by the the", "are playing" for one.
+- The Sleeping Mountain alone, as a Warrior: a task he is bad at, the giant healing, the dragon changing halfway and
+  opening, an ending. Not yet live: tasks with two or more players, Legend.
 - Never seen live: three or four players, a server where the bot may not make threads.
 
 ## Not stored
