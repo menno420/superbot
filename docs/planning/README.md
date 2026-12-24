@@ -12,6 +12,7 @@ moved to [`docs/archive/planning/`](../archive/planning/README.md), never delete
 |---|---|
 | [adventure-engine-plan-2026-12-24](adventure-engine-plan-2026-12-24.md) | phases 1 and 2 built, except 2c (it directs); later phases wait for his yes |
 | [characters-and-skills-plan-2026-12-24](characters-and-skills-plan-2026-12-24.md) | built except staffs, bows and robes |
+| [cards-and-ai-controls-plan-2026-12-24](cards-and-ai-controls-plan-2026-12-24.md) | not built; member cards, own backgrounds, an AI that knows the bot |
 | [setup-wizard-restructure-plan-2026-06-24](setup-wizard-restructure-plan-2026-06-24.md) | the old advanced route is left; do it after the new-server test |
 
 ## Parked: not finished, and nobody is waiting for it

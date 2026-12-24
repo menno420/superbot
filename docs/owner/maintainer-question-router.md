@@ -10078,3 +10078,14 @@ safety check refuses.
 
 **What it means here.** The order is in `docs/NEXT-TASKS.md`. This does not answer
 `OQ-SUPERBOT-SUCCESSOR-SCOPE`, which is about a successor bot.
+
+### Q-0283 — Member cards, own backgrounds, and settings through the AI (2026-12-24)
+
+**Status:** Answered (owner, in chat): he asked for these, for the next session. His words and the proposed shape:
+`docs/planning/cards-and-ai-controls-plan-2026-12-24.md`.
+
+**What it means here.** A general member card next to the game card, also in leaderboards; more about a member only for
+staff; backgrounds a member or a server can choose, and that a server owner can have made by the AI. The AI should
+know the bot, open menus, and change some settings for somebody who may do that themselves.
+
+**Added by the agent:** a setting changes only after a press on a button by the person who asked, as with tickets (Q-0201).
