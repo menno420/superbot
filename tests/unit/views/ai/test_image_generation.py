@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
+import discord
 import pytest
 
 from cogs.ai_cog import AICog
@@ -12,8 +13,11 @@ from views.ai.panel import AIPanelView
 
 
 def interaction():
+    channel = Mock(spec=discord.abc.Messageable)
+    channel.send = AsyncMock(return_value=SimpleNamespace(id=4))
     return SimpleNamespace(
         id=1, guild_id=2, user=SimpleNamespace(id=3),
+        channel=channel,
         response=SimpleNamespace(is_done=Mock(side_effect=[False, True]), defer=AsyncMock(), send_modal=AsyncMock(), send_message=AsyncMock()),
         edit_original_response=AsyncMock(),
         followup=SimpleNamespace(send=AsyncMock(return_value=SimpleNamespace(id=4))),
@@ -45,14 +49,15 @@ async def test_successful_delivery(monkeypatch, profile):
     event.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
     request = run.await_args.args[0]
     assert (request.request_id, request.guild_id, request.user_id, request.profile) == (1, 2, 3, profile)
-    response = event.followup.send.await_args.kwargs
+    response = event.channel.send.await_args.kwargs
     assert response["file"].filename == f"superbot-{profile.value}.jpg"
-    assert not response.get("ephemeral", False)
+    assert "reference" not in response
+    assert "ephemeral" not in response
     assert "1.2s" in response["content"]
-    assert event.edit_original_response.await_count == 2
-    assert "Posting it in this channel" in event.edit_original_response.await_args_list[0].kwargs["content"]
+    assert event.edit_original_response.await_count == 1
     assert event.edit_original_response.await_args.kwargs["content"] == "Image posted in this channel."
-    event.followup.send.assert_awaited_once()
+    event.channel.send.assert_awaited_once()
+    event.followup.send.assert_not_awaited()
 
 
 async def test_denial_does_not_send_attachment(monkeypatch):
@@ -62,6 +67,7 @@ async def test_denial_does_not_send_attachment(monkeypatch):
     response = event.edit_original_response.await_args.kwargs
     assert "safety" in response["content"]
     assert "attachments" not in response
+    event.channel.send.assert_not_awaited()
     event.followup.send.assert_not_awaited()
 
 
@@ -81,10 +87,23 @@ async def test_panel_buttons_and_modal_gate(monkeypatch):
 
 async def test_delivery_failure_is_private_and_never_retries(monkeypatch):
     event = interaction()
-    event.followup.send.return_value = None
+    event.channel.send.side_effect = discord.Forbidden(
+        Mock(status=403, reason="Forbidden"), "Missing Permissions"
+    )
     run = AsyncMock(return_value=ImageResult("success", GeneratedImage(b"pixels", "image/jpeg", "model"), 1234))
     monkeypatch.setattr(ui.ai_gateway, "execute_image", run)
     await ui.submit_image(event, ImageProfile.QUICK, "library")
     run.assert_awaited_once()
-    event.followup.send.assert_awaited_once()
+    event.channel.send.assert_awaited_once()
+    event.followup.send.assert_not_awaited()
     assert "could not deliver" in event.edit_original_response.await_args.kwargs["content"]
+
+
+async def test_non_messageable_channel_does_not_consume_quota(monkeypatch):
+    event = interaction()
+    event.channel = None
+    run = AsyncMock()
+    monkeypatch.setattr(ui.ai_gateway, "execute_image", run)
+    await ui.submit_image(event, ImageProfile.QUICK, "library")
+    run.assert_not_awaited()
+    assert "messageable channel" in event.edit_original_response.await_args.kwargs["content"]
