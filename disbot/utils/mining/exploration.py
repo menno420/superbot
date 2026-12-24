@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from utils import equipment
+from utils.mining import rewards
 
 
 class Biome(Enum):
@@ -310,6 +311,7 @@ def resolve(
     loadout: Loadout,
     *,
     stats: equipment.EffectiveStats | None = None,
+    extra: equipment.EffectiveStats | None = None,
     rng: random.Random | None = None,
 ) -> ExploreResult:
     """Pick and resolve one weighted exploration outcome.
@@ -334,6 +336,13 @@ def resolve(
     weights = _luck_weighted(candidates, effective.luck)
     outcome = chooser.choices(candidates, weights=weights, k=1)[0]
     final_amount = _scale_amount(outcome, effective)
+    if extra is not None and final_amount > 0:
+        more = final_amount * rewards.extra_multiplier(
+            extra,
+            is_ore=outcome.item in _ORE_ITEMS,
+        )
+        # A half is a coin flip, so small finds profit as often as they should.
+        final_amount = int(more) + (chooser.random() < more % 1)
     narration = outcome.narration.format(
         amount=abs(final_amount),
         item=outcome.item or "",
@@ -366,10 +375,16 @@ _SLOT_TO_TOKEN: dict[str, str] = {
 }
 
 
+# Three points of luck from skills or stats weigh as much as one charm: a full
+# Fortune branch would otherwise make a legendary find seven times as likely.
+_EXTRA_LUCK_PER_CHARM = 3
+
+
 def explore_from_state(
     equipped: dict[str, str],
     inventory: dict[str, int],
     *,
+    extra: equipment.EffectiveStats | None = None,
     biome: Biome = Biome.SURFACE,
     rng: random.Random | None = None,
 ) -> tuple[str, str | None, int]:
@@ -382,13 +397,22 @@ def explore_from_state(
     Returns the legacy ``(text, item, amount)`` tuple both call sites consume;
     the (currently fixed, ``SURFACE``) starting depth lives here, so a later
     persistent-position step threads the player's real biome through one place.
+    *extra* is what skill points and stats add on top of the gear.
     """
     tokens = {_SLOT_TO_TOKEN[slot] for slot in equipped if slot in _SLOT_TO_TOKEN}
     if inventory.get(DYNAMITE, 0) > 0:
         tokens.add(DYNAMITE)
     loadout = Loadout(tools=frozenset(tokens))
     stats = equipment.compute_stats(equipped)
-    return resolve(biome, loadout, stats=stats, rng=rng).to_legacy_tuple()
+    if extra is not None:
+        stats += equipment.EffectiveStats(luck=extra.luck // _EXTRA_LUCK_PER_CHARM)
+    return resolve(
+        biome,
+        loadout,
+        stats=stats,
+        extra=extra,
+        rng=rng,
+    ).to_legacy_tuple()
 
 
 # Mutation-application is intentionally NOT here: applying ``final_amount``

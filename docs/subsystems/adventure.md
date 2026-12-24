@@ -37,6 +37,9 @@ every story 360 times at random to an ending. Then run `python tools/game_sim/ad
   (`helped_by`, +4) and weaken an enemy (`weakened_by`).
 - Changing a story that people are playing is safe: an adventure whose place is gone stops with a clear text.
 
+**What players bring along:** their trained stats, read once when the story begins (`services/character_service.py`,
+`utils/characters.py`): a better lowest roll and stronger special moves. Every roll and move trains them.
+
 **A new hero** is one row; a new special move also needs its effect in `rules.py`. **A new kind of event**
 needs its line in `EVENT_LINES`.
 

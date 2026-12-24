@@ -22,9 +22,11 @@ import pytest_asyncio
 
 from cogs.adventure_cog import AdventureCog
 from services import adventure_service as service
+from services import character_service
 from services.adventure.config import MAX_PER_MEMBER
 from services.adventure.story import stories
 from services.adventure_service import AdventureError
+from utils.characters import character_of, stat_levels
 from utils.db import adventure as db
 from utils.db import pool
 from views.adventure import menu, render
@@ -162,6 +164,15 @@ async def store(request, monkeypatch):
             if not name.startswith("_") and hasattr(db, name):
                 monkeypatch.setattr(db, name, getattr(memory, name))
         monkeypatch.setattr(pool, "transaction", memory.transaction)
+        nobody = character_service.Sheet(
+            character_of(None), tuple(stat_levels(character_of(None), {})), 0
+        )
+        monkeypatch.setattr(
+            service.character_service, "sheet", AsyncMock(return_value=nobody)
+        )
+        monkeypatch.setattr(
+            service.game_xp_service, "award", AsyncMock(return_value=None)
+        )
         yield SimpleNamespace(change=memory.put_back)
         return
     if not os.environ.get("DATABASE_URL"):

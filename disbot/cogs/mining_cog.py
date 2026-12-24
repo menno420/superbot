@@ -344,6 +344,19 @@ class MiningCog(commands.Cog):
         view = MiningCharacterHubView(ctx.author, ctx.guild.id)
         await send_panel(ctx, embed=embed, view=view, file=card)
 
+    @commands.command(
+        name="characters",
+        aliases=["heroes"],
+        hidden=True,
+        extras={"classification": "panel_action"},
+    )
+    async def characters(self, ctx):
+        """Choose who you are: Warrior, Scout, Mage, Healer or Wanderer."""
+        from views.mining.character_choice import build_choice
+
+        embed, view, picture = await build_choice(ctx.author, ctx.guild.id)
+        await send_panel(ctx, embed=embed, view=view, file=picture)
+
     # ---------------------------------------------------------- world / descent
 
     @commands.command(hidden=True, extras={"classification": "panel_action"})

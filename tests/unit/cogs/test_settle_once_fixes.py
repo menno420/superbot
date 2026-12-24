@@ -52,6 +52,14 @@ def _stub_interaction(user) -> MagicMock:
 # ---------------------------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def _no_duel_xp(monkeypatch):
+    """What a duel teaches is stored, and has its own tests."""
+    monkeypatch.setattr(
+        "cogs.deathmatch_cog._award_duel_xp", AsyncMock(return_value=[])
+    )
+
+
 def _duel_view(cog, p1, p2):
     from cogs.deathmatch_cog import _Duel, _DuelView
 

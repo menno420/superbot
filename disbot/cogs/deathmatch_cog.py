@@ -7,7 +7,12 @@ from discord.ext import commands
 from discord.ext.commands import BucketType, cooldown
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit
-from services import character_service, mining_workflow, score_service
+from services import (
+    character_service,
+    game_xp_service,
+    mining_workflow,
+    score_service,
+)
 from utils import db, equipment
 from utils.mining import workshop as mining_workshop
 from utils.terminal_guard import SettleOnceMixin
@@ -72,6 +77,31 @@ class _Duel:
 
     def defend(self, player_id: int) -> None:
         self.defense[player_id] = True
+
+
+async def _award_duel_xp(
+    guild_id: int,
+    winner: discord.Member,
+    loser: discord.Member,
+) -> list[str]:
+    """Both members of a duel that was played to the end learn from it."""
+    notes = []
+    for member, action in ((winner, "duel_win"), (loser, "duel")):
+        if getattr(member, "bot", False):
+            continue
+        async with db.transaction() as conn:
+            award = await game_xp_service.award(
+                guild_id,
+                member.id,
+                game=game_xp_service.GAME_DUEL,
+                action=action,
+                conn=conn,
+            )
+        if award is not None:
+            await game_xp_service.emit_award_events(award)
+            if award.leveled_up:
+                notes.append(f"{member.display_name}: {award.note}")
+    return notes
 
 
 async def _tick_duel_gear_wear(
@@ -259,11 +289,13 @@ class _DuelView(SettleOnceMixin, discord.ui.View):
                 loser_id=loser.id,
                 guild_id=self.guild_id,
             )
+            level_notes = await _award_duel_xp(self.guild_id, winner, loser)
             wear_notes = await _tick_duel_gear_wear(
                 self.guild_id,
                 duel.player1,
                 duel.player2,
             )
+            wear_notes = level_notes + wear_notes
             description = (
                 f"{action_text}\n\n"
                 f"**{duel.player1.display_name}** — "

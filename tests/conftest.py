@@ -105,4 +105,10 @@ def scorebook(monkeypatch):
     fake = FakeScorebook()
     for name in ("add", "ranking", "details", "hidden_members", "delete_for_member"):
         monkeypatch.setattr(scores, name, getattr(fake, name))
+
+    # Game XP also trains the character; that has its own tests.
+    async def train(*_args, **_kwargs):
+        return {}
+
+    monkeypatch.setattr("services.character_service.train", train)
     return fake

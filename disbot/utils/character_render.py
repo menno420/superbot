@@ -199,6 +199,9 @@ class CharacterSpec:
     backdrop: tuple[int, int, int] | None = None
     # The painted background; without the file the backdrop colour is used.
     scene_path: str | None = None
+    # A chosen character (utils.characters): drawn before and after the gear.
+    back_paths: tuple[str, ...] = ()
+    front_paths: tuple[str, ...] = ()
 
 
 def _existing(path: str) -> str | None:
@@ -211,6 +214,7 @@ def build_character_spec(
     asset_dir: str | None = None,
     backdrop: tuple[int, int, int] | None = None,
     scene: int = 0,
+    character: str = "",
 ) -> CharacterSpec:
     """Compose the render spec for an ``{slot: item}`` loadout (pure layout).
 
@@ -262,8 +266,19 @@ def build_character_spec(
     base_name = BASE_SPRITE
     if manifest is not None and isinstance(manifest.get("base_character"), str):
         base_name = manifest["base_character"]
+
+    def part(name: str) -> str | None:
+        """One part of the chosen character; the basic one has no parts."""
+        return _existing(os.path.join(directory, f"character_{character}_{name}.png"))
+
+    # A helmet replaces the hat (and gets a plume), a weapon what is in the hand.
+    front = [part("crest" if equipped.get(equipment.HELMET) else "hat")]
+    if not equipped.get(equipment.WEAPON):
+        front.append(part("hand"))
     return CharacterSpec(
-        base_sprite_path=_existing(os.path.join(directory, base_name)),
+        base_sprite_path=part("body") or _existing(os.path.join(directory, base_name)),
+        back_paths=tuple(p for p in [part("back")] if p),
+        front_paths=tuple(p for p in front if p),
         layers=tuple(layers),
         backdrop=backdrop,
         scene_path=_existing(os.path.join(directory, f"scene_{scene}.png")),
@@ -388,24 +403,34 @@ def _draw_placeholder(draw, layer: CharacterLayer) -> None:
         )
 
 
-@lru_cache(maxsize=64)
-def _render_cached(spec: CharacterSpec) -> bytes | None:
-    try:
-        from PIL import Image, ImageDraw  # lazy: degrade gracefully
-    except Exception:  # noqa: BLE001 — any import failure → graceful no-op
+def _open(path: str | None):  # noqa: ANN202 — PIL is optional
+    if not path:
         return None
+    from PIL import Image
+
+    try:
+        return Image.open(path).convert("RGBA")
+    except Exception:  # noqa: BLE001 — a corrupt sprite must not kill the panel
+        return None
+
+
+def paint_doll(spec: CharacterSpec):  # noqa: ANN201 — PIL is optional
+    """The character with its gear, on nothing (needs Pillow)."""
+    from PIL import Image, ImageDraw
 
     # Drawn separately and without a background, then set down in the scene.
     doll = Image.new("RGBA", (spec.width, spec.height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(doll)
 
-    def _open(path: str | None):
-        if not path:
-            return None
-        try:
-            return Image.open(path).convert("RGBA")
-        except Exception:  # noqa: BLE001 — a corrupt sprite must not kill the panel
-            return None
+    def _whole(path: str) -> None:
+        picture = _open(path)
+        if picture is not None:
+            doll.alpha_composite(
+                picture.resize((spec.width, spec.height), Image.Resampling.LANCZOS),
+            )
+
+    for path in spec.back_paths:
+        _whole(path)
 
     def _draw_layer(layer: CharacterLayer) -> None:
         sprite = _open(layer.sprite_path)
@@ -432,7 +457,19 @@ def _render_cached(spec: CharacterSpec) -> bytes | None:
     for layer in spec.layers:
         if layer.slot != equipment.TOOL:
             _draw_layer(layer)
+    for path in spec.front_paths:
+        _whole(path)
+    return doll
 
+
+@lru_cache(maxsize=64)
+def _render_cached(spec: CharacterSpec) -> bytes | None:
+    try:
+        from PIL import Image, ImageDraw  # lazy: degrade gracefully
+    except Exception:  # noqa: BLE001 — any import failure → graceful no-op
+        return None
+
+    doll = paint_doll(spec)
     scene = _open(spec.scene_path)
     if scene is None:
         scene = Image.new("RGBA", (_CARD_W, _CARD_H), spec.backdrop or _BG)
@@ -472,6 +509,7 @@ def render_character_for(
     *,
     asset_dir: str | None = None,
     home_level: int = 0,
+    character: str = "",
 ) -> bytes | None:
     """One-call convenience: spec + render for an ``{slot: item}`` loadout.
 
@@ -484,6 +522,7 @@ def render_character_for(
             asset_dir=asset_dir,
             backdrop=home_backdrop(home_level),
             scene=home_level,
+            character=character,
         ),
     )
 
@@ -500,6 +539,7 @@ __all__ = [
     "CharacterLayer",
     "CharacterSpec",
     "build_character_spec",
+    "paint_doll",
     "render_character",
     "render_character_for",
 ]

@@ -61,9 +61,29 @@ TOOL_POWER_GAIN = 0.0625
 LEGACY_PICKAXE_MULT = 1.0 + 2 * TOOL_POWER_GAIN
 
 
+# What skill points and stats add on top of the tool, gentle for the same reason
+# (2026-12-24, when those points began to count): ten points of Mining are worth
+# about a diamond pickaxe, ten of Crafting a third more of everything.
+EXTRA_POWER_GAIN = 0.04
+EXTRA_LOOT_GAIN = 0.03
+
+
+def extra_multiplier(
+    extra: equipment.EffectiveStats | None,
+    *,
+    is_ore: bool = True,
+) -> float:
+    """How much more is found through skill points and stats; 1.0 without them."""
+    if extra is None:
+        return 1.0
+    power = extra.mining_power * EXTRA_POWER_GAIN if is_ore else 0.0
+    return (1.0 + power) * (1.0 + extra.loot_bonus * EXTRA_LOOT_GAIN)
+
+
 def mine_multiplier(
     equipped: dict[str, str],
     inventory: dict[str, int],
+    extra: equipment.EffectiveStats | None = None,
 ) -> float:
     """The mine-amount multiplier from the player's tool.
 
@@ -72,13 +92,15 @@ def mine_multiplier(
     diamond ×1.5 — a better tool still pays, but the curve no longer runs away
     (the 2026-06-22 rebalance).  With no tool equipped, a pickaxe in the
     inventory keeps the matched legacy bonus so pre-equipment players lose
-    nothing (and take no durability wear either).
+    nothing (and take no durability wear either).  *extra* is what skill points
+    and stats add.
     """
+    more = extra_multiplier(extra)
     tool = equipped.get(equipment.TOOL)
     if tool:
         power = equipment.compute_stats({equipment.TOOL: tool}).mining_power
-        return 1.0 + power * TOOL_POWER_GAIN
-    return LEGACY_PICKAXE_MULT if inventory.get("pickaxe", 0) > 0 else 1.0
+        return (1.0 + power * TOOL_POWER_GAIN) * more
+    return (LEGACY_PICKAXE_MULT if inventory.get("pickaxe", 0) > 0 else 1.0) * more
 
 
 # Base ore per dig before tool/cell multipliers. Rebalanced 2026-06-22 from

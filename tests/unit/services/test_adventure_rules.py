@@ -372,3 +372,89 @@ def test_a_party_has_one_to_four_heroes():
     for size in (0, 5):
         with pytest.raises(rules.RuleError):
             _begin(*["mage"] * size)
+
+
+# ------------------------------------------------------- what players bring along
+
+
+def _at_the_door(heroes, **bring):
+    tale = story.parse("tiny", _tiny())
+    return tale, rules.begin(tale, 2, heroes, **bring)
+
+
+def test_training_raises_the_lowest_roll_and_the_chance():
+    party = [(1, "mage")]  # no might at all, needs 12
+    tale, plain = _at_the_door(party)
+    _, trained = _at_the_door(party, lowest={1: {"might": 5}})
+    push = rules.options(tale, plain)[0]
+    assert rules.chance(plain, push) == 45
+    assert rules.chance(trained, push) == 56  # 9 of the 16 faces that are left
+
+    rules.choose(tale, trained, 1, "push")
+    rules.resolve(tale, trained, Dice(1))
+    rolled = next(e for e in trained.events if e["kind"] == "roll")
+    assert (rolled["die"], rolled["low"]) == (5, 5)
+    assert "from 5 to 20" in EVENT_LINES["roll"](rolled, tale)
+
+
+def test_the_best_chance_rolls_not_the_highest_skill():
+    # A trained mage beats an untrained scout at pushing.
+    tale, state = _at_the_door(
+        [(1, "scout"), (2, "mage")], lowest={2: {"might": 10}}
+    )
+    rules.choose(tale, state, 1, "push")
+    rules.choose(tale, state, 2, "push")
+    rules.resolve(tale, state, Dice(12))
+    assert next(e for e in state.events if e["kind"] == "roll")["user"] == 2
+
+
+def test_an_adventure_from_before_the_characters_goes_on():
+    tale, state = _at_the_door([(1, "mage")])
+    raw = state.to_json()
+    for key in ("lowest", "spell"):
+        del raw["heroes"][0][key]
+    old = Adventure.from_json(json.loads(json.dumps(raw)))
+    assert rules.chance(old, rules.options(tale, old)[0]) == 45
+
+
+def _in_a_fight(heroes, **bring):
+    tale, state = _at_the_door(heroes, **bring)
+    state.scene, state.foe = "cellar", Foe("rat", 200, 200)
+    return tale, state
+
+
+def _specials_used(tale, state, moves, dice):
+    for user_id, move in moves.items():
+        rules.choose(tale, state, user_id, move)
+    rules.resolve(tale, state, dice)
+    return {
+        e["user"]: e["special"] for e in state.events if e["kind"] == "move" and "special" in e
+    }
+
+
+def test_the_wanderer_copies_a_friend_now_or_later():
+    tale, state = _in_a_fight([(1, "wanderer"), (2, "healer")])
+    both = {1: "special", 2: "special"}
+    assert _specials_used(tale, state, both, Dice()) == {1: "mend", 2: "mend"}
+    state.hero(1).rest = 0
+    later = _specials_used(tale, state, {1: "special", 2: "attack"}, Dice())
+    assert later == {1: "mend"}
+
+
+def test_a_wanderer_alone_surprises():
+    seen = set()
+    for seed in range(40):
+        tale, state = _in_a_fight([(1, "wanderer")])
+        seen |= set(
+            _specials_used(tale, state, {1: "special"}, random.Random(seed)).values()
+        )
+    assert seen == set(SPECIALS) - {"improvise"}
+
+
+def test_magic_makes_special_moves_stronger():
+    hit = []
+    for spell in (0, 3):
+        tale, state = _in_a_fight([(1, "mage")], spells={1: spell})
+        _specials_used(tale, state, {1: "special"}, Dice(5))
+        hit.append(200 - state.foe.health)
+    assert hit[1] - hit[0] == 3

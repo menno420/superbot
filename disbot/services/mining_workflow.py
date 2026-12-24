@@ -35,7 +35,12 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from core.events import bus
-from services import economy_service, game_xp_service, score_service
+from services import (
+    character_service,
+    economy_service,
+    game_xp_service,
+    score_service,
+)
 from utils import db, equipment
 from utils.mining import (
     capacity,
@@ -832,7 +837,11 @@ async def mine(user_id: int, guild_id: int) -> MineResult:
     found, amount = rewards.roll_mine_loot(
         has_pickaxe=inventory.get("pickaxe", 0) > 0,
         depth=depth,
-        multiplier=rewards.mine_multiplier(equipped, inventory),
+        multiplier=rewards.mine_multiplier(
+            equipped,
+            inventory,
+            await character_service.extra_of(user_id, guild_id),
+        ),
     )
     candidates = _wear_candidates(workshop.ACTION_MINE, depth, equipped)
     wear = await db.get_gear_wear(suid, guild_id) if candidates else {}
@@ -897,6 +906,7 @@ async def explore(user_id: int, guild_id: int) -> ExploreActionResult:
         equipped,
         inventory,
         biome=world.biome_for_depth(depth),
+        extra=await character_service.extra_of(user_id, guild_id),
     )
     candidates = _wear_candidates(workshop.ACTION_EXPLORE, depth, equipped)
     wear = await db.get_gear_wear(suid, guild_id) if candidates else {}
@@ -1337,7 +1347,11 @@ async def dig(user_id: int, guild_id: int, direction: str) -> DigResult:
     found, amount = rewards.roll_mine_loot(
         has_pickaxe=inventory.get("pickaxe", 0) > 0,
         depth=nz,
-        multiplier=rewards.mine_multiplier(equipped, inventory),
+        multiplier=rewards.mine_multiplier(
+            equipped,
+            inventory,
+            await character_service.extra_of(user_id, guild_id),
+        ),
     )
     found, amount, cell_note = grid.apply_cell_to_loot(cell, found, amount)
     candidates = _wear_candidates(workshop.ACTION_MINE, nz, equipped)

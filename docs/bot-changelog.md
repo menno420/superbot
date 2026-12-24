@@ -32,6 +32,18 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-24 — Choose your character (feature)
+
+You can now be a Warrior, Scout, Mage, Healer or Wanderer, each with its own look. Six stats grow with what you play: mining trains Strength, fishing Agility, quizzes Wits. What you trained helps you in adventures and duels. Start with `!characters`; the first choice is free.
+
+## 2026-12-24 — A new card for your character and gear (improvement)
+
+`!character` and `!gear` now show your character, stats and unspent skill points in one picture.
+
+## 2026-12-24 — All skill points count (fix)
+
+Points in Mining, Fortune and Crafting now really give you more ore, rarer finds and more loot.
+
 ## 2026-12-24 — Fair dice for everything (feature)
 
 You can now roll any dice with `!roll d20`, `!roll 2d6+3` or `!roll 10-20`, flip a coin with `!flip`, choose with `!pick` and make random teams with `!teams`. Ask the AI for a roll and it uses the same dice.

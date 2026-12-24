@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T13:38:49Z",
+    "generated_at": "2026-12-24T14:42:23Z",
     "build": {
-      "commit": "8186d9fc",
-      "subject": "Merge pull request #2574 from menno420/claude/adventure-live-fixes",
-      "committed_at": "2026-12-24T13:38:49Z"
+      "commit": "16330b69",
+      "subject": "Merge branch 'claude/characters' of https://github.com/menno420/superbot into claude/characters",
+      "committed_at": "2026-12-24T14:42:23Z"
     },
     "schema_version": 1,
     "counts": {
@@ -16,13 +16,13 @@
       "updates": 60,
       "env_vars": 40,
       "cogs": 60,
-      "commands": 537,
+      "commands": 538,
       "setting_keys": 142,
       "setting_domains": 23,
       "typed_settings": 122,
       "visible_subsystems": 48,
       "synonyms": 87,
-      "bot_changelog": 40
+      "bot_changelog": 43
     }
   },
   "catalogue": [
@@ -3722,6 +3722,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-24-characters.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — characters, stats and the new card",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-24-adventure-live-fixes.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — adventures: played live, and what that found",
@@ -4136,17 +4144,27 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-dashboard-finish.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — the dashboard is finished and works from click to stored value",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-24",
+      "title": "Choose your character",
+      "kind": "feature",
+      "summary": "You can now be a Warrior, Scout, Mage, Healer or Wanderer, each with its own look. Six stats grow with what you play: mining trains Strength, fishing Agility, quizzes Wits. What you trained helps you in adventures and duels. Start with !characters; the first choice is free."
+    },
+    {
+      "date": "2026-12-24",
+      "title": "A new card for your character and gear",
+      "kind": "improvement",
+      "summary": "!character and !gear now show your character, stats and unspent skill points in one picture."
+    },
+    {
+      "date": "2026-12-24",
+      "title": "All skill points count",
+      "kind": "fix",
+      "summary": "Points in Mining, Fortune and Crafting now really give you more ore, rarer finds and more loot."
+    },
     {
       "date": "2026-12-24",
       "title": "Fair dice for everything",
@@ -4389,20 +4407,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-09-code-projects-winddown-audit",
-      "date": "2026-07-09",
-      "model": "sonnet-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-gen1-gen2-doctrine-review",
       "date": "2026-07-10",
@@ -7177,6 +7181,20 @@
     },
     {
       "session": "2026-12-24-fair-dice",
+      "date": "2026-12-24",
+      "model": "claude",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-characters",
       "date": "2026-12-24",
       "model": "claude",
       "effort": "low",
@@ -12389,6 +12407,20 @@
             "char"
           ],
           "brief": "Show your full mining character — the paper-doll, location, stats, wealth.",
+          "classification": "panel_action",
+          "has_panel": true,
+          "button_backed": true
+        },
+        {
+          "name": "characters",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [
+            "heroes"
+          ],
+          "brief": "Choose who you are: Warrior, Scout, Mage, Healer or Wanderer.",
           "classification": "panel_action",
           "has_panel": true,
           "button_backed": true

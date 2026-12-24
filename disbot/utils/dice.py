@@ -186,7 +186,7 @@ _ASKS = re.compile(
     r"|\brandom (?:number|pick|choice|roll)\b|\bwillekeurig getal\b"
     r"|\b(?:pick|choose|kies)\b.{0,80}\b(?:at random|randomly|willekeurig)\b"
     r"|\b(?:random|randomly)\b.{0,20}\b(?:pick|choose|select)\b"
-    r"|\brandom teams\b",
+    r"|\brandom teams\b|\b(?:dice|die) decides?\b",
     re.IGNORECASE | re.DOTALL,
 )
 _ABOUT = re.compile(

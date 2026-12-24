@@ -26,6 +26,8 @@ _BASE_READS = dict(
     get_depth=lambda: AsyncMock(return_value=0),
     get_equipment=lambda: AsyncMock(return_value={}),
     get_skills=lambda: AsyncMock(return_value={}),
+    get_character=lambda: AsyncMock(return_value=(None, 0)),
+    get_stat_points=lambda: AsyncMock(return_value={}),
     get_mining_inventory=lambda: AsyncMock(return_value={}),
     get_world_seed=lambda: AsyncMock(return_value=123),
     # Energy fuel: (0, 0) settles to a full bar (epoch-0 timestamp), so digs are

@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any
 
+from services import character_service, game_xp_service
 from services.adventure import rules
 from services.adventure.config import (
     LOBBY_TIME,
@@ -27,11 +28,19 @@ from services.adventure.config import (
     Pace,
     pace_of,
 )
-from services.adventure.heroes import HEROES
+from services.adventure.heroes import (
+    FIREBALL,
+    GUARD,
+    HEROES,
+    MEND,
+    SKILL_STATS,
+    TRIP,
+)
 from services.adventure.rules import RuleError
 from services.adventure.state import Adventure
 from services.adventure.story import Scene, Story, stories
 from services.quiz.levels import LEVELS, Level, level_of
+from utils.characters import AGILITY, HEART, MAGIC, STRENGTH, lowest_roll, spell_bonus
 from utils.db import adventure as db
 from utils.db import pool
 
@@ -85,6 +94,9 @@ class Game:
     deadline: datetime | None = None
     state: Adventure | None = None
     players: list[Player] = field(default_factory=list)
+    # Only while a change is made: who chose, and what they earned with it.
+    chose: set[int] = field(default_factory=set)
+    awards: list[game_xp_service.GameXpAward] = field(default_factory=list)
 
     @property
     def story(self) -> Story | None:
@@ -185,6 +197,8 @@ async def _change(adventure_id: int) -> AsyncIterator[tuple[Game, asyncpg.Connec
             deadline=game.deadline if game.is_open else None,
             conn=conn,
         )
+    for award in game.awards:  # after the commit, never inside it
+        await game_xp_service.emit_award_events(award)
 
 
 def _playing(game: Game) -> tuple[Story, Adventure]:
@@ -198,6 +212,7 @@ async def _resolve(game: Game, conn: asyncpg.Connection) -> None:
     """End the turn, write it in the journal, and set the next deadline."""
     story, state = _playing(game)
     turn, scene, choices = state.turn, state.scene, dict(state.choices)
+    game.chose = set(choices)
     rules.resolve(story, state, _dice)
     await db.add_turn(
         game.id,
@@ -207,8 +222,42 @@ async def _resolve(game: Game, conn: asyncpg.Connection) -> None:
         state.events,
         conn=conn,
     )
+    await _train(game, state.events, conn)
     game.deadline = _now() + game.pace.turn
     _finish_if_over(game)
+
+
+# What a move in a fight trains; a roll trains the stat it was for.
+_MOVE_TRAINS = {rules.ATTACK: STRENGTH, rules.DEFEND: HEART}
+_SPECIAL_TRAINS = {GUARD: STRENGTH, TRIP: AGILITY, FIREBALL: MAGIC, MEND: HEART}
+
+
+async def _train(
+    game: Game,
+    events: list[dict[str, Any]],
+    conn: asyncpg.Connection,
+) -> None:
+    """Everybody learns from what they did this turn."""
+    # In the order of the members, so two adventures can't lock each other out.
+    for event in sorted(events, key=lambda e: e.get("user", 0)):
+        if event["kind"] == "roll":
+            action, stat = "adventure_roll", SKILL_STATS[event["skill"]]
+        elif event["kind"] == "move" and event["user"] in game.chose:
+            special = event.get("special")
+            action = "adventure_move"
+            stat = _SPECIAL_TRAINS[special] if special else _MOVE_TRAINS[event["move"]]
+        else:
+            continue
+        award = await game_xp_service.award(
+            game.guild_id,
+            event["user"],
+            game=game_xp_service.GAME_ADVENTURE,
+            action=action,
+            trains={stat: 1.0},
+            conn=conn,
+        )
+        if award is not None:
+            game.awards.append(award)
 
 
 def _finish_if_over(game: Game) -> None:
@@ -305,10 +354,22 @@ async def begin(adventure_id: int, user_id: int) -> Game:
             raise AdventureError("Pick a hero first.")
         if game.story is None:
             raise AdventureError("This story does not exist any more.")
+        # What everybody trained outside the story.
+        levels = {
+            p.user_id: (await character_service.sheet(game.guild_id, p.user_id)).levels
+            for p in game.party
+        }
         game.state = rules.begin(
             game.story,
             game.level_key,
             [(p.user_id, p.hero) for p in game.party],
+            {
+                uid: {
+                    skill: lowest_roll(has[stat]) for skill, stat in SKILL_STATS.items()
+                }
+                for uid, has in levels.items()
+            },
+            {uid: spell_bonus(has[MAGIC]) for uid, has in levels.items()},
         )
         game.status = ACTIVE
         game.deadline = _now() + game.pace.turn

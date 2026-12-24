@@ -201,13 +201,20 @@ class General(commands.Cog):
 
     async def _show_chance(self, ctx: commands.Context, make) -> None:
         try:
-            text = make()
+            # Some servers delete commands, so the answer says who asked.
+            text = f"-# {ctx.author.mention}\n{make()}"
         except dice.DiceError as exc:
             text = f"❌ {exc}"
-        await ctx.reply(
-            text[:2000],
-            allowed_mentions=discord.AllowedMentions.none(),
-        )
+        # Fifty long names in many teams don't fit in one message.
+        pages = commands.Paginator(prefix="", suffix="")
+        for line in text.split("\n"):
+            for start in range(0, len(line), 1900):
+                pages.add_line(line[start : start + 1900])
+        for page in pages.pages:
+            await ctx.send(
+                page.strip(),
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
 
     @commands.command(name="roll", aliases=["dice"])
     async def roll(self, ctx: commands.Context, *, what: str = "") -> None:

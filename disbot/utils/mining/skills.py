@@ -32,10 +32,10 @@ SOFT_TOTAL_CAP = 20
 
 # Human-readable branch blurbs (panel copy; pure, no Discord).
 BRANCH_LABELS: dict[str, str] = {
-    MINING: "⛏️ Mining: digging power",
+    MINING: "⛏️ Mining: more ore",
     COMBAT: "⚔️ Combat: damage and health in duels",
-    FORTUNE: "🍀 Fortune: luck",
-    CRAFTING: "🛠️ Crafting: more loot",
+    FORTUNE: "🍀 Fortune: rarer finds when you explore",
+    CRAFTING: "🛠️ Crafting: more of everything you find",
 }
 
 
