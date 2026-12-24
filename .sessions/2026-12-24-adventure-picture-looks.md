@@ -18,6 +18,8 @@ necessarily lock a certain style. we should adapt to the usecases". A is a paint
 - An optional `picture` line for each scene says what must be visible. All 23 scenes have one.
 - A changed look or line makes a new picture by itself.
 - What members ask for with `/imagine` or the AI gets no look.
+- Fix, seen in the live try of the picture tool: after a refused picture the AI later said that it had made it. It
+  remembered its "I'm making your picture" and not the refusal; now it remembers both.
 
 ## Decisions made alone
 
