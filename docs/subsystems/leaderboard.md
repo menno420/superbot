@@ -39,7 +39,8 @@ A record ("how far in one run") is not a score: it has no weeks. Those boards ar
   messages; `xp.messages` did count those, and the migration took the shifts off.
 - **Hide me** (`user_visibility_overrides`, subsystem `leaderboard`; `xp` hides XP and messages only) holds
   on every board, the small ones too (`!fishtop`, `!dextop`, `!counttop`, `!cbattletop`, `!trophies`,
-  `!swearjar`, the quiz board) and on `!rank @member`. A new small board uses `score_service.top_shown`.
+  `!swearjar`, the quiz board) and on `!rank @member`. A new small board uses `score_service.top_shown`,
+  also when a member can have several rows. `!rank <category> @member` follows that category's own rule.
   Also left out: the spotlight's level-ups, and the place on `!karma @member`. Scores keep counting.
 - A staff reset (`!resetxp`, the mining reset) also takes the member off those boards, week and month too.
 - Members who left are not shown once the bot has the whole member list.

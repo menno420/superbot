@@ -23,6 +23,7 @@ NO_PINGS = discord.AllowedMentions.none()
 _MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
 _SHOWN_PLAYERS = 15
 _SHOWN_MISTAKES = 5
+_MAX_DESCRIPTION = 4096  # Discord refuses a longer one
 
 AnswerHandler = Callable[[discord.Interaction, int, int], Awaitable[None]]
 NamesHandler = Callable[[discord.Interaction, str], Awaitable[None]]
@@ -349,7 +350,7 @@ def solo_result_embed(
 
 
 def _fit(lines: Sequence[str], limit: int) -> str:
-    """As many whole lines as fit in one embed field."""
+    """As many whole lines as fit in ``limit`` characters."""
     kept: list[str] = []
     used = 0
     for line in lines:
@@ -377,8 +378,9 @@ def group_result_embed(
         headline = "## Nobody scored this time"
     lines = [note, headline] if note else [headline]
     lines += ["", *standing_lines(match.standings(), match.lives)]
-    if xp_lines:
-        lines += ["", *xp_lines]
+    if xp_lines:  # fifty players can all reach a new level
+        room = _MAX_DESCRIPTION - len("\n".join(lines)) - 2
+        lines += ["", _fit(xp_lines, room)]
     embed = discord.Embed(
         title=f"{QUIZ_EMOJI} {label(topic)} · {match.mode.label} · {match.level.label}",
         description="\n".join(lines),

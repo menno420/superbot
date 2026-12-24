@@ -149,6 +149,17 @@ async def test_a_small_board_reads_past_hidden_members(scorebook):
 
 
 @pytest.mark.asyncio
+async def test_a_hidden_member_with_many_rows_does_not_empty_a_board(scorebook):
+    # !trophies has a row per member and fish, so one member can fill the top.
+    scorebook.hidden = {ANN}
+    rows = [(ANN, f"fish {n}", 99 - n) for n in range(40)]
+    rows += [(BEN, "pike", 5), (CAS, "carp", 4)]
+    fetch = AsyncMock(side_effect=lambda limit: rows[:limit])
+    assert await score_service.top_shown(GUILD, fetch) == rows[40:]
+    assert await score_service.top_shown(GUILD, fetch, limit=1) == rows[40:41]
+
+
+@pytest.mark.asyncio
 async def test_staff_resets_also_clear_the_boards(scorebook):
     with patch("services.xp_service.db.delete_xp", AsyncMock()), patch(
         "services.xp_service.bus.emit",

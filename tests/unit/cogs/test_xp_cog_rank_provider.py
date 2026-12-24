@@ -87,3 +87,36 @@ async def test_pillow_unavailable_falls_back_to_embed_only():
     assert embed.image.url is None
     # The numeric fields still render in the fallback embed.
     assert [f.name for f in embed.fields] == ["Rank", "Value"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("category", "switches", "private"),
+    [
+        ("messages", {"xp"}, True),  # hiding XP hides messages too
+        ("mining", {"xp"}, False),
+        ("mining", {"leaderboard"}, True),
+    ],
+)
+async def test_rank_of_a_hidden_member_follows_the_rule_of_that_board(
+    category, switches, private
+):
+    async def _hidden(_guild_id, subsystems):
+        return {7} if switches & set(subsystems) else set()
+
+    ctx = MagicMock()
+    ctx.author.id = 1
+    ctx.guild = _guild()
+    ctx.send = AsyncMock()
+    convert = AsyncMock(return_value=_member())
+    built = AsyncMock(return_value=(discord.Embed(title="place"), None))
+    with (
+        patch("utils.db.scores.hidden_members", _hidden),
+        patch.object(xp_cog.commands.MemberConverter, "convert", convert),
+        patch.object(xp_cog, "_build_rank_provider_response", built),
+    ):
+        await xp_cog.XpCog.rank.callback(MagicMock(), ctx, category, "@fox")
+
+    said = str(ctx.send.await_args.args)
+    assert ("keeps their rank private" in said) is private
+    assert built.await_count == (0 if private else 1)

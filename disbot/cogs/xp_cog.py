@@ -153,7 +153,8 @@ class XpCog(commands.Cog):
                 pass
 
         if member.id != ctx.author.id:
-            areas = () if category is not None else ("xp",)
+            board = get_provider(category or "xp")
+            areas = board.hidden_by if board is not None else ()
             if member.id in await score_service.hidden_members(ctx.guild.id, *areas):
                 await ctx.send(
                     f"🙈 {member.display_name} keeps their rank private.",

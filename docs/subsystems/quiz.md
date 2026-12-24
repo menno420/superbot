@@ -111,6 +111,7 @@ never.*
 - A running quiz does not survive a restart (ADR-002): it is cancelled, nothing is counted, and its
   message says so. Results are stored once, together with the game XP (1 + right answers, from three
   right, under the shared daily cap). Practice counts for nothing.
+- When the result is stored but cannot be shown, the message says that the scores are saved.
 
 ## Pictures
 

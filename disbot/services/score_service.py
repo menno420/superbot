@@ -147,10 +147,17 @@ async def top_shown(
     """The first rows without hidden members, for a feature's own small board.
 
     ``fetch`` gets how many rows to read; each row starts with the member's id.
+    A member can have several rows (one per fish), so it reads on until there
+    are enough or there is nothing more.
     """
     hidden = await hidden_members(guild_id)
-    shown = [row for row in await fetch(limit + len(hidden)) if row[0] not in hidden]
-    return shown[:limit]
+    count = limit + len(hidden)
+    while True:
+        rows = await fetch(count)
+        shown = [row for row in rows if row[0] not in hidden]
+        if len(shown) >= limit or len(rows) < count:
+            return shown[:limit]
+        count *= 4
 
 
 async def forget_old_days() -> None:
