@@ -25,23 +25,14 @@ def played(key="aethermoor", party=((ANN, "warrior"), (BOB, "mage")), seed=1, mo
     turns = []
     while state.ending is None and len(turns) < most:
         where = state.scene
-        choice = (
-            rules.ATTACK if state.foe else dice.choice(rules.options(tale, state)).key
-        )
+        choice = rules.ATTACK if state.foe else dice.choice(rules.options(tale, state)).key
         for hero in state.to_move:
             rules.choose(tale, state, hero.user_id, choice)
         turn = state.turn
         rules.resolve(tale, state, dice)
-        turns.append(
-            {"turn": turn, "scene": where, "events": state.events, "told": None}
-        )
+        turns.append({"turn": turn, "scene": where, "events": state.events, "told": None})
         game = SimpleNamespace(
-            id=7,
-            guild_id=10,
-            story=tale,
-            state=state,
-            scene=tale.scenes[state.scene],
-            told="",
+            id=7, guild_id=10, story=tale, state=state, scene=tale.scenes[state.scene], told="",
         )
         yield game, turns, event_text(state.events, tale)
 
@@ -84,26 +75,18 @@ def test_a_hero_alone_gets_no_companions():
 
 def test_two_of_the_same_hero_are_told_apart():
     game, *_ = next(played(party=((ANN, "mage"), (BOB, "mage"))))
-    assert storyteller.names(game.state) == {
-        ANN: "the first Mage",
-        BOB: "the second Mage",
-    }
+    assert storyteller.names(game.state) == {ANN: "the first Mage", BOB: "the second Mage"}
 
 
-@pytest.mark.parametrize(
-    ("said", "shown"),
-    [
-        ("The Mage *waves*.  It works.", "The Mage waves. It works."),
-        ("# Now\n<@111> and @everyone run. Half a sen", "Now 111 and everyone run."),
-        ("The Mage waves. And th", "The Mage waves."),
-        ('"Go!" they say. "Now', '"Go!" they say.'),
-        ("They lose 5 health.", None),
-        ("See https://x.example now.", None),
-        ("no end", None),
-        ("", None),
-        (None, None),
-    ],
-)
+@pytest.mark.parametrize(("said", "shown"), [
+    ("The Mage *waves*.  It works.", "The Mage waves. It works."),
+    ("# Now\n<@111> and @everyone run. Half a sen", "Now 111 and everyone run."),
+    ("The Mage waves. And th", "The Mage waves."),
+    ('"Go!" they say. "Now', '"Go!" they say.'),
+    ("They lose 5 health.", None),
+    ("See https://x.example now.", None),
+    ("no end", None), ("", None), (None, None),
+])
 def test_its_words_become_plain_text_or_nothing(said, shown):
     got = storyteller.clean(said)
     assert got == (None if said and "111" in said else shown)
@@ -122,13 +105,9 @@ def asked(monkeypatch):
     *_, (game, turns, lines) = played(most=3)
     service, gateway = storyteller.adventure_service, storyteller.ai_gateway
     state = SimpleNamespace(
-        game=game,
-        turn=turns[-1]["turn"],
-        lines=lines,
+        game=game, turn=turns[-1]["turn"], lines=lines,
         execute=AsyncMock(
-            return_value=AIResponse(
-                AITask.ADVENTURE_TELL, "openai", "m", text="It works."
-            ),
+            return_value=AIResponse(AITask.ADVENTURE_TELL, "openai", "m", text="It works."),
         ),
         allowed=AsyncMock(return_value=True),
         on=AsyncMock(return_value=True),
@@ -153,9 +132,7 @@ async def test_a_turn_is_told_and_kept(asked):
     assert request.tools == ()
 
 
-@pytest.mark.parametrize(
-    "why", ["off", "limit", "refused", "failed", "raised", "moved on"]
-)
+@pytest.mark.parametrize("why", ["off", "limit", "refused", "failed", "raised", "moved on"])
 async def test_otherwise_the_written_text_stays(asked, why):
     if why == "off":
         asked.on.return_value = False
@@ -165,11 +142,7 @@ async def test_otherwise_the_written_text_stays(asked, why):
         asked.allowed.return_value = False
     elif why == "failed":
         asked.execute.return_value = AIResponse(
-            AITask.ADVENTURE_TELL,
-            "openai",
-            "",
-            degraded=True,
-            fallback_reason="timeout",
+            AITask.ADVENTURE_TELL, "openai", "", degraded=True, fallback_reason="timeout",
         )
     elif why == "raised":
         asked.take.side_effect = RuntimeError("database away")
@@ -191,33 +164,26 @@ async def test_a_slow_answer_is_given_up(asked, monkeypatch):
     assert await storyteller.tell(7, asked.turn, asked.lines) is None
 
 
-@pytest.mark.parametrize(
-    ("bot", "setting", "server", "on"),
-    [
-        (True, True, {"enabled": True}, True),
-        (False, True, {"enabled": True}, False),
-        (True, False, {"enabled": True}, False),
-        (True, True, {"enabled": False}, False),
-        (True, True, None, False),
-    ],
-)
+@pytest.mark.parametrize(("bot", "setting", "server", "on"), [
+    (True, True, {"enabled": True}, True),
+    (False, True, {"enabled": True}, False),
+    (True, False, {"enabled": True}, False),
+    (True, True, {"enabled": False}, False),
+    (True, True, None, False),
+])
 async def test_three_switches(monkeypatch, bot, setting, server, on):
     import services.settings_resolution as resolution
 
     monkeypatch.setattr(config, "task_enabled", lambda _task: bot)
     monkeypatch.setattr(resolution, "resolve_value", AsyncMock(return_value=setting))
-    monkeypatch.setattr(
-        config.ai_db, "get_guild_policy", AsyncMock(return_value=server)
-    )
+    monkeypatch.setattr(config.ai_db, "get_guild_policy", AsyncMock(return_value=server))
     assert await config.storyteller_is_on(10, AITask.ADVENTURE_TELL) is on
 
 
 def test_it_is_off_until_staff_switch_it_on():
     from cogs.adventure.schemas import ADVENTURE_CONFIG_SCHEMA
 
-    spec = next(
-        s for s in ADVENTURE_CONFIG_SCHEMA.settings if s.name == "ai_storyteller"
-    )
+    spec = next(s for s in ADVENTURE_CONFIG_SCHEMA.settings if s.name == "ai_storyteller")
     assert spec.default is False
 
 
@@ -225,36 +191,23 @@ def test_it_is_off_until_staff_switch_it_on():
 
 
 def _verdict(flagged=False, named=(), **scores):
-    base = {
-        "sexual": 0.0,
-        "sexual/minors": 0.0,
-        "violence": 0.0,
-        "violence/graphic": 0.0,
-    }
+    base = {"sexual": 0.0, "sexual/minors": 0.0, "violence": 0.0, "violence/graphic": 0.0}
     base |= {key.replace("_", "/"): value for key, value in scores.items()}
-    return {
-        "results": [
-            {
-                "flagged": flagged,
-                "categories": {key: key in named for key in base},
-                "category_scores": base,
-            }
-        ]
-    }
+    return {"results": [{
+        "flagged": flagged, "categories": {key: key in named for key in base},
+        "category_scores": base,
+    }]}
 
 
-@pytest.mark.parametrize(
-    ("verdict", "allowed"),
-    [
-        (_verdict(), True),
-        (_verdict(True, ["violence"], violence=0.9), True),
-        (_verdict(True, ["violence"], violence_graphic=0.4), False),
-        (_verdict(True, ["violence", "hate"], violence=0.9, hate=0.3), False),
-        (_verdict(True, [], violence=0.9), False),
-        (_verdict(harassment=0.6), False),
-        (_verdict(sexual=0.5), False),
-    ],
-)
+@pytest.mark.parametrize(("verdict", "allowed"), [
+    (_verdict(), True),
+    (_verdict(True, ["violence"], violence=0.9), True),
+    (_verdict(True, ["violence"], violence_graphic=0.4), False),
+    (_verdict(True, ["violence", "hate"], violence=0.9, hate=0.3), False),
+    (_verdict(True, [], violence=0.9), False),
+    (_verdict(harassment=0.6), False),
+    (_verdict(sexual=0.5), False),
+])
 async def test_a_fight_may_be_told_and_nothing_worse(verdict, allowed):
     client = SimpleNamespace(
         moderations=SimpleNamespace(create=AsyncMock(return_value=verdict)),
@@ -266,8 +219,6 @@ async def test_a_fight_may_be_told_and_nothing_worse(verdict, allowed):
 async def test_text_that_could_not_be_checked_is_not_shown(monkeypatch):
     from core.runtime.ai import gateway
 
-    checker = SimpleNamespace(
-        story_allowed=AsyncMock(side_effect=ProviderUnavailableError)
-    )
+    checker = SimpleNamespace(story_allowed=AsyncMock(side_effect=ProviderUnavailableError))
     monkeypatch.setattr(gateway, "default_moderator", lambda: checker)
     assert await gateway.AIGateway(providers={}).story_text_allowed("text") is False
