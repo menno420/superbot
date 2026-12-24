@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T13:38:49Z",
+    "generated_at": "2026-12-24T14:14:29Z",
     "build": {
-      "commit": "8186d9fc",
-      "subject": "Merge pull request #2574 from menno420/claude/adventure-live-fixes",
-      "committed_at": "2026-12-24T13:38:49Z"
+      "commit": "276f5bb5",
+      "subject": "Fair dice for commands and the AI; Combat points count in duels",
+      "committed_at": "2026-12-24T14:14:29Z"
     }
   },
   "counts": {
-    "commands": 537,
+    "commands": 538,
     "features": 48,
     "games": 12
   },
@@ -3681,9 +3681,42 @@
       "category": "economy",
       "cooldown": null,
       "permissions": "user",
-      "text": "Shows your mining character: gear, place in the mine, stats and wealth.",
+      "text": "Shows who you are: your character, stats, gear, level and coins.",
       "usage": "Show your full mining character — the paper-doll, location, stats, wealth.",
       "description": "Show your full mining character — the paper-doll, location, stats, wealth.",
+      "use_cases": null,
+      "examples": [],
+      "status": "in-progress",
+      "linked_ideas": [
+        {
+          "title": "Mining grid encounters — depth-gated sparse events (2026-06-22)",
+          "status": "ideas"
+        },
+        {
+          "title": "The Explore hub — a federated open world (one world, each subsystem its own game)",
+          "status": "ideas"
+        },
+        {
+          "title": "Mining & Exploration — Brainstorm & Roadmap",
+          "status": "ideas"
+        }
+      ],
+      "notes": null
+    },
+    {
+      "name": "characters",
+      "parent": "",
+      "type": "prefix",
+      "feature": "mining",
+      "aliases": [
+        "heroes"
+      ],
+      "category": "economy",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Choose who you are: Warrior, Scout, Mage, Healer or Wanderer.",
+      "usage": "Choose who you are: Warrior, Scout, Mage, Healer or Wanderer.",
+      "description": "Choose who you are: Warrior, Scout, Mage, Healer or Wanderer.",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -16619,6 +16652,24 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-24",
+      "title": "Choose your character",
+      "kind": "feature",
+      "summary": "You can now be a Warrior, Scout, Mage, Healer or Wanderer, each with its own look. Six stats grow with what you play: mining trains Strength, fishing Agility, quizzes Wits. What you trained helps you in adventures and duels. Start with !characters; the first choice is free."
+    },
+    {
+      "date": "2026-12-24",
+      "title": "A new card for your character and gear",
+      "kind": "improvement",
+      "summary": "!character and !gear now show your character, stats and unspent skill points in one picture."
+    },
+    {
+      "date": "2026-12-24",
+      "title": "All skill points count",
+      "kind": "fix",
+      "summary": "Points in Mining, Fortune and Crafting now really give you more ore, rarer finds and more loot."
+    },
     {
       "date": "2026-12-24",
       "title": "Fair dice for everything",

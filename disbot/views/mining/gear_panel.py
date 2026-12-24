@@ -14,14 +14,14 @@ from __future__ import annotations
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit
-from services import mining_workflow
+from services import character_service, mining_workflow
 from utils import db, equipment
-from utils.mining import workshop
 from utils.mining.loadout import best_loadout
 from utils.ui_constants import ERROR_COLOR, MINING_COLOR, SUCCESS_COLOR
 from views.base import HubView
 
 _UNEQUIP_SENTINEL = "__unequip__"
+_WORN_OUT = 15  # percent
 
 _SLOT_EMOJI = {
     equipment.TOOL: "🧰",
@@ -58,32 +58,39 @@ async def build_gear_embed(
     *,
     note: str = "",
 ) -> discord.Embed:
-    """What you wear and its condition, the empty slots in one line, the stats."""
+    """What you wear and what it is worth; the picture says the rest."""
     suid = str(user_id)
     equipped = await db.get_equipment(suid, guild_id)
     wear = await db.get_gear_wear(suid, guild_id)
-    stats = equipment.compute_stats(equipped)
+    stats = await character_service.stats_of(user_id, guild_id)
 
     lines = [note, ""] if note else []
-    empty = []
+    worn, worn_out, empty = [], [], []
     for slot in equipment.SLOTS:
         item = equipped.get(slot)
         if not item:
             empty.append(slot)
             continue
-        line = f"{_SLOT_EMOJI.get(slot, '•')} **{item.title()}**"
+        text = f"{_SLOT_EMOJI.get(slot, '•')} {item.title()}"
         maximum = equipment.max_durability(item)
         if maximum is not None:
-            line += f" {workshop.durability_bar(wear.get(item, maximum), maximum)}"
-        lines.append(line)
-    if empty:
-        lines.append(f"Empty: {', '.join(empty)}")
-    if len(empty) == len(equipment.SLOTS):
+            left = 100 * wear.get(item, maximum) // maximum
+            text += f" {left}%"
+            if left < _WORN_OUT:
+                worn_out.append(item.title())
+        worn.append(text)
+    if worn:
+        lines.append(" · ".join(worn))
+    if worn_out:
+        lines.append(f"⚠️ Almost broken: {', '.join(worn_out)}")
+    if not worn:
         inventory = await db.get_mining_inventory(suid, guild_id)
         if best_loadout(inventory):
             lines.append("You have gear in your pack: press ✨ Equip Best.")
         else:
-            lines.append("Craft or buy gear in the 🔨 Workshop first.")
+            lines.append("No gear yet. Make or buy some in the 🔨 Workshop.")
+    elif empty:
+        lines.append(f"Empty: {', '.join(empty)}")
     set_line = _set_line(equipped)
     if set_line:
         lines.append(set_line)
@@ -118,13 +125,9 @@ async def render_gear_doll(
     """
     import io
 
-    from utils.character_render import render_character_for
-    from utils.mining import structures
+    from views.mining.character_panel import build_character_doll
 
-    equipped = await db.get_equipment(str(user_id), guild_id)
-    # Slice C: the player's built Home selects the card backdrop (0 = default).
-    built = await db.get_structures(user_id, guild_id)
-    png = render_character_for(equipped, home_level=built.get(structures.HOME, 0))
+    png = await build_character_doll(user_id, guild_id)
     if png is None:
         return None
     embed.set_image(url=f"attachment://{_DOLL_FILENAME}")
@@ -392,6 +395,38 @@ class MiningGearView(HubView):
         # Clear the paper-doll: the loadout screen carries no image.
         await safe_edit(interaction, embed=embed, view=view, attachments=[])
         self.stop()
+
+    @discord.ui.button(label="🔨 Workshop", style=discord.ButtonStyle.secondary, row=2)
+    async def workshop_btn(
+        self,
+        interaction: discord.Interaction,
+        _: discord.ui.Button,
+    ) -> None:
+        if not await safe_defer(interaction):
+            return
+        from views.mining.workshop_hub import (
+            MiningWorkshopHubView,
+            build_workshop_hub_embed,
+        )
+
+        await safe_edit(
+            interaction,
+            embed=await build_workshop_hub_embed(self._author.id, self.guild_id),
+            view=MiningWorkshopHubView(self._author, self.guild_id),
+            attachments=[],
+        )
+        self.stop()
+
+    @discord.ui.button(label="🧭 Character", style=discord.ButtonStyle.primary, row=3)
+    async def character_btn(
+        self,
+        interaction: discord.Interaction,
+        _: discord.ui.Button,
+    ) -> None:
+        from views.mining.character_choice import open_choice
+
+        if await open_choice(interaction, self._author, self.guild_id):
+            self.stop()
 
     @discord.ui.button(label="↩ Mining Hub", style=discord.ButtonStyle.secondary, row=3)
     async def back_btn(self, interaction: discord.Interaction, _: discord.ui.Button):

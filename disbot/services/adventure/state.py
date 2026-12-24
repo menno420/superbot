@@ -23,6 +23,8 @@ class Hero:
     health: int
     rest: int = 0  # rounds until the special move is ready again
     is_gone: bool = False  # left the adventure
+    lowest: dict[str, int] = field(default_factory=dict)  # die, by skill
+    spell: int = 0  # what trained Magic adds to a special move
 
     @property
     def hero_class(self) -> HeroClass:
@@ -43,6 +45,7 @@ class Foe:
     round: int = 1
     winding_up: bool = False
     calm: int = 0  # rounds since the last big hit
+    seen: str = ""  # the last special move of the party, for who improvises
 
 
 @dataclass

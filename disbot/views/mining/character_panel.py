@@ -1,19 +1,8 @@
-"""Character overview — a read-only profile of the whole mining character.
+"""The character card: who you are, your stats, and what you wear, in one picture.
 
-The seed of the brainstorm §7.6 "Profile & identity" card. One embed that
-**aggregates, owns nothing** — position (``utils.mining.world``), equipped gear +
-its :class:`~utils.equipment.EffectiveStats` (``utils.equipment``), coins (the
-economy), and inventory net worth (``utils.mining.items``).  It reads from each
-existing owner, so it grows for free as game-XP / skills / titles land.
-
-The character *image* is the V-16 paper-doll (``build_character_doll`` →
-``utils.character_render``) — the same figure ``!gear`` shows.  The embed keeps
-gear **high-level** (equipped item names + set status, no per-slot durability):
-the doll is the visual, and the detailed slot-by-slot condition view lives in
-``!gear``.
-
-Shared by the ``!character`` command and the hub's Character button —
-one builder, no duplicate composition.
+``!character`` and ``!gear`` show the same picture; this one goes with your level,
+place and coins, ``!gear`` with what you wear. It only reads, each part from its
+owner. Without Pillow the words say the same.
 """
 
 from __future__ import annotations
@@ -22,34 +11,21 @@ import io
 
 import discord
 
-from services import game_xp_service, title_service
+from services import (
+    character_service,
+    game_xp_service,
+    skill_service,
+    title_service,
+)
 from utils import db, equipment
-from utils.mining import items, titles, workshop, world
+from utils.character_card import CardText, StatRow, render_card
+from utils.character_render import build_character_spec, home_backdrop
+from utils.mining import items, structures, titles, workshop, world
 from utils.ui_constants import MINING_COLOR
 
 
-def _gear_overview(equipped: dict[str, str]) -> str:
-    """High-level equipped-gear summary for the Character card.
-
-    Item names only — no per-slot durability numbers (that detail belongs to
-    ``!gear``; the paper-doll above is the gear *visual*) — plus the set-bonus
-    status when one is active or in progress.
-    """
-    worn = [equipped[slot].title() for slot in equipment.SLOTS if equipped.get(slot)]
-    if not worn:
-        return "No gear yet. Craft or buy some in the 🔨 Workshop."
-    lines = [" · ".join(worn)]
-    tier = equipment.active_set_tier(equipped)
-    if tier is not None:
-        lines.append(f"✨ **{tier.title()} set** — bonus active!")
-    else:
-        progress = equipment.set_progress(equipped)
-        if progress is not None:
-            lines.append(
-                f"🧩 {progress[0].title()} set: "
-                f"{progress[1]}/{len(equipment.SET_SLOTS)} pieces",
-            )
-    return "\n".join(lines)
+def points_text(points: int) -> str:
+    return f"{points} skill {'point' if points == 1 else 'points'} to spend"
 
 
 async def build_character_embed(
@@ -58,33 +34,32 @@ async def build_character_embed(
     *,
     name: str | None = None,
 ) -> discord.Embed:
-    """Compose the read-only character overview for *user_id* in *guild_id*."""
+    """Who *user_id* is in *guild_id*, in words."""
     suid = str(user_id)
     inventory = await db.get_mining_inventory(suid, guild_id)
-    equipped = await db.get_equipment(suid, guild_id)
     depth = await db.get_depth(suid, guild_id)
     max_depth = await db.get_max_depth(suid, guild_id)
     coins = await db.get_coins(user_id, guild_id)
     level, into, needed = await game_xp_service.level_info(guild_id, user_id)
     title = await title_service.equipped_title(guild_id, user_id)
-    stats = equipment.compute_stats(equipped)
+    points = await skill_service.available_points(guild_id, user_id)
+    sheet = await character_service.sheet(guild_id, user_id)
 
-    bonuses = equipment.describe_stats(stats)
+    who = f"{sheet.character.emoji} **{sheet.character.label}**"
+    if title is not None:
+        who += f" · *{titles.display(title)}*"
     lines = [
+        who,
+        f"🎮 Level **{level}** {workshop.durability_bar(into, needed)} XP",
+        f"🪙 **{coins}** coins, items worth **{items.total_value(inventory)}**",
         f"{world.describe_position(depth)}, deepest {world.describe_position(max_depth)}"
         if max_depth > depth
         else world.describe_position(depth),
-        f"🎮 Level **{level}** {workshop.durability_bar(into, needed)} XP",
-        f"🪙 **{coins}** coins, items worth **{items.total_value(inventory)}**",
-        "",
-        f"🧰 {_gear_overview(equipped)}",
     ]
-    if bonuses:
-        lines.append(
-            "📊 " + " · ".join(f"{label} +{value}" for label, value in bonuses),
-        )
-    if title is not None:
-        lines.insert(0, f"*{titles.display(title)}*")
+    if points:
+        lines.append(f"🌳 **{points_text(points)}**")
+    if not sheet.changes:
+        lines.append("🧭 You have not chosen a character yet. The first one is free!")
     return discord.Embed(
         title=f"🧍 {name}" if name else "🧍 Character",
         description="\n".join(lines),
@@ -102,26 +77,62 @@ async def build_character_card(
     embed = await build_character_embed(user_id, guild_id, name=name)
     png = await build_character_doll(user_id, guild_id)
     if png is None:
+        sheet = await character_service.sheet(guild_id, user_id)
+        embed.add_field(name="Stats", value=stats_text(sheet), inline=False)
         return embed, None
     embed.set_image(url="attachment://character.png")
     return embed, discord.File(io.BytesIO(png), filename="character.png")
 
 
-async def build_character_doll(user_id: int, guild_id: int) -> bytes | None:
-    """Render the player's paper-doll PNG — the same character image ``!gear``
-    shows — or ``None`` without Pillow.
+def stats_text(sheet: character_service.Sheet) -> str:
+    return " · ".join(f"{s.stat.emoji} {s.stat.label} {s.level}" for s in sheet.stats)
 
-    The Character card's *visual*: composes the equipped loadout
-    (``utils.character_render``) over the player's built-Home backdrop (Slice C).
-    Callers always keep the embed and treat the doll as an additive attachment.
+
+async def build_character_doll(
+    user_id: int,
+    guild_id: int,
+    *,
+    as_character: str | None = None,
+) -> bytes | None:
+    """The picture of this member's character, or ``None`` without Pillow.
+
+    *as_character* shows what they would be as somebody else.
     """
-    from utils.character_render import render_character_for
-    from utils.mining import structures
-
     equipped = await db.get_equipment(str(user_id), guild_id)
-    # Slice C: the player's built Home selects the card backdrop (0 = default).
-    built = await db.get_structures(user_id, guild_id)
-    return render_character_for(equipped, home_level=built.get(structures.HOME, 0))
+    home = (await db.get_structures(user_id, guild_id)).get(structures.HOME, 0)
+    sheet = await character_service.sheet(guild_id, user_id, as_character)
+    level, _, _ = await game_xp_service.level_info(guild_id, user_id)
+    points = await skill_service.available_points(guild_id, user_id)
+    worth = await character_service.stats_of(user_id, guild_id, as_character)
+    fight = [
+        f"{equipment.STAT_LABELS[key]} +{getattr(worth, key)}"
+        for key in ("damage", "defense", "max_health")
+        if getattr(worth, key)
+    ]
+    return render_card(
+        build_character_spec(
+            equipped,
+            backdrop=home_backdrop(home),
+            scene=home,
+            character=sheet.character.key,
+        ),
+        CardText(
+            title=sheet.character.label,
+            subtitle=f"Level {level}",
+            stats=tuple(
+                StatRow(s.stat.label, s.level, s.progress, s.stat.color)
+                for s in sheet.stats
+            ),
+            lines=(" · ".join(fight),) if fight else ("No gear for a fight yet",),
+            alert=points_text(points) if points else "",
+        ),
+    )
 
 
-__all__ = ["build_character_card", "build_character_doll", "build_character_embed"]
+__all__ = [
+    "build_character_card",
+    "build_character_doll",
+    "build_character_embed",
+    "points_text",
+    "stats_text",
+]

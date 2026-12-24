@@ -177,6 +177,12 @@ from utils.db.games.mining_player_state import (
 )
 from utils.db.games.mining_structures import get_structures, set_structure_level
 from utils.db.games.mining_vault import get_vault, update_vault_item
+from utils.db.games.player_characters import (
+    add_stat_points,
+    get_character,
+    get_stat_points,
+    set_character,
+)
 from utils.db.games.player_skills import get_skills, set_skill_points
 from utils.db.games.rps import rps_ensure_player, rps_get_leaderboard, rps_update_stat
 from utils.db.governance import (
@@ -470,6 +476,10 @@ __all__ = [
     "set_equipped_title",
     "get_vault",
     "update_vault_item",
+    "add_stat_points",
+    "get_character",
+    "get_stat_points",
+    "set_character",
     "get_skills",
     "set_skill_points",
     "get_structures",

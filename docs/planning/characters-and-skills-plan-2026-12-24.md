@@ -99,3 +99,16 @@ One source of chance for all games, a command and an AI tool.
 3. The fight engine.
 4. The skill trees.
 5. Obstacles and enemies that need a mixed team; staffs, bows and robes.
+
+## Built (2026-12-24)
+
+Steps 1 and 2. What differs from the text above:
+
+- **Mining, Fortune and Crafting points did nothing either**, like Combat. They count now, with gentle effects
+  (`rewards.extra_multiplier`), so mining income does not run away.
+- **Spent skill points stay where they are** until step 4 replaces the old branches; then everybody gets them back.
+- In an adventure you still pick any hero. Your trained stats come along with you: a better lowest roll for
+  Strength, Agility, Wits and Heart, and stronger special moves for Magic (`rules.begin`).
+- Improvise copies the last special move of a friend in this fight; without an example it is a random one.
+  A lone Wanderer wins the last fight about as often as a Warrior (93% on Normal, 56% on Hard).
+- Duels between members and adventures give game XP, under the same daily limit per game.

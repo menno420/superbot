@@ -155,6 +155,21 @@ class MiningCharacterHubView(HubView):
             MiningHomeView(self._author, self.guild_id),
         )
 
+    @discord.ui.button(
+        label="🧭 Choose character",
+        style=discord.ButtonStyle.success,
+        row=2,
+    )
+    async def character_btn(
+        self,
+        interaction: discord.Interaction,
+        _: discord.ui.Button,
+    ) -> None:
+        from views.mining.character_choice import open_choice
+
+        if await open_choice(interaction, self._author, self.guild_id):
+            self.stop()
+
     @discord.ui.button(label="↩ Mining Hub", style=discord.ButtonStyle.secondary, row=2)
     async def back_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
         from views.mining.main_panel import MiningHubView, build_overview_embed

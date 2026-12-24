@@ -91,8 +91,10 @@ def _roll(event: dict[str, Any], story: Story) -> str:
         if event["item"] in story.items
         else ""
     )
+    low = event.get("low", 1)
+    trained = f" (from {low} to 20)" if low > 1 else ""
     return (
-        f"🎲 {_who(event['user'])} rolls {event['die']} + {event['bonus']} "
+        f"🎲 {_who(event['user'])} rolls {event['die']}{trained} + {event['bonus']} "
         f"({emoji} {skill}{helped}) = **{event['die'] + event['bonus']}**, needs "
         f"{event['target']}: {'✅ **it works!**' if event['won'] else '❌ **it fails.**'}"
     )
@@ -109,7 +111,8 @@ def _move(event: dict[str, Any], _story: Story) -> str:
             if event.get("healed")
             else ""
         )
-        return f"{special.emoji} {who} uses **{special.label}**{effect}."
+        how = "improvises" if event.get("improvised") else "uses"
+        return f"{special.emoji} {who} {how} **{special.label}**{effect}."
     if move == rules.DEFEND:
         return f"🛡️ {who} defends."
     return f"⚔️ {who} hits for **{event['damage']}**."
@@ -501,6 +504,15 @@ def sheet_embed(game: Game, user_id: int) -> discord.Embed:
     skills = " · ".join(
         f"{emoji} {label} +{kind.skills[key]}" for key, (emoji, label) in SKILLS.items()
     )
+    trained = [
+        f"{SKILLS[key][1]} {low} to 20"
+        for key, low in (hero.lowest if hero else {}).items()
+        if low > 1
+    ]
+    if hero and hero.spell:
+        trained.append(f"special moves +{hero.spell}")
+    if trained:
+        skills += f"\n🎲 Your training helps: {', '.join(trained)}"
     special = SPECIALS[kind.special]
     return discord.Embed(
         title=f"{kind.emoji} You are the {kind.label}",

@@ -28,6 +28,9 @@ collect_eggs    3                       ``GAME_FARM``
 catch           4                       ``GAME_CREATURE``
 battle_win      6                       ``GAME_CREATURE`` (PvP is normalized)
 quiz            1 + right answers       ``GAME_QUIZ`` (from 3 right answers)
+duel            3 (6 for the winner)    ``GAME_DUEL`` (between members)
+adventure_roll  5                       ``GAME_ADVENTURE``
+adventure_move  2                       ``GAME_ADVENTURE`` (in a fight)
 sell / buy      0                       (money moves never award XP)
 ==============  ======================  =====================================
 
@@ -52,11 +55,12 @@ from __future__ import annotations
 
 import datetime
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from core.events import bus
-from services import score_service
+from services import character_service, score_service
 from utils import db
 
 if TYPE_CHECKING:
@@ -76,6 +80,8 @@ GAME_FISHING = "fishing"
 GAME_CREATURE = "creature"
 GAME_FARM = "farm"
 GAME_QUIZ = "quiz"
+GAME_DUEL = "duel"
+GAME_ADVENTURE = "adventure"
 
 # Display metadata for the cross-game read surfaces (the world card, leaderboards).
 # (emoji, label) per game key; an unknown key falls back to a titled key (so a new
@@ -87,6 +93,8 @@ GAME_LABELS: dict[str, tuple[str, str]] = {
     GAME_CREATURE: ("🐾", "Creatures"),
     GAME_FARM: ("🐔", "Farm"),
     GAME_QUIZ: ("🧠", "Quiz"),
+    GAME_DUEL: ("⚔️", "Duels"),
+    GAME_ADVENTURE: ("🗺️", "Adventures"),
 }
 
 
@@ -116,6 +124,10 @@ _AWARDS: dict[str, int] = {
     "quick_craft": 8,
     "repair": 3,
     "quiz": 1,
+    "duel": 3,
+    "duel_win": 6,
+    "adventure_roll": 5,
+    "adventure_move": 2,
 }
 _DEPTH_SCALED = {"mine", "explore", "quiz"}  # quiz: depth = right answers
 
@@ -157,9 +169,13 @@ async def award(
     game: str,
     action: str,
     depth: int = 0,
+    trains: Mapping[str, float] | None = None,
     conn: asyncpg.Connection | None = None,
 ) -> GameXpAward | None:
     """Grant the action's XP; return the award, or None for 0-XP actions.
+
+    The XP also trains the character's stats: those of the action
+    (``utils.characters.TRAINS``), or *trains* when only the caller knows.
 
     Pass the owning workflow's *conn* so the grant commits atomically with
     the action that earned it.  **No events are emitted here** — call
@@ -188,6 +204,14 @@ async def award(
         score_service.GAME_XP,
         amount,
         detail=game,
+        conn=conn,
+    )
+    await character_service.train(
+        guild_id,
+        user_id,
+        action,
+        amount,
+        trains=trains,
         conn=conn,
     )
     shared_after = shared_before + amount
@@ -308,6 +332,8 @@ __all__ = [
     "GAME_CREATURE",
     "GAME_FARM",
     "GAME_QUIZ",
+    "GAME_DUEL",
+    "GAME_ADVENTURE",
     "GAME_LABELS",
     "DAILY_SOFT_CAP",
     "CAPPED_RATE",

@@ -50,15 +50,34 @@ class RuleError(ValueError):
     """A choice that is not possible; the message is for the player."""
 
 
-def begin(story: Story, level_key: int, party: list[tuple[int, str]]) -> Adventure:
-    """A new adventure for these ``(member, hero)`` pairs."""
+def begin(
+    story: Story,
+    level_key: int,
+    party: list[tuple[int, str]],
+    lowest: dict[int, dict[str, int]] | None = None,
+    spells: dict[int, int] | None = None,
+) -> Adventure:
+    """A new adventure for these ``(member, hero)`` pairs.
+
+    *lowest* is per member and skill the lowest number their die can show: what
+    they trained outside the story. *spells* is what each adds to a special move.
+    """
     if not 1 <= len(party) <= MAX_PARTY:
         raise RuleError(f"An adventure is for 1 to {MAX_PARTY} players.")
     state = Adventure(
         story=story.key,
         level_key=level_key,
         scene=story.start,
-        heroes=[Hero(uid, kind, h.HEROES[kind].health) for uid, kind in party],
+        heroes=[
+            Hero(
+                uid,
+                kind,
+                h.HEROES[kind].health,
+                lowest=dict((lowest or {}).get(uid, {})),
+                spell=(spells or {}).get(uid, 0),
+            )
+            for uid, kind in party
+        ],
     )
     _enter(story, state)
     return state
@@ -111,8 +130,19 @@ def chance(state: Adventure, option: Option) -> int | None:
     """The chance in percent when the whole party chooses this."""
     if option.check is None:
         return None
-    _, bonus, _ = _bonus(state, option, state.party)
-    return max(0, min(100, 5 * (21 - target(state, option) + bonus)))
+    best, bonus, _ = _bonus(state, option, state.party)
+    low = lowest(best, option.check.skill)
+    return round(100 * _works(target(state, option) - bonus, low))
+
+
+def lowest(hero: Hero, skill: str) -> int:
+    """The lowest number this hero's d20 can show for a skill."""
+    return max(1, min(20, hero.lowest.get(skill, 1)))
+
+
+def _works(die: int, low: int) -> float:
+    """The chance of at least *die* on a die from *low* to 20."""
+    return max(0, min(21 - low, 21 - die)) / (21 - low)
 
 
 def resolve(story: Story, state: Adventure, dice: random.Random) -> None:
@@ -183,7 +213,8 @@ def _roll(
     assert option.check is not None  # noqa: S101 — the caller looked
     able = [x for x in state.party if x.user_id in chosen_by] or state.party
     best, bonus, item = _bonus(state, option, able)
-    die = dice.randint(1, 20)
+    low = lowest(best, option.check.skill)
+    die = dice.randint(low, 20)
     needed = target(state, option)
     won = die + bonus >= needed
     state.events.append(
@@ -192,6 +223,7 @@ def _roll(
             "user": best.user_id,
             "skill": option.check.skill,
             "die": die,
+            "low": low,
             "bonus": bonus,
             "target": needed,
             "item": item,
@@ -209,10 +241,16 @@ def _bonus(
     """Who tries it, with which bonus, and the item that helps."""
     check = option.check
     assert check is not None  # noqa: S101 — the callers looked
-    best = max(able, key=lambda hero: hero.hero_class.skills[check.skill])
-    bonus = best.hero_class.skills[check.skill] + HELP_BONUS * (len(able) - 1)
     item = check.helped_by if check.helped_by in state.items else None
-    return best, bonus + (ITEM_BONUS if item else 0), item
+    help_ = HELP_BONUS * (len(able) - 1) + (ITEM_BONUS if item else 0)
+    needed = target(state, option) - help_
+
+    def value(hero: Hero) -> tuple[float, int]:
+        skill = hero.hero_class.skills[check.skill]
+        return _works(needed - skill, lowest(hero, check.skill)), skill
+
+    best = max(able, key=value)
+    return best, best.hero_class.skills[check.skill] + help_, item
 
 
 def _apply(story: Story, state: Adventure, outcome: Outcome) -> None:
@@ -275,11 +313,11 @@ def _fight_round(
     acting = [hero for hero in state.party if hero.is_standing]
     # Who did not choose keeps their guard up.
     moves = {hero.user_id: state.choices.get(hero.user_id, DEFEND) for hero in acting}
-    used = {
-        hero.hero_class.special for hero in acting if moves[hero.user_id] == SPECIAL
-    }
+    specials = _specials(foe, acting, moves, dice)
+    used = set(specials.values())
     for hero in acting:
-        _act(state, foe, hero, moves[hero.user_id], dice)
+        move = moves[hero.user_id]
+        _act(state, foe, hero, move, specials.get(hero.user_id, ""), dice)
     if foe.health <= 0:
         state.events.append({"kind": "beaten", "enemy": foe.key})
         _end_fight(story, state, fight.win)
@@ -298,32 +336,58 @@ def _fight_round(
     foe.round += 1
 
 
+def _specials(
+    foe: Foe,
+    acting: list[Hero],
+    moves: dict[int, str],
+    dice: random.Random,
+) -> dict[int, str]:
+    """The special move everybody who uses one ends up making.
+
+    Improvising copies what a friend does now or did last in this fight; without
+    any example it is a surprise.
+    """
+    using = [hero for hero in acting if moves[hero.user_id] == SPECIAL]
+    made = {hero.user_id: hero.hero_class.special for hero in using}
+    examples = [key for key in made.values() if key != h.IMPROVISE]
+    if examples:
+        foe.seen = examples[-1]
+    for user_id, key in made.items():
+        if key == h.IMPROVISE:
+            made[user_id] = foe.seen or dice.choice(
+                [h.GUARD, h.TRIP, h.FIREBALL, h.MEND],
+            )
+    return made
+
+
 def _act(
     state: Adventure,
     foe: Foe,
     hero: Hero,
     move: str,
+    special: str,
     dice: random.Random,
 ) -> None:
-    special = hero.hero_class.special
     event: Event = {"kind": "move", "user": hero.user_id, "move": move}
     if move == SPECIAL:
         hero.rest = SPECIAL_REST
         event["special"] = special
+        if hero.hero_class.special == h.IMPROVISE:
+            event["improvised"] = True
     elif hero.rest:
         hero.rest -= 1
     damage = 0
     if move == ATTACK:
         damage = dice.randint(1, 6) + hero.hero_class.power
     elif move == SPECIAL and special == h.FIREBALL:
-        damage = dice.randint(3, 8) + 4 * hero.hero_class.power
+        damage = dice.randint(3, 8) + 4 * hero.hero_class.power + hero.spell
     elif move == SPECIAL and special == h.TRIP:
-        damage = hero.hero_class.power
+        damage = hero.hero_class.power + hero.spell
     elif move == SPECIAL and special == h.MEND:
         for other in state.party:
             if other.is_standing:
-                _heal(other, _MEND)
-        event["healed"] = _MEND
+                _heal(other, _MEND + hero.spell)
+        event["healed"] = _MEND + hero.spell
     if damage:
         foe.health = max(0, foe.health - damage)
         event["damage"] = damage
@@ -401,6 +465,7 @@ __all__ = [
     "choose",
     "fits",
     "leave",
+    "lowest",
     "options",
     "resolve",
     "target",

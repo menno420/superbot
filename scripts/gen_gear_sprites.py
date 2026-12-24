@@ -149,6 +149,214 @@ def draw_base(p: Pen) -> None:
     p.arc(90, 78, 110, 94, 25, 155, LINE, 2.5)
 
 
+# --- the characters (utils/characters.py) ----------------------------------
+# A body, plus what a piece of gear replaces: ``hat`` goes when a helmet is worn,
+# ``hand`` when a weapon is. ``back`` lies under everything.
+
+
+def _face(p: Pen, *, brow: bool = False, eye: RGB = LINE) -> None:
+    for x in (85, 115):
+        p.oval(x - 5, 68, x + 5, 82, eye, 0)
+        p.oval(x - 3, 70, x + 1, 74, (255, 255, 255), 0)
+        cheek = x - 14 if x < 100 else x + 4
+        p.oval(cheek, 82, cheek + 10, 88, (232, 160, 132), 0)
+        if brow:
+            left, right = (62, 65) if x < 100 else (65, 62)
+            p.stroke([(x - 8, left), (x + 8, right)], LINE, 3)
+    p.arc(90, 78, 110, 94, 25, 155, LINE, 2.5)
+
+
+def _body(
+    p: Pen,
+    shirt: RGB,
+    legs: RGB,
+    shoe: RGB,
+    *,
+    wide: int = 0,
+    robe: RGB | None = None,
+) -> None:
+    for x in (86, 114):
+        p.limb((x, 180), (x, 246), 18, legs)
+        p.box(x - 14, 246, x + 14, 266, shoe, 7)
+    p.limb((76 - wide, 118), (54 - wide, 160), 15 + wide, shirt)
+    p.limb((124 + wide, 118), (146 + wide, 160), 15 + wide, shirt)
+    for x in (51 - wide, 149 + wide):
+        p.oval(x - 9, 158, x + 9, 176, SKIN)
+    p.box(72 - wide, 102, 128 + wide, 188, shirt, 14)
+    if robe is not None:
+        p.poly([(74, 170), (126, 170), (142, 250), (58, 250)], robe)
+
+
+def _head(p: Pen, hair: RGB) -> None:
+    p.oval(60, 28, 140, 108, SKIN)
+    p.d.pieslice(
+        (58 * S, 22 * S, 142 * S, 102 * S),
+        182,
+        358,
+        fill=hair,
+        outline=LINE,
+        width=2 * S,
+    )
+    p.oval(64, 44, 100, 66, hair, 0)
+    p.oval(98, 46, 136, 64, hair, 0)
+
+
+RED, LEATHER = (176, 52, 48), (124, 82, 52)
+GREEN, FOREST = (58, 120, 78), (44, 74, 58)
+PURPLE, LILAC = (92, 72, 176), (140, 118, 222)
+LINEN, HERB, BLOND = (238, 236, 226), (94, 170, 110), (214, 150, 82)
+
+
+def draw_warrior_back(p: Pen) -> None:
+    p.poly([(70, 104), (130, 104), (148, 236), (52, 236)], _shade(RED, 0.75))
+
+
+def draw_warrior(p: Pen) -> None:
+    _body(p, (198, 160, 120), (92, 74, 66), (74, 52, 42), wide=3)
+    p.box(70, 112, 130, 186, LEATHER, 10)
+    p.stroke([(76, 116), (124, 180)], _shade(LEATHER, 0.6), 7)
+    p.box(68, 176, 132, 188, (74, 52, 42), 3)
+    p.box(92, 174, 108, 190, TIERS["gold"], 3)
+    p.oval(54, 98, 88, 126, TIERS["iron"])
+    p.arc(60, 102, 82, 122, 200, 290, (235, 238, 242), 3)
+    _head(p, (196, 120, 52))
+    _face(p, brow=True)
+    p.stroke([(70, 84), (78, 92)], (206, 120, 104), 3)
+
+
+def draw_warrior_hat(p: Pen) -> None:
+    p.stroke([(62, 58), (138, 58)], RED, 8)
+    p.poly([(138, 56), (156, 50), (150, 66)], RED, 1.5)
+
+
+def draw_scout_back(p: Pen) -> None:
+    p.poly([(68, 104), (132, 104), (140, 214), (60, 214)], _shade(GREEN, 0.7))
+    for x in (134, 141, 148):
+        p.poly([(x - 4, 92), (x, 76), (x + 4, 92)], (236, 232, 220), 1)
+        p.stroke([(x, 92), (x - 6, 124)], WOOD, 3)
+
+
+def draw_scout(p: Pen) -> None:
+    _body(p, GREEN, (86, 72, 60), (70, 50, 38))
+    p.box(72, 168, 128, 178, (96, 62, 40), 3)
+    p.box(104, 176, 122, 194, (120, 80, 50), 4, 1.5)
+    p.stroke([(78, 106), (126, 168)], (96, 62, 40), 6)
+    _head(p, (74, 48, 36))
+    _face(p)
+    p.poly([(66, 94), (134, 94), (122, 114), (78, 114)], GREEN, 1.5)
+
+
+def draw_scout_hat(p: Pen) -> None:
+    hood = [(62, 60), (56, 40), (78, 20), (106, 10), (136, 26), (146, 48), (138, 60)]
+    p.poly([*hood, (120, 46), (100, 42), (80, 46)], FOREST)
+    p.poly([(136, 30), (166, 14), (150, 42)], (222, 96, 72), 1.5)
+
+
+def draw_mage(p: Pen) -> None:
+    _body(p, PURPLE, PURPLE, (60, 44, 96), robe=PURPLE)
+    p.stroke([(100, 108), (100, 248)], LILAC, 7)
+    p.box(72, 164, 128, 174, TIERS["gold"], 3)
+    for x, y in ((76, 220), (122, 204), (86, 238), (118, 234)):
+        p.poly([(x, y - 6), (x + 4, y), (x, y + 6), (x - 4, y)], (255, 226, 120), 0)
+    _head(p, (224, 226, 236))
+    _face(p, eye=(56, 40, 110))
+
+
+def draw_mage_hat(p: Pen) -> None:
+    p.oval(40, 38, 160, 62, PURPLE)
+    p.poly(
+        [(64, 46), (82, 8), (112, 2), (150, 14), (118, 20), (136, 46)],
+        PURPLE,
+    )
+    p.box(66, 38, 134, 48, TIERS["gold"], 3, 1.5)
+
+
+def draw_mage_hand(p: Pen) -> None:
+    p.limb((160, 74), (152, 262), 6, WOOD)
+    p.oval(148, 50, 174, 76, (110, 220, 240))
+    p.oval(154, 55, 162, 63, (232, 252, 255), 0)
+    p.oval(145, 158, 163, 176, SKIN)
+
+
+def draw_healer_back(p: Pen) -> None:
+    p.box(58, 58, 142, 122, BLOND, 22)
+
+
+def draw_healer(p: Pen) -> None:
+    _body(p, LINEN, LINEN, (124, 92, 66), robe=LINEN)
+    p.poly([(88, 104), (112, 104), (114, 250), (86, 250)], HERB, 1.5)
+    p.box(95, 128, 105, 154, LINEN, 1, 0)
+    p.box(87, 136, 113, 146, LINEN, 1, 0)
+    p.box(72, 166, 128, 175, (150, 108, 66), 3)
+    p.poly([(72, 174), (66, 160), (74, 164), (80, 158), (78, 174)], HERB, 1)
+    p.box(60, 172, 84, 194, (150, 108, 66), 4)
+    _head(p, BLOND)
+    _face(p)
+
+
+def draw_healer_hat(p: Pen) -> None:
+    for x in range(66, 140, 14):
+        y = 40 + abs(100 - x) * 0.12
+        p.oval(x - 6, y, x + 6, y + 10, HERB, 1)
+
+
+def draw_healer_hand(p: Pen) -> None:
+    p.limb((160, 92), (154, 262), 6, (168, 120, 72))
+    p.arc(142, 60, 178, 96, 150, 390, (168, 120, 72), 6)
+    p.oval(153, 70, 167, 84, (120, 230, 140))
+    p.oval(145, 158, 163, 176, SKIN)
+
+
+def _crest(color: RGB) -> Callable:
+    """A plume on the helmet, so a character stays itself in full gear."""
+
+    def draw(p: Pen) -> None:
+        p.poly(
+            [(97, 20), (90, 6), (104, 0), (128, 4), (146, 22), (124, 14), (106, 20)],
+            color,
+        )
+
+    return draw
+
+
+CHARACTERS: dict[str, dict[str, Callable]] = {
+    "warrior": {
+        "back": draw_warrior_back,
+        "body": draw_warrior,
+        "hat": draw_warrior_hat,
+        "crest": _crest(RED),
+    },
+    "scout": {
+        "back": draw_scout_back,
+        "body": draw_scout,
+        "hat": draw_scout_hat,
+        "crest": _crest(GREEN),
+    },
+    "mage": {
+        "body": draw_mage,
+        "hat": draw_mage_hat,
+        "hand": draw_mage_hand,
+        "crest": _crest(LILAC),
+    },
+    "healer": {
+        "back": draw_healer_back,
+        "body": draw_healer,
+        "hat": draw_healer_hat,
+        "hand": draw_healer_hand,
+        "crest": _crest(LINEN),
+    },
+}
+
+
+def _doll(draw: Callable) -> Image.Image:
+    pen = Pen()
+    draw(pen)
+    return pen.img.resize(
+        (DOLL_SIZE[0] * 2, DOLL_SIZE[1] * 2),
+        Image.Resampling.LANCZOS,
+    )
+
+
 def draw_helmet(p: Pen, c: RGB) -> None:
     p.d.pieslice(
         (56 * S, 14 * S, 144 * S, 106 * S), 180, 360, fill=c, outline=LINE, width=2 * S
@@ -438,12 +646,10 @@ def draw_scene(level: int) -> Image.Image:
 
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    pen = Pen()
-    draw_base(pen)
-    pen.img.resize((DOLL_SIZE[0] * 2, DOLL_SIZE[1] * 2), Image.Resampling.LANCZOS).save(
-        OUT_DIR / "base_character.png",
-        optimize=True,
-    )
+    _doll(draw_base).save(OUT_DIR / "base_character.png", optimize=True)
+    for name, parts in CHARACTERS.items():
+        for part, draw in parts.items():
+            _doll(draw).save(OUT_DIR / f"character_{name}_{part}.png", optimize=True)
     for level in range(4):
         draw_scene(level).save(OUT_DIR / f"scene_{level}.png", optimize=True)
     manifest: dict[str, object] = {

@@ -15,10 +15,20 @@ SKILLS: dict[str, tuple[str, str]] = {
     "heart": ("💛", "Heart"),
 }
 
+# Which stat of a member's character (utils.characters) carries a skill, and which
+# one a move in a fight trains.
+SKILL_STATS: dict[str, str] = {
+    "might": "strength",
+    "agility": "agility",
+    "wits": "wits",
+    "heart": "heart",
+}
+
 GUARD = "guard"
 TRIP = "trip"
 FIREBALL = "fireball"
 MEND = "mend"
+IMPROVISE = "improvise"
 
 
 @dataclass(frozen=True)
@@ -36,6 +46,12 @@ SPECIALS: dict[str, Special] = {
         Special(TRIP, "Trip", "🪢", "a small hit, and the enemy loses its turn"),
         Special(FIREBALL, "Fireball", "🔥", "a very hard hit"),
         Special(MEND, "Mend", "✨", "everybody gets health back"),
+        Special(
+            IMPROVISE,
+            "Improvise",
+            "🎭",
+            "the last special move of a friend, or a random one",
+        ),
     )
 }
 
@@ -95,6 +111,16 @@ HEROES: dict[str, HeroClass] = {
             MEND,
             "talks well, and keeps everybody going",
         ),
+        HeroClass(
+            "wanderer",
+            "Wanderer",
+            "🧭",
+            33,
+            4,
+            {"might": 2, "agility": 2, "wits": 2, "heart": 2},
+            IMPROVISE,
+            "a bit of everything, never quite the best",
+        ),
     )
 }
 
@@ -102,10 +128,12 @@ HEROES: dict[str, HeroClass] = {
 __all__ = [
     "FIREBALL",
     "GUARD",
+    "IMPROVISE",
     "HEROES",
     "MEND",
     "SKILLS",
     "SPECIALS",
+    "SKILL_STATS",
     "TRIP",
     "HeroClass",
     "Special",
