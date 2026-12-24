@@ -6,7 +6,7 @@
 > **Unit:** `quiz` · **Type:** game · **Family:** games
 > **State:** ◐ assessed · **Assessed:** 2026-12-23 · **Certified:** —
 > Source: `disbot/cogs/quiz_cog.py` · `disbot/views/quiz/` · `disbot/services/quiz/` ·
-> `disbot/services/quiz_service.py` · `disbot/services/quiz_plan_service.py` · `disbot/utils/db/quiz.py` (migrations 114, 115) ·
+> `disbot/services/quiz_service.py` · `disbot/services/quiz_plan_service.py` · `disbot/utils/db/quiz.py` (migrations 114, 115, 118, 119) ·
 > folio `docs/subsystems/quiz.md`
 
 ## Rubric (game)

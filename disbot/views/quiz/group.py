@@ -275,7 +275,8 @@ class GroupQuiz:
         self.match = match
         silent = 0
         note = ""
-        while match.open_round() is not None:
+        # Somebody can also stop it while the questions are drawn.
+        while self.stopped_by is None and match.open_round() is not None:
             await self._ask(match, self.level.seconds(policy.question_seconds))
             if self.stopped_by is not None:
                 match.stop()

@@ -142,6 +142,56 @@ async def test_a_double_click_plays_one_turn(kept):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("second", ["Play again", "Other level"])
+async def test_two_presses_at_once_start_one_run(kept, second):
+    """The turn clock of a lost run would paint "Too slow" over the other."""
+
+    def _slow(screen) -> MagicMock:
+        press = screen.press()
+        answer = press.response.defer.side_effect
+
+        async def _defer(*args, **kwargs):
+            await asyncio.sleep(0)
+            await answer(*args, **kwargs)
+
+        press.response.defer.side_effect = _defer
+        return press
+
+    async def _together(screen, *labels) -> int:
+        buttons = {c.label: c for c in screen.view.children}
+        before = len(screen.edits)
+        await asyncio.gather(*(buttons[x].callback(_slow(screen)) for x in labels))
+        return len(screen.edits) - before
+
+    screen = _Screen()
+    await DeathmatchPanelView(MagicMock(id=1)).btn_endless.callback(screen.press())
+    assert await _together(screen, "Start", "Start") == 1
+    await screen.click("Stop")
+    assert await _together(screen, "Play again", second) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_press_that_discord_refused_can_be_tried_again(kept):
+    async def _refused(label: str) -> None:
+        press = screen.press()
+        press.response.defer.side_effect = discord.NotFound(
+            MagicMock(status=404, reason="x"), "expired"
+        )
+        button = next(c for c in screen.view.children if c.label == label)
+        await button.callback(press)
+
+    screen = _Screen()
+    await DeathmatchPanelView(MagicMock(id=1)).btn_endless.callback(screen.press())
+    await _refused("Start")
+    await screen.click("Start")
+    assert "Opponent 1" in screen.text
+    await screen.click("Stop")
+    await _refused("Play again")
+    await screen.click("Play again")
+    assert "Opponent 1" in screen.text
+
+
+@pytest.mark.asyncio
 async def test_a_double_click_on_next_does_not_stop_the_run(kept):
     # Chat is lined up at the bottom: Next must not be where Stop comes.
     screen = await _started()

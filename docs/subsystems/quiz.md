@@ -104,6 +104,7 @@ never.*
 
 - Everybody gets the same question at the same time. The first answer counts. What you picked is told to
   you privately; the right answer comes when the round ends.
+- Two presses at the same moment (two devices) start one quiz, not two on one message.
 - A match keeps the questions it drew, so a data update never changes a running quiz.
 - A tie for first place gets up to three extra questions for the tied players; then it is shared.
 - Questions from a member's last eight quizzes come back only when the rest has run out.
