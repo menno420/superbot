@@ -32,7 +32,7 @@ break, so that game comes first.
 | Asynchronous play in phase 3 | in phase 1, as a pace | it came nearly free with stored turns |
 | Generic adapters for mining, fishing, quiz | none yet | the story has mining and fishing as choices; an adapter waits for its first real user |
 | Admin command and settings pages | one setting, and **More** on the message | nothing else needs configuring yet |
-| Off by default (Q-0040) | the game is on, the AI will be off | Q-0278: on when it is silent until somebody starts it; Q-0040 is about the AI |
+| Off by default (Q-0040) | the game is on, the AI was off at first, on since 2026-12-24 by his word | Q-0278: on when it is silent until somebody starts it; Q-0040 is about the AI |
 | Game XP and coins | none | endings found are the reward; farming cannot exist |
 
 ## Phases
@@ -53,7 +53,7 @@ Each one is playable on its own. A phase starts after the owner has played the o
   buttons. A free roll outside the choices is left out: nobody could say what it leads to.
 - **2c, it directs.** Between scenes it chooses from an approved menu: a side scene, an enemy, a find.
 - **2d, it invents — built** ([how](../subsystems/adventure.md#stories-by-the-ai)). New adventures with new places, enemies and pictures. Design [below](#design-of-2d-new-adventures).
-- Limits: off by default per server, a cap per adventure and per server per day, through the existing AI gateway
+- Limits: on by default since 2026-12-24, staff can turn it off, a cap per adventure and per server per day, through the existing AI gateway
   and budgets. Player text is quoted material for the AI, never an instruction. No chat is stored.
 - Done when: a member plays a whole story with it on, the same story works with it off, and a test shows that no
   AI answer, however strange, can change health, items or the scene outside the menu.

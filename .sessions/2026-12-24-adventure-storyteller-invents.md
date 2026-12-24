@@ -30,6 +30,9 @@ and the simulator accepted it.
 - Live in the test server after the merge: one story asked for, accepted, and played to an ending with its pictures.
 - Found there and fixed in a second pull request: choices that used an item the player did not have.
 
+- After the report the owner chose: "it should be available on all servers". The setting is now on by default; the
+  server's AI switch and the limits stay.
+
 ## Context delta
 
 - **Discovered by hand:** newer OpenAI models refuse `max_tokens` and want `max_completion_tokens`; the provider now

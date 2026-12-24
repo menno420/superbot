@@ -10,7 +10,7 @@ from utils.db import ai as ai_db
 
 SUBSYSTEM = "adventure"
 DEFAULT_MEMBERS_CAN_START = True
-DEFAULT_AI_STORYTELLER = False
+DEFAULT_AI_STORYTELLER = True  # the owner, Q-0279: "available on all servers"
 
 MAX_PER_SERVER = 10  # going on at the same time
 MAX_PER_MEMBER = 3

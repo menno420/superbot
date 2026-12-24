@@ -541,7 +541,7 @@ Adventures (2026-12-24, owner-directed): stories for one to four people. Seam
 14. **hardcoded_or_env_only_behavior**: limits and paces (`services/adventure/config.py`).
 15. **current_resource_dependencies**: View Channel, Send Messages and Embed Links; with Create Public
     Threads it plays in a thread, without it in the channel.
-16. **target_settings_fields**: as built; `ai_storyteller` is off by default (Q-0279).
+16. **target_settings_fields**: as built; `ai_storyteller` is on by default (Q-0279).
 17. **target_bindings**: none.
 18. **target_access_controls**: Manage Channels for staff actions.
 19. **acceptance_or_validation_rules**: yes or no.
