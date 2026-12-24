@@ -58,6 +58,14 @@ needs its line in `EVENT_LINES`.
 | one hero | 88 to 96% | 3 to 39% | 49 to 66% |
 | two to four | 100% | 23 to 65% | 98 to 100% |
 
+## Seen live (2026-12-24, test server, two accounts)
+
+- `!adventure`, `/adventure`, My adventures, the invitation, Begin without a hero and Begin by somebody else (refused).
+- Alone: a whole story with a fight to an ending, then Play again. Nobody chose for three minutes: paused.
+- With two: a tie, a changed vote, the +2 for choosing the same, items that helped later, Shield wall and Fireball.
+- Found and fixed: a turned page kept "This turn ends" and "Waiting for", "helped by the the", "are playing" for one.
+- Never seen live: three or four players, a server where the bot may not make threads.
+
 ## Not stored
 
 Chat messages. The journal (`adventure_turns`) holds choices and events only.
