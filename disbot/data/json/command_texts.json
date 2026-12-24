@@ -196,7 +196,7 @@
   "repair": "Repairs worn gear for coins. For example: !repair pickaxe.",
   "reset_count": "Starts the counting game in a channel again from the beginning.",
   "reset_inventory": "Empties a member's inventory in this server.",
-  "resetxp": "Sets a member's XP back to zero.",
+  "resetxp": "Sets a member's XP back to zero. Their coins stay.",
   "rod": "Shows your fishing rod. You can buy a better one with coins.",
   "rodrecipes": "Shows which fish you need for each fishing rod, and how many you have.",
   "rolecreator": "Opens the role menu.",

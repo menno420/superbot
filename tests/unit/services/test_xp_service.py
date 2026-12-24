@@ -93,12 +93,12 @@ async def test_non_positive_amount_rejected():
 
 
 @pytest.mark.asyncio
-async def test_reset_deletes_row_and_emits_event():
+async def test_reset_clears_xp_and_emits_event():
     with (
         patch(
-            "services.xp_service.db.delete_xp",
+            "services.xp_service.db.clear_xp",
             new_callable=AsyncMock,
-        ) as delete_xp,
+        ) as clear_xp,
         patch(
             "services.xp_service.bus.emit",
             new_callable=AsyncMock,
@@ -115,7 +115,7 @@ async def test_reset_deletes_row_and_emits_event():
             actor_id=99,
         )
 
-    delete_xp.assert_awaited_once_with(7, 42)
+    clear_xp.assert_awaited_once_with(7, 42)
     emit.assert_awaited_once_with(
         EVT_XP_RESET,
         guild_id=42,
@@ -129,7 +129,7 @@ async def test_reset_deletes_row_and_emits_event():
 async def test_reset_actor_defaults_to_none():
     """actor_id is optional — non-admin reset paths shouldn't need to lie."""
     with (
-        patch("services.xp_service.db.delete_xp", new_callable=AsyncMock),
+        patch("services.xp_service.db.clear_xp", new_callable=AsyncMock),
         patch("services.xp_service.bus.emit", new_callable=AsyncMock) as emit,
         patch("services.xp_service.emit_audit_action", new_callable=AsyncMock),
     ):
@@ -144,7 +144,7 @@ async def test_reset_emits_audit_action_for_server_logging():
     (audit P1-1) so server logging is no longer blind to it.
     """
     with (
-        patch("services.xp_service.db.delete_xp", new_callable=AsyncMock),
+        patch("services.xp_service.db.clear_xp", new_callable=AsyncMock),
         patch("services.xp_service.bus.emit", new_callable=AsyncMock),
         patch(
             "services.xp_service.emit_audit_action",

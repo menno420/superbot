@@ -161,7 +161,7 @@ async def test_a_hidden_member_with_many_rows_does_not_empty_a_board(scorebook):
 
 @pytest.mark.asyncio
 async def test_staff_resets_also_clear_the_boards(scorebook):
-    with patch("services.xp_service.db.delete_xp", AsyncMock()), patch(
+    with patch("services.xp_service.db.clear_xp", AsyncMock()), patch(
         "services.xp_service.bus.emit",
         AsyncMock(),
     ), patch("services.xp_service.emit_audit_action", AsyncMock()):
@@ -169,7 +169,7 @@ async def test_staff_resets_also_clear_the_boards(scorebook):
     with patch("services.mining_workflow.db.set_mining_inventory", AsyncMock()):
         await mining_workflow.admin_reset(ANN, GUILD, actor_id=BEN)
     assert scorebook.reset == [
-        (GUILD, ANN, ["xp", "messages", "coins"]),
+        (GUILD, ANN, ["xp", "messages"]),
         (GUILD, ANN, ["ores"]),
     ]
 

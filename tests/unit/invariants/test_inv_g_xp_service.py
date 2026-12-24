@@ -3,11 +3,11 @@
 Static AST scan that fails the build if any production file outside
 the service layer touches the XP primitives directly:
 
-    db.add_xp / db.delete_xp / db.set_imported_xp
+    db.add_xp / db.clear_xp / db.set_imported_xp
     (or the utils.db.xp.* equivalents)
 
 The xp_service module is the only allowed caller of those primitives.
-``add_xp`` / ``delete_xp`` are wrapped with EventBus emits (EVT_XP_AWARDED /
+``add_xp`` / ``clear_xp`` are wrapped with EventBus emits (EVT_XP_AWARDED /
 EVT_LEVEL_UP / EVT_XP_RESET); ``set_imported_xp`` is the raise-only
 bot-to-bot migration write, wrapped by ``xp_service.import_level`` so the
 ``xp`` column is still only ever written from one place.
@@ -39,7 +39,7 @@ _ALLOWED_PATHS = {
     _DISBOT / "utils" / "db" / "pool.py",
 }
 
-_FORBIDDEN_NAMES = {"add_xp", "delete_xp", "set_imported_xp"}
+_FORBIDDEN_NAMES = {"add_xp", "clear_xp", "set_imported_xp"}
 
 # Raw SQL that writes the ``xp.xp`` integer column or deletes from
 # the xp table.  The xp table is shared with the coins column
@@ -83,7 +83,7 @@ def _direct_calls_to(node: ast.AST, names: set[str]) -> list[str]:
 def test_no_direct_xp_mutation_outside_service():
     """No production file (other than the service + db primitives + the
     grandfathered xp_cog.on_message path) may call ``add_xp`` /
-    ``delete_xp`` directly.
+    ``clear_xp`` directly.
     """
     violations: list[tuple[str, list[str]]] = []
     for path in _iter_production_py_files():
