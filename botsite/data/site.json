@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T14:40:44Z",
+    "generated_at": "2026-12-24T14:42:23Z",
     "build": {
-      "commit": "9221aa73",
-      "subject": "Dice: no second roll after a failed attempt, long teams in full, redacted lines",
-      "committed_at": "2026-12-24T14:40:44Z"
+      "commit": "16330b69",
+      "subject": "Merge branch 'claude/characters' of https://github.com/menno420/superbot into claude/characters",
+      "committed_at": "2026-12-24T14:42:23Z"
     }
   },
   "counts": {

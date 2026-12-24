@@ -206,6 +206,7 @@ class CharacterLookView(HubView):
         super().__init__(author)
         self.guild_id = guild_id
         self.character = character
+        self.seen = sheet.changes
         is_you = character.key == sheet.character.key
         price = f"{sheet.cost} 🪙" if sheet.cost else "free"
         self.become_btn.label = (
@@ -231,6 +232,7 @@ class CharacterLookView(HubView):
             self.guild_id,
             self._author.id,
             self.character.key,
+            seen=self.seen,
         )
         await _look(
             interaction,

@@ -63,25 +63,32 @@ def stored(monkeypatch):
 
 
 async def test_the_first_choice_is_free_and_the_next_costs(stored):
-    assert (await service.choose(GUILD, USER, "mage")).ok
+    assert (await service.choose(GUILD, USER, "mage", seen=0)).ok
     assert stored["paid"] == []
-    poor = await service.choose(GUILD, USER, "scout")
+    poor = await service.choose(GUILD, USER, "scout", seen=1)
     assert not poor.ok and "500" in poor.message and stored["character"] == "mage"
     stored["coins"] = 600
-    assert (await service.choose(GUILD, USER, "scout")).ok
+    assert (await service.choose(GUILD, USER, "scout", seen=1)).ok
     assert stored["paid"] == [service.CHANGE_COST]
 
 
+async def test_an_old_screen_that_says_free_never_charges(stored):
+    stored["coins"] = 9999
+    await service.choose(GUILD, USER, "mage", seen=0)
+    late = await service.choose(GUILD, USER, "scout", seen=0)
+    assert not late.ok and stored["paid"] == [] and stored["character"] == "mage"
+
+
 async def test_no_choice_that_changes_nothing(stored):
-    assert not (await service.choose(GUILD, USER, "wanderer")).ok
-    assert not (await service.choose(GUILD, USER, "dragon")).ok
+    assert not (await service.choose(GUILD, USER, "wanderer", seen=0)).ok
+    assert not (await service.choose(GUILD, USER, "dragon", seen=0)).ok
     stored["race"] = True
-    assert not (await service.choose(GUILD, USER, "mage")).ok
+    assert not (await service.choose(GUILD, USER, "mage", seen=0)).ok
     assert stored["changes"] == 0
 
 
 async def test_what_you_learned_stays_and_the_lead_does_not(stored):
-    await service.choose(GUILD, USER, "warrior")
+    await service.choose(GUILD, USER, "warrior", seen=0)
     await service.train(GUILD, USER, "mine", 100)
     learned = dict(stored["points"])
     assert learned == {"strength": 15_000}

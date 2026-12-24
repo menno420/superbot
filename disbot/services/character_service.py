@@ -33,6 +33,7 @@ if TYPE_CHECKING:
 
 CHANGE_COST = 500
 CHANGE_REASON = "character:change"
+_OLD_SCREEN = "You changed character since this screen opened. Look at the price again."
 
 
 @dataclass(frozen=True)
@@ -113,14 +114,20 @@ class Choice:
     message: str
 
 
-async def choose(guild_id: int, user_id: int, key: str) -> Choice:
-    """Become *key*. The first choice is free; what you learned always stays."""
+async def choose(guild_id: int, user_id: int, key: str, *, seen: int) -> Choice:
+    """Become *key*. The first choice is free; what you learned always stays.
+
+    *seen* is ``Sheet.changes`` when the price was shown: an old screen that says
+    "free" must never charge.
+    """
     if key not in CHARACTERS:
         return Choice(False, "That character does not exist.")
     new = CHARACTERS[key]
     current, changes = await db.get_character(user_id, guild_id)
     if (current or WANDERER) == key:
         return Choice(False, f"You are the {new.label} already.")
+    if changes != seen:
+        return Choice(False, _OLD_SCREEN)
     cost = CHANGE_COST if changes else 0
     balance: int | None = None
     try:
@@ -145,7 +152,7 @@ async def choose(guild_id: int, user_id: int, key: str) -> Choice:
     except economy_service.InsufficientFundsError:
         return Choice(False, f"Changing character costs **{cost}** 🪙.")
     except _ChosenMeanwhileError:
-        return Choice(False, "You chose just now. Open this screen again.")
+        return Choice(False, _OLD_SCREEN)
     if cost:
         await bus.emit(
             economy_service.EVT_BALANCE_CHANGED,

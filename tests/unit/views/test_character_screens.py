@@ -23,7 +23,8 @@ def member(monkeypatch):
     async def get_character(*_, **__):
         return has["character"], has["changes"]
 
-    async def choose(_guild, _user, key):
+    async def choose(_guild, _user, key, *, seen):
+        assert seen == has["changes"]
         has.update(character=key, changes=has["changes"] + 1)
         return character_service.Choice(True, "Done.")
 
