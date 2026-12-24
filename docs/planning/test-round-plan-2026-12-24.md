@@ -36,8 +36,8 @@ each *kind* of bug becomes a test over the whole bot. Look at every screen on ph
 | # | Do | Expected |
 |---|---|---|
 | C1 | An ordinary member uses `/imagine quick` and asks the AI in Dutch and in English | a picture with that member's name, no ping |
-| C2 | Ask for something that is refused | a refusal. **Known:** it does not say why; make it say so |
-| C3 | The question set of the [cards and AI plan](cards-and-ai-controls-plan-2026-12-24.md), part 3 | write down right, wrong and invented answers before changing anything |
+| C2 | Ask for something that is refused | a refusal. **Known:** it does not say why; make it say so. **Result, 2026-12-25:** built. It says whether the description, a fight that is not make-believe or the finished picture was refused, and that it counts. Still to try live |
+| C3 | The question set of the [cards and AI plan](cards-and-ai-controls-plan-2026-12-24.md), part 3 | write down right, wrong and invented answers before changing anything. **Result, 2026-12-25:** 7 of 32 right and 3 made-up commands before; 32 of 32 and none after ([all answers](../ai/self-knowledge-answers-2026-12-25.md)). Still to ask live, in a real channel |
 
 ## D. Owner monitoring (ChatGPT, #2589 to #2605)
 

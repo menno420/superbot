@@ -260,6 +260,7 @@ class ImageGateway:
         started = time.monotonic()
         status = "unavailable"
         image = None
+        refused = None
         try:
             prompt = redaction.redact_text(prompt).value
             moderator = default_provider()
@@ -269,6 +270,7 @@ class ImageGateway:
             )
             if not await self._passes(before, prompt, job.guild_id):
                 status = "blocked"
+                refused = "fight" if before is PictureVerdict.FIGHT else "description"
             else:
                 candidate = await asyncio.wait_for(
                     self._provider.generate(job.profile, prompt),
@@ -288,7 +290,7 @@ class ImageGateway:
                     image = candidate
                     status = "success"
                 else:
-                    status = "blocked"
+                    status, refused = "blocked", "picture"
         except Exception as exc:
             # Never include provider exception text or raw payloads in logs.
             logger.warning("image pipeline failed: %s", type(exc).__name__)
@@ -299,7 +301,7 @@ class ImageGateway:
             except Exception as exc:
                 # Reservation remains charged; do not deliver unrecorded success.
                 logger.warning("image settlement failed: %s", type(exc).__name__)
-                status, image = "unavailable", None
+                status, image, refused = "unavailable", None, None
             logger.info(
                 "image request source=%s profile=%s status=%s estimated_tenths=%d latency_ms=%d",
                 job.source.value,
@@ -308,4 +310,4 @@ class ImageGateway:
                 job.profile.reserved_tenths,
                 latency_ms,
             )
-        return ImageResult(status, image, latency_ms)
+        return ImageResult(status, image, latency_ms, refused)

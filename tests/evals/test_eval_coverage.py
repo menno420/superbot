@@ -106,8 +106,9 @@ _ACK_UNCOVERED_TASKS = frozenset(
 # diagnostics_health_snapshot — the whole non-BTD6 uncovered surface, 2026-06-15.
 # 27 → 34: the final 7 specialized BTD6 lookups — FULL tool-surface coverage,
 # 2026-06-15. The floor now equals the catalogue size: every tool stays covered.
-# 34 → 35: btd6_buff_uptime (Alchemist buff-uptime calculator), 2026-06-21.)
-_TOOL_COVERAGE_FLOOR = 35
+# 34 → 35: btd6_buff_uptime (Alchemist buff-uptime calculator), 2026-06-21.
+# 35 → 36: find_bot_command, 2026-12-25.)
+_TOOL_COVERAGE_FLOOR = 36
 _TASK_COVERAGE_FLOOR = 2
 
 
@@ -203,9 +204,9 @@ def test_acknowledged_tasks_are_not_already_covered():
 
 def test_task_coverage_does_not_regress():
     covered = len(_referenced_tasks() & _all_tasks())
-    assert (
-        covered >= _TASK_COVERAGE_FLOOR
-    ), f"Eval task coverage dropped to {covered} (floor {_TASK_COVERAGE_FLOOR})."
+    assert covered >= _TASK_COVERAGE_FLOOR, (
+        f"Eval task coverage dropped to {covered} (floor {_TASK_COVERAGE_FLOOR})."
+    )
 
 
 # --------------------------------------------------------------------------- #

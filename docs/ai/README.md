@@ -17,6 +17,7 @@ on demand.
 | [`ai-tool-capability-roadmap.md`](ai-tool-capability-roadmap.md) | AI tool-capability roadmap (`plan`). |
 | [`ai-complex-request-tool-orchestration-plan.md`](ai-complex-request-tool-orchestration-plan.md) | Complex-request tool-orchestration plan (`plan`). |
 | [`ai-guard-coverage-map.md`](ai-guard-coverage-map.md) | AI guard-coverage reference map (`reference`). |
+| [`self-knowledge-answers-2026-12-25.md`](self-knowledge-answers-2026-12-25.md) | What the AI says about the bot itself: 32 questions, before and after. |
 | [Image generation](../operations/ai-image-generation.md) | Cloudflare Quick and Quality rollout and acceptance runbook. |
 
 The binding AI contract is [`../ai-config-ownership.md`](../ai-config-ownership.md)

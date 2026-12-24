@@ -48,6 +48,7 @@ from services import (
     ai_reply_context,
     ai_review_log_service,
     ai_task_router,
+    bot_guide,
 )
 from services.ai_natural_language_policy import MessageContext
 
@@ -1181,7 +1182,10 @@ class AINaturalLanguageStage:
         # model said "I've set up a support ticket for you!" with a dead
         # "[Open Ticket](#)" link, but no ticket exists until the member
         # presses the posted button and submits the form).
-        reply_text = _truthful_reply_text(reply_text, tool_events)
+        reply_text = bot_guide.only_real_commands(
+            _truthful_reply_text(reply_text, tool_events),
+            raw_text,
+        )
         ticket_offer_posted = TOOL_EVENT_TICKET_OFFER in tool_events
 
         from core.runtime.ai import response_renderer_registry

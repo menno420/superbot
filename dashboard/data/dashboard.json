@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T23:05:40Z",
+    "generated_at": "2026-12-25T00:14:12Z",
     "build": {
-      "commit": "5202d91b",
-      "subject": "Storyteller close-out: changelog entry and complete records",
-      "committed_at": "2026-12-24T23:05:40Z"
+      "commit": "717ef686",
+      "subject": "A chicken farm that is worth playing",
+      "committed_at": "2026-12-25T00:14:12Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3666,6 +3666,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-25-farm-worth-playing.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — a chicken farm that is worth playing",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": true
+    },
+    {
       "file": "2026-12-24-usage-meter.md",
       "date": "2026-12-24",
       "title": "2026-12-24 - Persistent usage meter",
@@ -3735,6 +3743,22 @@
       "title": "2026-12-24 — quiz and leaderboard review: three known bugs",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-picture-records.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — records of the picture work",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-no-double-payouts.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — the test round, part A: no double payouts",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -3821,6 +3845,14 @@
       "file": "2026-12-24-dual-image-generation.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — dual Cloudflare image generation",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-day-close-out.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — closing the day: one test list and two new wishes",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -4112,38 +4144,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-member-panels.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — SuperBot as an ordinary member: panels opened from Help",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-help-plain-texts.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — `!help` and the website use the same texts",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-help-label.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — The right label at `!help ban`",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-help-finds-every-command.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — `!help ban` finds the command",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4431,62 +4431,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-round3-dispatch-4d-prompt-registry",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-round3-dispatch-4e-games-mapping",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-round3-dispatch-4f-games-packages",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-round3-dispatch-4g-world-destale",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-round3-dispatch-4h-session-close",
       "date": "2026-07-11",
@@ -7218,11 +7162,67 @@
       }
     },
     {
+      "session": "2026-12-24-picture-records",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-24-close-out-plan",
       "date": "2026-12-24",
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-day-close-out",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-no-double-payouts",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-farm-worth-playing",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T23:05:40Z",
+    "generated_at": "2026-12-25T00:14:12Z",
     "build": {
-      "commit": "5202d91b",
-      "subject": "Storyteller close-out: changelog entry and complete records",
-      "committed_at": "2026-12-24T23:05:40Z"
+      "commit": "717ef686",
+      "subject": "A chicken farm that is worth playing",
+      "committed_at": "2026-12-25T00:14:12Z"
     }
   },
   "counts": {
@@ -4815,7 +4815,7 @@
       "category": "economy",
       "cooldown": null,
       "permissions": "user",
-      "text": "Sells things you mined for coins. For example: !sell diamond 5.",
+      "text": "Sells things you mined or fish you caught for coins. For example: !sell diamond 5.",
       "usage": "Sell raw resources for coins (e.g. `!sell diamond 5`).",
       "description": "Sell raw resources for coins (e.g. !sell diamond 5).",
       "use_cases": null,
@@ -4848,7 +4848,7 @@
       "category": "economy",
       "cooldown": null,
       "permissions": "user",
-      "text": "Sells everything you mined for coins. Your gear stays.",
+      "text": "Sells everything you mined and all your fish for coins. Your gear stays.",
       "usage": "Sell every raw resource in your inventory for coins.",
       "description": "Sell every raw resource in your inventory for coins.",
       "use_cases": null,

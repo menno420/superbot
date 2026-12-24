@@ -159,6 +159,9 @@ CATALOGUE: dict[str, AIToolMetadata] = {
     "get_ai_tool_catalog": AIToolMetadata(
         toolsets=frozenset({TOOLSET_SELF_AWARENESS}),
     ),
+    "find_bot_command": AIToolMetadata(
+        toolsets=frozenset({TOOLSET_SELF_AWARENESS}),
+    ),
     "get_ai_policy_explanation": AIToolMetadata(
         toolsets=frozenset({TOOLSET_SELF_AWARENESS}),
         freshness="live",
