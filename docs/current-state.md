@@ -46,7 +46,8 @@ Only in [`NEXT-TASKS.md`](NEXT-TASKS.md). Plans that can still be built: [`plann
 ## Gates
 
 - Costs money, calls an outside service or writes through the AI: ask the owner first (Q-0048).
-- The AI storyteller in adventures has his yes (Q-0279): off by default, with limits.
+- The AI storyteller in adventures is built (Q-0279): off by default for each server, with limits. Raising a limit, or
+  switching it on outside the test server, is his decision.
 - Image moderation stays off at his request.
 
 ## Known UX follow-ups

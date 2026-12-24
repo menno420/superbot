@@ -26,7 +26,9 @@ and the simulator accepted it.
 ## Checks
 
 - Unit tests with nonsense forms, and pressed through on the imitation Discord with memory and a real Postgres.
-- 10 real stories: 6 of 6 passed with `gpt-5.4-mini`, 3 of 4 with `gpt-4o-mini`.
+- Real stories: with `gpt-5.4-mini` 8 of 8 passed in the end, with `gpt-4o-mini` 3 of 4.
+- Live in the test server after the merge: one story asked for, accepted, and played to an ending with its pictures.
+- Found there and fixed in a second pull request: choices that used an item the player did not have.
 
 ## Context delta
 

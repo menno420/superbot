@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T21:53:14Z",
+    "generated_at": "2026-12-24T22:19:02Z",
     "build": {
-      "commit": "4600abf7",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/adventure-storyteller-invents",
-      "committed_at": "2026-12-24T21:53:14Z"
+      "commit": "262d37a9",
+      "subject": "AI stories: no choice with an item the player does not have; close the storyteller's docs",
+      "committed_at": "2026-12-24T22:19:02Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3786,6 +3786,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-24-fantasy-fight-pictures.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — pictures of fantasy fights",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": true
+    },
+    {
       "file": "2026-12-24-fair-dice.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — fair dice, and Combat points that count",
@@ -4136,14 +4144,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-counting-codex-findings.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — counting: three wrong answers Codex found in the new maths",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4425,20 +4425,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-round3-dispatch-2",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-10-round3-dispatch-4-sim-lab",
       "date": "2026-07-10",
@@ -7224,6 +7210,20 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-24-fantasy-fight-pictures",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -7374,7 +7374,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/routing.py",
-          "line": 136,
+          "line": 138,
           "layer": "core",
           "has_default": true
         }
@@ -7422,7 +7422,7 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/image_gateway.py",
-          "line": 68,
+          "line": 72,
           "layer": "core",
           "has_default": true
         }
@@ -7949,7 +7949,7 @@
         },
         {
           "file": "disbot/core/runtime/ai/providers/openai_moderation.py",
-          "line": 73,
+          "line": 82,
           "layer": "core",
           "has_default": true
         },

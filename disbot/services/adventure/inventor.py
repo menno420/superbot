@@ -49,7 +49,7 @@ The story:
 reason for what it does. Surprise the reader: no chosen ones, no dark lords, no \
 glowing crystals, no ancient prophecy.
 - Everything hangs together: an item from the opening is the thing that helps later, \
-and the text there shows how. The scenes follow each other whichever way was taken, so \
+and it makes sense that it does. The scenes follow each other whichever way was taken, so \
 a scene never says which way that was.
 - A dry, warm sense of humour. Concrete things instead of big words. Nobody dies, no \
 blood.
@@ -61,13 +61,16 @@ The fields:
 - scene text: what the players see and what the problem is, two or three sentences, \
 at most 60 words. Do not name the choices in it.
 - label: what the players do, two to five words, beginning with a verb.
+- An item is named only in a choice that gives it or needs it. In every other choice \
+some players do not have it, so its texts never mention it.
 - works and fails: what happens then, one or two sentences, at most 40 words. A task: \
 one sentence. When a choice gives an item, works tells how they get it. Only \
 where plan says so, fails ends with the first enemy noticing them. A failure is never \
-the end. Every text is filled in.
+the end. Every fails is written, in the opening too: anything can fail.
 - skill: might is strength, agility is quick and quiet, wits is thinking and knowing, \
 heart is talking and feeling. Each choice of a scene uses another skill.
-- items: a thing or a piece of knowledge, one to three words, without "the".
+- items: the name of a thing or of a piece of knowledge, one to three words, without \
+"the" and without a verb.
 - enemies: one creature or person each, a name of one to three words without "the". \
 before_big_hit: one sentence that shows it is about to strike hard. weak_against: force \
 (weapons), magic or cunning (tricks). gift: what makes the last enemy special.
