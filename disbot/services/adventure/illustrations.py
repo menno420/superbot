@@ -12,6 +12,7 @@ import hashlib
 import logging
 
 from services import adventure_service, ai_gateway
+from services.adventure.looks import LOOKS
 from services.adventure.story import Scene
 from services.ai_gateway import GeneratedImage
 from utils.db import adventure_pictures as db
@@ -41,10 +42,9 @@ def shows(game: adventure_service.Game | None, scene_key: str) -> bool:
 def _prompt(scene: Scene) -> str:
     """Only what the players can read: nothing the story still hides."""
     return (
-        "Original illustrated fantasy tabletop adventure scene. "
-        "Cinematic setting, atmosphere, visible characters and obstacles. "
-        "No text, labels or graphic injury. Depict only the following revealed scene: "
-        f"{scene.title}. {scene.text}"
+        f"{LOOKS[scene.look]} A scene from a fantasy tabletop adventure. "
+        "No text, labels or graphic injury. Show only this: "
+        + (scene.picture or f"{scene.title}. {scene.text}")
     )
 
 
