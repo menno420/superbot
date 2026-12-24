@@ -1,0 +1,1 @@
+- `claude/adventure-storyteller-listens` · AI storyteller for `!adventure`, step 2 of 3: players type what they do (plan 2b, Q-0279), and the design of step 3 · `disbot/services/adventure/listener.py` `disbot/views/adventure/saying.py` `disbot/views/adventure/presses.py` · 2026-12-24
