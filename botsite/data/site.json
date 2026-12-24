@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-23T20:32:38Z",
+    "generated_at": "2026-12-24T11:09:19Z",
     "build": {
-      "commit": "2170a2e3",
-      "subject": "Merge pull request #2563 from menno420/claude/trivia-and-duel-runs",
-      "committed_at": "2026-12-23T20:32:38Z"
+      "commit": "67a366c",
+      "subject": "fix(xp): !resetxp leaves the member's coins alone",
+      "committed_at": "2026-12-24T11:09:19Z"
     }
   },
   "counts": {
@@ -15562,7 +15562,7 @@
       "category": "progression",
       "cooldown": null,
       "permissions": "administrator",
-      "text": "Sets a member's XP back to zero.",
+      "text": "Sets a member's XP back to zero. Their coins stay.",
       "usage": "Reset a user's XP to zero (admin only).",
       "description": "Reset a user's XP to zero (admin only).",
       "use_cases": null,
