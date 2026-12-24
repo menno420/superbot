@@ -127,7 +127,11 @@ async def get_status(user_id: int, guild_id: int) -> FarmStatus:
         state=settled,
         eggs_gained=max(0, settled.eggs - stored.eggs),
         elapsed_seconds=max(0, now - stored.updated_at),
-        at_capacity=settled.eggs >= farm_mod.coop_capacity(settled.coop_level),
+        at_capacity=settled.eggs
+        >= farm_mod.coop_capacity(
+            settled.coop_level,
+            settled.chickens,
+        ),
     )
 
 
@@ -138,6 +142,7 @@ class CollectResult:
     success: bool
     message: str
     eggs_collected: int = 0
+    golden_eggs: int = 0
     coins_earned: int = 0
     new_balance: int | None = None
     #: Inline shared-game level-up notice (set only when collecting crossed one).
@@ -163,8 +168,9 @@ async def collect(user_id: int, guild_id: int) -> CollectResult:
         )
 
     has = await character_service.perks_of(guild_id, user_id)
+    golden = farm_mod.golden_eggs(settled.eggs)
     payout = skill_trees.more(
-        farm_mod.collect_value(settled.eggs),
+        farm_mod.collect_value(settled.eggs) + golden * farm_mod.GOLDEN_VALUE,
         has,
         skill_trees.EGGS,
     )
@@ -214,11 +220,16 @@ async def collect(user_id: int, guild_id: int) -> CollectResult:
         await game_xp_service.emit_award_events(award)
         xp_note = award.note if award.leveled_up else None
 
+    found = ""
+    if golden:
+        what = "a golden egg" if golden == 1 else f"{golden} golden eggs"
+        found = f"✨ **You found {what}!** "
     return CollectResult(
         True,
-        f"🥚 Collected **{settled.eggs}** egg(s) for **{payout}** 🪙! "
+        f"{found}🥚 Collected **{settled.eggs}** egg(s) for **{payout}** 🪙! "
         f"Balance: **{new_balance}** 🪙.",
         eggs_collected=settled.eggs,
+        golden_eggs=golden,
         coins_earned=payout,
         new_balance=new_balance,
         xp_note=xp_note,
@@ -308,11 +319,11 @@ async def upgrade_coop(user_id: int, guild_id: int) -> PurchaseResult:
         return PurchaseResult(
             False,
             f"🏠 Your coop is already maxed at level **{farm_mod.MAX_COOP_LEVEL}** "
-            f"(holds **{farm_mod.coop_capacity(coop)}** eggs).",
+            f"(holds **{farm_mod.coop_hours(coop)}** hours of eggs).",
         )
     settled = farm_mod.settle(_stored_state(now, chickens, eggs, ts, coop), now)
     price = farm_mod.coop_upgrade_price(coop)
-    new_capacity = farm_mod.coop_capacity(coop + 1)
+    new_hours = farm_mod.coop_hours(coop + 1)
 
     try:
         async with db.transaction() as conn:
@@ -352,7 +363,7 @@ async def upgrade_coop(user_id: int, guild_id: int) -> PurchaseResult:
     return PurchaseResult(
         True,
         f"🏠 Upgraded your coop to level **{settled.coop_level + 1}** for "
-        f"**{price}** 🪙 — it now holds **{new_capacity}** eggs! "
+        f"**{price}** 🪙 — it now holds **{new_hours}** hours of eggs! "
         f"Balance: **{new_balance}** 🪙.",
         new_balance=new_balance,
     )
