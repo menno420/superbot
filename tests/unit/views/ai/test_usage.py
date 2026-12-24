@@ -50,6 +50,7 @@ async def test_nonowners_blocked_including_direct_callbacks_and_services(reads):
     for callback in (
         ui.open_usage,
         ui.UsageView().here.callback,
+        ui.UsageView().reload_data.callback,
         ui.UsageView().budget.callback,
         AIPanelView().usage_btn.callback,
     ):
@@ -96,6 +97,107 @@ async def test_member_self_only(reads, monkeypatch):
     reads.assert_not_awaited()
     content = request.edit_original_response.await_args.kwargs["content"]
     assert "3 of 10" in content and "neurons" not in content
+    assert "7 image attempts left today" in content
+    assert "00:00 UTC" in content
+
+
+@pytest.mark.parametrize(
+    ("used", "limit", "text"),
+    [
+        (9, 10, "1 image attempt left"),
+        (11, 10, "0 image attempts left"),
+        (0, 0, "requests are disabled"),
+    ],
+)
+async def test_member_boundaries(monkeypatch, used, limit, text):
+    monkeypatch.setattr(
+        service, "personal_limit", AsyncMock(return_value=(used, limit))
+    )
+    request = event(8)
+    await ui.open_member_usage(request)
+    assert text in request.edit_original_response.await_args.kwargs["content"]
+
+
+async def test_refresh_keeps_scope_period_and_filter_even_when_empty(reads):
+    view = ui.UsageView(7, True, "Feature · media.purge")
+    request = event()
+    await view.reload_data.callback(request)
+    start, end, guild = reads.await_args.args
+    assert (end.date() - start.date()).days == 6
+    assert guild == 112
+    result = request.edit_original_response.await_args.kwargs
+    new = result["view"]
+    assert new.week.style == ui.discord.ButtonStyle.primary
+    assert new.here.label == "All servers"
+    assert "This server" in result["embed"].description
+    assert "No records for this selection" in result["embed"].fields[0].value
+    active = [o for o in new.section.options if o.default]
+    assert [(o.label, o.value) for o in active] == [
+        ("Feature · Media cleanup", "Feature · media.purge")
+    ]
+    assert len(ui.UsageView().section.options) == 5
+
+
+async def test_busy_report_fits_discord_and_keeps_complete_lines(reads):
+    report = await service.overview(7)
+    for i in range(40):
+        report.providers[f"provider{i}"] = 1
+        report.features["x" * 75 + str(i)] = 1
+        report.attempts[f"image.quick · gpt-{'x' * 64} · error{i}"] = 1
+    view = ui.UsageView(detail="Feature · media.purge")
+    view.set_filters(report)
+    assert len(view.section.options) <= 25
+    assert all(
+        len(o.label) <= 100 and len(o.value) <= 100 for o in view.section.options
+    )
+    for detail in ("Images", "Providers"):
+        embed = ui.build_usage_embed(report, detail)
+        assert len(embed) < 6000
+        assert all(len(f.value) <= 1024 for f in embed.fields)
+        assert any("of 40 entries" in f.value for f in embed.fields)
+
+
+async def test_overview_highlights_issues_and_separates_health(reads):
+    report = await service.overview(7)
+    report.start = datetime(2026, 12, 31, tzinfo=timezone.utc)
+    report.kinds.update(command=1, job=2)
+    report.features.update({"ai usage": 1, "media.purge": 2})
+    report.activity.update(ok=3)
+    report.providers.update(btd6=123)
+    report.outcomes.update(ok=121, timeout=2)
+    report.failures = 1
+    report.pending = 7
+    report.peak_rss = 10 * 1048576
+    main = ui.build_usage_embed(report)
+    text = "\n".join(f"{f.name} {f.value}" for f in main.fields)
+    assert "3 actions" in text
+    assert "**1** command  ·  **2** background jobs" in text
+    assert "Media cleanup" in text
+    assert "123 calls to BTD6" in text
+    assert "⚠️ **2** timed out" in text
+    assert "Meter health" in text
+    assert "queued" not in text
+    assert "MiB" not in text
+    assert "left today" in text
+    assert text.count("01 Jan") == 1
+    health = ui.build_usage_embed(report, "Meter health")
+    metrics = "\n".join(f.value for f in health.fields)
+    assert "**7** queued" in metrics
+    assert "**1** write error" in metrics
+    assert "10.0 MiB" in metrics
+
+
+async def test_distinguishes_empty_history_zero_tokens_and_missing_data(reads):
+    report = await service.overview(7)
+    empty = ui.build_usage_embed(report)
+    assert "No meter records" in empty.footer.text
+    assert any("No external calls" in field.value for field in empty.fields)
+    report.tokens = {"output": 0}
+    report.text_calls = report.incomplete = 1
+    tokens = ui.build_usage_embed(report, "Providers").fields[-1].value
+    assert "Input —" in tokens
+    assert "Output **0**" in tokens
+    assert "Partial data" in tokens
 
 
 async def test_totals_do_not_mix_units_and_retries(reads):

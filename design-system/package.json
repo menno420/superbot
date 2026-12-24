@@ -36,8 +36,8 @@
     "react-dom": "^18.0.0"
   },
   "devDependencies": {
-    "@storybook/react": "^10.4.6",
-    "@storybook/react-vite": "^10.4.6",
+    "@storybook/react": "^10.6.11",
+    "@storybook/react-vite": "^10.6.11",
     "@types/node": "^22.20.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
@@ -46,11 +46,16 @@
     "postcss": "^8.5.25",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "storybook": "^10.4.6",
+    "storybook": "^10.6.11",
     "tailwindcss": "^3.4.15",
     "tsup": "^8.3.5",
     "typescript": "^5.6.3",
     "vite": "^8.0.16",
-    "vitest": "^3.2.6"
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
+    "esbuild": "^0.28.1"
   }
 }
