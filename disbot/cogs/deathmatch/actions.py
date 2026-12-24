@@ -1,25 +1,10 @@
 """Deathmatch action helpers (PR 6).
 
-Shared helpers for the playable Help/Games → Deathmatch panel
-(``views.games.deathmatch_panel``). The cog's typed ``!deathmatch``
-command body remains authoritative for the human-PvP path; these
-helpers wrap the same ``_Duel`` state for both PvP-from-panel and
-the new bot-duel path.
-
-Bot-duel stats rule (PR 6, plan §13):
-
-* Player-vs-bot duels do **NOT** call ``Deathmatch.update_leaderboard``
-  or ``db.update_deathmatch``. Bot wins/losses are shown only in the
-  match result embed.
-* Player-vs-player duels keep the existing leaderboard write path
-  exactly as it was.
-* Rationale: prevent farming or distortion of PvP rankings via the
-  bot opponent.
+Who may duel whom, for every way a duel can start.
 """
 
 from __future__ import annotations
 
-import random
 from typing import TYPE_CHECKING
 
 import discord
@@ -31,28 +16,6 @@ if TYPE_CHECKING:
     # removes the module-level ``actions → deathmatch_cog`` runtime edge that
     # closed the actions ↔ deathmatch_cog ↔ deathmatch_panel import cycle.
     from cogs.deathmatch_cog import Deathmatch
-
-# ---------------------------------------------------------------------------
-# Bot AI v1
-# ---------------------------------------------------------------------------
-
-
-def pick_bot_action(bot_hp: int) -> str:
-    """Return ``"attack"`` or ``"defend"`` for the bot's turn.
-
-    v1 strategy is intentionally simple and deterministic-seedable for
-    tests: 70% attack / 30% defend at full health; biases slightly
-    more defensive as HP drops below 50%.
-    """
-    choices: tuple[str, ...]
-    if bot_hp < 25:
-        choices = ("attack", "defend", "defend")
-    elif bot_hp < 50:
-        choices = ("attack", "attack", "defend")
-    else:
-        choices = ("attack", "attack", "attack", "defend")
-    return random.choice(choices)
-
 
 # ---------------------------------------------------------------------------
 # Duel-key helpers

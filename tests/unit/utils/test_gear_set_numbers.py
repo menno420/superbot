@@ -6,11 +6,11 @@ These tests ARE that contract:
 
 * **Monotonic** — within every family, each tier is strictly better than the
   one below (summed stats), and prices/values/durability rise with it.
-* **Sim-sane** — a deterministic duel simulation over the real ``_Duel``
-  combat math pins win-rate bands: mirror fights stay fair, a one-tier gear
-  gap is an edge (not an auto-win), and full diamond vs bare is earned
-  dominance.  Retuning the tables outside these bands fails CI — the Q-0087
-  "simulation as the balance methodology" decision applied to gear.
+* **Sim-sane** — duels on the shared fight engine (``services.fights``) pin
+  win-rate bands: mirror fights stay fair, better gear is an edge, and full
+  diamond against nothing is dominance but no certainty.  Since 2026-12-24
+  (Q-0280) armour stops a share of a hit instead of a fixed amount, so a tier
+  gap that used to win 99% now wins about 58%.
 
 Design rationale: docs/planning/gear-set-numbers-2026-06-11.md.
 """
@@ -19,9 +19,9 @@ from __future__ import annotations
 
 import random
 from dataclasses import astuple
-from types import SimpleNamespace
 
-from cogs.deathmatch_cog import BASE_ATTACK_DAMAGE, _Duel
+from services.fights import minds
+from services.fights.duel import Duel, Duelist
 from utils import equipment as eq
 from utils.mining import items, market
 from utils.mining.recipes import load_recipes
@@ -114,100 +114,70 @@ def test_every_wearing_item_is_repairable_via_the_shop_knob():
 
 
 # ---------------------------------------------------------------------------
-# Sim-sanity — the duel bands (deterministic, real combat math)
+# Sim-sanity — the duel bands (seeded, on the real fight engine)
 # ---------------------------------------------------------------------------
 
 
-def test_full_diamond_defense_stays_below_the_base_attack():
-    # The flat-reduction formula cliffs when defense reaches the base attack:
-    # every bare hit would floor at 1.  Pin the headroom.
-    stats = eq.compute_stats(_full_set("diamond"))
-    assert stats.defense < BASE_ATTACK_DAMAGE, stats.defense
+def _fighter(gear: dict[str, str]):
+    return Duelist(1, "One", stats=eq.compute_stats(gear)).fighter(0)
 
 
-def _duel_p1_winrate(
-    p1_gear: dict[str, str],
-    p2_gear: dict[str, str],
-    *,
-    n: int = 400,
-) -> float:
-    """Share of *n* always-attack duels won by player 1 (seeded, alternating
-    first mover so first-strike advantage cancels out)."""
-    rng_seed = 1234
-    random.seed(rng_seed)
-    p1 = SimpleNamespace(id=1, display_name="One")
-    p2 = SimpleNamespace(id=2, display_name="Two")
-    wins = 0
-    for round_no in range(n):
-        duel = _Duel(
-            p1,
-            p2,
-            p1_stats=eq.compute_stats(p1_gear),
-            p2_stats=eq.compute_stats(p2_gear),
-        )
-        attacker, defender = (
-            (p1, p2) if round_no % 2 == 0 else (p2, p1)
-        )  # alternate who strikes first
-        while duel.player1_hp > 0 and duel.player2_hp > 0:
-            duel.attack(attacker.id, defender.id)
-            attacker, defender = defender, attacker
-        if duel.player2_hp <= 0:
-            wins += 1
-    return wins / n
+def _strength(gear: dict[str, str]) -> float:
+    """How long you last times how hard you hit: exact, so small edges show."""
+    me = _fighter(gear)
+    return me.hit * me.most / (1 - me.armour)
+
+
+def _winrate(one: dict[str, str], two: dict[str, str], n: int = 600) -> float:
+    dice, won = random.Random(1234), 0.0
+    pair = [Duelist(k, "x", stats=eq.compute_stats(g)) for k, g in ((1, one), (2, two))]
+    for _ in range(n):
+        duel = Duel(*pair, dice=dice)
+        while not duel.is_over:
+            a, b = duel.fighters
+            for me, other in ((a, b), (b, a)):
+                move = minds.duelist(
+                    me.special, me.rest, other.special, other.rest, dice
+                )
+                duel.choose(me.key, move)
+            duel.play()
+        won += 0.5 if duel.winner is None else duel.winner == 1
+    return won / n
 
 
 def test_mirror_fight_is_fair():
-    rate = _duel_p1_winrate(_full_set("iron"), _full_set("iron"))
-    assert 0.40 <= rate <= 0.60, rate
+    assert 0.43 <= _winrate(_full_set("iron"), _full_set("iron")) <= 0.57
 
 
-def test_a_single_piece_tier_gap_is_an_edge_not_a_decision():
-    # Measured WITHOUT set bonuses in play (both sides one piece short of a
-    # set): one piece a tier up tilts the fight, it must not decide it.
+def test_a_single_piece_a_tier_up_is_a_small_edge():
+    # Measured WITHOUT set bonuses in play (both sides one piece short of a set).
     for slot, upgrade in (
         (eq.WEAPON, "silver sword"),
         (eq.CHESTPLATE, "silver chestplate"),
         (eq.BOOTS, "silver boots"),
     ):
         base = _full_set("iron")
-        del base[eq.HELMET]  # no helmet → no set bonus on either side
-        upgraded = dict(base)
-        upgraded[slot] = upgrade
-        rate = _duel_p1_winrate(upgraded, base)
-        # Always-attack amplifies small edges (real play adds defend timing);
-        # the contract is "favoured, never guaranteed".
-        assert 0.50 <= rate <= 0.85, (upgrade, rate)
+        del base[eq.HELMET]
+        assert 1 < _strength(base | {slot: upgrade}) / _strength(base) < 1.1
 
 
-def test_one_full_set_tier_gap_wins_decisively():
-    # A complete set one tier higher (six pieces + bonus) is a major
-    # investment — it should win clearly, but never become a guaranteed
-    # stomp the simulation can't distinguish from a bug.
+def test_one_full_set_tier_gap_is_an_edge_not_a_decision():
     for lower, higher in zip(eq.TIER_ORDER, eq.TIER_ORDER[1:]):
-        rate = _duel_p1_winrate(_full_set(higher), _full_set(lower))
-        assert 0.75 <= rate <= 0.995, (lower, higher, rate)
+        rate = _winrate(_full_set(higher), _full_set(lower))
+        assert 0.52 <= rate <= 0.75, (lower, higher, rate)
 
 
 def test_breaking_a_complete_set_for_one_higher_piece_is_a_downgrade():
-    # The intentional collection breakpoint: the same-tier bonus outweighs a
-    # single next-tier piece, so "upgrade by batches" is the design.  The
-    # Gear panel warns ("⚠ breaks set bonus") and best_loadout is set-aware
-    # because of exactly this dynamic.
-    broken = _full_set("iron")
-    broken[eq.CHESTPLATE] = "silver chestplate"
-    rate = _duel_p1_winrate(broken, _full_set("iron"))
-    assert rate < 0.50, rate
+    # The same-tier bonus outweighs a single next-tier piece, so "upgrade by
+    # batches" is the design. The Gear panel warns, and best_loadout knows it.
+    broken = _full_set("iron") | {eq.CHESTPLATE: "silver chestplate"}
+    assert _strength(broken) < _strength(_full_set("iron"))
 
 
-def test_full_diamond_vs_bare_is_earned_dominance():
-    rate = _duel_p1_winrate(_full_set("diamond"), {})
-    assert rate >= 0.90, rate
+def test_full_diamond_vs_bare_is_dominance_but_not_certain():
+    assert 0.85 <= _winrate(_full_set("diamond"), {}) <= 0.98
 
 
-def test_bare_vs_bare_unchanged_by_the_set_model():
-    # The historical 100 HP / 15-damage duel must be untouched.
-    duel = _Duel(
-        SimpleNamespace(id=1, display_name="One"),
-        SimpleNamespace(id=2, display_name="Two"),
-    )
-    assert duel.player1_max_hp == duel.player2_max_hp == 100
+def test_without_gear_everybody_is_the_same():
+    me = _fighter({})
+    assert (me.most, me.hit, me.armour) == (100, 16, 0)

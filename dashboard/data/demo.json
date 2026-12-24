@@ -1042,7 +1042,7 @@
     "allowed_values": [],
     "capability_required": "deathmatch.game.challenge",
     "default": 60,
-    "hint": "Seconds each player has to respond on their turn before the duel times out and the opponent wins by default.",
+    "hint": "Seconds both players have to choose a move in every round. Who is too late loses.",
     "input_hint": "numeric_presets",
     "name": "turn_timeout",
     "provenance": "default",

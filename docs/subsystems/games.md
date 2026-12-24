@@ -188,13 +188,22 @@ also reachable via `!farm` and the Explore world hub.
   catalogued `game_xp.*` events after commit. Leaderboards: `gamexp` + `crafting`
   rank providers.
 - **Endless duels against the bot (owner-directed, 2026-12-23):** button **Endless run** on `!deathmatch`.
-  Rules in `services/duel_run.py`, screens in `views/games/deathmatch_run.py`, health and hits from the
-  cog's `_Duel`. Level (Easy, Normal, Hard), lives and turn time are the quiz's (`services/quiz/levels.py`);
+  Rules in `services/duel_run.py`, screens in `views/games/deathmatch_run.py`, the fight
+  itself from `services/fights`. Level (Easy, Normal, Hard), lives and turn time are the quiz's (`services/quiz/levels.py`);
   the last chosen level is shared with the quiz. Every opponent is a bit stronger. The bot sometimes winds up
   for a big hit (at least every fourth turn) that **Defend** blocks: without it, always attacking was best. **Gear does not count**: in a
   simulation a diamond set tripled the record. Bot duels still stay off the PvP board.
 - **Records of endless runs:** `services/game_run_service.py`, table `game_runs` (migration 120), one best run
   per member, game and level, saved after every win. The next game needs a name there and a `RunProvider`.
+- **One fight engine (Q-0280, 2026-12-24):** `services/fights` holds the rules for duels, endless runs and
+  adventures. `moves.py`: Attack beats Trick, Trick beats Defend, Defend beats Attack, plus the special move of your
+  character. `engine.py`: one round, everybody at the same time (for players against the bot, players first).
+  `minds.py`: how the bot chooses. `duel.py`: one duel and what gear is worth in it. `words.py`: the same lines
+  everywhere. A new game with fights builds `Fighter`s and calls `play_round`; it never rolls damage itself.
+  Creature battles keep their own element rules.
+- **Equal or own gear:** the challenged member chooses. An equal duel counts for the leaderboard and wears nothing;
+  one with own gear is the other way round. Both give duel XP. Numbers are pinned in `test_fights.py`,
+  `test_gear_set_numbers.py` and `test_duel_run.py`.
 - **Duels tick combat-gear wear (Q-0054, shipped 2026-06-10):** a finished PvP
   deathmatch wears each human fighter's equipped combat pieces once
   (`ACTION_DUEL` in `utils/mining/workshop.py` — all six set slots since the

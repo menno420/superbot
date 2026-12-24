@@ -112,3 +112,24 @@ Steps 1 and 2. What differs from the text above:
 - Improvise copies the last special move of a friend in this fight; without an example it is a random one.
   A lone Wanderer wins the last fight about as often as a Warrior (93% on Normal, 56% on Hard).
 - Duels between members and adventures give game XP, under the same daily limit per game.
+
+## Built: the fight engine (2026-12-24)
+
+Step 3, in `services/fights`. The numbers come from calculating perfect play between two equal duelists.
+
+| What | Before | Now |
+|---|---|---|
+| Best mix of Attack, Defend, Trick for two perfect players | only Attack | 47%, 28%, 25% |
+| Advantage of who starts | 71% wins | none, both choose at once |
+| A full gear set one tier lower | wins about 1% | wins about 42% |
+| No gear against full diamond | wins 0% | wins about 7% |
+| Two different characters against each other, perfect play | not possible | 44 to 56%, Healer against Warrior 61% |
+| Endless run, half of the good players beat | 13, 10, 7 | 13, 10, 7 |
+| Alone in the last fight on Hard, good play | 49 to 66% | 78 to 89% |
+
+- The challenged member picks an equal duel (leaderboard) or one with own gear (gear wears, no leaderboard).
+- Enemies in stories may have `weak` and `strong`: `force`, `magic` or `cunning`.
+- An enemy shows its big hit and its guard; some of its normal turns are tricks, so only defending loses.
+- Gear damage, armour and health in a duel are shares: every point helps a little less than the one before it.
+- Not in this step: choosing four moves to take along (skill trees) and teams of members against each other. The
+  engine already takes any number of fighters per side.

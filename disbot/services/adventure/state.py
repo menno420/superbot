@@ -46,6 +46,7 @@ class Foe:
     winding_up: bool = False
     calm: int = 0  # rounds since the last big hit
     seen: str = ""  # the last special move of the party, for who improvises
+    guarding: bool = False  # it defends in the next round
 
 
 @dataclass

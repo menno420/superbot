@@ -228,7 +228,7 @@ async def _resolve(game: Game, conn: asyncpg.Connection) -> None:
 
 
 # What a move in a fight trains; a roll trains the stat it was for.
-_MOVE_TRAINS = {rules.ATTACK: STRENGTH, rules.DEFEND: HEART}
+_MOVE_TRAINS = {rules.ATTACK: STRENGTH, rules.DEFEND: HEART, rules.TRICK: AGILITY}
 _SPECIAL_TRAINS = {GUARD: STRENGTH, TRIP: AGILITY, FIREBALL: MAGIC, MEND: HEART}
 
 
@@ -531,6 +531,8 @@ async def deeds(adventure_id: int) -> dict[int, Deeds]:
             if event["kind"] == "move":
                 mine_ = done.setdefault(event["user"], Deeds())
                 mine_.damage += event.get("damage", 0)
+            elif event["kind"] == "hit":
+                done.setdefault(event["user"], Deeds()).damage += event.get("back", 0)
             elif event["kind"] == "roll" and event["won"]:
                 done.setdefault(event["user"], Deeds()).rolls_won += 1
     return done

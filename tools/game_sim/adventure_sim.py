@@ -22,16 +22,20 @@ LEVELS = {1: "Easy", 2: "Normal", 3: "Hard"}
 def _fight_move(style: str, adventure: state.Adventure, hero: state.Hero) -> str:
     foe = adventure.foe
     assert foe is not None  # noqa: S101
-    if style == "attack":
-        return rules.ATTACK
+    if style in (rules.ATTACK, rules.DEFEND):
+        return style
     if style == "random":
-        moves = [rules.ATTACK, rules.DEFEND] + ([] if hero.rest else [rules.SPECIAL])
+        moves = [rules.ATTACK, rules.DEFEND, rules.TRICK] + (
+            [] if hero.rest else [rules.SPECIAL]
+        )
         return random.choice(moves)  # noqa: S311
     special = hero.hero_class.special
     if foe.winding_up:
         if special in ("guard", "trip") and not hero.rest:
             return rules.SPECIAL
         return rules.DEFEND
+    if foe.guarding:
+        return rules.TRICK
     hurt = any(h.health < h.hero_class.health - 9 for h in adventure.party)
     if not hero.rest and (special == "fireball" or (special == "mend" and hurt)):
         return rules.SPECIAL

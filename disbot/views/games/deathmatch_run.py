@@ -1,13 +1,13 @@
 """The screens of an endless run of duels against the bot.
 
 Choose a level, fight, a short break after every duel, the result. The rules
-are in :mod:`services.duel_run`; hits and health are the cog's own ``_Duel``.
+are in :mod:`services.duel_run`, the fight itself is :mod:`services.fights`.
 """
 
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from time import monotonic
 from typing import Any
@@ -15,21 +15,22 @@ from typing import Any
 import discord
 
 from core.runtime.interaction_helpers import safe_defer
-from services import game_run_service, quiz_service
+from services import character_service, game_run_service, quiz_service
 from services import score_picture_service as pictures
-from services.duel_run import ATTACK, DEFEND, TURN_SECONDS, DuelRun
+from services.duel_run import TURN_SECONDS, DuelRun
+from services.fights.duel import Duel, DuelError, Duelist
 from services.quiz.levels import LEVELS, Level
 from utils.discord_retry import DISCORD_ERRORS, retry_connection
 from utils.score_pictures import render_quiz_result
 from utils.ui_constants import GAME_COLOR
 from views.base import BaseView, HubView
+from views.games.fight_screen import add_moves, bar, paint_moves, side
 from views.quiz.pictures import edit_fields
 
 logger = logging.getLogger("bot.views.games.deathmatch_run")
 
 _GAME = game_run_service.DEATHMATCH
 _SCENE = "forge"
-_BAR = 10
 _BREAK_SECONDS = 180
 _LOOK_SECONDS = 1.5  # before Play again works
 
@@ -45,9 +46,9 @@ class _Run:
     style: str
     record: int  # the best one before this run
     press: discord.Interaction
-    duel: Any = None
+    me: Duelist
+    duel: Duel | None = None
     saved: bool = True
-    lines: list[str] = field(default_factory=list)
 
     async def draw(
         self,
@@ -71,27 +72,35 @@ class _Run:
 
     async def fight(self) -> None:
         """A new opponent, or the same one again after a loss."""
-        from cogs.deathmatch_cog import _Duel  # views may not import cogs above
-
-        self.duel = _Duel(self.user, self.bot, p2_stats=self.rules.opponent())
-        self.lines = []
+        self.duel = self.rules.duel(self.me, self.bot.id)
         await self.show_fight(_FightView(self))
 
     async def show_fight(self, view: _FightView) -> None:
         duel, rules = self.duel, self.rules
+        assert duel is not None  # noqa: S101 — fight() made it
+        me, other = duel.fighters
+        paint_moves(view, duel, me.key)
         ends = datetime.now(tz=timezone.utc) + timedelta(seconds=rules.seconds)
         text = [
-            f"**You** · {_health(duel.player1_hp, duel.player1_max_hp)}",
-            f"**Opponent {rules.beaten + 1}** · "
-            f"{_health(duel.player2_hp, duel.player2_max_hp)}",
+            side(duel, self.me),
+            f"**Opponent {rules.beaten + 1}**\n{bar(other.health, other.most)}",
             "",
-            *(self.lines or ["Your move!"]),
+            *(duel.lines or ["Your move!"]),
+            *self._warning(),
             "",
             f"{_hearts(rules)} · 🏆 {rules.beaten} beaten",
             f"⏳ <t:{int(ends.timestamp())}:R>",
         ]
-        color = discord.Color.orange() if rules.winding_up else GAME_COLOR
+        color = discord.Color.orange() if rules.mood.winding_up else GAME_COLOR
         await self.draw(_embed(rules.level, text, color), view)
+
+    def _warning(self) -> list[str]:
+        mood = self.rules.mood
+        if mood.winding_up:
+            return ["", "⚠️ **A big hit is coming!** Defend stops it."]
+        if mood.guarding:
+            return ["", "🛡️ **It raises its guard.** Only a Trick gets past."]
+        return []
 
     async def settle(self, won: bool, note: str = "") -> None:
         """A duel is over: the break, or the end of the run."""
@@ -119,7 +128,7 @@ class _Run:
                 "That costs a life. You can try the same opponent again.",
             ]
         text = [
-            *self.lines,
+            *(self.duel.lines if self.duel and not note else []),
             "",
             *last,
             "",
@@ -159,12 +168,6 @@ class _Run:
         )
 
 
-def _health(now: int, most: int) -> str:
-    now = max(now, 0)
-    full = -(-_BAR * now // most)  # rounded up: alive is never an empty bar
-    return f"{'🟩' * full}{'⬛' * (_BAR - full)} {now}/{most}"
-
-
 def _hearts(rules: DuelRun) -> str:
     return "❤️" * rules.lives + "🖤" * (rules.level.lives - rules.lives)
 
@@ -194,6 +197,13 @@ async def _start(interaction: discord.Interaction, level: Level) -> None:
         style,
         records.get(level.key, 0),
         interaction,
+        # Your character comes along; gear and stats stay home.
+        await character_service.duelist(
+            guild_id,
+            interaction.user.id,
+            interaction.user.display_name,
+            own=False,
+        ),
     )
     await run.fight()
 
@@ -247,14 +257,18 @@ class DuelRunSetupView(HubView):
             "Fight the bot again and again, until your lives are gone. Every "
             "opponent is a bit stronger.",
             "",
-            "⚠️ Does the bot wind up for a big hit? Then **Defend** blocks it.",
+            "⚠️ Does the bot wind up for a big hit? Then **Defend** stops it.",
+            "🛡️ Does it raise its guard? Then only a **Trick** gets past.",
             "",
             f"{level.emoji} **{level.label}** · {level.seconds(TURN_SECONDS)} seconds "
             f"per turn · {level.lives} lives",
         ]
         if best:
             lines.append(f"🥇 Your record: {best} beaten")
-        lines.append("-# Everybody starts equal here: gear does not count.")
+        lines.append(
+            "-# Everybody starts equal here: gear and stats do not count, only the "
+            "special move of your character."
+        )
         return discord.Embed(
             title="🏃 Endless duels",
             description="\n".join(lines),
@@ -324,6 +338,7 @@ class _FightView(BaseView):
         self.run = run
         self._busy = False
         self._over = False
+        add_moves(self, self._move)
 
     async def _move(self, interaction: discord.Interaction, move: str) -> None:
         # A double click must not play a turn nobody saw.
@@ -332,34 +347,23 @@ class _FightView(BaseView):
             return
         self._busy = True
         run, duel = self.run, self.run.duel
-        run.lines = run.rules.turn(duel, move)
-        self._over = duel.player1_hp <= 0 or duel.player2_hp <= 0
+        assert duel is not None  # noqa: S101 — a fight is on the screen
         try:
+            try:
+                run.rules.turn(duel, move)
+            except DuelError:  # an old picture; the new one shows it resting
+                await safe_defer(interaction)
+                return
+            self._over = duel.is_over
             await safe_defer(interaction)
             run.press = interaction
             if self._over:
                 self.stop()
-                await run.settle(won=duel.player2_hp <= 0)
+                await run.settle(won=duel.winner == run.me.key)
             else:
                 await run.show_fight(self)
         finally:
             self._busy = False
-
-    @discord.ui.button(label="Attack", emoji="⚔️", style=discord.ButtonStyle.danger)
-    async def attack(
-        self,
-        interaction: discord.Interaction,
-        _button: discord.ui.Button,
-    ) -> None:
-        await self._move(interaction, ATTACK)
-
-    @discord.ui.button(label="Defend", emoji="🛡️", style=discord.ButtonStyle.primary)
-    async def defend(
-        self,
-        interaction: discord.Interaction,
-        _button: discord.ui.Button,
-    ) -> None:
-        await self._move(interaction, DEFEND)
 
     @discord.ui.button(label="Stop", style=discord.ButtonStyle.secondary, row=1)
     async def stop_run(
@@ -379,7 +383,6 @@ class _FightView(BaseView):
         if self._over:
             return
         self._over = True
-        self.run.lines = []
         await self.run.settle(won=False, note="⌛ **Too slow!**")
 
 

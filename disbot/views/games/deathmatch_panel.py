@@ -1,46 +1,37 @@
-"""Deathmatch hub panel — PR 6 (playable launcher + bot duels).
+"""Deathmatch hub panel: fight the bot, an endless run, or challenge a member.
 
-PR 6 replaces the empty ``discord.ui.View()`` that ``Deathmatch.
-build_help_menu_view`` previously returned with an actionable
-launcher: Fight Bot, Challenge Player, Rules. The PvP path reuses
-the cog's existing ``_Duel`` / ``_DuelView`` / ``_ChallengeView``;
-the new bot-duel path adds ``_BotDuelView`` on top of the same
-``_Duel`` state class.
-
-Bot-duel stats rule (plan §13):
-
-* Bot duels **do not** call ``cog.update_leaderboard`` or
-  ``db.update_deathmatch``. The result is shown only in the match
-  result embed.
-* PvP duels keep the existing leaderboard update path unchanged.
+A duel against the bot is only for fun: it writes nothing (no leaderboard, no XP,
+no gear wear), so nobody can farm it.
 """
 
 from __future__ import annotations
 
 import logging
+import random
 from typing import TYPE_CHECKING
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer, safe_edit
 from services import character_service
-from utils import equipment
+from services.fights import minds
+from services.fights.duel import Duel, DuelError, Duelist
+from utils.characters import CHARACTERS
 from utils.terminal_guard import SettleOnceMixin
 from utils.ui_constants import GAME_COLOR
 from views.base import HubView
 from views.games.common import BackToPanelButton
+from views.games.fight_screen import (
+    add_moves,
+    paint_moves,
+    rules_text,
+    side,
+    specials_text,
+)
 
 if TYPE_CHECKING:
-    # Type-only — the panel reuses the deathmatch cog's ``_Duel`` state class
-    # and the ``Deathmatch`` cog type for annotations. Importing them at module
-    # level is the ``views → cogs`` layer-boundary violation (ticket
-    # arch-fix-13); the runtime uses (`_Duel`/`_ChallengeView` instantiation,
-    # the `actions` helper calls, the `Deathmatch` isinstance check) are done
-    # via lazy function-body imports below. Only module-level imports are
-    # layer-checked, so this keeps the panel free of a module-level cogs edge
-    # while every symbol stays importable from its existing home (the test
-    # contract — including the `cogs.deathmatch_cog._tick_duel_gear_wear`
-    # string patch — is unchanged).
-    from cogs.deathmatch_cog import Deathmatch, _Duel
+    # Views may not import cogs at runtime above; the functions below do it late.
+    from cogs.deathmatch_cog import Deathmatch
 
 logger = logging.getLogger("bot.views.games.deathmatch_panel")
 
@@ -54,12 +45,12 @@ def build_deathmatch_overview_embed() -> discord.Embed:
     embed = discord.Embed(
         title="⚔️ Deathmatch",
         description=(
-            "A duel in turns: attack or defend.\n\n"
+            "You both choose a move in secret. Then you see what happens.\n\n"
             "🤖 **Fight Bot:** one duel, just for fun.\n"
             "🏃 **Endless run:** how many bots can you beat before your "
             "lives are gone?\n"
-            "👤 **Challenge Player:** a duel with another member. Only these "
-            "count for the PvP leaderboard."
+            "👤 **Challenge Player:** a duel with another member. An equal duel "
+            "counts for the leaderboard, one with your own gear does not."
         ),
         color=GAME_COLOR,
     )
@@ -71,90 +62,90 @@ def build_deathmatch_rules_embed() -> discord.Embed:
     embed = discord.Embed(
         title="⚔️ Deathmatch — Rules",
         description=(
-            "Two combatants start at **100 HP** and take turns "
-            "attacking or defending until one falls."
+            "You both choose a move in secret. When both chose, the round is "
+            "played. Who has no health left loses.\n\n" + rules_text()
         ),
         color=GAME_COLOR,
     )
     embed.add_field(
-        name="Actions",
-        value=(
-            "• **⚔️ Attack** — deal **15 damage** (10% chance of "
-            "**30 damage** critical).\n"
-            "• **🛡️ Defend** — halve incoming damage on the next "
-            "enemy attack."
-        ),
+        name="Your special move comes from your character",
+        value=specials_text() + "\n-# Choose your character with `!characters`.",
         inline=False,
     )
     embed.add_field(
-        name="Gear",
+        name="Two kinds of duels",
         value=(
-            "Equip combat gear from the mining hub (`!equip iron sword`, "
-            "`!equip armor`): a **weapon** adds attack damage, **armor** adds "
-            "max HP and flat damage reduction. A small, fair edge — not a "
-            "guaranteed win."
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name="Leaderboard",
-        value=(
-            "PvP wins and losses update the deathmatch leaderboard. "
-            "**Bot duels do not** — bot wins/losses stay off the "
-            "ranking to keep PvP fair. An **Endless run** has its own "
-            "leaderboard, and gear does not count there."
+            "⚖️ **Equal duel:** the same health and hits for both. Counts for the "
+            "leaderboard.\n"
+            "🎒 **Own gear:** your gear, skill points and stats help you. Better "
+            "gear helps, but playing well can beat it. It does not count for the "
+            "leaderboard, and your gear wears.\n"
+            "-# An endless run has its own leaderboard, and is equal for everybody."
         ),
         inline=False,
     )
     return embed
 
 
-def build_bot_duel_embed(
-    duel: _Duel,
-    player: discord.Member | discord.User,
-    bot_user: discord.User | discord.ClientUser,
-    last_action: str = "",
-) -> discord.Embed:
-    desc = (
-        f"**{player.display_name}** — "
-        f"{max(duel.player1_hp, 0)}/{duel.player1_max_hp} HP\n"
-        f"**{bot_user.display_name}** — "
-        f"{max(duel.player2_hp, 0)}/{duel.player2_max_hp} HP\n"
-    )
-    if not duel.is_over:
-        whose_turn = (
-            player.display_name if duel.turn.id == player.id else bot_user.display_name
-        )
-        desc += f"\nIt's **{whose_turn}**'s turn!"
-    if last_action:
-        desc += f"\n\n{last_action}"
+def build_bot_duel_embed(duel: Duel) -> discord.Embed:
     return discord.Embed(
-        title="⚔️ Bot Duel In Progress",
-        description=desc,
+        title=f"⚔️ Duel with the bot · round {duel.round}",
+        description="\n".join(
+            [
+                *(side(duel, who) for who in duel.duelists),
+                "",
+                *(duel.lines or ["Your move! The bot chooses in secret too."]),
+            ],
+        ),
         color=discord.Color.dark_red(),
     )
 
 
-def build_bot_duel_result_embed(
-    duel: _Duel,
-    player: discord.Member | discord.User,
-    bot_user: discord.User | discord.ClientUser,
-    last_action: str,
-) -> discord.Embed:
-    winner = bot_user if duel.player1_hp <= 0 else player
+def build_bot_duel_result_embed(duel: Duel, note: str = "") -> discord.Embed:
+    winner = duel.winner
+    text = [*duel.lines, "", *(side(duel, who) for who in duel.duelists), ""]
+    if note:
+        text.append(note)
+    elif winner is None:
+        text.append("🤝 **A draw!**")
+    else:
+        text.append(f"🏆 **{duel.name(winner)}** wins!")
+        if duel.both_fell:
+            text.append("-# You both fell, but the winner had more health left.")
     return discord.Embed(
-        title="⚔️ Bot Duel Ended",
-        description=(
-            f"{last_action}\n\n"
-            f"**{player.display_name}** — "
-            f"{max(duel.player1_hp, 0)}/{duel.player1_max_hp} HP\n"
-            f"**{bot_user.display_name}** — "
-            f"{max(duel.player2_hp, 0)}/{duel.player2_max_hp} HP\n\n"
-            f"🏆 **{winner.display_name}** wins!\n"
-            "_Bot duels don't update the PvP leaderboard._"
-        ),
+        title="⚔️ The duel is over",
+        description="\n".join(text),
         color=discord.Color.gold(),
+    ).set_footer(text="Just for fun: does not count for the leaderboard.")
+
+
+async def start_bot_duel(interaction: discord.Interaction) -> None:
+    """A new duel with the bot, on the message the button is on."""
+    bot_user = interaction.client.user
+    if bot_user is None:
+        await interaction.response.send_message(
+            "The bot is still starting. Try again in a moment.",
+            ephemeral=True,
+        )
+        return
+    await safe_defer(interaction)
+    me = await character_service.duelist(
+        interaction.guild_id or 0,
+        interaction.user.id,
+        interaction.user.display_name,
+        own=True,
     )
+    # A fair fight: the bot has the same gear, and any character.
+    bot = Duelist(
+        bot_user.id,
+        bot_user.display_name,
+        random.choice(list(CHARACTERS)),  # noqa: S311
+        me.stats,
+        me.spell,
+    )
+    view = _BotDuelView(interaction.user, Duel(me, bot))
+    view.message = interaction.message
+    await safe_edit(interaction, embed=build_bot_duel_embed(view.duel), view=view)
 
 
 def build_deathmatch_challenge_picker_embed() -> discord.Embed:
@@ -180,7 +171,11 @@ def build_deathmatch_challenge_embed(
         title="⚔️ Deathmatch Challenge",
         description=(
             f"{challenger.mention} has challenged {opponent.mention} to a "
-            "duel!\n\nPress **Accept** or **Decline** below."
+            "duel!\n\n"
+            "⚖️ **Equal duel:** the same health and hits for both. Counts for the "
+            "leaderboard.\n"
+            "🎒 **Own gear:** with your own gear and stats, just for fun.\n\n"
+            f"{opponent.mention}, you choose."
         ),
         color=discord.Color.red(),
     )
@@ -194,39 +189,15 @@ def build_deathmatch_challenge_embed(
 
 
 class _BotDuelView(SettleOnceMixin, discord.ui.View):
-    """Player-vs-bot duel view (PR 6).
+    """A member against the bot, that chooses its moves like a good player."""
 
-    Reuses the cog's ``_Duel`` state class for HP / attack / defend /
-    crit logic. After each player click the bot's turn auto-resolves
-    via :func:`pick_bot_action`. **No** leaderboard write happens on
-    bot wins/losses (see plan §13 bot-duel stats rule).
-    """
-
-    def __init__(
-        self,
-        player: discord.Member | discord.User,
-        bot_user: discord.User | discord.ClientUser,
-        *,
-        player_stats: equipment.EffectiveStats | None = None,
-    ) -> None:
+    def __init__(self, player: discord.Member | discord.User, duel: Duel) -> None:
         super().__init__(timeout=120.0)
-        # Lazy import — ``_Duel`` lives in the deathmatch cog; importing it in a
-        # function body keeps the panel free of a module-level ``views → cogs``
-        # edge (only module-level imports are layer-checked).
-        from cogs.deathmatch_cog import _Duel
-
         self.player = player
-        self.bot_user = bot_user
-        # ``_Duel`` expects two discord.Member arguments; ClientUser
-        # duck-types correctly for the .id / .display_name / .mention
-        # attributes _Duel reads.  The player brings their equipped combat
-        # gear (EffectiveStats); the bot fights bare (default all-zero stats).
-        self.duel = _Duel(
-            player,  # type: ignore[arg-type]
-            bot_user,  # type: ignore[arg-type]
-            p1_stats=player_stats or equipment.EffectiveStats(),
-        )
+        self.duel = duel
         self.message: discord.Message | None = None
+        add_moves(self, self._pressed)
+        paint_moves(self, duel, player.id)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.player.id:
@@ -237,135 +208,58 @@ class _BotDuelView(SettleOnceMixin, discord.ui.View):
             return False
         return True
 
-    @discord.ui.button(label="⚔️ Attack", style=discord.ButtonStyle.danger, row=0)
-    async def btn_attack(
-        self,
-        interaction: discord.Interaction,
-        _button: discord.ui.Button,
-    ) -> None:
-        damage, critical = self.duel.attack(self.player.id, self.bot_user.id)
-        action = f"**{self.player.display_name}** attacks for **{damage} damage**!"
-        if critical:
-            action += " ⚡ **Critical Hit!**"
-        if self.duel.player2_hp <= 0:
-            await self._finish(interaction, action)
+    async def _pressed(self, interaction: discord.Interaction, move: str) -> None:
+        duel = self.duel
+        me, bot = duel.fighters
+        try:
+            duel.choose(me.key, move)
+        except DuelError as exc:
+            await interaction.response.send_message(str(exc), ephemeral=True)
             return
-        await self._bot_turn(interaction, action)
-
-    @discord.ui.button(label="🛡️ Defend", style=discord.ButtonStyle.blurple, row=0)
-    async def btn_defend(
-        self,
-        interaction: discord.Interaction,
-        _button: discord.ui.Button,
-    ) -> None:
-        self.duel.defend(self.player.id)
-        action = f"🛡️ **{self.player.display_name}** takes a defensive stance!"
-        await self._bot_turn(interaction, action)
-
-    async def _bot_turn(
-        self,
-        interaction: discord.Interaction,
-        player_action: str,
-    ) -> None:
-        # Lazy import — keeps the bot-AI helper edge out of module scope.
-        from cogs.deathmatch.actions import pick_bot_action
-
-        choice = pick_bot_action(self.duel.player2_hp)
-        if choice == "attack":
-            damage, critical = self.duel.attack(self.bot_user.id, self.player.id)
-            bot_action = (
-                f"**{self.bot_user.display_name}** attacks for **{damage} damage**!"
+        duel.choose(
+            bot.key,
+            minds.duelist(bot.special, bot.rest, me.special, me.rest, duel.dice),
+        )
+        duel.play()
+        if duel.is_over:
+            # Claimed before any await: a double click or a timeout at the same
+            # moment must not show a second result.
+            if not self.claim_settlement():
+                return
+            self.stop()
+            await interaction.response.edit_message(
+                embed=build_bot_duel_result_embed(duel),
+                view=_BotDuelResultView(self.player),
             )
-            if critical:
-                bot_action += " ⚡ **Critical Hit!**"
-        else:
-            self.duel.defend(self.bot_user.id)
-            bot_action = f"🛡️ **{self.bot_user.display_name}** takes a defensive stance!"
-        full_action = f"{player_action}\n{bot_action}"
-        if self.duel.player1_hp <= 0 or self.duel.player2_hp <= 0:
-            await self._finish(interaction, full_action)
             return
+        paint_moves(self, duel, me.key)
         await interaction.response.edit_message(
-            embed=build_bot_duel_embed(
-                self.duel,
-                self.player,
-                self.bot_user,
-                full_action,
-            ),
+            embed=build_bot_duel_embed(duel),
             view=self,
         )
 
-    async def _finish(
-        self,
-        interaction: discord.Interaction,
-        action_text: str,
-    ) -> None:
-        # Settle-once: a finishing-blow double-click (or a timeout racing the
-        # final move) can re-enter the settlement path; claim it synchronously
-        # before any await so the second caller short-circuits.
-        if not self.claim_settlement():
-            return
-        self.duel.is_over = True
-        # NOTE: deliberately NO call to ``cog.update_leaderboard`` /
-        # ``db.update_deathmatch`` — see plan §13 bot-duel stats rule.
-        # Swap to the terminal result view (Play again + standard nav) so the
-        # finished duel is never a dead-end (owner directive 2026-06-23).
-        await interaction.response.edit_message(
-            embed=build_bot_duel_result_embed(
-                self.duel,
-                self.player,
-                self.bot_user,
-                action_text,
-            ),
-            view=_BotDuelResultView(self.player, self.bot_user),
-        )
-        self.stop()
-
     async def on_timeout(self) -> None:
-        # Shares the settle-once claim with ``_finish`` so a timeout firing just
-        # as the duel finishes can't post a second terminal screen.
-        if not self.claim_settlement():
+        if not self.claim_settlement() or self.message is None:
             return
-        self.duel.is_over = True
-        embed = discord.Embed(
-            title="⚔️ Bot Duel — Timeout",
-            description=(
-                f"{self.player.mention} took too long to respond.\n"
-                f"🏆 **{self.bot_user.display_name}** wins by default!\n"
-                "_Bot duels don't update the PvP leaderboard._"
-            ),
-            color=discord.Color.orange(),
-        )
-        if self.message:
-            try:
-                await self.message.edit(
-                    embed=embed,
-                    view=_BotDuelResultView(self.player, self.bot_user),
-                )
-            except Exception as exc:
-                logger.debug("bot-duel on_timeout: message.edit failed: %s", exc)
+        try:
+            await self.message.edit(
+                embed=build_bot_duel_result_embed(
+                    self.duel,
+                    "⌛ You did not choose a move, so the duel stopped.",
+                ),
+                view=_BotDuelResultView(self.player),
+            )
+        except discord.HTTPException as exc:
+            logger.debug("bot duel: the timeout could not be shown: %s", exc)
 
 
 class _BotDuelResultView(HubView):
-    """Terminal screen after a bot duel — never a dead-end.
-
-    A ``HubView`` with ``SUBSYSTEM = "deathmatch"`` so
-    :func:`views.navigation.attach_standard_nav` auto-attaches **📚 Help** and
-    **↩ Games** — the player is one click from the Deathmatch hub and Help.
-    The **🔁 Play again** button re-runs the Fight Bot flow (re-fetched gear,
-    a fresh :class:`_BotDuelView`), mirroring ``DeathmatchPanelView.btn_fight_bot``.
-    """
+    """After a duel with the bot: again, or on to Help and Games."""
 
     SUBSYSTEM = "deathmatch"
 
-    def __init__(
-        self,
-        player: discord.Member | discord.User,
-        bot_user: discord.User | discord.ClientUser,
-    ) -> None:
+    def __init__(self, player: discord.Member | discord.User) -> None:
         super().__init__(player)
-        self.player = player
-        self.bot_user = bot_user
 
     @discord.ui.button(
         label="🔁 Play again",
@@ -378,17 +272,8 @@ class _BotDuelResultView(HubView):
         interaction: discord.Interaction,
         _button: discord.ui.Button,
     ) -> None:
-        bot_user = interaction.client.user or self.bot_user
-        player_stats = await character_service.stats_of(
-            interaction.user.id,
-            interaction.guild_id or 0,
-        )
-        view = _BotDuelView(interaction.user, bot_user, player_stats=player_stats)
-        await interaction.response.edit_message(
-            embed=build_bot_duel_embed(view.duel, interaction.user, bot_user),
-            view=view,
-        )
-        view.message = interaction.message
+        self.stop()
+        await start_bot_duel(interaction)
 
 
 class _PvpDuelResultView(HubView):
@@ -470,17 +355,7 @@ class _PvpDuelResultView(HubView):
             await interaction.response.send_message(conflict, ephemeral=True)
             return
         duel_key = make_duel_key(challenger.id, opponent.id)
-        # ``_ChallengeView`` only reads ``ctx`` to forward into ``_DuelView``,
-        # which now takes its ``guild_id`` from the accept interaction — so the
-        # panel/rematch path safely passes ctx=None (no longer crashes on
-        # resolve; see the deathmatch_cog guild_id thread).
-        challenge_view = _ChallengeView(
-            cog,
-            challenger,
-            opponent,
-            duel_key,
-            None,  # type: ignore[arg-type]
-        )
+        challenge_view = _ChallengeView(cog, challenger, opponent, duel_key)
         await interaction.response.edit_message(
             embed=build_deathmatch_challenge_embed(challenger, opponent),
             view=challenge_view,
@@ -552,17 +427,7 @@ class _DeathmatchOpponentSelect(discord.ui.UserSelect):
         if conflict:
             await interaction.response.send_message(conflict, ephemeral=True)
             return
-        # ``_ChallengeView`` requires (cog, challenger, opponent,
-        # duel_key, ctx). The cog only reads ``ctx`` to pass it into
-        # ``_DuelView``, which stores it but never uses it; safe to
-        # pass None from the panel path.
-        challenge_view = _ChallengeView(
-            cog,
-            challenger,
-            opponent,
-            duel_key,
-            None,  # type: ignore[arg-type]
-        )
+        challenge_view = _ChallengeView(cog, challenger, opponent, duel_key)
         await interaction.response.edit_message(
             embed=build_deathmatch_challenge_embed(challenger, opponent),
             view=challenge_view,
@@ -627,23 +492,7 @@ class DeathmatchPanelView(HubView):
         interaction: discord.Interaction,
         _button: discord.ui.Button,
     ) -> None:
-        bot_user = interaction.client.user
-        if bot_user is None:
-            await interaction.response.send_message(
-                "Bot user is not available right now.",
-                ephemeral=True,
-            )
-            return
-        player_stats = await character_service.stats_of(
-            interaction.user.id,
-            interaction.guild_id or 0,
-        )
-        view = _BotDuelView(interaction.user, bot_user, player_stats=player_stats)
-        await interaction.response.edit_message(
-            embed=build_bot_duel_embed(view.duel, interaction.user, bot_user),
-            view=view,
-        )
-        view.message = interaction.message
+        await start_bot_duel(interaction)
 
     @discord.ui.button(
         label="🏃 Endless run",

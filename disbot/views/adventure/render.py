@@ -17,7 +17,7 @@ from core.runtime.persistent_views import PersistentView
 from services.adventure import rules
 from services.adventure.heroes import HEROES, SKILLS, SPECIALS
 from services.adventure.state import Adventure, Hero
-from services.adventure.story import Option, Story
+from services.adventure.story import Enemy, Option, Story
 from services.adventure_service import (
     ACTIVE,
     CANCELLED,
@@ -27,6 +27,8 @@ from services.adventure_service import (
     Deeds,
     Game,
 )
+from services.fights import engine, words
+from services.fights.moves import KINDS, LABELS
 
 ADVENTURE_EMOJI = "🏰"
 ADVENTURE_COLOR = discord.Color.from_rgb(126, 87, 194)
@@ -39,12 +41,6 @@ PREFIX = "adventure"
 _BAR = 10
 _TURN_ENDS = "-# This turn ends"
 _WAITING = "Waiting for <@"
-
-_MOVES = {
-    rules.ATTACK: ("⚔️", "Attack"),
-    rules.DEFEND: ("🛡️", "Defend"),
-    rules.SPECIAL: ("🌟", "Special move"),
-}
 
 
 def custom_id(action: str, adventure_id: int, *parts: object) -> str:
@@ -100,22 +96,13 @@ def _roll(event: dict[str, Any], story: Story) -> str:
     )
 
 
-def _move(event: dict[str, Any], _story: Story) -> str:
-    who, move = _who(event["user"]), event["move"]
-    if move == rules.SPECIAL:
-        special = SPECIALS[event["special"]]
-        effect = (
-            f" for **{event['damage']}**"
-            if event.get("damage")
-            else f": everybody gets up to {event['healed']} health back"
-            if event.get("healed")
-            else ""
-        )
-        how = "improvises" if event.get("improvised") else "uses"
-        return f"{special.emoji} {who} {how} **{special.label}**{effect}."
-    if move == rules.DEFEND:
-        return f"🛡️ {who} defends."
-    return f"⚔️ {who} hits for **{event['damage']}**."
+def _move(event: dict[str, Any], story: Story) -> str:
+    enemy = story.enemies.get(event.get("enemy", ""))
+    return words.tell(
+        event,
+        _who(event["user"]),
+        f"the {enemy.name}" if enemy else "the enemy",
+    )
 
 
 def _big_hit(event: dict[str, Any], story: Story) -> str:
@@ -131,8 +118,18 @@ def _big_hit(event: dict[str, Any], story: Story) -> str:
 
 def _hit(event: dict[str, Any], story: Story) -> str:
     enemy = story.enemies[event["enemy"]]
-    down = " and is knocked out!" if event["down"] else "."
-    return f"{enemy.emoji} The {enemy.name} hits {_who(event['user'])}: **-{event['amount']}**{down}"
+    if event.get("how") == engine.TOO_LATE:
+        return f"🌀 {_who(event['user'])} sees the trick of the {enemy.name} coming."
+    if event.get("how") == engine.THROUGH:
+        return (
+            f"🌀 The {enemy.name} tricks past the guard of {_who(event['user'])}: "
+            f"**-{event['amount']}**"
+            + (" and they are knocked out!" if event["down"] else ".")
+        )
+    end = " and is knocked out!" if event["down"] else "."
+    if event.get("back"):
+        end += f" They hit back for **{event['back']}**."
+    return f"{enemy.emoji} The {enemy.name} hits {_who(event['user'])}: **-{event['amount']}**{end}"
 
 
 def _item(story: Story, key: str) -> str:
@@ -157,6 +154,7 @@ EVENT_LINES: dict[str, Any] = {
     "move": _move,
     "tripped": lambda e, s: f"🪢 The {_enemy(e, s)} falls and loses its turn.",
     "wind_up": lambda e, s: f"⚠️ The {_enemy(e, s)} prepares a big hit.",
+    "guards": lambda e, s: f"🛡️ The {_enemy(e, s)} raises its guard.",
     "blocked": lambda e, s: f"🛡️ The {_enemy(e, s)} only hits the shield wall.",
     "hit": _hit,
     "big_hit": _big_hit,
@@ -260,7 +258,7 @@ def _choice_text(story: Story, state: Adventure, hero: Hero) -> str:
     if state.foe is not None:
         if choice == rules.SPECIAL:
             return f" · ✅ {SPECIALS[hero.hero_class.special].label}"
-        return f" · ✅ {_MOVES[choice][1]}"
+        return f" · ✅ {LABELS[choice].label}"
     option = story.scenes[state.scene].option(choice)
     return f" · ✅ {option.label}" if option else ""
 
@@ -306,10 +304,14 @@ def turn_embed(game: Game, deeds: Mapping[int, Deeds] | None = None) -> discord.
                 f"{_bar(state.foe.health, state.foe.most)} "
                 f"{state.foe.health}/{state.foe.most}",
             )
+            parts += _sides(enemy)
             if state.foe.winding_up:
                 parts.append(
-                    f"⚠️ {enemy.wind_up} **A big hit on everybody is coming!**",
+                    f"⚠️ {enemy.wind_up} **A big hit on everybody is coming!** "
+                    "Defend stops it.",
                 )
+            elif state.foe.guarding:
+                parts.append("🛡️ **It raises its guard.** Only a Trick gets past.")
             parts.append("")
         elif game.status == ACTIVE:
             parts += [_option_line(state, o) for o in rules.options(story, state)]
@@ -333,6 +335,16 @@ def turn_embed(game: Game, deeds: Mapping[int, Deeds] | None = None) -> discord.
 def _plain_item(story: Story, key: str) -> str:
     item = story.items[key]
     return f"{item.emoji} {item.label}"
+
+
+def _sides(enemy: Enemy) -> list[str]:
+    """What an enemy is weak and strong against."""
+    found = [
+        f"{word} against {KINDS[kind][0]} {KINDS[kind][1]}"
+        for word, kind in (("weak", enemy.weak), ("strong", enemy.strong))
+        if kind
+    ]
+    return [f"-# {' · '.join(found).capitalize()}"] if found else []
 
 
 def _status_lines(game: Game, state: Adventure) -> list[str]:
@@ -468,11 +480,11 @@ def turn_buttons(game: Game) -> AdventureButtons | None:
     if story is None or state is None or game.status != ACTIVE or not game.can_go_on:
         return None
     if state.foe is not None:
-        for key, (emoji, label) in _MOVES.items():
+        for key, move in LABELS.items():
             view.button(
                 custom_id("pick", game.id, state.turn, key),
-                label,
-                emoji,
+                move.label,
+                move.emoji,
                 (
                     discord.ButtonStyle.danger
                     if key == rules.ATTACK
@@ -488,6 +500,15 @@ def turn_buttons(game: Game) -> AdventureButtons | None:
             )
     _more(view, game)
     return view
+
+
+def fight_help() -> str:
+    """The three moves everybody has, and what your hits are made of."""
+    return "\n".join(
+        f"{move.emoji} **{move.label}**: {move.description}."
+        for key, move in LABELS.items()
+        if key != rules.SPECIAL
+    )
 
 
 def sheet_embed(game: Game, user_id: int) -> discord.Embed:
@@ -520,10 +541,11 @@ def sheet_embed(game: Game, user_id: int) -> discord.Embed:
             f"❤️ {hero.health if hero else kind.health} of {kind.health} health\n"
             f"{skills}\n\n"
             f"{special.emoji} **{special.label}**: {special.description}. "
-            f"After that it rests for {rules.SPECIAL_REST} rounds.\n\n"
+            f"After that it rests for {rules.SPECIAL_REST} rounds.\n"
+            f"{KINDS[kind.kind][0]} Your hits are {KINDS[kind.kind][1]}.\n\n"
             "A roll is a 20-sided die plus your skill. Everybody who chooses the same "
-            f"adds {rules.HELP_BONUS}, and the right item adds {rules.ITEM_BONUS}.\n"
-            "In a fight, **Defend** halves a normal hit and stops a big one."
+            f"adds {rules.HELP_BONUS}, and the right item adds {rules.ITEM_BONUS}.\n\n"
+            + fight_help()
         ),
         color=ADVENTURE_COLOR,
     )

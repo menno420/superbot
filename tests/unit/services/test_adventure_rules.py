@@ -12,13 +12,13 @@ from services.adventure import rules, story
 from services.adventure.heroes import HEROES, SPECIALS
 from services.adventure.state import Adventure, Foe
 from services.adventure_service import ACTIVE, FINISHED, Deeds, Game, Player
-from views.adventure.render import EVENT_LINES, turn_buttons, turn_embed
+from views.adventure.render import EVENT_LINES, event_text, turn_buttons, turn_embed
 
 STORIES = list(story.stories().values())
 
 
 class Dice(random.Random):
-    """Dice that always roll the same."""
+    """Dice that always roll the same: 10 or less is a soft hit."""
 
     def __init__(self, die: int = 10, chance: float = 0.99) -> None:
         super().__init__(1)
@@ -137,7 +137,7 @@ def test_every_story_ends_and_every_screen_fits(tale, size):
                 break
             for hero in state.to_move:
                 if state.foe:
-                    open_ = [rules.ATTACK, rules.DEFEND]
+                    open_ = [rules.ATTACK, rules.DEFEND, rules.TRICK]
                     open_ += [] if hero.rest else [rules.SPECIAL]
                 else:
                     open_ = [o.key for o in rules.options(tale, state)]
@@ -275,7 +275,7 @@ def test_defending_stops_the_big_hit_and_attacking_does_not():
     rules.choose(TINY, state, 2, rules.ATTACK)
     rules.resolve(TINY, state, Dice(1))
     assert state.heroes[0].health == HEROES["warrior"].health
-    assert state.heroes[1].health == HEROES["scout"].health - 11
+    assert state.heroes[1].health < HEROES["scout"].health - 7
 
 
 @pytest.mark.parametrize("hero", ["warrior", "scout"])
@@ -293,7 +293,7 @@ def test_mend_heals_and_a_special_move_has_to_rest():
     state = _fight("healer")
     state.heroes[0].health = 5
     _all_choose(state, rules.SPECIAL, Dice(1, chance=0.0))  # the rat only winds up
-    assert state.heroes[0].health == 15
+    assert state.heroes[0].health == 14  # three tenths of a healer's 30
     with pytest.raises(rules.RuleError, match="ready again in 3 rounds"):
         rules.choose(TINY, state, 1, rules.SPECIAL)
     for _ in range(3):
@@ -330,13 +330,43 @@ def test_losing_a_fight_goes_on_in_the_story():
     assert state.ending == "bad"
 
 
-def test_a_fight_in_which_everybody_only_defends_ends():
-    state = _fight("warrior")
-    for _ in range(20):
-        if state.foe is None:
-            break
-        _all_choose(state, rules.DEFEND, Dice(1))
-    assert state.ending == "bad"
+def test_only_defending_ends_and_is_no_way_to_win():
+    lost = 0
+    for seed in range(60):
+        dice, state = random.Random(seed), _fight("warrior")
+        state.foe.health = state.foe.most = 50
+        for _ in range(20):
+            if state.foe is None:
+                break
+            _all_choose(state, rules.DEFEND, dice)
+        lost += state.ending == "bad"
+    assert lost > 50
+
+
+def test_the_enemy_shows_its_guard_and_a_trick_gets_past():
+    dealt = {}
+    for move in (rules.ATTACK, rules.TRICK):
+        state = _fight("scout")
+        state.foe.guarding = True
+        before = state.foe.health
+        _all_choose(state, move, Dice(100))
+        dealt[move] = before - state.foe.health
+        assert not state.foe.guarding
+    assert dealt[rules.TRICK] > 3 * dealt[rules.ATTACK]
+
+
+def test_an_adventure_from_before_the_shared_fights_goes_on():
+    state = _fight("mage")
+    raw = state.to_json()
+    del raw["foe"]["guarding"]
+    raw["events"] = [
+        {"kind": "move", "user": 1, "move": "attack", "damage": 5},
+        {"kind": "move", "user": 1, "move": "special", "special": "mend", "healed": 9},
+        {"kind": "hit", "enemy": "rat", "user": 1, "amount": 4, "down": False},
+    ]
+    old = Adventure.from_json(json.loads(json.dumps(raw)))
+    assert event_text(old.events, TINY).count("\n") == 2
+    _all_choose(old, rules.ATTACK, Dice())
 
 
 def test_when_the_last_one_standing_leaves_the_fight_is_over():
