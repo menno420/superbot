@@ -38,7 +38,7 @@ and **the regression** (§3, 2026-07-15→16, the actual problem).
 
 ## 2. The stable boundary — mapped 2026-07-08 (coherent, accepted)
 
-Source: [`../planning/projects-eap-permission-probe-report-2026-07-08.md`](../planning/projects-eap-permission-probe-report-2026-07-08.md)
+Source: [`../archive/planning/projects-eap-permission-probe-report-2026-07-08.md`](../archive/planning/projects-eap-permission-probe-report-2026-07-08.md)
 (11 isolated actions, one sub-agent each, verbatim denials).
 
 **Allowed with zero prompts — everything constructive / reversible:** read; local write; outbound
@@ -263,7 +263,7 @@ a live window to get a substantive response.
 
 ## 9. Source map (every §, its primary record)
 
-- **§2 stable boundary** → `docs/planning/projects-eap-permission-probe-report-2026-07-08.md`
+- **§2 stable boundary** → `docs/archive/planning/projects-eap-permission-probe-report-2026-07-08.md`
   (11-action table, clear-path + standing-grant + Contents-API addenda).
 - **§3 regression** → the 2026-07-16 classifier-regression evidence pack (external);
   `superbot-next/docs/CAPABILITIES.md` append log (2026-07-15 self-merge/flip-to-land walls).

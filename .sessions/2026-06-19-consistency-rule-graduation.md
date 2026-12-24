@@ -32,7 +32,7 @@ warning silently. `edit_in_place` stays warn-only — BLOCKED on the AI-nav plan
   (the new contract: zero error-severity findings on the live tree, mirroring the CI gate) +
   `test_graduated_rules_carry_error_severity` (locks the 3 graduations + keeps `edit_in_place`
   warn-only). 37 consistency tests pass.
-- **Docs** — `planning/repo-consistency-linter-plan-2026-06-17.md` graduation section + the
+- **Docs** — `archive/planning/repo-consistency-linter-plan-2026-06-17.md` graduation section + the
   `current-state.md` ▶ Next action repointed (next = AI-nav PR 1 to clear rule 1, then graduate
   `edit_in_place`; or a fresh lane).
 

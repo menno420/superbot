@@ -116,4 +116,4 @@ same turn-key clarity.
   `dashboard/data/dashboard.json` export + the scanner-vs-ledger / committed-vs-fresh
   AST drift guards (makes AST a drift-detection layer). Fold in the recovery-registry
   collision invariant (session idea above). Plan:
-  `planning/manifest-spine-execution-plan-2026-06-17.md` § PR3.
+  `archive/planning/manifest-spine-execution-plan-2026-06-17.md` § PR3.

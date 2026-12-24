@@ -15,7 +15,7 @@ checks confirmed the producer feeds (`scripts/export_dashboard_data.py` → cont
 `dashboard.json`/`console.json`/`site.json`) and the kit's per-repo self-declared manifests
 (`substrate.config.json` `heartbeat_files` etc., verified fleet-wide).
 
-**Shipped:** [`docs/planning/websites-fleet-data-plane-2026-07-13.md`](../docs/planning/websites-fleet-data-plane-2026-07-13.md)
+**Shipped:** [`docs/archive/planning/websites-fleet-data-plane-2026-07-13.md`](../docs/archive/planning/websites-fleet-data-plane-2026-07-13.md)
 — grounded current-state map (4 services, 4 styles; 5 hand-kept repo lists; 3 duplicate
 fetch layers; script-literal parsing of fm's roster), the design (one derived manifest =
 `lanes.json` × `substrate.config.json` × kind table · one fetch core · three lanes ·

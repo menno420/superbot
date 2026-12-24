@@ -7,7 +7,7 @@
 ## What I did
 
 Built **reaction-roles overhaul PR 6 — optional PIL banner cards** (the last non-web slice of the
-now-mature reaction-roles arc; [plan §4.6d](../docs/planning/reaction-roles-overhaul-plan-2026-06-21.md)).
+now-mature reaction-roles arc; [plan §4.6d](../docs/archive/planning/reaction-roles-overhaul-plan-2026-06-21.md)).
 A role menu can optionally render a **banner/header image** attached above its embed, reusing the
 shipped `welcome_render` PIL pattern (lazy import + `bytes | None` graceful fallback, **no network**)
 so it degrades cleanly to embed-only and never becomes a hard dependency.

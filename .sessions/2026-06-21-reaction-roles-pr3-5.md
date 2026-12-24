@@ -1,7 +1,7 @@
 # 2026-06-21 — Reaction-roles overhaul PR 3 + 4 + 5 (modes · temp roles · analytics)
 
 > **Status:** `complete` — the back half of the reaction-roles overhaul
-> ([plan](../docs/planning/reaction-roles-overhaul-plan-2026-06-21.md)), built as **one
+> ([plan](../docs/archive/planning/reaction-roles-overhaul-plan-2026-06-21.md)), built as **one
 > owner-directed PR** (Q-0191 — owner-directed work merges immediately, NOT
 > `needs-hermes-review`). Runtime code, but additive + behaviour-preserving (existing
 > reaction roles work identically; the `reaction_roles_enabled` toggle defaults ON; new

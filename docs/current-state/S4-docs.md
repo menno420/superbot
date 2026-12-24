@@ -1,5 +1,8 @@
 # S4 — Documentation system (the content) · live state
 
+> **⚠ 2026-12-24: history.** What is next is only in [`NEXT-TASKS.md`](../NEXT-TASKS.md); what is true now is in
+> [`current-state.md`](../current-state.md). The "Next" lines below are from July and August.
+
 > **Status:** `living-ledger` — per-sector live snapshot (Q-0195).
 
 > Per-sector snapshot (Q-0195). Hub: [`../current-state.md`](../current-state.md) ·
@@ -97,7 +100,11 @@
   isn't homed, and a **tool-pin CI guard (#1320)** closes the three-places-pin-drift class at the root.
 - **Ledger / docs in sync** — `check_current_state_ledger.py` and `check_docs.py` green.
 
-**▶ Next:**
+**▶ Next** (from the ranked list, [`NEXT-TASKS.md`](../NEXT-TASKS.md)):
+
+- `[offline]` **Keep the ranked list and its pointers true** — after each merged item.
+
+**Next, as it was in the summer (do not work from it):**
 - **▶ Rebuild — (historical) the review-then-plan phase (owner-directed 2026-07-03; capstone #1674 merged):** the
   new-bot capability audit is complete — verdict **GO-with-amendments** (measured all-43 fit 85.1%),
   and [`NEW-BOT-BUILD-PLAN.md`](../analysis/rebuild-discovery/new-bot-capability-audit/findings/NEW-BOT-BUILD-PLAN.md)
@@ -105,7 +112,7 @@
   kept for the record:)* Next: (A) one more owner-led **content review pass** over the whole
   surface (commands / functions / methods), then (B) **one 100%-complete design plan per step**
   before any code. Process + gates + start sequence now canonical in
-  [`planning/rebuild-canonical-plan-2026-07-06.md`](../planning/rebuild-canonical-plan-2026-07-06.md)
+  [`archive/planning/rebuild-canonical-plan-2026-07-06.md`](../archive/planning/rebuild-canonical-plan-2026-07-06.md)
   (PR #1770). The gates were retired by Q-0241/#1776 (2026-07-07); the rebuild is LIVE in
   menno420/superbot-next (50/51 parity rows ported per parity/parity.yml@33d3073 — only
   _unmapped pending; deep-game goldens owner-gated on D-0043).

@@ -10,7 +10,7 @@
 ## What I'm about to do
 
 Append an **Appendix A — Session 1 kickoff prompt** to
-`docs/planning/consolidation-discoverability-audit-brief-2026-06-23.md`: a paste-ready, self-contained
+`docs/archive/planning/consolidation-discoverability-audit-brief-2026-06-23.md`: a paste-ready, self-contained
 prompt for the first audit session — **help-discoverability foundation** (command-level findability +
 the General/Utility exemplar + a per-command reachability guard), sequenced first because it is the
 owner's stated #1 goal and produces the rubric/guard that makes the later per-cog sessions mechanical.
@@ -20,7 +20,7 @@ owner-prioritized *session order*). Docs-only; no `disbot/`.
 ## What shipped
 
 - **Appendix A — Session 1 kickoff prompt** added to
-  `docs/planning/consolidation-discoverability-audit-brief-2026-06-23.md`: the paste-ready
+  `docs/archive/planning/consolidation-discoverability-audit-brief-2026-06-23.md`: the paste-ready
   help-discoverability-foundation prompt (general-cog repro + deterministic fix + per-command
   reachability guard) + Sessions 2/3 (AI panel/advisor; roles family), with a note reconciling the
   owner-prioritized session order against §7's debt ranking. `check_docs --strict` ✓, `check_plan_homing` ✓.

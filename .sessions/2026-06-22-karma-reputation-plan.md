@@ -21,7 +21,7 @@ index entry. Plan-only — no `disbot/` code.
 Plan-only, docs-only (no `disbot/` code):
 - **Idea capture:** [`docs/ideas/karma-reputation-system-2026-06-22.md`](../docs/ideas/karma-reputation-system-2026-06-22.md)
   — the thanks/upvote reputation idea + why-it-fits + the anti-abuse framing + 5 open Qs.
-- **Buildable plan:** [`docs/planning/karma-reputation-plan-2026-06-22.md`](../docs/planning/karma-reputation-plan-2026-06-22.md)
+- **Buildable plan:** [`docs/archive/planning/karma-reputation-plan-2026-06-22.md`](../docs/archive/planning/karma-reputation-plan-2026-06-22.md)
   — full design mirrored on economy/XP: two tables (`karma` + append-only `karma_audit_log`), the
   db→service→cog layering with concrete signatures, settings keys, a `KarmaProvider` leaderboard
   category, an INV-K write-seam invariant, a 2–3-PR slice, a risk checklist, and 5 owner-gating

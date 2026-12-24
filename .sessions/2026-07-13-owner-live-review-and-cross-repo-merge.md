@@ -23,13 +23,13 @@ sibling repos under explicit owner authorization.
   — owner-directed rewrite of v3.3: land-first (finish or documented seam, nothing rushed) →
   REVIEW → REFRESH → BAKE, all v3.3 incident mechanics preserved. **This is the ender being
   applied to close this very session.**
-- **#2066** — Websites fleet-data-plane design (`docs/planning/websites-fleet-data-plane-2026-07-13.md`)
+- **#2066** — Websites fleet-data-plane design (`docs/archive/planning/websites-fleet-data-plane-2026-07-13.md`)
   — one derived manifest + misplaced-file failsafe (commit-time recency, drift-flagging). Routes to websites lane.
 - **#2068** — Friend-onboarding prompt (`docs/owner/friend-onboarding-prompt-webshop-2026-07-13.md`)
   — paste-into-free-claude.ai prompt for a beginner selling online; **owner has sent it.**
 - **#2069** — Codex P2 fixes from #2068 (telemetry model-name `opus-4-8`→`opus-4.8`; prompt
   instruction-boundary so a beginner's Claude treats linked files as reference not commands).
-- **#2070** — Control-plane live centralization review (`docs/planning/control-plane-centralization-review-2026-07-13.md`)
+- **#2070** — Control-plane live centralization review (`docs/archive/planning/control-plane-centralization-review-2026-07-13.md`)
   — the "six different fleet sizes across pages" root-cause + false-"all quiet" homepage + doubled
   Railway estate + seat/repo naming split + blind deploy state + un-observable prompt re-paste. Routes to websites lane.
 - **#2071** — EAP email-3 made **send-ready** (`docs/eap/anthropic-email-3-draft-2026-07-13.md`):

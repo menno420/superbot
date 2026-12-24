@@ -1,6 +1,7 @@
 # Dashboard live editor — plan (help appearance & command panels)
 
-> **Status:** `plan` — owner-approved direction (2026-06-16, router Q-0156–Q-0160); **foundation
+> **Status:** `historical` — closed in the 2026-12-24 stock-take: the work it describes is built, or was replaced by what is live.
+> *Earlier status line:*  — owner-approved direction (2026-06-16, router Q-0156–Q-0160); **foundation
 > shipped, write side remains.** The read-only surfaces **and** the bot-side foundation have
 > **shipped**: the `/commands` management
 > surface (#988) + the dormant-by-default control API and identity→authority bridge (#989). What

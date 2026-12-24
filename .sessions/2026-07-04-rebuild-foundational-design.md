@@ -5,7 +5,7 @@
 > Fable-5 capstone #1701) to **buildable depth**, closed the 5 never-surfaced concerns, froze one
 > shared vocabulary, and harvested every remaining decision into one register. DESIGN +
 > question-surfacing only — no code, not a fourth audit, not the Stage-2 subsystem walk. Executed
-> `docs/planning/rebuild-foundational-design-opus-brief-2026-07-03.md` "THE PROMPT" verbatim via a
+> `docs/archive/planning/rebuild-foundational-design-opus-brief-2026-07-03.md` "THE PROMPT" verbatim via a
 > five-workflow fan-out (~62 subagents, ~10.6M subagent tokens).
 
 ## What shipped (all in PR #1708)

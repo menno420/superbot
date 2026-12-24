@@ -5,7 +5,7 @@
 > [`../FINAL-REVIEW-HANDOFF.md`](../FINAL-REVIEW-HANDOFF.md).
 > **Inputs:** all seven merged lanes (A–G + F), the grammar spike
 > ([`tools/grammar_spike/RESULTS.md`](../../../../../tools/grammar_spike/RESULTS.md)), the design spec
-> ([`rebuild-design-spec-2026-07-02.md`](../../../../planning/rebuild-design-spec-2026-07-02.md)), and the
+> ([`rebuild-design-spec-2026-07-02.md`](../../../../archive/planning/rebuild-design-spec-2026-07-02.md)), and the
 > [preserve-map synthesis](../../codex-preserve-map-synthesis-2026-07-02.md). Lane claims were
 > re-verified against source per Q-0120 (§6 verification record).
 > **Companion:** [`NEW-BOT-BUILD-PLAN.md`](./NEW-BOT-BUILD-PLAN.md) (deliverable 2 — the ordered plan).
@@ -417,7 +417,7 @@ tier) is recorded for every future consumer.
 
 ## 7. The spec-amendment pass this verdict requires (the "plan for the PR")
 
-One session, docs-only, editing `docs/planning/rebuild-design-spec-2026-07-02.md` (+ optionally
+One session, docs-only, editing `docs/archive/planning/rebuild-design-spec-2026-07-02.md` (+ optionally
 `tools/grammar_spike/spec.py` prototypes). Scope = §3.2 exactly: 14 families + 15 riders, three
 embedded owner decisions (G-22 standardize-vs-bless; R-12 world-store convention; P-1
 ratify-or-hold after checking Lane E's second instance). Order of work: the three cross-lane

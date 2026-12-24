@@ -4,7 +4,7 @@
 > pass, band-#2220). Not approved for implementation. · **Class:** friction→guard · **Subsystem:**
 > S4/S5 (docs-system / ops tooling — the `bot/dashboard-refresh` producer loop).
 >
-> **▶ COLLECTED (2026-07-27, 52nd pass) → [`planning/routine-debt.md`](../planning/routine-debt.md) item 1**
+> **▶ COLLECTED (2026-07-27, 52nd pass) → [`archive/planning/routine-debt.md`](../archive/planning/routine-debt.md) item 1**
 > (⚑ owner-gated — touches a workflow; the highest-leverage item in the batch).
 
 ## The observation

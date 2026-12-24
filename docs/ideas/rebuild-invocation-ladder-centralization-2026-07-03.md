@@ -35,6 +35,6 @@ Collapsing to single engines is the generalization standard applied where it has
 ## Routing
 
 Full detail + agent recommendations in
-[`../planning/rebuild-conventions-invocation-authority-2026-07-03.md`](../planning/rebuild-conventions-invocation-authority-2026-07-03.md)
+[`../archive/planning/rebuild-conventions-invocation-authority-2026-07-03.md`](../archive/planning/rebuild-conventions-invocation-authority-2026-07-03.md)
 §6. Owner reacts (Q-0228); blessed items become Gate-0 (K8 interaction runtime) / Phase-B
 contracts. Not current-repo work.

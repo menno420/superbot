@@ -6,7 +6,7 @@
 > answers slot into the Part 1 placeholder of
 > [gen1-wrapup-email-draft-v2-2026-07-09.md](gen1-wrapup-email-draft-v2-2026-07-09.md).
 > Companion: the grand-review session prompt in
-> [docs/planning/gen1-grand-review-session-prompt-2026-07-10.md](../planning/gen1-grand-review-session-prompt-2026-07-10.md).
+> [docs/archive/planning/gen1-grand-review-session-prompt-2026-07-10.md](../archive/planning/gen1-grand-review-session-prompt-2026-07-10.md).
 
 ## The seven questions
 

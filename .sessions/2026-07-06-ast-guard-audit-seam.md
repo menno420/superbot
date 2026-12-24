@@ -8,7 +8,7 @@
 
 ## What this session did
 
-Continued the CI-setup arc (`docs/planning/ci-followups-handoff-2026-07-05.md` **item #5**, first of the
+Continued the CI-setup arc (`docs/archive/planning/ci-followups-handoff-2026-07-05.md` **item #5**, first of the
 two AST guards). Built **`scripts/check_audit_seam.py`** — a repo-wide, per-function reachability guard
 for the mutation-seam contract: a function with a **direct write signal** whose success path never
 reaches `services.audit_events.emit_audit_action`. The #1728 "save-fixes" bug class (bug #5 raid-lockdown

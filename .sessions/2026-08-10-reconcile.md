@@ -129,7 +129,7 @@ both correct** — fixed in-PR before merge:
   this pass's idea adds that the backlog is now also *over-producing* same-shaped fragments. Owner call:
   allow a self-scoped `check_*`/docs-tooling carve-out, schedule a routine-debt drain seat, or make Q-0089
   groom-instead-of-mint under freeze so the fragment count stops growing.
-- **⚑ Routine-debt:** the [`planning/routine-debt.md`](../docs/planning/routine-debt.md) batch remains
+- **⚑ Routine-debt:** the [`archive/planning/routine-debt.md`](../docs/archive/planning/routine-debt.md) batch remains
   undrained (no tooling-capable executor ran this band) — carried; a dispatch/tooling session can ship the
   self-mergeable items as one docs-tooling PR when one runs on this repo.
 - **⚑ Owner manual steps:** `none`

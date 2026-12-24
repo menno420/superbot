@@ -1,7 +1,7 @@
 # 2026-06-21 — Reaction-roles PR 2: in-Discord role-menu builder
 
 > **Status:** `complete` — PR 2 of the reaction-roles overhaul
-> ([plan](../docs/planning/reaction-roles-overhaul-plan-2026-06-21.md)): the modern in-Discord
+> ([plan](../docs/archive/planning/reaction-roles-overhaul-plan-2026-06-21.md)): the modern in-Discord
 > role-menu builder (Surface B). Built in parallel with PR 1 (the foundation), then **reconciled
 > onto PR 1 after it merged as #1220** — this branch now sits on PR 1's authoritative
 > `reaction_role_service` / `utils/db/role_menus` / migration 078, with PR 2's menu methods +

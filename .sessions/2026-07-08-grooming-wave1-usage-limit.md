@@ -10,7 +10,7 @@
 **Grooming (the main task, Q-0015 lane):** structured
 [`docs/ideas/usage-limit-aware-routines-2026-07-07.md`](../docs/ideas/usage-limit-aware-routines-2026-07-07.md)
 from `ideas` → **`plan`**:
-- New plan: [`docs/planning/usage-limit-aware-routines-plan-2026-07-08.md`](../docs/planning/usage-limit-aware-routines-plan-2026-07-08.md)
+- New plan: [`docs/archive/planning/usage-limit-aware-routines-plan-2026-07-08.md`](../docs/archive/planning/usage-limit-aware-routines-plan-2026-07-08.md)
   — 2 PRs (PR 1: the `limit-deferred` + `send_later` re-arm clause into every saved routine
   prompt + the orchestration failure-class rule; PR 2: a stdlib deferral counter feeding the
   Q-0248/Q-0249 spend dataset). Ungated; kit portability flagged as a follow-up that rides a

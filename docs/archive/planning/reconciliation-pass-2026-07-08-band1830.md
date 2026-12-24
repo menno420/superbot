@@ -15,7 +15,7 @@ The band is dominated by the **SuperBot Project (Claude Code Projects EAP) coord
 running the rebuild program's first stretch:
 
 - **#1807 · #1810 · #1811…#1823 · #1825…#1830** — the coordinator kickoff → live calibration →
-  EAP-evaluation arc. The [kickoff+calibration doc](../../planning/projects-eap-coordinator-kickoff-2026-07-07.md) was
+  EAP-evaluation arc. The [kickoff+calibration doc](projects-eap-coordinator-kickoff-2026-07-07.md) was
   rewritten through ~13 owner-steered addenda (thin pointer-first Custom Instructions, the 13-item
   calibration exchange — coordinator scored a strong pass, Q7 verified against live GitHub — the SECOND
   MANDATE evaluation guidebook **#1820**, tempo correction to the 3-day free-window stretch goal, the
@@ -57,10 +57,10 @@ self-fires**. Control-plane table unchanged.
 ### Planning — next full band (Q-0144 + Q-0164)
 
 **No `PLAN-BACKLOG-THIN` flag.** Forward buildable depth is well over the 30-PR cadence: the frozen
-**rebuild Phase-B canonical plan** ([`rebuild-canonical-plan-2026-07-06.md`](../../planning/rebuild-canonical-plan-2026-07-06.md),
+**rebuild Phase-B canonical plan** ([`rebuild-canonical-plan-2026-07-06.md`](rebuild-canonical-plan-2026-07-06.md),
 16-step S0–S15 build-order) plus the now-**live** SuperBot Project program (kit extraction → `superbot-next`
 kickoff → the kit-lab + trading founding sessions per the
-[three-program-sessions launch index](../../planning/program-three-sessions-launch-index-2026-07-07.md)) dominate the
+[three-program-sessions launch index](program-three-sessions-launch-index-2026-07-07.md)) dominate the
 queue. No idea→plan promotion was needed to fill the band.
 
 ### Freshness

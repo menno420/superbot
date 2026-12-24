@@ -8,7 +8,7 @@
 
 The two unproven linchpins gating the Phase-3 rebuild, **built and measured** — the owner-gate
 evidence package. Full readout:
-[`docs/planning/rebuild-linchpin-validation-2026-07-02.md`](../docs/planning/rebuild-linchpin-validation-2026-07-02.md).
+[`docs/archive/planning/rebuild-linchpin-validation-2026-07-02.md`](../docs/archive/planning/rebuild-linchpin-validation-2026-07-02.md).
 
 1. **The golden behavioral harness (Phase 0.5)** — [`parity/`](../parity/README.md). The real bot
    (`bot1.bot`, all 58 extensions, real governance guard/error handler/converters/cooldowns/view

@@ -103,7 +103,7 @@ Owner directives (live): fold the review findings into the wrap-up email; give t
 fleet-manager a proper round-3 plan (incl. the routines mechanism); prepare Codex review
 dispatches; per-lane continuation + night-review prompts; a games-completion wave
 ("a build is better than no build"); and the consolidated what's-asked-of-me list.
-Shipped: **[`docs/planning/round3-launch-pack-2026-07-10.md`](../docs/planning/round3-launch-pack-2026-07-10.md)**
+Shipped: **[`docs/archive/planning/round3-launch-pack-2026-07-10.md`](../docs/archive/planning/round3-launch-pack-2026-07-10.md)**
 (§1 manager brief · §2/§2b lane prompts + games wave · §3 Codex prompts · §4 decision
 sheet with recommendations · §5 owner fleet-watching guide) and the email candidate's
 **§(g) late addendum** (routines discovery, observability bugs, model-comparison caveat,

@@ -29,7 +29,7 @@ fast-PR-open mandate).
   #1219); **PR 3–5 together** (one owner-directed PR, Q-0191 merge-immediately, #1227) — per-message emoji
   modes [migration 079] · free temp-roles `RoleGrantsCog` + `!temprole` + `utils/duration` [migration 080] ·
   role-pickup analytics [migration 081]. Only **PR 6 (PIL banner cards) + the gated web builder (Surface A,
-  control-API write side)** remain ([plan](../../planning/reaction-roles-overhaul-plan-2026-06-21.md)).
+  control-API write side)** remain ([plan](reaction-roles-overhaul-plan-2026-06-21.md)).
 - **Creature game — design → runtime (#1208 · #1213).** **Catch + collection/dex** shipped as the first
   runtime slice (#1208 — `disbot/cogs/creature_cog.py`, fishing-mirrored spine, `utils/creatures/` pure
   domain + `services/creature_workflow.py` audited write + migration 077 + the 36-creature catalog +

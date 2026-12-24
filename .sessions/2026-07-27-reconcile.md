@@ -41,7 +41,7 @@ Reconciliation actions:
 The 49th–51st passes each surfaced a routine-tooling idea and each *proposed* consolidating them into a
 single batchable dispatch unit — but deferred creating it, citing "docs-only." That reasoning was wrong:
 **creating the collector is docs work.** This pass created
-[`planning/routine-debt.md`](../docs/planning/routine-debt.md) collecting the now-**four** converging
+[`archive/planning/routine-debt.md`](../docs/archive/planning/routine-debt.md) collecting the now-**four** converging
 ideas (dashboard-refresh coalesce · cadence-exclude-generated · control-plane-marker staleness guard ·
 THIN standing-vs-raised), cross-linked each idea file to it, and indexed it as a ▶ Next action in the S4
 roadmap. Three of the four are self-mergeable `check_*` changes that a tooling session can ship as one PR;
@@ -65,7 +65,7 @@ it kept the consolidation on the `↪ Next` line and declined to build it, reaso
 shouldn't create the `routine-debt` collector — but the collector *is* a docs artifact, fully in-scope. So
 three passes minted fresh idea files that never got organized. **System improvement:** a docs-only pass
 *should* build docs-side consolidations it identifies rather than re-deferring them; this pass acted on that
-by creating `planning/routine-debt.md` instead of adding a fifth standalone capture. The general lesson —
+by creating `archive/planning/routine-debt.md` instead of adding a fifth standalone capture. The general lesson —
 "if the improvement you're flagging is itself a doc, a docs-only pass can make it" — is worth remembering.
 
 ## 📤 Run report
@@ -84,7 +84,7 @@ by creating `planning/routine-debt.md` instead of adding a fifth standalone capt
   `NEXT-TASKS.md` (superbot-next cutover) or re-opens in-repo product work. Not urgent — expected under the
   freeze, a standing condition surfaced per Q-0164, not a fresh event.
 - **⚑ Owner manual steps:** `none`
-- **⚑ Self-initiated:** created [`planning/routine-debt.md`](../docs/planning/routine-debt.md) — a docs-side
+- **⚑ Self-initiated:** created [`archive/planning/routine-debt.md`](../docs/archive/planning/routine-debt.md) — a docs-side
   collector consolidating four existing ungated workflow-tooling ideas into one batchable dispatch unit
   (reversible; no code, no runtime; the 49th–51st passes flagged this consolidation, this pass built it).
 - **↪ Next:** forward queue is `NEXT-TASKS.md` — superbot-next rebuild cutover + backlog curation +

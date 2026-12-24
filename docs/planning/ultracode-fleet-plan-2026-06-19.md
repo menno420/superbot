@@ -1,9 +1,10 @@
 # Ultracode fleet brief — parallel build run (2026-06-19)
 
-> **Status:** `plan` — coordination brief for a multi-agent ("ultracode") **parallel** build run.
+> **Status:** `historical` — closed in the 2026-12-24 stock-take: the work it describes is built, or was replaced by what is live.
+> *Earlier status line:*  — coordination brief for a multi-agent ("ultracode") **parallel** build run.
 > Not new product scope: it operationalizes already-scoped, **ungated** work into **file-disjoint**
 > units a fleet of agents can build at once. Source code + merged PRs win over this doc. Companion to
-> [`repo-structure-improvement-plan-2026-06-19.md`](repo-structure-improvement-plan-2026-06-19.md);
+> [`repo-structure-improvement-plan-2026-06-19.md`](../archive/planning/repo-structure-improvement-plan-2026-06-19.md);
 > the architecture units are verified live via `scripts/check_architecture.py --mode strict`
 > (76 warnings, 0 errors at write time).
 
@@ -52,7 +53,7 @@ Lane B can run **concurrently with Lane A**. Each is a small, low-risk, no-owner
 | B4 | `scripts/check_plan_backlog.py` + test | Automate the PLAN-BACKLOG-THIN flag (Q-0164) |
 | B5 | `scripts/check_autospec_fidelity.py` + test | New AST guard flagging un-`spec`'d mock setattr ([idea](../ideas/autospec-mock-fidelity-guard-2026-06-16.md)) — **new script only, do not refactor existing tests** |
 | B6 | `.github/workflows/*.yml` | SHA-pin the third-party Actions (pairs with the now-active Dependabot, which bumps the SHAs) |
-| B7 | `dashboard/app.py`, `dashboard/templates/reviews.html` (new), `scripts/export_dashboard_data.py`, `docs/owner/review-inbox.md` (new) | Owner-review-inbox **Phase 1** — read-only `/reviews` page ([plan](owner-review-inbox-plan-2026-06-17.md)) |
+| B7 | `dashboard/app.py`, `dashboard/templates/reviews.html` (new), `scripts/export_dashboard_data.py`, `docs/owner/review-inbox.md` (new) | Owner-review-inbox **Phase 1** — read-only `/reviews` page ([plan](../archive/planning/owner-review-inbox-plan-2026-06-17.md)) |
 | B8 | `.claude/skills/` (new files only) | Procedures→skills **batches 3–4** — additive skill files only ([plan](procedures-to-skills-conversion-plan-2026-06-17.md)). **Do NOT edit `.claude/CLAUDE.md`** (Q-0106) |
 
 ## Rules of engagement (every agent)

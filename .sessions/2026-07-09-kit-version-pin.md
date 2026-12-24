@@ -35,7 +35,7 @@ green.
 ## Context delta
 
 - **Needed but not pointed to:** nothing repo-side; the authoritative spec
-  lives in the kit repo (`docs/planning/kit-lab-founding-plan-2026-07-07.md`
+  lives in the kit repo (`docs/archive/planning/kit-lab-founding-plan-2026-07-07.md`
   §4.2/§3.4/§9.1) — cross-repo sessions should fetch kit main first.
 - **Pointed to but didn't need:** n/a.
 - **Decisions made alone (decide-and-flag, Q-0240):** pin-file shape = minimal

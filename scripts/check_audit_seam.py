@@ -52,7 +52,7 @@ AUDIT REACHABILITY (transitive — the safe direction to over-approximate):
 PROVENANCE / RELIABILITY (Q-0105):
   - Added 2026-07-06 (CI-setup arc, handoff item #5) from the calibrated spec
     (``docs/ideas/audit-seam-coverage-checker-2026-07-05.md`` · design of record
-    ``docs/planning/ci-setup-redesign-2026-07-05.md`` §C.5).
+    ``docs/archive/planning/ci-setup-redesign-2026-07-05.md`` §C.5).
   - **Unverified:** the name-based call graph over-approximates audit reachability (collisions) and
     the ``.edit``/``.delete`` Discord signal is overloaded (a non-Discord ``.delete()`` on e.g. a
     cache is a possible false positive). Confirm a flagged function really performs an *unaudited*

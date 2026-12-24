@@ -44,7 +44,7 @@ Add a short **cross-repo verification** pointer to the orientation route (a stub
 
 - It converts a **repeatable, already-observed** friction into a one-paragraph guard (Q-0194
   friction→guard, docs tier — free to ship).
-- The manager-Project brief ([`../planning/eap-manager-project-brief-2026-07-09.md`](../planning/eap-manager-project-brief-2026-07-09.md))
+- The manager-Project brief ([`../archive/planning/eap-manager-project-brief-2026-07-09.md`](../archive/planning/eap-manager-project-brief-2026-07-09.md))
   will drive exactly this flow on a cadence; giving it a durable pointer stops each run from
   re-deriving it.
 - Cheap to promote: a `route-idea` / `groom-ideas` pass can lift this straight into a stub without a

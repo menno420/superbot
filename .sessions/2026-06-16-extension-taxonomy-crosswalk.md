@@ -14,7 +14,7 @@ registry schema bump). Live-verified counts: **43** extensions · **33** subsyst
 - `docs/architecture/extension-taxonomy-crosswalk.md` — generated, committed (`NOT SOURCE OF TRUTH`).
 - `tests/unit/scripts/test_extension_crosswalk.py` — the CI enforcement seam (5 tests) + proves the
   guard catches an unclassified extension / bad `backs`.
-- `docs/planning/extension-taxonomy-crosswalk-plan-2026-06-16.md` — plan; sequences the thin atlas (PR 2).
+- `docs/archive/planning/extension-taxonomy-crosswalk-plan-2026-06-16.md` — plan; sequences the thin atlas (PR 2).
 - Recorded the owner's **Q-0151** answer; **fixed my own 32→33 / ~11→10 count error** in the #957
   capture doc + README + Q-0151c; roadmap S4 entry.
 
@@ -48,7 +48,7 @@ Plan:
 3. `docs/extension-taxonomy-crosswalk.md` — generated, committed, NOT-SOURCE-OF-TRUTH + provenance.
 4. `tests/unit/scripts/test_extension_crosswalk.py` — pins the `--check` invariants (this is the CI
    enforcement seam — rides the existing suite, no workflow edit).
-5. `docs/planning/extension-taxonomy-crosswalk-plan-2026-06-16.md` — the plan (crosswalk done + atlas
+5. `docs/archive/planning/extension-taxonomy-crosswalk-plan-2026-06-16.md` — the plan (crosswalk done + atlas
    sequenced as PR 2, with the overlay-over-registry rationale + the now-answered Q-0151).
 6. Housekeeping: record the owner's Q-0151 answer; fix my own **32→33 / ~11→10** count error in the
    #957 capture doc + README (the exact count-drift class this work exists to kill); roadmap horizon.

@@ -37,9 +37,9 @@ is the rule that keeps it conflict-free. The registry of all Projects is the fle
 in `superbot`. Protocol spec:
 
 - Fleet manifest: <https://raw.githubusercontent.com/menno420/superbot/main/docs/eap/fleet-manifest.md>
-- Coordination protocol: <https://raw.githubusercontent.com/menno420/superbot/main/docs/planning/fleet-coordination-protocol-2026-07-09.md>
-- Fleet plan (why these Projects): <https://raw.githubusercontent.com/menno420/superbot/main/docs/planning/eap-project-fleet-2026-07-09.md>
-- Running evaluation log (lived findings, platform walls): <https://raw.githubusercontent.com/menno420/superbot/main/docs/planning/projects-eap-evaluation-log.md>
+- Coordination protocol: <https://raw.githubusercontent.com/menno420/superbot/main/docs/archive/planning/fleet-coordination-protocol-2026-07-09.md>
+- Fleet plan (why these Projects): <https://raw.githubusercontent.com/menno420/superbot/main/docs/archive/planning/eap-project-fleet-2026-07-09.md>
+- Running evaluation log (lived findings, platform walls): <https://raw.githubusercontent.com/menno420/superbot/main/docs/archive/planning/projects-eap-evaluation-log.md>
 
 ---
 

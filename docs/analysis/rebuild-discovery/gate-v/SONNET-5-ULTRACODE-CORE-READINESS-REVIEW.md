@@ -3,7 +3,7 @@
 > **Status:** `audit` — Arm A (Claude Sonnet 5, Anthropic Ultracode) of the GATE V verification
 > fleet reviewing the SuperBot fresh-rebuild program. PRIMARY owner of the sequencing verdict,
 > the architecture-invariant pressure-test, and the games-deferral design logic
-> (`docs/planning/rebuild-gate-v-verification-fleet-2026-07-06.md` §2). Read-only throughout; this
+> (`docs/archive/planning/rebuild-gate-v-verification-fleet-2026-07-06.md` §2). Read-only throughout; this
 > file is the review's single permitted write. Other arms own source/test truth (Codex, Arm B),
 > external/migration/live-GitHub truth (ChatGPT Agent Mode, Arm C), and empirical live proof
 > (operator live-testing, Arm D) — this report cites them as consumers, not as verified inputs.
@@ -96,7 +96,7 @@ reversible fixes that should not wait for any gate.
   30 merges are entirely CI/tooling/reconciliation work (ruff migration, CodeQL watchdog, dashboard
   refreshes, the 35th Q-0107 pass) — **nothing touches kernel code, `sb/`, or any runtime file any
   lens's scope depends on.**
-- **Open PRs:** exactly one — **#1750**, `docs/planning/rebuild-gate-v-verification-fleet-2026-07-06.md`
+- **Open PRs:** exactly one — **#1750**, `docs/archive/planning/rebuild-gate-v-verification-fleet-2026-07-06.md`
   itself (the launch pad this fleet executes), not yet merged to `main`. No other open PR exists to
   reconcile against.
 - **Claims:** `docs/owner/claims/` contains only its `README.md` — no active claim files. No
@@ -122,7 +122,7 @@ reversible fixes that should not wait for any gate.
     classification below that would otherwise read `READY_FOR_TEST_DESIGN` against *new* code is
     capped at `BLOCKED_BY_GATE`** until both lift — there is no scenario in which new-repo (`sb/`)
     code can legally exist yet.
-- **Stage-2 subsystem walk status** (`docs/planning/rebuild-stage2-subsystem-walk-2026-07-05.md`):
+- **Stage-2 subsystem walk status** (`docs/archive/planning/rebuild-stage2-subsystem-walk-2026-07-05.md`):
   confirmed unchanged since its 2026-07-05 pause — **only L1a+L1b (19 rows) are owner-decided.**
   Rows 17–52 (L1c onward, 34+ rows, all of L2/L3/L4/L5) remain `mapped`/`not-started`, per the
   walk doc's own explicit §7.5 disclaimer ("do not infer a disposition… from this session"). This
@@ -851,7 +851,7 @@ citations are inline throughout §3–§9):**
   tournament_views.py`, `disbot/services/game_wager_workflow.py`, `disbot/services/blackjack_
   state.py`, `disbot/utils/db/games/{deathmatch,player_skills,mining_structures}.py`,
   `disbot/utils/db/pool.py`, `docs/decisions/002-game-state-not-restart-safe.md`,
-  `docs/planning/rebuild-design-spec-2026-07-02.md` (targeted, ~40 cited line ranges),
+  `docs/archive/planning/rebuild-design-spec-2026-07-02.md` (targeted, ~40 cited line ranges),
   `docs/analysis/rebuild-discovery/foundations/design/strand-2-runtime-durability/{07-workflow-
   engine,09-scheduler-state}.md`, `docs/analysis/rebuild-discovery/foundations/{runtime-logic-
   mechanics,presentation-verification-mechanics}-2026-07-03.md`.

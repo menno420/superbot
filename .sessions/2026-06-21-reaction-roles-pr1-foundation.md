@@ -1,7 +1,7 @@
 # 2026-06-21 — Reaction-roles overhaul PR 1: audited seam + menu data layer
 
 > **Status:** `complete` — PR 1 (the foundation) of the reaction-roles overhaul
-> ([plan](../docs/planning/reaction-roles-overhaul-plan-2026-06-21.md)). Runtime code, but
+> ([plan](../docs/archive/planning/reaction-roles-overhaul-plan-2026-06-21.md)). Runtime code, but
 > **additive + behaviour-preserving** (existing reaction roles work identically; new tables empty =
 > no-op) → self-merge on green (Q-0113).
 

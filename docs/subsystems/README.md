@@ -7,6 +7,9 @@ A **folio** is the single entry point for one part of the bot, so a session work
 on that area reads *one* page instead of hunting across `docs/`. A good folio also
 lets you spot adjacent work and **self-direct the next session** for that area.
 
+> **The order of work** is only in [`NEXT-TASKS.md`](../NEXT-TASKS.md). "Next candidates" in a folio is that area's own
+> wish list.
+
 ## Folio template (the standard shape)
 
 Each `docs/subsystems/<area>.md` should carry:

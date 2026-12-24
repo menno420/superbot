@@ -395,7 +395,7 @@ single entry points: the external review pack
 with no GitHub auth, raw URLs throughout), the grand-review report
 (`superbot/docs/eap/gen1-grand-review-2026-07-09.md` — the independent wind-down audit,
 including the fact-check of this email), the running incident journal
-(`superbot/docs/planning/projects-eap-evaluation-log.md`), and for the densest single
+(`superbot/docs/archive/planning/projects-eap-evaluation-log.md`), and for the densest single
 lived account, the exploration lane's wind-down retro + succession doc
 (`superbot-games/docs/retro/project-review-wind-down-2026-07-09-exploration.md`,
 `docs/succession-exploration.md` — the "known walls, exact error text" format is itself

@@ -5,7 +5,7 @@
 ## What this session did
 Owner-directed: the owner is moving from *evaluating* Claude Code Projects to *using* one for real
 production work — the SuperBot rebuild. Produced the kickoff artifact
-`docs/planning/rebuild-project-kickoff-2026-07-08.md`: paste-in **Custom Instructions** + **startup
+`docs/archive/planning/rebuild-project-kickoff-2026-07-08.md`: paste-in **Custom Instructions** + **startup
 prompt** for a fresh Project that autonomously builds canonical-plan §5 steps 7–13, forward-only,
 build-first / test-later.
 

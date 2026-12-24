@@ -21,7 +21,7 @@ and flagged the 2 Codex PRs. Routed all of them:
   AI prompt-injection containment. All within the Sonnet-5 dispatch's fix mandate (prompt step 3).
   Left for the superbot-next lane to consume+close (active lane; not my repo to merge/close).
 
-**4 external strategy memos synthesized** → `docs/planning/fleet-strategy-synthesis-2026-07-11.md`:
+**4 external strategy memos synthesized** → `docs/archive/planning/fleet-strategy-synthesis-2026-07-11.md`:
 the convergent signal (independent confirmation of the internal review), the NEW framings
 (release-operator gap · Owner Launch Hour · WIP-cap stop-rule · portfolio-theater risk ·
 test-kit as the #1 revenue bet), the next-batch shortlist (Owner Launch Console · Plugin

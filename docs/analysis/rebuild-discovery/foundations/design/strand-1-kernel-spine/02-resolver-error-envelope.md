@@ -4,7 +4,7 @@
 > `disbot/` code). One combined seam: the single `resolve(ResolveRequest) -> Result` chokepoint
 > **and** the `from_exception` error envelope that lives inside it. Design INTO the frozen design
 > spec §2.2 / §2.4 / §2.6 / §2.7 / §2.8 / §2.9 / §9.1
-> ([`rebuild-design-spec-2026-07-02.md`](../../../../../planning/rebuild-design-spec-2026-07-02.md))
+> ([`rebuild-design-spec-2026-07-02.md`](../../../../../archive/planning/rebuild-design-spec-2026-07-02.md))
 > and the FJ-5 ledger
 > ([`final-judgment-fable5-2026-07-03.md`](../../final-judgment-fable5-2026-07-03.md) §2/§6).
 > **Design against, never reverse:** router Q-0237(a–g) — esp. **(d) ONE `authority_ref`** (Gate-0

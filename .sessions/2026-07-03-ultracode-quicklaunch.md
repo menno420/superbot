@@ -10,7 +10,7 @@
    `check_docs --strict` + `check_plan_homing` green; all 5 session ideas indexed. Only flag was
    benign newest-merge lag (records at the #1710 recon pass — not drift).
 2. **Two short quick-launch prompts** added to
-   [`rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md`](../docs/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md)
+   [`rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md`](../docs/archive/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md)
    (⚡ Quick launch section) — one-liners that point each parallel session at its full PROMPT A /
    PROMPT B, so the owner launches with a short paste instead of the whole prompt.
 

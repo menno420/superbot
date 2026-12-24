@@ -11,7 +11,7 @@ mechanism to *execute* it — starting canonical-plan §5 at step 6 (create `sup
 This session produces the paste-ready setup so the owner can stand up the Project in one
 sitting: repo scope, Custom Instructions block, and the first message to the coordinator.
 
-See `docs/planning/projects-eap-coordinator-kickoff-2026-07-07.md`. Also links back from the
+See `docs/archive/planning/projects-eap-coordinator-kickoff-2026-07-07.md`. Also links back from the
 canonical plan's §9 "deliberately NOT folded" note, which named this exact deferred item.
 
 ## ⚑ Self-initiated

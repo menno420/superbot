@@ -1828,7 +1828,7 @@ Action owner: maintainer (ChatGPT template).
 
 **Safe default until answered:** Treat the social roadmap as planning-only. Do not create a guild/clan schema or expose cross-server profiles. Preserve existing Discord-guild scoping.
 
-**Suggested destination after answer:** `docs/planning/social-community-progression-roadmap-2026-06-08.md` and a dedicated ownership/ADR decision if a new social domain is approved.
+**Suggested destination after answer:** `docs/archive/planning/social-community-progression-roadmap-2026-06-08.md` and a dedicated ownership/ADR decision if a new social domain is approved.
 
 **Draft answer — awaiting maintainer markup** *(Lane 6, 2026-06-09, per Q-0051 — proposed for approve / adjust / reject per item; nothing below is decided until marked up)*
 
@@ -1886,7 +1886,7 @@ cross-server-from-start, multi-clan membership) were not chosen.
 *Answer scope:* approves the **tenancy/identity posture** — the social roadmap's phase-1
 decision input. It does not approve implementation, schema work, or a roadmap promotion;
 the social lane still needs its new-owner/ownership decision + the normal promotion path.
-**Routed to:** `docs/planning/social-community-progression-roadmap-2026-06-08.md`
+**Routed to:** `docs/archive/planning/social-community-progression-roadmap-2026-06-08.md`
 (decision note) + `docs/roadmap.md` (gate line).
 
 ### Q-0039 — Which VIP/donation benefits are acceptable under the no-pay-to-win rule?
@@ -1903,7 +1903,7 @@ the social lane still needs its new-owner/ownership decision + the normal promot
 
 **Safe default until answered:** No paid/donation benefit affects XP, coins, drops, odds, cooldowns, market access/fees, guild power, or game outcomes. Do not add billing/provider integration.
 
-**Suggested destination after answer:** `docs/planning/economy-marketplace-rewards-roadmap-2026-06-08.md` and, if external payment data is approved, the integrations/privacy decision set.
+**Suggested destination after answer:** `docs/archive/planning/economy-marketplace-rewards-roadmap-2026-06-08.md` and, if external payment data is approved, the integrations/privacy decision set.
 
 **Draft answer — awaiting maintainer markup** *(Lane 6, 2026-06-09, per Q-0051 — proposed for approve / adjust / reject per item; nothing below is decided until marked up)*
 
@@ -1959,7 +1959,7 @@ bot-owned supporter table) were not chosen.
 *Answer scope:* approves the **fairness boundary**, not the VIP feature itself — the
 economy roadmap's VIP phase still sits behind economy-health evidence + the normal
 promotion path.
-**Routed to:** `docs/planning/economy-marketplace-rewards-roadmap-2026-06-08.md`
+**Routed to:** `docs/archive/planning/economy-marketplace-rewards-roadmap-2026-06-08.md`
 (decision note) + `docs/roadmap.md` (gate line).
 
 ### Q-0040 — What operational posture should an AI dungeon master use?
@@ -2065,7 +2065,7 @@ dedicated action-authority decision.
 
 **Safe default until answered:** No new provider or voice implementation; retain only the existing ADR-007-owned media seams and require opt-in, bounded retention, and safe degraded behavior in future plans.
 
-**Suggested destination after answer:** `docs/planning/integrations-media-voice-website-roadmap-2026-06-08.md` and the media folio/ADR if the shared platform boundary changes.
+**Suggested destination after answer:** `docs/archive/planning/integrations-media-voice-website-roadmap-2026-06-08.md` and the media folio/ADR if the shared platform boundary changes.
 
 **Draft answer — awaiting maintainer markup** *(Lane 6, 2026-06-09, per Q-0051 — proposed for approve / adjust / reject per item; nothing below is decided until marked up)*
 
@@ -2132,7 +2132,7 @@ deferred-not-dropped.
 *Answer scope:* approves the **privacy/provider posture and ordering**, not any
 integration's implementation — integrations roadmap phases 2–3 still need the normal
 promotion path, and external calls / new UI remain per-exposure gated.
-**Routed to:** `docs/planning/integrations-media-voice-website-roadmap-2026-06-08.md`
+**Routed to:** `docs/archive/planning/integrations-media-voice-website-roadmap-2026-06-08.md`
 (decision note) + `docs/roadmap.md` (gate line).
 
 ### Q-0042 — Should a full web dashboard become a future product surface?
@@ -2149,7 +2149,7 @@ promotion path, and external calls / new UI remain per-exposure gated.
 
 **Safe default until answered:** Keep the website at Someday. Mature Discord-native panels and canonical read/mutation services first; do not create website-specific authority or mutations.
 
-**Suggested destination after answer:** `docs/planning/integrations-media-voice-website-roadmap-2026-06-08.md` and a dedicated architecture decision if promoted.
+**Suggested destination after answer:** `docs/archive/planning/integrations-media-voice-website-roadmap-2026-06-08.md` and a dedicated architecture decision if promoted.
 
 **Draft answer — awaiting maintainer markup** *(Lane 6, 2026-06-09, per Q-0051 — proposed for approve / adjust / reject per item; nothing below is decided until marked up)*
 
@@ -2207,7 +2207,7 @@ alternatives (pull Stage A to Later, one full-dashboard project, drop the websit
 not chosen.
 *Answer scope:* approves the **shape and staging** — explicitly not a schedule change;
 the website remains Someday and no web work starts now.
-**Routed to:** `docs/planning/integrations-media-voice-website-roadmap-2026-06-08.md`
+**Routed to:** `docs/archive/planning/integrations-media-voice-website-roadmap-2026-06-08.md`
 (decision note) + `docs/roadmap.md` (gate line).
 
 ### Q-0043 — How is BTD6 "cash from round A to B" defined: inclusive sum or wallet-delta?
@@ -5717,7 +5717,7 @@ updated to "durable fix applied (Q-0150)".
 > PR #957). Resolution:
 > - **a (atlas):** build it thin, as a **companion** to `AGENT_ORIENTATION.md`, **CI-`--check` +
 >   on-demand generate, body not committed**. Sequenced as PR 2 of
->   [`../planning/extension-taxonomy-crosswalk-plan-2026-06-16.md`](../planning/extension-taxonomy-crosswalk-plan-2026-06-16.md).
+>   [`../archive/planning/extension-taxonomy-crosswalk-plan-2026-06-16.md`](../archive/planning/extension-taxonomy-crosswalk-plan-2026-06-16.md).
 > - **b (root README):** *not required but not off limits* — optional 5-line pointer-only README if a
 >   public landing page is later wanted; the deliberate no-README posture otherwise stands. Not built now.
 >   **Built 2026-12-22:** [`README.md`](../../README.md), pointers only, after the owner asked for the
@@ -6267,7 +6267,7 @@ Phase 2 (post-from-dashboard) shares the owner-paced control-API/OAuth write sid
 submissions + the eventual standalone site. Also feeds the plan backlog (Q-0164).
 
 **Home:** [`owner-review-inbox-2026-06-17.md`](../ideas/owner-review-inbox-2026-06-17.md) +
-[`owner-review-inbox-plan-2026-06-17.md`](../planning/owner-review-inbox-plan-2026-06-17.md) ·
+[`owner-review-inbox-plan-2026-06-17.md`](../archive/planning/owner-review-inbox-plan-2026-06-17.md) ·
 this Q-block. Related: Q-0159 (multi-user control panel) · the developer-dashboard idea.
 
 ### Q-0170 — Agent tooling: dedicated Claude skills + a UX-consistency linter + a repo-native discovery aid (2026-06-17)
@@ -6289,7 +6289,7 @@ repo-native discovery aid is captured with a do-not-duplicate gate (must complem
 
 **Home:** [`agent-tooling-automation-shortlist-2026-06-17.md`](../ideas/agent-tooling-automation-shortlist-2026-06-17.md) ·
 [`repo-consistency-linter-2026-06-17.md`](../ideas/repo-consistency-linter-2026-06-17.md) +
-[its plan](../planning/repo-consistency-linter-plan-2026-06-17.md) · this Q-block.
+[its plan](../archive/planning/repo-consistency-linter-plan-2026-06-17.md) · this Q-block.
 
 ### Q-0171 — Codex automated PR review: research the mechanism, then decide augment-vs-replace + merge authority (2026-06-17)
 
@@ -6497,7 +6497,7 @@ rules), Q-0114 (`do-not-automerge` carve-out), Q-0133 (born-red gate).
 > + docs + CI config**. Recorded here per CLAUDE.md Q-0106 because part of it touches **executable
 > config** (`.github/` workflows + `dependabot.yml`) — applied under the in-session exception (the
 > owner is the live reviewer). The rest is docs (free rein), batched here for provenance. Full plan +
-> verification table: [`docs/planning/repo-structure-improvement-plan-2026-06-19.md`](../planning/repo-structure-improvement-plan-2026-06-19.md).
+> verification table: [`docs/archive/planning/repo-structure-improvement-plan-2026-06-19.md`](../archive/planning/repo-structure-improvement-plan-2026-06-19.md).
 
 **What shipped (this session's PR):**
 
@@ -6550,7 +6550,7 @@ rules), Q-0114 (`do-not-automerge` carve-out), Q-0133 (born-red gate).
 - Optionally add **`codeql`** + **`dashboard-ci`** to **branch protection / required checks**.
 - Confirm the **MIT copyright holder** name in `LICENSE`.
 
-**Home:** the [plan](../planning/repo-structure-improvement-plan-2026-06-19.md) + this Q-block. Related:
+**Home:** the [plan](../archive/planning/repo-structure-improvement-plan-2026-06-19.md) + this Q-block. Related:
 Q-0151 (architecture-atlas review — no reorg; root-README posture), Q-0106 (executable-config exception),
 Q-0105 (disposable-tooling discipline), gap-analysis §6 (toolchain-rot watch — closed by Dependabot).
 
@@ -7916,14 +7916,14 @@ narrow-scope round-trips #1573→#1577→#1602). Home: `disbot/core/runtime/perm
 5. **Recorded operational history (same exchange):** Railway's *wait-for-CI* deploy gating was tried
    before and **"kept failing due to the fast merges"** — R1 of the Railway plan is dropped; do not
    re-enable on the current repo. (Mechanism + the new-repo design condition live in
-   `docs/planning/railway-setup-plan-2026-07-02.md` §6.)
+   `docs/archive/planning/railway-setup-plan-2026-07-02.md` §6.)
 
 **Executed under this grant (2026-07-02, PR #1640, each read-back-verified):** dashboard + botsite
 watch-paths; botsite healthcheck `/healthz`; a $15/month **soft** usage alert (email-only, no hard
 limit). **Discovered:** Railway-native volume backups (schedules *and* manual) return `Not Authorized`
 on the Hobby plan — plan-gated, not token-gated — so the pg_dump workflow gained a monthly 400-day
 retention tier as the compensating layer (owner one-time step: raise the repo's artifact-retention
-setting to 400 days). Homes: `docs/planning/railway-setup-plan-2026-07-02.md` (plan + statuses),
+setting to 400 days). Homes: `docs/archive/planning/railway-setup-plan-2026-07-02.md` (plan + statuses),
 `docs/operations/production-deployment.md` (envelope + backups), `.github/workflows/backup-db.yml`.
 
 ### Q-0214 — DECIDED: the finalised memory system's four structural retention choices (2026-07-02)
@@ -7961,7 +7961,7 @@ setting to 400 days). Homes: `docs/planning/railway-setup-plan-2026-07-02.md` (p
    shapes the **kit/rebuild** ledger format only.)
 
 **Homes:** the retention plan (policy + PR specs, updated same session) ·
-`docs/planning/fresh-rebuild-strategy-2026-07-02.md` §5.2 slot (context-economy engine) ·
+`docs/archive/planning/fresh-rebuild-strategy-2026-07-02.md` §5.2 slot (context-economy engine) ·
 orientation-cost-reduction plan Workstream D (superseded by decision 3).
 
 ### Q-0215 — DIRECTED: generalize presets-plus-manual-entry from numeric-only to every settings class in the rebuild grammar (2026-07-02)
@@ -7989,7 +7989,7 @@ deferred "AI-suggested template/preset advisor" idea
 (`docs/ideas/settings-presets-and-ai-template-advisor.md`), which stays captured-only behind the
 AI per-exposure gates.
 
-**Homes:** `docs/planning/rebuild-design-spec-2026-07-02.md` §2.5 (new field + compile rule) and
+**Homes:** `docs/archive/planning/rebuild-design-spec-2026-07-02.md` §2.5 (new field + compile rule) and
 top-of-doc addendum; supersedes nothing — extends Q-0070's already-decided posture into the new
 repo's grammar.
 
@@ -8012,7 +8012,7 @@ justification — the grammar treats "one at a time" as the exception for a natu
 choice, not the default. Scalar pickers (channel/role/member selectors backing a true
 single-value `SettingSpec` or a `multiplicity=1` binding) are unaffected.
 
-**Homes:** `docs/planning/rebuild-design-spec-2026-07-02.md` §2.4 (new compile rule) and
+**Homes:** `docs/archive/planning/rebuild-design-spec-2026-07-02.md` §2.4 (new compile rule) and
 top-of-doc addendum; extends Q-0205's already-directed idiom from the current codebase into the
 new repo's grammar as a mechanical default rather than a per-PR judgment call.
 
@@ -8055,8 +8055,8 @@ against the linchpin-validation verdict. Remaining pre-Phase-3 items are unchang
 strategy doc's §3: owner sign-off on the design spec, and the Phase 2.5 cold-start proof (not yet
 run).
 
-**Homes:** `docs/planning/rebuild-design-spec-2026-07-02.md` §1.2/§2.2/§2.5/§2.8/§3.1/§6 + top-of-doc
-addendum; source: `docs/planning/rebuild-linchpin-validation-2026-07-02.md` §2.3/§3.
+**Homes:** `docs/archive/planning/rebuild-design-spec-2026-07-02.md` §1.2/§2.2/§2.5/§2.8/§3.1/§6 + top-of-doc
+addendum; source: `docs/archive/planning/rebuild-linchpin-validation-2026-07-02.md` §2.3/§3.
 
 ### Q-0218 — DIRECTED: commit the multi-agent-workflow usage-consent flag so fleet sessions stop re-prompting (2026-07-02)
 
@@ -8117,7 +8117,7 @@ handler, never for growing the schema into a language; schema fields are added o
 recurring consumers.
 
 **Binding for:** every Phase-B plan, applied to every foundational function.
-**Homes:** `docs/planning/rebuild-stage1-global-review-2026-07-03.md` §2 S-1 (full statement);
+**Homes:** `docs/archive/planning/rebuild-stage1-global-review-2026-07-03.md` §2 S-1 (full statement);
 design-spec §2.9/§2.10 are the shipped shape it binds to; enforcement idea
 `docs/ideas/rebuild-schema-growth-ledger-2026-07-03.md`.
 
@@ -8231,7 +8231,7 @@ runtime and no flat command is ever force-renamed later (the liability); K1 perm
 each flat name. Commands with an obvious primary use **work with no arguments** (sensible default),
 **except** destructive/ambiguous actions, which never default to acting.
 
-**Homes:** `docs/planning/rebuild-conventions-invocation-authority-2026-07-03.md` §1; Stage-2 runs
+**Homes:** `docs/archive/planning/rebuild-conventions-invocation-authority-2026-07-03.md` §1; Stage-2 runs
 the corpus computation; Gate-0 folds the rule into the naming grammar.
 
 ---
@@ -8370,7 +8370,7 @@ label, **re-checked at click time**, not at open), opening a full admin menu, al
 openable via `!admin`. Top-level bucket set is a working spine; exact buckets + per-subsystem
 placement are Stage-2 work.
 
-**Homes:** `docs/planning/rebuild-hub-navigation-presets-2026-07-03.md` §1; Gate-0 PanelSpec/hub.
+**Homes:** `docs/archive/planning/rebuild-hub-navigation-presets-2026-07-03.md` §1; Gate-0 PanelSpec/hub.
 
 ---
 
@@ -8444,7 +8444,7 @@ verifiable, and consistent* — the rubric asks the questions the artifact can't
 verification-hole / UX-contract checkers against the rebuild's declared manifests); the judgment
 classes stay human probes with the rubric as their guard.
 
-**Homes:** `docs/planning/rebuild-critical-review-rubric-2026-07-03.md` (the rubric) ·
+**Homes:** `docs/archive/planning/rebuild-critical-review-rubric-2026-07-03.md` (the rubric) ·
 `docs/ideas/rebuild-critical-review-checkers-2026-07-03.md` (the mechanization backlog) ·
 `.sessions/2026-07-03-critical-review-rubric.md`.
 
@@ -8531,7 +8531,7 @@ adversarial-verify vs source → completeness-critic loop → synthesize), the 1
 scoring lens, and a rubric-scored issues-ledger deliverable; each claims its own lane + own PR.
 Owner-gated items are surfaced, not decided.
 
-**Homes:** `docs/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md` (the two
+**Homes:** `docs/archive/planning/rebuild-foundational-mechanics-ultracode-brief-2026-07-03.md` (the two
 prompts + launch instructions) · `.sessions/2026-07-03-foundational-mechanics-ultracode-brief.md`.
 
 ---
@@ -8646,7 +8646,7 @@ card flip). Provenance: `.sessions/2026-07-05-next-session-prep.md`.
 > origin — fork risk is *mitigated* (advanced setup + admin bypass + near-zero fork traffic), not
 > *eliminated*. **Tradeoff:** merges now proceed at CodeQL's pace (minutes) not `code-quality`'s (~35s).
 > This is **decision G1** in
-> [`../planning/ci-setup-redesign-2026-07-05.md`](../planning/ci-setup-redesign-2026-07-05.md) §F.
+> [`../archive/planning/ci-setup-redesign-2026-07-05.md`](../archive/planning/ci-setup-redesign-2026-07-05.md) §F.
 > **Recommendation: APPROVE (C)** over (A)/(B). Owner-gated (branch-protection config). Provenance:
 > `.sessions/2026-07-05-ci-setup-redesign.md`.
 
@@ -8654,7 +8654,7 @@ card flip). Provenance: `.sessions/2026-07-05-next-session-prep.md`.
 
 > **Context.** The owner-directed "best-possible CI" session (PR #1737) produced a target-state design
 > + phased, reversible migration:
-> [`../planning/ci-setup-redesign-2026-07-05.md`](../planning/ci-setup-redesign-2026-07-05.md). Its
+> [`../archive/planning/ci-setup-redesign-2026-07-05.md`](../archive/planning/ci-setup-redesign-2026-07-05.md). Its
 > **Phase A** is safe-additive and ships without sign-off (build the new workflows non-required
 > *alongside* the old ones; add the guard scripts). Its **Phase B** changes executable config
 > (required contexts, workflow deletions, `settings.json` hooks) and needs owner ratification. This
@@ -8773,7 +8773,7 @@ report (Q-0240) so the owner's after-the-fact review has a trail to skim.
 
 **Home:** [`docs/owner/agent-decision-authority.md`](agent-decision-authority.md) § "Q-0241 — the
 rebuild override"; amendment stamp on
-[`../planning/rebuild-canonical-plan-2026-07-06.md`](../planning/rebuild-canonical-plan-2026-07-06.md)
+[`../archive/planning/rebuild-canonical-plan-2026-07-06.md`](../archive/planning/rebuild-canonical-plan-2026-07-06.md)
 §1/§4/§5 (G1/G2/👤 retired); binding pointer in `.claude/CLAUDE.md` § Working agreement (Act vs. ask).
 Provenance: `.sessions/2026-07-07-projects-eap-and-full-autonomy-q0241.md`.
 
@@ -8944,7 +8944,7 @@ the next launches. Repo-start mechanics stand as captured: fresh-from-kit, old r
 read-only as the oracle, never clone-as-base.
 
 **Homes:** this Q · the kickoff brief
-(`docs/planning/rebuild-kickoff-steps-6-8-brief-2026-07-07.md`, the directed artifact) · the
+(`docs/archive/planning/rebuild-kickoff-steps-6-8-brief-2026-07-07.md`, the directed artifact) · the
 capture doc's routing section · current-state ▶ pointers.
 
 ### Q-0248 — DECIDED: model-for-task allocation becomes an empirical, rule-based discipline (2026-07-07)
@@ -9097,7 +9097,7 @@ founding brief (Q-0250 + Q-0251 are its two design inputs).
 comprehensive ideas/executable plans."
 
 **Executed same day.** The launch package is
-[`docs/planning/program-three-sessions-launch-index-2026-07-07.md`](../planning/program-three-sessions-launch-index-2026-07-07.md)
+[`docs/archive/planning/program-three-sessions-launch-index-2026-07-07.md`](../archive/planning/program-three-sessions-launch-index-2026-07-07.md)
 (one page: order, prerequisites, consumes/produces) pointing at three paste-ready briefs:
 session 1 = the `superbot-next` kickoff (`rebuild-kickoff-steps-6-8-brief-2026-07-07.md`);
 session 2 = the kit-lab founding brief (`kit-lab-repo-founding-brief-2026-07-07.md`);
@@ -9128,7 +9128,7 @@ the allocation: Fable's scarce last-day capacity goes to work where its edge is 
 least**: it executes an already-complete, twice-reviewed plan — mechanical repo creation, kit
 adoption, CI arming — comfortably Opus-class work. So the launch package re-cuts to FOUR
 sessions: ① websites (Fable, today — brief:
-`docs/planning/website-design-fable-brief-2026-07-07.md`); ②/③ kit-lab + trading founding plans
+`docs/archive/planning/website-design-fable-brief-2026-07-07.md`); ②/③ kit-lab + trading founding plans
 (Fable today if capacity allows, else Opus `xhigh` — both briefs stand unchanged); ④ the kickoff
 (Opus-class, any day — brief unchanged). This is the **first recorded model-reallocation decision
 under Q-0248** (task-class: mechanical-execution-of-complete-plan ⇒ tier below frontier; the
@@ -9243,7 +9243,7 @@ each confirmed live:
 ### Q-0255 — DISCUSS: clean the two owner-gated pointers left stale by the in-tree substrate-kit removal (proposed 2026-07-09)
 
 > **Context.** PR #1882 executed the follow-up chore named in the kit-lab founding plan §4.2
-> (substrate-kit `docs/planning/kit-lab-founding-plan-2026-07-07.md`): the kit graduated to its
+> (substrate-kit `docs/archive/planning/kit-lab-founding-plan-2026-07-07.md`): the kit graduated to its
 > own repo (menno420/substrate-kit, v1.0.0 released; superbot's pin = `substrate.config.json`,
 > #1879), so the historical in-tree copy (`substrate-kit/` + `tests/unit/substrate_kit/`) was
 > deleted and the living-doc pointers repointed at the graduated repo. Two references live in
@@ -9636,7 +9636,7 @@ rewritten so their boots inherit it natively; the manager folds Q-0265 into the 
 blueprint delta so every future seat is born continuous.
 
 **Routing.** This entry (provenance) + the amendment block in
-`planning/round3-dispatch-part4-brief-2026-07-10.md` + package rewrites/banners (forge,
+`archive/planning/round3-dispatch-part4-brief-2026-07-10.md` + package rewrites/banners (forge,
 simulator, idea-engine, builder, runbook §2 manager) — all part 3b (PR #1958).
 
 ### Q-0266 — volume-first founding doctrine: maximize output at creation, consolidate later (owner directive, 2026-07-10)
@@ -9674,8 +9674,8 @@ paste — Q-0265 §2b already removed their throttle, and this rider primarily g
 NEW seats are founded.
 
 **Routing.** This entry (provenance) +
-`planning/round3-founding-package-trading-2026-07-10.md` (§1/§2 volume-first clauses) +
-`planning/gen3-deployment-standard-2026-07-10.md` §2 rider — part-4b (PR #1963).
+`archive/planning/round3-founding-package-trading-2026-07-10.md` (§1/§2 volume-first clauses) +
+`archive/planning/gen3-deployment-standard-2026-07-10.md` §2 rider — part-4b (PR #1963).
 
 ### Q-0267 — games mapping owner-shaped: world seat + idle-engine seat, theme-skin architecture, website-first onboarding (owner directive, 2026-07-10)
 
@@ -10020,7 +10020,9 @@ channel would fill up by itself.
 
 ### Q-0279 — May the AI Dungeon Master be built on the adventure game? (2026-12-24)
 
-**Status:** Open (DISCUSS). Asked in chat on 2026-12-24.
+**Status:** Answered (owner, question panel, 2026-12-24): "Yes, build it now". Asked
+again the same day by the session that made the adventures, which passed on: "Yes, build it sooner. I put it right
+after the image work, without waiting for a game night". Order: `docs/NEXT-TASKS.md`, item 1.
 
 **Why it is asked.** Q-0040 set the posture (the AI chooses from approved menus) and said that building needs its
 own plan and a yes, because it costs money and adds a screen. The plan is there:
@@ -10029,7 +10031,7 @@ own plan and a yes, because it costs money and adds a screen. The plan is there:
 **Recommendation:** yes, in the order of the plan: first it only tells the story (2a), then it also understands
 what a player types (2b). Off by default per server, with a cap per adventure and per day.
 
-**Until answered:** no AI in adventures.
+**What it means here.** Phase 2a first: the AI only tells the story. Off by default, with a limit per adventure and per day.
 
 ### Q-0280 — Characters, stats, skill trees, one fight engine and fair dice (2026-12-24)
 
@@ -10055,3 +10057,19 @@ refused, for the prompt and for the finished picture.
 **B:** leave it as it is.
 
 **Until answered:** B. The check is unchanged.
+
+### Q-0282 — Who the bot is for next, what the work is about, and tidier menus (2026-12-24)
+
+**Status:** Answered (owner, question panel), after the stock-take in `docs/audits/stock-take-2026-12-24.md`.
+
+- **For whom:** "My own servers". Not a no to many servers: settings stay per server.
+- **How many:** passed on by the same session: "The bot is currently actively being used in about 5 servers. I think
+  this will slowly start growing in the coming days but not beyond 10-20. so plan around that for now".
+- **Focus:** a mix, in his words: "the bot should improve what it has in a careful way. I can get a lot of testing
+  done with Claude and chatGPT when you're taking over my screen [...] so we can mix these goals a bit and improve
+  what we find along the way".
+- **Menus:** yes to moving nine small features into bigger ones and hiding UX Lab, Project Moon and Image
+  moderation. All commands keep working.
+
+**What it means here.** The order is in `docs/NEXT-TASKS.md`. This does not answer
+`OQ-SUPERBOT-SUCCESSOR-SCOPE`, which is about a successor bot.

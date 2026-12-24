@@ -22,7 +22,7 @@ and it is the first concrete consumer of the §4 "alerts" row in the Railway set
 ## Route
 
 S5 (operations) · pairs with
-[`../planning/railway-setup-plan-2026-07-02.md`](../planning/railway-setup-plan-2026-07-02.md) §4
+[`../archive/planning/railway-setup-plan-2026-07-02.md`](../archive/planning/railway-setup-plan-2026-07-02.md) §4
 and the `railway-config-drift-checker` idea (the webhook's existence becomes an expected-state
 line). One session, agent-executable; confirm the destination channel with the owner first
 (posting surface = owner taste).

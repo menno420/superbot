@@ -55,5 +55,5 @@ Distinct from `routine-self-improvement-backlog-has-no-executor` (that is the *e
 the *idea-proliferation* gap; they compose: consolidate the fragments **and** wait for the executor)
 and from `reconcile-band-coverage-linter` / `reconcile-marker-generator` / the other fragments (those
 are the *members* of the cluster this idea proposes to fold). Collect into
-[`planning/routine-debt.md`](../planning/routine-debt.md) at the next pass that has grooming capacity;
+[`archive/planning/routine-debt.md`](../archive/planning/routine-debt.md) at the next pass that has grooming capacity;
 the umbrella plan is the natural home for the whole `reconcile-*`/`ledger-*` tooling family.

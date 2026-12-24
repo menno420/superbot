@@ -6,7 +6,7 @@
 Scheduled dispatch, **empty work order** → `current-state.md` ▶ Next action named the
 **repo-consistency-linter (Q-0170)** continuation: PR 1 (harness + rule 1 edit-in-place)
 shipped #1042; **rules 2 + 3** were the named next slices
-([plan](../docs/planning/repo-consistency-linter-plan-2026-06-17.md) build-order step 2).
+([plan](../docs/archive/planning/repo-consistency-linter-plan-2026-06-17.md) build-order step 2).
 Built **both** in one PR, warn-only, same house pattern as rule 1:
 
 1. **Rule 2 — back-button presence** (`rule_back_button`). Flags a `HubView` navigation

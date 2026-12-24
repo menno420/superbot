@@ -4,7 +4,7 @@
 
 ## What this session did
 Owner delivered the final Part 1 (personal section). Assembled the complete, send-ready email
-(`docs/planning/projects-eap-anthropic-email-2026-07-08.md`):
+(`docs/archive/planning/projects-eap-anthropic-email-2026-07-08.md`):
 
 - **Dropped in Menno's Part 1**, replacing the scaffold — lightly spell-cleaned only (aswell→as well,
   seperate→separate, tho→though, etc.); every word/idea his, flagged in the owner note. One awkward

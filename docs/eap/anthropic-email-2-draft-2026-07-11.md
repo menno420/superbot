@@ -491,7 +491,7 @@ reviewer), the fleet night-reviews (`superbot/docs/eap/night-review-2026-07-11.m
 `night-review-2026-07-12.md` — the second is finding 7's full incident record), the
 fleet-instruction audit that found the merge-authority root cause
 (`fleet-manager/docs/findings/instruction-and-env-audit-2026-07-11.md`), the permission
-probe (`superbot/docs/planning/projects-eap-permission-probe-report-2026-07-08.md`), and
+probe (`superbot/docs/archive/planning/projects-eap-permission-probe-report-2026-07-08.md`), and
 the machine-generated fleet roster (`fleet-manager/docs/roster.md`).
 
 Thanks again — there's a concrete, re-runnable incident behind every finding, and we're

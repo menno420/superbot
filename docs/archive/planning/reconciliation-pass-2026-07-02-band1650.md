@@ -79,13 +79,13 @@ ran `export_dashboard_data.py` for on-cadence freshness (regenerated `dashboard/
 fresh-rebuild initiative**, which already carries full executable plans (depth well beyond the 30-PR
 cadence, a measured ~2-week / 16-lane build):
 
-- [`fresh-rebuild-strategy-2026-07-02.md`](../../planning/fresh-rebuild-strategy-2026-07-02.md) — verified baseline +
+- [`fresh-rebuild-strategy-2026-07-02.md`](fresh-rebuild-strategy-2026-07-02.md) — verified baseline +
   plan-of-plans.
 - [`rebuild-parallel-execution-plan-2026-07-02.md`](rebuild-parallel-execution-plan-2026-07-02.md) — the
   schedule (sequential kernel / parallel fan-out / human gates / cutover).
 - [`memory-retention-and-context-economy-plan-2026-07-02.md`](../../planning/memory-retention-and-context-economy-plan-2026-07-02.md)
   — the retention engine (Q-0214).
-- [`rebuild-ultracode-handoff-2026-07-02.md`](../../planning/rebuild-ultracode-handoff-2026-07-02.md) §B — **finalise +
+- [`rebuild-ultracode-handoff-2026-07-02.md`](rebuild-ultracode-handoff-2026-07-02.md) §B — **finalise +
   ship the AI-memory system** (the real new-repo K0 gate; #1649 in flight) · §F — the linchpin
   commit-gate (evidence in via #1639).
 

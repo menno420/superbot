@@ -17,7 +17,7 @@ item, with BOTH verdict branches pre-specified.
 ## What happened
 
 - **Trading founding package DRAFTED:**
-  [`round3-founding-package-trading-2026-07-10.md`](../docs/planning/round3-founding-package-trading-2026-07-10.md)
+  [`round3-founding-package-trading-2026-07-10.md`](../docs/archive/planning/round3-founding-package-trading-2026-07-10.md)
   — §0 owner pre-clicks (env `trading-strategy` verified MISSING in the account
   registry — the lane predates the one-env-per-Project standard; archetype-python-lab
   verbatim) · §1 Custom Instructions (~4,800 chars: integrity contract — pre-registration,

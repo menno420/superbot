@@ -10,7 +10,7 @@ Owner asked (in-session) to **properly document the corrected findings** of the 
 Agent Mode (Arm C) report, so the final Gate V synthesis (Arm Σ) consumes a *verified* evidence layer
 rather than the raw sub-reports.
 
-**Shipped (PR #1756):** `docs/planning/rebuild-gate-v-findings-corrections-2026-07-06.md` — the verified
+**Shipped (PR #1756):** `docs/archive/planning/rebuild-gate-v-findings-corrections-2026-07-06.md` — the verified
 evidence layer, homed in the plan index. It records:
 
 - **C1 (L0/runtime source truth) failed to start** — no PR in any state; C2/C3/C4/C5 produced

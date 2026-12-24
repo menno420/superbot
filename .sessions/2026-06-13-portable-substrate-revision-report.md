@@ -2,7 +2,7 @@
 
 > **Status:** `complete` — produced an independent revision/complement of the (then-"Plan v5")
 > portable agent-substrate extraction plan and shipped it as **PR #788 (merged via auto-merge)**:
-> `docs/planning/portable-agent-substrate-revision-2026-06-13.md`. Closing discovery: the plan has
+> `docs/archive/planning/portable-agent-substrate-revision-2026-06-13.md`. Closing discovery: the plan has
 > since **graduated to an approved, executing kit** (`substrate-kit/`, PRs #789/#793) and this
 > report's recommendations **landed in it** — so the close is a log, not new artifacts.
 
@@ -25,7 +25,7 @@ instruction centrifugation, tool-selection 43%→14%, sub-agent isolation 90.2%)
 ## 🔎 Closing discovery — the recommendations already landed (no orphan)
 
 Mid-"continue", synced `main` and found the idea **graduated to an approved plan**
-(`docs/planning/portable-substrate-kit-extraction-2026-06-13.md`, #789) with **PR 1a already built**
+(`docs/archive/planning/portable-substrate-kit-extraction-2026-06-13.md`, #789) with **PR 1a already built**
 (`substrate-kit/src/engine/{cli,lib/{config,state,atomicio,guardrail}}.py` + tests, green; #793). The
 executing plan **already incorporates this report's core asks**:
 
