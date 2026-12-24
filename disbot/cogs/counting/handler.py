@@ -28,8 +28,9 @@ from typing import Any
 
 import discord
 
-from cogs.counting import game_logic, parsing
+from cogs.counting import game_logic
 from services import moderation_service
+from utils.written_maths import parsing
 
 logger = logging.getLogger("bot.counting.handler")
 

@@ -20,7 +20,7 @@ from __future__ import annotations
 import math
 from typing import Any, NamedTuple
 
-from cogs.counting._constants import (
+from utils.written_maths._constants import (
     MATH_CONSTANTS,
     MATH_FUNCTIONS,
     MAX_RESULT_BITS,

@@ -1,4 +1,4 @@
-"""Message → integer parser for the counting game.
+"""Text → number: what a counting message says, or what an equation is worth.
 
 Every function in this module is a pure function: no instance state,
 no Discord types.  Tests can call them directly without spinning up a
@@ -19,7 +19,7 @@ import difflib
 import re
 import unicodedata
 
-from cogs.counting._constants import (
+from utils.written_maths._constants import (
     CUSTOM_EMOTE_PATTERN,
     EMOJI_NUMBER_MAPPING,
     FREE_LETTERS,
@@ -42,7 +42,7 @@ from cogs.counting._constants import (
     TYPED_LIMITS,
     word_to_num,
 )
-from cogs.counting.expression import Token, evaluate, rounding_error
+from utils.written_maths.expression import Token, evaluate, rounding_error
 
 # Longest message (after emoji became digits) that is read at all.
 MAX_LENGTH = 400
@@ -149,14 +149,44 @@ def parse_message(content: str) -> int | None:
     return int(value)
 
 
-def tokenise(content: str) -> list[Token] | None:
-    """Split normalised, lower-case text into tokens, or None if a word in it
-    means nothing here.
+def equation_values(text: str) -> list[int | float | None]:
+    """The value of each side of every ``=`` in *text*; None where a side can't
+    be worked out.  Only symbols count: "one = 1" and "X = 10" are words here.
     """
+    content = normalize_number_symbols(text).strip().lower()
+    tokens = tokenise(content, words=False) if len(content) <= MAX_LENGTH else None
+    if not tokens:
+        return []
+    sides: list[list[Token]] = [[]]
+    depth = 0
+    for token in tokens:
+        if token.kind == "op" and token.value in ("(", ")"):
+            depth += 1 if token.value == "(" else -1
+        if depth == 0 and token == Token("op", "="):  # not the one in Σ(n=1 …)
+            sides.append([])
+        else:
+            sides[-1].append(token)
+    return [evaluate(side) if side else None for side in sides]
+
+
+def _spell_out(content: str) -> str:
+    """Phrases as their number or symbol: "a dozen", "divided by"."""
     for phrase, num in PHRASE_NUMBER_MAPPING.items():
         content = re.sub(rf"\b{re.escape(phrase)}\b", str(num), content)
     for phrase, symbol in PHRASE_OPERATORS.items():
         content = re.sub(rf"\b{re.escape(phrase)}\b", f" {symbol} ", content)
+    return content
+
+
+def tokenise(content: str, *, words: bool = True) -> list[Token] | None:
+    """Split normalised, lower-case text into tokens, or None if a word in it
+    means nothing here.
+
+    ``words=False`` reads symbols only: no number words or Roman numerals, and
+    two numbers side by side are an error instead of a sum.
+    """
+    if words:
+        content = _spell_out(content)
     content = re.sub(r"\.{2,}", " … ", content)
 
     # The letters Σ, ∏ and ∫ give a value to; elsewhere x is "times".
@@ -175,10 +205,11 @@ def tokenise(content: str) -> list[Token] | None:
         ),
         content,
     )
-    content = split_concatenated_numbers(content)
+    if words:
+        content = split_concatenated_numbers(content)
 
     tokens: list[Token] = []
-    words: list[str] = []  # number words waiting to become one number
+    pending: list[str] = []  # number words waiting to become one number
 
     def add_number(value: int | float) -> None:
         # Two numbers side by side add up: "100 25" is 125.
@@ -187,9 +218,9 @@ def tokenise(content: str) -> list[Token] | None:
         tokens.append(Token("num", value))
 
     def finish_words() -> bool:
-        if words:
-            number = parse_number_word(" ".join(words))
-            words.clear()
+        if pending:
+            number = parse_number_word(" ".join(pending))
+            pending.clear()
             if number is None:
                 return False
             add_number(number)
@@ -198,13 +229,15 @@ def tokenise(content: str) -> list[Token] | None:
     for text in _TOKEN.findall(
         re.sub(f"([{''.join(FREE_LETTERS)}])", r" \1 ", content)
     ):
-        word = _number_word(text, letters, has_limits)
+        word = _number_word(text, letters, has_limits) if words else None
         if word:
-            words.append(word)
+            pending.append(word)
             continue
         if not finish_words():
             return None
         if text[0].isdigit() or (text[0] == "." and len(text) > 1):
+            if not words and tokens and tokens[-1].kind in ("num", "const"):
+                return None
             add_number(float(text) if "." in text else int(text))
         elif text in letters:
             tokens.append(Token("var", text))
@@ -223,7 +256,7 @@ def tokenise(content: str) -> list[Token] | None:
         elif has_limits and text == "to":
             tokens.append(Token("op", "to"))
         else:
-            roman = roman_to_int(text.upper())
+            roman = roman_to_int(text.upper()) if words else None
             if roman is None:
                 return None
             add_number(roman)

@@ -29,7 +29,7 @@
   not the size of the result. A chain of allowed powers, a large `comb`/`perm`, or `round` with a huge
   digit count kept Python busy for minutes inside the event loop, so every feature stopped.
 - **Root cause:** each guard looked at one operand of one operation; nothing limited a message as a whole.
-- **Fix (root):** `disbot/cogs/counting/expression.py` gives each message one work budget, one maximum
+- **Fix (root):** `disbot/utils/written_maths/expression.py` gives each message one work budget, one maximum
   number size and one nesting depth. The operations whose result can be much larger than what goes in
   check that before they run (`_constants.safe_pow`, `_choices`, `_round`).
 - **Stays-fixed guard:** `test_costly_messages_are_refused_quickly`

@@ -57,7 +57,7 @@ DESTRUCTIVE_COMMANDS: frozenset[str] = frozenset(
 )
 
 # Minimum SequenceMatcher ratio for a token to be considered a candidate.
-# Matches the in-repo precedent in cogs/counting/parsing.py.
+# Matches the in-repo precedent in utils/written_maths/parsing.py.
 _DEFAULT_CUTOFF = 0.8
 
 # Auto-run is reserved for names long enough that a fuzzy match is

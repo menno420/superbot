@@ -91,6 +91,11 @@ builders into one shared `KnowledgeDomain` helper — until then this recipe is 
   model. The overview keeps BTD6 mentions general (no ungrounded entity names) so a
   friendly intro is not floored by the faithfulness guard. This is the place to edit the
   bot's self-description — *not* a DB instruction profile (those are guild overrides).
+- **Equations are checked before posting (2026-12-23):** `services/ai_equation_check.py` works out every
+  equation in a general answer with the counting game's calculator (`utils/written_maths`). A wrong item
+  in a mostly right list is left out; otherwise the model is asked once more, and what is still wrong is corrected. It only
+  acts on an equation it can read completely, and never on Bloons answers (they have their own guard).
+  Log line: `ai_equation_check: N wrong`.
 - **Gate:** AI feature expansion is gated on *all* of bot-wide stability + provider/
   provenance + caching/source-health clarity + AI behavior/config correctness — see
   `docs/current-state.md` "Gates / blocked work".
