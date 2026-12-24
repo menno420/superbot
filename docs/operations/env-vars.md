@@ -31,7 +31,7 @@ only — never a value**; the values live in Railway service variables
 |---|---|---|
 | `AI_DEFAULT_PROVIDER` | config, core | `disbot/config.py:241` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:71` *(default)* |
 | `AI_ENABLED` | config | `disbot/config.py:240` *(default)* |
-| `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:131` *(default)* |
+| `AI_FALLBACK_PROVIDER` | core | `disbot/core/runtime/ai/routing.py:133` *(default)* |
 | `AI_IMAGE_ADVENTURE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:94` *(default)* |
 | `AI_IMAGE_DAILY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:80` *(default)* |
 | `AI_IMAGE_GENERATION_TEST_GUILD_ID` | core | `disbot/core/runtime/ai/image_gateway.py:68` *(default)* |

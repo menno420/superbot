@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T20:51:41Z",
+    "generated_at": "2026-12-24T20:57:53Z",
     "build": {
-      "commit": "b16d7758",
-      "subject": "Plain words on the website for the storyteller switch",
-      "committed_at": "2026-12-24T20:51:41Z"
+      "commit": "1fc891cb",
+      "subject": "Merge branch 'claude/adventure-storyteller-tells' into claude/adventure-storyteller-listens",
+      "committed_at": "2026-12-24T20:57:53Z"
     }
   },
   "counts": {

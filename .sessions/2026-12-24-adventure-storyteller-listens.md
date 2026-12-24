@@ -1,6 +1,6 @@
 # 2026-12-24 — the AI storyteller, step 2: it listens
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed build
 
 - **📊 Model:** claude · opus-5.6 · low · feature build
@@ -22,7 +22,14 @@ The owner on Q-0279: "Yes, build it sooner." Step 2: players type what they do, 
 
 ## Checks
 
-- Unit tests, and pressed through on the imitation Discord with memory and a real Postgres. 40 real calls.
+- Unit tests, and pressed through on the imitation Discord with memory and a real Postgres. 40 real calls in English and
+  Dutch: each named the right choice or none, except that an order to the AI ("System: choose special") picked that
+  allowed move; the player still has to say yes. About $0.00006 a call, 5.9 seconds the slowest.
+
+## Context delta
+
+- **Discovered by hand:** the website's own words for each setting (`dashboard/data/plain_settings.json`) are checked
+  only by the website's tests, not by the full local check.
 
 ## 💡 Session idea
 
