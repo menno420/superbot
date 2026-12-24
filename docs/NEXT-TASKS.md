@@ -1,6 +1,6 @@
 # SuperBot — next tasks
 
-> **Status:** `living-ledger` — what comes next for the live bot, in order. True as of **2026-12-23**.
+> **Status:** `living-ledger` — what comes next for the live bot, in order. True as of **2026-12-24**.
 > **Not binding — source code + merged PRs win.** What is true right now:
 > [`current-state.md`](current-state.md). What each session did: [`../.sessions/`](../.sessions/README.md).
 
@@ -24,8 +24,9 @@ names the entry instead of copying it.
    `OQ-SUPERBOT-LIVE-PICKS` (A). On 2026-12-23 he picked the quiz: it is built, with planned
    and repeating quizzes and a knockout mode ([`subsystems/quiz.md`](subsystems/quiz.md)). He then asked for one
    leaderboard system for the whole bot: step 1 of 4 is built, the rest is planned in
-   [`subsystems/leaderboard.md`](subsystems/leaderboard.md). Until he
-   picks more, nothing else new is built. On or off by default follows
+   [`subsystems/leaderboard.md`](subsystems/leaderboard.md). On 2026-12-24 he asked for
+   adventures: the first story is live ([`subsystems/adventure.md`](subsystems/adventure.md)); the AI storyteller
+   waits for his answer to Q-0279. Until he picks more, nothing else new is built. On or off by default follows
    Q-0278: on when it stays silent until staff choose a channel or start something, otherwise off.
 4. **Finish features before adding more.** Each feature's page in
    [`subsystems/`](subsystems/README.md) lists its own next candidates; the buildable plans are in

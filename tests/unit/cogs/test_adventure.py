@@ -23,10 +23,11 @@ import pytest_asyncio
 from cogs.adventure_cog import AdventureCog
 from services import adventure_service as service
 from services.adventure.config import MAX_PER_MEMBER
+from services.adventure.story import stories
 from services.adventure_service import AdventureError
 from utils.db import adventure as db
 from utils.db import pool
-from views.adventure import menu
+from views.adventure import menu, render
 
 GUILD = 9_000_000_000_000_000_122
 CHANNEL = 500
@@ -223,7 +224,12 @@ class Place:
             self.world.places[message_id] = thread
             return thread.mock
 
-        return SimpleNamespace(edit=edit, create_thread=create_thread)
+        async def fetch():
+            if message_id not in self.messages:
+                raise discord.NotFound(MagicMock(status=404), "gone")
+            return SimpleNamespace(embeds=[self.messages[message_id].embed])
+
+        return SimpleNamespace(edit=edit, fetch=fetch, create_thread=create_thread)
 
     @property
     def newest(self) -> SimpleNamespace:
@@ -552,3 +558,59 @@ async def test_more_shows_the_hero_and_an_outsider_gets_no_buttons(store):
     await _begin(world, ANN)
     assert await world.click(ANN, "More") == ["⚔️ You are the Warrior"]
     assert await world.click(EVE, "More") == ["🏰 This adventure"]
+
+
+@pytest.mark.asyncio
+async def test_an_invitation_discord_refused_to_change_is_tried_again(store):
+    world = World()
+    adventure_id = await _invite(world)
+    await world.click(ANN, "Mage", world.channel)
+    invitation = world.channel.newest
+    world.channel.fails = 1
+    await world.click(ANN, "Begin", world.channel)
+    assert invitation.view is not None  # the old picture is still there
+    await store.change(adventure_id, updated_at=_now() - timedelta(minutes=1))
+    await world.cog.look_around()
+    assert f"<@{ANN}> is playing in <#" in invitation.embed.description
+    assert len(world.thread.messages) == 1
+    game = await service.get(adventure_id)
+    assert game.shown == game.revision
+
+
+@pytest.mark.asyncio
+async def test_two_quick_presses_post_one_invitation(monkeypatch):
+    async def slow_defer(_interaction, **_options):
+        await asyncio.sleep(0)
+        return True
+
+    post = AsyncMock(return_value=SimpleNamespace(jump_url="https://discord.com/x"))
+    monkeypatch.setattr(menu, "safe_defer", slow_defer)
+    monkeypatch.setattr(menu, "safe_edit", AsyncMock())
+    monkeypatch.setattr(menu, "post_lobby", post)
+    setup = menu.SetupView(_user(ANN))
+    button = next(b for b in setup.children if b.label == "Post the invitation")
+    await asyncio.gather(button.callback(MagicMock()), button.callback(MagicMock()))
+    assert post.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_a_turned_page_keeps_its_story_but_not_its_clock(store):
+    world = World()
+    await _begin(world, ANN)
+    page = world.thread.newest
+    assert "or when you choose" in page.embed.description
+    await world.click(ANN, "Follow the tracks")
+    assert world.thread.newest is not page
+    assert page.view is None
+    assert "This turn ends" not in page.embed.description
+    assert "The missing caravan" in page.embed.description
+
+
+def test_an_item_that_begins_with_the_reads_right_after_the():
+    story = stories()["aethermoor"]
+    line = render.event_text(
+        [{"kind": "roll", "user": ANN, "skill": "heart", "item": "name",
+          "die": 6, "bonus": 4, "target": 15, "won": False}],
+        story,
+    )
+    assert "helped by the guardian's true name" in line

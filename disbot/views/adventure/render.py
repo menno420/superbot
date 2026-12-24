@@ -37,6 +37,8 @@ NO_PINGS = discord.AllowedMentions.none()
 
 PREFIX = "adventure"
 _BAR = 10
+_TURN_ENDS = "-# This turn ends"
+_WAITING = "Waiting for <@"
 
 _MOVES = {
     rules.ATTACK: ("⚔️", "Attack"),
@@ -77,10 +79,15 @@ def _chosen(event: dict[str, Any], _story: Story) -> str:
     return f"{tie}{_all(event['users'])} chose **{event['label']}**."
 
 
+def _mid_sentence(label: str) -> str:
+    """An item's name after "the"."""
+    return label.lower().removeprefix("the ")
+
+
 def _roll(event: dict[str, Any], story: Story) -> str:
     emoji, skill = SKILLS[event["skill"]]
     helped = (
-        f", helped by the {story.items[event['item']].label.lower()}"
+        f", helped by the {_mid_sentence(story.items[event['item']].label)}"
         if event["item"] in story.items
         else ""
     )
@@ -217,7 +224,8 @@ def lobby_embed(game: Game) -> discord.Embed:
     elif game.status == CANCELLED:
         text, color = f"This adventure stopped. {game.note}", OVER_COLOR
     else:
-        text, color = f"{party} are playing{where}.", ADVENTURE_COLOR
+        verb = "is" if len(game.party) == 1 else "are"
+        text, color = f"{party} {verb} playing{where}.", ADVENTURE_COLOR
     return discord.Embed(title=title, description=text, color=color)
 
 
@@ -247,8 +255,9 @@ def _choice_text(story: Story, state: Adventure, hero: Hero) -> str:
     if choice is None:
         return ""
     if state.foe is not None:
-        emoji, label = _MOVES[choice]
-        return f" · ✅ {label}"
+        if choice == rules.SPECIAL:
+            return f" · ✅ {SPECIALS[hero.hero_class.special].label}"
+        return f" · ✅ {_MOVES[choice][1]}"
     option = story.scenes[state.scene].option(choice)
     return f" · ✅ {option.label}" if option else ""
 
@@ -333,8 +342,20 @@ def _status_lines(game: Game, state: Adventure) -> list[str]:
     if state.choices and waiting:
         lines.append(f"Waiting for {_all([hero.user_id for hero in waiting])}.")
     if game.deadline is not None:
-        lines.append(f"-# This turn ends {relative(game.deadline)}, or when all chose.")
+        choice = "you choose" if len(state.party) == 1 else "all chose"
+        lines.append(f"{_TURN_ENDS} {relative(game.deadline)}, or when {choice}.")
     return lines
+
+
+def turned_page(page: discord.Embed) -> discord.Embed:
+    """An older page without what is only true while its turn is going on."""
+    page = page.copy()
+    lines = (page.description or "").split("\n")
+    page.description = "\n".join(
+        line for line in lines if not line.startswith((_TURN_ENDS, _WAITING))
+    ).rstrip()
+    page.remove_footer()
+    return page
 
 
 def _ending_lines(
@@ -510,4 +531,5 @@ __all__ = [
     "sheet_embed",
     "turn_buttons",
     "turn_embed",
+    "turned_page",
 ]

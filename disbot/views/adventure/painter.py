@@ -23,6 +23,7 @@ from views.adventure.render import (
     lobby_embed,
     turn_buttons,
     turn_embed,
+    turned_page,
 )
 
 logger = logging.getLogger("bot.views.adventure")
@@ -68,10 +69,10 @@ class Painter:
         is_first = game.message_id is None
         if is_first and game.thread_id is None:
             game.thread_id = await self._open_thread(game)
-        message_id = await self._paint_turn(game)
-        await service.mark_shown(game, message_id)
         if is_first or not game.is_open:
+            # Before the turn: if Discord refuses it, all of this is done again.
             await self._paint_lobby(game)
+        await service.mark_shown(game, await self._paint_turn(game))
 
     async def _place(self, place_id: int) -> Any:
         """A channel or thread; an archived thread is not in the cache."""
@@ -159,9 +160,15 @@ class Painter:
         }
 
     async def _retire(self, place: Any, message_id: int) -> None:
-        """Take the buttons off a page that was turned."""
+        """Take the buttons and the clock off a page that was turned."""
+        page = place.get_partial_message(message_id)
+        changes: dict[str, Any] = {"view": None}
         try:
-            await place.get_partial_message(message_id).edit(view=None)
+            changes["embed"] = turned_page((await page.fetch()).embeds[0])
+        except (*DISCORD_ERRORS, IndexError):
+            pass  # the buttons matter most
+        try:
+            await page.edit(**changes)
         except DISCORD_ERRORS as exc:
             logger.info("adventure: old page %s kept its buttons: %s", message_id, exc)
 

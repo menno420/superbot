@@ -20,5 +20,5 @@
 - [x] **Authority** — ending somebody else's adventure needs Manage Channels.
 - [x] **No pings** — only the party, once, at the start.
 - [x] **Behavior tests** — `tests/unit/cogs/test_adventure.py`, `tests/unit/services/test_adventure_rules.py`.
-- [ ] **Live walkthrough recorded** — see the folio.
+- [x] **Live walkthrough recorded** — folio, "Seen live" (2026-12-24, one and two players).
 - [ ] **Owner ✔** — pending.

@@ -286,9 +286,9 @@ class _PostButton(discord.ui.Button):
         self.setup = setup
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        if self.setup.is_finished() or not await safe_defer(interaction):
+        if not await safe_defer(interaction) or self.setup.is_finished():
             return
-        self.setup.stop()  # before the first wait: two presses, one invitation
+        self.setup.stop()  # no wait since the look: two presses, one invitation
         try:
             message = await post_lobby(
                 interaction.guild,
