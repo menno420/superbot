@@ -44,7 +44,7 @@
 
 **▶ Next** (from the ranked list, [`NEXT-TASKS.md`](../NEXT-TASKS.md)):
 
-- `[offline]` **Split `btd6_context_service.py` per kind of question** — item 8.
+- `[offline]` **Split `btd6_context_service.py` per kind of question**.
 
 **Next, as it was in the summer (do not work from it):**
 *(offline-fit tags — `[offline]` self-mergeable now · `[needs-live-bot]` needs a running bot / runtime
