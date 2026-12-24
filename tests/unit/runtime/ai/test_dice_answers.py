@@ -54,6 +54,9 @@ async def test_a_request_for_dice_must_use_the_randomizer(asked):
     shown = nls._truthful_reply_text("You rolled a 99!", events)
     assert shown.startswith(result["line"]) and shown.endswith("You rolled a 99!")
     assert nls._rolled(events) == result["line"]
+    echoed = nls._truthful_reply_text(f"{result['line']}\nNice!", events)
+    assert echoed.count(result["line"]) == 1 and echoed.endswith("Nice!")
+    assert nls._truthful_reply_text(result["line"], events) == result["line"]
 
 
 async def test_other_questions_leave_the_model_free(asked):
@@ -122,11 +125,11 @@ async def test_long_teams_are_shown_in_full():
     from cogs.general_cog import General
     from utils import dice
 
-    ctx = SimpleNamespace(reply=AsyncMock())
+    ctx = SimpleNamespace(send=AsyncMock(), author=SimpleNamespace(mention="<@1>"))
     names = [f"{n:02}" + "x" * 80 for n in range(50)]
     await General._show_chance(None, ctx, lambda: dice.teams(names, 2)[1])
-    shown = "".join(call.args[0] for call in ctx.reply.await_args_list)
-    assert all(len(call.args[0]) <= 2000 for call in ctx.reply.await_args_list)
-    assert len(ctx.reply.await_args_list) > 1
+    shown = "".join(call.args[0] for call in ctx.send.await_args_list)
+    assert all(len(call.args[0]) <= 2000 for call in ctx.send.await_args_list)
+    assert len(ctx.send.await_args_list) > 1
     joined = shown.replace("\n", "")
     assert sum(joined.count(name) for name in names) >= 47  # a name may span two pages

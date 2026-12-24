@@ -1733,9 +1733,13 @@ def _truthful_reply_text(text: str, tool_events: list[str]) -> str:
         return TICKET_OFFER_REPLY
     text = _DEAD_LINK_RE.sub(r"\1", text)
     rolled = _rolled(tool_events)
-    if not rolled or text == rolled:
+    if not rolled:
         return text
-    return f"{rolled}\n\n{text}"
+    # Models like to say the line again; the bot already shows it.
+    shown = {line.strip() for line in rolled.split("\n")}
+    said = [line for line in text.split("\n") if line.strip() not in shown]
+    rest = "\n".join(said).strip()
+    return f"{rolled}\n\n{rest}" if rest else rolled
 
 
 def _wrap_handlers_for_events(

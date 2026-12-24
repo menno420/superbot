@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T14:38:20Z",
+    "generated_at": "2026-12-24T14:40:44Z",
     "build": {
-      "commit": "2d109b3a",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/characters",
-      "committed_at": "2026-12-24T14:38:20Z"
+      "commit": "9221aa73",
+      "subject": "Dice: no second roll after a failed attempt, long teams in full, redacted lines",
+      "committed_at": "2026-12-24T14:40:44Z"
     },
     "schema_version": 1
   },

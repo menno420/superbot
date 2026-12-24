@@ -137,10 +137,11 @@ _ROLL_DICE_SPEC = AIToolSpec(
         "The only source of chance. ALWAYS call this for a die roll, a random "
         "number, a coin flip, a random pick or random teams, also inside a game "
         "or story you tell. Never make up a random result yourself. You choose "
-        "the settings: 'low' and 'high' set the range, so somebody who is very "
-        "good at something can roll 10 to 20 instead of 1 to 20; 'keep' best or "
-        "worst rolls more dice and keeps one. The bot shows the result above "
-        "your reply, so react to it instead of listing the numbers again."
+        "the settings. In a story, let the die fit the character: raise 'low' for "
+        "somebody who is good at it (d20: low 5 for good, low 10 for a master or "
+        "very powerful), or use 'keep' best or worst when the situation helps or "
+        "hurts; for a plain roll use exactly what was asked. The bot shows the "
+        "result above your reply, so react to it and never write the roll again."
     ),
     parameters={
         "type": "object",

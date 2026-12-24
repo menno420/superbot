@@ -81,6 +81,7 @@ def test_options_and_teams():
         ("flip a coin", True),
         ("give me a random number between 1 and 9", True),
         ("gooi een dobbelsteen", True),
+        ("I attack the troll, let the dice decide", True),
         ("pick one of us at random", True),
         ("how do I roll a d20?", False),
         ("what are the odds when I roll two dice", False),
