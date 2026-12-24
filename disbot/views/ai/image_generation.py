@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import io
 import logging
+from datetime import datetime, time, timedelta, timezone
 
 import discord
 
@@ -24,9 +25,9 @@ _STATUS_MESSAGES = {
     "duplicate": "This request was already received. No second image was generated.",
     "busy": "The image queue is full or busy. Please try again in a moment.",
     "monthly_limit": "The image budget of this month has been used up. It starts again on the first day of next month.",
-    "server_limit": "This server has used its share of today's images. It resets at midnight UTC.",
-    "daily_limit": "The shared daily image budget has been reached. It resets at midnight UTC.",
-    "source_limit": "The shared daily manual image budget has been reached. It resets at midnight UTC.",
+    "server_limit": "This server has used its share of today's images. {resets}",
+    "daily_limit": "The shared daily image budget has been reached. {resets}",
+    "source_limit": "The shared daily manual image budget has been reached. {resets}",
     "blocked": "The safety check refused this picture.",
     "unavailable": "Image generation or its safety check is temporarily unavailable.",
 }
@@ -55,6 +56,13 @@ _COUNTS_TOO = " It does count as one of your pictures today."
 _UNDELIVERED = "The image was generated but Discord could not deliver it."
 
 
+def _resets() -> str:
+    """When the day starts again, in the reader's own time."""
+    tomorrow = datetime.now(tz=timezone.utc).date() + timedelta(days=1)
+    midnight = datetime.combine(tomorrow, time.min, tzinfo=timezone.utc)
+    return f"It starts again <t:{int(midnight.timestamp())}:R>."
+
+
 def _denial(result: ai_gateway.ImageResult) -> str:
     status = result.status
     if status == "blocked" and result.refused in _WHY_REFUSED:
@@ -62,10 +70,11 @@ def _denial(result: ai_gateway.ImageResult) -> str:
     if status == "member_limit":
         most = image_budget.current().member_images
         return (
-            f"You have reached your daily image limit ({most} attempts). "
-            "It resets at midnight UTC."
+            f"You have made your {most} pictures of today. Refused ones count too. "
+            f"{_resets()}"
         )
-    return _STATUS_MESSAGES.get(status, _STATUS_MESSAGES["unavailable"])
+    text = _STATUS_MESSAGES.get(status, _STATUS_MESSAGES["unavailable"])
+    return text.replace("{resets}", _resets())
 
 
 def _can_post_images(

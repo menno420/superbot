@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T00:14:12Z",
+    "generated_at": "2026-12-25T00:38:06Z",
     "build": {
-      "commit": "717ef686",
-      "subject": "A chicken farm that is worth playing",
-      "committed_at": "2026-12-25T00:14:12Z"
+      "commit": "cab88662",
+      "subject": "The AI knows its own bot, and a refused picture says why",
+      "committed_at": "2026-12-25T00:38:06Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3666,12 +3666,28 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-25-member-round.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — what an ordinary member ran into",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-farm-worth-playing.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — a chicken farm that is worth playing",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": true
+    },
+    {
+      "file": "2026-12-25-ai-knows-the-bot.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — the AI knows its own bot",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
     },
     {
       "file": "2026-12-24-usage-meter.md",
@@ -4128,22 +4144,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-next-tasks.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — Next tasks after the plain texts",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-member-refusals.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — SuperBot as an ordinary member: refusals that answer",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4431,34 +4431,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-round3-dispatch-4h-session-close",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-games-retro-and-mineweb-packages",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-round3-dispatch-4i-checkin-verify",
       "date": "2026-07-11",
@@ -7230,6 +7202,34 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-25-ai-knows-the-bot",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-member-round",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -7915,7 +7915,7 @@
       "usages": [
         {
           "file": "disbot/bot1.py",
-          "line": 207,
+          "line": 210,
           "layer": "bot1",
           "has_default": true
         }
@@ -8104,7 +8104,7 @@
       "usages": [
         {
           "file": "disbot/bot1.py",
-          "line": 204,
+          "line": 207,
           "layer": "bot1",
           "has_default": true
         }
@@ -9596,7 +9596,9 @@
           "is_group": false,
           "parent": null,
           "access": "administrator",
-          "aliases": [],
+          "aliases": [
+            "admin"
+          ],
           "brief": "Open the interactive admin control panel.",
           "classification": "",
           "has_panel": true,
@@ -13115,7 +13117,9 @@
           "is_group": false,
           "parent": null,
           "access": "moderator",
-          "aliases": [],
+          "aliases": [
+            "moderation"
+          ],
           "brief": "Show the interactive moderation action panel.",
           "classification": "",
           "has_panel": true,
@@ -14363,7 +14367,8 @@
           "access": "administrator",
           "aliases": [
             "servermenu",
-            "guildmenu"
+            "guildmenu",
+            "server-management"
           ],
           "brief": "Open the unified Server Management hub.",
           "classification": "",
@@ -15129,7 +15134,9 @@
           "is_group": false,
           "parent": null,
           "access": "",
-          "aliases": [],
+          "aliases": [
+            "utility"
+          ],
           "brief": "Open the interactive utility panel.",
           "classification": "",
           "has_panel": true,

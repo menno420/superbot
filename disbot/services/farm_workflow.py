@@ -226,7 +226,7 @@ async def collect(user_id: int, guild_id: int) -> CollectResult:
         found = f"✨ **You found {what}!** "
     return CollectResult(
         True,
-        f"{found}🥚 Collected **{settled.eggs}** egg(s) for **{payout}** 🪙! "
+        f"{found}🥚 Collected **{settled.eggs}** {'egg' if settled.eggs == 1 else 'eggs'} for **{payout}** 🪙! "
         f"Balance: **{new_balance}** 🪙.",
         eggs_collected=settled.eggs,
         golden_eggs=golden,

@@ -36,7 +36,6 @@ from services.btd6_view_model_service import (
     build_event_list_view_model,
     build_live_overview_view_model,
 )
-from utils.btd6.context_footer import append_context_footer
 from utils.btd6.freshness_render import BUCKET_EMOJI, render_freshness_warning
 from views.base import HubView
 from views.navigation import attach_back_button
@@ -113,7 +112,7 @@ def build_live_overview_embed(vm: LiveOverviewViewModel) -> discord.Embed:
     warning = render_freshness_warning(vm.worst_freshness)
     if warning:
         embed.add_field(name="⚠️ Data freshness", value=warning, inline=False)
-    return append_context_footer(embed, vm.context.context_id)
+    return embed
 
 
 def build_kind_picker_embed() -> discord.Embed:

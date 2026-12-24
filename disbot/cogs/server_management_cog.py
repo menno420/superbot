@@ -38,7 +38,7 @@ class ServerManagementCog(commands.Cog):
 
     @commands.command(
         name="servermanagement",
-        aliases=["servermenu", "guildmenu"],
+        aliases=["servermenu", "guildmenu", "server-management"],
     )
     @commands.guild_only()
     @admin_or_owner()

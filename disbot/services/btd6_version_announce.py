@@ -34,7 +34,6 @@ import discord
 from core.events import bus
 from services.btd6_patch_service import EVT_BTD6_VERSION_DETECTED
 from utils import db
-from utils.btd6.context_footer import append_context_footer
 from utils.settings_keys import BTD6_VERSION_ANNOUNCEMENT_CHANNEL
 
 logger = logging.getLogger("bot.services.btd6_version_announce")
@@ -144,7 +143,7 @@ def _build_embed(
             value=f"[Read on Steam]({url})",
             inline=False,
         )
-    return append_context_footer(embed, "btd6_version_announce:global")
+    return embed
 
 
 async def _on_version_detected(

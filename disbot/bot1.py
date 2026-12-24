@@ -118,6 +118,9 @@ bot = _SuperBot(
     # differing only by case — so this is always safe and frees the typo
     # resolver (utils.command_resolution) to handle genuine misspellings only.
     case_insensitive=True,
+    # Nothing the bot says may ping everybody or a role, whoever wrote the words:
+    # ``!remind 1 @everyone`` did. A feature that means to ping a role says which.
+    allowed_mentions=discord.AllowedMentions(everyone=False, roles=False),
 )
 
 
@@ -607,6 +610,11 @@ async def on_command_error(ctx: commands.Context, error: commands.CommandError) 
             await ctx.send(
                 f"❓ Unknown command `{raw}`. "
                 f"Did you mean `{prefix}{resolution.command}`?",
+                delete_after=15,
+            )
+        elif raw and bot.tree.get_command(raw.lower()) is not None:
+            await ctx.send(
+                f"That command starts with a slash. Type `/{raw.lower()}`.",
                 delete_after=15,
             )
         else:

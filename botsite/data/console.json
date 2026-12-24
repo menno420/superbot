@@ -1,14 +1,22 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T00:14:12Z",
+    "generated_at": "2026-12-25T00:38:06Z",
     "build": {
-      "commit": "717ef686",
-      "subject": "A chicken farm that is worth playing",
-      "committed_at": "2026-12-25T00:14:12Z"
+      "commit": "cab88662",
+      "subject": "The AI knows its own bot, and a refused picture says why",
+      "committed_at": "2026-12-25T00:38:06Z"
     },
     "schema_version": 1
   },
   "sessions": [
+    {
+      "file": "2026-12-25-member-round.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — what an ordinary member ran into",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
     {
       "file": "2026-12-25-farm-worth-playing.md",
       "date": "2026-12-25",
@@ -16,6 +24,14 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": true
+    },
+    {
+      "file": "2026-12-25-ai-knows-the-bot.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — the AI knows its own bot",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
     },
     {
       "file": "2026-12-24-usage-meter.md",
@@ -472,22 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-next-tasks.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — Next tasks after the plain texts",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-member-refusals.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — SuperBot as an ordinary member: refusals that answer",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -810,34 +810,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-round3-dispatch-4h-session-close",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-games-retro-and-mineweb-packages",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-round3-dispatch-4i-checkin-verify",
       "date": "2026-07-11",
@@ -3602,6 +3574,34 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-ai-knows-the-bot",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-member-round",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

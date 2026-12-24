@@ -56,7 +56,7 @@ them. Tomorrow at this time is !remind 1440 <text>
 
 _STAFF = """\
 For staff:
-- Warn, time out, kick, ban: !warn @member reason, or the menu !moderation
+- Warn, time out, kick, ban: !warn @member reason, or the menu !modmenu
 - Quiz for everybody: !quizadmin. Giveaway: !giveaway. Event sign-up: !signup"""
 
 _ADMINS = """\

@@ -121,6 +121,7 @@ async def test_a_dutch_question_gets_the_guide_too():
     [
         (permission_checks.admin_or_owner(), "administrator"),
         (permission_checks.perms_or_owner(manage_channels=True), "moderator"),
+        (permission_checks.perms_or_owner(create_instant_invite=True), "user"),
     ],
 )
 def test_a_permission_check_says_who_a_command_is_for(check, tier):

@@ -118,7 +118,12 @@ class TicketCog(commands.Cog):
             content = f"<@&{cfg.staff_role_id}>"
         embed = build_welcome_embed(ticket_id, f"<@{opener_id}>", subject)
         try:
-            await channel.send(content=content, embed=embed, view=build_control_view())
+            await channel.send(
+                content=content,
+                embed=embed,
+                view=build_control_view(),
+                allowed_mentions=discord.AllowedMentions(roles=True),
+            )
         except Exception:  # pragma: no cover — best-effort UI
             logger.exception(
                 "ticket.opened: control panel post failed for %s",
