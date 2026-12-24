@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T18:52:18Z",
+    "generated_at": "2026-12-24T19:23:54Z",
     "build": {
-      "commit": "e531d092",
-      "subject": "Merge pull request #2581 from menno420/claude/mixed-teams",
-      "committed_at": "2026-12-24T18:52:18Z"
+      "commit": "f7a3793c",
+      "subject": "AI images: open the fair budget work",
+      "committed_at": "2026-12-24T19:23:54Z"
     },
     "schema_version": 1,
     "counts": {
@@ -14,7 +14,7 @@
       "reviews": 0,
       "reviews_open": 0,
       "updates": 60,
-      "env_vars": 43,
+      "env_vars": 49,
       "cogs": 60,
       "commands": 541,
       "setting_keys": 142,
@@ -3722,6 +3722,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-24-image-fair-budget.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — fair and visible image budget",
+      "status": "in-progress",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-24-fight-engine.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — one fight engine",
@@ -4133,14 +4141,6 @@
       "file": "2026-12-22-stop-public-backups.md",
       "date": "2026-12-22",
       "title": "2026-12-22 — database backups moved out of this public repo",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-22-stop-import-growth.md",
-      "date": "2026-12-22",
-      "title": "2026-12-22 — the BTD6 import stops filling the database; AI calls record their tokens",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -7381,6 +7381,38 @@
       ]
     },
     {
+      "name": "AI_IMAGE_ADVENTURE_DAILY_NEURONS",
+      "required": false,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/image_budget.py",
+          "line": 94,
+          "layer": "core",
+          "has_default": true
+        }
+      ]
+    },
+    {
+      "name": "AI_IMAGE_DAILY_NEURONS",
+      "required": false,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/image_budget.py",
+          "line": 80,
+          "layer": "core",
+          "has_default": true
+        }
+      ]
+    },
+    {
       "name": "AI_IMAGE_GENERATION_TEST_GUILD_ID",
       "required": false,
       "usage_count": 1,
@@ -7390,7 +7422,71 @@
       "usages": [
         {
           "file": "disbot/core/runtime/ai/image_gateway.py",
-          "line": 38,
+          "line": 67,
+          "layer": "core",
+          "has_default": true
+        }
+      ]
+    },
+    {
+      "name": "AI_IMAGE_MANUAL_DAILY_NEURONS",
+      "required": false,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/image_budget.py",
+          "line": 87,
+          "layer": "core",
+          "has_default": true
+        }
+      ]
+    },
+    {
+      "name": "AI_IMAGE_MEMBER_DAILY_IMAGES",
+      "required": false,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/image_budget.py",
+          "line": 108,
+          "layer": "core",
+          "has_default": true
+        }
+      ]
+    },
+    {
+      "name": "AI_IMAGE_MONTHLY_NEURONS",
+      "required": false,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/image_budget.py",
+          "line": 101,
+          "layer": "core",
+          "has_default": true
+        }
+      ]
+    },
+    {
+      "name": "AI_IMAGE_SERVER_SHARE_PERCENT",
+      "required": false,
+      "usage_count": 1,
+      "layers": [
+        "core"
+      ],
+      "usages": [
+        {
+          "file": "disbot/core/runtime/ai/image_budget.py",
+          "line": 115,
           "layer": "core",
           "has_default": true
         }

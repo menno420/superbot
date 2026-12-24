@@ -10,12 +10,13 @@ import asyncpg
 import pytest
 import pytest_asyncio
 
+from core.runtime.ai import image_budget
 from core.runtime.ai.image_contracts import ImageProfile, ImageRequest
 from utils.db import ai_image_usage as usage
 
 
-def request(number=1, user=10, profile=ImageProfile.QUICK):
-    return ImageRequest(number, 100, user, profile, "no prompt is stored")
+def request(number=1, user=10, profile=ImageProfile.QUICK, guild=100):
+    return ImageRequest(number, guild, user, profile, "no prompt is stored")
 
 
 async def reserve(req, source="manual"):
@@ -23,7 +24,12 @@ async def reserve(req, source="manual"):
         request_key=f"{source}:{req.request_id}", guild_id=req.guild_id,
         user_id=req.user_id if source=="manual" else None, source=source,
         profile=req.profile.value, cost=req.profile.reserved_tenths,
+        limits=image_budget.current().limits(source),
     )
+
+
+def used(**some):
+    return {"month_units": 0, "units": 0, "source_units": 0, "server_units": 0, "member_jobs": 0, **some}
 
 
 @pytest.fixture
@@ -31,7 +37,7 @@ def conn(monkeypatch):
     connection = MagicMock()
     connection.execute = AsyncMock()
     connection.fetchval = AsyncMock(side_effect=[False, 0])
-    connection.fetchrow = AsyncMock(return_value={"units": 0, "source_units": 0, "member_jobs": 0})
+    connection.fetchrow = AsyncMock(return_value=used())
     db_pool = MagicMock()
     db_pool.acquire.return_value.__aenter__.return_value = connection
     monkeypatch.setattr(usage.pool, "get", lambda: db_pool)
@@ -46,9 +52,15 @@ def conn(monkeypatch):
     ({"units": 11520, "source_units": 11520, "member_jobs": 10}, ImageProfile.QUALITY, "manual", "member_limit"),
     ({"units": 58958, "source_units": 58958, "member_jobs": 9}, ImageProfile.QUALITY, "manual", "reserved"),
     ({"units": 88958, "source_units": 28958, "member_jobs": 0}, ImageProfile.QUALITY, "adventure", "reserved"),
+    ({"month_units": 2_789_000}, ImageProfile.QUALITY, "manual", "monthly_limit"),
+    ({"month_units": 2_788_958}, ImageProfile.QUALITY, "manual", "reserved"),
+    ({"server_units": 29_000}, ImageProfile.QUALITY, "manual", "server_limit"),
+    ({"server_units": 28_958}, ImageProfile.QUALITY, "manual", "reserved"),
+    ({"server_units": 14_000}, ImageProfile.QUALITY, "adventure", "server_limit"),
+    ({"server_units": 30_000, "member_jobs": 10}, ImageProfile.QUICK, "manual", "member_limit"),
 ])
 async def test_quota_arithmetic(conn, totals, profile, source, status):
-    conn.fetchrow.return_value = totals
+    conn.fetchrow.return_value = used(**totals)
     assert await reserve(request(profile=profile), source) == status
     assert "pg_advisory_xact_lock" in conn.execute.await_args_list[0].args[0]
     assert conn.execute.await_count == (2 if status == "reserved" else 1)
@@ -114,11 +126,11 @@ async def test_postgres_concurrent_reservations_and_restart(isolated_postgres):
 
 async def test_postgres_shared_global_budget_and_expired_lease(isolated_postgres):
     for i in range(57):
-        assert await reserve(request(i + 1, i + 100, ImageProfile.QUALITY)) == "reserved"
+        assert await reserve(request(i + 1, i + 100, ImageProfile.QUALITY, guild=i % 3)) == "reserved"
         await usage.settle(f"manual:{i+1}", "success")
     assert await reserve(request(58, 200, ImageProfile.QUALITY)) == "source_limit"
     for i in range(28):
-        assert await reserve(request(i+1, 200, ImageProfile.QUALITY), "adventure") == "reserved"
+        assert await reserve(request(i+1, 200, ImageProfile.QUALITY, guild=i % 3), "adventure") == "reserved"
         await usage.settle(f"adventure:{i+1}", "success")
     assert await reserve(request(29, 200, ImageProfile.QUALITY), "adventure") == "source_limit"
     assert await reserve(request(59, 200)) == "reserved"
@@ -128,3 +140,42 @@ async def test_postgres_shared_global_budget_and_expired_lease(isolated_postgres
     )
     assert await reserve(request(60, 201)) == "source_limit"
     assert await reserve(request(30, 201), "adventure") == "reserved"
+
+
+async def test_postgres_one_server_leaves_room_for_the_others(isolated_postgres):
+    for i in range(28):
+        assert await reserve(request(i + 1, i + 100, ImageProfile.QUALITY)) == "reserved"
+        await usage.settle(f"manual:{i+1}", "success")
+    assert await reserve(request(50, 500, ImageProfile.QUALITY)) == "server_limit"
+    # Its Adventure pictures have a share of their own, and another server can go on.
+    assert await reserve(request(50, 500, ImageProfile.QUALITY), "adventure") == "reserved"
+    assert await reserve(request(51, 500, ImageProfile.QUALITY, guild=101)) == "reserved"
+
+
+async def test_postgres_month_counts_earlier_days_and_not_last_month(isolated_postgres, monkeypatch):
+    async def earlier(key, day, tenths):
+        await isolated_postgres.execute(
+            f"""INSERT INTO ai_image_usage
+                (request_key, guild_id, user_id, source, profile, reserved_tenths, status, usage_day)
+                VALUES ($1, 1, 1, 'manual', 'quick', $2, 'success', {day})""",
+            key, tenths,
+        )
+
+    first = "date_trunc('month', NOW() AT TIME ZONE 'UTC')::date"
+    await earlier("old", f"{first} - 1", 500_000)
+    assert (await usage.totals())["month"] == 0
+    assert await reserve(request(1)) == "reserved"
+    await usage.settle("manual:1", "success")
+    used_now = await usage.totals()
+    assert (used_now["today"], used_now["today_manual"], used_now["today_adventure"]) == (576, 576, 0)
+    assert (used_now["today_images"], used_now["month"], used_now["month_images"]) == (1, 576, 1)
+    monkeypatch.setenv("AI_IMAGE_MONTHLY_NEURONS", "100")
+    assert await reserve(request(2)) == "monthly_limit"
+    monkeypatch.delenv("AI_IMAGE_MONTHLY_NEURONS")
+    today_is_first = await isolated_postgres.fetchval(
+        f"SELECT (NOW() AT TIME ZONE 'UTC')::date = {first}",
+    )
+    if not today_is_first:
+        await earlier("this-month", first, 2_789_000)
+        assert (await usage.totals())["today"] == 576
+        assert await reserve(request(3)) == "monthly_limit"

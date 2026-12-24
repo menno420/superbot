@@ -18,16 +18,43 @@ fallback, or automatic retry.
 These are estimated reservations, not actual Cloudflare bill entries. Both
 profiles share the Cloudflare account's free quota; unrelated uses of the
 same account are not observed. Consult the current [pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
-The shared budget resets at midnight UTC: 6,000 estimated neurons for
-manual requests, 3,000 reserved for Adventure, and 1,000 left unallocated
-for account headroom. The manual limit is 10 admitted attempts per Discord
-member across all guilds and profiles. Both sources share a two-job durable
+The shared budget resets at midnight UTC: by default 6,000 estimated neurons
+for manual requests, 3,000 reserved for Adventure, and 1,000 left unallocated
+for account headroom. One server may use half of each (3,000 manual, about 52
+quick or 28 quality images), so a busy server leaves room for the others. The
+manual limit is 10 admitted attempts per Discord member across all guilds and
+profiles. A calendar month (UTC) has a ceiling of its own; see
+[Changing the budget](#changing-the-budget). Both sources share a two-job durable
 concurrency limit; the worker queues up to six additional requests for up to
 20 seconds. An interrupted attempt remains charged against the reservation
 after its 120-second lease expires. Rejected moderation, HTTP errors or
 timeouts after admission consume reservation, not necessarily Cloudflare cost.
-The free Cloudflare account must remain on the free billing plan; the
-budget is an estimate, not account-wide metering.
+The defaults fit in Cloudflare's free 10,000 neurons a day. The budget is an
+estimate, not account-wide metering.
+
+## Changing the budget
+
+Set these on the `worker` service; a change of variables restarts it. Raising
+a limit or changing the Cloudflare plan is the owner's decision.
+
+| Variable | Default | Accepted | Meaning |
+|---|---:|---|---|
+| `AI_IMAGE_DAILY_NEURONS` | 9,000 | 0–100,000 | Everything together, per day. |
+| `AI_IMAGE_MANUAL_DAILY_NEURONS` | 6,000 | 0–100,000 | What members ask for, per day. |
+| `AI_IMAGE_ADVENTURE_DAILY_NEURONS` | 3,000 | 0–100,000 | Adventure pictures, per day. |
+| `AI_IMAGE_SERVER_SHARE_PERCENT` | 50 | 10–100 | The part of either budget one server may use. |
+| `AI_IMAGE_MEMBER_DAILY_IMAGES` | 10 | 0–100 | Attempts per member per day. |
+| `AI_IMAGE_MONTHLY_NEURONS` | 279,000 | 0–1,000,000 | Hard ceiling per calendar month (31 × 9,000). |
+
+Every limit counts, so more images for members needs both the daily and the
+manual number, and above 279,000 a month the monthly one too. A value that is
+not a whole number within its bounds is ignored and the default counts; the
+budget page names it. The monthly ceiling is the brake on costs: Cloudflare
+charges for what goes over the free 10,000 of a day, so a higher daily number
+without a look at the monthly one is not a plan.
+
+**Image budget** in the AI panel (`!ai`) shows today's and this month's use
+against these limits. Only the platform owner can open it.
 
 ## Configuration and activation
 
@@ -47,7 +74,10 @@ deployment and actual schema. Existing AI-guild settings remain authoritative.
 Members may use either slash command subject to existing command access
 controls and the guild AI master switch. The administrator AI panel also
 opens the same prompt modals. Guild policy lookup failure denies generation.
-Approved images are standalone public channel messages, while request status and failure messages remain private. The channel send has no reference to the private interaction, so reloading Discord does not leave a broken reply header. If the interaction has no messageable channel, it is declined before generation.
+Approved images are standalone public channel messages that name the member who
+asked (display name and username, as plain text, without a ping), while request status and failure messages remain private. The channel send has no reference to the private interaction, so reloading Discord does not leave a broken reply header. If the interaction has no messageable channel, it is declined before generation. The same goes for a member who may not send
+messages and attach files in that channel, and for a channel where the bot may
+not: nothing is reserved.
 Prompts are limited to 2048 characters; no reference images or editing
 are enabled. No prompt or image binary is stored in the ledger. Redacted
 prompt text is sent to OpenAI moderation and Cloudflare; output image bytes
@@ -82,15 +112,35 @@ is a bounded increment, not a generic all-provider billing system.
 ## Adventure integration seam (not activated)
 
 The adventure painter can call
-`services.adventure.illustrations.illustrate_published_scene(adventure_id, guild_id, revision)`
+`services.adventure.illustrations.illustrate_published_scene(adventure_id, guild_id, scene_key)`
 only after persisting and revealing the scene. The adapter verifies its
-guild, published revision and message marker, derives a prompt exclusively
+guild, the scene the players are in and the scene that is on show, derives a prompt exclusively
 from the player-visible scene, and rechecks the publication after generation.
 It returns a typed result, not a Discord send. The future painter must attach
-only to the still-matching scene. The stable guild/run/revision/slot key
-prevents duplicate generation, and Adventure has its own reservation budget.
+only to the still-matching scene. The key is guild/run/scene/slot: a story never
+returns to a scene, so one scene is one picture and one charge. The adventure's
+`revision` is not in it, because that goes up with every choice of every
+player. A failed attempt is not tried again for the same scene. Adventure has its own reservation budget.
 The gateway refuses Adventure requests until its independent flag is enabled.
 No automatic scene hook is wired or enabled in this increment.
+
+## What the safety check refuses
+
+Measured on 2026-12-24 with the text check the bot uses (`omni-moderation-latest`).
+Ordinary fantasy fights are usually refused: 10 of 12 plain English prompts about
+fights and battles, such as "a brave knight fighting a huge red dragon" (violence
+0.36), "two warriors in a sword fight on a bridge" (0.52) and "a hero slaying a
+dragon with a sword" (0.45). Half of the refused ones score **below** our own
+0.5, and OpenAI's own `flagged` verdict refuses all ten, so changing 0.5 alone
+would change nothing.
+Their score for graphic violence stays under 0.02, while a beheading with gore
+scores 0.85 on both.
+
+What passes: "a brave knight facing a huge red dragon", "a dragon breathing fire
+at a castle", "cute cartoon of a knight fighting a dragon", and all 23 scenes of
+the two adventures with the prompt the Adventure hook makes. The check on the
+finished picture is separate and was not measured here. Whether to allow
+fantasy fights is the owner's decision: Q-0281 in the question router.
 
 ## Pre-deployment verification record
 
