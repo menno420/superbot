@@ -861,7 +861,12 @@ class AINaturalLanguageStage:
             )
             return StageResult()
 
-        reply_text = (response.text or "").strip() or _rolled(tool_events)
+        wanted_picture = _wanted_picture(tool_events)
+        if wanted_picture is not None:
+            # The bot's own words, also when the model said nothing or timed out.
+            reply_text = PICTURE_REPLY
+        else:
+            reply_text = (response.text or "").strip() or _rolled(tool_events)
         if not reply_text:
             # Differentiate "provider degraded" (gateway/provider failure)
             # from "model returned empty text" (genuine skip) so operators
@@ -965,8 +970,10 @@ class AINaturalLanguageStage:
         # entity (so "Benjamin Franklin" in ordinary chat is never refused).
         from services import btd6_grounding_service
 
-        if routed.task is AITask.BTD6_ANSWER or (
-            routed.task is AITask.GENERAL_NL_ANSWER
+        # The bot's own line about a picture has no game facts to check.
+        if wanted_picture is None and (
+            routed.task is AITask.BTD6_ANSWER
+            or routed.task is AITask.GENERAL_NL_ANSWER
             # Names read from a picture are in no text to check them against.
             and not pictures.images
             and btd6_grounding_service.general_path_should_verify(raw_text, reply_text)
@@ -1083,7 +1090,7 @@ class AINaturalLanguageStage:
         # Names-only — Limbus exact numbers aren't ingested yet (Slice A item 1).
         # Default-preserving: only PROJMOON_ANSWER replies (already Limbus-routed)
         # enter here; the BTD6 / general paths above are untouched.
-        if routed.task is AITask.PROJMOON_ANSWER:
+        if routed.task is AITask.PROJMOON_ANSWER and wanted_picture is None:
             from services import projmoon_grounding_service
 
             pm_verdict = projmoon_grounding_service.validate_projmoon_reply(
@@ -1202,7 +1209,7 @@ class AINaturalLanguageStage:
             )
             rendered = None
 
-        if ticket_offer_posted or _rolled(tool_events):
+        if ticket_offer_posted or wanted_picture or _rolled(tool_events):
             rendered = None  # the fixed truthful line, never a task embed
 
         sent_message: discord.Message | None = None
@@ -1311,6 +1318,18 @@ class AINaturalLanguageStage:
                 route=routed.route,
                 provider=response.provider or None,
                 model=response.model or None,
+            )
+
+        if wanted_picture is not None and not ticket_offer_posted:
+            from core.events import bus
+
+            profile, prompt = wanted_picture
+            await bus.emit(
+                "ai.picture_requested",
+                message=message,
+                reply=sent_message,
+                profile=profile,
+                prompt=prompt,
             )
 
         ctx.metadata["handled_by"] = STAGE_NAME
@@ -1697,6 +1716,15 @@ _DEAD_LINK_RE = re.compile(r"\[([^\]\n]{1,200})\]\(\s*#?\s*\)")
 #: the model can't report another number.
 TOOL_EVENT_ROLLED = "rolled:"
 
+#: ``tool_events`` prefix: ``make_picture`` took a request (``quick:<prompt>``).
+TOOL_EVENT_PICTURE = "picture:"
+
+#: The one reply to it: the picture does not exist yet, whatever the model says.
+PICTURE_REPLY = "🎨 I'm making your picture. It appears here in a moment."
+
+#: Tools that do something once per answer; a second try at the words has none.
+_ONCE_TOOLS = frozenset({"roll_dice", "make_picture"})
+
 
 def _rolled(tool_events: list[str]) -> str:
     return "\n".join(
@@ -1706,9 +1734,22 @@ def _rolled(tool_events: list[str]) -> str:
     )
 
 
-def _forget_rolls(tool_events: list[str]) -> None:
-    """Drop rolls of an attempt that never became an answer."""
-    tool_events[:] = [e for e in tool_events if not e.startswith(TOOL_EVENT_ROLLED)]
+def _wanted_picture(tool_events: list[str]) -> tuple[str, str] | None:
+    """The profile and prompt of the picture to make after the reply."""
+    for event in tool_events:
+        if event.startswith(TOOL_EVENT_PICTURE):
+            profile, _, prompt = event.removeprefix(TOOL_EVENT_PICTURE).partition(":")
+            return profile, prompt
+    return None
+
+
+def _forget_attempt(tool_events: list[str]) -> None:
+    """Drop rolls and pictures of an attempt that never became an answer."""
+    tool_events[:] = [
+        e
+        for e in tool_events
+        if not e.startswith((TOOL_EVENT_ROLLED, TOOL_EVENT_PICTURE))
+    ]
 
 
 class _WatchedHandlers(dict):  # type: ignore[type-arg]
@@ -1724,13 +1765,16 @@ class _WatchedHandlers(dict):  # type: ignore[type-arg]
 
     def start_again(self) -> None:
         """Another model takes over from one that failed."""
-        _forget_rolls(self._tool_events)
+        _forget_attempt(self._tool_events)
 
 
 def _truthful_reply_text(text: str, tool_events: list[str]) -> str:
     """Make the reply agree with what the tools actually did."""
     if TOOL_EVENT_TICKET_OFFER in tool_events:
         return TICKET_OFFER_REPLY
+    if _wanted_picture(tool_events) is not None:
+        rolled = _rolled(tool_events)
+        return f"{rolled}\n\n{PICTURE_REPLY}" if rolled else PICTURE_REPLY
     text = _DEAD_LINK_RE.sub(r"\1", text)
     rolled = _rolled(tool_events)
     if not rolled:
@@ -1768,7 +1812,24 @@ def _wrap_handlers_for_events(
 
         return wrapped
 
-    wrappers = {"open_support_ticket": _ticket, "roll_dice": _dice}
+    def _picture(handler: ToolHandler) -> ToolHandler:
+        async def wrapped(arguments: dict[str, object]) -> object:
+            if _wanted_picture(tool_events) is not None:
+                return {"accepted": False, "note": "One picture for each message."}
+            result = await handler(arguments)
+            if isinstance(result, dict) and result.get("accepted") is True:
+                tool_events.append(
+                    f"{TOOL_EVENT_PICTURE}{result['quality']}:{result['description']}",
+                )
+            return result
+
+        return wrapped
+
+    wrappers = {
+        "open_support_ticket": _ticket,
+        "roll_dice": _dice,
+        "make_picture": _picture,
+    }
     return _WatchedHandlers(
         {
             name: (wrappers[name](handler) if name in wrappers else handler)
@@ -1860,11 +1921,11 @@ async def _invoke_gateway(
     )
     from core.runtime.ai.feature_flags import ai_tools_enabled
     from services import ai_gateway, ai_tools
-    from utils import dice
+    from utils import dice, picture_requests
 
     ctx = built.request_context
     if tool_events and not grounding_constraint:
-        _forget_rolls(tool_events)  # a new attempt at the whole answer
+        _forget_attempt(tool_events)  # a new attempt at the whole answer
     specs: tuple[AIToolSpec, ...] = ()
     handlers: Mapping[str, ToolHandler] | None = None
     # Orchestration policy (Phase 3). Defaults reproduce today's behaviour
@@ -1915,8 +1976,8 @@ async def _invoke_gateway(
             )
         if tool_events is None or grounding_constraint:
             # A second try at the words must not roll again.
-            specs = tuple(s for s in specs if s.name != "roll_dice")
-            handlers = {n: h for n, h in handlers.items() if n != "roll_dice"}
+            specs = tuple(s for s in specs if s.name not in _ONCE_TOOLS)
+            handlers = {n: h for n, h in handlers.items() if n not in _ONCE_TOOLS}
         elif (
             tool_choice.mode is ToolRequirementMode.AUTO
             and any(s.name == "roll_dice" for s in specs)
@@ -1925,6 +1986,18 @@ async def _invoke_gateway(
             tool_choice = AIToolChoice(
                 ToolRequirementMode.REQUIRED_TOOL,
                 tool_name="roll_dice",
+            )
+        elif (
+            tool_choice.mode is ToolRequirementMode.AUTO
+            and any(s.name == "make_picture" for s in specs)
+            and picture_requests.asks_for_picture(
+                getattr(stack, "user_message", "") or "",
+            )
+        ):
+            # A small model likes to say it can't draw; a plain request is one.
+            tool_choice = AIToolChoice(
+                ToolRequirementMode.REQUIRED_TOOL,
+                tool_name="make_picture",
             )
         if tool_events is not None:
             handlers = _wrap_handlers_for_events(handlers, tool_events)

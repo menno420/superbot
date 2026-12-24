@@ -204,6 +204,65 @@ async def _roll_dice(arguments: dict[str, Any]) -> dict[str, Any]:
     return {"result": result, "line": line}
 
 
+# --- make_picture ------------------------------------------------------
+#
+# A picture can take longer than a whole AI answer may, so this tool only takes the
+# request. The natural-language stage notes it, says so in words of its own, and
+# emits ``ai.picture_requested``; the view then runs the same gateway, limits and
+# safety checks as /imagine, for the member who wrote the message.
+
+_MAKE_PICTURE_SPEC = AIToolSpec(
+    name="make_picture",
+    description=(
+        "Make ONE new picture for the user. Call this only when the current "
+        "message clearly asks for a picture, image, drawing or illustration to be "
+        "made ('make me a picture of...', 'draw a...', 'teken een...'). Do not call "
+        "it to decorate an answer, when the user only talks about pictures or asks "
+        "whether you can make them, or to change an existing picture (you can't). "
+        "The bot makes the picture after your reply and posts it itself, or says "
+        "why it could not. Never say that a picture is finished."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "description": {
+                "type": "string",
+                "description": (
+                    "What the picture shows, in English, faithful to what the user "
+                    "asked. Use the conversation when they refer to it."
+                ),
+            },
+            "quality": {
+                "type": "string",
+                "enum": ["quick", "quality"],
+                "description": (
+                    "'quick' by default; 'quality' when the user asks for a "
+                    "detailed or especially good picture."
+                ),
+            },
+        },
+        "required": ["description"],
+        "additionalProperties": False,
+    },
+    min_scope=AIScope.USER,
+)
+
+
+async def _make_picture(arguments: dict[str, Any]) -> dict[str, Any]:
+    from services.ai_gateway import MAX_PROMPT_CHARS
+
+    description = str(arguments.get("description") or "").strip()
+    if not description:
+        return {"accepted": False, "note": "Ask the user what the picture should show."}
+    quality = "quality" if arguments.get("quality") == "quality" else "quick"
+    return {
+        "accepted": True,
+        "description": description[:MAX_PROMPT_CHARS],
+        "quality": quality,
+        "note": "The bot makes the picture after your reply. It does not exist yet.",
+    }
+
+
 # --- get_guild_ai_config (admin) ---------------------------------------
 
 _GUILD_AI_CONFIG_SPEC = AIToolSpec(
@@ -2602,6 +2661,7 @@ _ALL_TOOL_SPECS: tuple[AIToolSpec, ...] = (
     _USER_STANDING_SPEC,
     _SERVER_TIME_SPEC,
     _ROLL_DICE_SPEC,
+    _MAKE_PICTURE_SPEC,
     _BTD6_LOOKUP_SPEC,
     _BTD6_LIST_ROSTER_SPEC,
     _BTD6_CAPABILITY_SPEC,
@@ -2764,6 +2824,12 @@ def build_registry(
                     (_MEMBER_LIST_SPEC, _make_list_members(guild)),
                 ],
             )
+        if member is not None and channel is not None:
+            from services.ai_gateway import image_guild_admitted
+
+            # Off switch or another test server: the model never hears of it.
+            if image_guild_admitted(guild_id):
+                catalog.append((_MAKE_PICTURE_SPEC, _make_picture))
         if member is not None:
             # Needs the live guild + member + channel. It does not open a ticket
             # itself — it validates eligibility (guild set up, under the open
