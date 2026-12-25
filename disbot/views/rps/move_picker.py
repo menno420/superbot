@@ -1,40 +1,72 @@
-"""Ephemeral move-picker for PvP matches.
+"""The buttons to choose from, for every variation, and the private screen for them.
 
-Sent only to the picker so the opponent doesn't see the move until
-resolution.  Records the pick back on the parent ``_RpsPvpPlayView``.
+In a match between two members nobody may see the other's choice, so each of them
+gets their own private screen and the choice goes to the match (``record_choice``).
 """
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
+from typing import Protocol
+
 import discord
+
+from utils.rps_rules import DEFAULT_VARIATION, EMOJI, label, variation
+
+PER_ROW = 5
+
+Chosen = Callable[[discord.Interaction, str], Awaitable[None]]
+
+
+class MoveButton(discord.ui.Button):
+    """One choice; what a press does is up to the screen it is on."""
+
+    def __init__(self, move: str, row: int, chosen: Chosen) -> None:
+        super().__init__(
+            label=move.capitalize(),
+            emoji=EMOJI[move],
+            style=discord.ButtonStyle.grey,
+            row=row,
+        )
+        self.move = move
+        self._chosen = chosen
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        await self._chosen(interaction, self.move)
+
+
+def add_move_buttons(view: discord.ui.View, mode: str, chosen: Chosen) -> None:
+    """Put a button for every choice of ``mode`` on ``view``, five in a row."""
+    for number, move in enumerate(variation(mode).moves):
+        view.add_item(MoveButton(move, number // PER_ROW, chosen))
+
+
+class MatchOfTwo(Protocol):
+    async def record_choice(self, user_id: int, move: str) -> str | None: ...
 
 
 class _RpsMovePickerView(discord.ui.View):
-    """Ephemeral view for picking a move in PvP."""
+    """The private screen of one player. ``record_choice`` may answer why not."""
 
-    def __init__(self, user_id: int, parent) -> None:
-        super().__init__(timeout=55)
+    def __init__(
+        self,
+        user_id: int,
+        parent: MatchOfTwo,
+        mode: str = DEFAULT_VARIATION,
+        *,
+        timeout: float = 55,
+    ) -> None:
+        super().__init__(timeout=timeout)
         self.user_id = user_id
         self.parent = parent
+        add_move_buttons(self, mode, self._pick)
 
-    @discord.ui.button(label="Rock", emoji="🪨", style=discord.ButtonStyle.grey)
-    async def rock(self, i: discord.Interaction, _):
-        await self._pick(i, "rock")
-
-    @discord.ui.button(label="Paper", emoji="📄", style=discord.ButtonStyle.grey)
-    async def paper(self, i: discord.Interaction, _):
-        await self._pick(i, "paper")
-
-    @discord.ui.button(label="Scissors", emoji="✂️", style=discord.ButtonStyle.grey)
-    async def scissors(self, i: discord.Interaction, _):
-        await self._pick(i, "scissors")
-
-    async def _pick(self, interaction: discord.Interaction, move: str):
-        for item in self.children:
-            item.disabled = True  # type: ignore[attr-defined]
-        await interaction.response.edit_message(
-            content=f"You chose **{move}** — waiting for opponent…",
-            view=self,
-        )
+    async def _pick(self, interaction: discord.Interaction, move: str) -> None:
         self.stop()
-        await self.parent.record_choice(self.user_id, move)
+        await interaction.response.edit_message(
+            content=f"You chose **{label(move)}**.",
+            view=None,
+        )
+        refused = await self.parent.record_choice(self.user_id, move)
+        if refused:
+            await interaction.edit_original_response(content=refused)

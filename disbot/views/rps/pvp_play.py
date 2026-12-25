@@ -16,6 +16,7 @@ import discord
 
 from core.runtime import usage
 from services import game_state_service, game_wager_workflow
+from utils.rps_rules import DEFAULT_VARIATION, determine_winner, label, tell
 from utils.terminal_guard import SettleOnceMixin
 from utils.ui_constants import GAME_COLOR, SUCCESS_COLOR
 from views.rps._helpers import (
@@ -26,6 +27,10 @@ from views.rps._helpers import (
 )
 
 logger = logging.getLogger("bot.rps.pvp_play")
+
+
+def _shown(move: str) -> str:
+    return "❌ no choice" if move == "forfeit" else label(move)
 
 
 class _RpsPvpResultView(discord.ui.View):
@@ -39,7 +44,12 @@ class _RpsPvpResultView(discord.ui.View):
     panel opens for whoever clicks (its author is read off the interaction).
     """
 
-    def __init__(self, p1: discord.Member, p2: discord.Member) -> None:
+    def __init__(
+        self,
+        p1: discord.Member,
+        p2: discord.Member,
+        mode: str = DEFAULT_VARIATION,
+    ) -> None:
         super().__init__(timeout=180)
         self.p1 = p1
         self.p2 = p2
@@ -48,7 +58,7 @@ class _RpsPvpResultView(discord.ui.View):
         # module-level import would create a cycle (mirrors solo_play).
         from views.games.rps_panel import _make_rps_back_button
 
-        self.add_item(_make_rps_back_button())
+        self.add_item(_make_rps_back_button(mode=mode))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id not in (self.p1.id, self.p2.id):
@@ -80,6 +90,7 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
         guild_id: int,
         bet: int,
         channel: discord.TextChannel,
+        mode: str = DEFAULT_VARIATION,
     ):
         super().__init__(timeout=60)
         self.p1 = p1
@@ -87,6 +98,7 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
         self.guild_id = guild_id
         self.bet = bet
         self.channel = channel
+        self.mode = mode
         self.choices: dict[int, str] = {}
         self.message: discord.Message | None = None
 
@@ -114,14 +126,16 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
                 ephemeral=True,
             )
             return
-        picker_view = _RpsMovePickerView(interaction.user.id, self)
+        picker_view = _RpsMovePickerView(interaction.user.id, self, self.mode)
         await interaction.response.send_message(
             "Choose your move — only you can see this:",
             view=picker_view,
             ephemeral=True,
         )
 
-    async def record_choice(self, user_id: int, move: str):
+    async def record_choice(self, user_id: int, move: str) -> str | None:
+        if user_id in self.choices:  # a second private screen of the same player
+            return "You already picked!"
         self.choices[user_id] = move
         # PR G1 — persist the partial-choice state so cog_load can find
         # stranded matches after a crash.  Best-effort: failures here
@@ -147,6 +161,7 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
             logger.warning("rps_pvp_pending save (record_choice) failed: %s", exc)
         if len(self.choices) == 2:
             await self._resolve()
+        return None
 
     async def _resolve(self):
         # Settle-once: ``_resolve`` is reachable twice — both players' picks
@@ -168,13 +183,6 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
         m1 = self.choices.get(self.p1.id, "forfeit")
         m2 = self.choices.get(self.p2.id, "forfeit")
 
-        def _wins(a, b):
-            return {"rock": "scissors", "scissors": "paper", "paper": "rock"}.get(
-                a,
-            ) == b
-
-        e = {"rock": "🪨", "paper": "📄", "scissors": "✂️", "forfeit": "❌"}
-
         if m1 == "forfeit" and m2 == "forfeit":
             result, _, winner_id = "🤝 Both forfeited.", 0, None
         elif m1 == "forfeit":
@@ -191,7 +199,7 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
             )
         elif m1 == m2:
             result, _, winner_id = "🤝 Tie! No coins exchanged.", 0, None
-        elif _wins(m1, m2):
+        elif determine_winner(m1, m2, self.mode) == 1:
             result, _, winner_id = (
                 f"🎉 {self.p1.mention} wins!",
                 self.bet,
@@ -230,11 +238,14 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
         if (not self.bet or settlement.paid) and not (m1 == m2 == "forfeit"):
             usage.committed(self.guild_id, "game.rps.pvp")
 
+        how = ""
+        if "forfeit" not in (m1, m2):
+            how = f"{tell(m1, m2, self.mode)}.\n"
         embed = discord.Embed(
             title="✂️ RPS PvP Result",
             description=(
-                f"{self.p1.mention}: **{m1}** {e.get(m1, '')}\n"
-                f"{self.p2.mention}: **{m2}** {e.get(m2, '')}\n\n"
+                f"{self.p1.mention}: **{_shown(m1)}**\n"
+                f"{self.p2.mention}: **{_shown(m2)}**\n{how}\n"
                 f"{result}"
             ),
             color=SUCCESS_COLOR if winner_id else GAME_COLOR,
@@ -242,7 +253,7 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
         # Not a dead-end (cert punch-list #2): post the result with a
         # ◀ Back to RPS affordance so neither player is stranded on a bare
         # channel embed.
-        result_view = _RpsPvpResultView(self.p1, self.p2)
+        result_view = _RpsPvpResultView(self.p1, self.p2, self.mode)
         result_view.message = await self.channel.send(embed=embed, view=result_view)
 
         # PR G1 — match resolved naturally; drop the persisted state.

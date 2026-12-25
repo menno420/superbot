@@ -47,5 +47,8 @@ class RpsTournamentStage:
         self.cog = cog
 
     async def process(self, ctx: MessagePipelineContext) -> StageResult:
+        if self.cog.is_match_channel(ctx.message):
+            # The chat AI is not a player: it answered every move with one of its own.
+            ctx.metadata["game_channel"] = "rps_tournament"
         await self.cog._process_tournament_message(ctx.message)
         return StageResult()

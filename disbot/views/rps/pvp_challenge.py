@@ -13,6 +13,7 @@ import discord
 
 from core.runtime.interaction_helpers import safe_edit
 from services import economy_service, game_state_service, game_wager_workflow
+from utils.rps_rules import DEFAULT_VARIATION
 from views.rps._helpers import (
     RPS_PVP_ESCROW_SUBSYSTEM,
     RPS_PVP_ESCROW_VERSION,
@@ -32,12 +33,14 @@ class _RpsPvpChallengeView(discord.ui.View):
         opponent: discord.Member,
         guild_id: int,
         bet: int,
+        mode: str = DEFAULT_VARIATION,
     ):
         super().__init__(timeout=60)
         self.challenger = challenger
         self.opponent = opponent
         self.guild_id = guild_id
         self.bet = bet
+        self.mode = mode
         self.message: discord.Message | None = None
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
@@ -137,8 +140,9 @@ class _RpsPvpChallengeView(discord.ui.View):
             self.guild_id,
             self.bet,
             ch,  # type: ignore[arg-type]
+            self.mode,
         )
-        await ch.send(  # type: ignore[union-attr]
+        play_view.message = await ch.send(  # type: ignore[union-attr]
             f"{self.challenger.mention} {self.opponent.mention} — click below to "
             "pick your move (only you can see your choice):",
             view=play_view,

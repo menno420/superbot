@@ -7,20 +7,6 @@ back into the cog.
 
 from __future__ import annotations
 
-# Win matrix: key beats value.
-_RPS_WINS: dict[str, str] = {
-    "rock": "scissors",
-    "scissors": "paper",
-    "paper": "rock",
-}
-
-# Display emoji per move.
-_RPS_EMOJI: dict[str, str] = {
-    "rock": "🪨",
-    "paper": "📄",
-    "scissors": "✂️",
-}
-
 # Coins awarded for a free-play (no-bet) win.
 _FREE_WIN: int = 30
 

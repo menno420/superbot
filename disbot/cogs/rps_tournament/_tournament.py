@@ -25,13 +25,19 @@ from cogs.rps_tournament._persistence import (
     RPS_TOURNAMENT_SUBSYSTEM,
     RPS_TOURNAMENT_VERSION,
 )
-from cogs.rps_tournament.rules import GAME_MODES, determine_winner, normalize_move
 from core.runtime import resources, tasks, usage
 from services import economy_service, game_wager_workflow, tournament_state_service
 from utils.channels import delete_later
+from utils.rps_rules import (
+    determine_winner,
+    label,
+    normalize_move,
+    tell,
+    variation,
+)
 from utils.terminal_guard import SettleOnceMixin
 from utils.ui_constants import INFO_COLOR
-from views.rps import _RpsRegistrationView
+from views.rps import RpsMatchView, _RpsRegistrationView
 
 logger = logging.getLogger("bot.cogs.rps_tournament")
 
@@ -46,8 +52,9 @@ SIGN_UP, PLAYING, OVER = "sign_up", "playing", "over"
 
 @dataclass
 class Match:
-    """Two players in their own channel."""
+    """Two players in their own channel; they choose with a button, in private."""
 
+    tournament: RpsTournament
     players: tuple[discord.Member, discord.Member]
     channel: discord.TextChannel
     moves: dict[int, str] = field(default_factory=dict)
@@ -57,6 +64,29 @@ class Match:
     def other(self, player: discord.Member) -> discord.Member:
         first, second = self.players
         return second if player.id == first.id else first
+
+    @property
+    def mode(self) -> str:
+        return self.tournament.mode
+
+    def refusal(self, user_id: int) -> str | None:
+        """Why this member cannot choose now, or ``None``."""
+        if self.tournament.matches.get(self.channel.id) is not self:
+            return "This match is over."
+        if user_id not in {p.id for p in self.players}:
+            return "You don't play in this match."
+        if user_id in self.moves:
+            return "You have already chosen. Wait for the other player."
+        return None
+
+    async def record_choice(self, user_id: int, move: str) -> str | None:
+        """Take a choice; the round is played when both are there."""
+        refused = self.refusal(user_id)
+        if refused:
+            return refused
+        self.moves[user_id] = move
+        await self.tournament.chosen(self, user_id)
+        return None
 
 
 class RpsTournament(SettleOnceMixin):
@@ -105,7 +135,7 @@ class RpsTournament(SettleOnceMixin):
         )
         fee = f"**{self.entry_fee}** 🪙" if self.entry_fee else "Free"
         embed.add_field(name="Entry fee", value=fee)
-        embed.add_field(name="Game mode", value=self.mode.capitalize())
+        embed.add_field(name="Game mode", value=variation(self.mode).title)
         embed.add_field(name="Matches", value=f"Best of {self.best_of}")
         if self.role is not None:
             embed.add_field(name="Attention", value=self.role.mention, inline=False)
@@ -186,7 +216,7 @@ class RpsTournament(SettleOnceMixin):
         random.shuffle(self.waiting)
         await self._say(
             f"🎮 The tournament starts with {len(self.players)} players: "
-            f"{self.mode.capitalize()}, best of {self.best_of}."
+            f"{variation(self.mode).title}, best of {self.best_of}."
         )
         await self._start_round()
 
@@ -222,15 +252,17 @@ class RpsTournament(SettleOnceMixin):
         if self.stage != PLAYING:
             tasks.spawn(f"rps:delete:{channel.id}", delete_later(channel, 0))
             return False
-        match = Match((first, second), channel)
+        match = Match(self, (first, second), channel)
         self.matches[channel.id] = match
         self._wind(match)
         await self._say(
             f"{first.mention} vs {second.mention}\n"
-            f"{self.mode.capitalize()}, best of {self.best_of}. "
-            f"Type your move: {', '.join(f'`{m}`' for m in GAME_MODES[self.mode])}.\n"
-            f"Who does not move within {MOVE_SECONDS // 60} minutes loses the match.",
+            f"**{variation(self.mode).title}**, best of {self.best_of}: "
+            f"{', '.join(label(m) for m in variation(self.mode).moves)}.\n"
+            "Press the button; your opponent does not see what you choose. "
+            f"Who does not choose within {MOVE_SECONDS // 60} minutes loses the match.",
             channel,
+            view=RpsMatchView(match, MOVE_SECONDS),
         )
         return True
 
@@ -267,34 +299,35 @@ class RpsTournament(SettleOnceMixin):
         await self._end_match(match, winner, why)
 
     async def play(self, message: discord.Message) -> bool:
-        """A message in a match channel. ``True`` when it was in one of ours."""
+        """A message in a match channel. ``True`` when it was in one of ours.
+
+        A typed choice does not count: the opponent would read it.
+        """
         match = self.matches.get(message.channel.id)
         if match is None:
             return False
-        player = next((p for p in match.players if p.id == message.author.id), None)
-        if player is None:
-            return True
-        if player.id in match.moves:
+        if message.author.id in {p.id for p in match.players} and normalize_move(
+            message.content, self.mode
+        ):
             await self._say(
-                f"{player.mention}, you have already made your move.", match.channel
-            )
-            return True
-        move = normalize_move(message.content.lower().strip(), self.mode)
-        if move is None:
-            await self._say(
-                f"{player.mention}, that is no move. Choose from "
-                f"{', '.join(f'`{m}`' for m in GAME_MODES[self.mode])}.",
+                f"{message.author.mention}, everybody can read that, so it does not "
+                "count. Press **Make your choice** instead.",
                 match.channel,
+                view=RpsMatchView(match, MOVE_SECONDS),
             )
-            return True
-        match.moves[player.id] = move
-        if len(match.moves) < 2:
-            await self._say(
-                f"{player.mention}, your move has been recorded.", match.channel
-            )
-            return True
-        await self._resolve(match)
         return True
+
+    async def chosen(self, match: Match, user_id: int) -> None:
+        """Go on after a choice: wait for the other player, or play the round."""
+        if len(match.moves) == 2:
+            await self._resolve(match)
+            return
+        player = next(p for p in match.players if p.id == user_id)
+        await self._say(
+            f"✅ {player.display_name} has chosen. "
+            f"{match.other(player).mention}, your turn!",
+            match.channel,
+        )
 
     async def _resolve(self, match: Match) -> None:
         first, second = match.players
@@ -306,8 +339,9 @@ class RpsTournament(SettleOnceMixin):
             for player in match.players:
                 update_player_stats(player, "tie")
             await self._say(
-                f"Both played {move1.capitalize()}: a tie! Choose again.",
+                f"{tell(move1, move2, self.mode)}: a tie! Choose again.",
                 match.channel,
+                view=RpsMatchView(match, MOVE_SECONDS),
             )
             return
         winner = first if result == 1 else second
@@ -315,8 +349,9 @@ class RpsTournament(SettleOnceMixin):
         update_player_stats(match.other(winner), "loss")
         match.wins[winner.id] = match.wins.get(winner.id, 0) + 1
         told = (
-            f"{first.display_name} played {move1.capitalize()}, "
-            f"{second.display_name} played {move2.capitalize()}: "
+            f"{first.display_name}: {label(move1)}. "
+            f"{second.display_name}: {label(move2)}.\n"
+            f"**{tell(move1, move2, self.mode)}**, so "
             f"{winner.mention} wins this round! "
             f"({match.wins.get(first.id, 0)}-{match.wins.get(second.id, 0)})"
         )
@@ -324,7 +359,11 @@ class RpsTournament(SettleOnceMixin):
             await self._end_match(match, winner, told)
             return
         self._wind(match)
-        await self._say(f"{told}\nNext round! Type your move.", match.channel)
+        await self._say(
+            f"{told}\nNext round!",
+            match.channel,
+            view=RpsMatchView(match, MOVE_SECONDS),
+        )
 
     async def _end_match(self, match: Match, winner: discord.Member, why: str) -> None:
         if self.matches.pop(match.channel.id, None) is None:

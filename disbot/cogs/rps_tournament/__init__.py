@@ -5,10 +5,7 @@ convention.  Modules in this package are pure-ish (no cog state, no
 Discord-API I/O) except where noted.
 
 Modules:
-    rules         — move alias map, game-mode whitelist, win-condition
-                    table, ``normalize_move``, ``determine_winner``
-                    (S4.4; consumed by handle_bot_match_move + on_message
-                    + resolve_match)
+    _tournament   — one tournament of one server, from sign-up to payout
     _persistence  — game_state_service writers and recovery helpers for
                     rps_pvp_pending + rps_tournament subsystems (S4.6)
     _helpers      — channel-creation + stat-update + lifecycle-task

@@ -32,11 +32,11 @@ from cogs.rps_tournament._persistence import (  # noqa: F401 — re-exported
 from cogs.rps_tournament._quickplay import run_quickrps_command
 from cogs.rps_tournament._stage import RPS_STAGE_NAME, RpsTournamentStage
 from cogs.rps_tournament._tournament import JOIN_EMOJI, SIGN_UP, RpsTournament
-from cogs.rps_tournament.rules import GAME_MODES
 from cogs.rps_tournament.schemas import resolve_default_entry_fee
 from core.runtime import tasks
 from core.runtime.permission_checks import admin_or_owner
 from services import game_wager_workflow, tournament_state_service
+from utils.rps_rules import find_variation, variation_names
 from views.private_panel import private_report
 from views.rps._helpers import RPS_PVP_ESCROW_SUBSYSTEM
 
@@ -152,9 +152,11 @@ class RockPaperScissorsCog(
         ctx,
         role: discord.Role | None = None,
         entry_fee: int | None = None,
+        *,
+        mode: str | None = None,
     ):
-        """Open the sign-up of a tournament.  !rpsregister [@role] [entry_fee]"""
-        refused = await self.open_sign_up(ctx.guild, ctx.channel, role, entry_fee)
+        """Open the sign-up.  !rpsregister [@role] [entry_fee] [variation]"""
+        refused = await self.open_sign_up(ctx.guild, ctx.channel, role, entry_fee, mode)
         if refused:
             await ctx.send(refused)
 
@@ -164,8 +166,13 @@ class RockPaperScissorsCog(
         channel: discord.abc.Messageable,
         role: discord.Role | None = None,
         entry_fee: int | None = None,
+        mode: str | None = None,
     ) -> str | None:
         """Open a tournament in ``channel``, or say why that is not possible."""
+        settings = self.settings_for(guild.id)
+        chosen = find_variation(mode or str(settings["default_mode"]))
+        if chosen is None:
+            return f"There is no such variation. Choose from {variation_names()}."
         existing = await tournament_state_service.get_active(guild.id)
         # PR 8 — fall back to the guild-configured default entry fee
         # when omitted; operator can pass 0 to override.
@@ -177,11 +184,10 @@ class RockPaperScissorsCog(
             return "A tournament is already running in this server."
         if existing:
             return f"A **{existing}** tournament is already active in this server."
-        settings = self.settings_for(guild.id)
         tournament = RpsTournament(
             guild,
             channel,
-            mode=str(settings["default_mode"]),
+            mode=chosen.key,
             best_of=int(settings["default_best_of"]),
             entry_fee=entry_fee,
             role=role,
@@ -211,9 +217,10 @@ class RockPaperScissorsCog(
         if tournament.stage != SIGN_UP:
             await ctx.send("The tournament is already being played.")
             return
-        if mode is not None and mode not in GAME_MODES:
+        chosen = find_variation(mode) if mode else None
+        if mode and chosen is None:
             await ctx.send(
-                f"Invalid game mode. Available modes: {', '.join(GAME_MODES)}",
+                f"There is no such variation. Choose from {variation_names()}.",
             )
             return
         if best_of is not None and (best_of % 2 == 0 or best_of < 1):
@@ -221,7 +228,7 @@ class RockPaperScissorsCog(
                 "Please provide an odd positive integer for the number of rounds.",
             )
             return
-        await tournament.begin(mode, best_of)
+        await tournament.begin(chosen.key if chosen else None, best_of)
 
     @commands.command(name="rpsbot")
     async def rps_bot(
@@ -283,6 +290,13 @@ class RockPaperScissorsCog(
             delete_after=15,
         )
 
+    def is_match_channel(self, message) -> bool:
+        """Whether a match, against a member or the bot, is played in this channel."""
+        if channel_is_bot_match(message.channel.id):
+            return True
+        tournament = self.tournaments.get(message.guild.id) if message.guild else None
+        return tournament is not None and message.channel.id in tournament.matches
+
     async def _process_tournament_message(self, message):
         """Capture player moves in tournament match channels.  See _stage.py."""
         if channel_is_bot_match(message.channel.id):
@@ -301,14 +315,16 @@ class RockPaperScissorsCog(
         """Displays help information for RPS tournament commands."""
         help_text = (
             "**Rock Paper Scissors Commands:**\n"
-            "`!rps` - Open the RPS panel (quick play, bet match, challenge a player, tournament, rules).\n"
-            "`!rpsregister [@role] [entry_fee]` - Open the sign-up (Admin only). It starts by itself after 10 minutes.\n"
-            "`!rpsstart [mode] [best_of]` - Start it right away (Admin only). Modes: classic, lizard_spock, chess, elemental.\n"
-            "`!rpsbot [mode] [best_of] [@members/@roles]` - Play against the bot.\n"
+            "`!rps` - Open the menu: choose a variation, then play, bet, challenge somebody or read the rules.\n"
+            "`!rps [@member] [bet] [variation]` - Start right away, for example `!rps 25 dragons`.\n"
+            "`!rpsregister [@role] [entry_fee] [variation]` - Open the sign-up (Admin only). It starts by itself after 10 minutes.\n"
+            "`!rpsstart [variation] [best_of]` - Start it right away (Admin only).\n"
+            "`!rpsbot [variation] [best_of] [@members/@roles]` - Play against the bot.\n"
             "`!rpssettings [setting] [value]` - Update RPS settings (Admin only).\n"
             "`!rpshelp` - Show this help message.\n"
-            "During tournament/bot matches, type your move in the match channel without any prefix.\n"
-            "Valid moves depend on the game mode selected."
+            "In a tournament you choose with a button, so nobody sees it. Against the bot "
+            "you type your choice in the match channel.\n"
+            f"Variations: {variation_names()}."
         )
         await ctx.send(help_text)
 
@@ -323,12 +339,14 @@ class RockPaperScissorsCog(
             )
             return
         if setting == "default_mode":
-            if value not in GAME_MODES:
+            chosen = find_variation(value)
+            if chosen is None:
                 await private_report(
                     ctx,
-                    f"Invalid game mode. Available modes: {', '.join(GAME_MODES)}",
+                    f"There is no such variation. Choose from {variation_names()}.",
                 )
                 return
+            value = chosen.key
         elif setting == "default_best_of":
             try:
                 value = int(value)
@@ -352,10 +370,12 @@ class RockPaperScissorsCog(
         self,
         ctx: commands.Context,
         target: discord.Member | None = None,
-        bet: int = 0,
+        bet: int | None = None,
+        *,
+        wanted: str | None = None,
     ):
-        """Quick RPS.  !rps [bet]  or  !rps @player [bet]"""
-        await run_quickrps_command(ctx, target, bet)
+        """The menu, or a round right away: !rps [@player] [bet] [variation]"""
+        await run_quickrps_command(ctx, target, bet, wanted)
 
 
 # Back-compat alias — PR 3 renamed ``RPSTournamentCog`` to

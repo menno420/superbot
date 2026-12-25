@@ -156,7 +156,13 @@ also reachable via `!farm` and the Explore world hub.
   handling, and expired-interaction failure paths first.
 - An RPS tournament lives in `disbot/cogs/rps_tournament/_tournament.py`, one per server. The sign-up starts it by
   itself after ten minutes; a player who does not move for five minutes loses the match. Every way it can stop pays the
-  prize or gives the entry fees back.
+  prize or gives the entry fees back. Players choose behind a button: a typed choice does not count, because the
+  opponent would read it.
+- The variations of Rock Paper Scissors are in `disbot/utils/rps_rules.py`, for the buttons, bot matches and tournaments
+  alike. Classic has three choices and every step of the ladder adds two, up to fifteen; each choice beats exactly half
+  of the others, which the tests check. The list at the top of the menu counts for every button below it.
+- A game that reads typed messages marks them with `ctx.metadata["game_channel"]`, or the chat AI answers them too
+  (`tests/unit/invariants/test_typed_games_keep_the_chat_ai_out.py`).
 - A kept timer is stopped with `tasks.cancel_other`, never `.cancel()`: a timer that stops itself goes silent
   (`tests/unit/invariants/test_timers_do_not_cancel_themselves.py`).
 - Blackjack has solo/PvP/tournament flows; RPS has solo/PvP/tournament persistence;

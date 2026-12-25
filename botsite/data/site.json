@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T10:05:37Z",
+    "generated_at": "2026-12-25T11:42:25Z",
     "build": {
-      "commit": "b3d951d0",
-      "subject": "Merge pull request #2624 from menno420/claude/names-fit",
-      "committed_at": "2026-12-25T10:05:37Z"
+      "commit": "816d5ae0",
+      "subject": "Merge pull request #2625 from menno420/codex/game-outcomes-privacy",
+      "committed_at": "2026-12-25T11:42:25Z"
     }
   },
   "counts": {
@@ -10074,9 +10074,9 @@
       "category": "games",
       "cooldown": null,
       "permissions": "user",
-      "text": "Play Rock Paper Scissors against the bot or a member, with or without a bet.",
-      "usage": "Quick RPS. !rps [bet] or !rps @player [bet]",
-      "description": "Quick RPS.  !rps [bet]  or  !rps @player [bet]",
+      "text": "Rock Paper Scissors in ten variations, from 3 to 15 choices: against the bot, a member or in a tournament.",
+      "usage": "The menu, or a round right away: !rps [@player] [bet] [variation]",
+      "description": "The menu, or a round right away: !rps [@player] [bet] [variation]",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -10097,7 +10097,7 @@
       "category": "games",
       "cooldown": null,
       "permissions": "user",
-      "text": "Play a whole Rock Paper Scissors match against the bot.",
+      "text": "Play a whole Rock Paper Scissors match against the bot, in any variation.",
       "usage": "Starts matches against the bot. Delegator — see _bot_matches.",
       "description": "Starts matches against the bot.  Delegator — see _bot_matches.",
       "use_cases": null,
@@ -10169,8 +10169,8 @@
       "cooldown": null,
       "permissions": "administrator",
       "text": "Opens the sign-up for a Rock Paper Scissors tournament. It starts by itself after ten minutes.",
-      "usage": "Open the sign-up of a tournament. !rpsregister [@role] [entry_fee]",
-      "description": "Open the sign-up of a tournament.  !rpsregister [@role] [entry_fee]",
+      "usage": "Open the sign-up. !rpsregister [@role] [entry_fee] [variation]",
+      "description": "Open the sign-up.  !rpsregister [@role] [entry_fee] [variation]",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -10191,7 +10191,7 @@
       "category": "games",
       "cooldown": null,
       "permissions": "administrator",
-      "text": "Changes the standard game mode or match length for Rock Paper Scissors.",
+      "text": "Changes the standard variation or match length for Rock Paper Scissors.",
       "usage": "Updates bot settings.",
       "description": "Updates bot settings.",
       "use_cases": null,

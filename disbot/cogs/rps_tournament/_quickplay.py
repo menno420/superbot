@@ -14,20 +14,42 @@ import discord
 from discord.ext import commands
 
 from utils import db as global_db
-from utils.ui_constants import GAME_COLOR
-from views.rps import (
-    _FREE_WIN,
-    _RpsPvpChallengeView,
-    _RpsView,
+from utils.rps_rules import (
+    DEFAULT_VARIATION,
+    find_variation,
+    variation,
+    variation_names,
 )
+from utils.ui_constants import GAME_COLOR
+from views.rps import _RpsPvpChallengeView, _RpsView
 
 
 async def run_quickrps_command(
     ctx: commands.Context,
     target: discord.Member | None,
-    bet: int,
+    bet: int | None,
+    wanted: str | None = None,
 ) -> None:
-    """Body of ``!rps [target] [bet]``."""
+    """Body of ``!rps [target] [bet] [variation]``; ``!rps`` alone opens the menu."""
+    mode = DEFAULT_VARIATION
+    if wanted:
+        found = find_variation(wanted)
+        if found is None:
+            await ctx.send(
+                f"There is no such variation. Choose from {variation_names()}."
+            )
+            return
+        mode = found.key
+    if target is None and bet is None:
+        from views.games.rps_panel import RPSPanelView, build_rps_overview_embed
+
+        panel = RPSPanelView(ctx.author, mode)
+        panel.message = await ctx.send(
+            embed=build_rps_overview_embed(mode),
+            view=panel,
+        )
+        return
+    bet = bet or 0
     if bet < 0:
         await ctx.send("Bet must be 0 or a positive number.", delete_after=5)
         return
@@ -43,12 +65,12 @@ async def run_quickrps_command(
                 await ctx.send(f"❌ You only have **{bal}** 🪙.", delete_after=8)
                 return
         bet_str = f"**{bet}** 🪙" if bet else "free play"
-        view = _RpsPvpChallengeView(ctx.author, target, ctx.guild.id, bet)  # type: ignore[arg-type]
+        view = _RpsPvpChallengeView(ctx.author, target, ctx.guild.id, bet, mode)  # type: ignore[arg-type]
         embed = discord.Embed(
             title="✂️ RPS Challenge!",
             description=(
-                f"{ctx.author.mention} challenges {target.mention} to Rock Paper Scissors "
-                f"({bet_str}).\n{target.mention}, do you accept?"
+                f"{ctx.author.mention} challenges {target.mention} to Rock Paper Scissors, "
+                f"**{variation(mode).title}** ({bet_str}).\n{target.mention}, do you accept?"
             ),
             color=GAME_COLOR,
         )
@@ -57,17 +79,13 @@ async def run_quickrps_command(
         return
 
     # vs bot
+    from views.games.rps_panel import build_rps_solo_embed
+
     if bet > 0:
         bal = await global_db.get_coins(ctx.author.id, ctx.guild.id)
         if bet > bal:
             await ctx.send(f"❌ You only have **{bal}** 🪙.", delete_after=10)
             return
-    view = _RpsView(ctx.author, ctx.guild.id, bet)  # type: ignore[assignment, arg-type]
-    bet_str = f"**{bet}** 🪙" if bet else f"Free play (win = +{_FREE_WIN} 🪙)"
-    embed = discord.Embed(
-        title="✂️ Rock · Paper · Scissors",
-        description=f"Bet: {bet_str}\nChoose your move!",
-        color=GAME_COLOR,
-    )
-    msg = await ctx.send(embed=embed, view=view)
+    view = _RpsView(ctx.author, ctx.guild.id, bet, mode)  # type: ignore[assignment, arg-type]
+    msg = await ctx.send(embed=build_rps_solo_embed(bet, mode), view=view)
     view.message = msg

@@ -97,7 +97,9 @@ class World:
         return tournament
 
     def said(self) -> str:
-        return "\n".join(str(c.args[0]) for c in self.channel.send.await_args_list if c.args)
+        return "\n".join(
+            str(c.args[0]) for c in self.channel.send.await_args_list if c.args
+        )
 
 
 @pytest.fixture
@@ -105,7 +107,12 @@ def world(monkeypatch):
     return World(monkeypatch)
 
 
-async def _move(tournament, room, player, text):
+async def _move(tournament, room, player, move):
+    """What a press on a choice does."""
+    return await tournament.matches[room.id].record_choice(player.id, move)
+
+
+async def _type(tournament, room, player, text):
     message = SimpleNamespace(channel=room, author=player, content=text)
     return await tournament.play(message)
 
@@ -215,7 +222,9 @@ async def test_no_channel_gives_everybody_the_fee_back(world):
 
 async def test_joining_twice_at_once_pays_once(world):
     tournament = await world.opened(0, entry_fee=10)
-    answers = await asyncio.gather(*(tournament.join(world.member(1)) for _ in range(3)))
+    answers = await asyncio.gather(
+        *(tournament.join(world.member(1)) for _ in range(3))
+    )
     assert [ok for ok, _ in answers].count(True) == 1
     assert world.held == {1: 10}
     tournament.drop()
@@ -263,12 +272,81 @@ async def test_a_third_person_and_nonsense_change_nothing(world):
     tournament = await world.opened(2)
     await tournament.begin()
     room = world.rooms[0]
-    assert await _move(tournament, room, world.member(7), "rock")
-    await _move(tournament, room, room.pair[0], "banana")
+    assert "don't play" in await _move(tournament, room, world.member(7), "rock")
+    assert await _type(tournament, room, room.pair[0], "banana")
     assert tournament.matches[room.id].moves == {}
     other = MagicMock(id=555)
-    assert not await _move(tournament, other, room.pair[0], "rock")
+    assert not await _type(tournament, other, room.pair[0], "rock")
     tournament.drop()
+
+
+async def test_the_opponent_never_sees_a_choice_before_the_round_is_played(world):
+    """Choices were typed in the channel both players read: the second always won."""
+    tournament = await world.opened(2, mode="dragons")
+    await tournament.begin()
+    room = world.rooms[0]
+    one, two = room.pair
+    await _type(tournament, room, one, "dragon")
+    assert tournament.matches[room.id].moves == {}, "a typed choice counted"
+    assert "does not count" in room.send.await_args.args[0]
+    room.send.reset_mock()
+    assert await _move(tournament, room, one, "dragon") is None
+    told = "\n".join(c.args[0] for c in room.send.await_args_list)
+    assert "has chosen" in told and "dragon" not in told.lower()
+    assert "already" in await _move(tournament, room, one, "rock")
+    match = tournament.matches[room.id]
+    await _move(tournament, room, two, "snake")
+    assert "Dragon is the king of every 🐍 Snake" in "\n".join(
+        c.args[0] for c in room.send.await_args_list
+    )
+    assert world.paid == [one.id]
+    assert "over" in match.refusal(two.id)
+
+
+async def test_the_button_opens_a_private_screen_with_every_choice(world):
+    tournament = await world.opened(2, mode="dragons")
+    await tournament.begin()
+    room = world.rooms[0]
+    view = room.send.await_args.kwargs["view"]
+    press = MagicMock(user=room.pair[0])
+    press.response.is_done = MagicMock(return_value=False)
+    press.response.send_message = AsyncMock()
+    press.followup.send = AsyncMock()
+    press.original_response = AsyncMock()
+    await view.children[0].callback(press)
+    calls = [*press.response.send_message.mock_calls, *press.followup.send.mock_calls]
+    sent = calls[0].kwargs
+    assert sent["ephemeral"] is True
+    assert len(sent["view"].children) == 15
+    tournament.drop()
+
+
+async def test_the_chat_ai_stays_out_of_a_match(world, monkeypatch):
+    from cogs.rps_tournament._stage import RpsTournamentStage
+
+    cog = _cog(monkeypatch)
+    await cog.open_sign_up(world.guild, world.channel, mode="15")
+    tournament = cog.tournaments[9]
+    assert tournament.mode == "dragons"
+    for number in (1, 2):
+        await tournament.join(world.member(number))
+    await tournament.begin()
+    for channel, marked in ((world.rooms[0], True), (MagicMock(id=555), False)):
+        message = SimpleNamespace(
+            channel=channel, guild=world.guild, author=world.member(1), content="rock"
+        )
+        ctx = SimpleNamespace(message=message, metadata={})
+        await RpsTournamentStage(cog).process(ctx)
+        assert ("game_channel" in ctx.metadata) is marked
+    tournament.drop()
+
+
+async def test_an_unknown_variation_opens_nothing(world, monkeypatch):
+    cog = _cog(monkeypatch)
+    assert "no such" in await cog.open_sign_up(
+        world.guild, world.channel, mode="banana"
+    )
+    assert cog.tournaments == {}
 
 
 async def test_an_admin_pairs_two_who_wait(world):
