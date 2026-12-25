@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Any, cast
 
 import discord
 from discord.ext import commands
@@ -135,7 +136,29 @@ def member_is_admin(member: object) -> bool:
     return bool(perms is not None and getattr(perms, "administrator", False))
 
 
-class BaseView(discord.ui.View):
+class LeavesNewScreensAlone:
+    """For a view whose timer may run out after its message shows something else.
+
+    Put it before ``discord.ui.View``, set ``message``, and ask :meth:`lost_message`
+    before a timer edits that message.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._made_at = next_tick()
+
+    def lost_message(self, message: discord.Message | None) -> bool:
+        """Whether another screen took over ``message`` from this one."""
+        if message is None:
+            return False
+        view = cast("discord.ui.View", self)
+        return was_replaced(message.id, view, self._made_at) or has_other_view(
+            message,
+            view,
+        )
+
+
+class BaseView(LeavesNewScreensAlone, discord.ui.View):
     """Standard base for all SuperBot interactive panels.
 
     Enforces:
@@ -167,7 +190,6 @@ class BaseView(discord.ui.View):
         self._author = author
         self._public = public
         self.message: discord.Message | None = None
-        self._made_at = next_tick()
         # Optional help-nav image card (visual card engine H3): a
         # ``build_help_menu_view`` hook that renders a showpiece image card sets
         # this so every help-nav render site forwards it (the same card the
@@ -188,15 +210,6 @@ class BaseView(discord.ui.View):
             )
             return False
         return True
-
-    def lost_message(self, message: discord.Message | None) -> bool:
-        """Whether another screen took over ``message`` from this one."""
-        if message is None:
-            return False
-        return was_replaced(message.id, self, self._made_at) or has_other_view(
-            message,
-            self,
-        )
 
     async def on_timeout(self) -> None:
         if self.lost_message(self.message):
