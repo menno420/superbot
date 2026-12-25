@@ -138,4 +138,14 @@ post. Check the missing reply preview on invitations from private pickers.
 
 A2 — Race menu failed twice with duplicate event IDs. Boss listed events.
 Direct race lookup worked. [Evidence and remaining checks](../../.sessions/2026-12-25-fresh-race-menu.md).
-Retest Race → event → Back and switch to Boss after deployment.
+Verified Race → Moonvasion → Back → Boss on 3c5b9019. Lych63 contradicted its scores.
+Fixed in #2657 and verified in Chrome on 1addab2f, including the empty Race case.
+
+### Global acceptance · 25 December
+
+[Live cases, coverage matrix, fixture results and next checks](../audits/acceptance-2026-12-25.md).
+Fresh install, delegation and revocation, private Help, a channel send denial and recovery, and a
+temporary Manage Messages grant were exercised. Overrides and delegation restored. No preset saved.
+Keep the existing server for restart and permission tests. Prioritize a quiet level change, real weekly
+delivery, transaction races in disposable Postgres, role hierarchy, tickets and interrupted activities.
+Use the [continuation](../../.sessions/2026-12-25-global-acceptance.md) for the next round.
