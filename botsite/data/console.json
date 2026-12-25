@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T21:10:20Z",
+    "generated_at": "2026-12-25T21:10:48Z",
     "build": {
-      "commit": "65e44cf7",
-      "subject": "Look channels, roles and members up through the shared helper",
-      "committed_at": "2026-12-25T21:10:20Z"
+      "commit": "acf9fb96",
+      "subject": "Merge the clock",
+      "committed_at": "2026-12-25T21:10:48Z"
     },
     "schema_version": 1
   },
@@ -118,6 +118,14 @@
       "date": "2026-12-25",
       "title": "2026-12-25 — Private member entry and shared results",
       "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-posts-screens.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Posts on a schedule: the screens in Discord",
+      "status": "in-progress",
       "run_type": "",
       "self_initiated": false
     },
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": true
-    },
-    {
-      "file": "2026-12-24-fair-dice.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — fair dice, and Combat points that count",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Plan your posts with /posts",
+      "kind": "feature",
+      "summary": "Administrators can prepare messages that SuperBot sends at a time they choose: every day, on chosen days, once on a date, or every few hours. Posts do not go out yet; the page says so until this is switched on for SuperBot."
+    },
     {
       "date": "2026-12-25",
       "title": "Setup, the AI and the control panel stop surprising you",
