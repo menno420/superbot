@@ -104,6 +104,8 @@ async def test_back_button_returns_to_the_fishing_menu():
 
     view = RodShopView(_author(7), 99, at_max=False)
     interaction = _interaction(7)
+    interaction.guild_id = 99
+    interaction.message.flags.ephemeral = True
     with (
         patch(
             "views.fishing.menu.fishing_workflow.get_energy",
