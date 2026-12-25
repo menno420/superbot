@@ -49,3 +49,9 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: #16a34a; }
   .choice.wide button + button { border-left: 0; border-top: 1px solid #4a5a75; }
 }
 @media (max-width: 767px) { #channels.open .list { display: none; } }
+
+/* The first setup. */
+.step[aria-current="step"] { border-color: #16a34a; background: #14532d; }
+.step[data-done] .state::before { content: "✓ "; }
+#setup { scroll-margin-top: 5rem; }
+#setup h2:focus { outline: none; }

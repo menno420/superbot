@@ -1074,8 +1074,8 @@ def test_guild_choices_are_what_an_administrator_can_pick():
     )
     choices = control_api._guild_choices(guild)
     assert choices["channels"] == [
-        {"id": str(big), "name": "general", "kind": "text"},
-        {"id": "2", "name": "Lounge", "kind": "voice"},
+        {"id": str(big), "name": "general", "kind": "text", "posts": True},
+        {"id": "2", "name": "Lounge", "kind": "voice", "posts": True},
     ]
     assert [r["name"] for r in choices["roles"]] == ["Admin", "Member"]
 
@@ -1221,3 +1221,44 @@ def test_places_say_where_nothing_can_work():
     top, empty = control_api._guild_places(guild, access)
     assert [c["quiet"] for c in top["channels"]] == [None, "permissions", "commands", None]
     assert (empty["id"], empty["channels"]) == ("9", [])
+
+
+# ---------------------------------------------------------------------------
+# The channel a feature posts in
+# ---------------------------------------------------------------------------
+
+
+async def _choose_channel(monkeypatch, choose, **body):
+    monkeypatch.setenv("CONTROL_API_TOKEN", TOKEN)
+    monkeypatch.setattr("services.channel_slots.choose", choose)
+    bot, _g, _m = _bot_with_member(administrator=False)
+    asked = {"guild_id": 111, "user_id": 222, "subsystem": "logging", "name": "mod_channel"}
+    resp = await control_api._channel_set_handler(
+        _request(headers=_auth(), body={**asked, **body}, bot=bot),
+    )
+    return resp.status, json.loads(resp.text)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("value", "chosen"), [("9", 9), ("", None)])
+async def test_channel_set_passes_the_choice_on(monkeypatch, value, chosen):
+    choose = AsyncMock()
+    status, body = await _choose_channel(monkeypatch, choose, value=value)
+    assert (status, body) == (200, {"ok": True})
+    assert choose.await_args.args[1:4] == ("logging", "mod_channel", chosen)
+
+
+@pytest.mark.asyncio
+async def test_channel_set_refuses_in_plain_words(monkeypatch):
+    from services.binding_mutation import UnauthorizedBindingMutationError
+    from services.channel_slots import ChannelSlotError
+
+    status, body = await _choose_channel(monkeypatch, AsyncMock(), value="abc")
+    assert status == 400
+    refused = AsyncMock(side_effect=ChannelSlotError("choose another"))
+    status, body = await _choose_channel(monkeypatch, refused, value="9")
+    assert (status, body["error"]) == (400, "choose another")
+    refused = AsyncMock(side_effect=UnauthorizedBindingMutationError("actor 222 lacks x"))
+    status, body = await _choose_channel(monkeypatch, refused, value="9")
+    assert status == 403
+    assert "222" not in body["error"]

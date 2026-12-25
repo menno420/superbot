@@ -1,0 +1,1 @@
+- `claude/panel-setup` · **set up your server on the website** — a guided first setup, and choosing log and announcement channels · `disbot/control_api.py` `disbot/services/channel_slots.py` `dashboard/` · 2026-12-25 · PR open

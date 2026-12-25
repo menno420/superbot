@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T17:08:15Z",
+    "generated_at": "2026-12-25T18:29:00Z",
     "build": {
-      "commit": "52f289b0",
-      "subject": "Merge main into the Channels page; show parts with a choice of their own",
-      "committed_at": "2026-12-25T17:08:15Z"
+      "commit": "7a02d4db",
+      "subject": "Merge pull request #2645 from menno420/claude/channels-page",
+      "committed_at": "2026-12-25T18:29:00Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 123,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 49
+      "bot_changelog": 50
     }
   },
   "catalogue": [
@@ -3789,6 +3789,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-panel-setup.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Set up your server on the website",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-painted-backgrounds.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — painted backgrounds, and one made by the AI",
@@ -4155,17 +4163,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-ai-makes-pictures.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — asking the AI for a picture",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Set up your server on the website",
+      "kind": "feature",
+      "summary": "The control panel now walks you through welcome, staff, spam and a log, one step at a time. You can also choose there where the log, level-ups and prizes go."
+    },
     {
       "date": "2026-12-25",
       "title": "Give every channel its own purpose",
@@ -7850,7 +7856,7 @@
       "usages": [
         {
           "file": "disbot/control_api.py",
-          "line": 114,
+          "line": 115,
           "layer": "control_api",
           "has_default": true
         }

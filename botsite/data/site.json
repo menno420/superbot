@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T17:08:15Z",
+    "generated_at": "2026-12-25T18:29:00Z",
     "build": {
-      "commit": "52f289b0",
-      "subject": "Merge main into the Channels page; show parts with a choice of their own",
-      "committed_at": "2026-12-25T17:08:15Z"
+      "commit": "7a02d4db",
+      "subject": "Merge pull request #2645 from menno420/claude/channels-page",
+      "committed_at": "2026-12-25T18:29:00Z"
     }
   },
   "counts": {
@@ -17433,6 +17433,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Set up your server on the website",
+      "kind": "feature",
+      "summary": "The control panel now walks you through welcome, staff, spam and a log, one step at a time. You can also choose there where the log, level-ups and prizes go."
+    },
     {
       "date": "2026-12-25",
       "title": "Give every channel its own purpose",
