@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T13:34:20Z",
+    "generated_at": "2026-12-25T14:07:28Z",
     "build": {
-      "commit": "b1abccff",
-      "subject": "Three scene pictures get a sharper description; result for B8",
-      "committed_at": "2026-12-25T13:34:20Z"
+      "commit": "a6fd5c8a",
+      "subject": "Two scene pictures without a child in the text; live results of the new pictures",
+      "committed_at": "2026-12-25T14:07:28Z"
     }
   },
   "counts": {

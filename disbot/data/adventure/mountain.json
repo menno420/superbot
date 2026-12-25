@@ -291,7 +291,7 @@
     "camp": {
       "title": "The last quiet place",
       "text": "Before the deepest door the miners made a small room with a bench, a stove and a drawing of a sheep. Behind the door something turns over. The bench moves a little, and then it moves back.",
-      "picture": "A small cosy room cut out of rock in a mine, with a wooden bench and a burning stove. On the wall hangs a sheet of paper with a child's pencil drawing of a sheep. A heavy closed iron door at the back.",
+      "picture": "A small cosy room cut out of rock in a mine, with a wooden bench and a burning stove. A few white chalk lines on the stone wall form the flat outline of a sheep. A heavy closed iron door at the back.",
       "options": [
         {
           "key": "rest",
@@ -396,7 +396,7 @@
     "pact": {
       "title": "The wood carriers",
       "text": "Every autumn the village now takes its best wood up the mountain, and every winter the snow stays away from the road. The children are not afraid. They bring marshmallows.",
-      "picture": "Villagers with sledges full of firewood walk up a mountain road in autumn. Children toast marshmallows at a campfire beside a big friendly dragon with folded wings.",
+      "picture": "Villagers with sledges full of firewood walk up a mountain road in autumn. Cheerful villagers toast marshmallows at a campfire beside a big friendly dragon with folded wings.",
       "ending": {"key": "pact", "title": "The wood carriers", "emoji": "🪵"}
     },
     "hatch": {

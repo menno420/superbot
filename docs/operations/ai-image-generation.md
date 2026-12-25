@@ -162,6 +162,8 @@ adds its own scenes to that, from the same Adventure budget.
 - No picture for one scene: look for `no adventure picture for <story>/<scene>` in the worker's log. `blocked` with a
   text that passes means that the finished picture was refused. The flooded passage had that with its skeleton; the
   `picture` line now leaves it out and the story keeps it. A refused scene is tried again after a restart.
+  A `picture` line with a child in it gives no picture: "a child's drawing" and "children toast marshmallows" had none
+  on 2026-12-25. A test keeps such words out.
 
 ## What the safety check refuses
 
