@@ -125,3 +125,35 @@ async def test_back_to_admin_checks_current_access_before_build_and_sends_privat
     assert it.followup.send.await_args.kwargs["view"] is panel
     assert it.followup.send.await_args.kwargs["ephemeral"]
     it.edit_original_response.assert_not_awaited()
+
+
+@pytest.mark.parametrize("name", ["word_cmd", "word_list", "word_menu"])
+async def test_word_list_never_sent_to_the_channel(name):
+    from cogs.cleanup_cog import Cleanup
+
+    it = click()
+    ctx = SimpleNamespace(guild=it.guild, author=it.user, send=AsyncMock())
+    cog = SimpleNamespace(
+        build_word_menu=AsyncMock(), _word_cache={it.guild_id: ["confidential"]}
+    )
+    await getattr(Cleanup, name).callback(cog, ctx)
+    launch = ctx.send.await_args.kwargs["view"]
+    assert isinstance(launch, PrivateLauncher)
+    assert "confidential" not in repr(ctx.send.await_args)
+    await launch.open_panel.callback(it)
+    cog.build_word_menu.assert_not_awaited()
+    assert it.response.send_message.await_args.kwargs["ephemeral"]
+
+
+async def test_public_ai_anchor_cannot_edit_via_live_view_or_restart_router():
+    from views.ai.panel import AIPanelView, handle_ai_interaction
+
+    it = click()
+    it.user.guild_permissions.administrator = True
+    it.message.flags.ephemeral = False
+    assert not await AIPanelView().interaction_check(it)
+    assert it.response.send_message.await_args.kwargs["ephemeral"]
+    it.response.send_message.reset_mock()
+    await handle_ai_interaction(it, "settings", None, "qa")
+    assert it.response.send_message.await_args.kwargs["ephemeral"]
+    it.response.edit_message.assert_not_awaited()

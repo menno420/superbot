@@ -17,7 +17,6 @@ with the same gating via ``app_admin_or_owner()``. The
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import Any
 
@@ -33,32 +32,12 @@ from views.ai.diagnostic_embeds import (
     build_routing_embed,
     build_status_embed,
 )
-from views.ai.panel import AIPanelView, build_ai_panel_embed
+from views.ai.panel import AIPanelView, build_ai_panel_embed, build_denials_embed
+from views.ai.panel import _format_audit_row as _format_audit_row
+from views.ai.panel import _relative_time as _relative_time
 from views.private_panel import launch_private
 
 logger = logging.getLogger("bot")
-
-
-def _relative_time(ts: datetime, *, now: datetime | None = None) -> str:
-    """Format ``ts`` as a relative-time string like ``"2m ago"``.
-
-    Returns ``"in the future"`` if ``ts`` is later than ``now``; the
-    audit table writes ``created_at`` server-side so this should not
-    happen in practice, but the renderer must not raise on clock skew.
-    """
-    reference = now or datetime.now(timezone.utc)
-    if ts.tzinfo is None:
-        ts = ts.replace(tzinfo=timezone.utc)
-    delta = (reference - ts).total_seconds()
-    if delta < 0:
-        return "in the future"
-    if delta < 60:
-        return f"{int(delta)}s ago"
-    if delta < 3600:
-        return f"{int(delta // 60)}m ago"
-    if delta < 86400:
-        return f"{int(delta // 3600)}h ago"
-    return f"{int(delta // 86400)}d ago"
 
 
 _READINESS_STATUS_EMOJI: dict[str, str] = {
@@ -136,23 +115,6 @@ async def _attach_readiness_summary(
     if line:
         embed.insert_field_at(1, name="Replies here use", value=line, inline=False)
     embed.add_field(name="Readiness", value=report.summary, inline=False)
-
-
-def _format_audit_row(row: dict) -> str:
-    """Format one ``ai_decision_audit`` row for the why-no-response embed.
-
-    Includes relative timestamp, decision, reason_code, task, route,
-    channel link, user mention, provider, model. No raw message content
-    is rendered (the audit table does not store any).
-    """
-    created_at = row.get("created_at")
-    when = _relative_time(created_at) if isinstance(created_at, datetime) else "—"
-    return (
-        f"`{when:<8}` · `{row['decision']:<8}` · `{row['reason_code']}` · "
-        f"task={row.get('task') or '—'} · route={row.get('route') or '—'} · "
-        f"<#{row['channel_id']}> · <@{row['user_id']}> · "
-        f"provider={row.get('provider') or '—'} model={row.get('model') or '—'}"
-    )
 
 
 async def _build_ai_settings_panel(
@@ -297,10 +259,13 @@ class AICog(commands.Cog):
     @ai_group.command(name="status")  # type: ignore[arg-type]
     @admin_or_owner()
     async def ai_status(self, ctx: commands.Context) -> None:
-        embed = build_status_embed()
-        if ctx.guild is not None:
-            await _attach_readiness_summary(embed, ctx.guild, self.bot)
-        await ctx.send(embed=embed)
+        async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
+            embed = build_status_embed()
+            if interaction.guild is not None:
+                await _attach_readiness_summary(embed, interaction.guild, self.bot)
+            return embed, None
+
+        await launch_private(ctx, build)
 
     @ai_group.command(name="readiness")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -319,18 +284,24 @@ class AICog(commands.Cog):
         if not ctx.guild:
             await ctx.send("This command requires a guild context.")
             return
-        from services import ai_readiness_service
 
-        # ``ctx.channel`` types as a union that includes DM / Group channels
-        # which lack the readiness service's expected attributes — and the
-        # service narrows by isinstance anyway. Pass through as Any.
-        target_channel: Any = channel if channel is not None else ctx.channel
-        report = await ai_readiness_service.scan(
-            ctx.guild.id,
-            bot=self.bot,
-            channel=target_channel,
-        )
-        await ctx.send(embed=build_readiness_embed(report))
+        async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
+            from services import ai_readiness_service
+
+            # ``interaction.channel`` types as a union that includes DM / Group channels
+            # which lack the readiness service's expected attributes — and the
+            # service narrows by isinstance anyway. Pass through as Any.
+            target_channel: Any = (
+                channel if channel is not None else interaction.channel
+            )
+            report = await ai_readiness_service.scan(
+                interaction.guild_id,
+                bot=self.bot,
+                channel=target_channel,
+            )
+            return build_readiness_embed(report), None
+
+        await launch_private(ctx, build)
 
     @ai_group.command(name="settings")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -357,36 +328,17 @@ class AICog(commands.Cog):
         if not ctx.guild:
             await ctx.send("This command requires a guild context.")
             return
-        from services import ai_decision_audit_service
 
-        rows = await ai_decision_audit_service.query(
-            ctx.guild.id,
-            limit=max(1, min(50, int(limit))),
-        )
-        denials = [
-            r
-            for r in rows
-            if r["decision"] in ("denied", "skipped", "errored", "degraded")
-        ][:25]
-        if not denials:
-            await ctx.send("No recent denials or skips for this guild.")
-            return
-        lines = [_format_audit_row(r) for r in denials]
-        embed = discord.Embed(
-            title="AI — why no response",
-            description="\n".join(lines),
-            color=discord.Color.orange(),
-        )
-        oldest = denials[-1].get("created_at")
-        if isinstance(oldest, datetime):
-            embed.set_footer(
-                text=(
-                    f"Showing {len(denials)} most recent · oldest: {oldest.isoformat()}"
-                ),
+        async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
+            from services import ai_decision_audit_service
+
+            rows = await ai_decision_audit_service.query(
+                interaction.guild_id,
+                limit=max(1, min(50, int(limit))),
             )
-        else:
-            embed.set_footer(text=f"Showing {len(denials)} most recent")
-        await ctx.send(embed=embed)
+            return build_denials_embed(rows), None
+
+        await launch_private(ctx, build)
 
     @ai_group.command(name="policy")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -413,28 +365,40 @@ class AICog(commands.Cog):
                 " or run it from a regular text channel.",
             )
             return
-        from services import ai_config_projection_service
-        from views.ai.policy.preview_view import build_effective_policy_embed
 
-        snapshot = await ai_config_projection_service.build_snapshot(ctx.guild.id)
-        embed = await build_effective_policy_embed(
-            guild=ctx.guild,
-            member=ctx.author,
-            channel=target_channel,
-            snapshot=snapshot,
-            title="AI Effective Policy",
-        )
-        await ctx.send(embed=embed)
+        async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
+            from services import ai_config_projection_service
+            from views.ai.policy.preview_view import build_effective_policy_embed
+
+            snapshot = await ai_config_projection_service.build_snapshot(
+                interaction.guild_id
+            )
+            embed = await build_effective_policy_embed(
+                guild=interaction.guild,
+                member=interaction.user,
+                channel=target_channel,
+                snapshot=snapshot,
+                title="AI Effective Policy",
+            )
+            return embed, None
+
+        await launch_private(ctx, build)
 
     @ai_group.command(name="diagnostics")  # type: ignore[arg-type]
     @admin_or_owner()
     async def ai_diagnostics(self, ctx: commands.Context) -> None:
-        await ctx.send(embed=build_diagnostics_embed())
+        async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
+            return build_diagnostics_embed(), None
+
+        await launch_private(ctx, build)
 
     @ai_group.command(name="providers")  # type: ignore[arg-type]
     @admin_or_owner()
     async def ai_providers(self, ctx: commands.Context) -> None:
-        await ctx.send(embed=build_providers_embed())
+        async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
+            return build_providers_embed(), None
+
+        await launch_private(ctx, build)
 
     @ai_group.command(name="routing")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -443,7 +407,10 @@ class AICog(commands.Cog):
         ctx: commands.Context,
         task: str | None = None,
     ) -> None:
-        await ctx.send(embed=build_routing_embed(task))
+        async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
+            return build_routing_embed(task), None
+
+        await launch_private(ctx, build)
 
     @commands.command(name="aimenu")
     @admin_or_owner()
@@ -490,14 +457,18 @@ class AICog(commands.Cog):
         if not ctx.guild:
             await ctx.send("This command requires a guild context.")
             return
-        from views.ai.support_report import build_support_report_embed
 
-        bot_user_id = getattr(self.bot.user, "id", None) if self.bot.user else None
-        embed = await build_support_report_embed(
-            guild_id=ctx.guild.id,
-            bot_user_id=bot_user_id,
-        )
-        await ctx.send(embed=embed)
+        async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
+            from views.ai.support_report import build_support_report_embed
+
+            bot_user_id = getattr(self.bot.user, "id", None) if self.bot.user else None
+            embed = await build_support_report_embed(
+                guild_id=interaction.guild_id,
+                bot_user_id=bot_user_id,
+            )
+            return embed, None
+
+        await launch_private(ctx, build)
 
     # ------------------------------------------------------------------
     # App commands (slash). Mirror the prefix group, admin-gated.

@@ -14,7 +14,11 @@ from core.runtime.message_pipeline import (
     MessagePipelineContext,
     StageResult,
 )
-from core.runtime.permission_checks import admin_or_owner, perms_or_owner
+from core.runtime.permission_checks import (
+    admin_or_owner,
+    member_has_perms_or_owner,
+    perms_or_owner,
+)
 from services import (
     governance_service,
     moderation_service,
@@ -465,15 +469,7 @@ class Cleanup(commands.Cog):
     @admin_or_owner()
     async def word_cmd(self, ctx):
         """Manage prohibited words. Subcommands: add, remove, list."""
-        guild_id = ctx.guild.id
-        if guild_id not in self._word_cache:
-            await self._load_guild(guild_id)
-        words = self._word_cache[guild_id]
-        if words:
-            word_list = ", ".join(f"`{w}`" for w in sorted(words))
-            await ctx.send(f"Prohibited words: {word_list}", delete_after=15)
-        else:
-            await ctx.send("No prohibited words are currently set.", delete_after=10)
+        await launch_private(ctx, self.build_word_menu)
 
     @word_cmd.command(name="add")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -488,13 +484,13 @@ class Cleanup(commands.Cog):
         if added:
             await self._load_guild(ctx.guild.id)
             await ctx.send(
-                f"Added '{word}' to the prohibited words list.",
+                "Added to the prohibited words list.",
                 delete_after=5,
             )
-            self.logger.info(f"Added prohibited word: {word}")
+            self.logger.info("Added a prohibited word.")
         else:
             await ctx.send(
-                f"The word '{word}' is already in the prohibited list.",
+                "That entry is already on the prohibited list.",
                 delete_after=5,
             )
 
@@ -511,13 +507,13 @@ class Cleanup(commands.Cog):
         if removed:
             await self._load_guild(ctx.guild.id)
             await ctx.send(
-                f"Removed '{word}' from the prohibited words list.",
+                "Removed from the prohibited words list.",
                 delete_after=5,
             )
-            self.logger.info(f"Removed prohibited word: {word}")
+            self.logger.info("Removed a prohibited word.")
         else:
             await ctx.send(
-                f"The word '{word}' is not in the prohibited list.",
+                "That entry was not on the prohibited list.",
                 delete_after=5,
             )
 
@@ -571,6 +567,15 @@ class Cleanup(commands.Cog):
         return view.build_embed(), view
 
 
+async def _word_access(interaction: discord.Interaction) -> bool:
+    if member_has_perms_or_owner(interaction.user, administrator=True):
+        return True
+    await interaction.response.send_message(
+        "Administrator permission required.", ephemeral=True
+    )
+    return False
+
+
 class _AddWordModal(discord.ui.Modal, title="Add Prohibited Word"):  # type: ignore[call-arg]
     word_input = discord.ui.TextInput(label="Word to prohibit", max_length=100)  # type: ignore[var-annotated]
 
@@ -579,6 +584,8 @@ class _AddWordModal(discord.ui.Modal, title="Add Prohibited Word"):  # type: ign
         self.cog = cog
 
     async def on_submit(self, interaction: discord.Interaction):
+        if not await _word_access(interaction):
+            return
         word = self.word_input.value.lower().strip()
         added = await prohibited_words_service.add_prohibited_word(
             interaction.guild_id,
@@ -606,6 +613,8 @@ class _RemoveWordModal(discord.ui.Modal, title="Remove Prohibited Word"):  # typ
         self.cog = cog
 
     async def on_submit(self, interaction: discord.Interaction):
+        if not await _word_access(interaction):
+            return
         word = self.word_input.value.lower().strip()
         removed = await prohibited_words_service.remove_prohibited_word(
             interaction.guild_id,
@@ -632,6 +641,11 @@ class _WordMenuView(HubView):
         super().__init__(ctx.author)
         self.ctx = ctx
         self.cog = cog
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return await super().interaction_check(interaction) and await _word_access(
+            interaction
+        )
 
     def build_embed(self) -> discord.Embed:
         words = self.cog._word_cache.get(self.ctx.guild.id, [])

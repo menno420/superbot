@@ -13,7 +13,7 @@ from core.runtime.interaction_helpers import safe_defer
 from core.runtime.permission_checks import member_has_perms_or_owner
 from utils.hub_registry import get_hub
 from utils.subsystem_registry import SUBSYSTEMS
-from views.base import HubView
+from views.base import BaseView
 from views.navigation import help_nav_attachments, help_nav_send_kwargs
 
 Builder = Callable[
@@ -33,7 +33,7 @@ def privileged(target: str | None) -> bool:
     )
 
 
-class PrivateLauncher(HubView):
+class PrivateLauncher(BaseView):
     """The channel sees just a short-lived button bound to the invoking member."""
 
     def __init__(
