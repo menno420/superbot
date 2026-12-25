@@ -1,0 +1,1 @@
+- `claude/giveaway-requirements` · **giveaway requirements and chances** — entry rules, extra tickets, guided menu; contests follow in a second PR · `disbot/services/giveaway_service.py` `disbot/views/giveaways.py` `disbot/cogs/proof_channel/` `disbot/utils/db/giveaways.py` · 2026-12-25 · PR open

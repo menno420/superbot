@@ -1,0 +1,11 @@
+{
+  "agent": "claude",
+  "pid": 4280,
+  "owner_name": "claude",
+  "owner_start_ticks": 639338151034828432,
+  "owner_start_human": "2026-12-25 17:05:03",
+  "claimed": "2026-12-25 17:05:54",
+  "why": "Claude: giveaway requirements, chances and contests (2 PRs)",
+  "keep_after_release": false,
+  "note": "Born red. This directory is IN USE. Do not delete it while the owning process lives. If that pid is gone, the claim is dead and you may take it over - run Hub\\tools\\claims.ps1 -Audit."
+}
