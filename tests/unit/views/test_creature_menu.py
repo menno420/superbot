@@ -252,8 +252,12 @@ async def test_opponent_select_opens_the_challenge():
     select._values = [opponent]
     interaction = _interaction()
     interaction.user = challenger
+    interaction.original_response = AsyncMock()
     await select.callback(interaction)
-    _, kwargs = interaction.response.edit_message.await_args
+    interaction.response.edit_message.assert_not_called()
+    _, kwargs = interaction.response.send_message.await_args
+    assert kwargs["ephemeral"] is False
+    assert kwargs["allowed_mentions"].users == [opponent]
     from views.creature_battle import CreatureBattleChallengeView
 
     assert isinstance(kwargs["view"], CreatureBattleChallengeView)

@@ -396,7 +396,7 @@ class _DeathmatchChallengeSelectView(HubView):
 class _DeathmatchOpponentSelect(discord.ui.UserSelect):
     def __init__(self) -> None:
         super().__init__(
-            placeholder="Choose an opponent…",
+            placeholder="Choose an opponent to invite in this channel.",
             min_values=1,
             max_values=1,
             custom_id="deathmatch_panel:opponent_select",
@@ -455,11 +455,12 @@ class _DeathmatchOpponentSelect(discord.ui.UserSelect):
             )
             return
         challenge_view = _ChallengeView(cog, challenger, opponent, duel_key)
-        await interaction.response.edit_message(
+        await interaction.response.send_message(
+            ephemeral=False,
             embed=build_deathmatch_challenge_embed(challenger, opponent),
             view=challenge_view,
         )
-        challenge_view.message = interaction.message
+        challenge_view.message = await interaction.original_response()
 
 
 def _resolve_deathmatch_cog(

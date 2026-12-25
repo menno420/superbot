@@ -186,6 +186,8 @@ async def test_sub_hub_fishery_button_opens_the_fishery_panel():
 async def test_sub_hub_back_button_rebuilds_the_fishing_menu():
     view = _hub()
     interaction = _interaction()
+    interaction.guild_id = 99
+    interaction.message.flags.ephemeral = True
     with (
         patch(
             "views.fishing.menu.fishing_workflow.get_energy",

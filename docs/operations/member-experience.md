@@ -93,3 +93,15 @@ Keep btd6_profile_service as the only caller. Never use live values in a test or
    compatible reader, retain old key versions, and keep disconnect available. If recovery
    fails, ask for private re-entry. Reconcile deletions before restoring backups.
    Require a separate approval to retire legacy fields or keys after backup expiry.
+
+## Follow-up to #2635
+
+World and its worldcard / mystats shortcut open privately. Retired shared mining controls
+point to !minemenu. A public cast returning to Fishing opens a separate private menu.
+Shop confirmations show the cost only. Creature collections, catch receipts and battle
+records open privately. Catch still runs once on command. Reopening its receipt never
+catches again. Hidden opponents' records are checked again on every open.
+
+Choosing a Deathmatch opponent or a creature trainer sends a channel invitation so the
+opponent can respond. The selector says where it goes. The creature result leaves out
+lifetime records and XP progress. Creature invitations have no personal switch yet.

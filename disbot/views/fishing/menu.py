@@ -340,9 +340,19 @@ async def open_fishing_menu(
     Help/↩ Games) and edit it back onto the panel message. Lazy-imported by the
     shops to respect the menu→shop import direction.
     """
+    if interaction.user.id != author.id or interaction.guild_id != guild_id:
+        await interaction.response.send_message(
+            "Open your own menu with `!fishing`.", ephemeral=True
+        )
+        return
     energy = await fishing_workflow.get_energy(author.id, guild_id)
     profile = await fishing_workflow.get_venue(author.id, guild_id)
     view = FishingMenuView(author, guild_id)
+    if not interaction.message or not interaction.message.flags.ephemeral:
+        from views.private_panel import private_response
+
+        await private_response(interaction, build_menu_embed(energy, profile), view)
+        return
     await interaction.response.edit_message(
         embed=build_menu_embed(energy, profile),
         view=view,

@@ -224,6 +224,8 @@ async def test_open_fishing_menu_rebuilds_a_navigable_menu():
     from views.fishing.menu import open_fishing_menu
 
     interaction = _interaction()
+    interaction.guild_id = 99
+    interaction.message.flags.ephemeral = True
     with (
         patch(
             "views.fishing.menu.fishing_workflow.get_energy",

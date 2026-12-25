@@ -127,8 +127,11 @@ async def test_world_command_opens_explore_hub():
 
     ctx.send.assert_awaited_once()
     _args, kwargs = ctx.send.call_args
-    assert isinstance(kwargs["view"], ExploreWorldHubView)
-    assert isinstance(kwargs["embed"], discord.Embed)
+    assert "embed" not in kwargs
+    assert kwargs["view"].permission == "member"
+    embed, view = await kwargs["view"].build(MagicMock(user=ctx.author, guild_id=42, guild=None))
+    assert isinstance(view, ExploreWorldHubView)
+    assert isinstance(embed, discord.Embed)
 
 
 @pytest.mark.asyncio
