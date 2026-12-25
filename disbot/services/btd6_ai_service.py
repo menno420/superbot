@@ -30,6 +30,7 @@ the cog regardless of provider state.
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import replace
 
 from core.runtime.ai.contracts import (
@@ -204,6 +205,56 @@ async def answer_question(
     return response
 
 
+# The facts with every number and level of a tower or hero.
+_NUMBERS = (
+    "btd6_tower_stats",
+    "btd6_hero_stats",
+    "btd6_hero_level",
+    "btd6_hero_buff",
+)
+# Words around a name that ask for the overview itself.
+_SMALL_TALK = frozenset(
+    {
+        "a",
+        "about",
+        "an",
+        "and",
+        "btd6",
+        "cost",
+        "costs",
+        "do",
+        "does",
+        "hero",
+        "how",
+        "info",
+        "is",
+        "me",
+        "much",
+        "of",
+        "on",
+        "price",
+        "show",
+        "tell",
+        "the",
+        "tower",
+        "what",
+        "whats",
+        "who",
+    },
+)
+
+
+def _asks_more_than_the_name(text: str, subject: str) -> bool:
+    """Whether *text* asks something about *subject*, beyond "tell me about it".
+
+    An exact build ("5-0-2") has a line of its own; the other tiers would bury it.
+    """
+    if re.search(r"\d-\d-\d", text):
+        return False
+    words = set(re.findall(r"[a-z0-9]+", text.lower()))
+    return bool(words - _SMALL_TALK - set(re.findall(r"[a-z0-9]+", subject.lower())))
+
+
 async def _attach_live_grounding(text: str, response: BTD6Response) -> BTD6Response:
     """Populate ``response.live_facts`` from ``btd6_context_service``.
 
@@ -221,6 +272,12 @@ async def _attach_live_grounding(text: str, response: BTD6Response) -> BTD6Respo
         return response
     if not ctx.facts:
         return response
+    if _asks_more_than_the_name(text, response.subject):
+        # "Can Quincy pop lead?" is answered by the numbers, not by the overview.
+        response = replace(
+            response,
+            repeats=tuple(k for k in response.repeats if not k.startswith(_NUMBERS)),
+        )
     return replace(response, live_facts=ctx.facts)
 
 

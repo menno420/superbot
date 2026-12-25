@@ -54,6 +54,21 @@ async def test_an_answer_is_not_repeated_but_new_facts_stay():
     assert "More details" not in round_63
 
 
+@pytest.mark.parametrize(
+    ("question", "number"),
+    [("can Quincy pop lead", "Quincy Level 1: "), ("ninja monkey camo", "Ninja Monkey ")],
+)
+async def test_a_question_about_the_numbers_gets_them(question, number):
+    _all, fields = await _ask(question)
+    assert number in fields["More details"]
+
+
+async def test_the_overview_alone_stays_short():
+    for question in ("Quincy", "tell me about Quincy", "how much does Quincy cost"):
+        _all, fields = await _ask(question)
+        assert "Quincy Level 1: " not in fields.get("More details", "")
+
+
 async def test_a_second_bloon_and_an_exact_build_are_not_thrown_away():
     _all, both = await _ask("lead and ceramic")
     assert "Ceramic Bloon — health: 10" in both["More details"]
