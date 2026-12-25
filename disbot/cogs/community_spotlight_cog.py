@@ -18,7 +18,7 @@ from discord.ext import commands, tasks
 from core.events import bus
 from core.runtime import resources
 from core.runtime.interaction_helpers import safe_defer
-from services import score_service, xp_service
+from services import member_menu, score_service, xp_service
 from services.rank_providers import get_provider
 from utils import db
 from utils.ui_constants import ECONOMY_COLOR, GAME_COLOR, GENERAL_COLOR, UTILITY_COLOR
@@ -91,7 +91,18 @@ async def _build_main_embed(guild: discord.Guild) -> discord.Embed:
     feed = list(_levelup_feed.get(guild.id, []))
     if feed:
         hidden = await score_service.hidden_members(guild.id, "xp")
-        feed = [entry for entry in feed if entry[0] not in hidden]
+        try:
+            visible = {
+                uid
+                for uid in {user for user, _ in feed} - hidden
+                if await member_menu.announces_levels(uid, guild.id)
+            }
+        except Exception:
+            logger.warning(
+                "Spotlight: skipped level feed because visibility is unavailable"
+            )
+            visible = set()
+        feed = [entry for entry in feed if entry[0] in visible]
     if feed:
         feed_text = "\n".join(f"• {text}" for _, text in reversed(feed[-5:]))
     else:

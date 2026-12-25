@@ -204,7 +204,7 @@ async def test_repair_insufficient_funds_message_and_no_wear_clear():
         result = await repair(1, 99, "pickaxe")
     assert result.ok is False
     assert result.message == (
-        "Repairing **pickaxe** costs **7** 🪙 — you only have **3** 🪙."
+        "Repairing **pickaxe** costs **7** 🪙 — not enough coins."
     )
     clear.assert_not_called()
 
@@ -232,8 +232,7 @@ async def test_repair_success_message_costs_and_reason():
         result = await repair(1, 99, "pickaxe")
     assert result.ok is True
     assert result.message == (
-        "Repaired **pickaxe** to full durability for **7** 🪙. "
-        "Balance: **93** 🪙."
+        "Repaired **pickaxe** to full durability for **7** 🪙."
     )
     assert result.coins_delta == -7
     assert result.new_balance == 93
@@ -432,7 +431,7 @@ async def test_sell_messages_and_reason():
         result = await sell(1, 99, "iron", 5)
     assert result.ok is True
     assert result.message == (
-        "Sold **5× iron** for **15** 🪙. Balance: **115** 🪙."
+        "Sold **5× iron** for **15** 🪙."
     )
     assert credit.await_args.kwargs["reason"] == "mining:sell_ore"
 
@@ -464,7 +463,7 @@ async def test_sell_all_messages():
     assert result.ok is True
     # sellable_inventory orders by unit price desc then name: iron(3), wood(1)
     assert result.message == (
-        "Sold 2× iron, 3× wood for **9** 🪙. Balance: **109** 🪙."
+        "Sold 2× iron, 3× wood for **9** 🪙."
     )
     assert remove.await_count == 2
 
@@ -483,7 +482,7 @@ async def test_buy_messages_and_reason():
         patch(f"{_MK}.db.get_coins", new_callable=AsyncMock, return_value=4),
     ):
         result = await buy(1, 99, "torch")
-    assert result.message == "**torch** costs **10** 🪙 — you only have **4** 🪙."
+    assert result.message == "**torch** costs **10** 🪙 — not enough coins."
 
     with (
         patch(
@@ -496,7 +495,7 @@ async def test_buy_messages_and_reason():
         result = await buy(1, 99, "torch")
     assert result.ok is True
     assert result.message == (
-        "Bought **torch** for **10** 🪙. Balance: **90** 🪙. "
+        "Bought **torch** for **10** 🪙. "
         "Use `!equip torch` to wear it."
     )
     assert debit.await_args.kwargs["reason"] == "mining:buy_gear"

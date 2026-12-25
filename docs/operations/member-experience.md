@@ -58,7 +58,9 @@ these controls.
 - A rank card uses the Coins earned provider for the amount and position, including the
   image description. It never uses the current wallet. Hidden members can check XP in
   private through !xpmenu. Recheck old rank selectors after changing visibility. Level
-  announcements fail closed while role grants continue. Roles can still imply a level.
+  announcements fail closed while role grants continue. XP & Levels offers quiet level-ups
+  for both the channel announcement and the recent Spotlight feed. Job details, gear,
+  vault, recipes, skills, titles, fishing structures and loadout lists now open privately. Roles can still imply a level.
 - !inventory (including !mineinv) is self-only. Test launcher reuse, another account,
   expired interactions, Economy and Help. A separate private message owns each private
   panel and its timeout. !treasury, !farm, !fishing, !minemenu and !character start privately.

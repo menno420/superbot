@@ -90,6 +90,14 @@ async def choices(member: int, guild: int) -> Choices:
     return Choices.parse(row["value"] if row else None)
 
 
+async def announces_levels(member: int, guild: int) -> bool:
+    """Check at delivery, including redraws of the five recent Spotlight entries."""
+    row = await storage.get_preference(
+        member, guild, preference_key("xp", "level_posts")
+    )
+    return row is None or row["value"] == "show"
+
+
 async def shares_wallet(member: int, guild: int) -> bool:
     try:
         row = await storage.get_preference(

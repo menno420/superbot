@@ -133,7 +133,6 @@ class _JobSelect(discord.ui.Select):
                 f"{interaction.user.mention} worked as "
                 f"**{job['emoji']} {job_name.replace('_', ' ').title()}**\n"
                 f"Earned **+{done.pay}** 🪙 and **+{done.xp}** XP"
-                + ("  🎉 *Level up!*" if done.leveled_up else "")
             ),
             color=SUCCESS_COLOR,
         )

@@ -54,3 +54,23 @@ async def test_tour_and_adventure_access(monkeypatch):
 def test_private_help_destinations():
     for key in ("inventory", "treasury", "xp", "mining", "farm", "fishing"):
         assert privileged(key)
+
+
+@pytest.mark.asyncio
+async def test_direct_progression_uses_lazy_private_launchers():
+    from cogs.mining_cog import MiningCog
+    from cogs.economy_cog import EconomyCog
+    from cogs.fishing_cog import FishingCog
+
+    ctx = MagicMock(author=MagicMock(id=42), guild=MagicMock(id=8), send=AsyncMock())
+    for cog, names in [
+        (MiningCog, "gear market_cmd titles_cmd vault_cmd forge_cmd home_cmd skills_cmd workshop_cmd characters mine repair"),
+        (FishingCog, "fishlog rod bait rodrecipes dock tidepool fishery boathouse curios"),
+        (EconomyCog, "work joblist"),
+    ]:
+        for name in names.split():
+            ctx.send.reset_mock()
+            await getattr(cog, name).callback(MagicMock(), ctx)
+            ctx.send.assert_awaited_once()
+            assert set(ctx.send.await_args.kwargs) == {"view"}
+            assert ctx.send.await_args.kwargs["view"].permission == "member"

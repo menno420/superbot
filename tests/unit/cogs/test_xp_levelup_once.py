@@ -29,6 +29,7 @@ def _setup(monkeypatch, *, log_id: int | None, channels: dict[int, object]):
     )
     monkeypatch.setattr(listener, "_apply_xp_threshold_roles", AsyncMock())
     monkeypatch.setattr("services.score_service.hidden_members", AsyncMock(return_value=set()))
+    monkeypatch.setattr("services.member_menu.storage.get_preference", AsyncMock(return_value=None))
     guild = SimpleNamespace(id=1, get_channel=lambda cid: channels.get(cid))
     chat = _channel(99)
     message = SimpleNamespace(
@@ -107,5 +108,14 @@ async def test_hidden_or_unavailable_keeps_roles_without_post(monkeypatch, fail)
     monkeypatch.setattr("services.score_service.hidden_members", hidden)
     await _announce(message, "")
     hidden.assert_awaited_once_with(1, "xp")
+    chat.send.assert_not_called()
+    listener._apply_xp_threshold_roles.assert_awaited_once_with(message, 4)
+
+
+@pytest.mark.asyncio
+async def test_quiet_level_posts_keep_threshold_roles(monkeypatch):
+    message, chat = _setup(monkeypatch, log_id=None, channels={})
+    monkeypatch.setattr("services.member_menu.storage.get_preference", AsyncMock(return_value={"value": "quiet"}))
+    await _announce(message, "")
     chat.send.assert_not_called()
     listener._apply_xp_threshold_roles.assert_awaited_once_with(message, 4)
