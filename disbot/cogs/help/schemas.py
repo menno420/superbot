@@ -49,12 +49,20 @@ HELP_LOOK = PreferenceSpec(
 def register_schemas() -> None:
     """Register the Help subsystem schemas. Idempotent."""
     from core.runtime import participation_schema, subsystem_schema
-    from services.member_menu import DUELS, INVITES, MENU, WALLET
+    from services.member_menu import CREATURE_INVITES, DUELS, INVITES, MENU, WALLET
 
     subsystem_schema.register(HELP_CONFIG_SCHEMA)
     participation_schema.register(
         ParticipationSchema(
-            subsystem="help", preference_specs=(HELP_LOOK, MENU, INVITES, DUELS, WALLET)
+            subsystem="help",
+            preference_specs=(
+                HELP_LOOK,
+                MENU,
+                INVITES,
+                DUELS,
+                CREATURE_INVITES,
+                WALLET,
+            ),
         ),
     )
 

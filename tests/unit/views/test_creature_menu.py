@@ -237,7 +237,11 @@ async def test_opponent_select_rejects_a_bot():
 
 
 @pytest.mark.asyncio
-async def test_opponent_select_opens_the_challenge():
+@pytest.mark.parametrize("allowed", [True, False])
+async def test_opponent_select_opens_the_challenge(monkeypatch, allowed):
+    from services import member_menu
+    check = AsyncMock(return_value=allowed)
+    monkeypatch.setattr(member_menu, "allows_challenges", check)
     import discord
 
     sel_view = CreatureChallengeSelectView(_author(1), guild_id=99)
@@ -256,6 +260,11 @@ async def test_opponent_select_opens_the_challenge():
     await select.callback(interaction)
     interaction.response.edit_message.assert_not_called()
     _, kwargs = interaction.response.send_message.await_args
+    check.assert_awaited_once_with(2, 99, game=member_menu.CREATURE_INVITES)
+    if not allowed:
+        assert kwargs["ephemeral"] is True and "view" not in kwargs
+        interaction.original_response.assert_not_awaited()
+        return
     assert kwargs["ephemeral"] is False
     assert kwargs["allowed_mentions"].users == [opponent]
     from views.creature_battle import CreatureBattleChallengeView

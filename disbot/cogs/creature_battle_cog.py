@@ -27,7 +27,7 @@ import discord
 from discord.ext import commands
 
 from core.runtime import guild_resources as resources
-from services import score_service
+from services import member_menu, score_service
 from utils import db
 from views.creature import (
     CreatureMenuView,
@@ -79,11 +79,17 @@ class CreatureBattleCog(commands.Cog):
         if opponent.id == ctx.author.id:
             await ctx.send("🪞 You can't battle yourself — challenge someone else!")
             return
+        if not await member_menu.allows_challenges(
+            opponent.id, ctx.guild.id, game=member_menu.CREATURE_INVITES
+        ):
+            await ctx.send("That trainer is unavailable for new challenges.")
+            return
         view = CreatureBattleChallengeView(ctx.author, opponent, ctx.guild.id)
         view.message = await ctx.send(
             f"{opponent.mention} — {ctx.author.mention} challenges you to a "
             "creature battle! Teams are level-normalized; your collection and "
             "type matchups decide it.",
+            allowed_mentions=discord.AllowedMentions(users=[opponent]),
             view=view,
         )
 

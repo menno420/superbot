@@ -112,3 +112,60 @@ async def test_battle_record_rechecks_on_reopen(monkeypatch):
     embed, _ = await launcher.build(press)
     assert "private" in embed.description
     read.assert_awaited_once_with(11, 8)
+
+
+@pytest.mark.asyncio
+async def test_creature_invites_rechecked_across_command_and_rematch(monkeypatch):
+    from cogs.creature_battle_cog import CreatureBattleCog
+    from views.creature_battle.rematch import CreatureRematchView
+
+    lookup = AsyncMock(side_effect=[{"value": "stop"}, RuntimeError(), {}, None])
+    monkeypatch.setattr(member_menu.storage, "get_preference", lookup)
+    me, other = MagicMock(id=1), MagicMock(id=2, bot=False)
+    ctx = MagicMock(author=me, guild=MagicMock(id=99), send=AsyncMock())
+    await CreatureBattleCog.cbattle.callback(None, ctx, other)
+    assert "view" not in ctx.send.await_args.kwargs
+    view = CreatureRematchView(me, other, 99)
+    press = MagicMock(user=me, response=AsyncMock(), followup=AsyncMock())
+    for _ in range(2):
+        await view.children[0].callback(press)
+        assert press.response.send_message.await_args.kwargs["ephemeral"]
+        assert not view.children[0].disabled
+        press.followup.send.assert_not_awaited()
+    await view.children[0].callback(press)
+    assert press.followup.send.await_args.kwargs["allowed_mentions"].users == [other]
+    assert lookup.await_count == 4
+    for call in lookup.await_args_list:
+        assert call.args == (2, 99, member_menu.preference_key("help", "creature_invites"))
+
+
+def test_recovery_keeps_parent_lobby_and_thread_distinct():
+    from views.adventure.menu import _link, mine_embed
+
+    game = MagicMock(guild_id=1, channel_id=2, thread_id=3, message_id=None, lobby_id=4)
+    assert _link(game) == "[Open lobby](https://discord.com/channels/1/2/4)"
+    game.message_id = 5
+    assert _link(game) == "[Open game](https://discord.com/channels/1/3/5)"
+    game.story.title = "story"
+    game.level.emoji = "*"
+    body = mine_embed([game] * 100, {}).description
+    assert len(body) <= 4096 and "omitted" in body
+    assert body.count("[Open game]") == body.count("/1/3/5)")
+    game.message_id = game.lobby_id = None
+    assert _link(game) == "<#3>"
+
+
+@pytest.mark.asyncio
+async def test_cached_level_notice_checks_quiet_choice_and_failure(monkeypatch):
+    from services import level_up_feed
+
+    monkeypatch.setattr(level_up_feed, "_feed", {})
+    monkeypatch.setattr(score_service, "hidden_members", AsyncMock(return_value=set()))
+    read = AsyncMock(side_effect=[None, {"value": "quiet"}, RuntimeError(), None])
+    monkeypatch.setattr(member_menu.storage, "get_preference", read)
+    level_up_feed.add(9, 2, "Level up")
+    assert await level_up_feed.recent(9) == ["Level up"]
+    assert await level_up_feed.recent(9) == []
+    assert await level_up_feed.recent(9) == []
+    assert await level_up_feed.recent(9) == ["Level up"]
+    assert read.await_args.args == (2, 9, member_menu.preference_key("xp", "level_posts"))
