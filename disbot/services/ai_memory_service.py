@@ -21,6 +21,7 @@ restart and on ``forget_guild`` / ``forget_channel``.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
@@ -50,6 +51,9 @@ _SCAN_LIMIT: int = 30
 # of the actual question. The most recent N turns carry the conversational
 # context that matters; older turns add noise.
 _MAX_PROMPT_TURNS: int = 40
+
+# The list of cleared channels is one stored value per server, so changes take turns.
+_FORGET_LOCK = asyncio.Lock()
 
 # How many cleared channels are kept for one server; the oldest go first.
 _MAX_FORGOTTEN: int = 500
@@ -240,10 +244,11 @@ async def forget_channel(guild_id: int, channel_id: int, *, at: datetime) -> boo
     Returns whether anything was remembered.
     """
     dropped = bool(ai_conversation_service.forget_channel(guild_id, channel_id))
-    forgotten = await _read_forgotten(guild_id)
-    forgotten[str(channel_id)] = at.timestamp()
-    newest = sorted(forgotten.items(), key=lambda item: item[1])[-_MAX_FORGOTTEN:]
-    await set_setting(guild_id, AI_MEMORY_FORGOTTEN, json.dumps(dict(newest)))
+    async with _FORGET_LOCK:
+        forgotten = await _read_forgotten(guild_id)
+        forgotten[str(channel_id)] = at.timestamp()
+        newest = sorted(forgotten.items(), key=lambda item: item[1])[-_MAX_FORGOTTEN:]
+        await set_setting(guild_id, AI_MEMORY_FORGOTTEN, json.dumps(dict(newest)))
     return dropped
 
 

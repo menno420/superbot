@@ -164,7 +164,7 @@
       <summary class="cursor-pointer py-2 text-slate-300 underline">Put everything back</summary>
       <form method="post" action="/admin/{{ guild.id }}/help/reset" class="flex flex-wrap items-center gap-3 py-2">
         {{ csrf() }}
-        <span class="min-w-0 flex-1 basis-56 text-slate-300">All names, descriptions and hidden parts go back to normal. The first page stays. <span class="said text-sm" role="status"></span></span>
+        <span class="min-w-0 flex-1 basis-56 text-slate-300">All names, descriptions and hidden parts go back to normal, and so does the first page. <span class="said text-sm" role="status"></span></span>
         <button type="submit" class="{{ quiet }}">Yes, put everything back</button>
       </form>
     </details>

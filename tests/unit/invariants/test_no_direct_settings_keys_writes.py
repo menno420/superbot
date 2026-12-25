@@ -201,3 +201,32 @@ def test_pipeline_does_not_call_set_setting_directly():
     assert (
         ".set_setting(" not in text
     ), "services.settings_mutation must not call db.set_setting directly"
+
+
+@pytest.mark.asyncio
+async def test_two_channels_forgotten_at_once_both_stay_forgotten(monkeypatch):
+    import asyncio
+    import json
+    from datetime import datetime, timezone
+
+    from services import ai_memory_service as memory
+
+    stored = {"value": ""}
+
+    async def read(*_a, **_k):
+        value = stored["value"]
+        await asyncio.sleep(0)
+        return value
+
+    async def write(_guild, _key, value):
+        await asyncio.sleep(0)
+        stored["value"] = value
+
+    monkeypatch.setattr(memory, "get_setting", read)
+    monkeypatch.setattr(memory, "set_setting", write)
+    now = datetime(2026, 12, 25, tzinfo=timezone.utc)
+    await asyncio.gather(
+        memory.forget_channel(1, 10, at=now),
+        memory.forget_channel(1, 20, at=now),
+    )
+    assert set(json.loads(stored["value"])) == {"10", "20"}
