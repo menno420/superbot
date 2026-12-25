@@ -143,18 +143,26 @@ def _build_ledger_index(
     return index
 
 
+_DEEPEST_GROUP = 8  # a command in a group in a group; the bot has three at most
 _TIERS = ("user", "trusted", "staff", "moderator", "administrator", "owner")
+
+
+def _perms_of(check: object) -> dict[str, bool] | None:
+    """The permissions a ``perms_or_owner`` check asks; ``None`` for another check."""
+    if "perms_or_owner" not in str(getattr(check, "__qualname__", "")):
+        return None
+    # ``perms_or_owner(administrator=True)`` keeps its permissions in a closure.
+    code = getattr(check, "__code__", None)
+    cells = getattr(check, "__closure__", None) or ()
+    held = dict(zip(getattr(code, "co_freevars", ()), cells, strict=False))
+    return dict(held["perms"].cell_contents) if "perms" in held else {}
 
 
 def _tier_a_check_asks(check: object) -> str:
     """Who may pass one permission check of a command, from the check itself."""
     name = str(getattr(check, "__qualname__", ""))
-    if "perms_or_owner" in name:
-        # ``perms_or_owner(administrator=True)`` keeps its permissions in a closure.
-        code = getattr(check, "__code__", None)
-        cells = getattr(check, "__closure__", None) or ()
-        held = dict(zip(getattr(code, "co_freevars", ()), cells, strict=False))
-        perms = held["perms"].cell_contents if "perms" in held else {}
+    perms = _perms_of(check)
+    if perms is not None:
         if perms.get("administrator"):
             return "administrator"
         # Discord gives every member these; the rest makes somebody staff.
@@ -178,14 +186,38 @@ def _tier_of(
     this, the AI told ordinary members to use them.
     """
     tier = ledger_entry.visibility_tier if ledger_entry is not None else None
-    if tier not in _TIERS:
-        return tier
+    return tier if tier not in _TIERS else tier_of_command(cmd, tier)
+
+
+def _checks_of(cmd: object) -> list[object]:
+    """The checks of a command and of the groups it is in."""
+    found: list[object] = []
     at: Any = cmd
-    while at is not None:
-        for check in getattr(at, "checks", None) or ():
-            tier = max(tier, _tier_a_check_asks(check), key=_TIERS.index)
+    for _ in range(_DEEPEST_GROUP):
+        if at is None:
+            break
+        found.extend(getattr(at, "checks", None) or ())
         at = getattr(at, "parent", None)
-    return tier
+    return found
+
+
+def tier_of_command(cmd: object, feature_tier: str) -> str:
+    """Who may use ``cmd``: ``feature_tier``, or higher when its checks ask for it."""
+    asked = [_tier_a_check_asks(check) for check in _checks_of(cmd)]
+    return max([feature_tier, *asked], key=_TIERS.index)
+
+
+def permissions_asked(cmd: object) -> tuple[list[dict[str, bool]], str]:
+    """The Discord permissions each check of ``cmd`` asks, and the tier the others ask."""
+    asked: list[dict[str, bool]] = []
+    tier = "user"
+    for check in _checks_of(cmd):
+        perms = _perms_of(check)
+        if perms is None:
+            tier = max(tier, _tier_a_check_asks(check), key=_TIERS.index)
+        else:
+            asked.append(perms)
+    return asked, tier
 
 
 def _describe_prefix(

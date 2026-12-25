@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit
-from services import character_service
+from services import character_service, command_reach
 from services.fights import minds
 from services.fights.duel import Duel, DuelError, Duelist
 from utils.characters import CHARACTERS
@@ -453,6 +453,12 @@ class _DeathmatchOpponentSelect(discord.ui.UserSelect):
             await interaction.response.send_message(
                 "This player is unavailable for challenges.", ephemeral=True
             )
+            return
+        refusal = await command_reach.public_refusal(
+            "deathmatch", interaction.channel, challenger
+        )
+        if refusal:
+            await interaction.response.send_message(refusal, ephemeral=True)
             return
         challenge_view = _ChallengeView(cog, challenger, opponent, duel_key)
         await interaction.response.send_message(

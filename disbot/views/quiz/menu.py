@@ -10,7 +10,7 @@ import discord
 
 from core.runtime import resources
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
-from services import quiz_service
+from services import command_reach, quiz_service
 from services import score_picture_service as pictures
 from services.quiz import topics
 from services.quiz.config import DEFAULT_LENGTH, QuizPolicy
@@ -626,6 +626,10 @@ async def start_group(
             raise QuizError("Bots don't play. Challenge a member.")
     elif not planned and not await cog.may_host(host, guild.id):
         raise QuizError(STAFF_ONLY_TEXT)
+    if not planned:
+        refusal = await command_reach.public_refusal("quiz", channel, host)
+        if refusal:
+            raise QuizError(refusal)
     policy = await cog.policy(guild.id)
     if topic != topics.MIXED and topic not in policy.topics:
         raise QuizError(f"{topics.label(topic)} is turned off in this server.")
