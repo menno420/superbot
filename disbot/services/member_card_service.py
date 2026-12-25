@@ -11,10 +11,66 @@ from typing import Any
 
 import discord
 
+from core.runtime.participation_schema import (
+    ParticipationSchema,
+    PreferenceSpec,
+    PreferenceValueType,
+)
 from utils.member_card import MemberFacts, render_member_card
+from utils.scenes import SCENES
 
 #: Reading somebody's moderation history needs this, like ``!modlogs``.
 STAFF_CAPABILITY = "moderation.log.view"
+
+#: The background that follows what the server chose for its pictures.
+SERVER_STYLE = "server"
+_SUBSYSTEM = "utility"
+
+CARD_BACKGROUND = PreferenceSpec(
+    name="card_background",
+    description="The background of my member card",
+    value_type=PreferenceValueType.ENUM,
+    default=SERVER_STYLE,
+    allowed_values=(SERVER_STYLE, *SCENES),
+    value_labels=(
+        "The style of this server",
+        *(scene.label for scene in SCENES.values()),
+    ),
+)
+PARTICIPATION_SCHEMA = ParticipationSchema(
+    subsystem=_SUBSYSTEM,
+    preference_specs=(CARD_BACKGROUND,),
+)
+
+
+async def background_of(member: discord.Member) -> str:
+    """What this member chose for the own card in this server."""
+    from utils.user_config_accessors import get_choice
+
+    return await get_choice(member.id, member.guild.id, _SUBSYSTEM, CARD_BACKGROUND)
+
+
+async def choose_background(member: discord.Member, background: str) -> bool:
+    """Keep a member's own choice; ``False`` when it could not be saved."""
+    from services.participation_mutation import (
+        ParticipationMutationError,
+        ParticipationMutationPipeline,
+    )
+    from utils.user_config_accessors import preference_key
+
+    if background not in CARD_BACKGROUND.allowed_values:
+        return False
+    try:
+        await ParticipationMutationPipeline().set_preference(
+            user_id=member.id,
+            guild_id=member.guild.id,
+            key=preference_key(_SUBSYSTEM, CARD_BACKGROUND.name),
+            value=background,
+            actor_id=member.id,
+        )
+    except ParticipationMutationError:
+        return False
+    return True
 
 
 def how_long(since: datetime, now: datetime | None = None) -> str:
@@ -69,13 +125,24 @@ async def facts(
     )
 
 
-async def picture(member: discord.Member, about: MemberFacts) -> bytes | None:
-    """The card in the style of this server; ``None`` when pictures are off."""
+async def picture(
+    member: discord.Member,
+    about: MemberFacts,
+    *,
+    background: str | None = None,
+) -> bytes | None:
+    """The card on the member's own background, or in the style of this server.
+
+    ``None`` when the server leaves pictures out. ``background`` tries another one.
+    """
     from services import score_picture_service as pictures
 
     scene = pictures.scene_for(await pictures.load_style(member.guild.id))
     if scene is None:
         return None
+    own = background if background is not None else await background_of(member)
+    if own in SCENES:
+        scene = own
     face = await pictures.avatar(member)
     return await pictures.draw(lambda: render_member_card(about, scene, face))
 
@@ -130,7 +197,12 @@ async def staff_facts(member: discord.Member) -> list[tuple[str, str]]:
 
 
 __all__ = [
+    "CARD_BACKGROUND",
+    "PARTICIPATION_SCHEMA",
+    "SERVER_STYLE",
     "STAFF_CAPABILITY",
+    "background_of",
+    "choose_background",
     "facts",
     "how_long",
     "may_see_more",

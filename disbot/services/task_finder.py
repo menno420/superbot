@@ -278,6 +278,14 @@ TASKS: tuple[Entry, ...] = (
         "👤",
     ),
     _task(
+        "Change the background of my member card",
+        "member:utility.card_background",
+        "utility",
+        "member card profile background picture image style look customise",
+        "Only for you, only in this server.",
+        "🖼️",
+    ),
+    _task(
         "Change the look of the rank card",
         "member:xp.rank_embed_style",
         "xp",

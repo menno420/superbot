@@ -84,7 +84,7 @@ async def _labels(monkeypatch, viewer, staff):
 
 
 async def test_buttons_fit_who_looks(data, monkeypatch):
-    assert await _labels(monkeypatch, _member(), False) == ["My character"]
+    assert await _labels(monkeypatch, _member(), False) == ["My character"]  # no pictures here, so no background either
     assert await _labels(monkeypatch, _member(6), False) == []
     assert await _labels(monkeypatch, _member(6), True) == ["Staff view"]
 
@@ -112,3 +112,45 @@ async def test_staff_facts(monkeypatch):
     got = dict(await cards.staff_facts(_member()))
     assert got["User ID"] == "`5`" and got["Warnings"] == "1" and got["Last staff actions"] == "warn: no reason"
     assert all(got.values())
+
+
+async def test_the_own_background_wins_unless_the_server_has_no_pictures(monkeypatch):
+    drawn = []
+    monkeypatch.setattr(cards, "render_member_card", lambda _about, scene, _face: drawn.append(scene) or b"x")
+    monkeypatch.setattr("services.score_picture_service.avatar", AsyncMock(return_value=None))
+    style, own = AsyncMock(return_value="city"), AsyncMock(return_value="server")
+    monkeypatch.setattr("services.score_picture_service.load_style", style)
+    monkeypatch.setattr(cards, "background_of", own)
+    member, about = _member(), MemberFacts("Sam")
+    await cards.picture(member, about)
+    own.return_value = "sea"
+    await cards.picture(member, about)
+    await cards.picture(member, about, background="forest")
+    await cards.picture(member, about, background="server")
+    assert drawn == ["city", "sea", "forest", "city"]
+    style.return_value = "none"
+    assert await cards.picture(member, about) is None
+
+
+async def test_a_background_is_kept_only_after_use_this(monkeypatch):
+    from views.members import background as bg
+
+    kept, shown = AsyncMock(return_value=True), AsyncMock()
+    monkeypatch.setattr(cards, "choose_background", kept)
+    monkeypatch.setattr(cards, "picture", AsyncMock(return_value=b"x"))
+    monkeypatch.setattr(bg, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(bg, "safe_edit", shown)
+    view = bg.BackgroundView(_member(), MemberFacts("Sam"), "server")
+    assert view.use.disabled
+    pick = next(c for c in view.children if isinstance(c, discord.ui.Select))
+    pick._values = ["sea"]
+    await pick.callback(MagicMock())
+    assert view.background == "sea" and not view.use.disabled
+    kept.assert_not_awaited()
+    await view.use.callback(MagicMock())
+    assert kept.await_args.args[1] == "sea" and view.use.disabled
+    assert len([c for c in view.children if isinstance(c, discord.ui.Select)]) == 1
+
+
+async def test_an_unknown_background_is_not_saved():
+    assert await cards.choose_background(_member(), "../../etc") is False
