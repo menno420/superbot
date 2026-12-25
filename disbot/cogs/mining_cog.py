@@ -327,7 +327,7 @@ class MiningCog(commands.Cog):
 
     @commands.command(
         name="character",
-        aliases=["profile", "char"],
+        aliases=["char"],
         hidden=True,
         extras={"classification": "panel_action"},
     )

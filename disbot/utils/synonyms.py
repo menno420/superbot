@@ -30,6 +30,7 @@ COMMAND_SYNONYMS: dict[str, list[str]] = {
     "serverstats": ["serverstat", "serv"],
     "serverinfo": ["sinfo"],
     "userinfo": ["uinfo", "whois", "user"],
+    "profile": ["card", "membercard", "profiel"],
     "clear": ["purge", "clean", "delete", "löschen"],
     "warn": ["warning", "verwarnen"],
     "ban": ["bannieren", "banish", "sperren"],
