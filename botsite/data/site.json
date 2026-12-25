@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T18:04:49Z",
+    "generated_at": "2026-12-25T18:08:21Z",
     "build": {
-      "commit": "ae78cb33",
-      "subject": "Control panel: a guided first setup, and choosing where the log goes",
-      "committed_at": "2026-12-25T18:04:49Z"
+      "commit": "b973cfbf",
+      "subject": "Test the panel's settings answer without a database",
+      "committed_at": "2026-12-25T18:08:21Z"
     }
   },
   "counts": {

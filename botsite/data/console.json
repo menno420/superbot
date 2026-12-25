@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T18:04:49Z",
+    "generated_at": "2026-12-25T18:08:21Z",
     "build": {
-      "commit": "ae78cb33",
-      "subject": "Control panel: a guided first setup, and choosing where the log goes",
-      "committed_at": "2026-12-25T18:04:49Z"
+      "commit": "b973cfbf",
+      "subject": "Test the panel's settings answer without a database",
+      "committed_at": "2026-12-25T18:08:21Z"
     },
     "schema_version": 1
   },
@@ -828,20 +828,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-12-fleet-drive-and-websites",
-      "date": "2026-07-12",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-12-reconcile-band2040",
       "date": "2026-07-12",
@@ -3616,6 +3602,20 @@
     },
     {
       "session": "2026-12-25-channels-page",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-panel-setup",
       "date": "2026-12-25",
       "model": "opus-5.6",
       "effort": "low",

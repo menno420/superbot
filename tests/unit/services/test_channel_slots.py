@@ -155,13 +155,12 @@ async def test_level_ups_may_go_to_a_channel_everyone_reads(saved):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("left", ["", "77"])
-async def test_emptying_says_so_when_an_older_choice_stays(saved, monkeypatch, left):
-    monkeypatch.setattr(channel_slots, "_chosen", AsyncMock(return_value=left))
-    args = (_place(), "logging", "mod_channel", None, SimpleNamespace(id=2))
-    if left:
-        with pytest.raises(ChannelSlotError, match="only be replaced"):
-            await channel_slots.choose(*args)
-    else:
+async def test_emptying_never_brings_an_older_choice_back(saved, monkeypatch):
+    monkeypatch.setattr("utils.db.get_setting", AsyncMock(return_value="77"))
+    args = (_place(), "xp", "announce_channel", None, SimpleNamespace(id=2))
+    with pytest.raises(ChannelSlotError, match="only be replaced"):
         await channel_slots.choose(*args)
+    saved.clear_binding.assert_not_awaited()
+    monkeypatch.setattr("utils.db.get_setting", AsyncMock(return_value=""))
+    await channel_slots.choose(*args)
     saved.clear_binding.assert_awaited_once()

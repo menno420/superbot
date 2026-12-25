@@ -225,6 +225,28 @@ def attention(current: dict[str, Any]) -> list[dict[str, str]]:
             "mod_channel",
             "The log is on, but has no channel for staff.",
         )
+    if (
+        on("logging", "enabled")
+        and any(
+            value.get(("logging", f"{what}_enabled"))
+            for what in ("messages", "members", "roles", "moderation", "voice")
+        )
+        and not any(
+            value.get(("logging", name))
+            for name in (
+                "events_channel",
+                "message_channel",
+                "member_channel",
+                "role_channel",
+                "auto_create_channels",
+            )
+        )
+    ):
+        say(
+            "logging",
+            "events_channel",
+            "The log should keep what happens in the server, but has no channel for it.",
+        )
     if on("counters", "enabled") and not any(
         value.get(("counters", f"{who}_channel")) for who in ("total", "humans", "bots")
     ):
@@ -314,6 +336,8 @@ _SETUP: tuple[dict[str, Any], ...] = (
         ),
         "needs": ("logging-mod_channel",),
         "missing": "Choose a channel for staff first, or skip this step.",
+        # The bot never falls back from the one to the other by itself.
+        "same_as": {"logging-events_channel": "logging-mod_channel"},
         "suggest": (
             "logging-members_enabled",
             "logging-roles_enabled",

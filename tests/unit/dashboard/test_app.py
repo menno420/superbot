@@ -732,6 +732,11 @@ def test_a_log_without_a_channel_needs_attention(app_module):
     assert [a["id"] for a in found] == ["logging-mod_channel"]
     log[1]["value"] = "104"
     assert app_module.plain.attention({"settings": {"logging": log}}) == []
+    # Who joined goes to a channel of its own, never to the one for punishments.
+    log.append({"name": "members_enabled", "value": True, "valid": True})
+    log.append({"name": "events_channel", "value": "", "valid": True})
+    found = app_module.plain.attention({"settings": {"logging": log}})
+    assert [a["id"] for a in found] == ["logging-events_channel"]
 
 
 def test_a_channel_the_bot_can_not_write_in_says_so(app_module):

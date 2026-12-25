@@ -30,7 +30,7 @@
       <p class="mb-2 text-sm text-slate-300">{{ step.about }}{% if step.done %} This is how it is set up now.{% endif %}</p>
       <div class="divide-y divide-slate-800">
         {% for s in step.fields %}
-          <div class="field py-4 {{ '' if s.kind == 'switch' else 'grid items-start gap-3 sm:grid-cols-[1fr_18rem]' }}" id="{{ s.id }}" {{ data(s) }} data-saved="{{ (s.value|lower if s.kind == 'switch' else s.value) if s.value is not none else '' }}">
+          <div class="field py-4 {{ '' if s.kind == 'switch' else 'grid items-start gap-3 sm:grid-cols-[1fr_18rem]' }}" id="{{ s.id }}" {{ data(s) }} {% if s.id in step.get('same_as', {}) %}data-same-as="{{ step.same_as[s.id] }}"{% endif %} data-saved="{{ (s.value|lower if s.kind == 'switch' else s.value) if s.value is not none else '' }}">
             {% if s.kind == 'switch' %}
               <label class="flex cursor-pointer items-start gap-3"><input type="checkbox" class="mt-1 shrink-0" {{ 'checked' if s.value or s.suggested }} />
                 <span><span class="block font-medium">{{ s.label }}</span>{% if s.help %}<span class="block text-sm text-slate-400">{{ s.help }}</span>{% endif %}</span></label>
@@ -108,6 +108,12 @@
       if (busy) return;
       const needs = card.dataset.needs.split(" ").map((id) => document.getElementById(id));
       if (!needs.some((el) => !["", "false"].includes(valueOf(el)))) return say(card, false, card.dataset.missing);
+      // Left empty means the same place as the other one; show that before it is saved.
+      for (const el of card.querySelectorAll("[data-same-as]")) {
+        const list = el.querySelector("[name=value]");
+        if (list.value && list.value !== el.dataset.copied) continue;
+        el.dataset.copied = list.value = valueOf(document.getElementById(el.dataset.sameAs));
+      }
       const button = card.querySelector("[type=submit]");
       busy = true;
       button.setAttribute("aria-busy", "true");

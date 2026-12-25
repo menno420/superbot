@@ -57,7 +57,7 @@
  "logging": {"title": "🗒️ Log of what happens", "words": "deleted edited messages who history record audit joined left banned", "settings": {
   "enabled": ["Log what the bot does", "Warnings, bans and clean-ups go to the channel below."],
   "mod_channel": ["Log channel for staff", "Warnings, timeouts, kicks and bans. Only a channel that members can not see."],
-  "events_channel": ["Log channel for everything else", "Joining, leaving, edited messages and more. Leave empty to use the channel above."],
+  "events_channel": ["Log channel for everything else", "Joining, leaving, edited messages and more. May be the same channel. Without one these are not kept."],
   "auto_create_channels": ["Make a log channel when it is missing", ""],
   "messages_enabled": ["Log edited and deleted messages", "Your staff can then read what members removed."],
   "members_enabled": ["Log who joins and leaves", ""],

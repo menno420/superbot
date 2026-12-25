@@ -34,6 +34,13 @@ SLOTS: tuple[tuple[str, str], ...] = (
 )
 
 
+#: Older settings the bot still reads when the slot itself is empty.
+_OLDER_CHOICE = {
+    ("economy", "log_channel"): "economy_log_channel",
+    ("xp", "announce_channel"): "xp_announce_channel",
+}
+
+
 class ChannelSlotError(Exception):
     """The choice can not be saved; ``words`` are for the person choosing."""
 
@@ -123,18 +130,20 @@ async def choose(
     from services import server_logging
     from services.binding_mutation import BindingMutationPipeline
     from services.setup_capabilities import Action, assess
+    from utils import db
 
     spec = _spec(feature, slot)
     if spec is None:
         raise ChannelSlotError("this channel can not be chosen here")
     pipeline = BindingMutationPipeline()
     if channel_id is None:
-        await pipeline.clear_binding(guild, feature, slot, spec.kind, member)
-        if await _chosen(guild.id, feature, slot):
-            # Chosen in the older way, which clearing does not reach.
+        older = _OLDER_CHOICE.get((feature, slot))
+        if older and await db.get_setting(guild.id, older, ""):
+            # Emptying would bring the older choice back, in another channel perhaps.
             raise ChannelSlotError(
                 "this one was chosen long ago and can only be replaced, not emptied",
             )
+        await pipeline.clear_binding(guild, feature, slot, spec.kind, member)
         return
     channel = guild.get_channel(channel_id)
     if not isinstance(channel, discord.TextChannel):
