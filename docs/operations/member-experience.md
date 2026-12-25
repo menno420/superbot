@@ -2,6 +2,40 @@
 
 > **Status:** `reference` · 2026-12-25
 
+## Community experience directive
+
+**Owner direction · 25 December 2026.** Make SuperBot the everyday way to run and enjoy the owner's and friends' roughly five active servers. A large server here means many channels, roles and activities even with a small regular group. Support growth through reusable services and measured limits. Do not depend on a busy server to make an activity worthwhile.
+
+**The test of success is whether people can finish a task in Discord, in their own words or with controls they can find, seeing only what is useful and allowed for them.** Give owners, delegated moderators and ordinary members equal attention. Split the next workday roughly evenly between testing and implementation. Preserve familiar routes and existing installations. Fix privacy, permission and lost-progress failures before adding convenience.
+
+### What people should be able to do
+
+| Person | Start with a real task | How to tell it worked |
+|---|---|---|
+| Owner | On a phone, organize a game category, move an existing channel and offer an opt-in role | Preview what will be reused, moved or created, explain missing rights and hierarchy, change one choice or cancel. An approved retry creates no duplicates. |
+| Moderator | Find where a command is disabled, review a filter and understand a refusal | Show only authorized actions. Recheck after role loss, offer the permitted alternative and leave an audit record of any change. |
+| Member | Ask in Dutch or English for a catch log, game stats or a short game with friends | Offer a relevant button, open personal results privately, show when a click would post publicly, and return to the same results. No accidental cast, invitation or wager. |
+| Returning member | Resume play or participate in a shared goal | Find a saved activity without taking a turn, recover after a missing channel and see how to contribute even when nobody else is online. |
+
+### One set of actions in Discord
+
+- Treat AI as a primary way in. Let people ask naturally in their language, refine an ambiguous request and continue through buttons. Keep slash, prefix and menu routes useful when AI is off, unavailable or over quota. Avoid competing replies and duplicate work when a message resembles both a command and a question.
+- Use the existing task finder, Help projection, command access policy, AI tool registry, setup drafts and runtime services. Resolve a destination once, check access for the current actor and channel again at execution, and apply the same privacy, cost, confirmation and audit rules across routes. A guessed intent never grants authority. Test the search box independently of AI chat.
+- Keep routine moderation and setup inside Discord. Use explicit, auditable rules for repetitive work. Show impact and recovery before consequential changes. Escalate ambiguous or sensitive cases to people. The extent of unattended management remains undecided.
+- On first open, favor a few useful actions. Keep a searchable route to all permitted features and a clear way to restore hidden choices. Hiding is personal organization, separate from access and privacy. Shared cards must not reveal private preferences. Show who can see a result in ordinary words.
+- Preserve Guided and Compact. First test a simple guided start and a personal start with favorites and resume. Compare Explorer, Gaming and Management as optional arrangements of the same entries. Put layout within reach of Customize. A suggested server default should yield to explicit member choices. Preview, reset and migration must preserve pins, hidden games and privacy. Template names and the new default are proposals.
+- Aim for three choices or fewer after entry for common destinations. Record actual clicks, typing, time, dead ends and public replies. Verify Back restores context, Home is predictable, Close is available where useful and expiry names a usable reopen route. Check narrow screens, text labels without emoji and keyboard navigation. Do not trade a safety confirmation for a shorter path.
+
+### Existing servers and reasons to return
+
+Start with a populated QA fixture as well as a fresh install. Reuse the [owner checkup design](../planning/wishes-designs-2026-12-25/ai-helper.md) and [server template work](../planning/wishes-designs-2026-12-25/server-templates.md). Inventory existing channels, roles, bindings, legacy panels, overlapping bot replies and disabled features. Distinguish intentional choices from missing resources. Preview keep, reuse, repair and skip per item. Test cancel, repeated apply, partial failure and recovery. Preserve permissions, economies, adventures and member settings. Review one named active server only once its scope is agreed. No fleet-wide reset.
+
+For engagement, first test a small shared weekly goal that can accept existing fishing, mining, farming or quiz outcomes. A solo player can contribute, a late arrival can join, and a retry counts once. Respect opt-outs and quiet delivery. Measure returns and completion separately from message volume before expanding to cooperative events, shared adventures, seasonal challenges or unlocks.
+
+**Open design choices.** Proactive owner suggestions, conversation sessions, behavior-based rearrangement, unattended changes and the first real integration server remain proposals. No background profiling, automatic reconfiguration or new notification defaults follow from this directive.
+
+See [the next test sequence](../planning/test-round-plan-2026-12-24.md#community-discovery-round) and [the ranked work list](../NEXT-TASKS.md).
+
 ## Starting points
 
 - Shared Help stays general. **My SuperBot** opens a private response for the person who clicks.
