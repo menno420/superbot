@@ -1,6 +1,6 @@
 # 2026-12-25 — Posts on a schedule: the screens in Discord
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed
 
 - **📊 Model:** claude · opus-5.6 · low · feature build

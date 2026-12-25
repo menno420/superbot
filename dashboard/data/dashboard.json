@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T21:10:48Z",
+    "generated_at": "2026-12-25T21:15:35Z",
     "build": {
-      "commit": "acf9fb96",
-      "subject": "Merge the clock",
-      "committed_at": "2026-12-25T21:10:48Z"
+      "commit": "f5eb06cd",
+      "subject": "No cut lists on the posts screens",
+      "committed_at": "2026-12-25T21:15:35Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3802,7 +3802,7 @@
       "file": "2026-12-25-posts-screens.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Posts on a schedule: the screens in Discord",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
