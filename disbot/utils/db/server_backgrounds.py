@@ -65,7 +65,7 @@ async def delete(guild_id: int, background_id: int) -> bool:
     return row is not None
 
 
-async def delete_for_guild(guild_id: int) -> int:
+async def delete_backgrounds_of_guild(guild_id: int) -> int:
     """Delete the backgrounds of a server the bot left. Returns the count."""
     rows = await pool.fetchall(
         "DELETE FROM server_backgrounds WHERE guild_id=$1 RETURNING background_id",

@@ -204,7 +204,7 @@ async def test_on_a_real_database():
     await bot_db.init()
     guild = 990_131
     try:
-        await table_.delete_for_guild(guild)
+        await table_.delete_backgrounds_of_guild(guild)
         made = await asyncio.gather(*(own.keep(guild, f"n{i}", _jpeg(side=8), 5) for i in range(6)))
         kept = [key for key in made if key]
         assert len(kept) == own.MOST  # six at once do not pass the limit
@@ -212,5 +212,5 @@ async def test_on_a_real_database():
         assert await own.remove(guild, kept[0]) and not await own.load(guild, kept[0])
         assert await own.forget_guild(guild) == own.MOST - 1
     finally:
-        await table_.delete_for_guild(guild)
+        await table_.delete_backgrounds_of_guild(guild)
         await bot_db.close()

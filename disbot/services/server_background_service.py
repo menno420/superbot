@@ -127,7 +127,7 @@ async def remove(guild_id: int, key: str) -> bool:
 async def forget_guild(guild_id: int) -> int:
     for key in [k for k, scene in scenes.OWN.items() if scene.guild_id == guild_id]:
         scenes.OWN.pop(key, None)
-    return await db.delete_for_guild(guild_id)
+    return await db.delete_backgrounds_of_guild(guild_id)
 
 
 __all__ = [
