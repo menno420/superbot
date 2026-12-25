@@ -1,1 +1,0 @@
-- codex-community-ux-dec25 · Community UX directive and acceptance checks · docs/NEXT-TASKS.md, member experience, test round and session · 2026-12-25
