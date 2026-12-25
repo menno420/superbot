@@ -1,0 +1,142 @@
+"""Move privileged panels off shared messages before reading any settings."""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from typing import Literal
+
+import discord
+from discord.ext import commands
+
+from config import is_platform_owner
+from core.runtime import usage
+from core.runtime.interaction_helpers import safe_defer
+from core.runtime.permission_checks import member_has_perms_or_owner
+from utils.hub_registry import get_hub
+from utils.subsystem_registry import SUBSYSTEMS
+from views.base import BaseView
+from views.navigation import help_nav_attachments, help_nav_send_kwargs
+
+Panel = tuple[discord.Embed, discord.ui.View | None]
+Builder = Callable[[discord.Interaction], Awaitable[Panel | list[Panel]]]
+Permission = Literal[
+    "administrator", "manage_guild", "manage_roles", "manage_channels", "platform_owner"
+]
+
+
+def privileged(target: str | None) -> bool:
+    """Follow the same tiers as Help, including operator children of public hubs."""
+    if not target:
+        return False
+    hub = get_hub(target)
+    return (
+        bool(hub and hub.minimum_tier != "user")
+        or SUBSYSTEMS.get(target, {}).get("visibility_tier", "user") != "user"
+    )
+
+
+class PrivateLauncher(BaseView):
+    """The channel sees just a short-lived button bound to the invoking member."""
+
+    def __init__(
+        self, ctx: commands.Context, build: Builder, permission: Permission | None
+    ) -> None:
+        super().__init__(ctx.author)
+        self.actor_id = ctx.author.id
+        self.guild_id = ctx.guild.id if ctx.guild else None
+        self.build = build
+        self.permission = permission
+
+    def _authorized(self, interaction: discord.Interaction) -> bool:
+        if self.permission == "platform_owner":
+            return is_platform_owner(interaction.user.id)
+        return self.permission is None or member_has_perms_or_owner(
+            interaction.user, **{self.permission: True}
+        )
+
+    @discord.ui.button(label="Open privately", style=discord.ButtonStyle.primary)
+    async def open_panel(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        with usage.direct(interaction, "admin.open") as observed:
+            if (
+                not self.guild_id
+                or interaction.guild_id != self.guild_id
+                or interaction.user.id != self.actor_id
+                or not self._authorized(interaction)
+            ):
+                observed.outcome = "denied"
+                await interaction.response.send_message(
+                    "Only the bot owner can read worker logs."
+                    if self.permission == "platform_owner"
+                    else "You cannot open this panel. Run the command again with the required server permission.",
+                    ephemeral=True,
+                )
+                return
+            # A deferred message update would target the shared launcher. Only
+            # edit the separate, private original response created by this click.
+            if interaction.response.is_done() or not await safe_defer(
+                interaction, ephemeral=True, thinking=True
+            ):
+                observed.outcome = "unavailable"
+                return
+            try:
+                result = await self.build(interaction)
+                panels = result if isinstance(result, list) else [result]
+                embed, view = panels[0]
+            except Exception:
+                # The standard error handler logs the failure, but cannot reply
+                # after defer. Resolve the private thinking state before re-raising.
+                await interaction.edit_original_response(
+                    content="Could not open this panel. Please try again."
+                )
+                raise
+            files = help_nav_attachments(view) if view is not None else []
+            message = await interaction.edit_original_response(
+                embed=embed, view=view, attachments=files
+            )
+            if view is not None and hasattr(view, "message"):
+                view.message = message  # type: ignore[attr-defined]
+            for extra, controls in panels[1:]:
+                followup = await interaction.followup.send(
+                    embed=extra,
+                    view=controls,
+                    ephemeral=True,
+                    wait=True,
+                    **(help_nav_send_kwargs(controls) if controls else {}),
+                )
+                if controls is not None and hasattr(controls, "message"):
+                    controls.message = followup  # type: ignore[attr-defined]
+
+
+async def launch_private(
+    ctx: commands.Context,
+    build: Builder,
+    *,
+    permission: Permission | None = "administrator",
+) -> None:
+    """None is reserved for builders that re-evaluate their own access projection."""
+    view = PrivateLauncher(ctx, build, permission)
+    view.message = await ctx.send(
+        "Only the person who ran the command can open this panel.",
+        view=view,
+    )
+
+
+async def private_response(
+    interaction: discord.Interaction, embed: discord.Embed, view: discord.ui.View
+) -> None:
+    """Never bind a private panel's timeout or rerender to its public source."""
+    message: discord.Message
+    kwargs = help_nav_send_kwargs(view)
+    if interaction.response.is_done():
+        message = await interaction.followup.send(
+            embed=embed, view=view, ephemeral=True, wait=True, **kwargs
+        )
+    else:
+        await interaction.response.send_message(
+            embed=embed, view=view, ephemeral=True, **kwargs
+        )
+        message = await interaction.original_response()
+    if hasattr(view, "message"):
+        view.message = message  # type: ignore[attr-defined]

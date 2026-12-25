@@ -22,8 +22,9 @@ from core.runtime import lifecycle, resources
 from core.runtime.interaction_helpers import help_ctx_shim, safe_defer, safe_edit
 from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
 from utils.ui_constants import ADMIN_COLOR, INFO_COLOR, SUCCESS_COLOR  # noqa: F401
-from views.base import HubView, send_panel
+from views.base import HubView
 from views.navigation import attach_back_button, help_nav_attachments
+from views.private_panel import launch_private
 
 
 class AdminCog(commands.Cog):
@@ -39,8 +40,7 @@ class AdminCog(commands.Cog):
     @admin_or_owner()
     async def admin_menu(self, ctx):
         """Open the interactive admin control panel."""
-        view = _AdminPanelView(ctx, self)
-        await send_panel(ctx, embed=view.build_embed(), view=view)
+        await launch_private(ctx, self.build_help_menu_view)
 
     async def build_help_menu_view(
         self,
@@ -192,8 +192,14 @@ class AdminCog(commands.Cog):
         (non-owners' Load/Unload/Reload buttons deny). The prefix ``!cog``
         command remains the unprotected escape hatch for mutations.
         """
-        view = _CogManagerView(self, ctx.author)
-        await send_panel(ctx, embed=view.build_embed(), view=view)
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            view = _CogManagerView(self, interaction.user)
+            return view.build_embed(), view
+
+        await launch_private(ctx, build)
 
     # ------------------------------------------------------------------
     # Slash-command tree sync + diagnostics (PR E')

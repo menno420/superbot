@@ -13,6 +13,7 @@ from core.runtime.component_registry import stats_block
 from core.runtime.permission_checks import member_has_perms_or_owner
 from core.runtime.persistent_views import PersistentView, register
 from utils.ui_constants import ROLE_COLOR
+from views.private_panel import private_response
 
 
 def _build_role_hub_embed() -> discord.Embed:
@@ -112,13 +113,8 @@ class RoleHubPanelView(PersistentView):
             return
         from views.roles.management_panel import ManagementPanel
 
-        self.message = interaction.message
         panel = ManagementPanel(_CtxAdapter(interaction), parent=self)
-        panel.message = interaction.message
-        await interaction.response.edit_message(
-            embed=await panel.build_embed(),
-            view=panel,
-        )
+        await private_response(interaction, await panel.build_embed(), panel)
 
     @discord.ui.button(
         label="⏱️ Time Roles",
@@ -139,13 +135,8 @@ class RoleHubPanelView(PersistentView):
             return
         from views.roles.time_roles_panel import TimeRolesPanel
 
-        self.message = interaction.message
         panel = TimeRolesPanel(_CtxAdapter(interaction), parent=self)
-        panel.message = interaction.message
-        await interaction.response.edit_message(
-            embed=await panel.build_embed(),
-            view=panel,
-        )
+        await private_response(interaction, await panel.build_embed(), panel)
 
     @discord.ui.button(
         label="⚡ XP Roles",
@@ -166,13 +157,8 @@ class RoleHubPanelView(PersistentView):
             return
         from views.roles.xp_roles_panel import XpRolesPanel
 
-        self.message = interaction.message
         panel = XpRolesPanel(_CtxAdapter(interaction), parent=self)
-        panel.message = interaction.message
-        await interaction.response.edit_message(
-            embed=await panel.build_embed(),
-            view=panel,
-        )
+        await private_response(interaction, await panel.build_embed(), panel)
 
     @discord.ui.button(
         label="💬 Reaction Roles",
@@ -185,15 +171,15 @@ class RoleHubPanelView(PersistentView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if not member_has_perms_or_owner(interaction.user, manage_roles=True):
+            await interaction.response.send_message(
+                "You need **Manage Roles** permission.", ephemeral=True
+            )
+            return
         from views.roles.reaction_panel import ReactionRolesPanel
 
-        self.message = interaction.message
         panel = ReactionRolesPanel(_CtxAdapter(interaction), parent=self)
-        panel.message = interaction.message
-        await interaction.response.edit_message(
-            embed=await panel.build_embed(),
-            view=panel,
-        )
+        await private_response(interaction, await panel.build_embed(), panel)
 
     @discord.ui.button(
         label="🔧 Diagnostics",
@@ -214,13 +200,8 @@ class RoleHubPanelView(PersistentView):
             return
         from views.roles.diagnostics_panel import DiagnosticsPanel
 
-        self.message = interaction.message
         panel = DiagnosticsPanel(_CtxAdapter(interaction), parent=self)
-        panel.message = interaction.message
-        await interaction.response.edit_message(
-            embed=await panel.build_embed(),
-            view=panel,
-        )
+        await private_response(interaction, await panel.build_embed(), panel)
 
     @discord.ui.button(
         label="🧾 Self-Roles",
@@ -241,18 +222,13 @@ class RoleHubPanelView(PersistentView):
             return
         from views.roles.role_menu_builder import RoleMenuListView
 
-        self.message = interaction.message
         view = RoleMenuListView(
             interaction.user,
             interaction.guild,
             interaction.channel,
             parent=self,
         )
-        await interaction.response.edit_message(
-            embed=await view.build_embed(),
-            view=view,
-        )
-        view.message = interaction.message
+        await private_response(interaction, await view.build_embed(), view)
         view._panel_interaction = interaction
 
     @discord.ui.button(
@@ -307,10 +283,5 @@ class RoleHubPanelView(PersistentView):
             return
         from views.roles.exemptions_panel import RoleExemptionsPanel
 
-        self.message = interaction.message
         panel = RoleExemptionsPanel(_CtxAdapter(interaction), parent=self)
-        panel.message = interaction.message
-        await interaction.response.edit_message(
-            embed=await panel.build_embed(),
-            view=panel,
-        )
+        await private_response(interaction, await panel.build_embed(), panel)

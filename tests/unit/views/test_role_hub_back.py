@@ -27,6 +27,7 @@ def _press():
     )
     i.response.edit_message = AsyncMock()
     i.response.send_message = AsyncMock()
+    i.original_response = AsyncMock()
     i.followup.send = AsyncMock()
     i.followup.edit_message = AsyncMock()
     return i
@@ -51,9 +52,12 @@ async def test_back_returns_to_the_hub(custom_id, monkeypatch):
     button = next(c for c in hub.children if c.custom_id == custom_id)
     opened = _press()
     await button.callback(opened)
-    call = opened.response.edit_message.await_args or opened.followup.edit_message.await_args
-    if call is None:
-        pytest.skip("opens a form or a private page, so there is no Back")
+    opened.response.edit_message.assert_not_awaited()
+    call = opened.response.send_message.await_args
+    if custom_id in {"role:create", "role:temp"}:
+        assert call.kwargs["ephemeral"]
+        return
+    assert call.kwargs["ephemeral"]
     page = call.kwargs["view"]
     back = next(c for c in page.children if "Back" in (getattr(c, "label", "") or ""))
     pressed = _press()

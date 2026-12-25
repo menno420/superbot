@@ -21,9 +21,10 @@ import discord
 from discord import app_commands
 from discord.ext import commands, tasks
 
-from core.runtime import resources
+from core.runtime import resources, usage
 from core.runtime.permission_checks import app_perms_or_owner, perms_or_owner
 from services import counter_config, counter_service
+from views.private_panel import launch_private
 from views.settings.open_settings import settings_entry_view, settings_footer
 
 logger = logging.getLogger("bot.cogs.counters")
@@ -68,7 +69,8 @@ class CountersCog(commands.Cog):
             if not self._backoff.should_attempt(guild_id):
                 continue
             try:
-                await counter_service.sync_guild(guild)
+                with usage.scheduled("counters.sync", guild.id):
+                    await counter_service.sync_guild(guild)
             except Exception:  # noqa: BLE001 — one guild's fault must not stop the loop
                 skip = self._backoff.record_failure(guild_id)
                 logger.warning(
@@ -172,11 +174,7 @@ class CountersCog(commands.Cog):
     @perms_or_owner(manage_guild=True)
     async def counters_status(self, ctx: commands.Context) -> None:
         """Render the effective counter policy (admin/manage-guild only)."""
-        policy = await counter_config.load_policy(ctx.guild.id)
-        await ctx.send(
-            embed=self._policy_embed(ctx.guild, policy),
-            view=settings_entry_view(ctx.author, "counters"),
-        )
+        await launch_private(ctx, self.build_help_menu_view, permission="manage_guild")
 
     @commands.command(
         name="counterpreset",

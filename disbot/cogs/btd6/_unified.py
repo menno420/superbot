@@ -559,14 +559,8 @@ async def strat_pending_slash(
         return
     if not await safe_defer(interaction, ephemeral=True):
         return
-    payload = await _builders.build_pending_review_payload(
-        interaction.guild.id,
-        limit=limit,
-    )
-    if isinstance(payload, str):
-        await safe_followup(interaction, payload, ephemeral=True)
-        return
-    for embed, view in payload:
+    panels = await _builders.build_pending_panels(interaction.guild.id, limit=limit)
+    for embed, view in panels:
         await safe_followup(interaction, embed=embed, view=view, ephemeral=True)
 
 
@@ -577,12 +571,12 @@ async def strat_pending_prefix(ctx: commands.Context, limit: int = 5) -> None:
     if not ctx.guild:
         await ctx.send("This command requires a guild context.")
         return
-    payload = await _builders.build_pending_review_payload(ctx.guild.id, limit=limit)
-    if isinstance(payload, str):
-        await ctx.send(payload)
-        return
-    for embed, view in payload:
-        await ctx.send(embed=embed, view=view)
+    from views.private_panel import Panel, launch_private
+
+    async def build(interaction: discord.Interaction) -> list[Panel]:
+        return await _builders.build_pending_panels(interaction.guild_id, limit=limit)
+
+    await launch_private(ctx, build, permission="manage_guild")
 
 
 @strat_app.command(

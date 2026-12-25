@@ -25,6 +25,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
+from core.runtime import usage
 from services import metrics
 from services.health_contracts import HealthSnapshot
 from utils.db import health_findings as _db
@@ -175,11 +176,12 @@ async def run_retention(*, ttl_days: int = RETENTION_DAYS) -> int:
     """
     cutoff = _now() - datetime.timedelta(days=ttl_days)
     try:
-        await _db.roll_up_to_aggregates(cutoff)
-        pruned = await _db.prune_expired(cutoff)
-        if pruned:
-            metrics.health_finding_retention_pruned_total.inc(pruned)
-        return pruned
+        with usage.scheduled("health.retention"):
+            await _db.roll_up_to_aggregates(cutoff)
+            pruned = await _db.prune_expired(cutoff)
+            if pruned:
+                metrics.health_finding_retention_pruned_total.inc(pruned)
+            return pruned
     except Exception:  # noqa: BLE001
         logger.warning("health_findings: retention sweep failed", exc_info=True)
         return 0

@@ -29,6 +29,7 @@ import time
 from dataclasses import dataclass
 
 from core.events import bus
+from core.runtime import usage
 from services import economy_service
 from utils import db
 
@@ -101,6 +102,7 @@ async def contribute(guild_id: int, user_id: int, amount: int) -> TreasuryResult
             f"🏛️ Contributing **{amount}** 🪙 is more than your **{balance}** 🪙.",
         )
 
+    usage.committed(guild_id, "economy.treasury.contribute")
     await bus.emit(
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,
@@ -164,6 +166,7 @@ async def disburse(
             treasury_balance=exc.available,
         )
 
+    usage.committed(guild_id, "economy.treasury.disburse")
     await bus.emit(
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,

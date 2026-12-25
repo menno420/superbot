@@ -588,6 +588,16 @@ async def build_strategies_payload(guild_id: int) -> str:
 # ---------------------------------------------------------------------------
 
 
+async def build_pending_panels(
+    guild_id: int, *, limit: int
+) -> list[tuple[discord.Embed, discord.ui.View | None]]:
+    """One review panel per draft, or a private empty state."""
+    payload = await build_pending_review_payload(guild_id, limit=limit)
+    if isinstance(payload, str):
+        return [(discord.Embed(description=payload), None)]
+    return [(embed, view) for embed, view in payload]
+
+
 async def build_pending_review_payload(
     guild_id: int,
     *,

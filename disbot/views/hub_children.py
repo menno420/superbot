@@ -41,6 +41,7 @@ from views.navigation import (
     has_standard_nav,
     help_nav_attachments,
 )
+from views.private_panel import private_response, privileged
 
 logger = logging.getLogger("bot.views.hub_children")
 
@@ -228,6 +229,9 @@ class HubChildButton(discord.ui.Button):
                 attach_back_target(sub_view, back_target)
             sub_view._back_target = back_target  # type: ignore[attr-defined]
 
+        if privileged(self._subsystem):
+            await private_response(interaction, embed, sub_view)
+            return
         await safe_edit(
             interaction,
             embed=embed,

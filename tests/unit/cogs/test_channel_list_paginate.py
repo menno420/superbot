@@ -194,11 +194,13 @@ async def test_list_empty_guild_sends_empty_state_embed():
     await cog.list_channels.callback(cog, ctx)
 
     ctx.send.assert_awaited_once()
-    _args, kwargs = ctx.send.call_args
-    embed = kwargs["embed"]
+    assert "embed" not in ctx.send.call_args.kwargs
+    embed, view = await ctx.send.call_args.kwargs["view"].build(
+        MagicMock(user=ctx.author, guild=ctx.guild)
+    )
     assert "No channels found" in (embed.description or "")
     # No view on empty state.
-    assert kwargs.get("view") is None
+    assert view is None
 
 
 @pytest.mark.asyncio
@@ -209,9 +211,12 @@ async def test_list_single_page_sends_no_view():
 
     await cog.list_channels.callback(cog, ctx)
 
-    _args, kwargs = ctx.send.call_args
+    assert "embed" not in ctx.send.call_args.kwargs
+    embed, view = await ctx.send.call_args.kwargs["view"].build(
+        MagicMock(user=ctx.author, guild=ctx.guild)
+    )
     # Single page must not ship the paginator view (no navigation needed).
-    assert kwargs.get("view") is None
+    assert view is None
 
 
 @pytest.mark.asyncio
@@ -223,15 +228,13 @@ async def test_list_multi_page_attaches_paginator_view():
 
     await cog.list_channels.callback(cog, ctx)
 
-    _args, kwargs = ctx.send.call_args
-    view = kwargs.get("view")
+    assert "embed" not in ctx.send.call_args.kwargs
+    embed, view = await ctx.send.call_args.kwargs["view"].build(
+        MagicMock(user=ctx.author, guild=ctx.guild)
+    )
     assert isinstance(view, _ChannelListPaginatorView)
     # The paginator ships with three controls: prev, next, close.
-    labels = {
-        c.label
-        for c in view.children
-        if isinstance(c, discord.ui.Button)
-    }
+    labels = {c.label for c in view.children if isinstance(c, discord.ui.Button)}
     assert labels == {"◀ Prev", "Next ▶", "↩ Close"}
 
 
@@ -245,7 +248,9 @@ async def test_paginator_prev_disabled_on_first_page():
     pages = [discord.Embed(title="A"), discord.Embed(title="B")]
     view = _ChannelListPaginatorView(MagicMock(id=1), pages)
     prev_btn = next(
-        c for c in view.children if isinstance(c, discord.ui.Button) and "Prev" in (c.label or "")
+        c
+        for c in view.children
+        if isinstance(c, discord.ui.Button) and "Prev" in (c.label or "")
     )
     assert prev_btn.disabled is True
 
@@ -259,14 +264,20 @@ async def test_paginator_next_disabled_on_last_page():
     view._idx = 1
     view._rebuild()
     next_btn = next(
-        c for c in view.children if isinstance(c, discord.ui.Button) and "Next" in (c.label or "")
+        c
+        for c in view.children
+        if isinstance(c, discord.ui.Button) and "Next" in (c.label or "")
     )
     assert next_btn.disabled is True
 
 
 @pytest.mark.asyncio
 async def test_paginator_next_advances_page():
-    pages = [discord.Embed(title="A"), discord.Embed(title="B"), discord.Embed(title="C")]
+    pages = [
+        discord.Embed(title="A"),
+        discord.Embed(title="B"),
+        discord.Embed(title="C"),
+    ]
     author = MagicMock(spec=discord.Member)
     author.id = 1
     view = _ChannelListPaginatorView(author, pages)
@@ -277,7 +288,9 @@ async def test_paginator_next_advances_page():
     interaction.response.edit_message = AsyncMock()
 
     next_btn = next(
-        c for c in view.children if isinstance(c, discord.ui.Button) and "Next" in (c.label or "")
+        c
+        for c in view.children
+        if isinstance(c, discord.ui.Button) and "Next" in (c.label or "")
     )
     await next_btn.callback(interaction)  # type: ignore[union-attr,misc]
 

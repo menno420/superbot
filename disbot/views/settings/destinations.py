@@ -25,6 +25,7 @@ import discord
 
 from core.runtime import participation_schema
 from views.base import interaction_is_admin
+from views.private_panel import privileged
 from views.scope_panel import ScopeError, open_scope
 
 logger = logging.getLogger("bot.views.settings.destinations")
@@ -172,6 +173,15 @@ async def _open_panel(
 ) -> tuple[discord.Embed, discord.ui.View]:
     from views.settings.subsystem_view import _resolve_cog_for_subsystem
 
+    if privileged(subsystem):
+        from services import governance_service
+        from services.governance_service import GovernanceContext
+
+        visibility = await governance_service.resolve_visibility(
+            GovernanceContext.from_interaction(interaction)
+        )
+        if subsystem not in visibility.visible_subsystems:
+            raise DestinationError("That panel is not available to you here.")
     cog = _resolve_cog_for_subsystem(interaction.client, subsystem)
     hook = getattr(cog, "build_help_menu_view", None) if cog else None
     if not callable(hook):

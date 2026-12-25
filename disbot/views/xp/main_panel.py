@@ -12,6 +12,7 @@ from discord.ext import commands
 
 from services.xp_helpers import _build_rank_embed, build_rank_response
 from views.base import HubView, interaction_is_admin, member_is_admin
+from views.private_panel import private_response
 
 
 class _XpHubView(HubView):
@@ -105,16 +106,11 @@ class _XpHubView(HubView):
             return
         from views.xp.config_panel import XpConfigView
 
-        config_view = XpConfigView(self.ctx, parent=self)
-        config_view.message = self.message
-        # The config panel has no hero image, so clear the rank card explicitly —
-        # otherwise Discord keeps the prior attachment and the rank card lingers
-        # as a stray image under the config panel (same contract as the stat
-        # toggles in ``_switch_stat``). See bug book BUG-0025.
-        await interaction.response.edit_message(
-            embed=await config_view.build_embed(),
-            view=config_view,
-            attachments=[],
+        # Keep the public rank card intact. A private settings response has
+        # its own message and must never reuse the shared parent on timeout.
+        config_view = XpConfigView(self.ctx)
+        await private_response(
+            interaction, await config_view.build_embed(), config_view
         )
 
     @discord.ui.button(label="🎁 Give XP", style=discord.ButtonStyle.grey, row=1)

@@ -17,7 +17,6 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
-import discord
 import pytest
 
 from cogs.ai_cog import AICog
@@ -208,6 +207,13 @@ async def test_policy_invokes_resolver_with_dry_run_true(monkeypatch):
     cog = AICog(bot=MagicMock())
     ctx = _ctx()
     await cog.ai_policy.callback(cog, ctx)
+    assert "embed" not in ctx.send.await_args.kwargs
+    launch = ctx.send.await_args.kwargs["view"]
+    embed, _ = await launch.build(
+        SimpleNamespace(
+            guild=ctx.guild, guild_id=ctx.guild.id, user=ctx.author, channel=ctx.channel
+        )
+    )
 
     # Exactly two resolves (with/without mention), both dry_run=True.
     assert captured["calls"] == [True, True]
@@ -227,10 +233,15 @@ async def test_policy_embed_renders_trace(monkeypatch):
     cog = AICog(bot=MagicMock())
     ctx = _ctx()
     await cog.ai_policy.callback(cog, ctx)
+    assert "embed" not in ctx.send.await_args.kwargs
+    launch = ctx.send.await_args.kwargs["view"]
+    embed, _ = await launch.build(
+        SimpleNamespace(
+            guild=ctx.guild, guild_id=ctx.guild.id, user=ctx.author, channel=ctx.channel
+        )
+    )
 
-    # Embed sent
-    _, kwargs = ctx.send.await_args
-    embed: discord.Embed = kwargs["embed"]
+    # Private embed
     assert "Effective Policy" in (embed.title or "")
     body = "\n".join(f"{f.name}\n{f.value}" for f in embed.fields)
     # Trace lines from the stubbed resolver appear in the embed.
@@ -275,6 +286,13 @@ async def test_policy_honours_explicit_channel_argument(monkeypatch):
     there = _FakeTextChannel(channel_id=999)
     ctx = _ctx(channel=here)
     await cog.ai_policy.callback(cog, ctx, channel=there)
+    assert "embed" not in ctx.send.await_args.kwargs
+    launch = ctx.send.await_args.kwargs["view"]
+    embed, _ = await launch.build(
+        SimpleNamespace(
+            guild=ctx.guild, guild_id=ctx.guild.id, user=ctx.author, channel=ctx.channel
+        )
+    )
 
     # Both resolves target channel_id=999, the explicit argument.
     assert all(c.channel_id == 999 for c in captured_ctx)
@@ -309,6 +327,13 @@ async def test_policy_defaults_to_current_channel(monkeypatch):
     here = _FakeTextChannel(channel_id=42)
     ctx = _ctx(channel=here)
     await cog.ai_policy.callback(cog, ctx)
+    assert "embed" not in ctx.send.await_args.kwargs
+    launch = ctx.send.await_args.kwargs["view"]
+    embed, _ = await launch.build(
+        SimpleNamespace(
+            guild=ctx.guild, guild_id=ctx.guild.id, user=ctx.author, channel=ctx.channel
+        )
+    )
 
     # Resolver targeted ctx.channel since no explicit channel argument.
     assert all(c.channel_id == 42 for c in captured_ctx)

@@ -235,6 +235,7 @@ async def test_settings_cog_blocks_edit_flow_when_flag_off(monkeypatch):
 
     class _Channel:
         async def send(self, *_a, **kw):
+            self.launcher = kw.get("view")
             embed = kw.get("embed")
             if embed is not None:
                 sent.append(embed)
@@ -254,7 +255,13 @@ async def test_settings_cog_blocks_edit_flow_when_flag_off(monkeypatch):
 
     cog = settings_cog.SettingsCog(bot=None)  # type: ignore[arg-type]
     await cog.settings_root.callback(cog, _Ctx())
-    assert any("disabled" in (e.title or "").lower() for e in sent)
+    assert sent == []
+    from types import SimpleNamespace
+
+    embed, _ = await _Ctx.channel.launcher.build(
+        SimpleNamespace(user=_Ctx.author, guild_id=_Ctx.guild.id)
+    )
+    assert "disabled" in embed.title.lower()
 
 
 # ---------------------------------------------------------------------------

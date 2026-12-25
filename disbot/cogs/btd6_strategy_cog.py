@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 
+import discord
 from discord.ext import commands
 
 from cogs.btd6 import _builders
@@ -128,16 +129,14 @@ class BTD6StrategyCog(commands.Cog):
         if not ctx.guild:
             await ctx.send("This command requires a guild context.")
             return
+        from views.private_panel import Panel, launch_private
 
-        payload = await _builders.build_pending_review_payload(
-            ctx.guild.id,
-            limit=limit,
-        )
-        if isinstance(payload, str):
-            await ctx.send(payload)
-            return
-        for embed, view in payload:
-            await ctx.send(embed=embed, view=view)
+        async def build(interaction: discord.Interaction) -> list[Panel]:
+            return await _builders.build_pending_panels(
+                interaction.guild_id, limit=limit
+            )
+
+        await launch_private(ctx, build, permission="manage_guild")
 
     @btd6strat_group.command(name="strategies")  # type: ignore[arg-type]
     async def btd6_strategies(self, ctx: commands.Context) -> None:

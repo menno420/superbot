@@ -28,6 +28,7 @@ from services.quiz_plan_service import Plan
 from services.quiz_service import QuizError
 from utils.discord_retry import DISCORD_ERRORS
 from views.base import send_panel
+from views.private_panel import launch_private
 from views.quiz.admin import open_admin
 from views.quiz.group import GroupQuiz, is_quiz_staff
 from views.quiz.menu import build_solo, home_embed, open_home, start_group
@@ -339,8 +340,13 @@ class QuizCog(commands.Cog):
     @perms_or_owner(manage_channels=True)
     async def quizadmin(self, ctx: commands.Context) -> None:
         """Start, plan or stop a quiz for everybody, and choose the topics."""
-        embed, view = await open_admin(ctx.author, ctx.guild.id, self)
-        await send_panel(ctx, embed=embed, view=view)
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            return await open_admin(interaction.user, interaction.guild_id, self)
+
+        await launch_private(ctx, build, permission="manage_channels")
 
     @app_commands.command(
         name="quizadmin",

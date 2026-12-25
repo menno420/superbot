@@ -15,8 +15,9 @@ from core.runtime.message_pipeline import (
 from core.runtime.permission_checks import admin_or_owner
 from services import chain_service, moderation_service
 from utils import db
-from views.base import HubView, interaction_is_admin, member_is_admin, send_panel
+from views.base import HubView, interaction_is_admin, member_is_admin
 from views.games.menu_picture import put_above
+from views.private_panel import launch_private
 
 CHAIN_STAGE_NAME = "chain"
 # Auto-mod tier — last within the tier (after cleanup=10, counting=15). See
@@ -208,10 +209,7 @@ class ChainCog(commands.Cog):
     @admin_or_owner()
     async def chain_menu(self, ctx):
         """Open the interactive chain management panel."""
-        view = _ChainMenuView(ctx, self)
-        embed = await view.build_embed()
-        await put_above(view, embed, "chain", ctx)
-        await send_panel(ctx, embed=embed, view=view)
+        await launch_private(ctx, self.build_help_menu_view, permission="administrator")
 
     async def build_help_menu_view(
         self,
@@ -220,6 +218,7 @@ class ChainCog(commands.Cog):
         """Help-menu direct-navigation hook (returns the chain management panel)."""
         view = _ChainMenuView(help_ctx_shim(interaction), self)
         embed = await view.build_embed()
+        await put_above(view, embed, "chain", interaction)
         return embed, view
 
     @chain.command(name="list")  # type: ignore[arg-type]

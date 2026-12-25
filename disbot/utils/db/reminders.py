@@ -36,7 +36,7 @@ async def take_due(now: datetime, *, most: int) -> list[dict]:
         """DELETE FROM reminders WHERE reminder_id IN (
                SELECT reminder_id FROM reminders WHERE due_at <= $1
                 ORDER BY due_at LIMIT $2)
-           RETURNING guild_id, channel_id, user_id, due_at, message""",
+           RETURNING reminder_id, guild_id, channel_id, user_id, due_at, message""",
         (now, most),
     )
 

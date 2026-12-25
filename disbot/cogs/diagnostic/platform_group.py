@@ -54,29 +54,18 @@ from cogs.diagnostic._platform_embeds import (
     build_views_embed,
 )
 from core.runtime.permission_checks import admin_or_owner
-from views.base import send_panel
 from views.diagnostic import _PlatformHubView, build_platform_hub_embed
+from views.private_panel import launch_private
 
 
-async def _send_paginated(ctx, pages: list[discord.Embed]) -> None:
-    """Send a list of embed pages, attaching the prev/next paginator when >1.
-
-    A single page is sent as a plain embed (no view) so the common case is
-    byte-identical to the pre-pagination behaviour; multi-page output gets a
-    ``_PaginatorView`` so dense findings/consistency reports stay fully
-    reachable (diagnostic cert punch #2).
-    """
-    if not pages:  # defensive — builders always return at least one page
-        return
-    if len(pages) == 1:
-        await ctx.send(embed=pages[0])
-        return
-    # Local import: keep the module-load import surface lean and mirror the
-    # diagnostic-cog paginator-send pattern.
+def _private_pages(
+    interaction: discord.Interaction, pages: list[discord.Embed]
+) -> tuple[discord.Embed, discord.ui.View | None]:
     from views.diagnostic.paginator import _PaginatorView
 
-    view = _PaginatorView(pages, ctx.author)
-    view.message = await ctx.send(embed=pages[0], view=view)
+    if not pages:
+        return discord.Embed(description="No results."), None
+    return pages[0], _PaginatorView(pages, interaction.user) if len(pages) > 1 else None
 
 
 if TYPE_CHECKING:
@@ -123,8 +112,13 @@ class PlatformCommandsMixin(_MixinBase):
             provisioning · participation-schemas · resource-requirements ·
             resources · bindings · flags · migrations · consistency
         """
-        view = _PlatformHubView(ctx.author)
-        await send_panel(ctx, embed=build_platform_hub_embed(), view=view)
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            return build_platform_hub_embed(), _PlatformHubView(interaction.user)
+
+        await launch_private(ctx, build)
 
     @platform_grp.command(name="status")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -239,28 +233,36 @@ class PlatformCommandsMixin(_MixinBase):
         recurring problem is visible over time. Read-only and admin-gated;
         owner-only detail (file/provider hints) is shown only to the bot owner.
         """
-        from services import health_findings_service, health_snapshot_service
-        from services.health_contracts import HealthAudience
 
-        wanted = status.lower().strip()
-        if wanted not in ("open", "resolved", "ignored", "all"):
-            wanted = "open"
-        audience = await health_snapshot_service.resolve_audience(self.bot, ctx.author)
-        is_owner = audience is HealthAudience.PLATFORM_OWNER
-        rows = await health_findings_service.list_by_status(
-            None if wanted == "all" else wanted,
-            limit=60,
-        )
-        counts = await health_findings_service.count_by_status()
-        await _send_paginated(
-            ctx,
-            build_findings_pages(
-                rows,
-                status=wanted,
-                counts=counts,
-                is_owner=is_owner,
-            ),
-        )
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View | None]:
+            from services import health_findings_service, health_snapshot_service
+            from services.health_contracts import HealthAudience
+
+            wanted = status.lower().strip()
+            if wanted not in ("open", "resolved", "ignored", "all"):
+                wanted = "open"
+            audience = await health_snapshot_service.resolve_audience(
+                self.bot, interaction.user
+            )
+            is_owner = audience is HealthAudience.PLATFORM_OWNER
+            rows = await health_findings_service.list_by_status(
+                None if wanted == "all" else wanted,
+                limit=60,
+            )
+            counts = await health_findings_service.count_by_status()
+            return _private_pages(
+                interaction,
+                build_findings_pages(
+                    rows,
+                    status=wanted,
+                    counts=counts,
+                    is_owner=is_owner,
+                ),
+            )
+
+        await launch_private(ctx, build)
 
     @platform_grp.command(name="finding")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -393,8 +395,7 @@ class PlatformCommandsMixin(_MixinBase):
         """
         from views.diagnostic.automation_panel import open_panel
 
-        embed, view = await open_panel(ctx)
-        await send_panel(ctx, embed=embed, view=view)
+        await launch_private(ctx, open_panel)
 
     @platform_grp.command(name="sessions")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -487,19 +488,20 @@ class PlatformCommandsMixin(_MixinBase):
         :class:`services.rollout_mutation.RolloutMutationPipeline`
         (validates, writes audit, invalidates cache, emits event).
         """
-        from views.base import send_panel
-        from views.diagnostic.flag_manager import (
-            FlagManagerView,
-            build_flag_manager_overview_embed,
-        )
 
-        guild_id = ctx.guild.id if ctx.guild else None
-        view = FlagManagerView(ctx.author, guild_id=guild_id)
-        await send_panel(
-            ctx,
-            embed=build_flag_manager_overview_embed(),
-            view=view,
-        )
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View | None]:
+            from views.diagnostic.flag_manager import (
+                FlagManagerView,
+                build_flag_manager_overview_embed,
+            )
+
+            guild_id = interaction.guild.id if interaction.guild else None
+            view = FlagManagerView(interaction.user, guild_id=guild_id)
+            return build_flag_manager_overview_embed(), view
+
+        await launch_private(ctx, build)
 
     @platform_grp.command(name="migrations")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -511,10 +513,16 @@ class PlatformCommandsMixin(_MixinBase):
     @admin_or_owner()
     async def platform_consistency(self, ctx):
         """Unified platform readiness diagnostic — read-only (Phase 2 PR-10)."""
-        from services.platform_consistency import collect_report
 
-        report = await collect_report(bot=self.bot, guild=ctx.guild)
-        await _send_paginated(ctx, build_consistency_pages(report))
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View | None]:
+            from services.platform_consistency import collect_report
+
+            report = await collect_report(bot=self.bot, guild=interaction.guild)
+            return _private_pages(interaction, build_consistency_pages(report))
+
+        await launch_private(ctx, build)
 
     @platform_grp.command(name="backfill")  # type: ignore[arg-type]
     @admin_or_owner()

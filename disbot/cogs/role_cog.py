@@ -5,7 +5,7 @@ import logging
 import discord
 from discord.ext import commands, tasks
 
-from core.runtime import panel_manager, resources
+from core.runtime import panel_manager, resources, usage
 from core.runtime.permission_checks import (
     admin_or_owner,
     perms_or_owner,
@@ -17,6 +17,7 @@ from utils import db
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.helpers import normalize_name
 from utils.ui_constants import ROLE_COLOR
+from views.private_panel import launch_private
 from views.roles._helpers import _find_role_normalized, _parse_color
 from views.roles.hub_panel import (  # noqa: F401 — re-exported for callers/tests
     RoleHubPanelView,
@@ -70,7 +71,8 @@ class RoleCog(commands.Cog):
     @tasks.loop(hours=24)
     async def role_check(self) -> None:
         for guild in self.bot.guilds:
-            await self._assign_roles(guild)
+            with usage.scheduled("roles.daily", guild.id):
+                await self._assign_roles(guild)
 
     @role_check.before_loop
     async def before_role_check(self) -> None:
@@ -175,8 +177,15 @@ class RoleCog(commands.Cog):
         """Build a self-assign role menu (dropdown or buttons) for members."""
         from views.roles.role_menu_builder import RoleMenuListView
 
-        view = RoleMenuListView(ctx.author, ctx.guild, ctx.channel)
-        view.message = await ctx.send(embed=await view.build_embed(), view=view)
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            view = RoleMenuListView(
+                interaction.user, interaction.guild, interaction.channel
+            )
+            return await view.build_embed(), view
+
+        await launch_private(ctx, build, permission="manage_roles")
 
     @commands.command(
         name="rolecreator",

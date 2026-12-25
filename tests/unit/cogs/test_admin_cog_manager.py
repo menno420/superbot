@@ -22,7 +22,7 @@ Pins:
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import discord
 import pytest
@@ -75,8 +75,7 @@ async def test_coglist_button_opens_cog_manager_view():
     btn = next(
         c
         for c in panel.children
-        if isinstance(c, discord.ui.Button)
-        and "Cog List" in (c.label or "")
+        if isinstance(c, discord.ui.Button) and "Cog List" in (c.label or "")
     )
     await btn.callback(interaction)  # type: ignore[union-attr,misc]
 
@@ -104,11 +103,12 @@ async def test_coglist_command_opens_cog_manager_view():
     cog = _admin_cog()
     ctx = MagicMock()
     ctx.author = _author()
-    with patch("cogs.admin_cog.send_panel", new=AsyncMock()) as send_panel:
-        await cog.coglist_command.callback(cog, ctx)
-    send_panel.assert_awaited_once()
-    _args, kwargs = send_panel.call_args
-    assert isinstance(kwargs["view"], _CogManagerView)
+    ctx.send = AsyncMock()
+    await cog.coglist_command.callback(cog, ctx)
+    kwargs = ctx.send.await_args.kwargs
+    assert "embed" not in kwargs
+    _, panel = await kwargs["view"].build(MagicMock(user=ctx.author))
+    assert isinstance(panel, _CogManagerView)
 
 
 # ---------------------------------------------------------------------------
@@ -206,7 +206,9 @@ async def test_non_owner_load_button_denies_and_does_not_load():
     interaction.response.edit_message = AsyncMock()
 
     load_btn = next(
-        c for c in view.children if isinstance(c, discord.ui.Button) and c.label == "Load"
+        c
+        for c in view.children
+        if isinstance(c, discord.ui.Button) and c.label == "Load"
     )
     await load_btn.callback(interaction)  # type: ignore[union-attr,misc]
 
@@ -284,7 +286,9 @@ async def test_owner_load_button_calls_bot_load_extension():
     interaction.response.edit_message = AsyncMock()
 
     load_btn = next(
-        c for c in view.children if isinstance(c, discord.ui.Button) and c.label == "Load"
+        c
+        for c in view.children
+        if isinstance(c, discord.ui.Button) and c.label == "Load"
     )
     await load_btn.callback(interaction)  # type: ignore[union-attr,misc]
 
@@ -352,7 +356,9 @@ async def test_owner_load_button_with_no_selection_asks_to_pick_first():
     interaction.response.edit_message = AsyncMock()
 
     load_btn = next(
-        c for c in view.children if isinstance(c, discord.ui.Button) and c.label == "Load"
+        c
+        for c in view.children
+        if isinstance(c, discord.ui.Button) and c.label == "Load"
     )
     await load_btn.callback(interaction)  # type: ignore[union-attr,misc]
 

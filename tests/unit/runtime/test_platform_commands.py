@@ -38,7 +38,10 @@ async def test_platform_anchors_renders_stats_and_db_counts():
     ctx.send = AsyncMock()
 
     message_anchor_manager._LAST_RESTORE_STATS.update(
-        anchors_seen=7, restored=5, view_missing=1, stale=1,
+        anchors_seen=7,
+        restored=5,
+        view_missing=1,
+        stale=1,
     )
     rows = [
         {"subsystem": "role", "n": 3},
@@ -138,11 +141,16 @@ async def test_platform_finding_resolve_reports_transition():
         return_value=TransitionResult(outcome="applied", previous_status="open"),
     ) as set_status:
         await cog.platform_finding.callback(
-            cog, ctx, "resolve", fingerprint="diagnostics.provider_failed:ai",
+            cog,
+            ctx,
+            "resolve",
+            fingerprint="diagnostics.provider_failed:ai",
         )
 
     set_status.assert_awaited_once_with(
-        "diagnostics.provider_failed:ai", "resolved", actor_id=7,
+        "diagnostics.provider_failed:ai",
+        "resolved",
+        actor_id=7,
     )
     msg = ctx.send.call_args.args[0]
     assert "✅" in msg and "resolved" in msg
@@ -232,9 +240,12 @@ async def test_platform_findings_attaches_paginator_when_many_rows():
         ),
     ):
         await cog.platform_findings.callback(cog, ctx, status="open")
+        assert "embed" not in ctx.send.call_args.kwargs
+        embed, view = await ctx.send.call_args.kwargs["view"].build(
+            MagicMock(user=ctx.author)
+        )
 
     # Multi-page output -> a _PaginatorView is attached to the sent message.
-    view = ctx.send.call_args.kwargs.get("view")
     assert isinstance(view, _PaginatorView)
     assert len(view.pages) == 3
 
@@ -265,9 +276,13 @@ async def test_platform_findings_no_view_when_single_page():
         ),
     ):
         await cog.platform_findings.callback(cog, ctx, status="open")
+        assert "embed" not in ctx.send.call_args.kwargs
+        embed, view = await ctx.send.call_args.kwargs["view"].build(
+            MagicMock(user=ctx.author)
+        )
 
-    assert ctx.send.call_args.kwargs.get("view") is None
-    assert ctx.send.call_args.kwargs.get("embed") is not None
+    assert view is None
+    assert embed is not None
 
 
 @pytest.mark.asyncio
@@ -309,8 +324,11 @@ async def test_platform_consistency_attaches_paginator_when_many_sections():
         return_value=report,
     ):
         await cog.platform_consistency.callback(cog, ctx)
+        assert "embed" not in ctx.send.call_args.kwargs
+        embed, view = await ctx.send.call_args.kwargs["view"].build(
+            MagicMock(user=ctx.author, guild=ctx.guild)
+        )
 
-    view = ctx.send.call_args.kwargs.get("view")
     assert isinstance(view, _PaginatorView)
     # Every section is reachable across the pages -- none dropped.
     assert sum(len(p.fields) for p in view.pages) == 30

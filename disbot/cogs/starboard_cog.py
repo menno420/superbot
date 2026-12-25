@@ -22,6 +22,7 @@ from core.runtime import resources
 from core.runtime.permission_checks import perms_or_owner
 from services import starboard_service
 from utils.channel_privacy import content_may_flow
+from views.private_panel import launch_private
 
 logger = logging.getLogger("bot.cogs.starboard")
 
@@ -260,11 +261,16 @@ class StarboardCog(commands.Cog):
     @perms_or_owner(manage_guild=True)
     async def starboard_panel(self, ctx: commands.Context) -> None:
         """Open the interactive starboard config panel."""
-        from views.base import send_panel
-        from views.starboard import StarboardConfigPanel
 
-        panel = StarboardConfigPanel(ctx)
-        await send_panel(ctx, embed=await panel.build_embed(), view=panel)
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            from views.starboard import StarboardConfigPanel
+
+            view = StarboardConfigPanel(ctx)
+            return await view.build_embed(), view
+
+        await launch_private(ctx, build, permission="manage_guild")
 
 
 def _count_emoji(message: discord.Message, emoji: str) -> int:

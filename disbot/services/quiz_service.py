@@ -13,6 +13,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from core.runtime import usage
 from services import game_xp_service, score_service
 from services.game_xp_service import GameXpAward
 from services.quiz import topics
@@ -162,6 +163,7 @@ async def record_group(match_id: int, guild_id: int, match: Match) -> list[GameX
         if not await db.finish(match_id, _asked_ids(match), conn=conn):
             return []
         awards = await _write_results(match_id, guild_id, match, conn)
+    usage.committed(guild_id, "game.quiz.group", receipt=match_id)
     await _announce(awards)
     return awards
 
@@ -182,6 +184,7 @@ async def record_solo(guild_id: int, topic: str, match: Match) -> list[GameXpAwa
             conn=conn,
         )
         awards = await _write_results(match_id, guild_id, match, conn)
+    usage.committed(guild_id, "game.quiz.solo", receipt=match_id)
     await _announce(awards)
     return awards
 

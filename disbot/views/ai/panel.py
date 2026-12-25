@@ -19,6 +19,7 @@ handler is a safety net that bails immediately when
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from typing import Any
 
 import discord
@@ -31,6 +32,71 @@ logger = logging.getLogger("bot.views.ai.panel")
 _PANEL_COLOR = discord.Color.blurple()
 
 AI_ROUTER_PREFIX = "ai"
+
+
+def _relative_time(ts: datetime, *, now: datetime | None = None) -> str:
+    """Format ``ts`` as a relative-time string like ``"2m ago"``.
+
+    Returns ``"in the future"`` if ``ts`` is later than ``now``; the
+    audit table writes ``created_at`` server-side so this should not
+    happen in practice, but the renderer must not raise on clock skew.
+    """
+    reference = now or datetime.now(timezone.utc)
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=timezone.utc)
+    delta = (reference - ts).total_seconds()
+    if delta < 0:
+        return "in the future"
+    if delta < 60:
+        return f"{int(delta)}s ago"
+    if delta < 3600:
+        return f"{int(delta // 60)}m ago"
+    if delta < 86400:
+        return f"{int(delta // 3600)}h ago"
+    return f"{int(delta // 86400)}d ago"
+
+
+def _format_audit_row(row: dict) -> str:
+    """Format one ``ai_decision_audit`` row for the why-no-response embed.
+
+    Includes relative timestamp, decision, reason_code, task, route,
+    channel link, user mention, provider, model. No raw message content
+    is rendered (the audit table does not store any).
+    """
+    created_at = row.get("created_at")
+    when = _relative_time(created_at) if isinstance(created_at, datetime) else "—"
+    return (
+        f"`{when:<8}` · `{row['decision']:<8}` · `{row['reason_code']}` · "
+        f"task={row.get('task') or '—'} · route={row.get('route') or '—'} · "
+        f"<#{row['channel_id']}> · <@{row['user_id']}> · "
+        f"provider={row.get('provider') or '—'} model={row.get('model') or '—'}"
+    )
+
+
+def build_denials_embed(rows: list[dict]) -> discord.Embed:
+    """Keep complete audit rows within the private Discord description."""
+    lines: list[str] = []
+    oldest = None
+    for row in rows:
+        if row["decision"] not in ("denied", "skipped", "errored", "degraded"):
+            continue
+        line = _format_audit_row(row)[:4096]
+        if len(lines) == 25 or len("\n".join([*lines, line])) > 4096:
+            break
+        lines.append(line)
+        oldest = row.get("created_at")
+    if not lines:
+        return discord.Embed(description="No recent denials or skips for this guild.")
+    embed = discord.Embed(
+        title="AI — why no response",
+        description="\n".join(lines),
+        color=discord.Color.orange(),
+    )
+    footer = f"Showing {len(lines)} most recent"
+    if isinstance(oldest, datetime):
+        footer += f" · oldest {oldest.isoformat()}"
+    embed.set_footer(text=footer)
+    return embed
 
 
 def build_ai_panel_embed() -> discord.Embed:
@@ -102,6 +168,32 @@ def build_ai_panel_embed() -> discord.Embed:
     return embed
 
 
+async def _panel_access(interaction: discord.Interaction) -> bool:
+    # Canonical admin gate — honours the platform owner (config.BOT_OWNER_USER_ID).
+    from views.base import interaction_is_admin
+
+    if not interaction_is_admin(interaction):
+        await interaction.response.send_message(
+            "❌ You need the Administrator permission to use the AI panel.",
+            ephemeral=True,
+        )
+        return False
+    # Legacy persistent public panels must not edit a channel with policy details.
+    if (
+        getattr(
+            getattr(getattr(interaction, "message", None), "flags", None),
+            "ephemeral",
+            None,
+        )
+        is False
+    ):
+        await interaction.response.send_message(
+            "Open a new private panel with `!ai`.", ephemeral=True
+        )
+        return False
+    return True
+
+
 @register
 class AIPanelView(PersistentView):
     """Persistent AI Platform panel — administrator-only.
@@ -113,16 +205,7 @@ class AIPanelView(PersistentView):
     SUBSYSTEM = "ai"
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        # Canonical admin gate — honours the platform owner (config.BOT_OWNER_USER_ID).
-        from views.base import interaction_is_admin
-
-        if not interaction_is_admin(interaction):
-            await interaction.response.send_message(
-                "❌ You need the Administrator permission to use the AI panel.",
-                ephemeral=True,
-            )
-            return False
-        return True
+        return await _panel_access(interaction)
 
     @discord.ui.button(
         label="Refresh",
@@ -435,23 +518,9 @@ async def handle_ai_interaction(
     if interaction.response.is_done():
         return
 
-    # Canonical admin gate — honours the platform owner (config.BOT_OWNER_USER_ID).
-    from views.base import interaction_is_admin
-
-    if not interaction_is_admin(interaction):
-        try:
-            await interaction.response.send_message(
-                "❌ You need the Administrator permission to use the AI panel.",
-                ephemeral=True,
-            )
-        except (discord.InteractionResponded, discord.NotFound):
-            pass
-        except discord.HTTPException as exc:
-            if exc.code != 40060:
-                raise
-        return
-
     try:
+        if not await _panel_access(interaction):
+            return
         if action == "settings":
             from cogs.ai_cog import _build_ai_settings_panel
 

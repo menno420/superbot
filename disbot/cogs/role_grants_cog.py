@@ -14,6 +14,7 @@ import logging
 import discord
 from discord.ext import commands, tasks
 
+from core.runtime import usage
 from core.runtime.permission_checks import member_has_perms_or_owner, perms_or_owner
 from services import role_grants_service
 from utils import role_feasibility
@@ -43,7 +44,8 @@ class RoleGrantsCog(commands.Cog):
     async def _sweep_loop(self) -> None:
         try:
             for guild in list(self.bot.guilds):
-                resolved = await role_grants_service.sweep_expired(guild)
+                with usage.scheduled("roles.expiry", guild.id):
+                    resolved = await role_grants_service.sweep_expired(guild)
                 if resolved:
                     logger.info(
                         "role_grants: resolved %d expired grant(s) in guild=%d",

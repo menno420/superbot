@@ -293,6 +293,33 @@ def report_card(r: Report, detail: str) -> Card:
         top = _trend(r, "actions")
         bottom = _ranked("Most used", r.features)
         note = f"{r.tasks.total():,} separate task results"
+    elif detail == "Games & economy":
+        dial = Dial(
+            f"{r.economy.total():,}",
+            "transactions",
+            "Separate from actions",
+            (
+                Reading(
+                    "Quiz results",
+                    str(
+                        sum(
+                            n for name, n in r.games.items() if name.startswith("quiz.")
+                        )
+                    ),
+                    BLUE,
+                ),
+                Reading(
+                    "XP awards",
+                    str(
+                        sum(n for name, n in r.games.items() if name.startswith("xp."))
+                    ),
+                    MINT,
+                ),
+            ),
+        )
+        top = _ranked("Games", r.games)
+        bottom = _ranked("Economy", r.economy)
+        note = "One game can award XP to several players"
     elif detail == "Providers":
         top = _trend(r, "calls")
         bottom = _ranked("Calls by provider", r.providers)
