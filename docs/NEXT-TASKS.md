@@ -1,5 +1,7 @@
 # SuperBot — next tasks
 
+**Next workday · owner direction, 25 December.** Follow the [community experience directive](operations/member-experience.md#community-experience-directive). Focus on the five existing communities, including older setups and servers with many channels. Give owners, moderators and members equal attention. Split testing and fixes about 50/50. First reproduce the [Dutch and English discovery cases](planning/test-round-plan-2026-12-24.md#community-discovery-round), then improve the shared paths and verify the outcome in Discord. Keep privacy and recovery work urgent. Apply this direction across the backlog below.
+
 Member QA follow-up (legacy paths, notifications, OAK recovery rehearsal) · [My SuperBot, privacy boundaries and cases to retest](operations/member-experience.md).
 Check wallet and inventory disclosures across games, expired panels, mobile layouts and non-RPS invitations.
 

@@ -149,3 +149,32 @@ temporary Manage Messages grant were exercised. Overrides and delegation restore
 Keep the existing server for restart and permission tests. Prioritize a quiet level change, real weekly
 delivery, transaction races in disposable Postgres, role hierarchy, tickets and interrupted activities.
 Use the [continuation](../../.sessions/2026-12-25-global-acceptance.md) for the next round.
+
+### Community discovery round
+
+Follow the [owner directive](../operations/member-experience.md#community-experience-directive). Keep the [first matrix](../audits/acceptance-2026-12-25.csv) as dated evidence. Use the same keys for future rounds.
+
+**25 December, 23:35–23:37 CET.** Worker `053efaac`, MennoTest420 in Chrome, SuperBot Acceptance 2026-12-25 #general, ordinary member, inherited permissions. Opened private /help (1586150421049905433) → Find something. Expect a private route to the saved catches without starting another cast.
+
+| Case | Input or action | Actual and evidence | Result |
+|---|---|---|---|
+| D1 | Ik wil mijn gevangen vissen bekijken | Nothing found, Search again, 1586150513362341949 | Miss |
+| D2 | Search again → I want to see the fish I caught | Nothing found, Search again, 1586150620362969109 | Miss |
+| D3 | Search again → fishing | Play a game and Fishing, 1586150704723263608 | Found |
+| D4 | Fishing → Fishdex → Back to results | Private log showed two Minnows and best 0.26 kg, then the original choices on 1586150733307453513 | Completed without a cast |
+| D5 | My SuperBot → Customize | Guided displayed on personal card. Pins, hiding, All features and reset under Customize, no layout control there, 1586150797706526760 | Discovery gap, no settings changed |
+
+These are private message identifiers for correlation. Each search retry added a private card. Returning from the log left two visible copies of the results. Prefer editing or clearly retiring obsolete controls where Discord allows. The keyboard search path required Find something, typing and submission, Fishing and Fishdex even with the right keyword.
+
+**Offline comparison.** The modal uses `disbot/views/finder.py` and `disbot/services/task_finder.py`, separate from AI chat. The finder scores weighted tokens and drops rows below half the query weight matched. Test vocabulary and ranking before changing that threshold. Direct `find` with its default unfiltered predicate reproduced D1–D3. It also missed `fishdex`, `vissen`, `change help layout`, `mijn saldo`, `verberg mijn rang` and `spelletje spelen`. The English controls `show my fishing log`, `show my balance`, `hide my rank` and `play a game` all returned candidates. A match does not prove access or completion. No model was evaluated.
+
+**Permission comparison.** Ran 11 queries through `find_for` for each of the user, moderator and administrator registry defaults, with a synthetic interaction and no live grants. No admin-only destination appeared for either non-admin profile. All three missed D1, D2 and `fishdex`. For `block a word` the administrator saw blocked-word settings first, while both non-admin profiles got the word-chain game. For `role when someone joins` the moderator got event signup. These are misleading alternatives even when the access check succeeds. Add negative relevance tests after permission filtering. If no good accessible match remains, explain the limit or ask for clarification without disclosing restricted resources. These fixtures do not establish actual delegated Discord rights.
+
+**Next workday, 26 December.** Pair each investigation with a small fix and retest. Spend roughly half the time on each. Stop for any privacy or permission regression.
+
+1. Member. Add paired phrases and unrelated negative controls in `tests/unit/services/test_task_finder.py` and permission-filtered cases in `tests/unit/views/test_finder.py`. Check for an existing curated destination before extending synonyms. A clear catch-history request should offer Fishing or the private log ahead of generic games. Never cast or disclose stats from search. For ambiguity offer choices. Retry D1–D5 with AI off. Compare Help, prefix, slash and AI-opened destinations separately with a stubbed tool call, denied channels and revoked access. Do not silently send Help text to a provider.
+2. Moderator. Test a real limited role in QA, distinct from setup delegation. Locate a disabled command, compare private alternatives with public shortcuts, then revoke access while a panel remains open. Check refusal, recovery and no duplicate reply. Recheck restricted Help case H2 and expired buttons before adding templates.
+3. Owner. Use existing channels and roles in a populated QA fixture. Compare the setup advisor and manual path. Preview reuse and move, cancel, repeat and verify unchanged resources. Test hierarchy and missing permissions. Defer real-server changes until agreed.
+4. Across all three, check phone layouts, Guided and Compact, and a route to layout from Customize. Compare names and visibility with actual outcomes. Keep quiet XP transitions, weekly privacy, invitation and interrupted-activity checks from the first round open.
+
+**Regression process.** Diff existing registry keys after each release. Mark changed routes and their consuming panels for retest. Retain the last verified SHA. Record role, channel rights, route, expected and actual outcome, evidence, completion versus open, and blocked reason. Run cheap permission, navigation and language fixtures first, then smoke-test changed paths after worker verification. Rotate a subsystem each time. Use seven complete UTC days of the existing meter, separating people from jobs. Compare opens, completions where instrumented, retries, denials, provider failures and repeat participation. Mark missing signals unknown. Keep private questions out of telemetry. Low use alone is no reason to remove anything.
