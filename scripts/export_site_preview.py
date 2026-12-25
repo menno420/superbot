@@ -120,7 +120,7 @@ async def _rank(images: dict[str, bytes]) -> dict[str, Any]:
         level=12,
         total_xp=9480,
         messages=1312,
-        coins=2750,
+        earned="2,750 earned",
         current=640,
         needed=1100,
     )

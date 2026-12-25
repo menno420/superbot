@@ -15,7 +15,6 @@ and renders the service's typed errors as friendly messages.
 from __future__ import annotations
 
 import logging
-from dataclasses import replace
 
 import discord
 from discord import app_commands
@@ -41,15 +40,14 @@ _KARMA_COLOR = discord.Color.magenta()
 async def _record_for(
     guild_id: int,
     target_id: int,
-    viewer_id: int,
-) -> karma_service.KarmaRecord:
-    """A member's standing; a hidden member's place is only for themselves."""
-    record = await karma_service.get_record(guild_id, target_id)
-    if target_id != viewer_id and target_id in await score_service.hidden_members(
-        guild_id,
+    private_viewer: int | None = None,
+) -> karma_service.KarmaRecord | None:
+    """Only a private self lookup can include a hidden standing."""
+    if target_id != private_viewer and target_id in await score_service.hidden_members(
+        guild_id
     ):
-        return replace(record, rank=None)
-    return record
+        return None
+    return await karma_service.get_record(guild_id, target_id)
 
 
 def _karma_card(
@@ -58,6 +56,10 @@ def _karma_card(
     record,
 ) -> discord.Embed:
     """Render a member's karma standing as an embed."""
+    if record is None:
+        return discord.Embed(
+            description="This karma card is private. Use /karma for your own."
+        )
     rank_line = f"#{record.rank}" if record.rank is not None else "unranked"
     embed = discord.Embed(
         title=f"✨ Karma — {member.display_name}",
@@ -98,7 +100,7 @@ class KarmaCog(commands.Cog):
                 discord.Embed(description="Karma is only available in a server."),
                 discord.ui.View(),
             )
-        record = await karma_service.get_record(
+        record = await _record_for(
             interaction.guild.id,
             interaction.user.id,
         )
@@ -180,7 +182,7 @@ class KarmaCog(commands.Cog):
             )
             return
         try:
-            grant = await karma_service.give(
+            await karma_service.give(
                 ctx.guild.id,
                 from_user=ctx.author.id,
                 to_user=recipient.id,
@@ -215,8 +217,7 @@ class KarmaCog(commands.Cog):
             )
         else:
             await ctx.send(
-                f"✨ {ctx.author.mention} gave karma to {recipient.mention} — "
-                f"they now have **{grant.new_total}** karma.",
+                f"✨ {ctx.author.mention} gave karma to {recipient.mention}.",
             )
 
     @commands.guild_only()
@@ -244,7 +245,7 @@ class KarmaCog(commands.Cog):
     ) -> None:
         """Show a member's karma standing: ``!karma [@user]``."""
         target = member or ctx.author
-        record = await _record_for(ctx.guild.id, target.id, ctx.author.id)
+        record = await _record_for(ctx.guild.id, target.id)
         await ctx.send(embed=_karma_card(ctx.guild, target, record))
 
     @karma.command(name="add")  # type: ignore[arg-type]

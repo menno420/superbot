@@ -35,7 +35,11 @@ async def test_admin_panels_read_the_permission_at_the_click(dest):
 
 
 @pytest.mark.asyncio
-async def test_member_panel_opens_without_admin():
+async def test_member_panel_opens_without_admin(monkeypatch):
+    monkeypatch.setattr(
+        "services.governance_service.resolve_visibility",
+        AsyncMock(return_value=SimpleNamespace(visible_subsystems={"xp"})),
+    )
     page = (discord.Embed(), discord.ui.View())
     cog = SimpleNamespace(build_help_menu_view=AsyncMock(return_value=page))
     with patch(

@@ -179,7 +179,8 @@ async def test_a_hidden_members_karma_place_is_only_for_themselves(scorebook):
     scorebook.hidden = {ANN}
     record = karma_service.KarmaRecord(5, 5, 0, 1)
     with patch.object(karma_service, "get_record", AsyncMock(return_value=record)):
-        assert (await karma_cog._record_for(GUILD, ANN, BEN)).rank is None
+        assert await karma_cog._record_for(GUILD, ANN, BEN) is None
+        assert await karma_cog._record_for(GUILD, ANN) is None
         assert (await karma_cog._record_for(GUILD, ANN, ANN)).rank == 1
 
 
