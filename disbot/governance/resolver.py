@@ -168,6 +168,11 @@ async def _role_grants_tier(
     return role_id is not None and role_id in role_ids
 
 
+async def resolve_member_tier(ctx: GovernanceContext) -> str:
+    """The member's tier: Discord permissions, raised by the server's chosen roles."""
+    return await _resolve_member_tier(ctx)
+
+
 async def _resolve_member_tier(ctx: GovernanceContext) -> str:
     """Resolve the member's effective tier, applying configured-role grants.
 

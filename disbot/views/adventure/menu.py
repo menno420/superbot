@@ -10,6 +10,7 @@ import discord
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.permission_checks import member_has_perms_or_owner
 from services import adventure_service as service
+from services import command_reach
 from services.adventure import inventor, library
 from services.adventure.config import (
     AI_STORY_TRIES_A_DAY,
@@ -53,6 +54,9 @@ async def post_lobby(
         raise AdventureError("Do this in a channel of a server.")
     if not (is_staff(host) or await members_can_start(guild.id)):
         raise AdventureError("In this server only staff can start an adventure.")
+    refusal = await command_reach.public_refusal("adventure", channel, host)
+    if refusal:
+        raise AdventureError(refusal)
     mine = channel.permissions_for(guild.me)
     can_send = (
         mine.send_messages_in_threads

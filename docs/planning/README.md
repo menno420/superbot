@@ -3,7 +3,7 @@
 > **Status:** `living-ledger` — which plans can still be built. **Last updated:** 2026-12-25.
 > The order of work is only in [`NEXT-TASKS.md`](../NEXT-TASKS.md). Source code and merged PRs win.
 
-On 2026-12-24 every plan was checked: 104 were open, 19 are left. Closed plans are marked `historical` and
+On 2026-12-24 every plan was checked: 104 were open, 19 were left. Closed plans are marked `historical` and
 moved to [`docs/archive/planning/`](../archive/planning/README.md), never deleted.
 
 ## Can be worked on now
@@ -14,6 +14,7 @@ moved to [`docs/archive/planning/`](../archive/planning/README.md), never delete
 | [characters-and-skills-plan-2026-12-24](characters-and-skills-plan-2026-12-24.md) | built except staffs, bows and robes |
 | [cards-and-ai-controls-plan-2026-12-24](cards-and-ai-controls-plan-2026-12-24.md) | not built; member cards, own backgrounds, an AI that knows the bot |
 | [superbot-server-plan-2026-12-25](superbot-server-plan-2026-12-25.md) | SuperBot's own server: the Channels page is built; the start for new members is item 1 |
+| [owner-wishes-2026-12-25](owner-wishes-2026-12-25.md) | the owner's ten wishes, his rules, and what was found; item 0 of the list |
 | [setup-wizard-restructure-plan-2026-06-24](setup-wizard-restructure-plan-2026-06-24.md) | the old advanced route is left; do it after the new-server test |
 | [test-round-plan-2026-12-24](test-round-plan-2026-12-24.md) | what was built on 2026-12-24 and nobody saw live; goes with item 2 of the list |
 

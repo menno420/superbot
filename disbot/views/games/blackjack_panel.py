@@ -34,6 +34,8 @@ from cogs.blackjack.actions import (
     open_blackjack_tournament,
     start_solo_blackjack,
 )
+from core.runtime.interaction_helpers import is_private
+from services import command_reach
 from utils.ui_constants import GAME_COLOR
 from views.base import HubView
 from views.blackjack.embeds import _tourn_embed
@@ -488,6 +490,22 @@ async def _spawn_pvp(
             error or "Could not start challenge.",
             ephemeral=True,
         )
+        return
+    if is_private(interaction.message):
+        # The opponent can not see a private menu, so the challenge gets its own message.
+        refusal = await command_reach.public_refusal(
+            "blackjack", interaction.channel, challenger
+        )
+        if refusal:
+            await interaction.response.send_message(refusal, ephemeral=True)
+            return
+        await interaction.response.send_message(
+            content=f"{opponent.mention} - {challenger.mention} challenges you.",
+            embed=embed,
+            view=view,
+            allowed_mentions=discord.AllowedMentions(users=[opponent]),
+        )
+        view.message = await interaction.original_response()
         return
     await interaction.response.edit_message(embed=embed, view=view)
     view.message = interaction.message
