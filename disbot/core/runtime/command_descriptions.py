@@ -155,7 +155,10 @@ def _tier_a_check_asks(check: object) -> str:
         cells = getattr(check, "__closure__", None) or ()
         held = dict(zip(getattr(code, "co_freevars", ()), cells, strict=False))
         perms = held["perms"].cell_contents if "perms" in held else {}
-        return "administrator" if perms.get("administrator") else "moderator"
+        if perms.get("administrator"):
+            return "administrator"
+        # Discord gives every member these; the rest makes somebody staff.
+        return "user" if set(perms) <= {"create_instant_invite"} else "moderator"
     if name.startswith("is_owner"):
         return "owner"
     if "admin_or_owner" in name:

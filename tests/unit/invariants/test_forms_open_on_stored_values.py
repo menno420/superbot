@@ -25,6 +25,7 @@ _STORES = re.compile(r"^_?(set|configure|stage|save|apply_edit)(?!_footer)(_|$)"
 NOTHING_TO_SHOW: dict[str, str] = {
     "cogs/chain_cog.py::_SetLimitModal": "the channel is chosen in the form itself",
     "cogs/chain_cog.py::_ClearLimitModal": "the channel is chosen in the form itself",
+    "cogs/utility_cog.py::_RemindModal": "sets a new reminder",
     "views/mining/gear_panel.py::_SaveLoadoutModal": "names a new loadout",
     "views/roles/creation_panel.py::RoleAutomationModal": "the role was just made",
 }

@@ -19,8 +19,6 @@ from typing import Any
 
 import discord
 
-from utils.btd6.context_footer import append_context_footer
-
 _DEFAULT_PAGE_SIZE = 10
 _MAX_PAGE_SIZE = 25
 
@@ -71,7 +69,7 @@ async def build_browse_embed(*, limit: int = _DEFAULT_PAGE_SIZE) -> discord.Embe
     )
     if not rows:
         embed.description = "No published strategies yet."
-        return append_context_footer(embed, "btd6_strategy:browse")
+        return embed
     for row in rows:
         embed.add_field(
             name=f"#{row['id']} · {_visibility_badge(row)}",
@@ -81,7 +79,7 @@ async def build_browse_embed(*, limit: int = _DEFAULT_PAGE_SIZE) -> discord.Embe
     embed.set_footer(
         text="!btd6 strategy <id> for detail · staff-only commands gate writes.",
     )
-    return append_context_footer(embed, "btd6_strategy:browse")
+    return embed
 
 
 # ---------------------------------------------------------------------------
@@ -112,14 +110,14 @@ async def build_mine_embed(
     )
     if not rows:
         embed.description = "You have not submitted any strategies in this guild."
-        return append_context_footer(embed, "btd6_strategy:mine")
+        return embed
     for row in rows:
         embed.add_field(
             name=f"#{row['id']} · {_visibility_badge(row)}",
             value=_summarize_row(row),
             inline=False,
         )
-    return append_context_footer(embed, "btd6_strategy:mine")
+    return embed
 
 
 # ---------------------------------------------------------------------------
@@ -191,7 +189,7 @@ async def build_detail_embed(
             f"submitted_by={row.get('submitted_by') or '—'}"
         ),
     )
-    return append_context_footer(embed, f"btd6_strategy:{row['id']}")
+    return embed
 
 
 # ---------------------------------------------------------------------------
@@ -222,7 +220,7 @@ async def build_audit_embed(
     )
     if not rows:
         embed.description = f"No audit rows for strategy #{strategy_id}."
-        return append_context_footer(embed, f"btd6_strategy:{strategy_id}")
+        return embed
     for r in rows[:_MAX_PAGE_SIZE]:
         when = r.get("created_at")
         when_str = when.isoformat(timespec="minutes") if when else "—"
@@ -231,7 +229,7 @@ async def build_audit_embed(
             value=(f"actor_id=`{r.get('actor_id') or '—'}` · at=`{when_str}`"),
             inline=False,
         )
-    return append_context_footer(embed, f"btd6_strategy:{strategy_id}")
+    return embed
 
 
 __all__ = [

@@ -175,7 +175,7 @@ def test_threads_have_their_own_right_and_administrators_have_all():
 
 
 @pytest.mark.parametrize("status,words", [
-    ("server_limit", "This server"), ("monthly_limit", "month"), ("member_limit", "(4 attempts)"),
+    ("server_limit", "This server"), ("monthly_limit", "month"), ("member_limit", "your 4 pictures"),
 ])
 async def test_limits_are_explained(monkeypatch, status, words):
     monkeypatch.setenv("AI_IMAGE_MEMBER_DAILY_IMAGES", "4")

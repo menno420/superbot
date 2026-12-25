@@ -180,9 +180,8 @@ async def build_status_embed() -> discord.Embed:
                 ),
                 inline=False,
             )
-    from utils.btd6.context_footer import append_context_footer
 
-    return append_context_footer(embed, "btd6_status:global")
+    return embed
 
 
 def build_diagnostics_embed() -> discord.Embed:
@@ -240,9 +239,8 @@ def build_diagnostics_embed() -> discord.Embed:
         ),
         inline=False,
     )
-    from utils.btd6.context_footer import append_context_footer
 
-    return append_context_footer(embed, "btd6_diagnostics:catalog")
+    return embed
 
 
 def build_towers_embed() -> discord.Embed:
@@ -263,9 +261,8 @@ def build_towers_embed() -> discord.Embed:
             value="\n".join(lines)[:1024],
             inline=True,
         )
-    from utils.btd6.context_footer import append_context_footer
 
-    return append_context_footer(embed, "btd6_tower:catalog")
+    return embed
 
 
 _MAP_DIFFICULTY_ORDER = ("Beginner", "Intermediate", "Advanced", "Expert")
@@ -296,9 +293,8 @@ def build_maps_embed() -> discord.Embed:
                 inline=False,
             )
     embed.set_footer(text="💧 = has water (naval towers placeable)")
-    from utils.btd6.context_footer import append_context_footer
 
-    return append_context_footer(embed, "btd6_diagnostics:maps_catalog")
+    return embed
 
 
 def build_modes_embed() -> discord.Embed:
@@ -342,9 +338,8 @@ def build_modes_embed() -> discord.Embed:
             value=mod.description[:1024],
             inline=False,
         )
-    from utils.btd6.context_footer import append_context_footer
 
-    return append_context_footer(embed, "btd6_diagnostics:modes_catalog")
+    return embed
 
 
 def build_heroes_embed() -> discord.Embed:
@@ -359,9 +354,8 @@ def build_heroes_embed() -> discord.Embed:
             value=f"Cost: {hero.base_cost} • {hero.description[:80]}",
             inline=False,
         )
-    from utils.btd6.context_footer import append_context_footer
 
-    return append_context_footer(embed, "btd6_hero:catalog")
+    return embed
 
 
 def build_test_intent_embed(text: str) -> discord.Embed:

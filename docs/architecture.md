@@ -268,7 +268,7 @@ prefer the query → view-model → embed sandwich:
 
 The BTD6 cog wires this through `build_*_view_model` builders in
 `services/btd6_view_model_service.py` and shared rendering helpers in
-`utils/btd6/` (`freshness_render`, `response_embed`, `context_footer`).
+`utils/btd6/` (`freshness_render`, `response_embed`).
 
 ---
 

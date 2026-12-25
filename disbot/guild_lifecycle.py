@@ -172,6 +172,9 @@ async def teardown(guild_id: int) -> None:
     #     the departed guild (the role itself goes with the guild).
     await _teardown_role_grants(guild_id)
 
+    # 25b. Reminders members set in the departed guild.
+    await _teardown_reminders(guild_id)
+
     # 26. Role-pickup analytics (overhaul PR 5) — aggregate (guild, role)
     #     pickup counters for the departed guild.
     await _teardown_role_pickup_stats(guild_id)
@@ -778,6 +781,20 @@ async def _teardown_role_grants(guild_id: int) -> None:
     except Exception as exc:
         logger.warning(
             "guild_lifecycle: role-grant teardown failed for guild=%d: %s",
+            guild_id,
+            exc,
+        )
+
+
+async def _teardown_reminders(guild_id: int) -> None:
+    """Delete the reminders that would go out in the departed guild."""
+    try:
+        from utils.db.reminders import delete_for_guild as _reminders_delete
+
+        await _reminders_delete(guild_id)
+    except Exception as exc:
+        logger.warning(
+            "guild_lifecycle: reminder teardown failed for guild=%d: %s",
             guild_id,
             exc,
         )

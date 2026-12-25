@@ -123,7 +123,6 @@ async def build_hero_embed(name: str) -> discord.Embed:
     from services import btd6_ai_service
     from services.btd6_resolver_service import resolve
     from services.btd6_response_builder import for_hero
-    from utils.btd6.context_footer import append_context_footer
 
     intent = resolve(name)
     if not intent.heroes:
@@ -135,7 +134,7 @@ async def build_hero_embed(name: str) -> discord.Embed:
         value=get_coverage(AREA_HERO_STATS).user_label,
         inline=False,
     )
-    return append_context_footer(embed, f"btd6_hero:{hero.id}")
+    return embed
 
 
 async def build_round_embed(
@@ -474,7 +473,6 @@ async def build_tower_embed(name: str) -> discord.Embed:
     from services.btd6_knowledge_service import tower_fact
     from services.btd6_resolver_service import resolve
     from services.btd6_response_builder import for_tower
-    from utils.btd6.context_footer import append_context_footer
 
     intent = resolve(name)
     if not intent.towers:
@@ -483,8 +481,7 @@ async def build_tower_embed(name: str) -> discord.Embed:
     fact = tower_fact(tower.id)
     if fact is None:
         return _response_to_embed(btd6_ai_service.deterministic_answer(intent))
-    embed = _response_to_embed(for_tower(fact))
-    return append_context_footer(embed, f"btd6_tower:{tower.id}")
+    return _response_to_embed(for_tower(fact))
 
 
 # ---------------------------------------------------------------------------
@@ -645,11 +642,10 @@ async def build_source_health_embed(
         ),
         color=discord.Color.gold(),
     )
-    from utils.btd6.context_footer import append_context_footer
 
     if not health:
         embed.description = "No BTD6 sources registered yet."
-        return append_context_footer(embed, "btd6_diagnostics:sources")
+        return embed
     for src in health:
         state = "ON" if src.enabled else "off"
         when = (
@@ -666,7 +662,7 @@ async def build_source_health_embed(
             ),
             inline=False,
         )
-    return append_context_footer(embed, "btd6_diagnostics:sources")
+    return embed
 
 
 # ---------------------------------------------------------------------------
@@ -706,9 +702,8 @@ async def build_latest_data_embed(*, limit_per_kind: int = 1) -> discord.Embed:
     )
     if not by_kind:
         embed.description = "No facts recorded yet."
-        from utils.btd6.context_footer import append_context_footer
 
-        return append_context_footer(embed, "btd6_diagnostics:latest_data")
+        return embed
     for kind in sorted(by_kind.keys()):
         latest = by_kind[kind][:limit_per_kind]
         lines = []
@@ -740,9 +735,8 @@ async def build_latest_data_embed(*, limit_per_kind: int = 1) -> discord.Embed:
             value=value,
             inline=False,
         )
-    from utils.btd6.context_footer import append_context_footer
 
-    return append_context_footer(embed, "btd6_diagnostics:latest_data")
+    return embed
 
 
 # ---------------------------------------------------------------------------
@@ -876,17 +870,13 @@ async def build_live_events_embed(
         ),
         color=discord.Color.gold(),
     )
-    from utils.btd6.context_footer import append_context_footer
-
-    short_kind = entity_kind.removeprefix("btd6_") or "event"
-    context_id = f"btd6_{short_kind}:list"
 
     if not rows:
         embed.description = (
             f"No {spec['noun']} facts recorded yet. Try "
             f"`!btd6 refresh-source {spec['source_key']}` to fetch live data."
         )
-        return append_context_footer(embed, context_id)
+        return embed
 
     for row in rows:
         body = _coerce_body(row.get("body_json"))
@@ -921,7 +911,7 @@ async def build_live_events_embed(
             value="\n".join(lines),
             inline=False,
         )
-    return append_context_footer(embed, context_id)
+    return embed
 
 
 # ---------------------------------------------------------------------------
@@ -942,7 +932,6 @@ async def build_ct_relic_embed(name: str) -> discord.Embed:
     alias / API name). Unknown relics yield a friendly error embed.
     """
     from services import btd6_data_service
-    from utils.btd6.context_footer import append_context_footer
 
     relic = btd6_data_service.resolve_relic(name)
     if relic is None:
@@ -990,13 +979,12 @@ async def build_ct_relic_embed(name: str) -> discord.Embed:
             inline=False,
         )
     embed.set_footer(text="Source: bloonswiki + data.ninjakiwi.com")
-    return append_context_footer(embed, f"btd6_ct_relic:{relic.id}")
+    return embed
 
 
 async def build_ct_browser_embed() -> discord.Embed:
     """List active Contested Territory events with their relic-tile counts."""
     from services import btd6_live_query_service as btd6_live
-    from utils.btd6.context_footer import append_context_footer
 
     events = await btd6_live.get_active_events(("btd6_ct",))
     embed = discord.Embed(
@@ -1008,7 +996,7 @@ async def build_ct_browser_embed() -> discord.Embed:
             "No active CT events recorded. Try "
             "`!btd6 refresh-source nk_btd6_ct` to fetch live data."
         )
-        return append_context_footer(embed, "btd6_ct:browser")
+        return embed
 
     embed.description = (
         "Active CT events. Use `!btd6 relic <name>` for a relic's effect "
@@ -1024,7 +1012,7 @@ async def build_ct_browser_embed() -> discord.Embed:
             else f"id=`{evt.entity_key}`\nno relic tiles loaded"
         )
         embed.add_field(name=str(evt.name)[:256], value=value, inline=False)
-    return append_context_footer(embed, "btd6_ct:browser")
+    return embed
 
 
 def _ct_team_notice(message: str) -> discord.Embed:
@@ -1095,7 +1083,6 @@ async def handle_ctteam(
 async def build_ct_team_embed(guild_id: int) -> discord.Embed:
     """Show this server's configured CT team and its live bracket standing."""
     from services import btd6_ct_team_service
-    from utils.btd6.context_footer import append_context_footer
 
     embed = discord.Embed(title="🛡️ BTD6 — Your CT Team", color=discord.Color.gold())
     group_id = await btd6_ct_team_service.get_team_group_id(guild_id)
@@ -1106,7 +1093,7 @@ async def build_ct_team_embed(guild_id: int) -> discord.Embed:
             "copy your team's `…/leaderboard/group/<id>` link from the CT team "
             "leaderboard."
         )
-        return append_context_footer(embed, "btd6_ct:team")
+        return embed
 
     embed.description = f"Configured bracket id: `{group_id}`"
     result = await btd6_ct_team_service.get_ct_bracket(group_id)
@@ -1116,7 +1103,7 @@ async def build_ct_team_embed(guild_id: int) -> discord.Embed:
             value="No Contested Territory event is active right now.",
             inline=False,
         )
-        return append_context_footer(embed, "btd6_ct:team")
+        return embed
     if result.stale:
         embed.add_field(
             name="⚠️ Stale bracket id",
@@ -1127,7 +1114,7 @@ async def build_ct_team_embed(guild_id: int) -> discord.Embed:
             ),
             inline=False,
         )
-        return append_context_footer(embed, "btd6_ct:team")
+        return embed
     lines = [
         f"`#{row.rank}` **{discord.utils.escape_markdown(row.display_name)}** — "
         f"{row.score:,}"
@@ -1138,7 +1125,7 @@ async def build_ct_team_embed(guild_id: int) -> discord.Embed:
         value="\n".join(lines)[:1024] or "no teams",
         inline=False,
     )
-    return append_context_footer(embed, "btd6_ct:team")
+    return embed
 
 
 # ---------------------------------------------------------------------------
@@ -1476,10 +1463,8 @@ def build_event_detail_embed(
     when = primary.get("fetched_at") if primary else None
     if when is not None:
         embed.set_footer(text=f"fetched={when.isoformat(timespec='minutes')}")
-    from utils.btd6.context_footer import append_context_footer
 
-    short_kind = entity_kind.removeprefix("btd6_") or "event"
-    return append_context_footer(embed, f"btd6_{short_kind}:{entity_key}")
+    return embed
 
 
 # ---------------------------------------------------------------------------
@@ -1687,9 +1672,8 @@ async def build_leaderboard_embed(
             parts.append(f"Data: {BUCKET_BADGE[bucket]}")
     if parts:
         embed.set_footer(text=" · ".join(parts))
-    from utils.btd6.context_footer import append_context_footer
 
-    return append_context_footer(embed, f"btd6_leaderboard:{norm}_{resolved_id}")
+    return embed
 
 
 # ---------------------------------------------------------------------------

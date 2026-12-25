@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T00:14:12Z",
+    "generated_at": "2026-12-25T00:38:06Z",
     "build": {
-      "commit": "717ef686",
-      "subject": "A chicken farm that is worth playing",
-      "committed_at": "2026-12-25T00:14:12Z"
+      "commit": "cab88662",
+      "subject": "The AI knows its own bot, and a refused picture says why",
+      "committed_at": "2026-12-25T00:38:06Z"
     }
   },
   "counts": {
@@ -884,7 +884,9 @@
       "parent": "",
       "type": "prefix",
       "feature": "admin",
-      "aliases": [],
+      "aliases": [
+        "admin"
+      ],
       "category": "admin",
       "cooldown": null,
       "permissions": "administrator",
@@ -2380,7 +2382,8 @@
       "feature": "server_management",
       "aliases": [
         "servermenu",
-        "guildmenu"
+        "guildmenu",
+        "server-management"
       ],
       "category": "admin",
       "cooldown": null,
@@ -13743,7 +13746,9 @@
       "parent": "",
       "type": "prefix",
       "feature": "moderation",
-      "aliases": [],
+      "aliases": [
+        "moderation"
+      ],
       "category": "moderation",
       "cooldown": null,
       "permissions": "moderator",
@@ -16869,7 +16874,9 @@
       "parent": "",
       "type": "prefix",
       "feature": "utility",
-      "aliases": [],
+      "aliases": [
+        "utility"
+      ],
       "category": "utility",
       "cooldown": null,
       "permissions": "user",

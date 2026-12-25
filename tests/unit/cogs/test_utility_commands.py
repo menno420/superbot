@@ -299,24 +299,53 @@ async def test_poll_creates_reaction_poll():
 
 
 @pytest.mark.asyncio
-async def test_remind_rejects_non_positive_time():
+@pytest.mark.parametrize("minutes", [0, -5, 10**12])
+async def test_remind_rejects_a_time_that_makes_no_sense(minutes):
     cog = UtilityCog(_bot())
     ctx = _ctx()
-    with patch("cogs.utility_cog.tasks.spawn") as spawn:
-        await cog.remind.callback(cog, ctx, 0, message="hi")
-    spawn.assert_not_called()
+    with patch("services.reminder_service.reminders.add", AsyncMock()) as add:
+        await cog.remind.callback(cog, ctx, minutes, message="hi")
+    add.assert_not_awaited()
+    assert "number of minutes" in ctx.send.await_args.args[0]
 
 
 @pytest.mark.asyncio
-async def test_remind_spawns_a_reminder_task():
+async def test_remind_is_kept_in_the_database():
     cog = UtilityCog(_bot())
     ctx = _ctx()
-    with patch("cogs.utility_cog.tasks.spawn") as spawn:
-        await cog.remind.callback(cog, ctx, 5, message="stand up")
-    spawn.assert_called_once()
-    assert spawn.call_args.args[0].startswith("utility:remind:")
-    # spawn is mocked, so close the un-awaited reminder coroutine it was handed.
-    spawn.call_args.args[1].close()
+    ctx.guild = MagicMock(id=1)
+    ctx.channel.id, ctx.author.id = 2, 3
+    add = AsyncMock(return_value=True)
+    with patch("services.reminder_service.reminders.add", add):
+        await cog.remind.callback(cog, ctx, 5, message=" stand up ")
+    guild, channel, user, _due, message = add.await_args.args
+    assert (guild, channel, user, message) == (1, 2, 3, "stand up")
+    assert "I will remind you <t:" in ctx.send.await_args.args[0]
+
+
+@pytest.mark.asyncio
+async def test_the_tenth_answer_of_a_poll_has_an_emoji_that_exists():
+    from cogs.utility_cog import _POLL_MARKS
+
+    assert len(_POLL_MARKS) == 10
+    assert _POLL_MARKS[-1] == "\U0001f51f"
+
+
+@pytest.mark.asyncio
+async def test_the_poll_form_answers_before_the_slow_reactions():
+    from cogs.utility_cog import _PollModal
+
+    happened = []
+    poll = MagicMock(add_reaction=AsyncMock(side_effect=lambda _m: happened.append("mark")))
+    channel = MagicMock(send=AsyncMock(return_value=poll))
+    form = _PollModal(channel)
+    form.question._value, form.options._value = "Q?", "a\nb\nc"
+    event = MagicMock()
+    event.response.is_done.return_value = False
+    event.response.defer = AsyncMock(side_effect=lambda **_k: happened.append("defer"))
+    event.followup.send = AsyncMock(side_effect=lambda *_a, **_k: happened.append("told"))
+    await form.on_submit(event)
+    assert happened == ["defer", "told", "mark", "mark", "mark"]
 
 
 # --------------------------------------------------------------------------

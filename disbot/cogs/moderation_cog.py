@@ -97,7 +97,7 @@ class ModerationCog(commands.Cog):
     # Moderation panel (action-first interactive UI)
     # ------------------------------------------------------------------
 
-    @commands.command(name="modmenu")
+    @commands.command(name="modmenu", aliases=["moderation"])
     @_require_mod("moderation.warn.apply", "moderate_members")
     async def mod_menu(self, ctx):
         """Show the interactive moderation action panel."""

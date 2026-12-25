@@ -35,7 +35,7 @@ class AdminCog(commands.Cog):
     # ------------------------------------------------------------------
 
     @commands.cooldown(rate=2, per=10, type=commands.BucketType.user)
-    @commands.command(name="adminmenu")
+    @commands.command(name="adminmenu", aliases=["admin"])
     @admin_or_owner()
     async def admin_menu(self, ctx):
         """Open the interactive admin control panel."""

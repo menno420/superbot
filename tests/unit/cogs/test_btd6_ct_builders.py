@@ -48,8 +48,6 @@ async def test_relic_embed_shows_effect_and_location(monkeypatch):
     assert embed.description  # the effect text
     joined = " ".join(f.value for f in embed.fields)
     assert "DEC" in joined
-    # context footer carries the new ct_relic handle.
-    assert "btd6_ct_relic:camo_trap" in (embed.footer.text or "")
 
 
 @pytest.mark.asyncio
@@ -77,4 +75,3 @@ async def test_ct_browser_lists_events(monkeypatch):
     joined = " ".join(f.value for f in embed.fields)
     assert "evt1" in joined
     assert "Camo Trap" in joined
-    assert "btd6_ct:browser" in (embed.footer.text or "")
