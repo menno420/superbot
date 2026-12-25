@@ -741,4 +741,12 @@ def find(
     return list(found.values())
 
 
-__all__ = ["MAX_RESULTS", "TASKS", "Entry", "find", "only_filler", "search_terms", "tokens"]
+__all__ = [
+    "MAX_RESULTS",
+    "TASKS",
+    "Entry",
+    "find",
+    "only_filler",
+    "search_terms",
+    "tokens",
+]

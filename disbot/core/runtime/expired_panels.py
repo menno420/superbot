@@ -62,7 +62,9 @@ async def answer_if_expired(interaction: discord.Interaction, custom_id: str) ->
             return False
         notice = EXPIRED
         if custom_id.startswith("finder:") or custom_id in {
-            "help_categories:find", "personal:find", "settings_hub.find"
+            "help_categories:find",
+            "personal:find",
+            "settings_hub.find",
         }:
             notice = "⌛ Search expired. Open `/help` and choose **Find something**."
         flags = getattr(interaction.message, "flags", None)
