@@ -58,6 +58,10 @@ logger = logging.getLogger("bot.game_wager_workflow")
 STAKE_KEY = "bet"
 
 
+class WagerAlreadyOpenError(Exception):
+    """One of the two players still has a bet of this game open in this channel."""
+
+
 @dataclass(frozen=True)
 class EscrowResult:
     """The outcome of opening a PvP wager."""
@@ -106,6 +110,10 @@ async def open_pvp_wager(
     legs) if either player cannot afford the stake, so the caller can
     abort the match before any hand is dealt.
 
+    There is one escrow row per player, channel and game. A second bet would
+    overwrite the first row and its coins would be gone, so it raises
+    :class:`WagerAlreadyOpenError` and both players keep their coins.
+
     A *stake* of 0 (free PvP) escrows nothing and returns
     ``escrowed=False``.
     """
@@ -128,6 +136,16 @@ async def open_pvp_wager(
             reason=reason,
             actor_id=p2_id,
         )
+        # After the debits: those lock both wallets, so of two bets accepted at
+        # the same time the second one sees the rows of the first.
+        if await game_state_service.fetch_rows_for_update(
+            guild_id,
+            subsystem,
+            conn=conn,
+            channel_id=channel_id,
+            user_ids=[p1_id, p2_id],
+        ):
+            raise WagerAlreadyOpenError
         await game_state_service.save(
             guild_id,
             p1_id,
@@ -568,6 +586,7 @@ __all__ = [
     "EscrowResult",
     "SettleResult",
     "enter_tournament",
+    "WagerAlreadyOpenError",
     "open_pvp_wager",
     "payout_tournament",
     "raise_stake",

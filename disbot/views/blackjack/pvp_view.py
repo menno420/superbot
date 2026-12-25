@@ -11,7 +11,7 @@ from __future__ import annotations
 import discord
 
 from core.runtime import usage
-from core.runtime.interaction_helpers import safe_edit
+from core.runtime.interaction_helpers import safe_defer, safe_edit
 from services import economy_service, game_wager_workflow
 from services.blackjack_engine import is_blackjack as _is_blackjack
 from services.blackjack_persistence import _clear_pvp_match, _save_pvp_match
@@ -23,13 +23,14 @@ from services.blackjack_state import (
     _pvp,
     _PvPState,
 )
+from utils.terminal_guard import SettleOnceMixin
 from utils.ui_constants import ECONOMY_COLOR, GAME_COLOR
 from views.base import handle_view_error as _on_view_error
 from views.blackjack.embeds import _game_embed
 from views.blackjack.solo_view import BlackjackView
 
 
-class _ChallengeView(discord.ui.View):
+class _ChallengeView(SettleOnceMixin, discord.ui.View):
     def __init__(
         self,
         challenger: discord.Member,
@@ -55,6 +56,9 @@ class _ChallengeView(discord.ui.View):
 
     @discord.ui.button(label="Accept", style=discord.ButtonStyle.green, emoji="✅")
     async def accept(self, interaction: discord.Interaction, _: discord.ui.Button):
+        if not self.claim_settlement():
+            await safe_defer(interaction)  # a second press; the first one counts
+            return
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]
         # Bail if the edit fails: _start_pvp deals both hands and sends
@@ -66,6 +70,7 @@ class _ChallengeView(discord.ui.View):
             content="✅ Challenge accepted — dealing hands…",
             view=self,
         ):
+            self.rearm_settlement()
             return
         self.stop()
         await _start_pvp(
@@ -78,6 +83,9 @@ class _ChallengeView(discord.ui.View):
 
     @discord.ui.button(label="Decline", style=discord.ButtonStyle.red, emoji="❌")
     async def decline(self, interaction: discord.Interaction, _: discord.ui.Button):
+        if not self.claim_settlement():
+            await safe_defer(interaction)
+            return
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]
         await safe_edit(
@@ -88,6 +96,8 @@ class _ChallengeView(discord.ui.View):
         self.stop()
 
     async def on_timeout(self):
+        if not self.claim_settlement():
+            return
         if self.message is None:
             self.stop()
             return
@@ -134,6 +144,12 @@ async def _start_pvp(
         except economy_service.InsufficientFundsError:
             await channel.send(  # type: ignore[union-attr]
                 f"❌ Match cancelled — both players need **{bet}** 🪙 to stake.",
+            )
+            return
+        except game_wager_workflow.WagerAlreadyOpenError:
+            await channel.send(  # type: ignore[union-attr]
+                "❌ Match cancelled. One of you still has a bet open in this "
+                "channel. Finish that game first.",
             )
             return
     state = _PvPState(p1.id, p2.id, guild_id, bet, channel.id)

@@ -19,6 +19,7 @@ from services import game_state_service, game_wager_workflow
 from utils.rps_rules import DEFAULT_VARIATION, determine_winner, label, tell
 from utils.terminal_guard import SettleOnceMixin
 from utils.ui_constants import GAME_COLOR, SUCCESS_COLOR
+from views.base import LeavesNewScreensAlone
 from views.rps._helpers import (
     RPS_PVP_ESCROW_SUBSYSTEM,
     RPS_PVP_PENDING_SUBSYSTEM,
@@ -33,7 +34,7 @@ def _shown(move: str) -> str:
     return "❌ no choice" if move == "forfeit" else label(move)
 
 
-class _RpsPvpResultView(discord.ui.View):
+class _RpsPvpResultView(LeavesNewScreensAlone, discord.ui.View):
     """Terminal screen after a PvP match resolves — never a dead-end.
 
     The PvP result used to be posted as a bare channel embed with no
@@ -70,7 +71,7 @@ class _RpsPvpResultView(discord.ui.View):
         return True
 
     async def on_timeout(self) -> None:
-        if self.message is None:
+        if self.message is None or self.lost_message(self.message):
             return
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]
