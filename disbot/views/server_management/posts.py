@@ -237,7 +237,10 @@ class Typed:
                 "days": self.days,
                 "date": self.date,
             }
-        if self.stored and self.stored[:2] == (self.repeat, self.time):
+        if self.stored and (self.stored[0], self.stored[1]) == (
+            self.repeat,
+            self.time,
+        ):
             return "interval", self.stored[2]
         try:
             at = schedule_times.parse_time(self.time)
@@ -440,7 +443,7 @@ class ListScreen(_Screen):
                         description=_clip(post["when_words"], 100) or None,
                         emoji=_state(post, self.zone)[0],
                     )
-                    for post in found["posts"][:25]
+                    for post in found["posts"]  # at most MOST_POSTS
                 ],
                 row=0,
             )
@@ -658,7 +661,7 @@ class PostForm(discord.ui.Modal):
             max_length=scheduled_posts.MOST_TEXT,
         )
         self.time: discord.ui.TextInput = discord.ui.TextInput(
-            label=f"Time ({_city(typed.zone)[:20]} time)",
+            label=f"Time ({_clip(_city(typed.zone), 20)} time)",
             default=typed.time,
             placeholder="8:00 or 20:30",
             max_length=10,
@@ -979,7 +982,7 @@ class ZoneScreen(_Screen):
                     value=place["name"],
                     default=place["name"] == found["zone"],
                 )
-                for place in found["zones"][:25]
+                for place in found["zones"]
             ],
             row=0,
         )
