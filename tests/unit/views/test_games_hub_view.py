@@ -110,7 +110,9 @@ def test_discover_returns_only_parent_hub_games():
             f"discover_game_children returned {name!r} which is not a games child"
         )
     expected = {
-        n for n, m in SUBSYSTEMS.items() if m.get("parent_hub") == "games"
+        n
+        for n, m in SUBSYSTEMS.items()
+        if m.get("parent_hub") == "games" and m["visibility_mode"] != "hidden"
     }
     assert set(names) == expected
 
@@ -473,12 +475,12 @@ async def test_button_success_attaches_back_to_games_button():
     btn = next(
         c
         for c in parent_view.children
-        if isinstance(c, _GameHubButton) and c._subsystem == "blackjack"  # type: ignore[attr-defined]
+        if isinstance(c, _GameHubButton) and c._subsystem == "casino"  # type: ignore[attr-defined]
     )
     interaction = _interaction()
 
     child_view = discord.ui.View()
-    child_embed = discord.Embed(title="Blackjack")
+    child_embed = discord.Embed(title="Card games")
     fake_cog = MagicMock()
     fake_cog.build_help_menu_view = AsyncMock(return_value=(child_embed, child_view))
 

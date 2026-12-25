@@ -164,7 +164,7 @@ async def restore_anchors(bot: commands.Bot) -> None:
             )
             continue
         try:
-            view = view_cls()
+            view = view_cls.for_old_message()
             bot.add_view(view, message_id=anchor["message_id"])
             restored += 1
             metrics.anchor_restore_total.labels(

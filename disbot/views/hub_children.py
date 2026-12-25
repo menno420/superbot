@@ -27,7 +27,7 @@ deterministic read of the registry, safe to call at view-construction time.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 
 import discord
 
@@ -56,15 +56,27 @@ FallbackBuilder = Callable[[str, dict], discord.Embed]
 __all__ = ["HubChildButton", "discover_hub_children"]
 
 
+def _has_button(name: str, meta: dict, visible: Collection[str] | None) -> bool:
+    if visible is not None and name not in visible:
+        return False
+    if meta.get("visibility_mode") != "hidden":
+        return True
+    menu = meta.get("opened_from")
+    return visible is not None and menu is not None and menu not in visible
+
+
 def discover_hub_children(
     hub_key: str,
     *,
     group_order: Mapping[str, int] | None = None,
+    visible: Collection[str] | None = None,
 ) -> list[tuple[str, dict]]:
     """Return the registry children of ``hub_key`` in deterministic UI order.
 
     A *child* is any ``SUBSYSTEMS`` entry whose ``parent_hub`` equals
-    ``hub_key``.  Each result is ``(subsystem_key, dict(meta))`` — the meta is
+    ``hub_key`` and that is not hidden (part of a bigger menu, or only opened by
+    its command).  With ``visible`` only what is on in that place counts; a child
+    whose bigger menu is off there gets its own button back.  Each result is ``(subsystem_key, dict(meta))`` — the meta is
     copied so callers can mutate it freely.
 
     Ordering is fully deterministic so the rendered button order is stable:
@@ -82,7 +94,7 @@ def discover_hub_children(
     children = [
         (name, dict(meta))
         for name, meta in SUBSYSTEMS.items()
-        if meta.get("parent_hub") == hub_key
+        if meta.get("parent_hub") == hub_key and _has_button(name, meta, visible)
     ]
     if group_order is None:
         children.sort(key=lambda item: (item[1].get("ui_priority", 99), item[0]))
@@ -130,7 +142,7 @@ class HubChildButton(discord.ui.Button):
         label: str,
         style: discord.ButtonStyle,
         row: int,
-        back_attacher: BackAttacher,
+        back_attacher: BackAttacher | None = None,
         fallback_builder: FallbackBuilder | None = None,
     ) -> None:
         super().__init__(
@@ -222,7 +234,7 @@ class HubChildButton(discord.ui.Button):
         # standard nav (attach_standard_nav ran in its __init__ — a SUBSYSTEM
         # panel): it already has its own ↩ Back-to-hub + 📚 Help, so pushing the
         # hub's external back here would only duplicate it.
-        if not has_standard_nav(sub_view):
+        if self._back_attacher is not None and not has_standard_nav(sub_view):
             back_target: BackTarget | None = getattr(self.view, "_back_target", None)
             self._back_attacher(sub_view, interaction.user, grandparent=back_target)
             if back_target is not None:

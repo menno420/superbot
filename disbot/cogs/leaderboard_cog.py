@@ -22,8 +22,8 @@ from core.runtime import resources, tasks
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.participation_schema import ParticipationSchema, VisibilityIntent
 from core.runtime.participation_schema import register as register_participation
+from services import level_up_feed, score_service
 from services import score_picture_service as pictures
-from services import score_service
 from services import weekly_winners_service as winners
 from services.participation_mutation import ParticipationMutationPipeline
 from services.rank_providers import (
@@ -251,8 +251,9 @@ async def _build_provider_response(
     return embed, card
 
 
-def _build_overview_embed() -> discord.Embed:
-    return discord.Embed(
+async def _build_overview_embed(guild_id: int) -> discord.Embed:
+    """The first page: what to pick, and who went up a level just now."""
+    embed = discord.Embed(
         title="📊 Leaderboards",
         description=(
             "Pick a category below. Then switch between this week, this month "
@@ -260,6 +261,13 @@ def _build_overview_embed() -> discord.Embed:
         ),
         color=UTILITY_COLOR,
     )
+    feed = await level_up_feed.recent(guild_id)
+    if feed:
+        embed.add_field(
+            name="🎉 Recent level-ups",
+            value="\n".join(f"• {text}" for text in feed),
+        )
+    return embed
 
 
 def _select_options(chosen: str | None = None) -> list[discord.SelectOption]:
@@ -627,7 +635,10 @@ class LeaderboardCog(commands.Cog, name="Leaderboard"):  # type: ignore[call-arg
             provider = get_provider(invoked)
         if provider is None:
             view = LeaderboardView(ctx.guild, ctx.channel, ctx.author)  # type: ignore[arg-type]
-            view.message = await ctx.send(embed=_build_overview_embed(), view=view)
+            view.message = await ctx.send(
+                embed=await _build_overview_embed(ctx.guild.id),  # type: ignore[union-attr]
+                view=view,
+            )
             return
         embed, view, card = await build_screen(
             ctx.guild,  # type: ignore[arg-type]
@@ -674,7 +685,7 @@ class LeaderboardCog(commands.Cog, name="Leaderboard"):  # type: ignore[call-arg
             view = LeaderboardView(guild, channel, user, period=period)  # type: ignore[arg-type]
             view.message = await safe_followup(
                 interaction,
-                embed=_build_overview_embed(),
+                embed=await _build_overview_embed(guild.id),
                 view=view,
             )
             return
@@ -702,7 +713,7 @@ class LeaderboardCog(commands.Cog, name="Leaderboard"):  # type: ignore[call-arg
             interaction.channel,  # type: ignore[arg-type]
             interaction.user,  # type: ignore[arg-type]
         )
-        return _build_overview_embed(), view
+        return await _build_overview_embed(interaction.guild.id), view
 
 
 async def setup(bot: commands.Bot):

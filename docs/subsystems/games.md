@@ -43,13 +43,11 @@ PR 2 = make the global (`game_xp` SUM) vs per-game tree split explicit (per-game
 identity read-card. Gated open-world layers (gear auto-equip · survival overlay · biome map) wait
 on **Q-0182**.
 
-## Casino — group card games (multiplayer, per-player ephemeral)
+## Card games — blackjack and group poker
 
-The **Casino** (`casino` subsystem, `disbot/cogs/casino_cog.py`) is a Games-hub
-child for **group** card games where every seated player gets their **own
-auto-updating ephemeral message**, so a whole table plays at once. v1 ships
-**multiplayer Texas Hold'em poker**; roulette and other games dock into the same
-hub. Reached via `Games → 🎰 Casino` and `!casino` / `!poker`.
+**Card games** (`casino` subsystem, `disbot/cogs/casino_cog.py`) is one menu for blackjack and the **group** card
+games, where every seated player gets their **own auto-updating ephemeral message**, so a whole table plays at once.
+Reached via `Games → 🃏 Card games` and `!casino`; `!blackjack` and `!poker` open their game directly.
 
 - **The marquee mechanic** is the per-player ephemeral broadcast
   (`disbot/views/casino/poker_table.py`): a Discord ephemeral message can only be

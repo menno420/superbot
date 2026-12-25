@@ -12,6 +12,7 @@ import pytest
 from cogs import community_spotlight_cog as spotlight
 from cogs import karma_cog
 from services import (
+    level_up_feed,
     economy_service,
     karma_service,
     mining_workflow,
@@ -187,7 +188,7 @@ async def test_a_hidden_members_karma_place_is_only_for_themselves(scorebook):
 async def test_the_spotlight_leaves_hidden_level_ups_out(scorebook, monkeypatch):
     scorebook.hidden = {ANN}
     feed = {GUILD: deque([(ANN, "ann up"), (BEN, "ben up")])}
-    monkeypatch.setattr(spotlight, "_levelup_feed", feed)
+    monkeypatch.setattr(level_up_feed, "_feed", feed)
     monkeypatch.setattr(spotlight, "get_provider", lambda name: None)
     monkeypatch.setattr(
         spotlight.db,

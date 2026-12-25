@@ -1,9 +1,4 @@
-"""Casino hub — the navigation surface under the Games hub.
-
-A router-style panel that groups the casino's group games.  v1 ships **Texas
-Hold'em poker** (the multiplayer per-player-ephemeral table); roulette and other
-games dock in here as they're built on the same table framework.
-"""
+"""Card games — blackjack and poker in one menu under the Games hub."""
 
 from __future__ import annotations
 
@@ -14,6 +9,7 @@ import discord
 from utils.ui_constants import GAME_COLOR
 from views.base import HubView
 from views.casino import poker_table
+from views.hub_children import HubChildButton
 
 logger = logging.getLogger("bot.views.casino.hub")
 
@@ -22,25 +18,24 @@ SUBSYSTEM = "casino"
 
 def build_casino_hub_embed() -> discord.Embed:
     embed = discord.Embed(
-        title="🎰 Casino",
-        description=(
-            "Group casino games you play together at one table — everyone gets "
-            "their **own private, live-updating hand**.\n\n"
-            "Pick a game below. Typed shortcut: `!poker`."
-        ),
+        title="🃏 Card games",
+        description="Pick a game below. Typed shortcuts: `!blackjack` and `!poker`.",
         color=GAME_COLOR,
     )
     embed.add_field(
-        name="🃏 Texas Hold'em Poker",
+        name="🃏 Blackjack",
         value=(
-            "Multiplayer poker, 2–8 players. Take a seat, get a private hand, and "
-            "bet it out — your cards update live as everyone plays. Play-chips."
+            "Get closer to 21 than the dealer. Alone, against another member, or "
+            "in a tournament, for fun or for coins."
         ),
         inline=False,
     )
     embed.add_field(
-        name="🎡 Roulette",
-        value="_Coming soon — built on the same shared-table framework._",
+        name="♠️ Texas Hold'em Poker",
+        value=(
+            "Multiplayer poker, 2–8 players. Take a seat, get a private hand, and "
+            "bet it out — your cards update live as everyone plays. Play-chips."
+        ),
         inline=False,
     )
     embed.set_footer(text="Only you can interact with this panel.")
@@ -54,11 +49,19 @@ class CasinoHubView(HubView):
 
     def __init__(self, author: discord.Member | discord.User) -> None:
         super().__init__(author)
+        blackjack = HubChildButton(
+            hub_key=SUBSYSTEM,
+            subsystem="blackjack",
+            label="🃏 Blackjack",
+            style=discord.ButtonStyle.primary,
+            row=0,
+        )
+        self.add_item(blackjack)
 
     @discord.ui.button(
         label="New Poker Table",
         style=discord.ButtonStyle.success,
-        emoji="🃏",
+        emoji="♠️",
     )
     async def new_poker(
         self,
@@ -95,22 +98,6 @@ class CasinoHubView(HubView):
         await interaction.response.send_message(
             "♠ Your poker table is open below — press **Join** to seat players, "
             "then **Start**.",
-            ephemeral=True,
-        )
-
-    @discord.ui.button(
-        label="Roulette (soon)",
-        style=discord.ButtonStyle.secondary,
-        emoji="🎡",
-        disabled=True,
-    )
-    async def roulette(
-        self,
-        interaction: discord.Interaction,
-        _button: discord.ui.Button,
-    ) -> None:  # pragma: no cover - disabled placeholder
-        await interaction.response.send_message(
-            "Roulette is coming soon!",
             ephemeral=True,
         )
 

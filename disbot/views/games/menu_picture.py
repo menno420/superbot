@@ -27,7 +27,7 @@ MENUS: dict[str, tuple[str, str, str]] = {
     "creature": ("Creatures", "Catch them, collect them, battle", "forest"),
     "farm": ("Chicken Farm", "Hens lay eggs, also while you are away", "fields"),
     "blackjack": ("Blackjack", "Closest to 21 wins", "city"),
-    "casino": ("Casino", "Card games at one table", "city"),
+    "casino": ("Card games", "Blackjack, or poker at one table", "city"),
     "deathmatch": ("Deathmatch", "A duel, one against one", "forge"),
     "rps_tournament": ("Rock Paper Scissors", "One round or a tournament", "castle"),
     "counting": ("Counting", "Count together, one number each", "questions"),

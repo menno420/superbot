@@ -51,9 +51,9 @@ logger = logging.getLogger("bot.views.community")
 _BUTTONS_PER_ROW = 5
 
 
-def discover_community_children() -> tuple[
-    list[tuple[str, dict]], list[tuple[str, dict]]
-]:
+def discover_community_children(
+    visible: set[str] | None = None,
+) -> tuple[list[tuple[str, dict]], list[tuple[str, dict]]]:
     """Return ``(primary, cross_link)`` lists of (subsystem, meta) pairs.
 
     Primary children come from ``SUBSYSTEMS`` filtered by
@@ -66,7 +66,7 @@ def discover_community_children() -> tuple[
     a WARNING — the hub stays functional even if a cross-link points
     at a subsystem that was unloaded.
     """
-    primary = discover_hub_children("community")
+    primary = discover_hub_children("community", visible=visible)
 
     cross_link: list[tuple[str, dict]] = []
     hub = get_hub("community")
@@ -180,8 +180,7 @@ async def build_community_hub_panel(
         result = await governance_service.resolve_visibility(gctx)
         visible = result.visible_subsystems
 
-    primary, cross_link = discover_community_children()
-    primary = [(name, meta) for name, meta in primary if name in visible]
+    primary, cross_link = discover_community_children(visible)
     cross_link = [(name, meta) for name, meta in cross_link if name in visible]
 
     embed = build_community_hub_embed(primary, cross_link)

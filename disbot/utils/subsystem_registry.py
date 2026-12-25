@@ -13,6 +13,11 @@ Optional metadata (Phase 1, schema v2):
         filter, hubs) may treat the entry as a hub member. Two-hop chains
         (a parent_hub pointing at a subsystem that itself has parent_hub
         set) are rejected at validation time.
+    opened_from: str | None — only for ``visibility_mode: "hidden"``: the
+        bigger menu this one moved into. A hidden subsystem gets no button in
+        a mother hub or on Help Home, while its commands and the search keep
+        working. With ``opened_from`` its panels lead back to that menu and
+        its settings stay listed; without it, it is out of the lists.
     hub_group: str | None — free-form visual grouping label (≤ 32 chars).
         Hubs use this to render sub-sections (e.g. ``"competitive"`` vs
         ``"activities"``); the rendering layer validates allowed values.
@@ -177,7 +182,8 @@ SUBSYSTEMS: dict[str, dict] = {
         "emoji": "🎒",
         "color": ECONOMY_COLOR.value,
         "visibility_tier": "user",
-        "visibility_mode": "normal",
+        "visibility_mode": "hidden",
+        "opened_from": "mining",
         "category": "economy",
         "tags": ["inventory", "items", "crafting"],
         "entry_points": ["inventory"],
@@ -625,7 +631,7 @@ SUBSYSTEMS: dict[str, dict] = {
         "emoji": "🖼️",
         "color": MOD_COLOR.value,
         "visibility_tier": "administrator",
-        "visibility_mode": "normal",
+        "visibility_mode": "hidden",
         "category": "moderation",
         "tags": ["image", "moderation", "safety", "nsfw", "filter"],
         "entry_points": ["imagemod"],
@@ -699,7 +705,8 @@ SUBSYSTEMS: dict[str, dict] = {
         "emoji": "🌟",
         "color": GENERAL_COLOR.value,
         "visibility_tier": "user",
-        "visibility_mode": "normal",
+        "visibility_mode": "hidden",
+        "opened_from": "leaderboard",
         "category": "community",
         "tags": ["spotlight", "activity", "leaderboard", "community"],
         "entry_points": ["spotlight"],
@@ -805,7 +812,8 @@ SUBSYSTEMS: dict[str, dict] = {
         "emoji": "🃏",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
-        "visibility_mode": "normal",
+        "visibility_mode": "hidden",
+        "opened_from": "casino",
         "category": "games",
         "tags": ["games", "blackjack", "cards"],
         "entry_points": ["blackjack", "bj"],
@@ -824,9 +832,9 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "casino": {
-        "display_name": "Casino",
-        "description": "Group card games like multiplayer poker",
-        "emoji": "🎰",
+        "display_name": "Card games",
+        "description": "Blackjack, and poker with the whole table",
+        "emoji": "🃏",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -890,7 +898,7 @@ SUBSYSTEMS: dict[str, dict] = {
         "emoji": "🌑",
         "color": GAME_COLOR.value,
         "visibility_tier": "user",
-        "visibility_mode": "normal",
+        "visibility_mode": "hidden",
         "category": "games",
         "tags": ["games", "project moon", "limbus", "reference"],
         "entry_points": ["pm", "limbus"],
@@ -1133,9 +1141,9 @@ SUBSYSTEMS: dict[str, dict] = {
         ],
     },
     "general": {
-        "display_name": "General",
-        "description": "General bot commands and information",
-        "emoji": "💬",
+        "display_name": "Fun",
+        "description": "Facts, jokes, quotes, trivia, dice and 420",
+        "emoji": "🎲",
         "color": GENERAL_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",
@@ -1161,7 +1169,8 @@ SUBSYSTEMS: dict[str, dict] = {
         "emoji": "🍃",
         "color": GENERAL_COLOR.value,
         "visibility_tier": "user",
-        "visibility_mode": "normal",
+        "visibility_mode": "hidden",
+        "opened_from": "general",
         "category": "utility",
         "tags": ["fun", "easter-egg", "420"],
         "entry_points": ["420", "fourtwenty"],
@@ -1228,7 +1237,7 @@ SUBSYSTEMS: dict[str, dict] = {
         "emoji": "🧪",
         "color": ADMIN_COLOR.value,
         "visibility_tier": "administrator",
-        "visibility_mode": "normal",
+        "visibility_mode": "hidden",
         "category": "admin",
         "tags": ["admin", "design", "gallery", "patterns"],
         "entry_points": ["uxlab"],
@@ -1523,6 +1532,18 @@ def validate_registry() -> None:
                     f"subsystem '{name}': parent_hub '{parent_hub}' is not a "
                     f"registered subsystem",
                 )
+
+        opened_from = meta.get("opened_from")
+        if opened_from is not None and (
+            opened_from == name
+            or opened_from not in all_names
+            or meta["visibility_mode"] != "hidden"
+            or SUBSYSTEMS[opened_from].get("visibility_mode") == "hidden"
+        ):
+            raise RegistryValidationError(
+                f"subsystem '{name}': opened_from {opened_from!r} must name "
+                "another, visible subsystem, and only a hidden one has it",
+            )
 
         hub_group = meta.get("hub_group")
         if hub_group is not None:

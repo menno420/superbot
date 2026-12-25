@@ -40,13 +40,19 @@ def _author(id_: int = 1) -> MagicMock:
 # ---------------------------------------------------------------------------
 
 
+def test_a_new_economy_panel_has_no_inventory_button():
+    ids = [getattr(c, "custom_id", None) for c in EconomyPanelView().children]
+    assert "economy:inventory" not in ids
+
+
 @pytest.mark.asyncio
 async def test_inventory_btn_does_not_send_new_message():
     """The Economy Inventory button must edit the current menu message,
     never create a detached panel via ``send_message``. This is the
     primary regression guard for Bug #1.
     """
-    view = EconomyPanelView()
+    # The button is gone from new panels; it works on in the ones posted before.
+    view = EconomyPanelView.for_old_message()
     btn = next(c for c in view.children if getattr(c, "custom_id", "") == "economy:inventory")
 
     interaction = MagicMock()
@@ -87,7 +93,8 @@ async def test_inventory_btn_attaches_back_to_economy_button():
     """The Inventory view opened from Economy must carry the
     ``custom_id="economy:back"`` button so the user can return.
     """
-    view = EconomyPanelView()
+    # The button is gone from new panels; it works on in the ones posted before.
+    view = EconomyPanelView.for_old_message()
     btn = next(c for c in view.children if getattr(c, "custom_id", "") == "economy:inventory")
 
     interaction = MagicMock()

@@ -61,12 +61,12 @@ def _find_button(view: discord.ui.View, label_substr: str) -> discord.ui.Button:
 # ---------------------------------------------------------------------------
 
 
-def test_admin_view_has_fifteen_components_across_four_rows():
+def test_admin_view_has_thirteen_components_across_four_rows():
     view = _admin_view()
     # Help-menu regrouping (PR #1290): Server & Admin is the consolidated
-    # operator section. 4 tool buttons (row 0) + 9 navigation buttons
-    # (rows 1-2) + Help + Overview (row 3) = 15.
-    assert len(view.children) == 15
+    # operator section. 4 tool buttons (row 0) + 7 navigation buttons
+    # (rows 1-2) + Help + Overview (row 3) = 13.
+    assert len(view.children) == 13
     rows = sorted({c.row for c in view.children})
     assert rows == [0, 1, 2, 3]
 
@@ -82,14 +82,14 @@ def test_admin_view_row_zero_contains_four_existing_tool_buttons():
     assert any("Log Level" in (lbl or "") for lbl in labels)
 
 
-def test_admin_view_navigation_buttons_cover_all_nine_destinations():
+def test_admin_view_navigation_buttons_cover_all_seven_destinations():
     view = _admin_view()
     nav_labels = [
         c.label
         for c in view.children
         if c.row in (1, 2) and isinstance(c, discord.ui.Button)
     ]
-    assert len(nav_labels) == 9
+    assert len(nav_labels) == 7
     # Order-independent — verify each destination is reachable from the
     # consolidated Server & Admin panel (help-menu regrouping, PR #1290).
     joined = " | ".join(lbl or "" for lbl in nav_labels)
@@ -97,9 +97,7 @@ def test_admin_view_navigation_buttons_cover_all_nine_destinations():
     assert "Server Management" in joined
     assert "Channels" in joined
     assert "AI" in joined
-    assert "Platform" in joined
     assert "Diagnostics" in joined
-    assert "UX Lab" in joined
     assert "Logging" in joined
     assert "Cleanup" in joined
 
@@ -121,7 +119,7 @@ def test_admin_overview_description_groups_tools_and_navigation():
     description = embed.description or ""
     assert "Tools" in description
     assert "Configure & Operate" in description
-    assert "Platform & Diagnostics" in description
+    assert "Diagnostics" in description
 
 
 # ---------------------------------------------------------------------------
@@ -193,59 +191,28 @@ async def test_logging_button_bails_when_defer_fails():
 
 
 @pytest.mark.asyncio
-async def test_platform_button_opens_platform_hub_view():
-    view = _admin_view()
+async def test_platform_opens_from_diagnostics_and_back():
+    from views.diagnostic.hub_panel import _DiagnosticsHubView
+
+    author = _admin_view()._author
+    view = _DiagnosticsHubView(author)
     btn = _find_button(view, "Platform")
     interaction = MagicMock()
-    interaction.user = view._author
+    interaction.user = author
     with (
         patch(
-            "cogs.admin_cog.safe_defer",
+            "views.diagnostic.hub_panel.safe_defer",
             new_callable=AsyncMock,
             return_value=True,
         ),
         patch(
-            "cogs.admin_cog.safe_edit",
-            new_callable=AsyncMock,
-            return_value=True,
+            "views.diagnostic.hub_panel.safe_edit", new_callable=AsyncMock
         ) as edit,
     ):
         await btn.callback(interaction)
-    # _PlatformHubView is the swap target — verify by class name to
-    # avoid coupling to the import path.
-    edit.assert_awaited_once()
-    swapped_view = edit.await_args.kwargs["view"]
-    assert type(swapped_view).__name__ == "_PlatformHubView"
-
-
-@pytest.mark.asyncio
-async def test_platform_button_attaches_back_to_admin_button():
-    view = _admin_view()
-    btn = _find_button(view, "Platform")
-    interaction = MagicMock()
-    interaction.user = view._author
-    captured: dict[str, discord.ui.View] = {}
-
-    async def _capture_edit(interaction, **kwargs):
-        captured["view"] = kwargs["view"]
-        return True
-
-    with (
-        patch(
-            "cogs.admin_cog.safe_defer",
-            new_callable=AsyncMock,
-            return_value=True,
-        ),
-        patch("cogs.admin_cog.safe_edit", new=_capture_edit),
-    ):
-        await btn.callback(interaction)
-    sub_view = captured["view"]
-    back_btns = [
-        c
-        for c in sub_view.children
-        if isinstance(c, discord.ui.Button) and "Back to Admin" in (c.label or "")
-    ]
-    assert len(back_btns) == 1
+    platform = edit.await_args.kwargs["view"]
+    assert type(platform).__name__ == "_PlatformHubView"
+    assert "↩ Back to Diagnostics" in [getattr(c, "label", "") for c in platform.children]
 
 
 # ---------------------------------------------------------------------------
