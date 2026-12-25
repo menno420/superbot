@@ -27,6 +27,7 @@ If no matching report is found a fresh one is posted.
 
 - **Service checks** use the same snapshot as Platform, including a database probe
   and a fresh consistency check. Unknown means the check could not confirm status.
+  A failed consistency check is named, such as `Consistency (config arbitration)`.
   Open `/platform` → Runtime / status to investigate. No raw errors are sent.
 - **Configuration** shows the worker AI switch, automatic slash sync and effective
   image limits. These are deployment settings. Use `/settings` in the relevant

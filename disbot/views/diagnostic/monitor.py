@@ -15,7 +15,7 @@ import config
 from core.runtime import usage
 from core.runtime.interaction_helpers import safe_defer
 from services import admin_monitor as monitor
-from services.health_contracts import SnapshotStatus
+from services.health_contracts import SnapshotStatus, SubsystemHealth
 from services.usage_service import Report
 from services.usage_writer import midnight
 from utils.usage_card import Card
@@ -45,6 +45,20 @@ _SYSTEMS = {
 }
 
 
+def _label(section: SubsystemHealth) -> str:
+    """A failed consistency check is named. The names are ours, never raw findings."""
+    label = section.name.upper() if section.name == "ai" else section.name.title()
+    if section.name != "consistency" or section.status == SnapshotStatus.HEALTHY:
+        return label
+    prefix = "consistency.blocking:"
+    checks = [
+        f.fingerprint.removeprefix(prefix).replace("_", " ").lower()
+        for f in section.findings
+        if f.fingerprint.startswith(prefix)
+    ]
+    return f"{label} ({', '.join(checks[:3])})" if checks else label
+
+
 def dashboard(reading: monitor.Reading) -> discord.Embed:
     """Only allowlisted status, configuration and totals. No raw findings or logs."""
     health, usage = reading.health, reading.usage
@@ -71,9 +85,7 @@ def dashboard(reading: monitor.Reading) -> discord.Embed:
         SnapshotStatus.HEALTHY,
     ):
         names = [
-            name.upper() if name == "ai" else name.title()
-            for name, section in sections.items()
-            if section.status == state
+            _label(section) for section in sections.values() if section.status == state
         ]
         if names:
             groups.append(f"**{state.value.title()}**  ·  " + ", ".join(names))
