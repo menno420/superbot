@@ -175,6 +175,7 @@ async def test_detail_guild_local_visible_to_origin(monkeypatch):
             5,
             title="secret",
             visibility="guild",
+            approval_status="approved",
             origin_guild_id=10,
             current_guild_id=10,
         )

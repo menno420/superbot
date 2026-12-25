@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:23:18Z",
+    "generated_at": "2026-12-25T20:32:01Z",
     "build": {
-      "commit": "c1496f09",
-      "subject": "Merge branch 'main' into claude/moderation-fixes",
-      "committed_at": "2026-12-25T20:23:18Z"
+      "commit": "ebb6cf26",
+      "subject": "Merge main",
+      "committed_at": "2026-12-25T20:32:01Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 123,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 53
+      "bot_changelog": 54
     }
   },
   "catalogue": [
@@ -3941,6 +3941,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-bloons-fixes.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Bloons: texts that work, answers you can read",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-bet-and-inventory-fixes.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Lost bets, the full inventory and old buttons",
@@ -4155,17 +4163,15 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-day-close-out.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — closing the day: one test list and two new wishes",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Bloons: clearer answers, readable leaderboards",
+      "kind": "fix",
+      "summary": "Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works."
+    },
     {
       "date": "2026-12-25",
       "title": "Moderation, tickets and logs you can trust",
@@ -4486,20 +4492,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-12-hub-upkeep",
-      "date": "2026-07-12",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-13-hub-upkeep-codex-p2",
       "date": "2026-07-13",
@@ -7285,6 +7277,20 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-25-bloons-fixes",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -9008,7 +9014,7 @@
           "parent": "strat",
           "access": "",
           "aliases": [],
-          "brief": "List strategy memory entries available in this guild.",
+          "brief": "List the strategies of this server.",
           "classification": "",
           "has_panel": false,
           "button_backed": false

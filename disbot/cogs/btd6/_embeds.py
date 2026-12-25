@@ -80,6 +80,7 @@ def _format_age(last_fetched_at: datetime | None) -> str:
 def _format_live_facts_value(
     summaries: tuple[btd6_knowledge_service.FactKindSummary, ...],
     *,
+    staff: bool = False,
     max_rows: int = 12,
 ) -> str:
     """Render the Live facts field value, ordered useful-first.
@@ -89,20 +90,21 @@ def _format_live_facts_value(
     25-row embed-field maximum.
     """
     if not summaries:
-        return (
-            "No facts ingested yet. Run `!btd6 refresh-source <key>` "
-            "or wait for the next supervisor cycle."
-        )
+        if staff:
+            return (
+                "Nothing yet. Fetch it with `!btd6 events refresh-source <key>`, "
+                "or wait for the next automatic update."
+            )
+        return "Nothing yet."
     ordered = sorted(summaries, key=lambda s: _live_kind_sort_key(s.entity_kind))
     kept = ordered[:max_rows]
     lines = []
     for summary in kept:
         emoji = _BUCKET_EMOJI.get(summary.bucket, "⚪")
         age = _format_age(summary.last_fetched_at)
-        count = f"{summary.fact_count} facts" if summary.fact_count != 1 else "1 fact"
+        count = f"{summary.fact_count} stored"
         lines.append(
-            f"{emoji} `{_short_kind(summary.entity_kind):<10}` "
-            f"{count} · newest fact {age}",
+            f"{emoji} `{_short_kind(summary.entity_kind):<10}` {count} · newest {age}",
         )
     dropped = len(ordered) - len(kept)
     if dropped > 0:
@@ -110,29 +112,28 @@ def _format_live_facts_value(
     return "\n".join(lines)
 
 
-async def build_status_embed() -> discord.Embed:
+async def build_status_embed(*, staff: bool = False) -> discord.Embed:
     """BTD6 status: seed taxonomy + live ``btd6_facts`` aggregates.
 
-    Two blocks. The "Reference (seed)" block reflects the static
+    ``staff`` adds where the data is stored and how to bring it up to date;
+    a member can do nothing with that.
+
+    Two blocks. The "What I know" block reflects the static
     fixture set — towers, heroes, modes, rounds — and is what the
-    deterministic resolver answers from. The "Live facts" block
+    deterministic resolver answers from. The "Live event data" block
     aggregates ``btd6_facts`` by ``entity_kind`` and bucketizes the
     newest-fact age via the central freshness helper. Per-source-key
-    health stays in ``!btd6 source-health``.
+    health stays in ``!btd6 events source-health``.
     """
     embed = discord.Embed(
         title="🐵 BTD6 Assistant — Status",
-        description=(
-            "Deterministic facts plus live grounding for matched intents. "
-            "Natural-language replies are gated by the AI Platform."
-        ),
+        description="What I know about the game, and how fresh the live events are.",
         color=discord.Color.green(),
     )
     embed.add_field(
-        name="📚 Reference (seed)",
+        name="📚 What I know",
         value=(
-            f"Data version: `{btd6_knowledge_service.data_version()}` · "
-            f"Game version: `{btd6_knowledge_service.game_version()}`\n"
+            f"Game version: **{btd6_knowledge_service.game_version()}**\n"
             f"Towers: **{len(btd6_knowledge_service.list_towers())}** · "
             f"Heroes: **{len(btd6_knowledge_service.list_heroes())}** · "
             f"Maps: **{len(btd6_knowledge_service.list_maps())}** · "
@@ -143,13 +144,18 @@ async def build_status_embed() -> discord.Embed:
     )
     summaries = await btd6_knowledge_service.fact_summary_by_kind()
     embed.add_field(
-        name="📊 Live facts (btd6_facts)",
-        value=_format_live_facts_value(summaries),
+        name="📊 Live event data",
+        value=_format_live_facts_value(summaries, staff=staff),
         inline=False,
     )
+    if not staff:
+        return embed
     embed.add_field(
         name="🗄️ Data source",
-        value=f"`{btd6_data_service.data_source_label()}`",
+        value=(
+            f"`{btd6_data_service.data_source_label()}` · "
+            f"data version `{btd6_knowledge_service.data_version()}`"
+        ),
         inline=False,
     )
     drift = btd6_data_service.served_data_drift()

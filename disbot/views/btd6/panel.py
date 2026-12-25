@@ -98,7 +98,7 @@ async def build_btd6_panel_embed() -> discord.Embed:
 
     Two information blocks:
 
-    * Reference (seed) — data/game version + entity counts; what the
+    * What I know — game version + entity counts; what the
       deterministic resolver answers from.
     * Currently active — the latest race/boss/CT/odyssey/event by name
       from ``btd6_facts``, prefixed with a per-kind freshness badge so
@@ -120,10 +120,9 @@ async def build_btd6_panel_embed() -> discord.Embed:
         color=_PANEL_COLOR,
     )
     embed.add_field(
-        name="📚 Reference (seed)",
+        name="📚 What I know",
         value=(
-            f"Data version: `{vm.data_version}` · "
-            f"Game version: `{vm.game_version}`\n"
+            f"Game version **{vm.game_version}**\n"
             f"{vm.tower_count} towers • "
             f"{vm.hero_count} heroes • "
             f"{vm.map_count} maps • "
@@ -140,7 +139,7 @@ async def build_btd6_panel_embed() -> discord.Embed:
     embed.set_footer(
         text=(
             "!btd6 ask <q> · !btd6 tower <n> · !btd6 round <N> · "
-            "!btd6 leaderboard <race|boss> · !btd6 status"
+            "!btd6 events leaderboard <race|boss> · !btd6 status"
         ),
     )
 

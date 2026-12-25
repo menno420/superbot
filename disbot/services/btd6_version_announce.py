@@ -96,6 +96,20 @@ async def clear_channel(guild_id: int) -> None:
     await db.set_setting(guild_id, BTD6_VERSION_ANNOUNCEMENT_CHANNEL, "")
 
 
+async def detection_is_on() -> bool:
+    """Does the bot look for new versions at all?
+
+    Two switches of the bot owner: live data as a whole, and the Steam news
+    source. With either one off no announcement is ever sent.
+    """
+    from services import btd6_ingestion_supervisor, btd6_source_registry
+
+    if not btd6_ingestion_supervisor.is_enabled():
+        return False
+    usable, _reason = await btd6_source_registry.is_source_usable("steam_btd6_news")
+    return usable
+
+
 # ---------------------------------------------------------------------------
 # Subscription lifecycle
 # ---------------------------------------------------------------------------

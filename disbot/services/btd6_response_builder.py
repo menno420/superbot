@@ -16,7 +16,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from services.btd6_data_service import BloonEntry, HeroEntry, MapEntry, ModeEntry
+from services.btd6_data_service import (
+    BloonEntry,
+    HeroEntry,
+    MapEntry,
+    ModeEntry,
+    get_dataset,
+)
 from services.btd6_knowledge_service import (
     RoundFact,
     TowerFact,
@@ -25,6 +31,7 @@ from services.btd6_knowledge_service import (
 )
 from services.btd6_live_query_service import TowerRestrictionContext
 from services.btd6_resolver_service import ResolvedIntent
+from utils.btd6.fact_text import readable_fact
 
 
 @dataclass(frozen=True)
@@ -44,9 +51,13 @@ class BTD6Response:
     # Towers use these for the per-path upgrade-cost breakdown.
     fields: tuple[tuple[str, str], ...] = field(default_factory=tuple)
     # Optional live grounding bundle from btd6_context_service. Already
-    # sanitised + provenance-labelled; the renderer surfaces these as a
-    # dedicated "Live data" field separate from the deterministic body.
+    # sanitised + provenance-labelled; the renderer shows what the answer does
+    # not tell yet in a "More details" field.
     live_facts: tuple[str, ...] = ()
+    # What this answer is about, and the kinds of fact about it that would only
+    # say the same again (or list every stat of it). The renderer skips those.
+    subject: str = ""
+    repeats: tuple[str, ...] = ()
 
 
 def _source_label() -> str:
@@ -149,6 +160,24 @@ def _format_upgrade_path(
     return " → ".join(parts)
 
 
+_TOWER_REPEATS = (
+    "btd6_tower",
+    "btd6_upgrade",
+    "btd6_cost",
+    "btd6_tower_stats normal",
+    "btd6_tower_stats effect",
+    "btd6_paragon_stats normal",
+    "btd6_paragon_stats scaling",
+    "btd6_paragon_stats effect",
+)
+_HERO_REPEATS = (
+    "btd6_hero",
+    "btd6_hero_stats normal",
+    "btd6_hero_level",
+    "btd6_hero_buff",
+)
+
+
 def for_tower(
     fact: TowerFact,
     *,
@@ -184,6 +213,8 @@ def for_tower(
         sources=(_source_label(),),
         follow_up="Ask about a specific upgrade tier with `!btd6 tower <name>`.",
         live_facts=_format_restriction_lines(restrictions),
+        subject=tower.canonical,
+        repeats=_TOWER_REPEATS,
     )
 
 
@@ -208,6 +239,8 @@ def for_hero(
         sources=(_source_label(),),
         follow_up="Try `!btd6 round <N>` to see what waves the hero faces.",
         live_facts=_format_restriction_lines(restrictions),
+        subject=hero.canonical,
+        repeats=_HERO_REPEATS,
     )
 
 
@@ -223,7 +256,12 @@ def for_map(game_map: MapEntry) -> BTD6Response:
         why_it_matters=why,
         sources=(_source_label(),),
         confidence="high",
-        follow_up="Pair with `!btd6 mode <name>` for mode-specific advice.",
+        fields=(
+            ("Water", "Yes, water towers fit here." if game_map.has_water else "No."),
+        ),
+        follow_up="Ask about a mode too, like `!btd6 ask CHIMPS`.",
+        subject=game_map.canonical,
+        repeats=("btd6_map",),
     )
 
 
@@ -275,6 +313,8 @@ def for_round(fact: RoundFact) -> BTD6Response:
         confidence="high",
         sources=(_source_label(),),
         follow_up="Use `!btd6 ask` for strategy advice on a specific round.",
+        subject=f"Round {fact.round_number}",
+        repeats=("btd6_round",),
     )
 
 
@@ -309,6 +349,16 @@ def for_bloon(bloon: BloonEntry) -> BTD6Response:
         options.append(f"Immune to: {', '.join(bloon.immune_to)}")
     if bloon.properties:
         options.append(f"Properties: {', '.join(bloon.properties)}")
+    fields: tuple[tuple[str, str], ...] = ()
+    late = get_dataset().super_ceramic if bloon.id == "ceramic" else None
+    if late is not None:
+        fields = (
+            (
+                f"Super Ceramic (round {late.start_round} and later)",
+                f"Health: {late.health} ({late.health_fortified} fortified) · "
+                f"RBE: {late.rbe} ({late.rbe_fortified} fortified)",
+            ),
+        )
     return BTD6Response(
         title=f"{bloon.canonical} — bloon ({bloon.category})",
         short_answer=bloon.description,
@@ -317,6 +367,9 @@ def for_bloon(bloon: BloonEntry) -> BTD6Response:
         confidence="high",
         sources=(_source_label(),),
         follow_up="Ask about a specific round to see where this bloon appears.",
+        fields=fields,
+        subject=bloon.canonical,
+        repeats=("btd6_bloon",),
     )
 
 
@@ -328,21 +381,18 @@ def for_reference_facts(facts: tuple[str, ...]) -> BTD6Response:
     Without this, the menu's Ask path showed the right facts under a
     "couldn't find anything" headline (the #655 verification's item-5 gap);
     the AI tool path had no such problem because the model reads the facts
-    directly. The first fact leads; the renderer's Live-data field carries
-    the full list.
+    directly. The first fact a person can read leads; the renderer's
+    "More details" field carries the others.
     """
-    headline = facts[0]
-    # Strip the machine-ish "[btd6_kind]" routing prefix from the headline —
-    # the full prefixed lines still render in the Live-data field.
-    if headline.startswith("[") and "] " in headline:
-        headline = headline.split("] ", 1)[1]
+    # Only notes for the AI left: the question was about a live event.
+    headline = next(
+        filter(None, map(readable_fact, facts)),
+        "I have no live information about that event right now. "
+        "**Live Events** in `!btd6` shows what I do have.",
+    )
     return BTD6Response(
         title="BTD6 reference",
         short_answer=headline,
-        why_it_matters=(
-            f"Matched {len(facts)} verified fact(s) from the BTD6 dataset "
-            "(full list below)."
-        ),
         confidence="medium",
         sources=(_source_label(),),
         live_facts=facts,
@@ -372,21 +422,16 @@ def for_list_reply(reply: str) -> BTD6Response:
 # The one string the unresolved path is recognised by (``answer_question``
 # upgrades an unresolved response to ``for_reference_facts`` when grounding
 # found facts anyway) — never compare against a literal copy of the title.
-UNRESOLVED_TITLE = "No BTD6 entities recognised"
+UNRESOLVED_TITLE = "I don't know that one"
 
 
-def for_unresolved(intent: ResolvedIntent) -> BTD6Response:
+def for_unresolved(_intent: ResolvedIntent) -> BTD6Response:
     return BTD6Response(
         title=UNRESOLVED_TITLE,
         short_answer=(
-            "I couldn't find a tower, hero, map, mode, round, or bloon in your message."
-        ),
-        why_it_matters=(
-            f"Confidence: {intent.confidence:.2f}. Try mentioning a tower "
-            "by name (e.g. ``Dart Monkey``), a map, a bloon, a power, or a "
-            "round number like ``round 63``."
+            "I couldn't find a tower, hero, map, mode, round, or bloon in your "
+            "message. Try a name, like `Dart Monkey`, or a round, like `round 63`."
         ),
         confidence="low",
         sources=(_source_label(),),
-        follow_up=("Use `!btd6 status` to confirm the BTD6 assistant is enabled."),
     )

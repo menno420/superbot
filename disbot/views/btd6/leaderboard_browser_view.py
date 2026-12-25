@@ -25,6 +25,7 @@ from services.btd6_view_model_service import (
     build_leaderboard_list_view_model,
 )
 from utils.btd6.freshness_render import BUCKET_BADGE, render_freshness_warning
+from utils.btd6.leaderboard_score import format_score
 from views.base import HubView
 from views.navigation import attach_back_button
 
@@ -77,19 +78,15 @@ def build_leaderboard_detail_embed(vm: LeaderboardDetailViewModel) -> discord.Em
     if not vm.rows:
         embed.description = (
             f"No leaderboard rows stored for `{vm.event_id}` yet. "
-            f"Try `!btd6 refresh-source {vm.freshness.source_key}`."
+            "Staff can fetch it with "
+            f"`!btd6 events refresh-source {vm.freshness.source_key}`."
         )
     else:
         lines: list[str] = []
         for row in vm.rows:
-            if row.score is not None:
-                score_render = f"score=`{row.score}`"
-            elif row.score_parts:
-                score_render = "score=" + "/".join(str(p) for p in row.score_parts)
-            else:
-                score_render = ""
+            score = format_score(vm.event_kind, row.score, row.score_parts)
             lines.append(
-                f"#{row.rank} **{row.display_name or '—'}** · {score_render}".rstrip(
+                f"#{row.rank} **{row.display_name or '—'}** · {score}".rstrip(
                     " ·",
                 ),
             )

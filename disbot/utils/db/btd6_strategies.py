@@ -101,8 +101,15 @@ async def search_strategies(
     approval_status: str | None = None,
     map_name: str | None = None,
     mode: str | None = None,
+    for_member: bool = False,
+    member_id: int | None = None,
     limit: int = 25,
 ) -> list[dict[str, Any]]:
+    """Newest first. ``for_member`` leaves out what an ordinary member may not see.
+
+    That is every rejected strategy, and those still waiting for staff unless
+    ``member_id`` sent them in.
+    """
     sql = f"SELECT {_BASE_COLUMNS} FROM btd6_strategies"
     args: list[Any] = []
     clauses: list[str] = []
@@ -124,6 +131,13 @@ async def search_strategies(
     if mode is not None:
         args.append(mode)
         clauses.append(f"mode = ${len(args)}")
+    if for_member:
+        args.append(member_id)
+        clauses.append(
+            "(approval_status IN ('approved', 'unpublished')"
+            " OR (approval_status <> 'rejected'"
+            f" AND submitted_by = ${len(args)}))",
+        )
     if clauses:
         sql += " WHERE " + " AND ".join(clauses)
     args.append(int(limit))
