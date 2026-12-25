@@ -140,7 +140,8 @@ def _finished_games():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("which", range(3))
-async def test_a_finished_game_leaves_the_next_screen_alone(which):
+async def test_a_finished_game_leaves_the_next_screen_alone(monkeypatch, which):
+    monkeypatch.setattr(interaction_helpers, "_shown", type(interaction_helpers._shown)())
     view = _finished_games()[which]()
     view.message = MagicMock(id=700 + which, edit=AsyncMock())
     interaction_helpers._note_shown(700 + which, discord.ui.View())
