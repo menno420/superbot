@@ -252,9 +252,11 @@ class AIReviewCog(commands.Cog):
             await ctx.send("This command needs a server context.")
             return
         await review.set_review_channel(guild.id, None)
-        await ctx.send(
+        await private_report(
+            ctx,
             "✅ Review channel cleared — entries are still recorded; query them "
             "with `!aireview list`.",
+            permission="manage_guild",
         )
 
     @aireview_group.command(name="list")  # type: ignore[arg-type]
@@ -384,7 +386,7 @@ class AIReviewCog(commands.Cog):
             lines.append(f"⚠️ No {word} {', '.join(missing)} in this server.")
         if len(entry_ids) > _MAX_RESOLVE:
             lines.append(f"Only the first {_MAX_RESOLVE} were read.")
-        await ctx.send("\n".join(lines))
+        await private_report(ctx, "\n".join(lines), permission="manage_guild")
 
     # ------------------------------------------------------- preset subgroup
 
@@ -434,12 +436,18 @@ class AIReviewCog(commands.Cog):
             return
         entry = await review.get_entry(guild.id, entry_id)
         if entry is None:
-            await ctx.send(f"⚠️ No review entry `#{entry_id}` in this server.")
+            await private_report(
+                ctx,
+                f"⚠️ No review entry `#{entry_id}` in this server.",
+                permission="manage_guild",
+            )
             return
         question = (entry.get("question") or "").strip()
         if not question:
-            await ctx.send(
+            await private_report(
+                ctx,
                 f"⚠️ Entry `#{entry_id}` has no captured question text to key a preset on.",
+                permission="manage_guild",
             )
             return
         await self._store_preset(
@@ -535,12 +543,14 @@ class AIReviewCog(commands.Cog):
             await ctx.send("This command needs a server context.")
             return
         ok = await presets.remove_preset(guild.id, preset_id, actor_id=ctx.author.id)
-        await ctx.send(
+        await private_report(
+            ctx,
             (
                 f"✅ Preset `#{preset_id}` removed."
                 if ok
                 else f"⚠️ No preset `#{preset_id}` in this server."
             ),
+            permission="manage_guild",
         )
 
 

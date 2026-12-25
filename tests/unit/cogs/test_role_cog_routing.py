@@ -37,6 +37,8 @@ def _stub_role_exemptions():
     from services import role_exemption_service as res
 
     with (
+        # Exercise the handlers directly without running a daily loop on a mock bot.
+        patch("discord.ext.tasks.Loop.start"),
         patch.object(
             res,
             "get_exempt_role_ids",
@@ -383,6 +385,11 @@ async def test_setrole_routes_through_role_automation_seam():
         ) as seam,
     ):
         await cog.setrole.callback(cog, ctx, 7, role_name="Veteran")
+        from tests.support.private_reports import opened_report
+
+        assert "Veteran" not in repr(ctx.send.await_args)
+        for _ in range(2):
+            assert "Veteran" in (await opened_report(ctx)).description
 
     seam.assert_awaited_once_with(
         guild_id=1,

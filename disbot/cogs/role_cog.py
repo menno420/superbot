@@ -97,7 +97,11 @@ class RoleCog(commands.Cog):
         thresholds = await db.get_role_thresholds(guild.id)
         if not thresholds:
             if ctx:
-                await ctx.send("✅ Role check complete — 0 assignment(s) made.")
+                await private_report(
+                    ctx,
+                    "✅ Role check complete — 0 assignment(s) made.",
+                    permission="administrator",
+                )
             return 0
 
         from services import role_exemption_service
@@ -123,7 +127,9 @@ class RoleCog(commands.Cog):
         )
 
         if ctx:
-            await ctx.send(_format_role_check_result(result))
+            await private_report(
+                ctx, _format_role_check_result(result), permission="administrator"
+            )
         return result.succeeded
 
     # ------------------------------------------------------------------ primary commands
@@ -239,9 +245,17 @@ class RoleCog(commands.Cog):
             actor_type="admin",
         )
         if result.outcome == SUCCESS:
-            await ctx.send(f"✅ Created role **{result.steps[0].target_name}**.")
+            await private_report(
+                ctx,
+                f"✅ Created role **{result.steps[0].target_name}**.",
+                permission="manage_roles",
+            )
         else:
-            await ctx.send(f"❌ Could not create role: {result.first_error}")
+            await private_report(
+                ctx,
+                f"❌ Could not create role: {result.first_error}",
+                permission="manage_roles",
+            )
 
     @commands.command(
         name="deleterole",
@@ -260,9 +274,15 @@ class RoleCog(commands.Cog):
             actor_type="admin",
         )
         if result.outcome == SUCCESS:
-            await ctx.send(f"🗑️ Deleted role **{name}**.")
+            await private_report(
+                ctx, f"🗑️ Deleted role **{name}**.", permission="manage_roles"
+            )
         else:
-            await ctx.send(f"❌ Could not delete **{name}**: {result.first_error}")
+            await private_report(
+                ctx,
+                f"❌ Could not delete **{name}**: {result.first_error}",
+                permission="manage_roles",
+            )
 
     @commands.command(
         name="setrole",
@@ -293,8 +313,10 @@ class RoleCog(commands.Cog):
             days=days,
             actor_id=ctx.author.id,
         )
-        await ctx.send(
+        await private_report(
+            ctx,
             f"✅ Role **{store_name}** will be assigned after **{days}** day(s).",
+            permission="administrator",
         )
 
     @commands.command(
@@ -325,7 +347,11 @@ class RoleCog(commands.Cog):
             actor_id=ctx.author.id,
         )
         invalidate_xp_threshold_roles(ctx.guild.id)
-        await ctx.send(f"✅ Removed **{match}** from time-based assignment.")
+        await private_report(
+            ctx,
+            f"✅ Removed **{match}** from time-based assignment.",
+            permission="administrator",
+        )
 
     @commands.command(
         name="debugroles",
@@ -443,13 +469,16 @@ class RoleCog(commands.Cog):
         try:
             await message.add_reaction(emoji)
         except discord.HTTPException:
-            await ctx.send(
+            await private_report(
+                ctx,
                 "⚠️ Role saved, but I couldn't add the reaction (invalid emoji?).",
+                permission="manage_roles",
             )
             return
-        await ctx.send(
+        await private_report(
+            ctx,
             f"✅ Reaction role set: reacting with {emoji} assigns **{role.name}**.",
-            delete_after=15,
+            permission="manage_roles",
         )
 
     @commands.command(name="removereactrole")
@@ -467,9 +496,10 @@ class RoleCog(commands.Cog):
             emoji,
             actor_id=ctx.author.id,
         )
-        await ctx.send(
+        await private_report(
+            ctx,
             f"✅ Reaction role for {emoji} on that message removed.",
-            delete_after=10,
+            permission="manage_roles",
         )
 
     @commands.command(name="listreactroles")

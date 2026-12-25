@@ -251,18 +251,18 @@ async def test_adventure_terminal_transition_only(events, monkeypatch):
 
 def test_game_breakdown_does_not_sum_overlapping_counts():
     r = usage_service.Report(1, datetime.now(timezone.utc), True)
-    r.games.update(
-        {
-            "mining.dig": 3,
-            "xp.mining": 5,
-            "fishing.cast": 2,
-            "farm.collect": 1,
-            "rps.pvp": 1,
-        }
-    )
-    r.economy.update({"farm.collect": 1})
+    now = datetime.now(timezone.utc)
+    for feature, count in {
+        "game.mining.dig": 3,
+        "game.xp.mining": 5,
+        "game.fishing.cast": 2,
+        "game.farm.collect": 1,
+        "game.rps.pvp": 1,
+        "economy.farm.collect": 1,
+    }.items():
+        r.add(dict(kind="task", feature=feature, outcome="ok", n=count, first_at=now, last_at=now))
     assert r.game_results.total() == 7 and r.awards.total() == 5 and not r.activity
-    assert r.economy.total() == 1
+    assert r.economy.total() == 1 and not r.tasks
     embed = build_usage_embed(r, "Games & economy")
     names = [f.name for f in embed.fields]
     assert "Game outcomes · 7" in names and "XP awards · 5" in names
