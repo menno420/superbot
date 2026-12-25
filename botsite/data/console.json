@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T03:31:29Z",
+    "generated_at": "2026-12-25T09:52:57Z",
     "build": {
-      "commit": "48c5ec55",
-      "subject": "Merge main",
-      "committed_at": "2026-12-25T03:31:29Z"
+      "commit": "66239506",
+      "subject": "Merge pull request #2623 from menno420/codex/private-panels-activity",
+      "committed_at": "2026-12-25T09:52:57Z"
     },
     "schema_version": 1
   },
@@ -34,9 +34,25 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-private-panels-activity.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 - Private panels and activity",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-painted-backgrounds.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — painted backgrounds, and one made by the AI",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-names-fit.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — names fit on the rankings",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -472,22 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-scorebook.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — one scorebook for every leaderboard",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-scorebook-live-fixes.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — leaderboards: what the live test found",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -810,34 +810,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-fix-codex-final-review-yaml",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "ci-fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-email2-sidebar-correction",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-email2-idle-observability",
       "date": "2026-07-11",
@@ -3601,6 +3573,34 @@
       "date": "2026-12-25",
       "model": "gpt-6",
       "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-private-panels-activity",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-names-fit",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
       "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
