@@ -15,6 +15,7 @@ from services.quiz_service import QuizError
 from utils import dice
 from utils.ui_constants import GENERAL_COLOR, SUCCESS_COLOR
 from views.base import BaseView, send_panel
+from views.hub_children import HubChildButton
 from views.quiz.trivia import Running, Trivia
 
 logger = logging.getLogger("bot")
@@ -59,9 +60,9 @@ def _load_content() -> dict:
 
 
 def _overview_embed() -> discord.Embed:
-    """Build the General subsystem panel overview embed."""
+    """What the Fun menu offers."""
     return discord.Embed(
-        title="💬 General",
+        title="🎲 Fun",
         description=(
             "**💡 Fact** — random interesting fact\n"
             "**😄 Joke** — random joke\n"
@@ -71,7 +72,8 @@ def _overview_embed() -> discord.Embed:
             "**🎱 8-Ball** — yes/no question modal\n"
             "**👋 Greet** — random greeting\n"
             "**🎲 Roll** — one die; `!roll d20`, `!pick`, `!flip` and `!teams` "
-            "do more"
+            "do more\n"
+            "**🍃 420** — a little relaxed wisdom"
         ),
         color=GENERAL_COLOR,
     )
@@ -308,6 +310,15 @@ class _GeneralPanelView(BaseView):
     def __init__(self, author: discord.Member | discord.User, cog: General):
         super().__init__(author, public=True, timeout=300)
         self._cog = cog
+        self.add_item(
+            HubChildButton(
+                hub_key="general",
+                subsystem="four_twenty",
+                label="🍃 420",
+                style=discord.ButtonStyle.green,
+                row=2,
+            ),
+        )
 
     def _build_overview(self) -> discord.Embed:
         return _overview_embed()

@@ -28,7 +28,7 @@ async def test_personal_economy_navigation(target, state, monkeypatch):
     if state == "expired":
         interaction.response.defer.side_effect = discord.NotFound(MagicMock(), "expired")
     interaction.edit_original_response = AsyncMock()
-    button = getattr(EconomyPanelView(), target + "_btn")
+    button = getattr(EconomyPanelView.for_old_message(), target + "_btn")
     await button.callback(interaction)
     interaction.message.edit.assert_not_called()
     if state != "fresh":
@@ -86,3 +86,7 @@ def test_attach_back_to_economy_button_no_op_at_component_cap():
     added = attach_back_to_economy_button(view, _author())
     assert added is False
     assert len(view.children) == 25
+
+
+def test_new_economy_panels_leave_inventory_to_character():
+    assert "economy:inventory" not in [c.custom_id for c in EconomyPanelView().children]

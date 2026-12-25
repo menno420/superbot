@@ -133,10 +133,15 @@ def test_hub_tier_floor_still_applies():
     assert decision.reason_code == "tier_floor"
 
 
+def _with_a_button(hubs):
+    """Hidden hubs (Project Moon) open with their command only."""
+    return [h.key for h in hubs if SUBSYSTEMS[h.key]["visibility_mode"] != "hidden"]
+
+
 def test_unknown_tier_string_degrades_to_user_floor():
     projection = HelpProjection.from_visibility(_vis(_ALL, "everyone"))
     visible = {h.key for h in projection.visible_hubs()}
-    assert visible == {h.key for h in hubs_for_tier("user")}
+    assert visible == set(_with_a_button(hubs_for_tier("user")))
 
 
 # ---------------------------------------------------------------------------
@@ -150,9 +155,9 @@ def test_registry_defaults_home_equals_legacy_hubs_for_tier(tier):
     byte-equivalent to the pre-seam ``hubs_for_tier`` rule at every tier."""
     projection = HelpProjection.registry_defaults(tier)
     assert projection.source == "registry_defaults"
-    assert [h.key for h in projection.visible_hubs()] == [
-        h.key for h in hubs_for_tier(tier)
-    ]
+    assert [h.key for h in projection.visible_hubs()] == _with_a_button(
+        hubs_for_tier(tier)
+    )
 
 
 def test_registry_defaults_admin_tier_shows_all_hubs():
@@ -160,7 +165,7 @@ def test_registry_defaults_admin_tier_shows_all_hubs():
     tier) renders for administrators — registry defaults and governance
     can no longer disagree about it."""
     projection = HelpProjection.registry_defaults("administrator")
-    assert {h.key for h in projection.visible_hubs()} == {h.key for h in HUBS}
+    assert {h.key for h in projection.visible_hubs()} == set(_with_a_button(HUBS))
 
 
 # ---------------------------------------------------------------------------

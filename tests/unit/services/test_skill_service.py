@@ -179,7 +179,8 @@ async def test_giving_back_one_tree_or_all(give):
     old = await service.respec(GUILD, USER, "strength", seen=one - 25)
     assert not old.ok and "price" in old.message
     back = await service.respec(GUILD, USER, "strength", seen=one)
-    assert back.ok and str(1000 - one) in back.message
+    assert back.ok and str(one) in back.message
+    assert str(1000 - one) not in back.message
     assert (await service.known(GUILD, USER)).ranks == {"big_heart": 1}
     again = await service.respec(GUILD, USER, "strength", seen=one)
     assert not again.ok and "nothing" in again.message

@@ -7,13 +7,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from cogs import community_spotlight_cog as csc
+from services import level_up_feed
 
 
 @pytest.fixture(autouse=True)
 def _clear_levelup_feed():
-    csc._levelup_feed.clear()
+    level_up_feed._feed.clear()
     yield
-    csc._levelup_feed.clear()
+    level_up_feed._feed.clear()
 
 
 def _make_guild(*, member_count: int | None = 42) -> MagicMock:
@@ -69,6 +70,24 @@ async def test_level_up_feed_caps_at_max_entries():
     cog = csc.CommunitySpotlightCog(bot)
     for level in range(1, 8):
         await cog._on_level_up(guild_id=999, user_id=1, new_level=level)
-    feed = csc._levelup_feed[999]
-    assert len(feed) == csc._MAX_LEVELUP_ENTRIES
+    feed = level_up_feed._feed[999]
+    assert len(feed) == level_up_feed.MAX_ENTRIES
     assert "Level **7**" in feed[-1][1]
+
+
+@pytest.mark.asyncio
+async def test_the_leaderboard_opens_with_the_recent_level_ups(monkeypatch):
+    monkeypatch.setattr("services.member_menu.storage.get_preference", AsyncMock(return_value=None))
+    from cogs.leaderboard_cog import _build_overview_embed
+
+    assert not (await _build_overview_embed(999)).fields
+    for level in (3, 4):
+        level_up_feed.add(999, 1, f"Ann reached Level {level}")
+    with patch.object(
+        level_up_feed.score_service,
+        "hidden_members",
+        new_callable=AsyncMock,
+        return_value=set(),
+    ):
+        embed = await _build_overview_embed(999)
+    assert embed.fields[0].value == "• Ann reached Level 4\n• Ann reached Level 3"

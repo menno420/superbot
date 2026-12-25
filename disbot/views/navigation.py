@@ -500,7 +500,7 @@ def attach_standard_nav(view: discord.ui.View) -> None:
                 row=4,
                 error_message="Could not load the Help menu. Please try again.",
             )
-        parent_hub = meta.get("parent_hub")
+        parent_hub = meta.get("opened_from") or meta.get("parent_hub")
         if parent_hub:
             hub_meta = SUBSYSTEMS.get(parent_hub) or {}
             hub_name = hub_meta.get("display_name", parent_hub)

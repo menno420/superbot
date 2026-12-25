@@ -593,7 +593,8 @@ def actionable_settings_groups() -> tuple[ActionableGroup, ...]:
     per-schema ``domain_panels`` declarations (Settings Phase 2 — see the
     note above). Inclusion rule (audit §6):
 
-    * ``visibility_mode='internal'`` never appears;
+    * ``visibility_mode='internal'`` never appears, and neither does a hidden
+      subsystem that is not part of a bigger menu (the search still finds it);
     * otherwise the subsystem needs at least one actionable surface —
       an *editable* scalar (a ``SettingSpec`` with a ``settings_key``),
       a declared binding, a declared resource requirement, or a
@@ -616,7 +617,8 @@ def actionable_settings_groups() -> tuple[ActionableGroup, ...]:
     groups: list[ActionableGroup] = []
     tier_by_sub: dict[str, int] = {}
     for name, meta in SUBSYSTEMS.items():
-        if meta.get("visibility_mode", "normal") == "internal":
+        mode = meta.get("visibility_mode", "normal")
+        if mode == "internal" or (mode == "hidden" and not meta.get("opened_from")):
             continue
         schema = schemas.get(name)
         editable = (

@@ -47,8 +47,24 @@ async def build_inventory_embed(user_id: int, guild_id: int) -> discord.Embed:
     """What is in your pack."""
     inventory = await db.get_mining_inventory(str(user_id), guild_id)
     embed = discord.Embed(title="🎒 Your pack", color=MINING_COLOR)
+    bought = {
+        name: count
+        for name, count in (await db.get_inventory(user_id, guild_id)).items()
+        if count > 0
+    }
+    if bought:
+        embed.add_field(
+            name="🛒 From the shop",
+            value=" · ".join(
+                f"**{count}** {name.replace('_', ' ')}"
+                for name, count in sorted(bought.items())
+            )[:1024],
+            inline=False,
+        )
     if not any(count > 0 for count in inventory.values()):
         embed.description = "Empty. ⛏️ Mine and 🌲 Harvest fill it."
+        if bought:
+            embed.description = "Nothing mined yet. ⛏️ Mine and 🌲 Harvest do that."
         return embed
     pack = capacity.pack_status(inventory)
     embed.description = (

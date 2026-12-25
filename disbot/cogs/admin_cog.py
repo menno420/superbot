@@ -483,8 +483,8 @@ class _AdminPanelView(HubView):
                 "📊 Server Stats · 📋 Cog List · 🔄 Reload All · 📝 Log Level\n\n"
                 "**Configure & Operate**\n"
                 "🛠 Settings · 🧭 Server Management · 📐 Channels · 🤖 AI\n\n"
-                "**Platform & Diagnostics**\n"
-                "🛰 Platform · 🩺 Diagnostics · 🧪 UX Lab · 📝 Logging · 🧹 Cleanup\n\n"
+                "**Diagnostics**\n"
+                "🩺 Diagnostics · 📝 Logging · 🧹 Cleanup\n\n"
                 "📚 Help"
             ),
             color=ADMIN_COLOR,
@@ -613,26 +613,8 @@ class _AdminPanelView(HubView):
         await self._open_via_help_hook(interaction, cog_name="AICog")
 
     # ------------------------------------------------------------------
-    # Row 2 — Platform & Diagnostics + the moderation-side shortcuts.
+    # Row 2 — Diagnostics (Platform is inside it) + the moderation-side shortcuts.
     # ------------------------------------------------------------------
-
-    @discord.ui.button(label="🛰 Platform", style=discord.ButtonStyle.blurple, row=2)
-    async def platform_btn(
-        self,
-        interaction: discord.Interaction,
-        _: discord.ui.Button,
-    ):
-        if not await safe_defer(interaction):
-            return
-        from views.diagnostic import _PlatformHubView, build_platform_hub_embed
-
-        sub_view = _PlatformHubView(interaction.user)
-        attach_back_to_admin_button(sub_view, interaction.user)
-        await safe_edit(
-            interaction,
-            embed=build_platform_hub_embed(),
-            view=sub_view,
-        )
 
     @discord.ui.button(label="🩺 Diagnostics", style=discord.ButtonStyle.blurple, row=2)
     async def diagnostics_btn(
@@ -641,14 +623,6 @@ class _AdminPanelView(HubView):
         _: discord.ui.Button,
     ):
         await self._open_via_help_hook(interaction, cog_name="DiagnosticCog")
-
-    @discord.ui.button(label="🧪 UX Lab", style=discord.ButtonStyle.blurple, row=2)
-    async def uxlab_btn(
-        self,
-        interaction: discord.Interaction,
-        _: discord.ui.Button,
-    ):
-        await self._open_via_help_hook(interaction, cog_name="UX Lab")
 
     @discord.ui.button(label="📝 Logging", style=discord.ButtonStyle.blurple, row=2)
     async def logging_btn(

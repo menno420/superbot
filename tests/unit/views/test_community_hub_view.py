@@ -93,6 +93,7 @@ def test_discover_primary_comes_from_parent_hub_metadata():
         name
         for name, meta in SUBSYSTEMS.items()
         if meta.get("parent_hub") == "community"
+        and meta["visibility_mode"] != "hidden"
     }
     assert primary_keys == expected
 
@@ -156,15 +157,15 @@ def test_embed_section_headings_present():
 # ---------------------------------------------------------------------------
 
 
-def test_view_has_thirteen_child_buttons():
-    # 10 primary (xp, karma, community_spotlight, welcome, counters, role,
+def test_view_has_twelve_child_buttons():
+    # 9 primary (xp, karma, welcome, counters, role,
     # ticket, uwulock, swearjar, event_signup) + 3 cross-link (counting, chain, leaderboard)
-    # = 13 children when unfiltered. ticket (parent_hub="community") was added
+    # = 12 children when unfiltered. ticket (parent_hub="community") was added
     # with the support-ticket subsystem, uwulock and swearjar on 2026-12-21, event_signup on 2026-12-23;
     # the view wraps primaries past the 5-per-row cap.
     view = CommunityHubView(_author())
     buttons = [c for c in view.children if isinstance(c, _CommunityChildButton)]
-    assert len(buttons) == 13
+    assert len(buttons) == 12
 
 
 def test_buttons_cover_each_target_subsystem():
@@ -177,7 +178,6 @@ def test_buttons_cover_each_target_subsystem():
     assert subsystems == {
         "xp",
         "karma",
-        "community_spotlight",
         "role",
         "welcome",
         "counters",
@@ -197,7 +197,6 @@ def test_button_custom_ids_are_stable_and_namespaced():
     assert ids == {
         "community:open:xp",
         "community:open:karma",
-        "community:open:community_spotlight",
         "community:open:role",
         "community:open:welcome",
         "community:open:counters",
@@ -215,9 +214,9 @@ def test_primaries_wrap_then_cross_links_follow():
     """Primary children (parent_hub="community") fill rows from 0 at 5/row
     (Discord's cap), sorted by ui_priority then key; cross-links
     (Counting/Chain/Leaderboard, declared in hub_registry.cross_link_children)
-    follow on the next free row. With 10 primaries (ticket, xp, karma,
-    community_spotlight, welcome, counters, role, uwulock, swearjar,
-    event_signup by ui_priority) that is row 0 (5) + row 1 (5), then cross-links on row 2.
+    follow on the next free row. With 9 primaries (ticket, xp, karma,
+    welcome, counters, role, uwulock, swearjar,
+    event_signup by ui_priority) that is row 0 (5) + row 1 (4), then cross-links on row 2.
     """
     view = CommunityHubView(_author())
 
@@ -228,8 +227,8 @@ def test_primaries_wrap_then_cross_links_follow():
             if isinstance(btn, _CommunityChildButton) and btn.row == n
         }
 
-    assert _row(0) == {"ticket", "xp", "karma", "community_spotlight", "welcome"}
-    assert _row(1) == {"counters", "role", "uwulock", "swearjar", "event_signup"}
+    assert _row(0) == {"ticket", "xp", "karma", "welcome", "counters"}
+    assert _row(1) == {"role", "uwulock", "swearjar", "event_signup"}
     assert _row(2) == {"counting", "chain", "leaderboard"}
     # No row exceeds Discord's 5-button cap.
     for n in range(5):
@@ -464,7 +463,6 @@ def test_view_falls_back_to_unfiltered_when_lists_omitted():
     assert buttons == {
         "xp",
         "karma",
-        "community_spotlight",
         "role",
         "welcome",
         "counters",

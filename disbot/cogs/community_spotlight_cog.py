@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import datetime
 import logging
-from collections import deque
 from typing import Any
 
 import discord
@@ -18,7 +17,7 @@ from discord.ext import commands, tasks
 from core.events import bus
 from core.runtime import resources
 from core.runtime.interaction_helpers import safe_defer
-from services import member_menu, score_service, xp_service
+from services import level_up_feed, xp_service
 from services.rank_providers import get_provider
 from utils import db
 from utils.ui_constants import ECONOMY_COLOR, GAME_COLOR, GENERAL_COLOR, UTILITY_COLOR
@@ -27,10 +26,6 @@ from views.base import BaseView
 logger = logging.getLogger(__name__)
 
 MEDALS = ["🥇", "🥈", "🥉"]
-_MAX_LEVELUP_ENTRIES = 5
-
-# guild_id → recent (user_id, text) level-ups, populated via EventBus
-_levelup_feed: dict[int, deque[tuple[int, str]]] = {}
 
 
 # ---------------------------------------------------------------------------
@@ -88,23 +83,9 @@ async def _build_main_embed(guild: discord.Guild) -> discord.Embed:
     )
 
     # ── Recent level-ups (EventBus feed) ────────────────────────────────────
-    feed = list(_levelup_feed.get(guild.id, []))
+    feed = await level_up_feed.recent(guild.id)
     if feed:
-        hidden = await score_service.hidden_members(guild.id, "xp")
-        try:
-            visible = {
-                uid
-                for uid in {user for user, _ in feed} - hidden
-                if await member_menu.announces_levels(uid, guild.id)
-            }
-        except Exception:
-            logger.warning(
-                "Spotlight: skipped level feed because visibility is unavailable"
-            )
-            visible = set()
-        feed = [entry for entry in feed if entry[0] in visible]
-    if feed:
-        feed_text = "\n".join(f"• {text}" for _, text in reversed(feed[-5:]))
+        feed_text = "\n".join(f"• {text}" for text in feed)
     else:
         feed_text = "*Waiting for the next level-up…*"
     embed.add_field(name="🎉 Recent Level-Ups", value=feed_text, inline=False)
@@ -285,15 +266,14 @@ class CommunitySpotlightCog(commands.Cog, name="Community Spotlight"):  # type: 
         guild = self.bot.get_guild(guild_id)
         name = resources.member_display(guild, user_id) if guild else f"<@{user_id}>"
         entry = f"**{name}** reached Level **{new_level}**"
-        feed = _levelup_feed.setdefault(guild_id, deque(maxlen=_MAX_LEVELUP_ENTRIES))
-        feed.append((user_id, entry))
+        level_up_feed.add(guild_id, user_id, entry)
 
     @tasks.loop(hours=1)
     async def _cache_trim_loop(self) -> None:
         # Evict guilds the bot is no longer in so the dict doesn't grow unbounded.
-        stale = [gid for gid in _levelup_feed if self.bot.get_guild(gid) is None]
-        for gid in stale:
-            del _levelup_feed[gid]
+        for guild_id in level_up_feed.servers():
+            if self.bot.get_guild(guild_id) is None:
+                level_up_feed.forget(guild_id)
 
     async def build_help_menu_view(
         self,

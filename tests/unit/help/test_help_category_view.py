@@ -118,14 +118,13 @@ def test_view_has_one_select_with_visible_hubs():
     view = HelpCategoryView(member_tier="administrator")
     select = _select(view)
     values = {opt.value for opt in select.options}
-    # The 7 hubs visible to an administrator — no "All Commands" sentinel
+    # The hubs with a button for an administrator (Project Moon opens with !pm) — no "All Commands" sentinel
     # (removed PR #1294). Help-menu regrouping (PR #1290): Settings,
     # Diagnostics/Platform, and Server Management are children of the
     # consolidated Server & Admin (``admin``) section.
     assert values == {
         "games",
         "btd6",
-        "project_moon",
         "economy",
         "moderation",
         "community",

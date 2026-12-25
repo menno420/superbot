@@ -59,10 +59,10 @@ these controls.
   image description. It never uses the current wallet. Hidden members can check XP in
   private through !xpmenu. Recheck old rank selectors after changing visibility. Level
   announcements fail closed while role grants continue. XP & Levels offers quiet level-ups
-  for both the channel announcement and the recent Spotlight feed. Job details, gear,
+  for both the channel announcement and the recent Spotlight and Leaderboard feeds. Job details, gear,
   vault, recipes, skills, titles, fishing structures and loadout lists now open privately. Roles can still imply a level.
 - !inventory (including !mineinv) is self-only. Test launcher reuse, another account,
-  expired interactions, Economy and Help. A separate private message owns each private
+  expired interactions, old Economy messages, Character and Help. A separate private message owns each private
   panel and its timeout. !treasury, !farm, !fishing, !minemenu and !character start privately.
 - My SuperBot has a replayable Quick tour and My adventures. Check the original links
   without entering a lobby, resuming play, or taking a turn. Check the current channel

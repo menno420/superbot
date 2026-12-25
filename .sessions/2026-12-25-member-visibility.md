@@ -40,3 +40,11 @@ Rollback by reverting the runtime changes would reopen privacy holes. Prefer fix
 | Repo-rule trips | 1 |
 | New ideas contributed | 1 |
 | Ideas groomed | 0 |
+
+## Integration with #2636
+
+The menu cleanup merged during review. Use its shared level_up_feed.recent so both
+Leaderboard and Spotlight apply the quiet choice. New Economy panels leave Inventory
+to Character. Older Economy buttons retain private delivery. A broad local run caught
+stale public-edit tests and generated data. Updated those, the website fallback and
+the simulated rank. Rechecked affected tests. The production database was not read.
