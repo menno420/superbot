@@ -36,13 +36,14 @@ from services import moderation_service
 from services.moderation_helpers import (
     _can_act_on_interaction,
     _sweepable_channel,
+    build_mod_logs_embed,
     render_cleanup_outcome_line,
+    render_timeout_line,
     render_warn_outcome_lines,
 )
 from services.moderation_service import ReasonRequiredError
 from utils import db
 from utils.helpers import _parse_member
-from utils.ui_constants import MOD_COLOR
 
 
 class _WarnModal(discord.ui.Modal, title="Warn Member"):  # type: ignore[call-arg]
@@ -136,18 +137,21 @@ class _TimeoutModal(discord.ui.Modal, title="Timeout Member"):  # type: ignore[c
         if not await safe_defer(interaction):
             return
         try:
-            until = discord.utils.utcnow() + timedelta(minutes=duration)
+            minutes = await moderation_service.allowed_timeout_minutes(
+                interaction.guild_id, duration
+            )
+            until = discord.utils.utcnow() + timedelta(minutes=minutes)
             # Preserve the surface's historical mod_logs reason shape
             # ("30m: reason") until moderation config models duration.
             await moderation_service.timeout(
                 member,
                 until=until,
-                reason=f"{duration}m: {reason}",
+                reason=f"{minutes}m: {reason}",
                 actor_id=interaction.user.id,
             )
             await safe_followup(
                 interaction,
-                f"⏳ {member.mention} timed out for {duration} minute(s).",
+                render_timeout_line(member.mention, duration, minutes),
             )
         except discord.Forbidden:
             await safe_followup(
@@ -330,20 +334,11 @@ class _ModLogsModal(discord.ui.Modal, title="View Mod Logs"):  # type: ignore[ca
         if not await safe_defer(interaction, ephemeral=True):
             return
         logs = await db.get_mod_logs(member.id, interaction.guild_id, limit=10)
-        embed = discord.Embed(
-            title=f"📋 Mod Logs — {member.display_name}",
-            color=MOD_COLOR,
+        await safe_followup(
+            interaction,
+            embed=build_mod_logs_embed(member, logs),
+            ephemeral=True,
         )
-        if not logs:
-            embed.description = "No moderation history found."
-        else:
-            for entry in logs:
-                embed.add_field(
-                    name=f"{entry['action'].upper()} — {entry['timestamp']}",
-                    value=f"By <@{entry['moderator_id']}> | {entry['reason']}",
-                    inline=False,
-                )
-        await safe_followup(interaction, embed=embed, ephemeral=True)
 
 
 class _ClearWarningsModal(discord.ui.Modal, title="Clear Warnings"):  # type: ignore[call-arg]

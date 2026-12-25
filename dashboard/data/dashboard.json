@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:19:37Z",
+    "generated_at": "2026-12-25T20:23:18Z",
     "build": {
-      "commit": "d3e7762f",
-      "subject": "Merge main into claude/bloons-fixes",
-      "committed_at": "2026-12-25T20:19:37Z"
+      "commit": "c1496f09",
+      "subject": "Merge branch 'main' into claude/moderation-fixes",
+      "committed_at": "2026-12-25T20:23:18Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3685,6 +3685,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-25-wishes-plan.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Audit and plan for the owner's wishes",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-two-player-games.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — games with two players",
@@ -3829,6 +3837,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-moderation-fixes.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Repairs in moderation, tickets and logging",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-member-visibility.md",
       "date": "2026-12-25",
       "title": "2026-12-25 - Private member panels and score visibility",
@@ -3920,14 +3936,6 @@
       "file": "2026-12-25-card-backgrounds.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — your own background on the member card",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-bloons-fixes.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Bloons: texts that work, answers you can read",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -4155,22 +4163,14 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-daily-chart-spacing.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 - Daily chart spacing",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
     {
       "date": "2026-12-25",
-      "title": "Bloons: clearer answers, readable leaderboards",
+      "title": "Moderation, tickets and logs you can trust",
       "kind": "fix",
-      "summary": "Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works."
+      "summary": "A banned word can no longer slip through behind a ! or a command, and adding * as a banned word is refused. The server owner can always moderate, also without a role. SuperBot now only says it deleted, kicked, timed out or slowed something down when that really happened. Pressing twice no longer opens two tickets, long tickets keep their end, and a ticket channel stays when its conversation could not be saved. !logging is written in plain words, has a button to turn logging on, and no longer offers logs that stay empty."
     },
     {
       "date": "2026-12-25",
@@ -4486,34 +4486,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-12-owner-live-part2-mineverse-signin",
-      "date": "2026-07-12",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-12-fleet-rearm-pack",
-      "date": "2026-07-12",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-12-hub-upkeep",
       "date": "2026-07-12",
@@ -7273,7 +7245,35 @@
       }
     },
     {
+      "session": "2026-12-25-wishes-plan",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "planning",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-25-bet-and-inventory-fixes",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-moderation-fixes",
       "date": "2026-12-25",
       "model": "opus-5.6",
       "effort": "low",
@@ -9008,7 +9008,7 @@
           "parent": "strat",
           "access": "",
           "aliases": [],
-          "brief": "List the strategies of this server.",
+          "brief": "List strategy memory entries available in this guild.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -12570,7 +12570,7 @@
           "parent": "logging",
           "access": "administrator",
           "aliases": [],
-          "brief": "Preview + create a new log channel for any registered route.",
+          "brief": "Make a new channel for one kind of log.",
           "classification": "",
           "has_panel": true,
           "button_backed": true
@@ -12582,7 +12582,7 @@
           "parent": "logging",
           "access": "administrator",
           "aliases": [],
-          "brief": "Open the Phase 9b Routes subpage directly.",
+          "brief": "Show which log goes to which channel, and change it.",
           "classification": "",
           "has_panel": true,
           "button_backed": true
@@ -12594,7 +12594,7 @@
           "parent": "logging",
           "access": "administrator",
           "aliases": [],
-          "brief": "Open the channel-select view for ``mod`` or ``cleanup`` binding.",
+          "brief": "Pick the channel for one kind of log, such as mod or cleanup.",
           "classification": "",
           "has_panel": true,
           "button_backed": true
@@ -12606,7 +12606,7 @@
           "parent": "logging",
           "access": "administrator",
           "aliases": [],
-          "brief": "Show this guild's server-logging configuration + counters.",
+          "brief": "Show whether logging is on and which channels it uses.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -12618,7 +12618,7 @@
           "parent": "logging",
           "access": "administrator",
           "aliases": [],
-          "brief": "Send a synthetic warn embed to the configured log channel.",
+          "brief": "Post a test message in your log channel.",
           "classification": "",
           "has_panel": false,
           "button_backed": false

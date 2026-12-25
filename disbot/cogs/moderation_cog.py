@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 
 import discord
@@ -9,22 +10,26 @@ from discord.ext import commands
 from core.runtime import panel_manager
 from core.runtime.permission_checks import member_has_perms_or_owner
 from core.runtime.ui_permissions import can_execute, can_execute_ctx
-from services import moderation_service
+from services import moderation_config, moderation_service
 from services.moderation_helpers import (
     _build_mod_panel_embed,
     _sweepable_channel,
+    build_mod_logs_embed,
+    rank_refusal,
     render_cleanup_outcome_line,
+    render_timeout_line,
     render_warn_outcome_lines,
 )
 from services.moderation_service import ReasonRequiredError
 from utils import db
-from utils.ui_constants import MOD_COLOR
 
 # Pattern B re-export: importing this triggers @register on ModPanelView
 # so the persistent-view registry is populated before on_ready runs
 # restore_anchors.  See docs/architecture.md §"PersistentView placement".
 from views.moderation import ModPanelView  # noqa: F401 — re-exported
 from views.private_panel import launch_private
+
+logger = logging.getLogger("bot.cogs.moderation")
 
 
 def _require_mod(capability: str, perm_attr: str):
@@ -93,6 +98,17 @@ async def _receipt(
     await launch_private(ctx, build, permission=None)
 
 
+async def _panel_embed(guild: discord.Guild | None) -> discord.Embed:
+    """The panel with this server's warning rule; it opens without it too."""
+    policy = None
+    if guild is not None:
+        try:
+            policy = await moderation_config.load_policy(guild.id)
+        except Exception:  # noqa: BLE001 — one line of text must not close the panel
+            logger.warning("moderation panel: settings read failed", exc_info=True)
+    return _build_mod_panel_embed(guild, policy)
+
+
 class ModerationCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -103,13 +119,7 @@ class ModerationCog(commands.Cog):
         register_schemas()
 
     def _can_act_on(self, ctx, member: Member) -> str | None:
-        if member == ctx.guild.owner:
-            return "❌ You cannot perform this action on the server owner."
-        if member.top_role >= ctx.author.top_role:
-            return "❌ You cannot perform this action on someone with an equal or higher role."
-        if member.top_role >= ctx.guild.me.top_role:
-            return "❌ I cannot perform this action — that member has a higher role than me."
-        return None
+        return rank_refusal(ctx.guild, ctx.author, member)
 
     # ------------------------------------------------------------------
     # Moderation panel (action-first interactive UI)
@@ -119,7 +129,7 @@ class ModerationCog(commands.Cog):
     @_require_mod("moderation.warn.apply", "moderate_members")
     async def mod_menu(self, ctx):
         """Show the interactive moderation action panel."""
-        embed = _build_mod_panel_embed(ctx.guild)
+        embed = await _panel_embed(ctx.guild)
         view = ModPanelView()
         await panel_manager.get_or_render_panel(ctx, "moderation", embed, view)
 
@@ -128,7 +138,7 @@ class ModerationCog(commands.Cog):
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
         """Help-menu direct-navigation hook (returns the moderation panel)."""
-        return _build_mod_panel_embed(interaction.guild), ModPanelView()
+        return await _panel_embed(interaction.guild), ModPanelView()
 
     @app_commands.command(
         name="moderation",
@@ -209,18 +219,21 @@ class ModerationCog(commands.Cog):
             await ctx.send(err)
             return
         try:
-            until = discord.utils.utcnow() + timedelta(minutes=duration)
+            minutes = await moderation_service.allowed_timeout_minutes(
+                ctx.guild.id, duration
+            )
+            until = discord.utils.utcnow() + timedelta(minutes=minutes)
             await moderation_service.timeout(
                 member,
                 until=until,
-                reason=f"{duration} minutes",
+                reason=f"{minutes} minutes",
                 actor_id=ctx.author.id,
             )
             await _receipt(
                 ctx,
                 "moderation.timeout.apply",
                 "moderate_members",
-                f"⏳ {member.mention} timed out for {duration} minute(s).",
+                render_timeout_line(member.mention, duration, minutes),
             )
         except discord.Forbidden:
             await ctx.send("❌ I don't have permission to timeout that user.")
@@ -373,20 +386,7 @@ class ModerationCog(commands.Cog):
                     description="You no longer have permission to read moderation history."
                 ), None
             logs = await db.get_mod_logs(member.id, ctx.guild.id, limit=10)
-            embed = discord.Embed(
-                title=f"📋 Mod Logs — {member.display_name}",
-                color=MOD_COLOR,
-            )
-            if not logs:
-                embed.description = "No moderation history found."
-            else:
-                for entry in logs:
-                    embed.add_field(
-                        name=f"{entry['action'].upper()} — {entry['timestamp']}",
-                        value=f"By <@{entry['moderator_id']}> | {entry['reason']}",
-                        inline=False,
-                    )
-            return embed, None
+            return build_mod_logs_embed(member, logs), None
 
         await launch_private(ctx, build, permission=None)
 
