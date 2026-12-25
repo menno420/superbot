@@ -1,6 +1,6 @@
 # 2026-12-25 — Bloons: texts that work, answers you can read
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed
 
 - **📊 Model:** claude · opus-5.6 · low · bug fixes
