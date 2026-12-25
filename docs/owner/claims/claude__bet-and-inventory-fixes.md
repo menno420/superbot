@@ -1,0 +1,1 @@
+- `claude/bet-and-inventory-fixes` · **bugs in games found by the audit of 2026-12-25** — lost bets, inventory that does not open, old buttons, private sign-up · `disbot/services/game_wager_workflow.py` `disbot/views/blackjack/pvp_view.py` `disbot/views/rps/pvp_challenge.py` `disbot/views/base.py` · 2026-12-25 · PR open
