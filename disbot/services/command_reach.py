@@ -15,6 +15,7 @@ places that do so ask :func:`public_refusal` first.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any, Literal
 
 import discord
@@ -22,7 +23,11 @@ import discord
 from core.runtime import command_access
 from core.runtime.command_descriptions import permissions_asked, tier_of_command
 from core.runtime.permission_checks import member_has_perms_or_owner
-from governance import GovernanceContext, resolve_member_tier
+from governance import (
+    GovernanceContext,
+    get_visible_subsystems,
+    resolve_member_tier,
+)
 from services import command_routing
 from utils.subsystem_registry import SUBSYSTEMS
 from utils.visibility_rules import is_tier_sufficient
@@ -89,6 +94,16 @@ def answers_privately(interaction: Any) -> bool:
     return isinstance(extras, dict) and extras.get("answer_privately") is True
 
 
+async def _hidden_here(feature: str, guild: Any, channel: Any, member: Any) -> bool:
+    """Whether the older channel panel (governance visibility) switched *feature* off."""
+    if feature not in SUBSYSTEMS:
+        return False
+    where = GovernanceContext.from_ctx(
+        SimpleNamespace(guild=guild, channel=channel, author=member),
+    )
+    return feature not in await get_visible_subsystems(where)
+
+
 async def public_refusal(feature: str, channel: Any, member: Any) -> str | None:
     """Why *feature* may not post for everybody in *channel*, in words."""
     guild = getattr(channel, "guild", None)
@@ -111,6 +126,8 @@ async def public_refusal(feature: str, channel: Any, member: Any) -> str | None:
         if decision.allowed
         else decision.feedback
     )
+    if refusal is None and await _hidden_here(feature, guild, channel, member):
+        refusal = "This is switched off in this channel."
     if refusal is None:
         return None
     return f"Everybody would see this. {refusal}"

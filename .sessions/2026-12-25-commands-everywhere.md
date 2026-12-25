@@ -13,6 +13,7 @@ Staff commands, and slash commands whose answer only the member sees, now work i
 - A private menu says where to go when it would post something public.
 - Found and fixed: a blackjack challenge from the private games menu could not be seen by the opponent.
 - The owner's wishes of the day are in `docs/planning/owner-wishes-2026-12-25.md`. Next there: posts on a schedule.
+- The review found that the older channel on/off panel was not asked before a public post; it is now.
 - Not yet tried in Discord.
 
 ## 💡 Session idea

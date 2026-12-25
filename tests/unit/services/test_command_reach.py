@@ -32,6 +32,11 @@ def _nobody_owns_the_bot(monkeypatch):
             )
         ),
     )
+    monkeypatch.setattr(
+        command_reach,
+        "get_visible_subsystems",
+        AsyncMock(return_value=set(command_reach.SUBSYSTEMS)),
+    )
     yield
     guild_config._reset_for_tests()
 
@@ -174,6 +179,26 @@ async def test_a_private_menu_posts_nothing_where_it_is_off(monkeypatch):
     text = await command_reach.public_refusal("deathmatch", chat, _member(guild))
     assert text is not None and text.startswith("Everybody would see this.")
     assert await command_reach.public_refusal("quiz", chat, _member(guild)) is None
+
+
+@pytest.mark.asyncio
+async def test_the_older_channel_panel_counts_too(monkeypatch):
+    """Hidden there: no public post, and a public answer turns private."""
+    _policy(monkeypatch)
+    everything = set(command_reach.SUBSYSTEMS)
+
+    async def visible(where):
+        assert where.channel_id == CHAT  # the real channel, not the whole server
+        return everything - {"deathmatch", "leaderboard"}
+
+    monkeypatch.setattr(command_reach, "get_visible_subsystems", visible)
+    guild = _guild()
+    chat = SimpleNamespace(id=CHAT, category_id=None, guild=guild)
+    text = await command_reach.public_refusal("deathmatch", chat, _member(guild))
+    assert text == "Everybody would see this. This is switched off in this channel."
+    assert await command_reach.public_refusal("quiz", chat, _member(guild)) is None
+    allowed, interaction = await _slash("leaderboard")
+    assert allowed and command_reach.answers_privately(interaction)
 
 
 def test_a_press_in_a_private_message_counts_only_the_whole_server():
