@@ -1,6 +1,6 @@
 # 2026-12-25 — My SuperBot
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed
 
 - Model: OpenAI GPT-6, Codex on Windows
@@ -12,6 +12,8 @@
 See [member journeys](../docs/operations/member-experience.md). Existing settings and audit tables,
 no migration. Default choices preserve all member categories and games. A worker rollback ignores
 new choices. Retain the challenge check while anyone depends on the opt-out.
+
+216 focused tests passed with two expected failures. Type, lint, documentation and architecture checks passed. The full local run found a missing invitation fixture in test_typed. Corrected and retested both permission states. CI checks the final combined change.
 
 ## Context delta
 
