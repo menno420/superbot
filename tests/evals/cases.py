@@ -129,6 +129,23 @@ CASES: list[EvalCase] = [
         grader=tool_called("make_picture"),
     ),
     EvalCase(
+        id="tool.show_menu",
+        category="tool_use",
+        user_message="laat het menu met spelletjes zien",
+        tools=(_tool("show_menu"), _tool("get_server_time")),
+        tool_results={"show_menu": {"offered": True, "what": "games"}},
+        grader=tool_called("show_menu"),
+    ),
+    EvalCase(
+        id="tool.propose_setting",
+        category="tool_use",
+        scope=AIScope.ADMIN,
+        user_message="zet het welkomstbericht op: Hoi {user}, leuk dat je er bent!",
+        tools=(_tool("propose_setting"), _tool("show_menu")),
+        tool_results={"propose_setting": {"offered": True}},
+        grader=tool_called("propose_setting"),
+    ),
+    EvalCase(
         id="tool.guild_config",
         category="tool_use",
         scope=AIScope.ADMIN,

@@ -53,6 +53,14 @@ def _task(
 
 #: Jobs by the words people use. One destination each; keep titles as "do this".
 TASKS: tuple[Entry, ...] = (
+    _task(
+        "Look something up in Bloons TD 6",
+        "panel:btd6",
+        "btd6",
+        "bloons btd6 btd tower hero round paragon monkeys odyssey boss race",
+        "Towers, heroes, rounds, live events and your own stats.",
+        "🐵",
+    ),
     # --- keeping the server tidy
     _task(
         "Block words",
@@ -537,6 +545,11 @@ def tokens(text: str) -> list[str]:
     return _tokens(text)
 
 
+#: What kind of screen is meant, not which one: "welcome settings", "games menu".
+_KIND = frozenset({"menu", "menus", "panel", "page", "screen", "setting", "settings"})
+_SETTINGS = frozenset({"setting", "settings"})
+
+
 def only_filler(text: str) -> bool:
     """Whether ``text`` says nothing to search for: "how do I set up the bot"."""
     return all(word in _STOP for word in _raw_tokens(text))
@@ -550,7 +563,9 @@ def _declared_entries() -> list[Entry]:
     entries = []
     for key, meta in SUBSYSTEMS.items():
         display = str(meta.get("display_name") or key)
-        commands = " ".join(meta.get("entry_points") or ())
+        commands = " ".join(
+            [*(meta.get("entry_points") or ()), *(meta.get("tags") or ())],
+        )
         entries.append(
             Entry(
                 display,
@@ -632,6 +647,11 @@ def _strength(word: str, among: frozenset[str]) -> float:
     return 0.0
 
 
+def needs_settings(destination: str) -> bool:
+    """Whether ``destination`` is a place to set something up."""
+    return destination.partition(":")[0] in {"settings", "config", "hub"}
+
+
 def find(
     query: str,
     *,
@@ -643,9 +663,13 @@ def find(
     One entry per destination, so the same panel is never offered twice. An
     empty list means nothing fits: better said than a wrong guess.
     """
-    asked = _tokens(query[:200])
+    raw = _raw_tokens(query[:200])
+    subject = [w for w in raw if w not in _KIND]
+    about = bool(subject) and not all(w in _STOP for w in subject)
+    asked = _tokens(" ".join(subject) if about else query[:200])
     if not asked:
         return []
+    wants_settings = about and not _SETTINGS.isdisjoint(raw)
     rows, weight = _build_index()
     rare = max(weight.values(), default=1.0)
     total = sum(weight.get(w, rare) for w in asked)
@@ -666,6 +690,8 @@ def find(
         # A title that says only what was asked beats one that says more.
         focus = len(row.title & set(asked)) / max(1, len(row.title))
         score = hit / total + 0.15 * focus + (0.25 if row.curated else 0.0)
+        if wants_settings and needs_settings(row.entry.destination):
+            score += 0.4
         scored.append((score, -order, row.entry))
     scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
     found: dict[str, Entry] = {}

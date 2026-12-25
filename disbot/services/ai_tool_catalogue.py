@@ -55,6 +55,8 @@ TOOLSET_TICKET = "support_ticket"
 TOOLSET_CHANCE = "chance"
 # A new picture for the member who asks; the bot makes and posts it afterwards.
 TOOLSET_PICTURES = "pictures"
+# Buttons under the answer: a menu to open, a setting to change. The press decides.
+TOOLSET_OFFERS = "offers"
 
 # --- Scope ordering (canonical home; re-exported by ai_tools as _scope_allows) ----
 
@@ -140,6 +142,8 @@ CATALOGUE: dict[str, AIToolMetadata] = {
     "get_server_time": _server(TOOLSET_SERVER_CONTEXT_BASIC),
     "roll_dice": _server(TOOLSET_CHANCE),
     "make_picture": _server(TOOLSET_PICTURES),
+    "show_menu": _server(TOOLSET_OFFERS),
+    "propose_setting": _server(TOOLSET_OFFERS),
     "get_server_overview": _server(TOOLSET_SERVER_CONTEXT_BASIC),
     "list_server_roles": _server(TOOLSET_SERVER_CONTEXT_BASIC),
     "list_server_channels": _server(TOOLSET_SERVER_CONTEXT_BASIC),

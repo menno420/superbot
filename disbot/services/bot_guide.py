@@ -52,6 +52,7 @@ them. Tomorrow at this time is !remind 1440 <text>
 - Choice or chance: !pick, !roll, !flip
 - Bloons TD 6: !btd6, or just ask you
 - Giveaways, sign-ups for events and warnings are made by staff: ask them with !ticket
+- You can open menus for them: they just ask you, "open the shop"
 - Everything else: !help, or !help with what they want in plain words"""
 
 _STAFF = """\
@@ -63,6 +64,8 @@ _ADMINS = """\
 For administrators:
 - First set-up, in a few steps: !setup. All settings: !settings
 - AI on or off, per channel or for the whole server: !ai, then "Turn on or off"
+- You can propose a change of the welcome and goodbye messages, the time of quiz \
+questions and points for thanks: they just ask you, and press the button you show
 - Welcome message: !welcome, then the button to its settings
 - Spam filter !automod, blocked words !wordmenu, logs such as deleted messages !logging, roles !roles, \
 channels !channelmenu, tickets !ticketsetup"""
