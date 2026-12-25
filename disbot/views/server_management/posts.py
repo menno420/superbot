@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 import discord
 from discord.utils import escape_markdown
 
+from core.runtime.guild_resources import resolve_role
 from core.runtime.interaction_helpers import (
     SourcePanel,
     safe_defer,
@@ -775,7 +776,7 @@ class EditScreen(_Screen):
         self.add_item(self.day_menu)
 
     def _add_roles(self) -> None:
-        chosen = self.guild.get_role(self.typed.ping)
+        chosen = resolve_role(self.guild, role_id=self.typed.ping)
         kind = discord.SelectDefaultValueType.role
         self.roles: discord.ui.RoleSelect = discord.ui.RoleSelect(
             placeholder="Ping a role (empty: nobody)",
