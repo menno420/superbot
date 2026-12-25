@@ -206,6 +206,26 @@ async def _commit_selection(
         BindingMutationError,
         BindingMutationPipeline,
     )
+    from services.server_logging import log_staff_roles
+    from services.setup_capabilities import Action, assess
+
+    staff = await log_staff_roles(guild)
+    channel = guild.get_channel(target.id)
+    check = assess(Action.PRIVATE_LOG, guild, channel=channel, staff_roles=staff)
+    if not isinstance(channel, discord.TextChannel) or not check.available:
+        reason = (
+            check.reason
+            if isinstance(channel, discord.TextChannel)
+            else "Choose a text channel in this server."
+        )
+        missing = ", ".join(p.replace("_", " ").title() for p in check.missing)
+        await interaction.response.send_message(
+            (f"Missing {missing}. " if missing else "")
+            + reason
+            + " The saved destination is unchanged.",
+            ephemeral=True,
+        )
+        return
 
     try:
         result = await BindingMutationPipeline().set_binding(

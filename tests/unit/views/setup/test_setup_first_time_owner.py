@@ -50,7 +50,19 @@ def _interaction() -> MagicMock:
 
 def _ready(step_cls):
     """The step with its required choice made."""
-    step = step_cls(_flow())
+    flow = _flow()
+    guild = flow.guild
+    perms = discord.Permissions(
+        view_channel=True, send_messages=True, embed_links=True, attach_files=True,
+        manage_channels=True, manage_messages=True, read_message_history=True,
+    )
+    guild.me = SimpleNamespace(id=42, guild_permissions=perms)
+    channel = MagicMock(spec=discord.TextChannel, id=5, guild=guild)
+    channel.permissions_for.return_value = perms
+    guild.text_channels = [channel]
+    guild.get_channel = {5: channel}.get
+    guild.get_role = {6: SimpleNamespace(id=6, guild=guild, name="Team")}.get
+    step = step_cls(flow)
     for name, value in {
         "server_type": "community", "channel_id": 5, "mod_role_id": 6,
         "staff_role_id": 6,
@@ -102,22 +114,26 @@ async def test_saving_a_step_answers_discord_before_it_writes(step_cls, fails):
 
 
 @pytest.mark.asyncio
-async def test_start_setup_answers_discord_before_it_makes_the_channel():
+async def test_start_setup_answers_discord_before_it_looks_up_the_session():
     interaction = _interaction()
+    interaction.guild.id = 1
+    interaction.guild_id = 1
     interaction.user = MagicMock(spec=discord.Member)
+    interaction.user.guild = interaction.guild
+    interaction.user.id = 40
+    interaction.user.guild_permissions = discord.Permissions.none()
+    interaction.guild.owner_id = 99
     answered: list[bool] = []
 
     async def slow(*_a):
         answered.append(interaction.response.is_done())
-        return MagicMock(mention="#c"), MagicMock(jump_url="u"), "ok"
+        return None
 
-    with (
-        patch("services.setup_session.resume_session", AsyncMock(return_value=None)),
-        patch("services.setup_access.is_setup_admin", return_value=True),
-        patch.object(es, "open_essential_setup_in_setup_channel", new=slow),
-    ):
+    with patch("services.setup_session.resume_session", new=slow):
         await SetupLauncherView()._start.callback(interaction)
     assert answered == [True]
+    interaction.followup.send.assert_awaited_once()
+    assert interaction.followup.send.await_args.kwargs["ephemeral"] is True
 
 
 # --- the join card -----------------------------------------------------------

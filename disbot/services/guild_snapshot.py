@@ -11,6 +11,7 @@ Privacy contract
 **Included by default** (anything operator-visible in the Discord UI):
 
 * Guild id + name + owner id.
+* Whether the bot can create channels and roles (two derived flags).
 * Channel + category + role metadata: id, name, type, position,
   topic (channels only), parent category, manageable flag.
 * Per-channel bot-permission summary (a compact view-only string —
@@ -104,6 +105,8 @@ class GuildSnapshot:
     settings_snapshot: dict[str, Any] = field(default_factory=dict)
     bindings_snapshot: dict[str, Any] = field(default_factory=dict)
     readiness_findings: tuple[ResourceHealthFinding, ...] = ()
+    can_create_channels: bool | None = None
+    can_create_roles: bool | None = None
 
 
 # Documented "should never appear in a snapshot" field-name tokens.
@@ -136,6 +139,8 @@ async def collect(guild: discord.Guild) -> GuildSnapshot:
     swallowed and ``readiness_findings`` is left empty so the
     advisor still has something to work with.
     """
+    from services.setup_capabilities import Action, assess
+
     me = guild.me
 
     channels = _collect_channels(guild, me)
@@ -164,6 +169,8 @@ async def collect(guild: discord.Guild) -> GuildSnapshot:
         settings_snapshot=settings_snapshot,
         bindings_snapshot=bindings_snapshot,
         readiness_findings=findings,
+        can_create_channels=assess(Action.CREATE_CHANNEL, guild).available,
+        can_create_roles=assess(Action.CREATE_ROLE, guild).available,
     )
 
 

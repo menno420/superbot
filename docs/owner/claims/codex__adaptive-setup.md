@@ -1,1 +1,0 @@
-- `codex/adaptive-setup` · **Permission-adaptive setup** - private onboarding, feature access, feasibility, recovery, tests · `disbot/views/setup/` `disbot/services/setup_readiness.py` `disbot/services/setup_channel.py` `disbot/cogs/setup_cog.py` `disbot/services/resource_health.py` · 2026-12-25 · in progress

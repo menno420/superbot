@@ -16,7 +16,7 @@ each *kind* of bug becomes a test over the whole bot. Look at every screen on ph
 | A2 | As an ordinary member: Shop, Inventory, Treasury, a ticket, Poll, Remind Me, deeper Bloons screens | works, or a clear refusal; no staff controls. **Result, 2026-12-25:** Shop, Inventory, Treasury and the ticket menu work. Wrong and fixed: a member could let the bot ping everybody (`!remind 1 @everyone`), a poll with ten answers hung, every update lost all reminders, `!utility` and three other menus "did not exist" with an exclamation mark. Live after the fix: the ten-answer poll, `!utility` and a reminder work. A whole ticket, from opening to closing, and the deeper Bloons screens work; a member can close the own ticket and not claim it. The Bloons menu no longer shows a member the staff button |
 | A3 | As an ordinary member: `/ai usage`, `/platform`, `!settings`, `!ai` | refused; `/imagine usage` shows only the own numbers. **Result, 2026-12-25:** all as expected, live |
 | A4 | Ten pictures in one day with `/imagine quick`, then one more | the eleventh gets a private message about the limit; refused ones count too. **Result, 2026-12-25:** as expected, live |
-| A5 | A brand-new server (the owner adds the bot), set up by somebody who does not know it | finished without help |
+| A5 | A brand-new server (the owner adds the bot), set up by somebody who does not know it | Prior limited-access install worked for a member using economy, a poll and a reminder. Setup was incomplete. Owner reproduced the Manage Channels blocker and public prefix fallback. After #2618 is released, verify private review, read-only admin, manual bindings, override removal, restoration and resume. Leave the low-access server in place. |
 
 ## B. Adventures
 
@@ -45,9 +45,9 @@ Reviewed in the source on 2026-12-24: nothing found that must be fixed. To see l
 
 | # | Do | Expected |
 |---|---|---|
-| D1 | The day after: look in the monitor channel | one daily report for the day before, chart readable, price clear of the time line |
+| D1 | The day after: look in the monitor channel | Observed the Dec 24 UTC archive at 01:08 Amsterdam on Dec 25. Partial day only, 19:52-23:58 UTC. Preview labels cleared the cost footer. |
 | D2 | Watch the channel during two or three deployments | no false "missed three readiness checks". It needs three misses, about three minutes |
-| D3 | Do known actions, compare with `/ai usage` | the count goes up by that number. Buttons outside the router are not counted yet |
+| D3 | Do known actions, compare with `/ai usage` | the count goes up by that number. Check direct callbacks separately against the [coverage matrix](../operations/usage-meter.md) |
 | D4 | Bloons sources after a restart | the log says how many sources resumed. Then find out why some downloads time out. **Result, 2026-12-25:** 88 failed batches in a week, always one or a few pages that hang for 15 seconds while the rest come in a tenth of a second: lost connections. Now it gives up after 5 seconds and asks once more. Count again after a week |
 
 ## E. Older gaps

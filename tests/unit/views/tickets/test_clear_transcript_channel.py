@@ -20,6 +20,7 @@ from discord.ext import commands
 from cogs.ticket_cog import TicketCog
 from services import ticket_mutation
 from services.ticket_service import TicketConfig
+from tests.unit.services._ticket_fakes import private_text, ticket_guild
 from views.setup import essential_setup as es
 from views.tickets import config_panel as cp
 
@@ -29,18 +30,11 @@ AUTHOR = SimpleNamespace(id=99)
 STAFF, LOG, OTHER = 5, 21, 22
 
 
-def _guild(gid: int = 1) -> SimpleNamespace:
-    channels = {}
-    for cid in (LOG, OTHER):
-        ch = MagicMock(spec=discord.TextChannel)
-        ch.id, ch.mention, ch.type = cid, f"<#{cid}>", discord.ChannelType.text
-        ch.permissions_for.return_value = discord.Permissions.none()
-        channels[cid] = ch
-    return SimpleNamespace(
-        id=gid, name="Test", default_role=MagicMock(), me=None,
-        get_channel=channels.get,
-        get_role={STAFF: SimpleNamespace(id=STAFF, mention="@Staff")}.get,
-    )
+def _guild(gid: int = 1):
+    guild = ticket_guild(STAFF, gid)
+    channels = {cid: private_text(guild, cid, STAFF) for cid in (LOG, OTHER)}
+    guild.get_channel.side_effect = channels.get
+    return guild
 
 
 def _interaction(guild) -> MagicMock:

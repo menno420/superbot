@@ -10,9 +10,10 @@ from discord import app_commands
 from discord.ext import commands
 from discord.ext import tasks as loops
 
+from core.runtime import participation_schema
 from core.runtime.interaction_helpers import help_ctx_shim, safe_defer, safe_followup
 from core.runtime.permission_checks import perms_or_owner
-from services import reminder_service
+from services import member_card_service, reminder_service
 from utils import embeds as em
 from utils.ui_constants import INFO_COLOR, UTILITY_COLOR
 from views.base import HubView, send_panel
@@ -134,6 +135,7 @@ class UtilityCog(commands.Cog):
         self.bot = bot
 
     async def cog_load(self) -> None:
+        participation_schema.register(member_card_service.PARTICIPATION_SCHEMA)
         self._reminder_loop.start()
 
     def cog_unload(self) -> None:

@@ -30,7 +30,11 @@ def is_ticket_staff(
     perms = getattr(member, "guild_permissions", None)
     if perms is not None and (perms.administrator or perms.manage_guild):
         return True
-    if cfg is not None and cfg.staff_role_id is not None:
+    if (
+        cfg is not None
+        and cfg.staff_role_id not in (None, cfg.guild_id)
+        and member.guild.id == cfg.guild_id
+    ):
         return any(r.id == cfg.staff_role_id for r in getattr(member, "roles", []))
     return False
 

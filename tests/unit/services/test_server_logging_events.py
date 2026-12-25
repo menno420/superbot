@@ -45,6 +45,9 @@ def _reset_counters():
 def _guild(guild_id: int = 555) -> MagicMock:
     guild = MagicMock(spec=discord.Guild)
     guild.id = guild_id
+    guild.default_role.id = guild_id
+    guild.me.id = 23
+    guild.me.guild_permissions = discord.Permissions.none()
     guild.name = f"guild-{guild_id}"
     guild.member_count = 1234
     return guild
@@ -56,6 +59,12 @@ def _channel(channel_id: int = 42, name: str = "log") -> MagicMock:
     channel.name = name
     channel.mention = f"<#{channel_id}>"
     channel.send = AsyncMock()
+    channel.guild.id = 555
+    channel.permissions_for.side_effect = lambda who: (
+        discord.Permissions.none() if who.id == 555 else discord.Permissions.all()
+    )
+    channel.overwrites_for.return_value = discord.PermissionOverwrite(view_channel=False)
+    channel.overwrites = {}
     return channel
 
 
@@ -737,12 +746,13 @@ async def test_auto_created_log_channel_is_staff_only():
     guild = _guild()
     guild.default_role = MagicMock(name="@everyone")
     guild.me = MagicMock(name="me")
+    guild.me.guild_permissions = discord.Permissions.all()
     guild.get_role = MagicMock(return_value=None)
     created = MagicMock(spec=discord.TextChannel)
     with patch(
-        "services.server_logging.resolve_log_channel",
+        "services.server_logging.resolve_log_route",
         new_callable=AsyncMock,
-        return_value=None,
+        return_value=(None, True),
     ), patch(
         "core.runtime.guild_resources.ensure_channel",
         new_callable=AsyncMock,

@@ -37,6 +37,9 @@ from services.server_logging import (
 def _guild(guild_id: int = 42) -> MagicMock:
     g = MagicMock(spec=discord.Guild)
     g.id = guild_id
+    g.default_role.id = guild_id
+    g.me.id = 23
+    g.me.guild_permissions = discord.Permissions.none()
     return g
 
 
@@ -44,6 +47,12 @@ def _channel(name: str = "bot-audit-log") -> MagicMock:
     ch = MagicMock(spec=discord.TextChannel)
     ch.name = name
     ch.send = AsyncMock()
+    ch.guild.id = 42
+    ch.permissions_for.side_effect = lambda who: (
+        discord.Permissions.none() if who.id == 42 else discord.Permissions.all()
+    )
+    ch.overwrites_for.return_value = discord.PermissionOverwrite(view_channel=False)
+    ch.overwrites = {}
     return ch
 
 

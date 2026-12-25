@@ -69,8 +69,8 @@ class SetupCog(commands.Cog):
 
     Listens for ``on_guild_join`` and ``on_ready`` and keeps the
     launcher message in sync with the ``setup_session`` row.
-    Exposes ``!setup`` and ``/setup`` as direct entry / recovery
-    commands; both route through ``_resolve_hub_entry``.
+    QuickSetupCog owns ``!setup`` and ``/setup``. This cog owns
+    the persistent launcher and the advanced commands.
 
     The base ``SetupLauncherView`` is registered at ``cog_load`` so
     discord.py can dispatch interactions even before the resume
@@ -96,9 +96,9 @@ class SetupCog(commands.Cog):
 
         Routes through :func:`views.setup.wizard.open_setup_workspace`
         so the wizard message lives in ``#superbot-setup`` and the
-        invoking channel only receives a transient pointer reply.
+        invoking channel receives a generic confirmation.
         Owners and delegated setup admins get the wizard; administrators
-        without delegation get a read-only readiness embed; everyone
+        without delegation get a link to a private readiness report; everyone
         else is denied.
         """
         from cogs.setup._wizard_entry import open_wizard_from_prefix
@@ -133,13 +133,7 @@ class SetupCog(commands.Cog):
         *,
         description: str = "",
     ) -> None:
-        """Describe your server in words; propose how to wire it to the bot.
-
-        Natural-language setup wedge: the configured advisor reads your
-        description **and** the live server, then proposes which channels/roles
-        bind to which subsystems. Read-only — nothing changes until you accept
-        and apply in the review panel (still gated by setup access).
-        """
+        """Point to the private slash command for a suggested setup plan."""
         from cogs.setup._describe_entry import open_describe_from_prefix
 
         await open_describe_from_prefix(ctx, description)
@@ -572,19 +566,9 @@ class SetupCog(commands.Cog):
     @admin_or_owner()
     @commands.guild_only()
     async def setup_status_prefix(self, ctx: commands.Context) -> None:
-        """Quick at-a-glance setup state — prefix twin of ``/setup-status``.
-
-        The 2026-12-20 fresh-server test typed ``!setup-status`` (the
-        spelling the arrival card advertises as a slash) and got "Command
-        not found"; both front doors now answer the same way.
-        """
-        if not isinstance(ctx.author, discord.Member):
-            return
-        text, embed = await _setup_status_reply(ctx.guild, ctx.author)
-        if embed is not None:
-            await ctx.send(embed=embed)
-        else:
-            await ctx.send(text)
+        """Keep status, channel links and delegated member names private."""
+        if isinstance(ctx.author, discord.Member):
+            await ctx.send("Use `/setup-status` for a private setup report.")
 
     @commands.Cog.listener()
     async def on_guild_join(self, guild: discord.Guild) -> None:
@@ -598,19 +582,18 @@ class SetupCog(commands.Cog):
     async def _handle_join(self, guild: discord.Guild) -> None:
         """Internal entry point — split out for direct testing.
 
-        Tries to auto-create a private ``#superbot-setup`` channel and
-        post the launcher there with an owner ping. If the bot lacks
-        Manage Channels (or the create fails), falls back to
-        :func:`post_launcher` which picks the safest existing channel
-        or DMs the owner.
+        A fresh install posts only a generic invitation. Creating a
+        workspace requires an explicit choice after the private review.
+        Keep existing anchors on rejoin, including inaccessible ones.
         """
         try:
-            if await setup_session.resume_session(guild.id) is None:
+            session = await setup_session.resume_session(guild.id)
+            if session is None:
                 await new_server_defaults.apply(guild)
-            channel_id, message_id = await self._post_launcher_in_setup_channel(
-                guild,
-            )
-            if channel_id is None:
+            if session is not None and session.setup_channel_id is not None:
+                channel_id = session.setup_channel_id
+                message_id = session.setup_message_id
+            else:
                 channel, message = await post_launcher(guild)
                 channel_id = channel.id if channel is not None else None
                 message_id = message.id if message is not None else None
@@ -626,77 +609,6 @@ class SetupCog(commands.Cog):
                 "setup_cog.on_guild_join: handler failed for guild=%d",
                 guild.id,
             )
-
-    async def _post_launcher_in_setup_channel(
-        self,
-        guild: discord.Guild,
-    ) -> tuple[int | None, int | None]:
-        """Try the private-setup-channel path; return ``(channel_id,
-        message_id)`` on success or ``(None, None)`` to signal the
-        caller should fall back to :func:`post_launcher`.
-
-        Resuming on bot restart hits the same path and is idempotent
-        (``ensure_setup_channel`` returns the existing channel without
-        recreating, and the cog keeps the prior message id when the
-        existing launcher message is still posted).
-        """
-        from services.setup_channel import ensure_setup_channel
-
-        existing_session = await setup_session.resume_session(guild.id)
-        existing_channel_id = (
-            existing_session.setup_channel_id if existing_session else None
-        )
-        try:
-            channel, was_created = await ensure_setup_channel(
-                guild,
-                existing_channel_id=existing_channel_id,
-            )
-        except Exception:
-            logger.exception(
-                "setup_cog._post_launcher_in_setup_channel: ensure failed (guild=%d)",
-                guild.id,
-            )
-            return None, None
-        if channel is None:
-            return None, None
-
-        # On a restart where the channel already existed and we already
-        # posted a launcher, do not double-post — the existing message
-        # gets edited in place by ``_resume_launchers`` on ``on_ready``.
-        if (
-            not was_created
-            and existing_session is not None
-            and existing_session.setup_channel_id == channel.id
-            and existing_session.setup_message_id is not None
-        ):
-            return channel.id, existing_session.setup_message_id
-
-        embed = _build_launcher_embed(None)
-        view = SetupLauncherView(shown=CARD_BUTTONS)
-        owner_mention = guild.owner.mention if guild.owner is not None else ""
-        content = (
-            f"{owner_mention} SuperBot just joined! I'll use this private "
-            f"channel as the setup workspace. Click **Start Setup** below "
-            f"(or run `!setup` / `/setup`) to begin."
-            if was_created
-            else None
-        )
-        try:
-            message = await channel.send(
-                content=content,
-                embed=embed,
-                view=view,
-                allowed_mentions=discord.AllowedMentions(users=True, everyone=False),
-            )
-        except discord.HTTPException as exc:
-            logger.warning(
-                "setup_cog._post_launcher_in_setup_channel: send failed "
-                "in guild=%d: %s",
-                guild.id,
-                exc,
-            )
-            return None, None
-        return channel.id, message.id
 
     async def _resume_launchers(self) -> None:
         """Refresh every guild's launcher message in place; isolate failures."""
@@ -759,9 +671,17 @@ class SetupCog(commands.Cog):
             status=session.setup_status,
             shown=CARD_BUTTONS,
         )
-        embed = _build_launcher_embed(session)
+        from services.setup_capabilities import Action, assess
+
         try:
-            await message.edit(embed=embed, view=view)
+            if assess(Action.EMBED, guild, channel=channel).available:
+                await message.edit(embed=_build_launcher_embed(session), view=view)
+            else:
+                await message.edit(
+                    content="Press **Start Setup** to review access privately.",
+                    embed=None,
+                    view=view,
+                )
         except discord.HTTPException as exc:
             logger.warning(
                 "setup_cog.on_ready: edit_message failed for launcher in guild=%d: %s",

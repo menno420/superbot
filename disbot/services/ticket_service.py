@@ -17,6 +17,11 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
+import discord
+
+from core.runtime import guild_resources
+from services.setup_capabilities import Action, assess, private_channel
+from services.setup_permission_guide import PERMISSIONS
 from utils import db
 
 logger = logging.getLogger("bot.services.ticket")
@@ -54,7 +59,90 @@ class TicketConfig:
     @property
     def is_set_up(self) -> bool:
         """True when the guild has done the minimum setup (a staff role)."""
-        return self.enabled and self.staff_role_id is not None
+        return self.enabled and self.staff_role_id not in (None, self.guild_id)
+
+
+def ticket_staff_role(
+    guild: discord.Guild,
+    role_id: int | None,
+) -> discord.Role | None:
+    """Resolve the configured group, never the default role shared by all members."""
+    if role_id is None or role_id == guild.id:
+        return None
+    role = guild_resources.resolve_role(guild, role_id=role_id)
+    if role is None or role.id != role_id or role.guild.id != guild.id:
+        return None
+    return role
+
+
+def transcript_destination(
+    guild: discord.Guild,
+    staff_role_id: int | None,
+    channel_id: int | None,
+) -> discord.TextChannel | None:
+    """Recheck the bound audience and delivery permissions immediately before use."""
+    role = ticket_staff_role(guild, staff_role_id)
+    if role is None or channel_id is None:
+        return None
+    channel = guild.get_channel(channel_id)
+    if (
+        not isinstance(channel, discord.TextChannel)
+        or channel.id != channel_id
+        or not assess(
+            Action.PRIVATE_LOG, guild, channel=channel, staff_roles=(role,)
+        ).available
+        or not assess(Action.FILE, guild, channel=channel).available
+    ):
+        return None
+    return channel
+
+
+def setup_issue(
+    guild: discord.Guild,
+    staff_role_id: int | None,
+    log_channel_id: int | None,
+) -> str | None:
+    """Give every setup surface the same least-privilege alternatives."""
+    if ticket_staff_role(guild, staff_role_id) is None:
+        return "Choose an existing staff role for the people who answer tickets. The everyone role cannot be used."
+    check = assess(Action.TICKET, guild)
+    if not check.available:
+        if not check.missing:
+            return check.reason
+        needs = ", ".join(PERMISSIONS[key].name for key in check.missing)
+        return f"To create private ticket channels I need {needs}. You can skip tickets for now."
+    if (
+        log_channel_id is not None
+        and transcript_destination(guild, staff_role_id, log_channel_id) is None
+    ):
+        return (
+            "Choose a private staff channel or skip the transcript log. "
+            "Deny View Channel to the everyone role, remove other non-staff access "
+            "and allow SuperBot to view, post, embed links and attach files there."
+        )
+    return None
+
+
+def private_ticket_ready(
+    guild: discord.Guild,
+    channel: discord.TextChannel,
+    cfg: TicketConfig | None,
+    opener_id: int,
+) -> bool:
+    """Require the intended audience before recording a ticket or posting its subject."""
+    if cfg is None or not cfg.is_set_up or cfg.guild_id != guild.id:
+        return False
+    role = ticket_staff_role(guild, cfg.staff_role_id)
+    return (
+        role is not None
+        and assess(Action.EMBED, guild, channel=channel).available
+        and private_channel(guild, channel, (role,), allowed_members=(opener_id,))
+        and channel.overwrites_for(role).view_channel is True
+        and any(
+            target.id == opener_id and overwrite.view_channel is True
+            for target, overwrite in channel.overwrites.items()
+        )
+    )
 
 
 @dataclass(frozen=True)

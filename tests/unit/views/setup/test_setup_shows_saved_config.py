@@ -34,19 +34,33 @@ def _channel(cid: int, kind=discord.ChannelType.text, *, public: bool = False):
     channel.id = cid
     channel.type = kind
     channel.mention = f"<#{cid}>"
-    channel.permissions_for.return_value = discord.Permissions(
-        view_channel=public, read_message_history=public
-    )
+    channel.overwrites_for.return_value = discord.PermissionOverwrite(view_channel=public)
+    channel.overwrites = {}
     return channel
 
 
 def _guild(*channels, roles=(), gid: int = 1):
     chans = {c.id: c for c in channels}
-    return SimpleNamespace(
-        id=gid, name="Test", default_role=MagicMock(name="@everyone"), me=None,
-        get_channel=chans.get,
-        get_role={r: SimpleNamespace(id=r) for r in roles}.get,
+    permissions = discord.Permissions(
+        view_channel=True, send_messages=True, embed_links=True,
+        read_message_history=True, attach_files=True, manage_channels=True,
+        manage_roles=True, manage_messages=True,
     )
+    guild = SimpleNamespace(
+        id=gid, name="Test", owner_id=99, default_role=MagicMock(name="@everyone"),
+        me=SimpleNamespace(id=75, guild_permissions=permissions),
+        get_channel=chans.get, text_channels=list(channels),
+    )
+    guild.get_role = {r: SimpleNamespace(id=r, guild=guild) for r in roles}.get
+    for channel in channels:
+        channel.guild = guild
+        public = channel.overwrites_for(guild.default_role).view_channel
+        channel.permissions_for.side_effect = lambda target, visible=public: (
+            permissions
+            if target is guild.me
+            else discord.Permissions(view_channel=visible, read_message_history=visible)
+        )
+    return guild
 
 
 def _flow(index: int, guild) -> es.EssentialFlow:
@@ -57,10 +71,10 @@ def _flow(index: int, guild) -> es.EssentialFlow:
 
 def _logging(policy: EventLoggingPolicy, **routes):
     async def resolve(_guild, kind):
-        return routes.get(kind)
+        return routes.get(kind), kind not in routes
 
     return (
-        patch("services.server_logging.resolve_log_channel", new=resolve),
+        patch("services.server_logging.resolve_log_route", new=resolve),
         patch(
             "services.server_logging_config.load_policy",
             new=AsyncMock(return_value=policy),
@@ -114,14 +128,38 @@ async def test_saving_an_untouched_log_step_makes_no_new_channels():
         view = await _flow(LOG_STEP, _guild(mod, server)).prepared_view()
     view._create_channel = AsyncMock()
     view._set, view._bind, view.complete = AsyncMock(), AsyncMock(), AsyncMock()
-    interaction = MagicMock()
-    interaction.response.is_done = MagicMock(return_value=False)
-    interaction.response.defer = AsyncMock()
-    await view.apply(interaction)
+    with patch("services.server_logging.log_staff_roles", AsyncMock(return_value=[])):
+        await view.apply(_reply())
     view._create_channel.assert_not_awaited()
     assert {c.args for c in view._bind.await_args_list} == {
         ("mod_channel", 11), ("events_channel", 12),
     }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("public", [False, True])
+async def test_missing_or_public_saved_log_never_triggers_replacement_or_writes(public):
+    mod = _channel(11, public=True) if public else None
+    server = _channel(12)
+    guild = _guild(*([mod] if mod else []), server)
+    routes, load = _logging(
+        EventLoggingPolicy(enabled=True, members_enabled=True), mod=mod, events=server,
+    )
+    with routes, load:
+        view = await _flow(LOG_STEP, guild).prepared_view()
+    assert _defaults(view, es._LogChannelPicker) == ([11, 12] if public else [12])
+    assert view.activity_channel_id == 12
+    view._create_channel, view._set, view._bind = AsyncMock(), AsyncMock(), AsyncMock()
+    interaction = _reply()
+    with patch("services.server_logging.log_staff_roles", AsyncMock(return_value=[])):
+        await view.apply(interaction)
+    view._create_channel.assert_not_awaited()
+    view._set.assert_not_awaited()
+    view._bind.assert_not_awaited()
+    interaction.followup.send.assert_awaited_once()
+    reply = interaction.followup.send.await_args.kwargs
+    assert reply["ephemeral"] is True
+    assert ("private" if public else "unavailable") in reply["content"].lower()
 
 
 @pytest.mark.asyncio
@@ -187,13 +225,30 @@ async def test_the_saved_team_beats_the_moderator_role_from_step_three():
 
 
 @pytest.mark.asyncio
-async def test_a_deleted_team_or_channel_is_not_shown():
+async def test_a_deleted_team_and_unavailable_transcript_are_not_preselected():
     flow = _flow(DESK_STEP, _guild(roles=(40,)))
     flow.staff_role_id = 40
     with _desk(staff_role_id=31, log_channel_id=21):
         view = await flow.prepared_view()
-    assert view.staff_role_id == 40 and view.log_channel_id is None
+    assert view.staff_role_id == 40
+    assert _defaults(view, es._StaffRoleSelect) == [40]
     assert "from earlier" in view.render().description
+    assert view.log_channel_id == 21
+    assert _defaults(view, es._TranscriptChannelSelect) == []
+    assert not view.log_cleared
+    with patch("services.ticket_mutation.update_config", new_callable=AsyncMock) as save:
+        await view.apply(_reply())
+    save.assert_not_awaited()
+
+    # Only the explicit choice to stop logging may clear the saved binding.
+    clear = next(item for item in view.children if isinstance(item, es._NoTranscriptButton))
+    await clear.callback(_reply())
+    view.complete = AsyncMock()
+    with patch("services.ticket_mutation.update_config", new_callable=AsyncMock) as save:
+        await view.apply(_reply())
+    save.assert_awaited_once()
+    assert save.await_args.kwargs["clear_log_channel"] is True
+    assert save.await_args.kwargs["log_channel_id"] is None
 
 
 @pytest.mark.asyncio
@@ -205,17 +260,21 @@ async def test_a_switched_off_help_desk_is_not_called_on():
 
 
 @pytest.mark.asyncio
-async def test_keeping_a_public_transcript_channel_asks_first():
+async def test_keeping_a_public_transcript_channel_is_refused():
     """It used to stay in use while the step said "none"."""
     logs = _channel(21, public=True)
     with _desk(staff_role_id=31, log_channel_id=21):
         view = await _flow(DESK_STEP, _guild(logs, roles=(31,))).prepared_view()
-    interaction = MagicMock()
-    interaction.response.edit_message = AsyncMock()
+    interaction = _reply()
     with patch("services.ticket_mutation.update_config", new=AsyncMock()) as save:
         await view.apply(interaction)
     save.assert_not_awaited()
-    interaction.response.edit_message.assert_awaited_once()
+    interaction.response.edit_message.assert_not_awaited()
+    interaction.response.send_message.assert_awaited_once()
+    reply = interaction.response.send_message.await_args.kwargs
+    assert reply["ephemeral"] is True
+    assert "private" in reply["content"].lower()
+    assert "view" not in reply
 
 
 @pytest.mark.asyncio
@@ -237,7 +296,14 @@ async def test_moving_to_a_step_fills_it_in():
 
 def _reply():
     interaction = MagicMock()
+    interaction.response.is_done.return_value = False
+    interaction.response.defer = AsyncMock(
+        side_effect=lambda **_: setattr(interaction.response.is_done, "return_value", True)
+    )
     interaction.response.send_message = AsyncMock()
+    interaction.response.edit_message = AsyncMock()
+    interaction.followup.send = AsyncMock()
+    interaction.original_response = AsyncMock()
     return interaction
 
 
