@@ -13,7 +13,7 @@ from discord.ext import tasks as loops
 from core.runtime import participation_schema
 from core.runtime.interaction_helpers import help_ctx_shim, safe_defer, safe_followup
 from core.runtime.permission_checks import perms_or_owner
-from services import member_card_service, reminder_service
+from services import command_reach, member_card_service, reminder_service
 from utils import embeds as em
 from utils.ui_constants import INFO_COLOR, UTILITY_COLOR
 from views.base import HubView, send_panel
@@ -286,8 +286,11 @@ class UtilityCog(commands.Cog):
         interaction: discord.Interaction,
         member: discord.Member | None = None,
     ) -> None:
-        if await safe_defer(interaction):
-            await _follow_with_card(interaction, member or interaction.user)
+        private = command_reach.answers_privately(interaction)
+        if await safe_defer(interaction, ephemeral=private):
+            await _follow_with_card(
+                interaction, member or interaction.user, ephemeral=private
+            )
 
     @commands.command(
         name="serverinfo",

@@ -49,11 +49,19 @@ from core.runtime.refusals import mark_answered
 logger = logging.getLogger("bot.cogs.bootstrap_access")
 
 
-async def _feature_refusal(command: Any, channel: Any, member: Any) -> str | None:
+async def _feature_refusal(
+    command: Any,
+    channel: Any,
+    member: Any,
+    *,
+    everywhere: bool = False,
+) -> str | None:
     """The feature's own on/off choice for this channel, after command access."""
     from services import command_routing
 
-    refusal = await command_routing.command_refusal(command, channel, member)
+    refusal = await command_routing.command_refusal(
+        command, channel, member, everywhere=everywhere
+    )
     if refusal is not None:
         logger.info(
             "feature_off deny | channel=%s user=%s command=%s",
@@ -159,10 +167,17 @@ class BootstrapAccessCog(commands.Cog):
         if command is not None and getattr(command, "name", None) == "force":
             return True
 
-        access_ctx = await command_access.from_prefix_ctx(ctx)
+        from services import command_reach
+
+        reach = await command_reach.reach_of(command, ctx.author, slash=False)
+        if reach is not None:
+            ctx.works_everywhere = True  # type: ignore[attr-defined]  # the later gate reads it
+        access_ctx = await command_access.from_prefix_ctx(ctx, reach=reach)
         decision = await command_access.resolve_command_access(access_ctx)
         if decision.allowed:
-            refusal = await _feature_refusal(command, ctx.channel, ctx.author)
+            refusal = await _feature_refusal(
+                command, ctx.channel, ctx.author, everywhere=reach is not None
+            )
             if refusal is None:
                 return True
             mark_answered(ctx)
@@ -235,15 +250,33 @@ class BootstrapAccessCog(commands.Cog):
         return allowed
 
     async def _slash_decision(self, interaction: discord.Interaction) -> bool:
-        access_ctx = await command_access.from_interaction(interaction)
+        from services import command_reach, command_routing
+
+        command = interaction.command
+        reach = await command_reach.reach_of(command, interaction.user, slash=True)
+        access_ctx = await command_access.from_interaction(interaction, reach=reach)
         decision = await command_access.resolve_command_access(access_ctx)
         if decision.allowed:
             refusal = await _feature_refusal(
-                interaction.command,
+                command,
                 interaction.channel,
                 interaction.user,
+                everywhere=reach is not None,
             )
             if refusal is None:
+                if reach is not None:
+                    interaction.extras["works_everywhere"] = True
+                if (
+                    getattr(command, "qualified_name", None)
+                    in command_reach.PRIVATE_WHERE_OFF
+                    and await command_reach.public_refusal(
+                        command_routing.feature_of_command(command) or "",
+                        interaction.channel,
+                        interaction.user,
+                    )
+                    is not None
+                ):
+                    interaction.extras["answer_privately"] = True
                 return True
             mark_answered(interaction)
             # Suggestions while typing cannot carry a message; running it does.

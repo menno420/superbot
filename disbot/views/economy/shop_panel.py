@@ -16,7 +16,12 @@ from __future__ import annotations
 import discord
 
 from core.runtime import usage
-from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
+from core.runtime.interaction_helpers import (
+    is_private,
+    safe_defer,
+    safe_edit,
+    safe_followup,
+)
 from services import shop_purchase_workflow
 from services.economy_helpers import SHOP_ITEMS, _build_economy_embed
 from utils import db
@@ -112,7 +117,8 @@ class _ShopSelect(discord.ui.Select):
                 description=(f"**-{data['price']:,}** 🪙"),
                 color=SUCCESS_COLOR,
             )
-            if await safe_followup(interaction, embed=embed) is None:
+            private = is_private(interaction.message)
+            if await safe_followup(interaction, embed=embed, ephemeral=private) is None:
                 observed.outcome = "error"
 
             log_embed = discord.Embed(
