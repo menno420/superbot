@@ -65,6 +65,7 @@ def _make_message(*, guild_id: int = 99, channel_id: int = 1, user_id: int = 42)
     msg.channel.id = channel_id
     msg.channel.category_id = None
     msg.channel.send = AsyncMock()
+    msg.add_reaction = AsyncMock()
     msg.author = MagicMock()
     msg.author.id = user_id
     msg.author.bot = False

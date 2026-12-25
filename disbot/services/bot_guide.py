@@ -24,7 +24,9 @@ TIER_RANK: dict[str, int] = {
     "staff": 2,
     "moderator": 3,
     "administrator": 4,
-    "owner": 5,
+    # The owner of this Discord server: what an administrator sees, no more.
+    "server_owner": 4,
+    "owner": 5,  # the owner of the bot
 }
 
 _EVERYBODY = """\

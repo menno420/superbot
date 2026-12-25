@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:44:18Z",
+    "generated_at": "2026-12-25T20:40:21Z",
     "build": {
-      "commit": "419c470e",
-      "subject": "Merge main into the clock for planned posts",
-      "committed_at": "2026-12-25T20:44:18Z"
+      "commit": "7fab37d0",
+      "subject": "Merge main",
+      "committed_at": "2026-12-25T20:40:21Z"
     },
     "schema_version": 1
   },
@@ -82,6 +82,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-setup-ai-panel-fixes.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Setup, AI and website panel: the confirmed bugs",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-rps-variations.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Rock Paper Scissors in ten variations",
@@ -109,14 +117,6 @@
       "file": "2026-12-25-private-member-entry.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Private member entry and shared results",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-posts-clock.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Posts on a schedule, part 1a: a clock that never sends twice",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -528,6 +528,12 @@
   "bot_changelog": [
     {
       "date": "2026-12-25",
+      "title": "Setup, the AI and the control panel stop surprising you",
+      "kind": "fix",
+      "summary": "Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished."
+    },
+    {
+      "date": "2026-12-25",
       "title": "Bloons: clearer answers, readable leaderboards",
       "kind": "fix",
       "summary": "Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works."
@@ -852,20 +858,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-13-hub-upkeep-codex-p2",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-13-mineverse-flag-1",
       "date": "2026-07-13",
@@ -3640,6 +3632,20 @@
     },
     {
       "session": "2026-12-25-bloons-fixes",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-setup-ai-panel-fixes",
       "date": "2026-12-25",
       "model": "opus-5.6",
       "effort": "low",

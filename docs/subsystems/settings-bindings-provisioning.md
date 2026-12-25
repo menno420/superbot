@@ -44,7 +44,10 @@ scope and alternative for each permission. **Check again** reads the latest
 Discord cache and the relevant services. **Use as is** and **Cancel** make no
 changes. **Set up privately** opens the matching Essential Setup steps.
 **Use existing only** avoids automatic resource creation. **All steps** opens the
-longer wizard and skips unavailable operations. Only request a separate workspace
+longer wizard and skips unavailable operations. On a server that never finished
+setup **All steps** is the highlighted button, and **Set up privately** also asks
+what kind of server it is when the bot may clean up messages. A starter set only
+fills in what the server never chose; it never writes "off". Only request a separate workspace
 if the server wants a shared private setup channel. Saving applies one displayed
 step at a time. Skipping leaves its settings alone. The advanced wizard retains
 its separate staged review and confirmation.

@@ -40,8 +40,20 @@ def feature_name(key: str) -> str:
     return str(PLAIN.get(key, {}).get("title", "")).partition(" ")[2]
 
 
-def _kind(item: dict[str, Any]) -> str:
-    """Which control fits: switch, choice, channel, role, channels, roles, number…"""
+def limit(key: str, name: str) -> str:
+    """What a value has to be, in one sentence, or "" when anything goes.
+
+    The bot itself decides; ``tests/unit/dashboard/test_plain_limits.py`` compares.
+    """
+    return str(PLAIN.get(key, {}).get("limits", {}).get(name, ""))
+
+
+def _kind(item: dict[str, Any], names: dict[str, Any]) -> str:
+    """Which control fits: switch, choice, channel, role, channels, roles, number…
+
+    ``names`` are plain words for the values. With those and no fixed choice of the
+    bot, several can be ticked.
+    """
     name = str(item.get("name") or "")
     if item.get("value_type") == "bool":
         return "switch"
@@ -49,6 +61,8 @@ def _kind(item: dict[str, Any]) -> str:
         return "choice"
     if item.get("input_hint") in ("channel", "role"):
         return str(item["input_hint"])
+    if names:
+        return "several"
     if name.endswith(("_channels", "_roles")):
         return name.rsplit("_", 1)[1]
     if item.get("value_type") in ("int", "float"):
@@ -98,6 +112,8 @@ def _picks(
         found = [
             {"value": r["id"], "label": r["name"]} for r in current.get("roles") or []
         ]
+    elif kind == "several":
+        found = [{"value": v, "label": label} for v, label in names.items()]
     else:
         return []
     known = {p["value"] for p in found}
@@ -120,7 +136,8 @@ def setting_groups(current: dict[str, Any]) -> list[dict[str, Any]]:
                 name,
                 [name.replace("_", " ").capitalize(), item.get("hint") or ""],
             )
-            kind = _kind(item)
+            names = rest[1] if len(rest) > 1 else {}
+            kind = _kind(item, names)
             rows.append(
                 {
                     **item,
@@ -128,12 +145,8 @@ def setting_groups(current: dict[str, Any]) -> list[dict[str, Any]]:
                     "label": label,
                     "help": rest[0] if rest else "",
                     "kind": kind,
-                    "picks": _picks(
-                        item,
-                        kind,
-                        rest[1] if len(rest) > 1 else {},
-                        current,
-                    ),
+                    "limit": limit(key, name),
+                    "picks": _picks(item, kind, names, current),
                     "changed": item.get("provenance") not in (None, "", "default"),
                 },
             )
@@ -255,6 +268,30 @@ def attention(current: dict[str, Any]) -> list[dict[str, str]]:
             "total_channel",
             "Member counts are on, but no channel is chosen.",
         )
+    # A permission can be lost after the channel was chosen. A counter only renames
+    # its channel, so that one does not have to be written in.
+    closed = {
+        str(c["id"]): c["name"]
+        for c in current.get("channels") or []
+        if not c.get("posts", True)
+    }
+    greets = on("welcome", "enabled", "join_enabled") or on(
+        "welcome", "enabled", "leave_enabled"
+    )
+    shows = value.get(("moderation", "public_log_actions")) not in (None, "", "none")
+    for key, name, used, what in (
+        ("welcome", "channel", greets, "nobody is greeted"),
+        ("security", "alert_channel", on("security", "enabled"), "staff is not warned"),
+        ("moderation", "public_log_channel", shows, "punishments are not shown"),
+    ):
+        channel = closed.get(str(value.get((key, name)) or ""))
+        if used and channel:
+            say(
+                key,
+                name,
+                f"SuperBot can not post in #{channel}, so {what}. "
+                "Allow it there in Discord, or choose another channel.",
+            )
     for group in setting_groups(current):
         for row in group["rows"]:
             if not row.get("valid", True):

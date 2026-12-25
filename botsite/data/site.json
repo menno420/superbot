@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:44:18Z",
+    "generated_at": "2026-12-25T20:40:21Z",
     "build": {
-      "commit": "419c470e",
-      "subject": "Merge main into the clock for planned posts",
-      "committed_at": "2026-12-25T20:44:18Z"
+      "commit": "7fab37d0",
+      "subject": "Merge main",
+      "committed_at": "2026-12-25T20:40:21Z"
     }
   },
   "counts": {
@@ -17433,6 +17433,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Setup, the AI and the control panel stop surprising you",
+      "kind": "fix",
+      "summary": "Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished."
+    },
     {
       "date": "2026-12-25",
       "title": "Bloons: clearer answers, readable leaderboards",

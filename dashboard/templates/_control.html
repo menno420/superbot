@@ -1,6 +1,6 @@
 {# The control that fits one setting; a switch is drawn by the page itself. #}
 {% macro control(s, field) %}
-{% set choices = s.kind in ('channels', 'roles') and s.picks %}
+{% set choices = s.kind in ('channels', 'roles', 'several') and s.picks %}
 {% if choices %}
   <input type="hidden" name="picked" value="" />
   <details class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950">
