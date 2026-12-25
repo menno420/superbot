@@ -151,3 +151,15 @@ async def test_role_places_lists_only_menus_the_member_can_see():
     assert "channels/1/10/100" in embed.description
     for absent in ("Secret", "Not posted", "Channel gone"):
         assert absent not in embed.description
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("tier", ["user", "moderator"])
+@pytest.mark.parametrize("query", ["block a word", "role when someone joins"])
+async def test_unavailable_tasks_do_not_suggest_unrelated_games(tier, query):
+    with _seen_as(tier), patch(
+        "services.governance_service.GovernanceContext.from_interaction"
+    ):
+        assert await finder.find_for(_interaction(), query) == []
+    message = finder.build_results_embed(query, []).description
+    assert "Search again" in message and "/help" in message

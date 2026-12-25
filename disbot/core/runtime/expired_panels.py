@@ -60,12 +60,17 @@ async def answer_if_expired(interaction: discord.Interaction, custom_id: str) ->
             # The page moved on between the press and now; its new buttons work.
             await safe_defer(interaction)
             return False
+        notice = EXPIRED
+        if custom_id.startswith("finder:") or custom_id in {
+            "help_categories:find", "personal:find", "settings_hub.find"
+        }:
+            notice = "⌛ Search expired. Open `/help` and choose **Find something**."
         flags = getattr(interaction.message, "flags", None)
         if flags is not None and flags.ephemeral and not flags.components_v2:
             await interaction.response.edit_message(view=None)
-            await interaction.followup.send(EXPIRED, ephemeral=True)
+            await interaction.followup.send(notice, ephemeral=True)
         else:
-            await interaction.response.send_message(EXPIRED, ephemeral=True)
+            await interaction.response.send_message(notice, ephemeral=True)
     except (discord.HTTPException, discord.InteractionResponded):
         logger.debug("expired_panels: could not answer", exc_info=True)
     return True
