@@ -268,19 +268,13 @@ async def _check_tourn_done(tourn: _BjTournament, bot: commands.Bot):
     if result.paid and tourn.entry_fee > 0:
         embed.add_field(
             name="Winner's payout",
-            value=(
-                f"<@{winner_id}> receives **{result.amount}** 🪙 "
-                f"(Balance: {result.new_winner_balance} 🪙)"
-            ),
+            value=f"<@{winner_id}> receives **{result.amount}** 🪙",
             inline=False,
         )
     elif result.paid:
         embed.add_field(
             name="Winner's reward",
-            value=(
-                f"<@{winner_id}> receives **{result.amount}** 🪙 "
-                f"(Balance: {result.new_winner_balance} 🪙)"
-            ),
+            value=f"<@{winner_id}> receives **{result.amount}** 🪙",
             inline=False,
         )
 

@@ -36,7 +36,6 @@ from utils.fishing import gear as fishing_gear
 from utils.fishing import rods as rods_mod
 from utils.fishing import weather as weather_mod
 from utils.fishing.fish import SPECIES, fish_names, species_by_name
-from views.base import send_panel
 from views.fishing import (
     BaitShopView,
     BoathouseView,
@@ -57,6 +56,7 @@ from views.fishing import (
     prepare_cast,
 )
 from views.games.menu_picture import put_above
+from views.private_panel import Panel, launch_private
 
 logger = logging.getLogger("bot.cogs.fishing")
 
@@ -88,12 +88,15 @@ class FishingCog(commands.Cog):
     @commands.command(name="fishing", aliases=["fishmenu"])
     async def fishing(self, ctx):
         """Open the interactive fishing menu — cast, upgrade your rod, browse the dex."""
-        energy = await fishing_workflow.get_energy(ctx.author.id, ctx.guild.id)
-        profile = await fishing_workflow.get_venue(ctx.author.id, ctx.guild.id)
-        view = FishingMenuView(ctx.author, ctx.guild.id)
-        embed = build_menu_embed(energy, profile)
-        await put_above(view, embed, "fishing", ctx)
-        await send_panel(ctx, embed=embed, view=view)
+
+        async def open_game(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            embed, view = await self.build_help_menu_view(interaction)
+            await put_above(view, embed, "fishing", interaction)
+            return embed, view
+
+        await launch_private(ctx, open_game, permission="member")
 
     @commands.command(name="forecast", aliases=["fishforecast", "fishingweather"])
     async def forecast(self, ctx):
@@ -130,14 +133,22 @@ class FishingCog(commands.Cog):
     )
     async def fishlog(self, ctx):
         """Show your fishing collection — every species you've caught."""
-        log = await db.get_fishing_log(ctx.author.id, ctx.guild.id)
-        records = await db.get_fishing_records(ctx.author.id, ctx.guild.id)
-        xp_map = await db.get_game_xp(ctx.author.id, ctx.guild.id)
-        fishing_xp = xp_map.get(game_xp_service.GAME_FISHING, 0)
-        level = fishing_workflow.fishing_level_from_xp(fishing_xp)
-        embed = build_fishlog_embed(ctx.author.display_name, log, level, records)
-        view = FishingMenuView(ctx.author, ctx.guild.id)
-        await send_panel(ctx, embed=embed, view=view)
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            log = await db.get_fishing_log(interaction.user.id, ctx.guild.id)
+            records = await db.get_fishing_records(interaction.user.id, ctx.guild.id)
+            xp_map = await db.get_game_xp(interaction.user.id, ctx.guild.id)
+            fishing_xp = xp_map.get(game_xp_service.GAME_FISHING, 0)
+            level = fishing_workflow.fishing_level_from_xp(fishing_xp)
+            embed = build_fishlog_embed(
+                interaction.user.display_name, log, level, records
+            )
+            view = FishingMenuView(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(
         name="fishtop",
@@ -203,27 +214,41 @@ class FishingCog(commands.Cog):
     @commands.command(name="rod", aliases=["rodshop", "buyrod"])
     async def rod(self, ctx):
         """View your fishing rod and upgrade it for coins."""
-        tier = await db.get_rod_tier(ctx.author.id, ctx.guild.id)
-        current = rods_mod.rod_for_tier(tier)
-        nxt = rods_mod.next_rod(tier)
-        balance = await db.get_coins(ctx.author.id, ctx.guild.id)
-        embed = build_rod_embed(current, nxt, balance)
-        view = RodShopView(ctx.author, ctx.guild.id, at_max=nxt is None)
-        view.message = await ctx.send(embed=embed, view=view)
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            tier = await db.get_rod_tier(interaction.user.id, ctx.guild.id)
+            current = rods_mod.rod_for_tier(tier)
+            nxt = rods_mod.next_rod(tier)
+            balance = await db.get_coins(interaction.user.id, ctx.guild.id)
+            embed = build_rod_embed(current, nxt, balance)
+            view = RodShopView(interaction.user, ctx.guild.id, at_max=nxt is None)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(name="bait", aliases=["baitshop", "buybait"])
     async def bait(self, ctx):
         """Load fishing bait — a consumable that pulls catches toward bigger fish."""
-        active, charges = await fishing_workflow.get_active_bait(
-            ctx.author.id,
-            ctx.guild.id,
-        )
-        balance = await db.get_coins(ctx.author.id, ctx.guild.id)
-        inventory = await db.get_mining_inventory(str(ctx.author.id), ctx.guild.id)
-        pearls = inventory.get(PEARL_ITEM, 0)
-        embed = build_bait_embed(active, charges, balance, pearls=pearls)
-        view = BaitShopView(ctx.author, ctx.guild.id)
-        view.message = await ctx.send(embed=embed, view=view)
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            active, charges = await fishing_workflow.get_active_bait(
+                interaction.user.id,
+                ctx.guild.id,
+            )
+            balance = await db.get_coins(interaction.user.id, ctx.guild.id)
+            inventory = await db.get_mining_inventory(
+                str(interaction.user.id), ctx.guild.id
+            )
+            pearls = inventory.get(PEARL_ITEM, 0)
+            embed = build_bait_embed(active, charges, balance, pearls=pearls)
+            view = BaitShopView(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(name="craftbait", aliases=["baitcraft"])
     async def craftbait(self, ctx, *, bait: str = ""):
@@ -289,8 +314,12 @@ class FishingCog(commands.Cog):
     @commands.command(name="rodrecipes", aliases=["rodrecipe", "rrecipes"])
     async def rodrecipes(self, ctx):
         """Browse every fish→rod recipe and your live progress toward each tier."""
-        embed, view = await build_recipe_panel(ctx.author, ctx.guild.id)
-        view.message = await ctx.send(embed=embed, view=view)
+
+        async def build(interaction: discord.Interaction) -> Panel:
+            embed, view = await build_recipe_panel(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(name="craftpearl", aliases=["pearlcraft"])
     async def craftpearl(self, ctx, *, bait: str = ""):
@@ -330,28 +359,36 @@ class FishingCog(commands.Cog):
         Carve it into cosmetic curios with `!craftcurio <name>` — a completionist
         shelf, purely for show (never sold, no gameplay effect).
         """
-        inventory = await db.get_mining_inventory(str(ctx.author.id), ctx.guild.id)
-        coral = inventory.get(CORAL_ITEM, 0)
-        owned, total = curios_mod.collection_progress(inventory)
-        embed = discord.Embed(
-            title="🪸 Coral Curios",
-            description=(
-                f"You have **{coral}** 🪸 coral · collection **{owned}/{total}** carved.\n"
-                "Coral drops rarely on a **deepwater** reel (`!sail` to the boat)."
-            ),
-            color=_FISHING_COLOR,
-        )
-        for curio in curios_mod.CURIO_CATALOG:
-            have = inventory.get(curio.item, 0)
-            mark = "✅" if have > 0 else ("🔨" if coral >= curio.coral_cost else "🔒")
-            owned_txt = f" ×{have}" if have > 0 else ""
-            embed.add_field(
-                name=f"{mark} {curio.emoji} {curio.name}{owned_txt}",
-                value=f"{curios_mod.cost_text(curio)} · {curio.rarity}",
-                inline=False,
+
+        async def build(interaction: discord.Interaction) -> Panel:
+            inventory = await db.get_mining_inventory(
+                str(interaction.user.id), ctx.guild.id
             )
-        embed.set_footer(text="Carve with !craftcurio <name>")
-        await ctx.send(embed=embed)
+            coral = inventory.get(CORAL_ITEM, 0)
+            owned, total = curios_mod.collection_progress(inventory)
+            embed = discord.Embed(
+                title="🪸 Coral Curios",
+                description=(
+                    f"You have **{coral}** 🪸 coral · collection **{owned}/{total}** carved.\n"
+                    "Coral drops rarely on a **deepwater** reel (`!sail` to the boat)."
+                ),
+                color=_FISHING_COLOR,
+            )
+            for curio in curios_mod.CURIO_CATALOG:
+                have = inventory.get(curio.item, 0)
+                mark = (
+                    "✅" if have > 0 else ("🔨" if coral >= curio.coral_cost else "🔒")
+                )
+                owned_txt = f" ×{have}" if have > 0 else ""
+                embed.add_field(
+                    name=f"{mark} {curio.emoji} {curio.name}{owned_txt}",
+                    value=f"{curios_mod.cost_text(curio)} · {curio.rarity}",
+                    inline=False,
+                )
+            embed.set_footer(text="Carve with !craftcurio <name>")
+            return embed, None
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(name="tidepool", aliases=["reef", "tidepools"])
     async def tidepool(self, ctx):
@@ -361,9 +398,13 @@ class FishingCog(commands.Cog):
         it to bias every cast toward the big end of your unlocked band — coral's
         *functional* sink alongside the cosmetic curios (`!curios`).
         """
-        embed = await build_tide_pool_embed(ctx.author.id, ctx.guild.id)
-        view = TidePoolView(ctx.author, ctx.guild.id)
-        view.message = await ctx.send(embed=embed, view=view)
+
+        async def build(interaction: discord.Interaction) -> Panel:
+            embed = await build_tide_pool_embed(interaction.user.id, ctx.guild.id)
+            view = TidePoolView(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(name="dock", aliases=["pier", "fishingdock"])
     async def dock(self, ctx):
@@ -373,9 +414,13 @@ class FishingCog(commands.Cog):
         wood you already mine. Faster bites (Dock) vs. rarer fish (`!tidepool`) —
         spend your coral where you like.
         """
-        embed = await build_dock_embed(ctx.author.id, ctx.guild.id)
-        view = DockView(ctx.author, ctx.guild.id)
-        view.message = await ctx.send(embed=embed, view=view)
+
+        async def build(interaction: discord.Interaction) -> Panel:
+            embed = await build_dock_embed(interaction.user.id, ctx.guild.id)
+            view = DockView(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(name="boathouse", aliases=["moorings", "boat"])
     async def boathouse(self, ctx):
@@ -385,9 +430,13 @@ class FishingCog(commands.Cog):
         wood you already mine. More fishing (Boathouse) vs. rarer fish (`!tidepool`)
         vs. faster bites (`!dock`) — spend your coral where you like.
         """
-        embed = await build_boathouse_embed(ctx.author.id, ctx.guild.id)
-        view = BoathouseView(ctx.author, ctx.guild.id)
-        view.message = await ctx.send(embed=embed, view=view)
+
+        async def build(interaction: discord.Interaction) -> Panel:
+            embed = await build_boathouse_embed(interaction.user.id, ctx.guild.id)
+            view = BoathouseView(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(name="fishery", aliases=["hatchery", "fishfarm"])
     async def fishery(self, ctx):
@@ -398,9 +447,13 @@ class FishingCog(commands.Cog):
         to hook a **second** fish. More fish per catch (Fishery) vs. rarer fish
         (`!tidepool`) vs. faster bites (`!dock`) vs. faster energy (`!boathouse`).
         """
-        embed = await build_fishery_embed(ctx.author.id, ctx.guild.id)
-        view = FisheryView(ctx.author, ctx.guild.id)
-        view.message = await ctx.send(embed=embed, view=view)
+
+        async def build(interaction: discord.Interaction) -> Panel:
+            embed = await build_fishery_embed(interaction.user.id, ctx.guild.id)
+            view = FisheryView(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(name="craftcurio", aliases=["carve", "curiocraft"])
     async def craftcurio(self, ctx, *, curio: str = ""):

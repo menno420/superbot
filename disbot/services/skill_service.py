@@ -195,8 +195,7 @@ async def respec(
     where = f"the {TREES[tree].stat.label} tree" if tree else "all trees"
     return SkillResult(
         True,
-        f"Your points from {where} came back for **{cost}** 🪙. "
-        f"You have {balance} 🪙 left.",
+        f"Your points from {where} came back for **{cost}** 🪙.",
     )
 
 

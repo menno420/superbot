@@ -159,19 +159,27 @@ class AdventureHomeView(HubView):
         interaction: discord.Interaction,
         _button: discord.ui.Button,
     ) -> None:
-        if interaction.guild_id is None or not await safe_defer(interaction):
-            return
-        view = MineView(interaction.user)
-        view.message = interaction.message
-        await safe_edit(
-            interaction,
-            embed=mine_embed(
-                await service.mine(interaction.guild_id, interaction.user.id),
-                await service.endings_found(interaction.guild_id, interaction.user.id),
-                await library.of_server(interaction.guild_id),
-            ),
-            view=view,
-        )
+        await show_adventures(interaction)
+
+
+async def show_adventures(interaction: discord.Interaction) -> None:
+    """Read the caller's current links without starting or changing a game."""
+    guild = interaction.guild_id
+    if (
+        not guild
+        or interaction.response.is_done()
+        or not await safe_defer(interaction, ephemeral=True, thinking=True)
+    ):
+        return
+    view = MineView(interaction.user)
+    view.message = await interaction.edit_original_response(
+        embed=mine_embed(
+            await service.mine(guild, interaction.user.id),
+            await service.endings_found(guild, interaction.user.id),
+            await library.of_server(guild),
+        ),
+        view=view,
+    )
 
 
 # ---------------------------------------------------------------- the choosing

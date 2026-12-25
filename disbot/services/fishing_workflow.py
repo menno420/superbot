@@ -648,11 +648,10 @@ async def buy_rod(user_id: int, guild_id: int) -> RodPurchaseResult:
             )
             await db.set_rod_tier(user_id, guild_id, nxt.tier, conn=conn)
     except economy_service.InsufficientFundsError:
-        balance = await db.get_coins(user_id, guild_id)
         return RodPurchaseResult(
             False,
             f"The **{nxt.name}** {nxt.emoji} costs **{nxt.price}** 🪙 — "
-            f"you only have **{balance}** 🪙.",
+            f"not enough coins.",
             current_tier,
         )
 
@@ -667,8 +666,7 @@ async def buy_rod(user_id: int, guild_id: int) -> RodPurchaseResult:
     )
     return RodPurchaseResult(
         True,
-        f"You upgraded to the **{nxt.name}** {nxt.emoji} for **{nxt.price}** 🪙! "
-        f"Balance: **{new_balance}** 🪙.",
+        f"You upgraded to the **{nxt.name}** {nxt.emoji} for **{nxt.price}** 🪙!",
         nxt.tier,
     )
 
@@ -730,11 +728,10 @@ async def buy_bait(
                 conn=conn,
             )
     except economy_service.InsufficientFundsError:
-        balance = await db.get_coins(user_id, guild_id)
         return BaitPurchaseResult(
             False,
             f"A pack of **{bait.name}** {bait.emoji} costs **{bait.price}** 🪙 — "
-            f"you only have **{balance}** 🪙.",
+            f"not enough coins.",
         )
 
     usage.committed(guild_id, "economy.fishing.bait")
@@ -750,8 +747,7 @@ async def buy_bait(
     return BaitPurchaseResult(
         True,
         f"{verb} **{bait.name}** {bait.emoji} ({bait_mod.effect_text(bait)}) — "
-        f"**{new_charges}** casts ready for **{bait.price}** 🪙. "
-        f"Balance: **{new_balance}** 🪙.",
+        f"**{new_charges}** casts ready for **{bait.price}** 🪙.",
         bait=bait,
         charges=new_charges,
     )

@@ -201,6 +201,15 @@ XP_NOTIFICATION_INTENTS: tuple[NotificationIntent, ...] = (
     ),
 )
 
+LEVEL_POSTS = PreferenceSpec(
+    name="level_posts",
+    description="Announce my level-ups when my XP is visible",
+    value_type=PreferenceValueType.ENUM,
+    default="show",
+    allowed_values=("show", "quiet"),
+    value_labels=("Announce visible levels", "Keep level-ups quiet"),
+)
+
 XP_PREFERENCE_SPECS: tuple[PreferenceSpec, ...] = (
     PreferenceSpec(
         name="rank_embed_style",
@@ -210,6 +219,7 @@ XP_PREFERENCE_SPECS: tuple[PreferenceSpec, ...] = (
         allowed_values=("standard", "compact"),
         value_labels=("Picture card", "Short text"),
     ),
+    LEVEL_POSTS,
 )
 
 XP_PARTICIPATION_SCHEMA = ParticipationSchema(

@@ -21,7 +21,6 @@ import logging
 import discord
 from discord.ext import commands
 
-from core.runtime import panel_manager
 from core.runtime.permission_checks import member_has_perms_or_owner
 from services import mining_workflow, skill_service
 from utils import db, equipment, skill_trees
@@ -29,14 +28,14 @@ from utils.mining import market, world
 from utils.mining.items import catalog_names
 from utils.mining.names import resolve_item_name
 from utils.mining.recipes import load_recipes
-
-# Pattern B re-export: importing this triggers @register on MiningHubView
-# so message_anchor_manager.restore_anchors() finds the class at on_ready.
-from views.base import send_panel
 from views.games.menu_picture import put_above
 from views.mining import MineGridView, MiningHubView  # noqa: F401 — re-exported
 from views.mining.grid_mine_view import build_grid_embed
 from views.mining.main_panel import build_overview_embed
+
+# Pattern B re-export: importing this triggers @register on MiningHubView
+# so message_anchor_manager.restore_anchors() finds the class at on_ready.
+from views.private_panel import Panel, launch_private
 
 logger = logging.getLogger("bot.cogs.mining")
 
@@ -56,14 +55,15 @@ class MiningCog(commands.Cog):
     @commands.command()
     async def minemenu(self, ctx):
         """Open the mining hub panel."""
-        view = MiningHubView()
-        embed = await build_overview_embed(
-            ctx.author.id,
-            ctx.guild.id,
-            name=ctx.author.display_name,
-        )
-        await put_above(view, embed, "mining", ctx)
-        await panel_manager.get_or_render_panel(ctx, "mining", embed, view)
+
+        async def open_game(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            embed, view = await self.build_help_menu_view(interaction)
+            await put_above(view, embed, "mining", interaction)
+            return embed, view
+
+        await launch_private(ctx, open_game, permission="member")
 
     async def build_help_menu_view(
         self,
@@ -91,9 +91,13 @@ class MiningCog(commands.Cog):
     @commands.command()
     async def mine(self, ctx):
         """Open the grid Mine navigator — roam the world and dig."""
-        view = MineGridView(ctx.author, ctx.guild.id)
-        embed = await build_grid_embed(ctx.author.id, ctx.guild.id)
-        view.message = await ctx.send(embed=embed, view=view)
+
+        async def build(interaction: discord.Interaction) -> Panel:
+            return await build_grid_embed(
+                interaction.user.id, ctx.guild.id
+            ), MineGridView(interaction.user, ctx.guild.id)
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(
         name="fastmine",
@@ -171,16 +175,17 @@ class MiningCog(commands.Cog):
         await ctx.send(f"{ctx.author.mention} {result.message}")
 
     async def _open_crafting(self, ctx) -> None:
-        from views.mining.recipe_browser import (
-            MiningRecipeBrowserView,
-            build_recipe_embed,
-        )
+        async def build(interaction: discord.Interaction) -> Panel:
+            from views.mining.recipe_browser import (
+                MiningRecipeBrowserView,
+                build_recipe_embed,
+            )
 
-        await send_panel(
-            ctx,
-            embed=await build_recipe_embed(ctx.author.id, ctx.guild.id),
-            view=await MiningRecipeBrowserView.create(ctx.author, ctx.guild.id),
-        )
+            embed = await build_recipe_embed(interaction.user.id, ctx.guild.id)
+            view = await MiningRecipeBrowserView.create(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(hidden=True, extras={"classification": "panel_action"})
     async def buildlist(self, ctx):
@@ -268,19 +273,22 @@ class MiningCog(commands.Cog):
     @commands.command(hidden=True, extras={"classification": "hidden"})
     async def gear(self, ctx):
         """Show your equipped gear, its condition, and the stats it grants."""
-        from views.mining.gear_panel import (
-            MiningGearView,
-            build_gear_embed,
-            render_gear_doll,
-        )
 
-        embed = await build_gear_embed(ctx.author.id, ctx.guild.id)
-        await send_panel(
-            ctx,
-            embed=embed,
-            view=await MiningGearView.create(ctx.author, ctx.guild.id),
-            file=await render_gear_doll(embed, ctx.author.id, ctx.guild.id),
-        )
+        async def build(interaction: discord.Interaction) -> Panel:
+            from views.mining.gear_panel import (
+                MiningGearView,
+                build_gear_embed,
+                render_gear_doll,
+            )
+
+            embed = await build_gear_embed(interaction.user.id, ctx.guild.id)
+            view = await MiningGearView.create(interaction.user, ctx.guild.id)
+            view.help_nav_card = await render_gear_doll(
+                embed, interaction.user.id, ctx.guild.id
+            )
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(aliases=["loadouts"])
     async def loadout(self, ctx, action: str = None, *, name: str = None):
@@ -294,17 +302,21 @@ class MiningCog(commands.Cog):
         verb = (action or "").strip().lower()
 
         if verb in ("", "list", "ls"):
-            names = await mining_workflow.list_loadouts(uid, gid)
-            if not names:
-                return await ctx.send(
-                    "You have no saved loadouts yet. Equip some gear, then "
-                    "`!loadout save <name>` (e.g. `mining`).",
-                )
-            listed = ", ".join(f"**{n}**" for n in names)
-            return await ctx.send(
-                f"{ctx.author.mention} your loadouts: {listed}\n"
-                f"Swap with `!loadout <name>`.",
-            )
+
+            async def saved(interaction: discord.Interaction) -> Panel:
+                names = await mining_workflow.list_loadouts(interaction.user.id, gid)
+                text = ", ".join(discord.utils.escape_markdown(n) for n in names)
+                return discord.Embed(
+                    title="Your loadouts",
+                    description=(
+                        text + "\nSwap with `!loadout <name>`."
+                        if names
+                        else "Equip gear, then use `!loadout save <name>`."
+                    ),
+                ), None
+
+            await launch_private(ctx, saved, permission="member")
+            return None
 
         if verb == "save":
             if not name:
@@ -335,16 +347,23 @@ class MiningCog(commands.Cog):
     )
     async def character(self, ctx):
         """Show your full mining character — the paper-doll, location, stats, wealth."""
-        from views.mining.character_hub import MiningCharacterHubView
-        from views.mining.character_panel import build_character_card
 
-        embed, card = await build_character_card(
-            ctx.author.id,
-            ctx.guild.id,
-            name=ctx.author.display_name,
-        )
-        view = MiningCharacterHubView(ctx.author, ctx.guild.id)
-        await send_panel(ctx, embed=embed, view=view, file=card)
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            from views.mining.character_hub import MiningCharacterHubView
+            from views.mining.character_panel import build_character_card
+
+            embed, card = await build_character_card(
+                interaction.user.id,
+                ctx.guild.id,
+                name=interaction.user.display_name,
+            )
+            view = MiningCharacterHubView(interaction.user, ctx.guild.id)
+            view.help_nav_card = card
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(
         name="characters",
@@ -354,10 +373,15 @@ class MiningCog(commands.Cog):
     )
     async def characters(self, ctx):
         """Choose who you are: Warrior, Scout, Mage, Healer or Wanderer."""
-        from views.mining.character_choice import build_choice
 
-        embed, view, picture = await build_choice(ctx.author, ctx.guild.id)
-        await send_panel(ctx, embed=embed, view=view, file=picture)
+        async def build(interaction: discord.Interaction) -> Panel:
+            from views.mining.character_choice import build_choice
+
+            embed, view, picture = await build_choice(interaction.user, ctx.guild.id)
+            view.help_nav_card = picture
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     # ---------------------------------------------------------- world / descent
 
@@ -456,13 +480,15 @@ class MiningCog(commands.Cog):
     )
     async def market_cmd(self, ctx):
         """Show the mining market — sellable resources + the gear shop."""
-        from views.mining.market_panel import MiningMarketView, build_market_embed
 
-        await send_panel(
-            ctx,
-            embed=await build_market_embed(ctx.author.id, ctx.guild.id),
-            view=MiningMarketView(ctx.author, ctx.guild.id),
-        )
+        async def build(interaction: discord.Interaction) -> Panel:
+            from views.mining.market_panel import MiningMarketView, build_market_embed
+
+            embed = await build_market_embed(interaction.user.id, ctx.guild.id)
+            view = MiningMarketView(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     # ---------------------------------------------------------------- vault
 
@@ -473,12 +499,16 @@ class MiningCog(commands.Cog):
     )
     async def vault_cmd(self, ctx):
         """Open your vault — a safe stash separate from your mining pack."""
-        # cogs→views is allowed; one builder shared with the hub button.
-        from views.mining.vault_panel import MiningVaultView, build_vault_embed
 
-        embed = await build_vault_embed(ctx.author.id, ctx.guild.id)
-        view = await MiningVaultView.create(ctx.author, ctx.guild.id)
-        await send_panel(ctx, embed=embed, view=view)
+        # cogs→views is allowed; one builder shared with the hub button.
+        async def build(interaction: discord.Interaction) -> Panel:
+            from views.mining.vault_panel import MiningVaultView, build_vault_embed
+
+            embed = await build_vault_embed(interaction.user.id, ctx.guild.id)
+            view = await MiningVaultView.create(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(
         name="stash",
@@ -535,11 +565,15 @@ class MiningCog(commands.Cog):
     )
     async def skills_cmd(self, ctx):
         """Open your skill trees."""
-        # cogs→views is allowed; one builder shared with the hub button.
-        from views.mining.skills_panel import build_skills
 
-        embed, view = await build_skills(ctx.author, ctx.guild.id)
-        await send_panel(ctx, embed=embed, view=view)
+        # cogs→views is allowed; one builder shared with the hub button.
+        async def build(interaction: discord.Interaction) -> Panel:
+            from views.mining.skills_panel import build_skills
+
+            embed, view = await build_skills(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(
         name="skill",
@@ -569,12 +603,16 @@ class MiningCog(commands.Cog):
     )
     async def titles_cmd(self, ctx):
         """Open your titles — equip an earned title on your Character card."""
-        # cogs→views is allowed; one builder shared with the skills-panel button.
-        from views.mining.titles_panel import MiningTitlesView, build_titles_embed
 
-        embed = await build_titles_embed(ctx.author.id, ctx.guild.id)
-        view = await MiningTitlesView.create(ctx.author, ctx.guild.id)
-        await send_panel(ctx, embed=embed, view=view)
+        # cogs→views is allowed; one builder shared with the skills-panel button.
+        async def build(interaction: discord.Interaction) -> Panel:
+            from views.mining.titles_panel import MiningTitlesView, build_titles_embed
+
+            embed = await build_titles_embed(interaction.user.id, ctx.guild.id)
+            view = await MiningTitlesView.create(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     # ----------------------------------------------------------- forge
 
@@ -585,12 +623,16 @@ class MiningCog(commands.Cog):
     )
     async def forge_cmd(self, ctx):
         """Open the Forge — build it to unlock higher-tier gear crafting."""
-        # cogs→views is allowed; one builder shared with the hub button.
-        from views.mining.forge_panel import MiningForgeView, build_forge_embed
 
-        embed = await build_forge_embed(ctx.author.id, ctx.guild.id)
-        view = MiningForgeView(ctx.author, ctx.guild.id)
-        await send_panel(ctx, embed=embed, view=view)
+        # cogs→views is allowed; one builder shared with the hub button.
+        async def build(interaction: discord.Interaction) -> Panel:
+            from views.mining.forge_panel import MiningForgeView, build_forge_embed
+
+            embed = await build_forge_embed(interaction.user.id, ctx.guild.id)
+            view = MiningForgeView(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     # ------------------------------------------------------------- home
 
@@ -601,12 +643,16 @@ class MiningCog(commands.Cog):
     )
     async def home_cmd(self, ctx):
         """Open the Home — build it to personalize your Character card."""
-        # cogs→views is allowed; one builder shared with the hub button.
-        from views.mining.home_panel import MiningHomeView, build_home_embed
 
-        embed = await build_home_embed(ctx.author.id, ctx.guild.id)
-        view = MiningHomeView(ctx.author, ctx.guild.id)
-        await send_panel(ctx, embed=embed, view=view)
+        # cogs→views is allowed; one builder shared with the hub button.
+        async def build(interaction: discord.Interaction) -> Panel:
+            from views.mining.home_panel import MiningHomeView, build_home_embed
+
+            embed = await build_home_embed(interaction.user.id, ctx.guild.id)
+            view = MiningHomeView(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     # ---------------------------------------------------------- workshop
 
@@ -617,31 +663,35 @@ class MiningCog(commands.Cog):
     )
     async def workshop_cmd(self, ctx):
         """Open the workshop: craft, repair, forge and market."""
-        from views.mining.workshop_hub import (
-            MiningWorkshopHubView,
-            build_workshop_hub_embed,
-        )
 
-        await send_panel(
-            ctx,
-            embed=await build_workshop_hub_embed(ctx.author.id, ctx.guild.id),
-            view=MiningWorkshopHubView(ctx.author, ctx.guild.id),
-        )
+        async def build(interaction: discord.Interaction) -> Panel:
+            from views.mining.workshop_hub import (
+                MiningWorkshopHubView,
+                build_workshop_hub_embed,
+            )
+
+            embed = await build_workshop_hub_embed(interaction.user.id, ctx.guild.id)
+            view = MiningWorkshopHubView(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(hidden=True, extras={"classification": "panel_action"})
     async def repair(self, ctx, *, item: str = None):
         """Repair a worn gear item for coins (e.g. `!repair pickaxe`)."""
         if not item:
-            from views.mining.workshop_panel import (
-                MiningWorkshopView,
-                build_workshop_embed,
-            )
 
-            await send_panel(
-                ctx,
-                embed=await build_workshop_embed(ctx.author.id, ctx.guild.id),
-                view=await MiningWorkshopView.create(ctx.author, ctx.guild.id),
-            )
+            async def build(interaction: discord.Interaction) -> Panel:
+                from views.mining.workshop_panel import (
+                    MiningWorkshopView,
+                    build_workshop_embed,
+                )
+
+                embed = await build_workshop_embed(interaction.user.id, ctx.guild.id)
+                view = await MiningWorkshopView.create(interaction.user, ctx.guild.id)
+                return embed, view
+
+            await launch_private(ctx, build, permission="member")
             return
         item = resolve_item_name(item, equipment.MAX_DURABILITY) or item
         result = await mining_workflow.repair(ctx.author.id, ctx.guild.id, item)

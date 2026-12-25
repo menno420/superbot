@@ -121,7 +121,7 @@ class BlackjackView(discord.ui.View):
                 inline=False,
             )
         elif self.game.tournament_chips is None:
-            new_bal = await settle_solo_hand(
+            await settle_solo_hand(
                 self.game,
                 coin_delta,
                 "blackjack:solo_win" if coin_delta > 0 else "blackjack:solo_push",
@@ -129,7 +129,7 @@ class BlackjackView(discord.ui.View):
             delta_str = f"+{coin_delta}" if coin_delta >= 0 else str(coin_delta)
             embed.add_field(
                 name=result,
-                value=f"{delta_str} 🪙  |  Balance: **{new_bal}** 🪙",
+                value=f"{delta_str} 🪙",
                 inline=False,
             )
         else:

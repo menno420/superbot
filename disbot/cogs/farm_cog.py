@@ -23,10 +23,9 @@ import logging
 import discord
 from discord.ext import commands
 
-from views.base import send_panel
 from views.farm import open_farm_panel
 from views.games.menu_picture import put_above
-from views.navigation import help_nav_attachments
+from views.private_panel import private_response
 
 logger = logging.getLogger("bot.cogs.farm")
 
@@ -46,9 +45,16 @@ class FarmCog(commands.Cog):
     @commands.command(name="farm", aliases=["chickenfarm", "coop"])
     async def farm(self, ctx):
         """Open your idle chicken farm — collect eggs, grow your flock and coop."""
-        embed, view = await open_farm_panel(ctx.author, ctx.guild.id)
-        await put_above(view, embed, "farm", ctx)
-        await send_panel(ctx, embed=embed, view=view)
+        from views.private_panel import launch_private
+
+        async def open_game(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            embed, view = await self.build_help_menu_view(interaction)
+            await put_above(view, embed, "farm", interaction)
+            return embed, view
+
+        await launch_private(ctx, open_game, permission="member")
 
     # ------------------------------------------------------------------ help hook
 
@@ -84,13 +90,7 @@ def _register_farm_world() -> None:
             return
         embed, farm_view = await open_farm_panel(interaction.user, guild_id)
         await put_above(farm_view, embed, "farm", interaction)
-        await safe_edit(
-            interaction,
-            embed=embed,
-            view=farm_view,
-            attachments=help_nav_attachments(farm_view),
-        )
-        farm_view.message = interaction.message
+        await private_response(interaction, embed, farm_view)
 
     register_world_entry(
         WorldEntry(

@@ -2468,7 +2468,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows everything you own.",
     "description": "Shows everything you own.",
-    "words": "Show your (or another user's) unified inventory hub.",
+    "words": "Open your inventory privately.",
     "usage": "!inventory",
     "aliases": [
       "inv"
@@ -8521,7 +8521,7 @@ const PREVIEW = {
             {
               "inline": false,
               "name": "💥 Bust — you lose!",
-              "value": "-50 🪙  |  Balance: **700** 🪙"
+              "value": "-50 🪙"
             }
           ],
           "title": "🃏 Blackjack"
@@ -8591,7 +8591,7 @@ const PREVIEW = {
             {
               "inline": false,
               "name": "😞 Dealer wins.",
-              "value": "-50 🪙  |  Balance: **700** 🪙"
+              "value": "-50 🪙"
             }
           ],
           "title": "🃏 Blackjack"
@@ -8666,7 +8666,7 @@ const PREVIEW = {
             {
               "inline": false,
               "name": "🎉 You win!",
-              "value": "+50 🪙  |  Balance: **800** 🪙"
+              "value": "+50 🪙"
             }
           ],
           "title": "🃏 Blackjack"
@@ -8788,7 +8788,7 @@ const PREVIEW = {
     "rank": {
       "start": {
         "embed": {
-          "alt": "Robin: XP Rank #3, Level 12, Total XP 9480, Messages 1312, Coin Rank #5, Coins 2750",
+          "alt": "Robin: XP Rank #3, Level 12, Total XP 9480, Messages 1312, Coin Rank #5, Coins 2,750 earned",
           "color": "#3498db",
           "image": "rank.png",
           "title": "📊 Robin"

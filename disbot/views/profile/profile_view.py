@@ -280,6 +280,47 @@ class ProfileHomeView(BaseView):
         """Embed + hero-card image attachment (``None`` file = render fallback)."""
         return await build_profile_card(self._author, self._guild_id)
 
+    @discord.ui.button(label="My adventures", row=2)
+    async def adventures(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        from views.adventure.menu import show_adventures
+        from views.profile.menu import catalog
+
+        if "game:adventure" not in await catalog(interaction):
+            await interaction.response.send_message(
+                "Adventures are unavailable here. Try /help in a games channel.",
+                ephemeral=True,
+            )
+            return
+        await show_adventures(interaction)
+
+    @discord.ui.button(label="Quick tour", row=2)
+    async def tour(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        from views.profile.menu import PersonalPage
+
+        if not interaction.message or not interaction.message.flags.ephemeral:
+            await interaction.response.send_message(
+                "Reopen /myprofile privately.", ephemeral=True
+            )
+            return
+        await interaction.response.edit_message(
+            embed=discord.Embed(
+                title="Quick tour",
+                description=(
+                    "**Find a game**\nOpen My menu, then Games. Use Customize to pin up to five favorites or restore hidden items.\n\n"
+                    "**Come back later**\nUse My adventures to find your game and its original message. Opening the list never takes a turn.\n\n"
+                    "**Choose what to share**\nPrivacy & Data has ranks, wallet sharing, RPS and duel invites, and layout. Manage settings has XP and participation options. "
+                    "Enter a player key only in the BTD6 account form.\n\n"
+                    "Return with /myprofile anytime. This tour changes nothing."
+                ),
+            ),
+            attachments=[],
+            view=PersonalPage(interaction.user),
+        )
+
     @discord.ui.button(label="My menu", style=discord.ButtonStyle.primary, row=0)
     async def menu(
         self, interaction: discord.Interaction, _: discord.ui.Button

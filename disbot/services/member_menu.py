@@ -35,6 +35,14 @@ INVITES = PreferenceSpec(
     allowed_values=("allow", "stop"),
     value_labels=("Accept invitations", "Stop new invitations"),
 )
+DUELS = PreferenceSpec(
+    name="duel_invites",
+    description="Allow Deathmatch challenges and rematches",
+    value_type=PreferenceValueType.ENUM,
+    default="allow",
+    allowed_values=("allow", "stop"),
+    value_labels=("Accept invitations", "Stop new invitations"),
+)
 _LOCKS = tuple(asyncio.Lock() for _ in range(64))
 
 
@@ -82,6 +90,14 @@ async def choices(member: int, guild: int) -> Choices:
     return Choices.parse(row["value"] if row else None)
 
 
+async def announces_levels(member: int, guild: int) -> bool:
+    """Check at delivery, including redraws of the five recent Spotlight entries."""
+    row = await storage.get_preference(
+        member, guild, preference_key("xp", "level_posts")
+    )
+    return row is None or row["value"] == "show"
+
+
 async def shares_wallet(member: int, guild: int) -> bool:
     try:
         row = await storage.get_preference(
@@ -92,10 +108,12 @@ async def shares_wallet(member: int, guild: int) -> bool:
     return row is not None and row["value"] == "share"
 
 
-async def allows_challenges(member: int, guild: int) -> bool:
+async def allows_challenges(
+    member: int, guild: int, *, game: PreferenceSpec = INVITES
+) -> bool:
     try:
         row = await storage.get_preference(
-            member, guild, preference_key("help", INVITES.name)
+            member, guild, preference_key("help", game.name)
         )
     except Exception:
         return False

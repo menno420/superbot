@@ -36,6 +36,75 @@ from utils.ui_constants import ECONOMY_COLOR, INFO_COLOR
 from views.navigation import BackTarget, attach_back_button, chain_back
 
 
+async def jobs_panel(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
+    """Job availability reveals both level and owned items."""
+    uid, gid = interaction.user.id, interaction.guild_id
+    xp_row = await db.get_xp(uid, gid)
+    level = xp_row["level"]
+    inv = await db.get_inventory(uid, gid)
+
+    embed = discord.Embed(title="📋 All Jobs", color=INFO_COLOR)
+    tiers: dict[int, list[str]] = {}
+    for name, data in JOBS.items():
+        tiers.setdefault(data["tier"], []).append(name)
+
+    for tier_num in sorted(tiers):
+        lines = []
+        for name in tiers[tier_num]:
+            data = JOBS[name]
+            times = await db.get_job_times(uid, gid, name)
+            pay = _job_pay(name, times)
+            unlocked = level >= data["level"] and all(
+                item in inv for item in data["items"]
+            )
+            lock_str = "✅" if unlocked else "🔒"
+            req_parts = []
+            if data["level"]:
+                req_parts.append(f"Lv{data['level']}")
+            if data["items"]:
+                req_parts.append(", ".join(data["items"]))
+            req = f" *(req: {', '.join(req_parts)})*" if req_parts else ""
+            mastery = f" | mastery {times}/100" if times else ""
+            lines.append(
+                f"{lock_str} {data['emoji']} **{name.replace('_', ' ').title()}** "
+                f"— {pay} 🪙 / work{req}{mastery}",
+            )
+        embed.add_field(
+            name=f"Tier {tier_num}",
+            value="\n".join(lines),
+            inline=False,
+        )
+    embed.set_footer(
+        text=f"Your level: {level}  |  Pay shown includes mastery bonus.",
+    )
+    return embed, None
+
+
+async def work_panel(
+    interaction: discord.Interaction, *, back: BackTarget | None = None
+):
+    from views.economy.work_panel import _WorkSubView
+
+    uid, gid = interaction.user.id, interaction.guild_id
+    row = await db.ensure_and_get_economy(uid, gid)
+    on_cd, secs = check_cooldown(row["last_worked"], _WORK_COOLDOWN)
+    if on_cd:
+        return discord.Embed(
+            description=f"Rest for **{format_remaining(secs)}** before working again."
+        ), None
+    available = await _available_jobs(uid, gid)
+    if not available:
+        return discord.Embed(
+            description="No jobs available. Earn XP or buy required items from `!shop`."
+        ), None
+    embed = discord.Embed(
+        title="Job Center",
+        description="Choose a job below. Pay increases **+1%** each time you work the same job (max +100%).",
+        color=INFO_COLOR,
+    )
+    return embed, _WorkSubView(interaction.user, gid, available, back_target=back)
+
+
 @register
 class EconomyPanelView(PersistentView):
     """Persistent, stateless economy control panel hub.
@@ -116,49 +185,16 @@ class EconomyPanelView(PersistentView):
         row=0,
     )
     async def work_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        from views.economy.work_panel import _WorkSubView
-
-        if not await safe_defer(interaction):
+        if interaction.response.is_done() or not await safe_defer(
+            interaction, ephemeral=True, thinking=True
+        ):
             return
-
-        uid, gid = interaction.user.id, interaction.guild_id
-        row = await db.ensure_and_get_economy(uid, gid)
-
-        on_cd, secs = check_cooldown(row["last_worked"], _WORK_COOLDOWN)
-        if on_cd:
-            await safe_followup(
-                interaction,
-                f"⏰ Still tired! Rest for **{format_remaining(secs)}** more.",
-                ephemeral=True,
-            )
-            return
-
-        available = await _available_jobs(uid, gid)
-        if not available:
-            await safe_followup(
-                interaction,
-                "❌ No jobs available. Earn XP or buy items from 🛒 Shop.",
-                ephemeral=True,
-            )
-            return
-
-        embed = discord.Embed(
-            title="💼 Job Center",
-            description=(
-                "Choose a job below.\n"
-                "Pay increases **+1%** each time you work the same job (max +100%)."
-            ),
-            color=INFO_COLOR,
+        embed, view = await work_panel(
+            interaction, back=getattr(self, "_back_target", None)
         )
-        embed.set_footer(text="Pick a job from the dropdown, or click ↩ Back.")
-
-        work_view = _WorkSubView(
-            interaction.user,
-            gid,
-            available,
-            back_target=getattr(self, "_back_target", None),
-        )
-        await safe_edit(interaction, embed=embed, view=work_view)
+        message = await interaction.edit_original_response(embed=embed, view=view)
+        if view is not None:
+            view.message = message
 
     @discord.ui.button(
         label="🛒 Shop",
@@ -217,7 +253,9 @@ class EconomyPanelView(PersistentView):
                 _build_combined_inventory,
             )
 
-            if not await safe_defer(interaction):
+            if interaction.response.is_done() or not await safe_defer(
+                interaction, ephemeral=True, thinking=True
+            ):
                 observed.outcome = "error"
                 return
 
@@ -232,11 +270,9 @@ class EconomyPanelView(PersistentView):
                 interaction.user,
                 grandparent=getattr(self, "_back_target", None),
             )
-            if not await safe_edit(
-                interaction, embed=view.build_hub_embed(), view=view
-            ):
-                observed.outcome = "error"
-            view.message = interaction.message
+            view.message = await interaction.edit_original_response(
+                embed=view.build_hub_embed(), view=view
+            )
 
     @discord.ui.button(
         label="📋 Jobs",
@@ -245,48 +281,12 @@ class EconomyPanelView(PersistentView):
         row=1,
     )
     async def jobs_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        # Multiple DB reads (get_xp, get_inventory, get_job_times per job)
-        # easily exceed 3 s — defer immediately.
-        if not await safe_defer(interaction):
+        if interaction.response.is_done() or not await safe_defer(
+            interaction, ephemeral=True, thinking=True
+        ):
             return
-        uid, gid = interaction.user.id, interaction.guild_id
-        xp_row = await db.get_xp(uid, gid)
-        level = xp_row["level"]
-        inv = await db.get_inventory(uid, gid)
-
-        embed = discord.Embed(title="📋 All Jobs", color=INFO_COLOR)
-        tiers: dict[int, list[str]] = {}
-        for name, data in JOBS.items():
-            tiers.setdefault(data["tier"], []).append(name)
-
-        for tier_num in sorted(tiers):
-            lines = []
-            for name in tiers[tier_num]:
-                data = JOBS[name]
-                times = await db.get_job_times(uid, gid, name)
-                pay = _job_pay(name, times)
-                unlocked = level >= data["level"] and all(
-                    item in inv for item in data["items"]
-                )
-                lock_str = "✅" if unlocked else "🔒"
-                req_parts = []
-                if data["level"]:
-                    req_parts.append(f"Lv{data['level']}")
-                if data["items"]:
-                    req_parts.append(", ".join(data["items"]))
-                req = f" *(req: {', '.join(req_parts)})*" if req_parts else ""
-                lines.append(
-                    f"{lock_str} {data['emoji']} **{name.replace('_', ' ').title()}** "
-                    f"— {pay} 🪙 / work{req}",
-                )
-            embed.add_field(
-                name=f"Tier {tier_num}",
-                value="\n".join(lines),
-                inline=False,
-            )
-
-        embed.set_footer(text=f"Your level: {level}  •  Click ↩ Overview to return.")
-        await safe_edit(interaction, embed=embed, view=self)
+        embed, _ = await jobs_panel(interaction)
+        await interaction.edit_original_response(embed=embed)
 
     @discord.ui.button(
         label="🏛️ Treasury",
@@ -303,7 +303,9 @@ class EconomyPanelView(PersistentView):
         with usage.direct(interaction, "economy.treasury") as observed:
             from views.treasury import open_treasury_panel
 
-            if not await safe_defer(interaction):
+            if interaction.response.is_done() or not await safe_defer(
+                interaction, ephemeral=True, thinking=True
+            ):
                 observed.outcome = "error"
                 return
             embed, view = await open_treasury_panel(
@@ -317,9 +319,9 @@ class EconomyPanelView(PersistentView):
                 interaction.user,
                 grandparent=getattr(self, "_back_target", None),
             )
-            if not await safe_edit(interaction, embed=embed, view=view):
-                observed.outcome = "error"
-            view.message = interaction.message
+            view.message = await interaction.edit_original_response(
+                embed=embed, view=view
+            )
 
     @discord.ui.button(
         label="↩ Overview",

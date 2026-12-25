@@ -25,18 +25,14 @@ from core.runtime.permission_checks import admin_or_owner
 from services import earning_service, economy_service
 from services.economy_helpers import (
     _DAILY_TIERS,
-    _WORK_COOLDOWN,
-    JOBS,
-    _available_jobs,
     _build_economy_embed,
     _daily_weights,
-    _job_pay,
     _shop_embed,
 )
 from utils import db
-from utils.cooldowns import check_cooldown, format_remaining
+from utils.cooldowns import format_remaining
 from utils.helpers import post_log_embed
-from utils.ui_constants import ECONOMY_COLOR, INFO_COLOR
+from utils.ui_constants import ECONOMY_COLOR
 
 # Views — importing this module triggers the @register decorator on
 # EconomyPanelView, which adds it to persistent_views._REGISTRY so
@@ -44,7 +40,7 @@ from utils.ui_constants import ECONOMY_COLOR, INFO_COLOR
 # this cog actually uses are imported here as of S5.2 — the unused
 # back-compat re-exports of _JobSelect / _ShopPanelSelect / _ShopSelect
 # / _ShopSubView / _WorkSubView have been dropped (no consumers).
-from views.economy import EconomyPanelView, _ShopView, _WorkView
+from views.economy import EconomyPanelView, _ShopView
 
 logger = logging.getLogger("bot")
 
@@ -232,39 +228,10 @@ class EconomyCog(commands.Cog):
     @commands.command(name="work")
     async def work(self, ctx: commands.Context):
         """Open the job selector and earn coins + XP (1 h cooldown)."""
-        uid, gid = ctx.author.id, ctx.guild.id
-        row = await db.ensure_and_get_economy(uid, gid)
+        from views.economy.main_panel import work_panel
+        from views.private_panel import launch_private
 
-        on_cd, secs = check_cooldown(row["last_worked"], _WORK_COOLDOWN)
-        if on_cd:
-            await ctx.send(
-                f"⏰ You're tired! Rest for **{format_remaining(secs)}** more.",
-                delete_after=10,
-            )
-            return
-
-        available = await _available_jobs(uid, gid)
-        if not available:
-            await ctx.send(
-                "❌ No jobs available yet. Earn XP to unlock higher-tier jobs "
-                "or buy required items from `!shop`.",
-                delete_after=12,
-            )
-            return
-
-        embed = discord.Embed(
-            title="💼 Job Center",
-            description=(
-                "Choose a job below.\n"
-                "Pay increases **+1%** each time you work the same job (max +100%)."
-            ),
-            color=INFO_COLOR,
-        )
-        embed.set_footer(text="Pick a job from the dropdown.")
-
-        view = _WorkView(ctx.author, ctx.guild.id, available)
-        msg = await ctx.send(embed=embed, view=view)
-        view.message = msg
+        await launch_private(ctx, work_panel, permission="member")
 
     # ------------------------------------------------------------------ !shop
 
@@ -384,46 +351,10 @@ class EconomyCog(commands.Cog):
     @commands.command(name="joblist", aliases=["jobs"])
     async def joblist(self, ctx: commands.Context):
         """Show all jobs, requirements, and your mastery for each."""
-        uid, gid = ctx.author.id, ctx.guild.id
-        xp_row = await db.get_xp(uid, gid)
-        level = xp_row["level"]
-        inv = await db.get_inventory(uid, gid)
+        from views.economy.main_panel import jobs_panel
+        from views.private_panel import launch_private
 
-        embed = discord.Embed(title="📋 All Jobs", color=INFO_COLOR)
-        tiers: dict[int, list[str]] = {}
-        for name, data in JOBS.items():
-            tiers.setdefault(data["tier"], []).append(name)
-
-        for tier_num in sorted(tiers):
-            lines = []
-            for name in tiers[tier_num]:
-                data = JOBS[name]
-                times = await db.get_job_times(uid, gid, name)
-                pay = _job_pay(name, times)
-                unlocked = level >= data["level"] and all(
-                    item in inv for item in data["items"]
-                )
-                lock_str = "✅" if unlocked else "🔒"
-                req_parts = []
-                if data["level"]:
-                    req_parts.append(f"Lv{data['level']}")
-                if data["items"]:
-                    req_parts.append(", ".join(data["items"]))
-                req = f" *(req: {', '.join(req_parts)})*" if req_parts else ""
-                mastery = f" | mastery {times}/100" if times else ""
-                lines.append(
-                    f"{lock_str} {data['emoji']} **{name.replace('_', ' ').title()}** "
-                    f"— {pay} 🪙 / work{req}{mastery}",
-                )
-            embed.add_field(
-                name=f"Tier {tier_num}",
-                value="\n".join(lines),
-                inline=False,
-            )
-        embed.set_footer(
-            text=f"Your level: {level}  |  Pay shown includes mastery bonus.",
-        )
-        await ctx.send(embed=embed)
+        await launch_private(ctx, jobs_panel, permission="member")
 
 
 async def setup(bot: commands.Bot):

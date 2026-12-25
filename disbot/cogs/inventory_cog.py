@@ -8,7 +8,8 @@ from discord.ext import commands
 from core.runtime import usage
 from utils import db
 from utils.ui_constants import ECONOMY_COLOR, INFO_COLOR, MINING_COLOR, WARNING_COLOR
-from views.base import BaseView, send_panel
+from views.base import BaseView
+from views.private_panel import launch_private
 
 logger = logging.getLogger("bot")
 
@@ -568,11 +569,11 @@ class InventoryCog(commands.Cog):
         ctx: commands.Context,
         member: discord.Member = None,
     ) -> None:
-        """Show your (or another user's) unified inventory hub."""
-        target = member or ctx.author
-        grouped = await _build_combined_inventory(target.id, ctx.guild.id)
-        view = UnifiedInventoryView(ctx.author, target, grouped)
-        await send_panel(ctx, embed=view.build_hub_embed(), view=view)
+        """Open your inventory privately."""
+        if member is not None and member.id != ctx.author.id:
+            await ctx.send("Inventories are private. Use `!inventory` for your own.")
+            return
+        await launch_private(ctx, self.build_help_menu_view, permission="member")
 
     async def build_help_menu_view(
         self,

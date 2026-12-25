@@ -68,7 +68,7 @@ async def test_build_rank_card_data_fetches_once_and_projects():
     assert data.display_name == "AstroFox"
     assert data.avatar_url == "https://cdn.example/avatar.png"
     assert data.xp_rank == 3 and data.co_rank == 5
-    assert data.total_xp == 150 and data.messages == 1337 and data.coins == 910
+    assert data.total_xp == 150 and data.messages == 1337 and data.earned == "c"
     # level_progress(150) is deterministic from the curve.
     expected_level, expected_current, expected_needed = xp_helpers.db.level_progress(
         150

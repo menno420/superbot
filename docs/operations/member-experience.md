@@ -28,7 +28,7 @@ Payments show the amount without either remaining total. Other game results may 
 The mutation pipeline audits changes, including preference history. Never use it to store keys.
 The menu reads fresh state before writes under a single-worker lock. Before adding worker replicas,
 move read-modify-write into a transactional storage operation. Challenge checks deny on storage failure.
-The invite switch only covers new RPS challenges, not other games or existing matches.
+Separate RPS and Deathmatch choices apply to new requests. A Deathmatch rematch is a new request. Existing matches continue.
 
 The usage meter records personal.open, personal.save attempts and personal.menu commits. No selected
 item, preference value, key or profile content belongs in these measures. Discord message redaction
@@ -52,3 +52,44 @@ Next investigate inventory and remaining wallet surfaces across games, a replaya
 after an interrupted adventure, non-RPS invitations, accessible text for picture-only results and
 data requests. No general export or deletion is promised. Check moderation retention before expanding
 these controls.
+
+## December 25 follow-up and release checks
+
+- A rank card uses the Coins earned provider for the amount and position, including the
+  image description. It never uses the current wallet. Hidden members can check XP in
+  private through !xpmenu. Recheck old rank selectors after changing visibility. Level
+  announcements fail closed while role grants continue. XP & Levels offers quiet level-ups
+  for both the channel announcement and the recent Spotlight and Leaderboard feeds. Job details, gear,
+  vault, recipes, skills, titles, fishing structures and loadout lists now open privately. Roles can still imply a level.
+- !inventory (including !mineinv) is self-only. Test launcher reuse, another account,
+  expired interactions, old Economy messages, Character and Help. A separate private message owns each private
+  panel and its timeout. !treasury, !farm, !fishing, !minemenu and !character start privately.
+- My SuperBot has a replayable Quick tour and My adventures. Check the original links
+  without entering a lobby, resuming play, or taking a turn. Check the current channel
+  permits Adventures. No new history store. Check both invitation choices independently.
+- Public actions can still identify players, prizes, purchases, item names and achievements.
+  A leaderboard opt-out does not make match participation anonymous. No retroactive recall.
+  Next audit legacy shortcuts and world navigation, saved board images, notification and
+  weekly delivery jobs, game-specific stats, pinned panels and message logs. Test on a phone.
+
+## Remembered OAK recovery plan (design only)
+
+Migration 112 and utils/db/btd6_player_keys.py currently hold a single value per user.
+Keep btd6_profile_service as the only caller. Never use live values in a test or diagnostic.
+
+1. Rehearse on synthetic rows. Provision a versioned encryption key outside Postgres with
+   worker-only access and separately protected recovery custody. Verify restoration on
+   a disposable clone. Keep the existing timeout and sanitized error reporting.
+2. Add nullable version, nonce and ciphertext columns on the same row. Use a maintained
+   authenticated encryption library, a fresh nonce per write and account ID, purpose and
+   version as associated data. Constrain rows to one complete representation. Deploy
+   compatible readers everywhere before enabling encrypted writes. A present but invalid
+   encrypted record must never fall back to plaintext. Never log SQL arguments or keys.
+3. Require explicit owner approval before any live conversion. In small restartable
+   transactions lock each legacy row, verify a round trip, then atomically replace its
+   representation. Skip changed or deleted rows. Disconnect deletes either representation.
+   Test concurrent replace, forget, rollback, wrong account, damaged data and missing key.
+4. Count formats and failures only. On failure pause conversion and roll back to the
+   compatible reader, retain old key versions, and keep disconnect available. If recovery
+   fails, ask for private re-entry. Reconcile deletions before restoring backups.
+   Require a separate approval to retire legacy fields or keys after backup expiry.
