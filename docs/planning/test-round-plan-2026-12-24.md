@@ -83,6 +83,11 @@ score of every board.
   and on again on the same page.
 - **A blackjack tournament** kept the fees when the bot may not make channels. Fixed.
 - A duel with two accounts works, also when the time runs out.
+- **The tidied menus** (#2636) are live and walked through as owner and as member: Help, Games, Card games, Blackjack
+  and back, Economy, Community, Leaderboard with recent level-ups, Fun, the pack at the character, Diagnostics with
+  Platform, Settings. `!spotlight`, `!pm`, `!casino` and `!inventory` still open. Wrong and fixed: Leaderboard led back
+  to Economy, which has no button for it. A test now checks this for every menu.
+- **The image budget page** names both shares of a server (#2634), seen live.
 - **Back to a menu** lost the picture above it. Fixed for every menu, with a test. `!rps` has its picture too.
 - **The storyteller** kept writing "fireball" after the move was over. It names a spell only when the rules did.
 - A challenge ran out after a minute; now three. The result says who won how many coins.

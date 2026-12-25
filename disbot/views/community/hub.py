@@ -7,9 +7,8 @@ the codebase:
 
 * **XP** and **Roles** are the primary children. Discovered from
   ``SUBSYSTEMS`` where ``parent_hub == "community"``.
-* **Counting**, **Chain**, and **Leaderboard** appear as **cross-links**
-  — their primary homes stay under Games (counting/chain) and Economy
-  (leaderboard). Discovered from
+* **Counting** and **Chain** appear as **cross-links**; their home stays
+  under Games. Discovered from
   ``utils.hub_registry.get_hub("community").cross_link_children``.
 
 Mirrors the Games hub pattern (``views.games.hub:discover_game_children``)

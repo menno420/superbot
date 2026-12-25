@@ -38,6 +38,7 @@ Size: **S** is part of a session, **M** one session, **L** several.
 | 6 | **Make the work itself faster and safer**: split the tests over several machines (they already use every core of one), then cut the 1,030-line function every AI message passes through into steps. The 6,052-line Bloons file after that | M, then L | Every merge waits 6 to 7 minutes on the tests. That function changed 16 times in eight days |
 | 7 | **Leaderboard step 2**: Bloons numbers within a server, each member says yes first ([plan](subsystems/leaderboard.md)). Steps 3 and 4 compare servers and wait until more servers use the bot | M | Bloons is what members ask about most after chat |
 | 8 | **One small new feature**: away messages (AFK), first in the earlier ranking. Birthdays and automatic replies after it | M | New things belong in the mix, after the testing |
+| 9 | **Moderation menu**: it has no buttons for its five parts (Automod, Cleanup, Security, Logging, Giveaways). Cleanup and Logging are in Admin; the others open by command, Find something or Settings | S | Found on 2026-12-25 by the test that checks every back button. The layout is the owner's choice |
 
 **How to use this list.** Take the highest item nobody has claimed ([`owner/claims/`](owner/claims/README.md)).
 A bug found on the way goes first. A new wish of the owner goes where he says. When an item is done, remove it;

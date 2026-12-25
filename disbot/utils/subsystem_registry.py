@@ -1084,7 +1084,7 @@ SUBSYSTEMS: dict[str, dict] = {
         "supports_dm": False,
         "has_cleanup_rules": False,
         "ui_priority": 40,
-        "parent_hub": "economy",
+        "parent_hub": "community",
         "capabilities": [
             "leaderboard.xp.view",
             "leaderboard.economy.view",

@@ -380,7 +380,7 @@
     "display_name": "Leaderboard",
     "emoji": "🏆",
     "key": "leaderboard",
-    "parent_hub": "economy",
+    "parent_hub": "community",
     "top_level": false,
     "visibility_tier": "user"
    },

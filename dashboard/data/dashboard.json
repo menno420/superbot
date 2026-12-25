@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T14:42:18Z",
+    "generated_at": "2026-12-25T15:37:11Z",
     "build": {
-      "commit": "9074ec1b",
-      "subject": "The budget page names what one server may use for adventures; the missing pictures were that limit",
-      "committed_at": "2026-12-25T14:42:18Z"
+      "commit": "b2a13a73",
+      "subject": "Merge pull request #2636 from menno420/claude/tidy-menus",
+      "committed_at": "2026-12-25T15:37:11Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3850,6 +3850,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-back-to-the-right-menu.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Back to the right menu",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-ai-opens-menus.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — the AI opens menus and proposes settings",
@@ -4133,14 +4141,6 @@
       "file": "2026-12-24-adventure-pictures.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — pictures in the adventure game",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-picture-looks.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the look of the adventure pictures",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -4431,20 +4431,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-fleet-triage-pointer",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-fleet-merge-continuation",
       "date": "2026-07-11",
@@ -7223,6 +7209,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-back-to-the-right-menu",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
