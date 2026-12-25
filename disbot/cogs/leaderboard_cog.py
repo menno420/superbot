@@ -157,6 +157,12 @@ async def _podium(
     viewer_id: int | None,
 ) -> discord.File | None:
     """The podium, the next places, and the row of the member who opened it."""
+    on_it = [
+        (place, row)
+        for place, row in enumerate(standings, start=1)
+        if place <= _ON_PICTURE or row.user_id == viewer_id
+    ]
+    level_of = await pictures.levels(guild.id, [row.user_id for _, row in on_it])
     rows = [
         (
             row.user_id,
@@ -165,10 +171,10 @@ async def _podium(
                 resources.member_display(guild, row.user_id),
                 row.short,
                 own=row.user_id == viewer_id,
+                level=level_of.get(row.user_id),
             ),
         )
-        for place, row in enumerate(standings, start=1)
-        if place <= _ON_PICTURE or row.user_id == viewer_id
+        for place, row in on_it
     ]
     picture = await pictures.ranking(guild, title, rows, scene) if rows else None
     if picture is None:

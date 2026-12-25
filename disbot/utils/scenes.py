@@ -476,6 +476,15 @@ DEFAULT = "sky"
 SCENES: dict[str, Scene] = {
     scene.key: scene
     for scene in (
+        # Painted ones first: this is the order of every menu that lists scenes.
+        Scene("village", "Storybook village", "🏡", (255, 206, 120), _file("village")),
+        Scene("library", "Old library", "📚", (255, 190, 100), _file("library")),
+        Scene("harbour", "Harbour", "⛵", (120, 222, 232), _file("harbour")),
+        Scene("blossom", "Blossom valley", "🌸", (255, 176, 200), _file("blossom")),
+        Scene("dragon", "Dragon hoard", "🐉", (255, 200, 80), _file("dragon")),
+        Scene("ruins", "Moonlit ruins", "🌕", (120, 210, 255), _file("ruins")),
+        Scene("swamp", "Witch swamp", "🏮", (150, 240, 150), _file("swamp")),
+        Scene("castle", "Storm castle", "🏰", (196, 160, 255), _file("castle")),
         Scene("sky", "Night sky", "🌙", (150, 160, 255), _night_sky),
         Scene("aurora", "Northern lights", "🌌", (110, 236, 190), _northern_lights),
         Scene("balloons", "Balloons", "🎈", (255, 214, 80), _balloons),
@@ -486,14 +495,6 @@ SCENES: dict[str, Scene] = {
         Scene("forest", "Forest", "🌲", (160, 230, 150), _forest),
         Scene("fields", "Farm fields", "🌾", (255, 214, 110), _fields),
         Scene("forge", "Forge", "🔥", (255, 160, 90), _forge),
-        Scene("village", "Storybook village", "🏡", (255, 206, 120), _file("village")),
-        Scene("library", "Old library", "📚", (255, 190, 100), _file("library")),
-        Scene("harbour", "Harbour", "⛵", (120, 222, 232), _file("harbour")),
-        Scene("blossom", "Blossom valley", "🌸", (255, 176, 200), _file("blossom")),
-        Scene("dragon", "Dragon hoard", "🐉", (255, 200, 80), _file("dragon")),
-        Scene("ruins", "Moonlit ruins", "🌕", (120, 210, 255), _file("ruins")),
-        Scene("swamp", "Witch swamp", "🏮", (150, 240, 150), _file("swamp")),
-        Scene("castle", "Storm castle", "🏰", (196, 160, 255), _file("castle")),
         Scene(PLAIN, "Plain", "⬛", (130, 142, 255), _plain),
     )
 }
