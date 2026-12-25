@@ -17,6 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from unittest.mock import AsyncMock
 
+import discord
 import pytest
 
 from core.runtime import subsystem_schema as schema_mod
@@ -56,7 +57,12 @@ from utils.db import resource_provisioning_audit as audit_db
 
 @dataclass
 class _FakePermissions:
-    administrator: bool = True
+    administrator: bool = False
+    view_channel: bool = True
+    send_messages: bool = True
+    embed_links: bool = True
+    read_message_history: bool = True
+    attach_files: bool = True
     manage_channels: bool = True
     manage_roles: bool = True
     manage_guild: bool = True
@@ -66,10 +72,16 @@ class _FakePermissions:
 @dataclass(eq=False)  # hashable: it keys a permission-overwrite dict
 class _FakeMe:
     guild_permissions: _FakePermissions
+    id: int = 2
+
+    @property
+    def top_role(self):
+        return _FakeRole(30, "bot", position=4)
 
 
 class _FakeRole:
-    def __init__(self, role_id: int, name: str):
+    def __init__(self, role_id: int, name: str, *, position=1):
+        self.position = position
         self.id = role_id
         self.name = name
 
@@ -85,12 +97,26 @@ class _FakeChannel:
         type_value = {"text": 0, "voice": 2, "announcement": 5, "category": 4}[kind]
         self.type = type("T", (), {"value": type_value})()
         self.category_id = None
+        self.public = False
+        self.overwrites = {}
+        self.bot_access = _FakePermissions()
+
+    def permissions_for(self, target):
+        if target is self.guild.default_role:
+            return _FakePermissions(view_channel=self.public)
+        return self.bot_access
+
+    def overwrites_for(self, _role):
+        return discord.PermissionOverwrite(view_channel=self.public)
 
     async def create(self):  # pragma: no cover — never used in tests
         return self
 
 
 class _FakeCategory:
+    def permissions_for(self, _member):
+        return _FakePermissions()
+
     def __init__(self, channel_id: int, name: str):
         self.id = channel_id
         self.name = name
@@ -120,6 +146,8 @@ class _FakeGuild:
         self.create_kwargs: list[dict] = []
         self._next_id = 1_000_000
         self._create_raises = create_raises
+        for item in self.channels + self.roles + self.categories:
+            item.guild = self
 
     def get_channel(self, channel_id: int):
         for ch in self.channels:
@@ -142,6 +170,7 @@ class _FakeGuild:
         self.create_kwargs.append(_kwargs)
         self._next_id += 1
         ch = _FakeChannel(self._next_id, name, kind="text")
+        ch.guild = self
         self.channels.append(ch)
         self.text_channels.append(ch)
         return ch
@@ -151,6 +180,7 @@ class _FakeGuild:
             raise self._create_raises
         self._next_id += 1
         ch = _FakeChannel(self._next_id, name, kind="voice")
+        ch.guild = self
         self.channels.append(ch)
         self.voice_channels.append(ch)
         return ch
@@ -160,6 +190,7 @@ class _FakeGuild:
             raise self._create_raises
         self._next_id += 1
         cat = _FakeCategory(self._next_id, name)
+        cat.guild = self
         self.categories.append(cat)
         return cat
 
@@ -168,6 +199,7 @@ class _FakeGuild:
             raise self._create_raises
         self._next_id += 1
         role = _FakeRole(self._next_id, kwargs["name"])
+        role.guild = self
         self.roles.append(role)
         return role
 
@@ -541,7 +573,7 @@ async def test_preview_create_happy_path():
 
 
 @pytest.mark.asyncio
-async def test_preview_returns_warning_when_resource_with_name_exists():
+async def test_preview_requires_explicit_selection_for_existing_log_name():
     _register_logging_with_mod_channel()
     existing = _FakeChannel(42, "mod-logs", kind="text")
     guild = _FakeGuild(1, channels=[existing])
@@ -555,7 +587,7 @@ async def test_preview_returns_warning_when_resource_with_name_exists():
             custom_name="mod-logs",
         ),
     )
-    assert preview.allowed is True
+    assert preview.allowed is False
     assert any("already exists" in w for w in preview.warnings)
 
 
@@ -594,7 +626,7 @@ async def test_preview_blocks_when_bot_lacks_permission():
     )
     assert preview.allowed is False
     assert preview.action == "blocked"
-    assert any("manage_channels" in w for w in preview.warnings)
+    assert any("Manage Channels" in w for w in preview.warnings)
 
 
 @pytest.mark.asyncio
@@ -1139,3 +1171,42 @@ async def test_provisioning_kill_switch_eval_error_fails_open(monkeypatch):
     # Fail-open: a flag-store outage must not block provisioning.
     result = await pipeline.provision(guild, request, actor, confirmed=False)
     assert result.outcome == "success"
+
+
+@pytest.mark.asyncio
+async def test_manual_log_binding_rechecks_effective_access_and_privacy(_isolated_state):
+    _register_logging_with_mod_channel()
+    channel = _FakeChannel(70, "staff")
+    guild = _FakeGuild(1, channels=[channel], permissions=_FakePermissions(manage_roles=False, manage_channels=False))
+    actor = _FakeMember(7, guild=guild)
+    request = ProvisioningRequest("logging", "mod_channel", "use_existing", existing_id=70)
+    pipeline = ResourceProvisioningPipeline()
+    assert (await pipeline.preview(guild, request)).allowed
+    for public, embeds in ((True, True), (False, False)):
+        channel.public = public
+        channel.bot_access.embed_links = embeds
+        assert not (await pipeline.preview(guild, request)).allowed
+        with pytest.raises(UnauthorizedProvisioningError):
+            await pipeline.provision(guild, request, actor)
+    assert not _isolated_state["binding_calls"]
+    assert [r["outcome"] for r in _isolated_state["audit_rows"]] == ["permission_blocked"] * 2
+    channel.bot_access.embed_links = True
+    assert (await pipeline.provision(guild, request, actor)).binding_written
+    assert not guild.create_kwargs
+
+
+@pytest.mark.asyncio
+async def test_create_never_binds_by_log_name_after_preview(_isolated_state):
+    _register_logging_with_mod_channel()
+    guild = _FakeGuild(1)
+    actor = _FakeMember(7, guild=guild)
+    request = ProvisioningRequest("logging", "mod_channel", "create")
+    pipeline = ResourceProvisioningPipeline()
+    assert (await pipeline.preview(guild, request)).allowed
+    collision = _FakeChannel(82, "mod-logs")
+    collision.public = True
+    guild.text_channels.append(collision)
+    with pytest.raises(UnauthorizedProvisioningError):
+        await pipeline.provision(guild, request, actor, confirmed=True)
+    assert not _isolated_state["binding_calls"]
+    assert not guild.create_kwargs

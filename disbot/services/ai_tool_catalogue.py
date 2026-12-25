@@ -55,6 +55,8 @@ TOOLSET_TICKET = "support_ticket"
 TOOLSET_CHANCE = "chance"
 # A new picture for the member who asks; the bot makes and posts it afterwards.
 TOOLSET_PICTURES = "pictures"
+# Buttons under the answer: a menu to open, a setting to change. The press decides.
+TOOLSET_OFFERS = "offers"
 
 # --- Scope ordering (canonical home; re-exported by ai_tools as _scope_allows) ----
 
@@ -140,6 +142,8 @@ CATALOGUE: dict[str, AIToolMetadata] = {
     "get_server_time": _server(TOOLSET_SERVER_CONTEXT_BASIC),
     "roll_dice": _server(TOOLSET_CHANCE),
     "make_picture": _server(TOOLSET_PICTURES),
+    "show_menu": _server(TOOLSET_OFFERS),
+    "propose_setting": _server(TOOLSET_OFFERS),
     "get_server_overview": _server(TOOLSET_SERVER_CONTEXT_BASIC),
     "list_server_roles": _server(TOOLSET_SERVER_CONTEXT_BASIC),
     "list_server_channels": _server(TOOLSET_SERVER_CONTEXT_BASIC),
@@ -157,6 +161,9 @@ CATALOGUE: dict[str, AIToolMetadata] = {
     # very replies the tool exists to serve. The catalog/policy tools are meta
     # views, never BTD6 facts.
     "get_ai_tool_catalog": AIToolMetadata(
+        toolsets=frozenset({TOOLSET_SELF_AWARENESS}),
+    ),
+    "find_bot_command": AIToolMetadata(
         toolsets=frozenset({TOOLSET_SELF_AWARENESS}),
     ),
     "get_ai_policy_explanation": AIToolMetadata(

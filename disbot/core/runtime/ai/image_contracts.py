@@ -65,3 +65,5 @@ class ImageResult:
     status: str
     image: GeneratedImage | None = None
     latency_ms: int | None = None
+    #: Why a request was ``blocked``: ``description``, ``fight`` or ``picture``.
+    refused: str | None = None

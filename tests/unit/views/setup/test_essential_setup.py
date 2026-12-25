@@ -29,14 +29,39 @@ def _member(admin: bool = True):
 def _guild(gid: int = 1, channels: dict | None = None, roles: dict | None = None):
     chans = channels or {}
     role_map = roles or {}
-    return SimpleNamespace(
+    guild = SimpleNamespace(
+        owner_id=99,
         id=gid,
         name="Test",
         default_role=MagicMock(name="@everyone"),
-        me=None,
+        me=MagicMock(
+            id=42,
+            guild_permissions=es.discord.Permissions.all(),
+            top_role=SimpleNamespace(position=8, id=22),
+        ),
         get_channel=chans.get,
         get_role=role_map.get,
     )
+    if channels is None:
+        for cid in (555, 654, 700, 800):
+            channel = MagicMock(spec=es.discord.TextChannel, id=cid, guild=guild)
+            channel.permissions_for.side_effect = lambda target: (
+                es.discord.Permissions.none()
+                if target is guild.default_role
+                else es.discord.Permissions.all()
+            )
+            channel.overwrites_for.return_value = es.discord.PermissionOverwrite(
+                view_channel=False
+            )
+            channel.overwrites = {}
+            chans[cid] = channel
+    guild.text_channels = list(chans.values())
+    if roles is None:
+        for rid in (321, 555, 777, 4242):
+            role_map[rid] = SimpleNamespace(
+                id=rid, guild=guild, position=1, managed=False, name="Team"
+            )
+    return guild
 
 
 def _interaction():
@@ -450,7 +475,8 @@ async def test_log_channel_created_staff_only(
     channel_service,
 ):
     """Privacy (2026-12-20 fresh-server test): a log channel setup creates is
-    never readable by @everyone — the moderator role can read it."""
+    never readable by @everyone — the moderator role can read it.
+    """
     mod_role = MagicMock(name="Mods")
     guild = _guild(roles={321: mod_role})
     flow = es.EssentialFlow(_member(), guild)
@@ -473,7 +499,7 @@ async def test_log_channel_created_staff_only(
 
 
 @pytest.mark.asyncio
-async def test_log_channel_picked_public_channel_warns(
+async def test_log_channel_picked_public_channel_blocks(
     pipeline,
     binding_pipeline,
     channel_service,
@@ -493,9 +519,10 @@ async def test_log_channel_picked_public_channel_warns(
     await step.apply(interaction)
 
     sent = " ".join(str(c) for c in interaction.followup.send.await_args_list)
-    assert "can be read by **everyone**" in sent
-    assert "readable by everyone" in flow.applied[-1]
-    assert flow.index == 5
+    assert "private staff channels" in sent
+    assert flow.index == 4
+    binding_pipeline.set_binding.assert_not_awaited()
+    pipeline.set_value.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -1107,7 +1134,7 @@ async def test_persist_progress_sets_step_when_not_done():
     with (
         patch("services.setup_session.set_essential_step", new=AsyncMock()) as step,
         patch("services.setup_session.clear_essential_anchor", new=AsyncMock()) as clr,
-        patch("services.setup_session.mark_complete", new=AsyncMock()) as done,
+        patch("services.setup_session.finish_essential", new=AsyncMock()) as done,
     ):
         await flow.persist_progress()
     # Mid-flow: persist the position only.
@@ -1123,7 +1150,7 @@ async def test_persist_progress_finalizes_when_done():
     with (
         patch("services.setup_session.set_essential_step", new=AsyncMock()) as step,
         patch("services.setup_session.clear_essential_anchor", new=AsyncMock()) as clr,
-        patch("services.setup_session.mark_complete", new=AsyncMock()) as done,
+        patch("services.setup_session.finish_essential", new=AsyncMock()) as done,
     ):
         await flow.persist_progress()
     # Finished: clear the anchor + mark the session complete; no step write.
@@ -1145,12 +1172,13 @@ async def test_resume_rebuilds_flow_at_saved_step():
             "services.setup_session.resume_session",
             new=AsyncMock(return_value=session),
         ),
-        patch("services.setup_access.is_setup_admin", return_value=True),
+        patch("services.setup_access.can_apply_setup", return_value=True),
     ):
         await view.resume(interaction)
 
-    interaction.response.edit_message.assert_awaited_once()
-    edited_view = interaction.response.edit_message.await_args.kwargs["view"]
+    interaction.response.edit_message.assert_not_awaited()
+    assert interaction.followup.send.await_args.kwargs["ephemeral"]
+    edited_view = interaction.followup.send.await_args.kwargs["view"]
     assert isinstance(edited_view, es.LogChannelStep)
     assert edited_view.flow.index == 4
 
@@ -1167,7 +1195,7 @@ async def test_resume_denies_non_admin():
             "services.setup_session.resume_session",
             new=AsyncMock(return_value=None),
         ),
-        patch("services.setup_access.is_setup_admin", return_value=False),
+        patch("services.setup_access.can_apply_setup", return_value=False),
     ):
         await view.resume(interaction)
 
@@ -1186,6 +1214,7 @@ def test_build_resume_message_shows_human_step():
 async def test_open_in_setup_channel_records_essential_anchor():
     guild = _guild()
     member = _member()
+    member.guild = guild
     channel = MagicMock()
     channel.name = "superbot-setup"
     channel.send = AsyncMock(return_value=MagicMock(id=4321))
@@ -1195,6 +1224,7 @@ async def test_open_in_setup_channel_records_essential_anchor():
             "services.setup_session.resume_session",
             new=AsyncMock(return_value=None),
         ),
+        patch("services.setup_session.set_setup_channel_id", new=AsyncMock()),
         patch(
             "services.setup_channel.ensure_setup_channel",
             new=AsyncMock(return_value=(channel, True)),
@@ -1228,9 +1258,12 @@ async def test_revive_one_essential_flow_edits_message():
         setup_channel_id=7000,
         essential_step=2,
     )
-    with patch(
-        "services.setup_session.resume_session",
-        new=AsyncMock(return_value=session),
+    with (
+        patch("services.setup_channel.workspace_is_private", return_value=True),
+        patch(
+            "services.setup_session.resume_session",
+            new=AsyncMock(return_value=session),
+        ),
     ):
         result = await es.revive_one_essential_flow(guild)
 
@@ -1259,6 +1292,7 @@ async def test_revive_one_essential_flow_clears_anchor_when_gone():
             "services.setup_session.resume_session",
             new=AsyncMock(return_value=session),
         ),
+        patch("services.setup_channel.workspace_is_private", return_value=True),
         patch(
             "services.setup_session.clear_essential_anchor",
             new=AsyncMock(),
@@ -1274,9 +1308,12 @@ async def test_revive_one_essential_flow_clears_anchor_when_gone():
 async def test_revive_one_essential_flow_noop_without_anchor():
     guild = SimpleNamespace(id=42)
     session = SimpleNamespace(essential_message_id=None, setup_channel_id=7000)
-    with patch(
-        "services.setup_session.resume_session",
-        new=AsyncMock(return_value=session),
+    with (
+        patch("services.setup_channel.workspace_is_private", return_value=True),
+        patch(
+            "services.setup_session.resume_session",
+            new=AsyncMock(return_value=session),
+        ),
     ):
         result = await es.revive_one_essential_flow(guild)
     assert result is False
@@ -1320,6 +1357,7 @@ async def test_entry_rejects_non_admin():
 async def test_open_in_setup_channel_posts_flow_and_returns_ok():
     guild = _guild()
     member = _member()
+    member.guild = guild
     channel = MagicMock()
     channel.name = "superbot-setup"
     channel.send = AsyncMock(return_value=MagicMock(id=123))
@@ -1329,6 +1367,7 @@ async def test_open_in_setup_channel_posts_flow_and_returns_ok():
             "services.setup_session.resume_session",
             new=AsyncMock(return_value=None),
         ),
+        patch("services.setup_session.set_setup_channel_id", new=AsyncMock()),
         patch(
             "services.setup_channel.ensure_setup_channel",
             new=AsyncMock(return_value=(channel, True)),
@@ -1348,12 +1387,14 @@ async def test_open_in_setup_channel_posts_flow_and_returns_ok():
 async def test_open_in_setup_channel_reports_no_channel_when_uncreatable():
     guild = _guild()
     member = _member()
+    member.guild = guild
 
     with (
         patch(
             "services.setup_session.resume_session",
             new=AsyncMock(return_value=None),
         ),
+        patch("services.setup_session.set_setup_channel_id", new=AsyncMock()),
         patch(
             "services.setup_channel.ensure_setup_channel",
             new=AsyncMock(return_value=(None, False)),
@@ -1367,88 +1408,43 @@ async def test_open_in_setup_channel_reports_no_channel_when_uncreatable():
 
 
 @pytest.mark.asyncio
-async def test_open_essential_setup_slash_points_to_channel():
-    """Happy path: the flow posts to #superbot-setup; the slash reply is an
-    ephemeral pointer, not the flow itself."""
+async def test_open_essential_setup_slash_reviews_access_before_creating_a_workspace():
     interaction = _interaction()
     interaction.guild = _guild()
     member = MagicMock()
     member.guild_permissions.administrator = True
     interaction.user = member
-
-    channel = MagicMock(mention="<#777>")
-    message = MagicMock(jump_url="https://discord.com/channels/1/2/3")
-
     with (
         patch.object(es.discord, "Member", MagicMock),
+        patch("views.setup.access.open_access", new_callable=AsyncMock) as review,
         patch.object(
-            es,
-            "open_essential_setup_in_setup_channel",
-            new=AsyncMock(return_value=(channel, message, "ok")),
-        ),
+            es, "open_essential_setup_in_setup_channel", new_callable=AsyncMock
+        ) as create,
     ):
         await es.open_essential_setup(interaction)
-
-    interaction.followup.send.assert_awaited_once()
-    kwargs = interaction.followup.send.await_args.kwargs
-    assert kwargs.get("ephemeral") is True
-    # Pointer reply mentions the channel; no view is sent in the invoking channel.
-    assert "<#777>" in kwargs["content"]
-    assert kwargs.get("view") is None
+    review.assert_awaited_once_with(interaction, interaction.client)
+    create.assert_not_awaited()
 
 
 @pytest.mark.asyncio
-async def test_open_essential_setup_slash_falls_back_in_channel():
-    """No Manage Channels → the flow opens inline in the invoking channel so
-    setup still works, with a one-line hint."""
-    interaction = _interaction()
-    interaction.guild = _guild()
-    member = MagicMock()
-    member.guild_permissions.administrator = True
-    interaction.user = member
-
-    with (
-        patch.object(es.discord, "Member", MagicMock),
-        patch.object(
-            es,
-            "open_essential_setup_in_setup_channel",
-            new=AsyncMock(return_value=(None, None, "no_channel")),
-        ),
-    ):
-        await es.open_essential_setup(interaction)
-
-    interaction.followup.send.assert_awaited_once()
-    kwargs = interaction.followup.send.await_args.kwargs
-    # Inline fallback: the flow (embed + view) is sent in the invoking channel.
-    assert kwargs.get("view") is not None
-    assert kwargs.get("embed") is not None
-    assert "manage channels" in (kwargs.get("content") or "").lower()
-
-
-@pytest.mark.asyncio
-async def test_open_essential_setup_prefix_points_to_channel():
-    channel = MagicMock(mention="<#777>")
-    message = MagicMock(jump_url="https://discord.com/channels/1/2/3")
-    ctx = SimpleNamespace(
-        guild=_guild(),
-        author=MagicMock(),
-        send=AsyncMock(),
-    )
+async def test_open_essential_setup_prefix_always_sends_only_a_private_launcher():
+    ctx = SimpleNamespace(guild=_guild(), author=MagicMock(), send=AsyncMock())
     ctx.author.guild_permissions.administrator = True
-
     with (
         patch.object(es.discord, "Member", MagicMock),
         patch.object(
-            es,
-            "open_essential_setup_in_setup_channel",
-            new=AsyncMock(return_value=(channel, message, "ok")),
-        ),
+            es, "open_essential_setup_in_setup_channel", new_callable=AsyncMock
+        ) as create,
     ):
         await es.open_essential_setup_prefix(ctx)
 
     ctx.send.assert_awaited_once()
-    assert "<#777>" in ctx.send.await_args.args[0]
-    assert ctx.send.await_args.kwargs.get("view") is None
+    create.assert_not_awaited()
+    assert "/setup" in ctx.send.await_args.args[0]
+    assert "<#" not in ctx.send.await_args.args[0]
+    assert "embed" not in ctx.send.await_args.kwargs
+    view = ctx.send.await_args.kwargs["view"]
+    assert [button.custom_id for button in view.children] == ["setup:start"]
 
 
 # ---------------------------------------------------------------------------

@@ -28,18 +28,14 @@ from core.events import bus
 from core.runtime import guild_resources
 from core.runtime.permission_checks import perms_or_owner
 from services import ticket_mutation, ticket_service
-from utils.channel_privacy import public_transcript_warning
-from views.base import send_panel
 from views.tickets import (
-    PublicTranscriptConfirmView,
+    TicketConfigLauncher,
     TicketConfirmView,
     TicketControlView,
     TicketLauncherView,
     build_confirm_embed,
     build_control_view,
-    build_public_transcript_embed,
     build_welcome_embed,
-    open_ticket_config_panel,
     open_ticket_hub,
     post_launcher,
 )
@@ -109,16 +105,27 @@ class TicketCog(commands.Cog):
         effort: if this is lost the channel still exists and staff can use the
         ``!ticket`` commands.
         """
-        channel = self.bot.get_channel(channel_id)
-        if not isinstance(channel, discord.TextChannel):
-            return
         cfg = await ticket_service.get_config(guild_id)
+        channel = self.bot.get_channel(channel_id)
+        if (
+            not isinstance(channel, discord.TextChannel)
+            or channel.guild.id != guild_id
+            or not ticket_service.private_ticket_ready(
+                channel.guild, channel, cfg, opener_id
+            )
+        ):
+            return
         content = None
         if cfg is not None and cfg.ping_staff_on_open and cfg.staff_role_id:
             content = f"<@&{cfg.staff_role_id}>"
         embed = build_welcome_embed(ticket_id, f"<@{opener_id}>", subject)
         try:
-            await channel.send(content=content, embed=embed, view=build_control_view())
+            await channel.send(
+                content=content,
+                embed=embed,
+                view=build_control_view(),
+                allowed_mentions=discord.AllowedMentions(roles=True),
+            )
         except Exception:  # pragma: no cover — best-effort UI
             logger.exception(
                 "ticket.opened: control panel post failed for %s",
@@ -295,60 +302,29 @@ class TicketCog(commands.Cog):
         users; leaving the channel out keeps the one already set.
         """
         if staff_role is None:
-            embed, view = await open_ticket_config_panel(ctx.author, guild=ctx.guild)
-            await ctx.send(embed=embed, view=view)
+            view = TicketConfigLauncher(ctx.author, guild=ctx.guild)
+            view.message = await ctx.send("Open ticket settings privately.", view=view)
             return
 
         cleared = isinstance(log_channel, str)
         channel = log_channel if isinstance(log_channel, discord.TextChannel) else None
-
-        async def _enable() -> str:
-            await ticket_mutation.update_config(
-                ctx.guild.id,
-                ctx.author.id,
-                enabled=True,
-                staff_role_id=staff_role.id,
-                log_channel_id=channel.id if channel else None,
-                clear_log_channel=cleared,
-            )
-            extra = ""
-            if channel:
-                extra = f" · log {channel.mention}"
-            elif cleared:
-                extra = " · transcripts are not saved to a channel"
-            return (
-                f"✅ Tickets enabled — staff role {staff_role.mention}{extra}.\n"
-                "Post a panel with `!ticketpanel`, or members can use `!ticket new`."
-            )
-
-        warning = public_transcript_warning(channel)
-        if warning is None:
-            await ctx.send(await _enable())
+        channel_id = channel.id if channel else None
+        issue = ticket_service.setup_issue(ctx.guild, staff_role.id, channel_id)
+        if issue:
+            await ctx.send(issue)
             return
-
-        async def _confirmed(interaction: discord.Interaction) -> None:
-            await interaction.response.edit_message(
-                content=await _enable(),
-                embed=None,
-                view=None,
-            )
-
-        async def _back(interaction: discord.Interaction) -> None:
-            await interaction.response.edit_message(
-                content="Nothing was changed. Run `!ticketsetup` to pick another "
-                "channel or have me create a private one.",
-                embed=None,
-                view=None,
-            )
-
-        await send_panel(
-            ctx,
-            embed=build_public_transcript_embed(warning),
-            view=PublicTranscriptConfirmView(
-                ctx.author,
-                on_confirm=_confirmed,
-                on_back=_back,
-            ),
+        await ticket_mutation.update_config(
+            ctx.guild.id,
+            ctx.author.id,
+            enabled=True,
+            staff_role_id=staff_role.id,
+            log_channel_id=channel_id,
+            clear_log_channel=cleared,
+        )
+        extra = " Transcripts are not saved to a channel." if cleared else ""
+        await ctx.send(
+            f"✅ Tickets enabled.{extra} "
+            "Post a panel with `!ticketpanel`, or members can use `!ticket new`."
         )
 
     @commands.command(name="ticketlimit")

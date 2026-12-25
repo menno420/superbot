@@ -287,6 +287,9 @@ class RockPaperScissorsCog(
         if self.registration_role:
             await ctx.send(
                 f"Reminder: {self.registration_role.mention}, registration is still open! React to sign up.",
+                allowed_mentions=discord.AllowedMentions(
+                    roles=[self.registration_role],
+                ),
             )
         else:
             await ctx.send(

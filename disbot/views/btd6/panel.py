@@ -115,9 +115,7 @@ async def build_btd6_panel_embed() -> discord.Embed:
         title="🐵 BTD6 Assistant",
         description=(
             "Ask BTD6 questions or browse tower / hero / round / event "
-            "info by category. **👤 My Stats** shows your own game "
-            "progress. Staff can open the **🛠️ Admin** panel for "
-            "manual data fetches and diagnostics."
+            "info by category. **👤 My Stats** shows your own game progress."
         ),
         color=_PANEL_COLOR,
     )
@@ -145,9 +143,7 @@ async def build_btd6_panel_embed() -> discord.Embed:
             "!btd6 leaderboard <race|boss> · !btd6 status"
         ),
     )
-    from utils.btd6.context_footer import append_context_footer
 
-    append_context_footer(embed, vm.context.context_id)
     return embed
 
 
@@ -179,6 +175,15 @@ class BTD6PanelView(PersistentView):
     """
 
     SUBSYSTEM = "btd6"
+
+    def __init__(self, opened_by: object | None = None) -> None:
+        """``opened_by`` leaves out the staff button for somebody who is not staff.
+
+        Without it (after a restart) every button is there to answer old messages.
+        """
+        super().__init__()
+        if opened_by is not None and not is_staff_member(opened_by):
+            self.remove_item(self.admin_btn)
 
     # Row 0 — Ask (modal) + the highest-traffic browse categories.
     @discord.ui.button(

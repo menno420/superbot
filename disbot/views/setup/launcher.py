@@ -17,6 +17,7 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_followup
 from services import setup_access, setup_session
+from services.setup_capabilities import Action, assess
 from services.setup_session import SetupSession
 
 logger = logging.getLogger("bot.views.setup.launcher")
@@ -24,8 +25,8 @@ logger = logging.getLogger("bot.views.setup.launcher")
 _LAUNCHER_TITLE = "🛰 SuperBot setup"
 _LAUNCHER_DESC = (
     "Hi! Let's get this server ready. It takes a couple of minutes.\n\n"
-    "Press **Start Setup** and answer a few simple questions. Each answer is "
-    "saved as you go, and you can skip or change anything later.\n\n"
+    "Press **Start Setup** to review access privately. Choose what to set up "
+    "and skip anything you don’t need. No Administrator permission required.\n\n"
     "-# Come back any time with `/setup`. Looking for something? Try `/help`."
 )
 
@@ -232,53 +233,11 @@ class SetupLauncherView(discord.ui.View):
             await self._deny(interaction, "This can only be used in a server.")
             return
 
-        # Gate on the broad "can use setup" ladder (owner / administrator /
-        # delegated setup admin) — same accessibility as the `!setup` command,
-        # so a plain admin who joins isn't refused at the launcher.
-        session = await self._resolve_session(interaction)
-        if not setup_access.is_setup_admin(member, session):
-            await self._deny(
-                interaction,
-                "Only the server owner, an administrator, or a delegated "
-                "setup admin can start setup.",
-            )
-            return
+        # open_access acknowledges before reading the session and checks
+        # current setup authority on every press, even on an old launcher.
+        from views.setup.access import open_access
 
-        # Start Setup opens the plain-language Essential Setup spine (the
-        # primary `!setup` flow), not the advanced section-list wizard.
-        from views.setup.essential_setup import open_essential_setup_in_setup_channel
-
-        # Making the private channel and posting there takes longer than Discord
-        # waits, so say "working on it" first. Without this the first press on a
-        # new server ended in "didn't respond in time" (live test 2026-12-22).
-        if not await safe_defer(interaction, ephemeral=True, thinking=True):
-            return
-        channel, message, reason = await open_essential_setup_in_setup_channel(
-            guild,
-            member,
-        )
-        if reason == "no_channel" or channel is None:
-            await safe_followup(
-                interaction,
-                "I need the **Manage Channels** permission to make a private "
-                "setup channel. Give me that, then press **Start Setup** again. "
-                "Or type `!setup` to do it right here.",
-                ephemeral=True,
-            )
-            return
-        if reason == "post_failed" or message is None:
-            await safe_followup(
-                interaction,
-                f"I can't post in {channel.mention}. Let me send messages there, "
-                "then press **Start Setup** again.",
-                ephemeral=True,
-            )
-            return
-        await safe_followup(
-            interaction,
-            f"✅ Setup is ready in {channel.mention} — [open it]({message.jump_url}).",
-            ephemeral=True,
-        )
+        await open_access(interaction, interaction.client)
 
     @discord.ui.button(
         label="More options",
@@ -507,19 +466,23 @@ class SetupLauncherView(discord.ui.View):
             return
 
         try:
-            await setup_session.start_session(
-                guild_id=guild.id,
-                guild_name=guild.name,
-                owner_id=guild.owner_id or 0,
-                setup_channel_id=channel.id if channel is not None else None,
-                setup_message_id=message.id,
-            )
+            # The same columns may now point at an active wizard.
+            # Reposting a generic card must never displace that anchor.
+            session = await self._resolve_session(interaction)
+            if session is None or session.setup_channel_id is None:
+                await setup_session.start_session(
+                    guild_id=guild.id,
+                    guild_name=guild.name,
+                    owner_id=guild.owner_id or 0,
+                    setup_channel_id=channel.id if channel is not None else None,
+                    setup_message_id=message.id,
+                )
         except Exception:
             logger.exception(
                 "setup launcher: start_session refresh failed",
             )
 
-        where = f"<#{channel.id}>" if channel is not None else "your DMs"
+        where = f"<#{channel.id}>" if channel is not None else "the server owner’s DMs"
         await safe_followup(
             interaction,
             f"Launcher reposted in {where}.",
@@ -558,16 +521,11 @@ class SetupLauncherView(discord.ui.View):
 # ---------------------------------------------------------------------------
 
 
-def _bot_can_send_in(channel: discord.TextChannel, me: discord.Member) -> bool:
-    perms = channel.permissions_for(me)
-    return bool(perms.view_channel and perms.send_messages and perms.embed_links)
-
-
 def pick_launcher_channel(guild: discord.Guild) -> discord.TextChannel | None:
     """Return the safest text channel to post the launcher in.
 
     Order:
-      1. ``guild.system_channel`` if the bot can send + embed there.
+      1. ``guild.system_channel`` if the bot can send there.
       2. First channel whose name contains ``admin`` / ``mod`` /
          ``staff`` that the bot can send in.
       3. First channel whose name contains ``bot`` that the bot can
@@ -580,7 +538,10 @@ def pick_launcher_channel(guild: discord.Guild) -> discord.TextChannel | None:
         return None
 
     system = guild.system_channel
-    if isinstance(system, discord.TextChannel) and _bot_can_send_in(system, me):
+    if (
+        isinstance(system, discord.TextChannel)
+        and assess(Action.POST, guild, channel=system).available
+    ):
         return system
 
     keyword_groups: tuple[tuple[str, ...], ...] = (
@@ -590,14 +551,14 @@ def pick_launcher_channel(guild: discord.Guild) -> discord.TextChannel | None:
     for needles in keyword_groups:
         for channel in guild.text_channels:
             name = (channel.name or "").lower()
-            if any(needle in name for needle in needles) and _bot_can_send_in(
-                channel,
-                me,
+            if (
+                any(needle in name for needle in needles)
+                and assess(Action.POST, guild, channel=channel).available
             ):
                 return channel
 
     for channel in guild.text_channels:
-        if _bot_can_send_in(channel, me):
+        if assess(Action.POST, guild, channel=channel).available:
             return channel
     return None
 
@@ -618,7 +579,10 @@ async def post_launcher(
     channel = pick_launcher_channel(guild)
     if channel is not None:
         try:
-            message = await channel.send(embed=embed, view=view)
+            if assess(Action.EMBED, guild, channel=channel).available:
+                message = await channel.send(embed=embed, view=view)
+            else:
+                message = await channel.send(_LAUNCHER_DESC, view=view)
             return channel, message
         except discord.Forbidden:
             logger.warning(
@@ -638,7 +602,13 @@ async def post_launcher(
     owner = guild.owner
     if owner is not None:
         try:
-            message = await owner.send(embed=embed, view=view)
+            # Setup requires guild context. A button in DMs cannot work.
+            message = await owner.send(
+                f"I couldn't post a setup invitation in **{discord.utils.escape_markdown(guild.name)}**. "
+                "Run `/setup` in that server to review access privately. "
+                "To post a launcher, I need View Channel and Send Messages in one text channel.",
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
             logger.info(
                 "setup launcher: DMed launcher to owner %d (guild=%d)",
                 owner.id,

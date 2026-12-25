@@ -67,6 +67,16 @@ async def test_successful_delivery(monkeypatch, profile):
     event.followup.send.assert_not_awaited()
 
 
+@pytest.mark.parametrize(
+    ("refused", "said"),
+    [("description", "gore"), ("fight", "a knight and a dragon"), ("picture", "Your description was fine")],
+)
+def test_a_refusal_says_why_and_that_it_counts(refused, said):
+    text = ui.denial(ImageResult("blocked", refused=refused))
+    assert said in text
+    assert "count as one of your pictures" in text
+
+
 async def test_denial_does_not_send_attachment(monkeypatch):
     event = interaction()
     monkeypatch.setattr(ui.ai_gateway, "execute_image", AsyncMock(return_value=ImageResult("blocked")))
@@ -165,7 +175,7 @@ def test_threads_have_their_own_right_and_administrators_have_all():
 
 
 @pytest.mark.parametrize("status,words", [
-    ("server_limit", "This server"), ("monthly_limit", "month"), ("member_limit", "(4 attempts)"),
+    ("server_limit", "This server"), ("monthly_limit", "month"), ("member_limit", "your 4 pictures"),
 ])
 async def test_limits_are_explained(monkeypatch, status, words):
     monkeypatch.setenv("AI_IMAGE_MEMBER_DAILY_IMAGES", "4")

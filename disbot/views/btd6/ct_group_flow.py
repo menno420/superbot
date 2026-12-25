@@ -44,7 +44,6 @@ async def build_ct_preview_embed(guild_id: int, group_id: str) -> discord.Embed:
     pointer must not require the Ninja Kiwi API to be reachable.
     """
     from services import btd6_ct_team_service
-    from utils.btd6.context_footer import append_context_footer
 
     embed = discord.Embed(
         title="🛡️ BTD6 — Confirm CT team",
@@ -103,7 +102,7 @@ async def build_ct_preview_embed(guild_id: int, group_id: str) -> discord.Embed:
             inline=False,
         )
     embed.set_footer(text="Confirm to save, Cancel to discard.")
-    return append_context_footer(embed, "btd6_ct:confirm")
+    return embed
 
 
 class CTGroupConfirmView(BaseView):

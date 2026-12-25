@@ -111,3 +111,34 @@ async def test_resolves_path_params(monkeypatch):
         fetch._resolve_url(row, {"raceID": "abc"})
         == "https://example.test/btd6/races/abc/leaderboard"
     )
+
+
+async def test_a_lost_connection_is_tried_once_more(monkeypatch):
+    fetch._reset_for_tests()
+    waits = []
+
+    async def _lost_once(url, *, timeout):
+        waits.append(timeout)
+        if len(waits) == 1:
+            raise TimeoutError
+        return "ok", 200
+
+    monkeypatch.setattr(fetch, "_http_get", _lost_once)
+    assert (await fetch.fetch("nk_btd6_events")).raw_body == "ok"
+    assert waits == [5.0, 15.0]
+
+
+async def test_a_site_that_is_really_down_is_not_asked_a_third_time(monkeypatch):
+    import asyncio
+
+    fetch._reset_for_tests()
+    tries = []
+
+    async def _lost(url, *, timeout):
+        tries.append(timeout)
+        raise asyncio.TimeoutError
+
+    monkeypatch.setattr(fetch, "_http_get", _lost)
+    with pytest.raises(asyncio.TimeoutError):
+        await fetch.fetch("nk_btd6_events")
+    assert len(tries) == 2

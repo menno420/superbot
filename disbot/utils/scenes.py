@@ -1,4 +1,4 @@
-"""Backgrounds for the bot's pictures, drawn in code.
+"""Backgrounds for the bot's pictures: drawn in code, painted, or made for a server.
 
 A scene is a name, colours that fit it and a function that paints it. To add
 one, write the function and one line in :data:`SCENES`; the style menu for
@@ -10,14 +10,22 @@ art is the bot's own: no files, and nobody else's pictures.
 
 from __future__ import annotations
 
+import io
+import logging
 import math
 import random
+from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from utils.card_render import RGB, CardCanvas, Theme, load_font
+
+logger = logging.getLogger("bot.utils.scenes")
+
+_FILES = Path(__file__).resolve().parent.parent / "assets" / "scenes"
 
 # Pillow is imported inside the functions, like in every renderer of the bot.
 Paint = Callable[[int, int], Any]
@@ -32,6 +40,7 @@ class Scene:
     emoji: str
     accent: RGB
     paint: Paint
+    guild_id: int = 0  # the server that had it made; 0 for the bot's own
 
     @property
     def theme(self) -> Theme:
@@ -435,6 +444,32 @@ def _plain(w: int, h: int) -> Any:
     return Image.new("RGBA", (w, h), (32, 34, 42))
 
 
+def _fitted(source: Any, w: int, h: int) -> Any:
+    """A picture cut to the shape that is needed, keeping its middle and lower part."""
+    from PIL import Image, ImageOps
+
+    with Image.open(source) as picture:
+        return ImageOps.fit(
+            picture.convert("RGB"),
+            (w, h),
+            Image.Resampling.LANCZOS,
+            centering=(0.5, 0.6),
+        )
+
+
+def _file(name: str) -> Paint:
+    """One of the painted pictures in ``assets/scenes``."""
+
+    def paint(w: int, h: int) -> Any:
+        try:
+            return _fitted(_FILES / f"{name}.jpg", w, h)
+        except OSError:
+            logger.exception("scene picture %s is missing", name)
+            return _night_sky(w, h)
+
+    return paint
+
+
 PLAIN = "plain"
 DEFAULT = "sky"
 
@@ -451,9 +486,65 @@ SCENES: dict[str, Scene] = {
         Scene("forest", "Forest", "🌲", (160, 230, 150), _forest),
         Scene("fields", "Farm fields", "🌾", (255, 214, 110), _fields),
         Scene("forge", "Forge", "🔥", (255, 160, 90), _forge),
+        Scene("village", "Storybook village", "🏡", (255, 206, 120), _file("village")),
+        Scene("library", "Old library", "📚", (255, 190, 100), _file("library")),
+        Scene("harbour", "Harbour", "⛵", (120, 222, 232), _file("harbour")),
+        Scene("blossom", "Blossom valley", "🌸", (255, 176, 200), _file("blossom")),
+        Scene("dragon", "Dragon hoard", "🐉", (255, 200, 80), _file("dragon")),
+        Scene("ruins", "Moonlit ruins", "🌕", (120, 210, 255), _file("ruins")),
+        Scene("swamp", "Witch swamp", "🏮", (150, 240, 150), _file("swamp")),
+        Scene("castle", "Storm castle", "🏰", (196, 160, 255), _file("castle")),
         Scene(PLAIN, "Plain", "⬛", (130, 142, 255), _plain),
     )
 }
+
+
+#: Backgrounds servers had made, as far as they were needed lately. Filled by
+#: ``services.server_background_service.load`` before something is drawn.
+OWN: OrderedDict[str, Scene] = OrderedDict()
+_OWN_KEPT = 40
+
+
+def remember(scene: Scene) -> None:
+    OWN[scene.key] = scene
+    while len(OWN) > _OWN_KEPT:
+        OWN.popitem(last=False)
+
+
+def _accent_of(picture: Any) -> RGB:
+    """A bright colour that is in the picture, for bars and rings on it."""
+    import colorsys
+
+    small = picture.convert("RGB").resize((48, 48))
+    best, colour = -1.0, (150, 160, 255)
+    for count, rgb in small.quantize(24).convert("RGB").getcolors(48 * 48) or ():
+        hue, light, strong = colorsys.rgb_to_hls(*(part / 255 for part in rgb))
+        score = strong * (1 - abs(light - 0.6)) * math.log(count + 1)
+        if score > best:
+            best = score
+            r, g, b = colorsys.hls_to_rgb(hue, 0.72, max(0.55, strong))
+            colour = (round(r * 255), round(g * 255), round(b * 255))
+    return colour
+
+
+def from_picture(key: str, name: str, data: bytes, guild_id: int) -> Scene | None:
+    """A scene from picture bytes, or ``None`` when they cannot be read."""
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(data)) as picture:
+            accent = _accent_of(picture)
+    except Exception:  # noqa: BLE001 — an unreadable picture is only a missing one
+        logger.warning("background %s cannot be read", key)
+        return None
+    return Scene(
+        key,
+        name,
+        "🖼️",
+        accent,
+        lambda w, h: _fitted(io.BytesIO(data), w, h),
+        guild_id,
+    )
 
 
 @lru_cache(maxsize=48)
@@ -461,7 +552,7 @@ def _painted(key: str, w: int, h: int) -> Any:
     return SCENES[key].paint(w, h).convert("RGB")
 
 
-def open_canvas(key: str, w: int, h: int) -> CardCanvas | None:
+def open_canvas(which: str | Scene, w: int, h: int) -> CardCanvas | None:
     """A canvas with the scene on it, or ``None`` without Pillow.
 
     An unknown name gets the default scene, so an old setting never breaks a
@@ -471,8 +562,14 @@ def open_canvas(key: str, w: int, h: int) -> CardCanvas | None:
         from PIL import ImageDraw
     except Exception:  # noqa: BLE001 — without Pillow there are no pictures
         return None
-    scene = SCENES.get(key) or SCENES[DEFAULT]
-    img = _painted(scene.key, w, h).copy()
+    if isinstance(which, Scene):
+        scene = which
+    else:
+        scene = SCENES.get(which) or OWN.get(which) or SCENES[DEFAULT]
+    if scene.key in SCENES:
+        img = _painted(scene.key, w, h).copy()
+    else:
+        img = scene.paint(w, h).convert("RGB")
     return CardCanvas(img, ImageDraw.Draw(img), scene.theme)
 
 
@@ -496,4 +593,14 @@ def shade(
     canvas.paste(Image.new("RGB", size, (10, 12, 20)), box[:2], mask)
 
 
-__all__ = ["DEFAULT", "PLAIN", "SCENES", "Scene", "open_canvas", "shade"]
+__all__ = [
+    "DEFAULT",
+    "OWN",
+    "PLAIN",
+    "SCENES",
+    "Scene",
+    "from_picture",
+    "open_canvas",
+    "remember",
+    "shade",
+]

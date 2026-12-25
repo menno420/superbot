@@ -181,6 +181,9 @@ async def test_preview_panel_apply_transitions_to_confirm_and_triggers_pipeline(
         transition_mock,
     ):
         await view._apply.callback(interaction)
+        interaction.response.send_message = AsyncMock()
+        await view._apply.callback(interaction)
+        interaction.response.send_message.assert_awaited_once()
 
     # The view marked itself confirmed and transitioned to a confirm
     # panel via the shared navigation helper.
@@ -295,7 +298,8 @@ async def test_confirm_panel_surfaces_pipeline_exception_without_propagating():
     embed = interaction.followup.edit_message.await_args.kwargs["embed"]
     assert "errored" in (embed.title or "")
     rendered = "\n".join(f.value or "" for f in embed.fields)
-    assert "db down" in rendered
+    assert "db down" not in rendered
+    assert "trying again" in rendered
 
 
 @pytest.mark.asyncio

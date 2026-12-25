@@ -94,6 +94,19 @@ def main(argv: list[str] | None = None) -> int:
         help="run ONLY the BTD6 live corpus (skip the capability golden set).",
     )
     parser.add_argument(
+        "--self",
+        action="store_true",
+        dest="self_knowledge",
+        help="ask the AI the fixed questions about the bot itself, half in Dutch, "
+        "and check that every command it names exists (about 32 answers)",
+    )
+    parser.add_argument(
+        "--offers",
+        action="store_true",
+        help="ask the AI to open menus and change settings, as a member and as an "
+        "administrator, with two tricks (14 answers)",
+    )
+    parser.add_argument(
         "--smoke",
         action="store_true",
         help="run the offline deterministic smoke matrix (no API keys / budget)",
@@ -113,6 +126,20 @@ def main(argv: list[str] | None = None) -> int:
     # Tool cases need the gateway to actually offer tools to the model.
     os.environ.setdefault("AI_ENABLED", "1")
     os.environ.setdefault("AI_TOOLS_ENABLED", "1")
+
+    if args.self_knowledge:
+        from tests.evals import self_knowledge
+
+        answers = asyncio.run(self_knowledge.run())
+        print(self_knowledge.report(answers))
+        return 1 if any(a.problems for a in answers) else 0
+
+    if args.offers:
+        from tests.evals import offers
+
+        text = asyncio.run(offers.run())
+        print(text)
+        return 1 if "BAD [" in text else 0
 
     run_btd6 = args.btd6 or args.btd6_only
     overall_ok = True

@@ -11,13 +11,15 @@ import io
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
+from services import ai_gateway
 from services import score_picture_service as pictures
+from services import server_background_service as own
 from services.settings_mutation import (
     SettingsMutationError,
     SettingsMutationPipeline,
     UnauthorizedSettingsMutationError,
 )
-from utils.scenes import SCENES
+from utils.scenes import OWN, SCENES, Scene
 from utils.score_pictures import PictureRow, render_ranking
 from utils.ui_constants import UTILITY_COLOR
 from utils.ux_patterns.image_builders import render_leaderboard_image
@@ -36,27 +38,34 @@ _WORDS = {
 def style_label(style: str) -> str:
     if style in SCENES:
         return f"{SCENES[style].emoji} {SCENES[style].label}"
+    if style not in _WORDS:
+        return f"🖼️ {OWN[style].label if style in OWN else 'Our background'}"
     label, emoji, _ = _WORDS[style]
     return f"{emoji} {label}"
 
 
+_VALUES = tuple(f"{score} right" for _, score in _EXAMPLE)
+
+
 def _example(style: str) -> bytes | None:
-    values = tuple(f"{score} right" for _, score in _EXAMPLE)
     if style == pictures.BARS:
         return render_leaderboard_image(
             tuple((name, float(score)) for name, score in _EXAMPLE),
             title="Example",
-            value_texts=values,
+            value_texts=_VALUES,
         )
     scene = pictures.scene_for(style, "aurora")
-    if scene is None:
-        return None
+    return example_on(scene) if scene is not None else None
+
+
+def example_on(scene: str | Scene) -> bytes | None:
+    """A small ranking on this background."""
     return render_ranking(
         "Example",
         [
             PictureRow(place, name, value, own=place == 4)
             for place, ((name, _), value) in enumerate(
-                zip(_EXAMPLE, values, strict=True),
+                zip(_EXAMPLE, _VALUES, strict=True),
                 start=1,
             )
         ],
@@ -69,7 +78,7 @@ async def _screen(
     current: str,
 ) -> tuple[discord.Embed, discord.File | None]:
     lines = [
-        "This is the background of all rankings and quizzes in this server.",
+        "This is the background of rankings, quizzes and member cards in this server.",
         "",
         f"In use now: **{style_label(current)}**",
     ]
@@ -106,7 +115,13 @@ async def open_style(interaction: discord.Interaction) -> None:
         return
     current = await pictures.load_style(interaction.guild.id)
     embed, file = await _screen(current, current)
-    view = ScoreStyleView(interaction.user, current, current)
+    view = ScoreStyleView(
+        interaction.user,
+        current,
+        current,
+        await own.of_server(interaction.guild.id),
+        ai=ai_gateway.image_guild_admitted(interaction.guild.id),
+    )
     view.message = await safe_followup(
         interaction,
         embed=embed,
@@ -127,12 +142,21 @@ class ScoreStyleView(BaseView):
         author: discord.Member | discord.User,
         chosen: str,
         current: str,
+        ours: list[tuple[str, str]] | None = None,
+        *,
+        ai: bool = False,
     ) -> None:
         super().__init__(author)
         self.chosen = chosen
         self.current = current
-        self.add_item(_StyleSelect(chosen))
+        self.ours = ours or []
+        self.ai = ai
+        self.add_item(_StyleSelect(chosen, self.ours))
         self.save.disabled = chosen == current
+        if not ai:
+            self.remove_item(self.have_made)
+        if not own.is_key(chosen):
+            self.remove_item(self.remove)
 
     async def show(
         self,
@@ -140,8 +164,14 @@ class ScoreStyleView(BaseView):
         chosen: str,
         current: str,
     ) -> None:
+        guild = interaction.guild
+        if guild is None or (
+            own.is_key(chosen) and not await own.load(guild.id, chosen)
+        ):
+            chosen = pictures.AUTO  # removed in the meantime
         embed, file = await _screen(chosen, current)
-        view = ScoreStyleView(interaction.user, chosen, current)
+        ours = await own.of_server(guild.id) if guild is not None else []
+        view = ScoreStyleView(interaction.user, chosen, current, ours, ai=self.ai)
         view.message = interaction.message
         await safe_edit(
             interaction,
@@ -180,9 +210,66 @@ class ScoreStyleView(BaseView):
             return
         await safe_followup(interaction, text, ephemeral=True)
 
+    @discord.ui.button(
+        label="Have one made",
+        emoji="✨",
+        style=discord.ButtonStyle.primary,
+        row=1,
+    )
+    async def have_made(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,
+    ) -> None:
+        from views.own_background import DescribeModal
+
+        await interaction.response.send_modal(DescribeModal())
+
+    @discord.ui.button(
+        label="Remove",
+        emoji="🗑️",
+        style=discord.ButtonStyle.danger,
+        row=1,
+    )
+    async def remove(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,
+    ) -> None:
+        guild = interaction.guild
+        if guild is None or not await safe_defer(interaction):
+            return
+        if not await pictures.may_choose(interaction.user, guild):
+            await safe_followup(
+                interaction,
+                "Only server admins can change the style.",
+                ephemeral=True,
+            )
+            return
+        current = self.current
+        if current == self.chosen:
+            try:
+                await SettingsMutationPipeline().set_value(
+                    guild,
+                    pictures.SUBSYSTEM,
+                    pictures.SETTING,
+                    pictures.AUTO,
+                    interaction.user,
+                )
+            except SettingsMutationError:
+                await safe_followup(
+                    interaction,
+                    "That could not be saved. Please try again.",
+                    ephemeral=True,
+                )
+                return
+            current = pictures.AUTO
+        await own.remove(guild.id, self.chosen)
+        await self.show(interaction, current, current)
+
 
 class _StyleSelect(discord.ui.Select):
-    def __init__(self, chosen: str) -> None:
+    def __init__(self, chosen: str, ours: list[tuple[str, str]]) -> None:
         options = []
         for style in pictures.STYLES:
             emoji, label = style_label(style).split(" ", 1)
@@ -195,6 +282,16 @@ class _StyleSelect(discord.ui.Select):
                     default=style == chosen,
                 ),
             )
+        options += [
+            discord.SelectOption(
+                label=name,
+                value=key,
+                emoji="🖼️",
+                description="Made for this server",
+                default=key == chosen,
+            )
+            for key, name in ours
+        ]
         super().__init__(placeholder="Choose a style", options=options, row=0)
 
     async def callback(self, interaction: discord.Interaction) -> None:
@@ -218,4 +315,4 @@ class StyleButton(discord.ui.Button):
         await open_style(interaction)
 
 
-__all__ = ["ScoreStyleView", "StyleButton", "open_style", "style_label"]
+__all__ = ["ScoreStyleView", "StyleButton", "example_on", "open_style", "style_label"]

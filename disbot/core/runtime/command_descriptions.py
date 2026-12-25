@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from core.runtime import command_surface_ledger
+from utils import command_texts
 
 logger = logging.getLogger("bot.runtime.command_descriptions")
 
@@ -57,6 +58,8 @@ class CommandDescriptionCatalog:
     skipped_count: int
     hidden_skipped: int
     error_skipped: int
+    #: First word of every ``!`` command that works, aliases and hidden ones too.
+    prefix_words: frozenset[str] = frozenset()
 
     def find(
         self,
@@ -140,12 +143,62 @@ def _build_ledger_index(
     return index
 
 
+_TIERS = ("user", "trusted", "staff", "moderator", "administrator", "owner")
+
+
+def _tier_a_check_asks(check: object) -> str:
+    """Who may pass one permission check of a command, from the check itself."""
+    name = str(getattr(check, "__qualname__", ""))
+    if "perms_or_owner" in name:
+        # ``perms_or_owner(administrator=True)`` keeps its permissions in a closure.
+        code = getattr(check, "__code__", None)
+        cells = getattr(check, "__closure__", None) or ()
+        held = dict(zip(getattr(code, "co_freevars", ()), cells, strict=False))
+        perms = held["perms"].cell_contents if "perms" in held else {}
+        if perms.get("administrator"):
+            return "administrator"
+        # Discord gives every member these; the rest makes somebody staff.
+        return "user" if set(perms) <= {"create_instant_invite"} else "moderator"
+    if name.startswith("is_owner"):
+        return "owner"
+    if "admin_or_owner" in name:
+        return "administrator"
+    if "staff_or_owner" in name or "_require_mod" in name:
+        return "moderator"
+    return "user"
+
+
+def _tier_of(
+    cmd: object,
+    ledger_entry: command_surface_ledger.CommandSurfaceEntry | None,
+) -> str | None:
+    """Who may use ``cmd``: its feature's tier, or higher when its checks ask for it.
+
+    A feature for everybody has commands for staff too (``!quizadmin``). Without
+    this, the AI told ordinary members to use them.
+    """
+    tier = ledger_entry.visibility_tier if ledger_entry is not None else None
+    if tier not in _TIERS:
+        return tier
+    at: Any = cmd
+    while at is not None:
+        for check in getattr(at, "checks", None) or ():
+            tier = max(tier, _tier_a_check_asks(check), key=_TIERS.index)
+        at = getattr(at, "parent", None)
+    return tier
+
+
 def _describe_prefix(
     cmd: object,
     ledger_entry: command_surface_ledger.CommandSurfaceEntry | None,
 ) -> CommandDescription:
     qualified_name = str(getattr(cmd, "qualified_name", "") or "")
-    description = _first_nonempty_line(getattr(cmd, "help", None))
+    # The plain text people see in !help; the docstring is for programmers.
+    description = _first_nonempty_line(
+        command_texts.command_text(cmd)
+        if command_texts.has_text(qualified_name)
+        else getattr(cmd, "help", None),
+    )
     signature = str(getattr(cmd, "signature", "") or "")
     return CommandDescription(
         qualified_name=qualified_name,
@@ -154,9 +207,7 @@ def _describe_prefix(
         description=description,
         signature=signature,
         subsystem=ledger_entry.subsystem if ledger_entry is not None else None,
-        visibility_tier=(
-            ledger_entry.visibility_tier if ledger_entry is not None else None
-        ),
+        visibility_tier=_tier_of(cmd, ledger_entry),
         requires_perms=(),
     )
 
@@ -166,7 +217,9 @@ def _describe_slash(
     ledger_entry: command_surface_ledger.CommandSurfaceEntry | None,
 ) -> CommandDescription:
     qualified_name = str(getattr(cmd, "qualified_name", "") or "")
-    description = _first_nonempty_line(getattr(cmd, "description", None))
+    description = command_texts.slash_text(qualified_name) or _first_nonempty_line(
+        getattr(cmd, "description", None),
+    )
     signature = _slash_signature(cmd)
     return CommandDescription(
         qualified_name=qualified_name,
@@ -175,9 +228,7 @@ def _describe_slash(
         description=description,
         signature=signature,
         subsystem=ledger_entry.subsystem if ledger_entry is not None else None,
-        visibility_tier=(
-            ledger_entry.visibility_tier if ledger_entry is not None else None
-        ),
+        visibility_tier=_tier_of(cmd, ledger_entry),
         requires_perms=(),
     )
 
@@ -197,6 +248,7 @@ def build_catalog(bot: object) -> CommandDescriptionCatalog:
     entries: list[CommandDescription] = []
     skipped_hidden = 0
     skipped_error = 0
+    words: set[str] = set()
 
     walk = getattr(bot, "walk_commands", None)
     if walk is not None:
@@ -207,6 +259,9 @@ def build_catalog(bot: object) -> CommandDescriptionCatalog:
             prefix_cmds = []
         for cmd in prefix_cmds:
             try:
+                if getattr(cmd, "parent", None) is None:
+                    aliases = getattr(cmd, "aliases", None) or ()
+                    words |= {str(n).lower() for n in (cmd.name, *aliases)}
                 if command_surface_ledger.is_command_hidden_from_help(cmd):
                     skipped_hidden += 1
                     continue
@@ -256,6 +311,7 @@ def build_catalog(bot: object) -> CommandDescriptionCatalog:
         skipped_count=skipped_hidden + skipped_error,
         hidden_skipped=skipped_hidden,
         error_skipped=skipped_error,
+        prefix_words=frozenset(words),
     )
     global _CACHED
     _CACHED = catalog

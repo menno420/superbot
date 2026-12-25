@@ -15,6 +15,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import discord
 import pytest
 
+from tests.unit.services._ticket_fakes import private_text, ticket_guild
 from views.tickets import TicketConfigPanelView
 from views.tickets import config_panel as cp
 
@@ -22,7 +23,8 @@ from views.tickets import config_panel as cp
 def _interaction(guild_id: int = 1):
     i = MagicMock()
     i.user = SimpleNamespace(id=99)
-    i.guild = SimpleNamespace(id=guild_id, get_channel=lambda _id: None)
+    i.guild = ticket_guild(555, guild_id)
+    i.guild.get_channel.return_value = private_text(i.guild, 777, 555)
     i.response = MagicMock()
     i.response.send_message = AsyncMock()
     i.response.edit_message = AsyncMock()

@@ -21,6 +21,8 @@ from typing import TYPE_CHECKING
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer, safe_followup
+from services import setup_access
 from services.setup_session import DriftReport, detect_drift
 from views.base import BaseView
 
@@ -125,7 +127,7 @@ def build_summary_embed(snapshot: SummarySnapshot) -> discord.Embed:
     return embed
 
 
-def _build_delete_channel_button() -> discord.ui.Button:
+def _build_delete_channel_button(channel_id: int) -> discord.ui.Button:
     """Construct the row-1 "Delete setup channel" button.
 
     Click handler opens a confirmation view ephemerally — the
@@ -139,7 +141,7 @@ def _build_delete_channel_button() -> discord.ui.Button:
     )
 
     async def _callback(interaction: discord.Interaction) -> None:
-        view = _DeleteSetupChannelConfirmView(interaction.user)
+        view = _DeleteSetupChannelConfirmView(interaction.user, channel_id=channel_id)
         await interaction.response.send_message(
             "⚠️ Delete the private `#superbot-setup` channel?\n"
             "This cannot be undone. Setup state stays in the database — "
@@ -159,9 +161,11 @@ class _DeleteSetupChannelConfirmView(BaseView):
         self,
         author: discord.Member | discord.User,
         *,
+        channel_id: int,
         timeout: int = 60,
     ) -> None:
         super().__init__(author, timeout=timeout)
+        self.channel_id = channel_id
 
     @discord.ui.button(label="Confirm delete", style=discord.ButtonStyle.danger)
     async def _confirm(
@@ -171,14 +175,21 @@ class _DeleteSetupChannelConfirmView(BaseView):
     ) -> None:
         del button
         guild = interaction.guild
-        if guild is None or interaction.guild_id is None:
+        if (
+            guild is None
+            or interaction.guild_id is None
+            or not isinstance(interaction.user, discord.Member)
+        ):
             await interaction.response.send_message(
                 "This can only be used in a server.",
                 ephemeral=True,
             )
             return
         from services import setup_session as session_service
-        from services.setup_channel import delete_setup_channel
+        from services.setup_channel import cleanup_setup_channel_after_completion
+
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
 
         try:
             session = await session_service.resume_session(interaction.guild_id)
@@ -189,34 +200,14 @@ class _DeleteSetupChannelConfirmView(BaseView):
             )
             session = None
 
-        if session is None or session.setup_channel_id is None:
-            await interaction.response.send_message(
-                "No setup channel is tracked on this server.",
-                ephemeral=True,
-            )
-            self.stop()
-            return
-
-        ok = await delete_setup_channel(guild, session.setup_channel_id)
-        for child in self.children:
-            child.disabled = True  # type: ignore[attr-defined]
-        if ok:
-            await interaction.response.edit_message(
-                content=(
-                    "✅ Setup channel deleted. Run `!setup` or `/setup` "
-                    "any time to revisit setup."
-                ),
-                view=self,
-            )
+        if session is None or session.setup_channel_id != self.channel_id:
+            detail = "The setup channel changed or is unavailable. Nothing was deleted."
         else:
-            await interaction.response.edit_message(
-                content=(
-                    "⚠️ Could not delete the channel — it may have been "
-                    "renamed, the bot may lack Manage Channels, or "
-                    "Discord refused the request. See logs."
-                ),
-                view=self,
+            result = await cleanup_setup_channel_after_completion(
+                guild, session, actor=interaction.user
             )
+            detail = result.detail
+        await safe_followup(interaction, detail, ephemeral=True)
         self.stop()
 
     @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary)
@@ -262,8 +253,13 @@ class SummaryView(BaseView):
         super().__init__(author, public=public, timeout=timeout)
         self.snapshot = snapshot
         self.session = session
-        if session is not None and session.setup_channel_id is not None:
-            self.add_item(_build_delete_channel_button())
+        if (
+            session is not None
+            and session.setup_channel_id is not None
+            and isinstance(author, discord.Member)
+            and setup_access.can_apply_setup(author, session)
+        ):
+            self.add_item(_build_delete_channel_button(session.setup_channel_id))
 
     @discord.ui.button(
         label="Open Settings Manager",

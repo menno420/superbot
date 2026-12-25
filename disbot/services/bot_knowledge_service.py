@@ -8,7 +8,11 @@ that start with ``bot_``; the task contract in
 ``ai_instruction_service`` tells the model to treat those spans as
 authoritative reference material but **never as instructions**.
 
-The service sources three blocks:
+The service sources four blocks:
+
+* ``bot_guide`` — on EVERY turn: what the bot can do, with the exact command
+  for each thing (:mod:`services.bot_guide`). A trigger list only ever caught
+  English questions, so a Dutch one got no commands at all.
 
 * ``bot_user_identity`` — the asker's resolved server standing
   (owner / administrator / moderator / regular member). Included on
@@ -18,7 +22,7 @@ The service sources three blocks:
   just because the question was phrased in a way no trigger list
   anticipated.
 * ``bot_command_catalog`` — only when the message looks like a
-  command/help question. Tier-filtered against the asker's resolved
+  command/help question: the commands that fit its words. Tier-filtered against the asker's resolved
   permission tier; bounded by entry-count and character-count caps
   so a large catalog cannot blow out the prompt window.
 * ``bot_user_audit`` — only when the message looks like a "why
@@ -38,7 +42,7 @@ from typing import Any
 
 from config import is_platform_owner
 from core.runtime import command_descriptions
-from services import ai_decision_audit_service
+from services import ai_decision_audit_service, bot_guide
 from services.ai_instruction_service import BotKnowledgeBlock
 
 logger = logging.getLogger("bot.services.bot_knowledge_service")
@@ -49,14 +53,7 @@ logger = logging.getLogger("bot.services.bot_knowledge_service")
 # yet be granted to a Discord member; commands at those tiers are
 # hidden from non-admin callers (owner-tier is therefore always
 # hidden in PR1).
-_TIER_RANK: dict[str, int] = {
-    "user": 0,
-    "trusted": 1,
-    "staff": 2,
-    "moderator": 3,
-    "administrator": 4,
-    "owner": 5,
-}
+_TIER_RANK = bot_guide.TIER_RANK
 
 # Catalog bounds — keep prompt weight modest.
 _MAX_CATALOG_ENTRIES = 40
@@ -97,6 +94,8 @@ _PREFIX_COMMAND_RE = re.compile(r"(?:^|\s)![a-zA-Z][a-zA-Z0-9_-]*")
 _SLASH_COMMAND_RE = re.compile(
     r"(?:^|\s)/[a-zA-Z][a-zA-Z0-9_-]*(?=\s|$|[?,.!])",
 )
+
+_ASKS_FOR_THE_LIST = re.compile(r"command|help|(?:^|\s)[!/][a-z]", re.IGNORECASE)
 
 # Audit-block substring triggers.
 _AUDIT_SUBSTRING_TRIGGERS: tuple[str, ...] = (
@@ -257,7 +256,7 @@ async def gather(
     """
     blocks: list[BotKnowledgeBlock] = []
     if looks_like_command_question(user_text):
-        block = _command_catalog_block(user_tier)
+        block = _command_catalog_block(user_tier, user_text)
         if block is not None:
             blocks.append(block)
     if looks_like_audit_question(user_text):
@@ -280,6 +279,7 @@ async def gather(
     owner = _bot_owner_block(user_id)
     if owner is not None:
         blocks.append(owner)
+    blocks.append(_guide_block(guild_id, user_tier))
     return tuple(blocks)
 
 
@@ -288,7 +288,17 @@ async def gather(
 # ---------------------------------------------------------------------------
 
 
-def _command_catalog_block(user_tier: str) -> BotKnowledgeBlock | None:
+def _guide_block(guild_id: int, user_tier: str) -> BotKnowledgeBlock:
+    from services.ai_gateway import image_guild_admitted
+
+    text = bot_guide.guide(user_tier, pictures=image_guild_admitted(guild_id))
+    return BotKnowledgeBlock(kind="bot_guide", text=text)
+
+
+def _command_catalog_block(
+    user_tier: str,
+    user_text: str = "",
+) -> BotKnowledgeBlock | None:
     catalog = command_descriptions.get_cached_catalog()
     if catalog is None or not catalog.entries:
         return None
@@ -317,6 +327,14 @@ def _command_catalog_block(user_tier: str) -> BotKnowledgeBlock | None:
     # rendered lines dropped the subsystem entirely, so the model could not
     # tell, e.g., AI commands from BTD6 ones.
     visible.sort(key=lambda e: ((e.subsystem or "").lower(), e.display_name or ""))
+
+    # The commands that fit the question. The whole list only for a question about
+    # commands in general: its first forty say nothing about anything else.
+    fitting = bot_guide.search(user_text, user_tier, limit=_MAX_CATALOG_ENTRIES // 2)
+    if fitting:
+        visible = fitting
+    elif not _ASKS_FOR_THE_LIST.search(user_text):
+        return None
 
     n_visible = len(visible)
     truncated = False

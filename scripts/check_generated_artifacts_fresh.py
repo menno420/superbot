@@ -50,6 +50,7 @@ import re
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -130,14 +131,20 @@ def _set_drift(
     return findings
 
 
+@lru_cache(maxsize=1)
+def _dashboard_now() -> tuple[ModuleType, dict[str, Any]]:
+    """The dashboard checker and one fresh payload: the slow part, used by two reports."""
+    mod = _load_module("dashboard", REPO_ROOT / "scripts" / "check_dashboard_data.py")
+    return mod, mod._build_fresh()
+
+
 # ---------------------------------------------------------------------------
 # per-artifact drift checks (each returns warnings only; empty == fresh)
 # ---------------------------------------------------------------------------
 def drift_dashboard_json() -> list[Drift]:
     """Delegate to the existing dashboard structural-drift reporter (reuse, not duplicate)."""
-    mod = _load_module("dashboard", REPO_ROOT / "scripts" / "check_dashboard_data.py")
+    mod, fresh = _dashboard_now()
     committed = json.loads(mod.DATA_FILE.read_text(encoding="utf-8"))
-    fresh = mod._build_fresh()
     return [
         Drift("dashboard.json", "dashboard", issue.message)
         for issue in mod.check_structural_drift(committed, fresh)
@@ -167,7 +174,7 @@ def drift_site_json() -> list[Drift]:
       that shipped but was never re-exported), and vice-versa. The volatile churn
       (build SHA, timestamps) is ignored, like the dashboard.json reporter.
     """
-    mod = _load_module("dashboard", REPO_ROOT / "scripts" / "check_dashboard_data.py")
+    mod, payload = _dashboard_now()
     site_path = mod.SITE_DATA_FILE
     if not site_path.exists():
         return [
@@ -179,7 +186,7 @@ def drift_site_json() -> list[Drift]:
             ),
         ]
     committed = json.loads(site_path.read_text(encoding="utf-8"))
-    fresh = mod._export_module().build_site_subset(mod._build_fresh())
+    fresh = mod._export_module().build_site_subset(payload)
 
     findings: list[Drift] = []
     # whitelist (reuse the canonical assertion in check_dashboard_data)

@@ -1,9 +1,4 @@
-"""A public ticket-transcript channel is never saved without a yes.
-
-ChatGPT's third live test (2026-12-21, P1) picked a channel @everyone can read
-as the transcript log and got no warning. The Settings page warned about public
-*logging* channels; none of the three places that set the transcript log did.
-"""
+"""All three entry points protect private transcripts, even after a public selection."""
 
 from __future__ import annotations
 
@@ -15,7 +10,8 @@ import pytest
 
 from cogs.ticket_cog import TicketCog
 from views.setup import essential_setup as es
-from views.tickets import PublicTranscriptConfirmView, TicketConfigPanelView
+from views.tickets import TicketConfigLauncher, TicketConfigPanelView, is_ticket_staff
+from tests.unit.services._ticket_fakes import private_text, ticket_guild
 
 # ruff: noqa: S101
 
@@ -24,17 +20,12 @@ AUTHOR = SimpleNamespace(id=99)
 
 
 def _guild() -> MagicMock:
-    guild = MagicMock()
-    guild.id = 1
-    channels = {}
-    for cid, visible in ((PUBLIC, True), (PRIVATE, False)):
-        ch = MagicMock(spec=discord.TextChannel)
-        ch.id, ch.mention, ch.guild = cid, f"<#{cid}>", guild
-        ch.permissions_for = MagicMock(
-            return_value=SimpleNamespace(view_channel=visible)
-        )
-        channels[cid] = ch
-    guild.get_channel = channels.get
+    guild = ticket_guild(5)
+    channels = {
+        cid: private_text(guild, cid, 5, public=cid == PUBLIC)
+        for cid in (PUBLIC, PRIVATE)
+    }
+    guild.get_channel.side_effect = channels.get
     return guild
 
 
@@ -45,11 +36,8 @@ def _interaction(guild) -> MagicMock:
     i.response.send_message = AsyncMock()
     i.response.edit_message = AsyncMock()
     i.response.is_done = MagicMock(return_value=False)
+    i.original_response = AsyncMock()
     return i
-
-
-def _shown(i) -> dict:
-    return i.response.edit_message.await_args.kwargs
 
 
 async def _click(view: discord.ui.View, label: str, i) -> None:
@@ -83,26 +71,18 @@ async def test_the_panel_warns_as_soon_as_a_public_channel_is_picked():
 
 
 @pytest.mark.asyncio
-async def test_enable_asks_before_saving_a_public_transcript_channel(update):
+async def test_public_log_is_refused_and_the_manager_can_pick_a_private_one(update):
     guild = _guild()
     view = _panel(guild, PUBLIC)
     ask = _interaction(guild)
     await _click(view, "Enable tickets", ask)
     update.assert_not_awaited()
-    confirm = _shown(ask)["view"]
-    assert isinstance(confirm, PublicTranscriptConfirmView)
-    assert "Nothing has been saved" in _shown(ask)["embed"].description
-
-    back = _interaction(guild)
-    await _click(confirm, "Go back", back)
-    update.assert_not_awaited()
-    assert _shown(back)["view"] is view
-
-    yes = _interaction(guild)
-    await _click(confirm, "Use it anyway", yes)
-    update.assert_awaited_once()
-    assert update.await_args.kwargs["log_channel_id"] == PUBLIC
-    assert _shown(yes)["view"] is view
+    assert ask.response.send_message.await_args.kwargs["ephemeral"]
+    assert "private staff channel" in ask.response.send_message.await_args.args[0]
+    assert view.log_channel_id == PUBLIC
+    view.log_channel_id = PRIVATE
+    await _click(view, "Enable tickets", _interaction(guild))
+    assert update.await_args.kwargs["log_channel_id"] == PRIVATE
 
 
 @pytest.mark.asyncio
@@ -124,7 +104,7 @@ def _ctx(guild) -> MagicMock:
 
 
 @pytest.mark.asyncio
-async def test_typed_ticketsetup_asks_before_saving_a_public_channel(update):
+async def test_typed_ticketsetup_refuses_a_public_channel(update):
     guild = _guild()
     ctx = _ctx(guild)
     role = SimpleNamespace(id=5, mention="@Staff")
@@ -132,17 +112,8 @@ async def test_typed_ticketsetup_asks_before_saving_a_public_channel(update):
         TicketCog(MagicMock()), ctx, role, guild.get_channel(PUBLIC)
     )
     update.assert_not_awaited()
-    confirm = ctx.send.await_args.kwargs["view"]
-
-    back = _interaction(guild)
-    await _click(confirm, "Go back", back)
-    update.assert_not_awaited()
-    assert "Nothing was changed" in _shown(back)["content"]
-
-    yes = _interaction(guild)
-    await _click(confirm, "Use it anyway", yes)
-    assert update.await_args.kwargs["log_channel_id"] == PUBLIC
-    assert "Tickets enabled" in _shown(yes)["content"]
+    assert "private staff channel" in ctx.send.await_args.args[0]
+    assert "<#10>" not in ctx.send.await_args.args[0]
 
 
 @pytest.mark.asyncio
@@ -161,7 +132,9 @@ async def test_typed_ticketsetup_with_a_private_channel_saves_at_once(update):
 
 
 @pytest.mark.asyncio
-async def test_the_setup_wizard_asks_too(update):
+async def test_the_setup_wizard_refuses_a_public_channel_and_keeps_the_selection(
+    update,
+):
     guild = _guild()
     flow = es.EssentialFlow(AUTHOR, guild)
     flow.index = 6
@@ -173,14 +146,42 @@ async def test_the_setup_wizard_asks_too(update):
     await step.apply(ask)
     update.assert_not_awaited()
     assert flow.index == 6
-    confirm = _shown(ask)["view"]
-
-    back = _interaction(guild)
-    await _click(confirm, "Go back", back)
-    assert _shown(back)["view"] is step  # the picks are kept
+    assert ask.response.send_message.await_args.kwargs["ephemeral"]
     assert step.log_channel_id == PUBLIC
 
-    await _click(confirm, "Use it anyway", _interaction(guild))
-    assert update.await_args.kwargs["log_channel_id"] == PUBLIC
-    assert flow.index == 7
-    assert "readable by everyone" in flow.applied[-1]
+
+@pytest.mark.asyncio
+async def test_prefix_launcher_rechecks_manager_and_keeps_settings_private():
+    guild = _guild()
+    ctx = _ctx(guild)
+    await TicketCog.ticket_setup.callback(TicketCog(MagicMock()), ctx)
+    launch = ctx.send.await_args.kwargs["view"]
+    assert isinstance(launch, TicketConfigLauncher)
+    assert "embed" not in ctx.send.await_args.kwargs
+    denied = _interaction(guild)
+    assert not await launch.interaction_check(denied)
+    assert denied.response.send_message.await_args.kwargs["ephemeral"]
+    manager = _interaction(guild)
+    manager.user = SimpleNamespace(
+        id=99, guild_permissions=discord.Permissions(manage_guild=True)
+    )
+    assert await launch.interaction_check(manager)
+    manager.response.is_done.side_effect = [False, True]
+    manager.followup.send = AsyncMock()
+    with patch("services.ticket_service.get_config", new=AsyncMock(return_value=None)):
+        await _click(launch, "Open ticket settings", manager)
+    manager.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+    manager.response.edit_message.assert_not_awaited()
+    reply = manager.followup.send.await_args.kwargs
+    assert reply["ephemeral"]
+    panel = reply["view"]
+    assert await panel.interaction_check(manager)
+    manager.user.guild_permissions.manage_guild = False
+    assert not await panel.interaction_check(manager)
+
+
+def test_legacy_everyone_role_never_grants_staff_access():
+    guild = _guild()
+    cfg = SimpleNamespace(guild_id=guild.id, staff_role_id=guild.id)
+    member = SimpleNamespace(id=123, guild=guild, roles=[guild.default_role])
+    assert not is_ticket_staff(member, cfg)

@@ -23,6 +23,7 @@ Every code path through this stage produces exactly one
 from __future__ import annotations
 
 import contextlib
+import json
 import logging
 import re
 import time
@@ -48,11 +49,12 @@ from services import (
     ai_reply_context,
     ai_review_log_service,
     ai_task_router,
+    bot_guide,
 )
 from services.ai_natural_language_policy import MessageContext
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
     from core.runtime.ai.contracts import AIResponse
     from core.runtime.ai.providers.base import ToolHandler
@@ -1181,8 +1183,12 @@ class AINaturalLanguageStage:
         # model said "I've set up a support ticket for you!" with a dead
         # "[Open Ticket](#)" link, but no ticket exists until the member
         # presses the posted button and submits the form).
-        reply_text = _truthful_reply_text(reply_text, tool_events)
+        reply_text = bot_guide.only_real_commands(
+            _truthful_reply_text(reply_text, tool_events),
+            raw_text,
+        )
         ticket_offer_posted = TOOL_EVENT_TICKET_OFFER in tool_events
+        offer = None if wanted_picture or ticket_offer_posted else _offer(tool_events)
 
         from core.runtime.ai import response_renderer_registry
 
@@ -1209,7 +1215,7 @@ class AINaturalLanguageStage:
             )
             rendered = None
 
-        if ticket_offer_posted or wanted_picture or _rolled(tool_events):
+        if ticket_offer_posted or wanted_picture or offer or _rolled(tool_events):
             rendered = None  # the fixed truthful line, never a task embed
 
         sent_message: discord.Message | None = None
@@ -1318,6 +1324,17 @@ class AINaturalLanguageStage:
                 route=routed.route,
                 provider=response.provider or None,
                 model=response.model or None,
+            )
+
+        if offer is not None:
+            from core.events import bus
+
+            await bus.emit(
+                "ai.offer_requested",
+                message=message,
+                reply=sent_message,
+                kind=offer[0],
+                wanted=offer[1],
             )
 
         if wanted_picture is not None and not ticket_offer_posted:
@@ -1722,8 +1739,29 @@ TOOL_EVENT_PICTURE = "picture:"
 #: The one reply to it: the picture does not exist yet, whatever the model says.
 PICTURE_REPLY = "🎨 I'm making your picture. It appears here in a moment."
 
+#: ``tool_events`` prefix: ``show_menu`` or ``propose_setting`` took a request
+#: (``offer:menu:<json>``, ``offer:setting:<json>``).
+TOOL_EVENT_OFFER = "offer:"
+
+#: The one reply to each: only the buttons do something, whatever the model says.
+OFFER_REPLIES = {
+    "menu": "Press a button to open it.",
+    "setting": "This is the change. Nothing happens until you press **Change it**.",
+}
+
 #: Tools that do something once per answer; a second try at the words has none.
-_ONCE_TOOLS = frozenset({"roll_dice", "make_picture"})
+_ONCE_TOOLS = frozenset(
+    {"roll_dice", "make_picture", "show_menu", "propose_setting"},
+)
+
+
+def _offer(tool_events: list[str]) -> tuple[str, dict[str, object]] | None:
+    """The kind and content of the button to put under the reply."""
+    for event in tool_events:
+        if event.startswith(TOOL_EVENT_OFFER):
+            kind, _, wanted = event.removeprefix(TOOL_EVENT_OFFER).partition(":")
+            return kind, json.loads(wanted)
+    return None
 
 
 def _rolled(tool_events: list[str]) -> str:
@@ -1744,11 +1782,11 @@ def _wanted_picture(tool_events: list[str]) -> tuple[str, str] | None:
 
 
 def _forget_attempt(tool_events: list[str]) -> None:
-    """Drop rolls and pictures of an attempt that never became an answer."""
+    """Drop rolls, pictures and offers of an attempt that never became an answer."""
     tool_events[:] = [
         e
         for e in tool_events
-        if not e.startswith((TOOL_EVENT_ROLLED, TOOL_EVENT_PICTURE))
+        if not e.startswith((TOOL_EVENT_ROLLED, TOOL_EVENT_PICTURE, TOOL_EVENT_OFFER))
     ]
 
 
@@ -1775,6 +1813,9 @@ def _truthful_reply_text(text: str, tool_events: list[str]) -> str:
     if _wanted_picture(tool_events) is not None:
         rolled = _rolled(tool_events)
         return f"{rolled}\n\n{PICTURE_REPLY}" if rolled else PICTURE_REPLY
+    offer = _offer(tool_events)
+    if offer is not None:
+        return OFFER_REPLIES[offer[0]]
     text = _DEAD_LINK_RE.sub(r"\1", text)
     rolled = _rolled(tool_events)
     if not rolled:
@@ -1825,7 +1866,26 @@ def _wrap_handlers_for_events(
 
         return wrapped
 
+    def _offers(kind: str) -> Callable[[ToolHandler], ToolHandler]:
+        def wrap(handler: ToolHandler) -> ToolHandler:
+            async def wrapped(arguments: dict[str, object]) -> object:
+                if _offer(tool_events) is not None:
+                    return {"offered": False, "note": "One for each message."}
+                result = await handler(arguments)
+                if isinstance(result, dict) and result.get("offered") is True:
+                    wanted = {
+                        k: result[k] for k in ("what", "key", "value") if k in result
+                    }
+                    tool_events.append(f"{TOOL_EVENT_OFFER}{kind}:{json.dumps(wanted)}")
+                return result
+
+            return wrapped
+
+        return wrap
+
     wrappers = {
+        "show_menu": _offers("menu"),
+        "propose_setting": _offers("setting"),
         "open_support_ticket": _ticket,
         "roll_dice": _dice,
         "make_picture": _picture,
@@ -1921,7 +1981,7 @@ async def _invoke_gateway(
     )
     from core.runtime.ai.feature_flags import ai_tools_enabled
     from services import ai_gateway, ai_tools
-    from utils import dice, picture_requests
+    from utils import dice, offer_requests, picture_requests
 
     ctx = built.request_context
     if tool_events and not grounding_constraint:
@@ -1974,6 +2034,11 @@ async def _invoke_gateway(
                 ai_tools.BTD6_GROUNDING_TOOL_NAMES,
                 ledger,
             )
+        asked = getattr(stack, "user_message", "") or ""
+        if not offer_requests.asks_to_change(asked):
+            # Only the asker's own words can start a proposal, never a quoted text.
+            specs = tuple(s for s in specs if s.name != "propose_setting")
+            handlers = {n: h for n, h in handlers.items() if n != "propose_setting"}
         if tool_events is None or grounding_constraint:
             # A second try at the words must not roll again.
             specs = tuple(s for s in specs if s.name not in _ONCE_TOOLS)
@@ -1998,6 +2063,15 @@ async def _invoke_gateway(
             tool_choice = AIToolChoice(
                 ToolRequirementMode.REQUIRED_TOOL,
                 tool_name="make_picture",
+            )
+        elif (
+            tool_choice.mode is ToolRequirementMode.AUTO
+            and any(s.name == "show_menu" for s in specs)
+            and offer_requests.asks_to_open(asked)
+        ):
+            tool_choice = AIToolChoice(
+                ToolRequirementMode.REQUIRED_TOOL,
+                tool_name="show_menu",
             )
         if tool_events is not None:
             handlers = _wrap_handlers_for_events(handlers, tool_events)

@@ -1,14 +1,78 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T23:05:40Z",
+    "generated_at": "2026-12-25T02:10:05Z",
     "build": {
-      "commit": "5202d91b",
-      "subject": "Storyteller close-out: changelog entry and complete records",
-      "committed_at": "2026-12-24T23:05:40Z"
+      "commit": "a805723e",
+      "subject": "Merge main",
+      "committed_at": "2026-12-25T02:10:05Z"
     },
     "schema_version": 1
   },
   "sessions": [
+    {
+      "file": "2026-12-25-test-round-results.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — results of the test round",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-painted-backgrounds.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — painted backgrounds, and one made by the AI",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-member-round.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — what an ordinary member ran into",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-member-card.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — the member card",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-farm-worth-playing.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — a chicken farm that is worth playing",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": true
+    },
+    {
+      "file": "2026-12-25-card-backgrounds.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — your own background on the member card",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-ai-opens-menus.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — the AI opens menus and proposes settings",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-ai-knows-the-bot.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — the AI knows its own bot",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
     {
       "file": "2026-12-24-usage-meter.md",
       "date": "2026-12-24",
@@ -79,6 +143,22 @@
       "title": "2026-12-24 — quiz and leaderboard review: three known bugs",
       "status": "complete",
       "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-picture-records.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — records of the picture work",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-no-double-payouts.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — the test round, part A: no double payouts",
+      "status": "complete",
+      "run_type": "manual",
       "self_initiated": false
     },
     {
@@ -165,6 +245,14 @@
       "file": "2026-12-24-dual-image-generation.md",
       "date": "2026-12-24",
       "title": "2026-12-24 — dual Cloudflare image generation",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-24-day-close-out.md",
+      "date": "2026-12-24",
+      "title": "2026-12-24 — closing the day: one test list and two new wishes",
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
@@ -397,94 +485,6 @@
       "file": "2026-12-23-quiz-names.md",
       "date": "2026-12-23",
       "title": "2026-12-23 — original and English names in the quiz",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-quiz-live-fixes.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — quiz: what the live test found",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-quiz-levels.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — quiz levels",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-quiz-levels-live-fixes.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — quiz fixes from the live test",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-quiz-endless.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — endless runs in the quiz",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-paragon-price-list.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — A price list for paragons",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-next-tasks.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — Next tasks after the plain texts",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-member-refusals.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — SuperBot as an ordinary member: refusals that answer",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-member-panels.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — SuperBot as an ordinary member: panels opened from Help",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-help-plain-texts.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — `!help` and the website use the same texts",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-help-label.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — The right label at `!help ban`",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-help-finds-every-command.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — `!help ban` finds the command",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -810,160 +810,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-10-round3-dispatch-4d-prompt-registry",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-round3-dispatch-4e-games-mapping",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-round3-dispatch-4f-games-packages",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-10-round3-dispatch-4g-world-destale",
-      "date": "2026-07-10",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-round3-dispatch-4h-session-close",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-games-retro-and-mineweb-packages",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-round3-dispatch-4i-checkin-verify",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-retire-fleet-manifest",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-round3-dispatch-4j-checkin-venture",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-fleet-inbox-and-model-line",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-round3-dispatch-4k-checkin-complete",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-reconcile-band1980",
       "date": "2026-07-11",
@@ -3597,11 +3443,165 @@
       }
     },
     {
+      "session": "2026-12-24-picture-records",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-24-close-out-plan",
       "date": "2026-12-24",
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-day-close-out",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-24-no-double-payouts",
+      "date": "2026-12-24",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "runtime bugfix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-farm-worth-playing",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-ai-knows-the-bot",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-member-round",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-ai-opens-menus",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-member-card",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-test-round-results",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-card-backgrounds",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-painted-backgrounds",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

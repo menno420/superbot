@@ -1,7 +1,7 @@
 """Entry points for ``/setup-describe`` and ``!setupdescribe`` — the
 natural-language setup wedge.
 
-Both invocations route through the same flow: collect the live guild snapshot,
+The prefix redirects to the private slash flow. Collect the live guild snapshot,
 ask the configured advisor for a plan *informed by the operator's free-form
 description*
 (:func:`services.setup_natural_language_advisor.suggest_from_description`), and
@@ -127,36 +127,12 @@ async def open_describe_from_prefix(
     ctx: commands.Context,
     description: str,
 ) -> None:
-    """Prefix entry point. Posts in the invoking channel (no ephemerals)."""
-    guild = ctx.guild
-    member = ctx.author
-    if guild is None or not isinstance(member, discord.Member):
-        await ctx.send("Run `!setupdescribe` from inside the server.")
-        return
-
-    text = _clean_description(description)
-    if not text:
-        await ctx.send(_EMPTY_HINT)
-        return
-
-    async with ctx.typing():
-        draft, snapshot, note = await _build_draft_and_note(guild, text)
-    if draft is None:
-        await ctx.send(note or "Couldn't build a plan.")
-        return
-
-    from views.setup.ai_review.main_panel import (
-        AIReviewPanelView,
-        build_ai_review_embed,
+    """Keep proposals and guild configuration out of public prefix replies."""
+    del description
+    await ctx.send(
+        "Use `/setup-describe` to review a plan privately. "
+        "Your original message is visible to anyone who can read this channel."
     )
-
-    view = AIReviewPanelView(member, draft=draft, snapshot=snapshot)
-    message = await ctx.send(
-        content=note,
-        embed=build_ai_review_embed(draft),
-        view=view,
-    )
-    view.message = message
 
 
 __all__ = ["open_describe_from_prefix", "open_describe_from_slash"]

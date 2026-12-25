@@ -54,6 +54,11 @@ def has_text(name: str) -> bool:
     return name in _load()["texts"]
 
 
+def more_text(name: str) -> str | None:
+    """The options and examples of a command, when it has any."""
+    return _load()["more"].get(name)
+
+
 def slash_text(name: str) -> str | None:
     """The ``/`` menu's text for a whole command name; ``None`` keeps its own."""
     texts = _load()
@@ -61,4 +66,11 @@ def slash_text(name: str) -> str | None:
     return text if text and len(text) <= SLASH_LIMIT else None
 
 
-__all__ = ["SLASH_LIMIT", "TEXTS_FILE", "command_text", "has_text", "slash_text"]
+__all__ = [
+    "SLASH_LIMIT",
+    "TEXTS_FILE",
+    "command_text",
+    "has_text",
+    "more_text",
+    "slash_text",
+]

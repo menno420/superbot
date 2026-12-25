@@ -357,6 +357,10 @@ async def open_category(interaction: discord.Interaction, category_id: str) -> N
         )
         return
     emoji, label, blurb, entries = entry
+    if len(entries) == 1 and category_id != "profile":
+        # A screen with one button for the same thing is a click for nothing.
+        await entries[0][3](interaction)
+        return
     if not await safe_defer(interaction, ephemeral=True):
         return
     if category_id == "profile":

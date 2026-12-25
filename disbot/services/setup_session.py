@@ -130,6 +130,13 @@ async def mark_in_progress(guild_id: int, *, step: str | None = None) -> None:
         await db.set_step(guild_id, step)
 
 
+async def finish_essential(guild_id: int) -> None:
+    """Finish only the quick flow. Never discard an advanced wizard draft."""
+    session = await resume_session(guild_id)
+    if session and not session.current_step:
+        await db.set_status(guild_id, "complete")
+
+
 async def mark_complete(guild_id: int) -> None:
     """Move the row to ``complete``; clears any in-flight step token,
     drops pending draft operations, and clears the skipped- and
@@ -514,6 +521,7 @@ __all__ = [
     "clear_essential_anchor",
     "detect_drift",
     "dismiss",
+    "finish_essential",
     "mark_complete",
     "mark_in_progress",
     "mark_section_skipped",

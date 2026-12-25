@@ -171,6 +171,11 @@ KNOWN_EVENTS: frozenset[str] = frozenset(
         # AICog subscribes, makes the picture and posts it. Payload: message (the
         # member's), reply (the bot's), profile, prompt.
         "ai.picture_requested",
+        # ``ai.offer_requested``: same moment, when the AI took a request for a menu or
+        # a setting (tools ``show_menu``, ``propose_setting``). AICog subscribes and puts
+        # the buttons under the reply; only a press opens or changes anything. Payload:
+        # message, reply, kind ("menu" or "setting"), wanted (what the tool took).
+        "ai.offer_requested",
         "ticket.opened",
         "ticket.closed",
         # ── Feature flags (services/rollout_mutation.py, Phase 2d PR-3) ───

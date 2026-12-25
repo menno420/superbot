@@ -122,7 +122,8 @@ def _make_bot(
 
 
 def test_catalog_indexes_prefix_command_with_help() -> None:
-    cmd = _make_prefix_cmd("daily", help_text="Claim your daily reward.\nMore info.")
+    # A name without a plain text of its own keeps the first line of its docstring.
+    cmd = _make_prefix_cmd("newest", help_text="Claim your daily reward.\nMore info.")
     bot = _make_bot(prefix_cmds=(cmd,))
 
     catalog = build_catalog(bot)
@@ -131,8 +132,8 @@ def test_catalog_indexes_prefix_command_with_help() -> None:
     entry = catalog.entries[0]
     assert isinstance(entry, CommandDescription)
     assert entry.kind == "prefix"
-    assert entry.qualified_name == "daily"
-    assert entry.display_name == "!daily"
+    assert entry.qualified_name == "newest"
+    assert entry.display_name == "!newest"
     # First non-empty line only.
     assert entry.description == "Claim your daily reward."
 

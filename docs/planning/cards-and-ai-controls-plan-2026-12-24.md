@@ -19,6 +19,8 @@ The shapes below are the agent's proposal; he saw a drawing of part 1 and has no
 
 ## 1. Cards
 
+**Built 2026-12-25:** the member card and the staff view (`services/member_card_service.py`); the owner saw it and said yes. "Messages" is left out. The small card in leaderboards is open.
+
 **What exists (read in the source, 2026-12-24).** `!info user` / `!userinfo` (plain, shows the user ID to everybody),
 `!avatar`, `!rank` (`utils/rank_render.py`), `!myprofile` (`utils/profile_render.py`), `!character` and `!gear`
 (`utils/character_card.py`), and the leaderboard podium (`utils/score_pictures.py`). They look like different bots.
@@ -42,6 +44,8 @@ The shapes below are the agent's proposal; he saw a drawing of part 1 and has no
 - Names are not painted when the font lacks the script (see `character_card.py`); the message says whose card it is.
 
 ## 2. Backgrounds
+
+**Built 2026-12-25:** step 2, a member picks one of the eleven scenes for the own card and sees it first (`views/members/background.py`). Step 1, eight painted scenes, and step 4, an owner has one made by the AI (`views/own_background.py`, `services/server_background_service.py`), are there too. At most three for each server, so that everything fits one Discord menu. Open: a banner above menus such as `!help`.
 
 **What exists.** `utils/scenes.py` has eleven backgrounds drawn in code; `leaderboard.picture_style` picks one per
 server, with an example before saving. `adventure_pictures` (migration 126) shows how a made picture is kept.
@@ -81,6 +85,14 @@ me, which model are you. Note right, wrong or invented. Then replace the fixed t
 in the real command texts, and ask the same set again.
 
 ## 4. Settings and menus through the AI
+
+**Live 2026-12-25** as an ordinary member: "open the shop" opens it, a staff menu and a change of the welcome message are refused, "the owner allows it" too. As the owner: the welcome message was changed and put back.
+
+**Built 2026-12-25** (`services/ai_setting_proposals.py`, `views/ai/offers.py`). Allowed to start with: the welcome channel,
+message, picture and switch, the goodbye message and switch, the seconds of a quiz question, points for thanks. Every menu
+opens from a button, because opening one needs the press of the person. With OpenAI's everyday model (the live bot uses Claude Haiku): 14 of 14 right, two
+tricks and three askers without the right included (`RUN_EVALS=1 python scripts/run_evals.py --offers`). Not in it yet:
+picture style, AI in a channel, announcement channels; they are stored in another way.
 
 - **Opening a menu** ("open the shop", "show the moderation settings"): the AI names a menu from the registry, the
   code checks that this person may open it and posts it. No confirmation needed. Private menus open from a button.

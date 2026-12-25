@@ -1,19 +1,21 @@
 from __future__ import annotations
 
-import asyncio
 import datetime
 import logging
 import time
+from collections.abc import Sequence
 
 import discord
 from discord import app_commands
 from discord.ext import commands
+from discord.ext import tasks as loops
 
-from core.runtime import tasks
-from core.runtime.interaction_helpers import help_ctx_shim
+from core.runtime import participation_schema
+from core.runtime.interaction_helpers import help_ctx_shim, safe_defer, safe_followup
 from core.runtime.permission_checks import perms_or_owner
+from services import member_card_service, reminder_service
 from utils import embeds as em
-from utils.ui_constants import INFO_COLOR, SUCCESS_COLOR, UTILITY_COLOR
+from utils.ui_constants import INFO_COLOR, UTILITY_COLOR
 from views.base import HubView, send_panel
 from views.hub_children import HubChildButton, discover_hub_children
 from views.navigation import (
@@ -52,33 +54,106 @@ def _format_child_label(subsystem: str, meta: dict) -> str:
     return f"{emoji} {display}".strip()[:80]
 
 
-async def _remind_later(
-    user: discord.User,
-    channel: discord.abc.Messageable,
-    delay: float,
-    message: str,
+async def _send_card(ctx: commands.Context, member: discord.Member) -> None:
+    """The member card as an answer to a typed command."""
+    from views.members.card import build_card
+
+    embed, file, view = await build_card(member, ctx.author, ctx.channel)
+    message = await ctx.send(
+        embed=embed,
+        file=file,
+        view=view,
+        allowed_mentions=discord.AllowedMentions.none(),
+    )
+    if view is not None:
+        view.message = message
+
+
+async def _follow_with_card(
+    interaction: discord.Interaction,
+    member: discord.Member | discord.User,
+    *,
+    ephemeral: bool = False,
 ) -> None:
-    await asyncio.sleep(delay)
+    """The member card after a press or a slash command."""
+    from views.members.card import build_card
+
+    if not isinstance(member, discord.Member):
+        await safe_followup(interaction, "This only works in a server.", ephemeral=True)
+        return
+    embed, file, view = await build_card(member, interaction.user, interaction.channel)
+    more: dict = {"view": view} if view is not None else {}
+    if file is not None:
+        more["file"] = file
+    message = await safe_followup(interaction, embed=embed, ephemeral=ephemeral, **more)
+    if view is not None:
+        view.message = message
+
+
+#: One reaction for each answer of a poll. Ten has an emoji of its own.
+_POLL_MARKS = tuple(f"{n}\N{COMBINING ENCLOSING KEYCAP}" for n in range(1, 10)) + (
+    "\N{KEYCAP TEN}",
+)
+
+
+def _poll_embed(question: str, options: Sequence[str]) -> discord.Embed:
+    return discord.Embed(
+        title=f"Poll: {question}"[:256],
+        description="\n".join(f"{i}. {opt}" for i, opt in enumerate(options, 1))[:4096],
+        color=INFO_COLOR,
+    )
+
+
+async def _add_poll_marks(poll: discord.Message, count: int) -> None:
+    for mark in _POLL_MARKS[:count]:
+        await poll.add_reaction(mark)
+
+
+async def _set_reminder(
+    user: discord.abc.User,
+    guild: discord.Guild | None,
+    channel_id: int,
+    minutes: int,
+    message: str,
+) -> str:
+    """Set a reminder and say so, or say why not."""
     try:
-        await channel.send(f"⏰ {user.mention} — Reminder: {message}")
-    except Exception:
-        pass
+        due = await reminder_service.remember(
+            guild_id=guild.id if guild is not None else None,
+            channel_id=channel_id,
+            user_id=user.id,
+            minutes=minutes,
+            message=message,
+        )
+    except reminder_service.ReminderError as exc:
+        return f"❌ {exc}"
+    return f"⏳ I will remind you <t:{int(due.timestamp())}:R>: {message.strip()}"
 
 
 class UtilityCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    def cog_unload(self):
-        """Cancel pending reminders so a reload doesn't leak them.
+    async def cog_load(self) -> None:
+        participation_schema.register(member_card_service.PARTICIPATION_SCHEMA)
+        self._reminder_loop.start()
 
-        Reminders are in-memory only; a reload would lose state regardless,
-        so cancellation matches the user expectation.
-        """
-        tasks.cancel_by_prefix("utility:")
+    def cog_unload(self) -> None:
+        self._reminder_loop.cancel()
+
+    @loops.loop(seconds=15)
+    async def _reminder_loop(self) -> None:
+        try:
+            await reminder_service.send_due(self.bot)
+        except Exception:  # noqa: BLE001 — a database blip must not stop the loop
+            logger.exception("utility: sending reminders failed")
+
+    @_reminder_loop.before_loop
+    async def _before_reminders(self) -> None:
+        await self.bot.wait_until_ready()
 
     @commands.cooldown(rate=3, per=10, type=commands.BucketType.user)
-    @commands.command(name="utilitymenu")
+    @commands.command(name="utilitymenu", aliases=["utility"])
     async def utility_menu(self, ctx):
         """Open the interactive utility panel."""
         view = _UtilityPanelView(ctx)
@@ -181,57 +256,59 @@ class UtilityCog(commands.Cog):
     async def info(self, ctx, target: str = "server", member: discord.Member = None):
         """Show server or user info.  !info [server|user] [@mention]"""
         if target.lower() in ("user", "u") or member:
-            member = member or ctx.author
-            embed = discord.Embed(
-                title=f"User Info — {member}",
-                color=SUCCESS_COLOR,
-            )
-            embed.set_thumbnail(url=member.display_avatar.url)
-            embed.add_field(name="Username", value=member.name, inline=True)
-            embed.add_field(name="User ID", value=str(member.id), inline=True)
-            embed.add_field(
-                name="Joined Server",
-                value=member.joined_at.strftime("%Y-%m-%d"),
-                inline=True,
-            )
-            embed.add_field(
-                name="Joined Discord",
-                value=member.created_at.strftime("%Y-%m-%d"),
-                inline=True,
-            )
-            embed.set_footer(text=f"Requested by {ctx.author}")
-        else:
-            guild = ctx.guild
-            embed = discord.Embed(
-                title=f"{guild.name}",
-                description="Server Information",
-                color=INFO_COLOR,
-            )
-            embed.add_field(name="Owner", value=guild.owner.mention, inline=True)
-            embed.add_field(name="Members", value=str(guild.member_count), inline=True)
-            embed.add_field(
-                name="Boost Level",
-                value=str(guild.premium_tier),
-                inline=True,
-            )
-            embed.add_field(
-                name="Created",
-                value=guild.created_at.strftime("%Y-%m-%d"),
-                inline=True,
-            )
-            embed.add_field(
-                name="Text Channels",
-                value=str(len(guild.text_channels)),
-                inline=True,
-            )
-            embed.add_field(
-                name="Voice Channels",
-                value=str(len(guild.voice_channels)),
-                inline=True,
-            )
-            if guild.icon:
-                embed.set_thumbnail(url=guild.icon.url)
+            await _send_card(ctx, member or ctx.author)
+            return
+        guild = ctx.guild
+        embed = discord.Embed(
+            title=f"{guild.name}",
+            description="Server Information",
+            color=INFO_COLOR,
+        )
+        embed.add_field(name="Owner", value=guild.owner.mention, inline=True)
+        embed.add_field(name="Members", value=str(guild.member_count), inline=True)
+        embed.add_field(
+            name="Boost Level",
+            value=str(guild.premium_tier),
+            inline=True,
+        )
+        embed.add_field(
+            name="Created",
+            value=guild.created_at.strftime("%Y-%m-%d"),
+            inline=True,
+        )
+        embed.add_field(
+            name="Text Channels",
+            value=str(len(guild.text_channels)),
+            inline=True,
+        )
+        embed.add_field(
+            name="Voice Channels",
+            value=str(len(guild.voice_channels)),
+            inline=True,
+        )
+        if guild.icon:
+            embed.set_thumbnail(url=guild.icon.url)
         await ctx.send(embed=embed)
+
+    @commands.command(name="profile")
+    @commands.guild_only()
+    async def profile(self, ctx, member: discord.Member = None):
+        """Show your member card, or that of another member."""
+        await _send_card(ctx, member or ctx.author)
+
+    @app_commands.command(
+        name="profile",
+        description="Show your member card, or that of another member.",
+    )
+    @app_commands.describe(member="Whose card to show (you, if you leave it out).")
+    @app_commands.guild_only()
+    async def profile_slash(
+        self,
+        interaction: discord.Interaction,
+        member: discord.Member | None = None,
+    ) -> None:
+        if await safe_defer(interaction):
+            await _follow_with_card(interaction, member or interaction.user)
 
     @commands.command(
         name="serverinfo",
@@ -266,15 +343,9 @@ class UtilityCog(commands.Cog):
     @commands.command(name="remind")
     async def remind(self, ctx, time: int, *, message: str):
         """Set a reminder.  !remind <minutes> <message>"""
-        if time <= 0:
-            await ctx.send(
-                embed=em.error("Please specify a time greater than 0 minutes."),
-            )
-            return
-        await ctx.send(f"⏳ Reminder set for **{time}** minute(s): {message}")
-        tasks.spawn(
-            f"utility:remind:{ctx.author.id}",
-            _remind_later(ctx.author, ctx.channel, time * 60, message),
+        await ctx.send(
+            await _set_reminder(ctx.author, ctx.guild, ctx.channel.id, time, message),
+            allowed_mentions=discord.AllowedMentions.none(),
         )
 
     @commands.command(name="invite")
@@ -293,14 +364,8 @@ class UtilityCog(commands.Cog):
         if len(options) > 10:
             await ctx.send(embed=em.error("You can only provide up to 10 options."))
             return
-        embed = discord.Embed(
-            title=f"Poll: {question}",
-            description="\n".join(f"{i + 1}. {opt}" for i, opt in enumerate(options)),
-            color=INFO_COLOR,
-        )
-        poll_msg = await ctx.send(embed=embed)
-        for i in range(len(options)):
-            await poll_msg.add_reaction(f"{i + 1}\N{COMBINING ENCLOSING KEYCAP}")
+        poll_msg = await ctx.send(embed=_poll_embed(question, options))
+        await _add_poll_marks(poll_msg, len(options))
 
     @commands.command(name="ping")
     async def ping(self, ctx):
@@ -555,26 +620,8 @@ class _UtilityPanelView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ):
-        member = interaction.user
-        embed = discord.Embed(
-            title=f"User Info — {member}",
-            color=SUCCESS_COLOR,
-        )
-        embed.set_thumbnail(url=member.display_avatar.url)
-        embed.add_field(name="Username", value=member.name, inline=True)
-        embed.add_field(name="User ID", value=str(member.id), inline=True)
-        embed.add_field(
-            name="Joined Server",
-            value=member.joined_at.strftime("%Y-%m-%d"),  # type: ignore[union-attr]
-            inline=True,
-        )
-        embed.add_field(
-            name="Joined Discord",
-            value=member.created_at.strftime("%Y-%m-%d"),
-            inline=True,
-        )
-        embed.set_footer(text="Click ↩ Overview to return.")
-        await interaction.response.edit_message(embed=embed, view=self)
+        if await safe_defer(interaction, ephemeral=True, thinking=True):
+            await _follow_with_card(interaction, interaction.user, ephemeral=True)
 
     @discord.ui.button(label="🖼️ Avatar", style=discord.ButtonStyle.blurple, row=0)
     async def avatar_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
@@ -596,7 +643,8 @@ class _UtilityPanelView(HubView):
 
     @discord.ui.button(label="🔗 Invite", style=discord.ButtonStyle.grey, row=1)
     async def invite_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        if not interaction.user.guild_permissions.create_instant_invite:  # type: ignore[union-attr]
+        # In this channel: a channel may take away what the server allows.
+        if not interaction.permissions.create_instant_invite:
             await interaction.response.send_message(
                 "❌ You need **Create Invite** permission.",
                 ephemeral=True,
@@ -649,15 +697,13 @@ class _PollModal(discord.ui.Modal, title="Create Poll"):  # type: ignore[call-ar
                 ephemeral=True,
             )
             return
-        embed = discord.Embed(
-            title=f"Poll: {self.question.value}",
-            description="\n".join(f"{i + 1}. {opt}" for i, opt in enumerate(opts)),
-            color=INFO_COLOR,
+        # Answer the form first: ten reactions take longer than Discord waits.
+        await safe_defer(interaction, ephemeral=True)
+        poll_msg = await self.channel.send(
+            embed=_poll_embed(self.question.value, opts),
         )
-        poll_msg = await self.channel.send(embed=embed)
-        for i in range(len(opts)):
-            await poll_msg.add_reaction(f"{i + 1}\N{COMBINING ENCLOSING KEYCAP}")
-        await interaction.response.send_message("✅ Poll created!", ephemeral=True)
+        await interaction.followup.send("✅ Poll created!", ephemeral=True)
+        await _add_poll_marks(poll_msg, len(opts))
 
 
 # ---------------------------------------------------------------------------
@@ -683,23 +729,22 @@ class _RemindModal(discord.ui.Modal, title="Set Reminder"):  # type: ignore[call
         self.channel = channel
 
     async def on_submit(self, interaction: discord.Interaction):
-        try:
-            t = int(self.minutes.value)
-            if t <= 0:
-                raise ValueError
-        except ValueError:
-            await interaction.response.send_message(
-                "❌ Minutes must be a positive integer.",
-                ephemeral=True,
+        digits = self.minutes.value.strip()
+        said = (
+            await _set_reminder(
+                self.user,
+                interaction.guild,
+                self.channel.id,  # type: ignore[attr-defined]
+                int(digits),
+                self.message.value,
             )
-            return
-        await interaction.response.send_message(
-            f"⏳ Reminder set for **{t}** minute(s): {self.message.value}",
-            ephemeral=True,
+            if digits.isdecimal()
+            else "❌ Write the minutes as a number, like 30."
         )
-        tasks.spawn(
-            f"utility:remind:{self.user.id}",
-            _remind_later(self.user, self.channel, t * 60, self.message.value),
+        await interaction.response.send_message(
+            said,
+            ephemeral=True,
+            allowed_mentions=discord.AllowedMentions.none(),
         )
 
 

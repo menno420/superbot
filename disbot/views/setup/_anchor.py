@@ -76,6 +76,7 @@ async def render_setup_state(
                 session.setup_channel_id if session is not None else None
             ),
             session=session,
+            allow_create=False,
         )
     except Exception:
         logger.exception(
@@ -105,7 +106,7 @@ async def render_setup_state(
             existing_msg = await channel.fetch_message(existing_id)
             await existing_msg.edit(embed=embed, view=view)
             return True
-        except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        except discord.NotFound:
             logger.info(
                 "render_setup_state: anchor %s not fetchable; reposting (guild=%d)",
                 existing_id,
@@ -117,6 +118,10 @@ async def render_setup_state(
                 logger.exception(
                     "render_setup_state: clearing stale message id failed",
                 )
+        except discord.HTTPException:
+            # A temporary refusal says nothing about whether the anchor
+            # still exists. Do not clear the pointer or post a duplicate.
+            return False
 
     try:
         message = await channel.send(embed=embed, view=view)
@@ -168,6 +173,7 @@ async def push_setup_notice(
                 session.setup_channel_id if session is not None else None
             ),
             session=session,
+            allow_create=False,
         )
     except Exception:
         logger.exception(

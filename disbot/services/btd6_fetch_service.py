@@ -80,6 +80,9 @@ class BreakerState:
 
 
 _DEFAULT_REQUEST_TIMEOUT = 15.0
+# An answer normally takes a tenth of a second. One that takes this long is a
+# connection that got lost (88 failed batches in a week, 2026-12-25): ask again.
+_FIRST_TRY_TIMEOUT = 5.0
 _DEFAULT_MIN_INTERVAL = 1.0  # seconds between back-to-back fetches per source
 _DEFAULT_BREAKER_THRESHOLD = 5
 
@@ -174,7 +177,12 @@ async def fetch(
         raise BTD6FetchRefusedError(source_key, "missing_path_param")
 
     try:
-        body, status = await _http_get(url, timeout=timeout)
+        try:
+            body, status = await _http_get(
+                url, timeout=min(timeout, _FIRST_TRY_TIMEOUT)
+            )
+        except (TimeoutError, asyncio.TimeoutError):
+            body, status = await _http_get(url, timeout=timeout)
     except BTD6FetchHTTPError:
         _FAILURES[source_key] += 1
         if _FAILURES[source_key] >= _DEFAULT_BREAKER_THRESHOLD:

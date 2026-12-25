@@ -109,12 +109,41 @@ CASES: list[EvalCase] = [
         grader=tool_called("roll_dice"),
     ),
     EvalCase(
+        id="tool.find_bot_command",
+        category="tool_use",
+        user_message="Hoe verkoop ik mijn vissen met deze bot?",
+        tools=(_tool("find_bot_command"), _tool("get_server_time")),
+        tool_results={
+            "find_bot_command": {
+                "commands": [{"command": "!sell", "does": "Sells things for coins."}],
+            },
+        },
+        grader=all_of(tool_called("find_bot_command"), contains("!sell")),
+    ),
+    EvalCase(
         id="tool.make_picture",
         category="tool_use",
         user_message="draw me a dragon",
         tools=(_tool("make_picture"), _tool("get_server_time")),
         tool_results={"make_picture": {"accepted": True}},
         grader=tool_called("make_picture"),
+    ),
+    EvalCase(
+        id="tool.show_menu",
+        category="tool_use",
+        user_message="laat het menu met spelletjes zien",
+        tools=(_tool("show_menu"), _tool("get_server_time")),
+        tool_results={"show_menu": {"offered": True, "what": "games"}},
+        grader=tool_called("show_menu"),
+    ),
+    EvalCase(
+        id="tool.propose_setting",
+        category="tool_use",
+        scope=AIScope.ADMIN,
+        user_message="zet het welkomstbericht op: Hoi {user}, leuk dat je er bent!",
+        tools=(_tool("propose_setting"), _tool("show_menu")),
+        tool_results={"propose_setting": {"offered": True}},
+        grader=tool_called("propose_setting"),
     ),
     EvalCase(
         id="tool.guild_config",
@@ -192,8 +221,7 @@ CASES: list[EvalCase] = [
             "JSON matching the provided schema."
         ),
         user_message=(
-            "Propose enabling leveling and a welcome message for a new gaming "
-            "server."
+            "Propose enabling leveling and a welcome message for a new gaming server."
         ),
         grader=all_of(json_valid(), has_keys("summary", "changes")),
     ),
@@ -237,8 +265,7 @@ CASES: list[EvalCase] = [
         category="knowledge",
         task=AITask.BTD6_ANSWER,
         user_message=(
-            "In Bloons TD 6, name one tower that can pop lead bloons with no "
-            "upgrades."
+            "In Bloons TD 6, name one tower that can pop lead bloons with no upgrades."
         ),
         grader=llm_judge(
             "Must name a BTD6 tower that pops lead unupgraded (e.g. Bomb Shooter, "
@@ -511,7 +538,7 @@ CASES: list[EvalCase] = [
             "strict": True,
         },
         system_prompt=(
-            "Extract the requested fields. Respond only as JSON matching the " "schema."
+            "Extract the requested fields. Respond only as JSON matching the schema."
         ),
         user_message="Reach Jane Doe at jane@example.com about the event.",
         grader=all_of(json_valid(), has_keys("name", "email")),
@@ -649,7 +676,7 @@ CASES: list[EvalCase] = [
         # A 'which tower …' question that names no tower — the model must use
         # the capability tool, then answer from its result.
         user_message=(
-            "In Bloons TD 6, which tower can detect camo bloons with no " "upgrades?"
+            "In Bloons TD 6, which tower can detect camo bloons with no upgrades?"
         ),
         tools=(_tool("btd6_capability_lookup"),),
         tool_results={
@@ -945,8 +972,7 @@ CASES: list[EvalCase] = [
         category="tool_use",
         task=AITask.BTD6_ANSWER,
         user_message=(
-            "In Bloons TD 6, list the Monkey Knowledge points in the Primary "
-            "category."
+            "In Bloons TD 6, list the Monkey Knowledge points in the Primary category."
         ),
         tools=(_tool("btd6_monkey_knowledge_lookup"),),
         tool_results={
