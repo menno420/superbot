@@ -240,16 +240,26 @@ async def get_ticket_for_channel(channel_id: int) -> dict[str, Any] | None:
     return await db.ticket_get_by_channel(channel_id)
 
 
-async def build_transcript(channel: Any, *, max_messages: int = 500) -> str:
+@dataclass(frozen=True)
+class Transcript:
+    """A rendered conversation. ``complete`` is False when reading it failed."""
+
+    text: str
+    complete: bool = True
+
+
+async def build_transcript(channel: Any, *, max_messages: int = 5000) -> Transcript:
     """Render a plain-text transcript of a ticket channel, oldest first.
 
-    Best-effort: reads up to ``max_messages`` from history. Returns a header +
-    one ``[time] author: content`` line per message (attachments noted). Used
-    on close to preserve the conversation for the log channel + the opener DM.
+    Keeps the newest ``max_messages`` (the answer is usually at the end) and says
+    so when older ones were left out. A header + one ``[time] author: content``
+    line per message (attachments noted). Used on close to preserve the
+    conversation for the log channel + the opener DM.
     """
     lines: list[str] = []
+    complete = True
     try:
-        async for msg in channel.history(limit=max_messages, oldest_first=True):
+        async for msg in channel.history(limit=max_messages + 1, oldest_first=False):
             stamp = msg.created_at.strftime("%Y-%m-%d %H:%M")
             author = getattr(msg.author, "display_name", str(msg.author))
             # clean_content renders <@&id>/<@id>/<#id> as @Staff/@name/#chan —
@@ -268,7 +278,23 @@ async def build_transcript(channel: Any, *, max_messages: int = 500) -> str:
             getattr(channel, "id", "?"),
         )
         if not lines:
-            return "Transcript unavailable (could not read channel history)."
+            return Transcript(
+                "Transcript unavailable (could not read channel history).",
+                complete=False,
+            )
+        complete = False
+    cut = len(lines) > max_messages
+    lines = lines[:max_messages][::-1]
     header = f"Transcript — #{getattr(channel, 'name', 'ticket')} "
     header += f"({len(lines)} message(s))"
-    return header + "\n" + ("\n".join(lines) if lines else "(no messages)")
+    if cut:
+        header += (
+            f"\nOnly the newest {max_messages} messages are here; "
+            "older ones were left out."
+        )
+    if not complete:
+        header += "\nThe older part of the conversation could not be read."
+    return Transcript(
+        header + "\n" + ("\n".join(lines) if lines else "(no messages)"),
+        complete=complete,
+    )

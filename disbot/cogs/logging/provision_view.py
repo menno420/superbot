@@ -21,6 +21,8 @@ import logging
 
 import discord
 
+from cogs.logging.select_view import _saved_text
+
 logger = logging.getLogger("bot.cogs.logging.provision_view")
 
 
@@ -101,41 +103,31 @@ async def build_preview_embed(
     color = discord.Color.green() if preview.allowed else discord.Color.orange()
     label = _label_for(kind)
     embed = discord.Embed(
-        title=f"🆕 Provision {label} channel — preview",
+        title=f"🆕 New channel for the {label}",
         description=(
-            "This will create a new Discord channel and bind it to "
-            f"`logging.{binding_name}`.  All writes route through "
-            "`ResourceProvisioningPipeline` + `BindingMutationPipeline`, "
-            "and an audit row is recorded."
+            f"I will make a new channel and send the {label} there."
+            if preview.allowed
+            else "I cannot make this channel right now."
         ),
         color=color,
     )
-    embed.add_field(
-        name="Action",
-        value=f"`{preview.action}`",
-        inline=True,
-    )
-    embed.add_field(
-        name="Target name",
-        value=f"`{preview.target_name}`" if preview.target_name else "*(unset)*",
-        inline=True,
-    )
-    embed.add_field(
-        name="Allowed",
-        value="✅ yes" if preview.allowed else "⚪ no",
-        inline=True,
-    )
+    if preview.target_name:
+        embed.add_field(
+            name="Channel name",
+            value=f"`{preview.target_name}`",
+            inline=True,
+        )
     if preview.warnings:
         embed.add_field(
-            name="Warnings",
+            name="Please note",
             value="\n".join(f"• {w}" for w in preview.warnings)[:1024],
             inline=False,
         )
     embed.set_footer(
         text=(
-            "Click Confirm Create to provision.  Cancel to abort."
+            "Press Confirm Create to make it, or Cancel."
             if preview.allowed
-            else "Address the warnings above before retrying."
+            else "Solve the points above and try again."
         ),
     )
     return embed, preview.allowed
@@ -169,7 +161,7 @@ class _CancelButton(discord.ui.Button):
     async def callback(self, interaction: discord.Interaction) -> None:
         embed = discord.Embed(
             title="Cancelled",
-            description="No channel created.  No audit row recorded.",
+            description="No channel was made.",
             color=discord.Color.greyple(),
         )
         await interaction.response.send_message(embed=embed, ephemeral=True)
@@ -236,7 +228,7 @@ async def _commit_provision(
     guild = interaction.guild
     if guild is None:
         await interaction.response.send_message(
-            "Provisioning logging channels requires a guild context.",
+            "This only works in a server.",
             ephemeral=True,
         )
         return
@@ -245,7 +237,7 @@ async def _commit_provision(
     actor = interaction.user
     if not isinstance(actor, discord.Member):
         await interaction.response.send_message(
-            "Could not resolve your guild membership for the audit row.",
+            "I could not check who you are in this server. Please try again.",
             ephemeral=True,
         )
         return
@@ -278,22 +270,22 @@ async def _commit_provision(
             exc,
         )
         await interaction.response.send_message(
-            f"❌ Provision failed: `{type(exc).__name__}`: {exc!s:.200}",
+            "❌ I could not make the channel. Check that I have **Manage Channels** "
+            "and try again.",
             ephemeral=True,
         )
         return
 
     channel_mention = (
-        f"<#{result.resource_id}>" if result.resource_id is not None else "*(unknown)*"
+        f"<#{result.resource_id}>" if result.resource_id is not None else "the channel"
     )
     embed = discord.Embed(
-        title=f"✅ {_label_for(kind).title()} channel provisioned",
+        title=f"✅ {_label_for(kind).capitalize()} channel ready",
         description=(
-            f"Created {channel_mention} and bound it to "
-            f"`logging.{binding_name}`.\n"
-            f"Outcome: `{result.outcome}` · "
-            f"binding_written: `{result.binding_written}` · "
-            f"audit_id: `{result.audit_id}`."
+            await _saved_text(guild, kind, channel_mention)
+            if result.binding_written
+            else f"I made {channel_mention}, but could not connect the log to it. "
+            "Press **Set Channel** and pick it."
         ),
         color=discord.Color.green(),
     )

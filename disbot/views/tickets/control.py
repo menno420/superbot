@@ -14,6 +14,7 @@ import logging
 
 import discord
 
+from core.runtime.interaction_helpers import safe_followup
 from core.runtime.persistent_views import PersistentView, register
 from services import ticket_mutation, ticket_service
 from views.tickets._shared import is_ticket_staff
@@ -51,12 +52,14 @@ class TicketCloseModal(discord.ui.Modal, title="Close ticket"):
             "🔒 Closing this ticket…",
             ephemeral=True,
         )
-        await ticket_mutation.close_ticket(
+        result = await ticket_mutation.close_ticket(
             channel,
             self._ticket,
             interaction.user,
             reason=str(self.reason.value) or None,
         )
+        if result.channel_kept or not result.success:
+            await safe_followup(interaction, result.message, ephemeral=True)
 
 
 @register
