@@ -1115,7 +1115,7 @@ async def build_leaderboard_detail_view_model(
 
     event_name = active.name if active and active.entity_key == event_id else None
     freshness = _freshness_from_fetched_at(
-        active.fetched_at if active else None,
+        live.leaderboard_fetched_at(rows),
         source_key=source_key,
     )
     return LeaderboardDetailViewModel(

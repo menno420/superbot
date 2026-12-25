@@ -70,6 +70,13 @@ class LeaderboardRow:
     score_parts: list[Any] | None
     submission_time_ms: int | None
     profile_url: str | None
+    fetched_at: datetime | None = None
+
+
+def leaderboard_fetched_at(rows: Sequence[LeaderboardRow]) -> datetime | None:
+    """Only call a page fresh if every displayed score is fresh."""
+    timestamps = [row.fetched_at for row in rows if row.fetched_at is not None]
+    return min(timestamps) if timestamps and len(timestamps) == len(rows) else None
 
 
 # ---------------------------------------------------------------------------
@@ -768,7 +775,10 @@ def _clamp_limit(limit: int) -> int:
     return max(1, min(_LEADERBOARD_LIMIT_CAP, int(limit)))
 
 
-def _row_to_leaderboard(body: dict[str, Any]) -> LeaderboardRow | None:
+def _row_to_leaderboard(
+    body: dict[str, Any],
+    fetched_at: datetime | None = None,
+) -> LeaderboardRow | None:
     rank = body.get("rank")
     if not isinstance(rank, int) or rank < 1:
         return None
@@ -779,6 +789,7 @@ def _row_to_leaderboard(body: dict[str, Any]) -> LeaderboardRow | None:
         display_name=str(body.get("display_name") or ""),
         score=body.get("score") if isinstance(body.get("score"), int) else None,
         score_parts=score_parts_out,
+        fetched_at=fetched_at,
         submission_time_ms=(
             body.get("submission_time_ms")
             if isinstance(body.get("submission_time_ms"), int)
@@ -817,7 +828,7 @@ async def get_race_leaderboard(
         if not key.startswith(prefix):
             continue
         body = _coerce_body(row.get("body_json"))
-        lb = _row_to_leaderboard(body)
+        lb = _row_to_leaderboard(body, row.get("fetched_at"))
         if lb is None:
             continue
         rows.append(lb)
@@ -852,7 +863,7 @@ async def get_boss_leaderboard(
         if not key.startswith(prefix):
             continue
         body = _coerce_body(row.get("body_json"))
-        lb = _row_to_leaderboard(body)
+        lb = _row_to_leaderboard(body, row.get("fetched_at"))
         if lb is None:
             continue
         rows.append(lb)
@@ -1013,6 +1024,7 @@ __all__ = [
     "get_newest_active_boss",
     "get_newest_active_race",
     "get_race_leaderboard",
+    "leaderboard_fetched_at",
     "list_active_boss_ids",
     "list_active_race_ids",
     "list_scheduled_parent_sources",
