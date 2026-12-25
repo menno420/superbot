@@ -122,3 +122,14 @@ private replies. Desktop received and declined Chrome's creature challenge.
 Discord showed a missing reply reference above the working invitation because
 the source was private. Both saw the Toolkit receipt for 2,000 QA coins without
 the wallet total. The item appeared in Chrome's private Inventory. No wager.
+
+On 5e584b2b the member saved quiet level-ups, reopened XP and restored the
+standard. Desktop declined a Deathmatch challenge from the Games picker.
+On 1c7dd4ae the member stopped creature invitations. Desktop's direct !cbattle
+was refused. Restoring the standard allowed the same command and the member
+declined. Fresh QA general showed private defaults and zero endings under
+My adventures. No game started. On cd67cfef the Toolkit persisted privately.
+
+Remaining live checks include an actual level transition, rematch refusal,
+a paused game with permission loss, phone layouts and a naturally due weekly
+post. Check the missing reply preview on invitations from private pickers.
