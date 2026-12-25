@@ -19,6 +19,15 @@ from core.runtime.subsystem_schema import BindingKind
 from views.setup import essential_setup as es
 
 
+@pytest.fixture(autouse=True)
+def nothing_chosen_yet():
+    """A server that never saved a setting of its own."""
+    with patch(
+        "services.settings_resolution.resolve_setting", new=AsyncMock(return_value=None)
+    ) as mock:
+        yield mock
+
+
 def _member(admin: bool = True):
     return SimpleNamespace(
         id=99,
@@ -235,7 +244,7 @@ async def test_server_type_community_applies_bundle_and_xp_rate(pipeline):
     }
     # The curated automod + moderation bundle is applied verbatim.
     assert settings[("automod", "enabled")] is True
-    assert settings[("automod", "caps_enabled")] is False  # community: caps allowed
+    assert ("automod", "caps_enabled") not in settings  # community: caps allowed
     assert settings[("moderation", "dm_on_action")] is True
     # The "standard" XP rate triplet is applied (resolved from _XP_RATES).
     rate = es._XP_RATES["standard"]
@@ -277,8 +286,9 @@ async def test_server_type_gaming_allows_invites(pipeline):
     settings = {
         (c.args[1], c.args[2]): c.args[3] for c in pipeline.set_value.await_args_list
     }
-    # Gaming servers share invite links → that filter is off; mass-ping on.
-    assert settings[("automod", "invites_enabled")] is False
+    # Gaming servers share invite links: that filter is not switched on, and a
+    # server that chose it keeps it.
+    assert ("automod", "invites_enabled") not in settings
     assert settings[("automod", "mentions_enabled")] is True
     assert flow.index == 1
 

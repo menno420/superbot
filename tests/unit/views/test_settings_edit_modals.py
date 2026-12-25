@@ -265,7 +265,7 @@ async def test_number_modal_handles_coercion_failure_gracefully():
     # No audit row written.
     # Pipeline raises SettingsCoercionError → modal surfaces it ephemerally.
     last = interaction.response.sent[-1]
-    assert "SettingsCoercionError" in (last.get("content") or "")
+    assert "does not fit this setting" in (last.get("content") or "")
 
 
 # ---------------------------------------------------------------------------

@@ -58,7 +58,7 @@ async def test_picker_embed_lists_each_preset(monkeypatch):
 
     embed = await build_preset_picker_embed(scope_label="channel #x")
     blob = "\n".join(f.name + " " + f.value for f in embed.fields)
-    for key in ("disabled", "helpful_channel", "btd6_focused"):
+    for key in ("Disabled", "Helpful channel", "Bloons TD 6 focused"):
         assert key in blob
 
 
@@ -83,16 +83,13 @@ async def test_view_loads_options_and_applies_preset(monkeypatch):
     monkeypatch.setattr(svc, "list_presets", _fake_list)
     monkeypatch.setattr(svc, "apply_preset", _fake_apply)
 
-    view = PresetPickerView(
+    view = await PresetPickerView.create(
         scope="channel",
         target_id=555,
         target_label="<#555>",
     )
-    interaction = _admin_interaction(guild_id=999)
-    # Trigger interaction_check → _load_options.
-    await view.interaction_check(interaction)
-
-    # The dropdown should now be a child of the view.
+    # The dropdown is there before anybody pressed anything.
+    assert view.to_components()
     select = next(c for c in view.children if hasattr(c, "options"))
     assert {o.value for o in select.options} == {
         "helpful_channel",
@@ -110,9 +107,8 @@ async def test_view_loads_options_and_applies_preset(monkeypatch):
     assert captured["preset_id"] == 8  # btd6_focused's id from _fake_list
     apply_interaction.response.send_message.assert_awaited_once()
     msg = apply_interaction.response.send_message.await_args.args[0]
-    assert "btd6_focused" in msg
-    assert "always_reply" in msg
-    assert "mid-abc" in msg
+    assert "Bloons TD 6 focused" in msg and "<#555>" in msg
+    assert "mid-abc" not in msg
 
 
 @pytest.mark.asyncio
@@ -126,13 +122,30 @@ async def test_apply_error_surfaces_to_operator(monkeypatch):
     monkeypatch.setattr(svc, "list_presets", _fake_list)
     monkeypatch.setattr(svc, "apply_preset", _fake_apply)
 
-    view = PresetPickerView(scope="channel", target_id=1, target_label="x")
-    interaction = _admin_interaction()
-    await view.interaction_check(interaction)
+    view = await PresetPickerView.create(scope="channel", target_id=1, target_label="x")
     select = next(c for c in view.children if hasattr(c, "options"))
     select._values = ["helpful_channel"]  # bypass ContextVar lookup in tests
     apply_interaction = _admin_interaction()
     await select.callback(apply_interaction)
 
     msg = apply_interaction.response.send_message.await_args.args[0]
-    assert "UnknownBehaviorPresetError" in msg
+    assert "Not saved" in msg and "Error" not in msg
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", ["_BehaviorChannelSelect", "_BehaviorCategorySelect"])
+async def test_the_message_really_sent_has_a_menu(monkeypatch, name):
+    """Both pickers sent a list of presets with nothing to choose from."""
+    from views.ai.behavior import scope_picker
+
+    async def _fake_list():
+        return [_summary(7, "helpful_channel")]
+
+    monkeypatch.setattr(svc, "list_presets", _fake_list)
+    select = getattr(scope_picker, name)()
+    select._values = [SimpleNamespace(id=5, mention="<#5>", name="talk")]
+    interaction = _admin_interaction()
+    interaction.guild = None
+    await select.callback(interaction)
+    view = interaction.response.send_message.await_args.kwargs["view"]
+    assert view.to_components()

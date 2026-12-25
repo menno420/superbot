@@ -47,6 +47,7 @@ def _make_message(
     msg.channel.id = channel_id
     msg.channel.category_id = None
     msg.channel.send = AsyncMock()
+    msg.add_reaction = AsyncMock()
     msg.author = MagicMock()
     msg.author.id = user_id
     msg.author.bot = is_bot

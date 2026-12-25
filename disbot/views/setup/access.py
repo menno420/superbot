@@ -28,6 +28,10 @@ _READ_ONLY = (
 )
 
 
+def _never_finished(session: SetupSession | None) -> bool:
+    return session is None or session.setup_status != "complete"
+
+
 async def open_access(interaction: discord.Interaction, bot: Any) -> None:
     """Respond privately, even to a click on a persistent public launcher."""
     if not await safe_defer(interaction, ephemeral=True, thinking=True):
@@ -117,6 +121,7 @@ class AccessView(BaseView):
         self.report = report
         self.guide = guide
         self.writable = setup_access.can_apply_setup(member, session)
+        self.first_setup = _never_finished(session)
         self.add_item(_Choice(selected, guide is not None))
         if guide is not None:
             self.add_item(_Button("Back", "home", 1))
@@ -125,9 +130,18 @@ class AccessView(BaseView):
             self.add_item(_Button("Review permissions", "guide", 1))
             self.add_item(_Button("Check again", "refresh", 1))
             if self.writable:
-                self.add_item(_Button("Set up privately", "continue", 2, primary=True))
-                self.add_item(_Button("Use existing only", "manual", 2))
-                self.add_item(_Button("All steps", "all", 2))
+                # The default ticks open one question. A server that never
+                # finished setup needs all of them, so those come first there.
+                first = self.first_setup
+                buttons = [
+                    _Button("Set up privately", "continue", 2, primary=not first),
+                    _Button("Use existing only", "manual", 2),
+                ]
+                buttons.insert(
+                    0 if first else 2, _Button("All steps", "all", 2, primary=first)
+                )
+                for button in buttons:
+                    self.add_item(button)
                 if session and session.essential_step is not None:
                     self.add_item(_Button("Resume setup", "resume", 3))
                 if "workspace" in selected and (
@@ -158,6 +172,11 @@ class AccessView(BaseView):
             if self.writable
             else _READ_ONLY
         )
+        if self.first_setup and self.writable:
+            note = (
+                "New here? **All steps** asks everything, starting with what kind "
+                "of server you run.\n" + note
+            )
         if "workspace" in self.selected and self.writable:
             note += " The separate workspace button posts setup for the owner, admins and delegates."
         if any(
@@ -308,6 +327,7 @@ class AccessView(BaseView):
                 frozenset() if action == "all" else self.selected,
                 manual=action == "manual",
                 resume=None,
+                first_setup=action == "continue" and _never_finished(session),
             )
         if flow.done:
             observation.outcome = "blocked"

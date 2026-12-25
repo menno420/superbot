@@ -16,7 +16,7 @@ import logging
 import discord
 
 from views.settings.change_note import change_note
-from views.settings.labels import plain_value, setting_label
+from views.settings.labels import failure_text, plain_value, setting_label
 from views.settings.refresh import Panel, refresh_parent
 
 logger = logging.getLogger("bot.views.settings.reset_button")
@@ -72,7 +72,7 @@ async def reset_setting(
         )
     except SettingsMutationError as exc:
         await interaction.response.send_message(
-            f"❌ {type(exc).__name__}: {exc}",
+            failure_text(exc),
             ephemeral=True,
         )
         return
@@ -83,7 +83,7 @@ async def reset_setting(
             setting_name,
         )
         await interaction.response.send_message(
-            f"❌ Unexpected error: {type(exc).__name__}: {exc}",
+            failure_text(exc),
             ephemeral=True,
         )
         return

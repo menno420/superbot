@@ -8,10 +8,10 @@ overrides (channel id, role id) and routes the apply through
 :class:`services.automation_mutation.AutomationMutationPipeline.create_rule`.
 
 Rules are created **disabled** (``enabled=False`` per migration 032
-line 74); the operator must flip them on via ``!automation enable``
-once the scheduler is also activated by
+line 74) and nothing posts until the scheduler is activated by
 ``AUTOMATION_SCHEDULER_ENABLED=true``. That two-key activation
-matches the safety policy in the reconciliation plan §7.
+matches the safety policy in the reconciliation plan §7. The texts name
+no command: there is none a server owner can use to switch a rule on.
 
 No DB writes from this module — every mutation routes through the
 audited pipeline so the audit publisher records it.
@@ -62,11 +62,9 @@ def build_picker_embed() -> discord.Embed:
     embed = discord.Embed(
         title="📦 Choose a preset",
         description=(
-            "Pick an automation template to install in this server.\n\n"
-            "Every template is created **disabled** — once configured, "
-            "flip it on via `!automation enable <name>` (the automation "
-            "scheduler must also be activated server-side via "
-            "`AUTOMATION_SCHEDULER_ENABLED=true`)."
+            "Pick a ready-made automatic post for this server.\n\n"
+            "It is saved **switched off**. Posts on a schedule are not running "
+            "yet, so nothing is posted for now."
         ),
         color=discord.Color.blurple(),
     )
@@ -74,7 +72,7 @@ def build_picker_embed() -> discord.Embed:
     for tmpl in TEMPLATES:
         counts[tmpl.category] = counts.get(tmpl.category, 0) + 1
     lines = [
-        f"• **{_category_label(cat)}** — {n} template(s)"
+        f"• **{_category_label(cat)}** — {n}"
         for cat, n in sorted(counts.items())
     ]
     if lines:
@@ -83,7 +81,7 @@ def build_picker_embed() -> discord.Embed:
             value="\n".join(lines),
             inline=False,
         )
-    embed.set_footer(text="Owner-gated. No rule runs until you enable it.")
+    embed.set_footer(text="Only the server owner can save one. Nothing is posted yet.")
     return embed
 
 
@@ -164,11 +162,10 @@ def build_template_config_embed(
     """
     if outcome is not None and outcome.ok:
         return discord.Embed(
-            title=f"✅ Installed: {template.display_name}",
+            title=f"✅ Saved: {template.display_name}",
             description=(
-                f"`automation_rules.id = {outcome.rule_id}` created "
-                f"**disabled**. Flip on via "
-                f"`!automation enable {template.slug}`."
+                "It is saved, but **switched off**. Posts on a schedule are not "
+                "running yet, so nothing is posted for now."
             ),
             color=discord.Color.green(),
         )
@@ -204,7 +201,7 @@ def build_template_config_embed(
             inline=False,
         )
     embed.set_footer(
-        text="Rules are created disabled. You enable them after review.",
+        text="It is saved switched off. Nothing is posted yet.",
     )
     return embed
 

@@ -29,6 +29,11 @@ AI_MEMORY_WINDOW_MINUTES = "ai_memory_window_minutes"
 # memory is limited strictly to messages observed since process start.
 AI_MEMORY_CHANNEL_SCAN_ENABLED = "ai_memory_channel_scan_enabled"
 
+# When the memory of a channel was last cleared, as JSON {channel id: seconds}.
+# The history scan reads nothing older. Not a choice, so it has no setting page;
+# services/ai_memory_service.py owns it.
+AI_MEMORY_FORGOTTEN = "ai_memory_forgotten"
+
 # The dedicated channel where AI "didn't-know" outcomes + user corrections are
 # posted for review (services/ai_review_log_service.py → cogs/ai_review_cog.py).
 # Unset = no channel feed; the queryable `!aireview` log still records everything.

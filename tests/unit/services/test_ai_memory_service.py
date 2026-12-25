@@ -2,11 +2,28 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
 
 from services import ai_conversation_service, ai_memory_service
+
+
+@pytest.fixture(autouse=True)
+def stored(monkeypatch):
+    """The server's settings, in memory."""
+    kept: dict[tuple[int, str], str] = {}
+
+    async def get(guild_id, key, default=""):
+        return kept.get((guild_id, key), default)
+
+    async def put(guild_id, key, value):
+        kept[(guild_id, key)] = value
+
+    monkeypatch.setattr(ai_memory_service, "get_setting", get)
+    monkeypatch.setattr(ai_memory_service, "set_setting", put)
+    return kept
 
 
 @pytest.fixture(autouse=True)
@@ -335,3 +352,57 @@ async def test_an_earlier_answer_stays_in_sight_after_follow_up_questions(monkey
         ai_conversation_service.append(1, 2, user_id=42, role="user", text=str(i))
     out = await ai_memory_service.gather_recent_turns(guild_id=1, channel_id=2)
     assert len(out) == ai_memory_service.PROMPT_FLOOR_TURNS
+
+
+def _at(second: int):
+    return datetime.fromtimestamp(1_800_000_000 + second, tz=timezone.utc)
+
+
+def _said(mid: int, text: str, second: int) -> _FakeMessage:
+    message = _FakeMessage(mid=mid, author_id=9, content=text)
+    message.created_at = _at(second)
+    return message
+
+
+async def _gather(channel, **kwargs):
+    turns = await ai_memory_service.gather_recent_turns(
+        guild_id=1, channel_id=2, channel=channel, **kwargs
+    )
+    return [turn.text for turn in turns]
+
+
+@pytest.fixture
+def scanning(monkeypatch):
+    async def _settings(_gid):
+        return (0, True)
+
+    monkeypatch.setattr(ai_memory_service, "read_memory_settings", _settings)
+
+
+@pytest.mark.asyncio
+async def test_a_scan_gives_each_message_once_in_order(scanning):
+    ai_conversation_service.append(
+        1, 2, user_id=9, role="user", text="two", ts=_at(2).timestamp()
+    )
+    channel = _FakeChannel([_said(1, "one", 1), _said(2, "two", 2), _said(3, "why?", 3)])
+    assert await _gather(channel, message_id=3) == ["one", "two"]
+    assert await _gather(channel, message_id=3) == ["one", "two"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("restart", [False, True])
+async def test_forgotten_messages_stay_forgotten(scanning, restart):
+    channel = _FakeChannel([_said(1, "secret", 1)])
+    assert await _gather(channel) == ["secret"]
+    assert await ai_memory_service.forget_channel(1, 2, at=_at(5))
+    if restart:
+        ai_conversation_service._reset_for_tests()
+    assert await _gather(channel) == []
+
+    channel._messages.append(_said(2, "new", 9))
+    assert await _gather(channel) == ["new"]
+    # Another channel keeps its history.
+    other = await ai_memory_service.gather_recent_turns(
+        guild_id=1, channel_id=3, channel=_FakeChannel([_said(1, "there", 1)])
+    )
+    assert [turn.text for turn in other] == ["there"]

@@ -24,9 +24,11 @@ panel is shared).
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable, Sequence
 
 import discord
 
+from views.settings.labels import failure_text
 from views.base import HubView
 
 logger = logging.getLogger("bot.views.settings.command_access")
@@ -35,25 +37,24 @@ logger = logging.getLogger("bot.views.settings.command_access")
 _MODE_LABELS: dict[str, str] = {
     "all_channels": "All channels",
     "selected_channels": "Selected channels",
-    "disabled_except_bootstrap": "Disabled except bootstrap",
+    "disabled_except_bootstrap": "Off for members",
 }
 
 _MODE_DESCRIPTIONS: dict[str, str] = {
-    "all_channels": (
-        "Normal prefix + slash commands work in every guild channel "
-        "(subject to per-command permissions and governance)."
-    ),
+    "all_channels": "Members can use commands in every channel.",
     "selected_channels": (
-        "Normal commands only work in the channels you list below. "
-        "Bootstrap commands (`/setup`, `/help`, `/settings`, etc.) "
-        "still work everywhere for guild operators."
+        "Members can use commands only in the channels below. Staff commands "
+        "and private answers still work everywhere."
     ),
     "disabled_except_bootstrap": (
-        "Normal commands are denied. Only bootstrap commands "
-        "remain reachable so an operator can re-enable from "
-        "`!setup` or this panel."
+        "Members can't use commands. Admins can still open setup, settings "
+        "and help to switch them on again."
     ),
 }
+_PICK_FIRST = (
+    "❌ Not changed. With **Selected channels** and no channel in the list, "
+    "commands would stop working everywhere. "
+)
 
 
 def _format_channel_list(channel_ids: frozenset[int]) -> str:
@@ -78,12 +79,10 @@ async def build_command_access_embed(guild_id: int | None) -> discord.Embed:
     embed = discord.Embed(
         title="🚪 Command Access",
         description=(
-            "Configure where prefix and slash commands are allowed in "
-            "this server.  Applies to **both** invocation surfaces — "
-            "the same channels permit `!bj` and `/blackjack` alike.\n\n"
-            "Bootstrap commands (`/setup`, `/help`, `/settings`, "
-            "`/platform`, `/diagnostics`) always remain reachable "
-            "for guild operators so you cannot lock yourself out."
+            "Choose where members can use the bot's commands. This counts for "
+            "typed commands like `!bj` and slash commands like `/blackjack`.\n\n"
+            "Admins can always use `/setup`, `/help` and `/settings`, so you "
+            "cannot lock yourself out."
         ),
         color=discord.Color.blurple(),
     )
@@ -91,7 +90,7 @@ async def build_command_access_embed(guild_id: int | None) -> discord.Embed:
     if guild_id is None:
         embed.add_field(
             name="Current mode",
-            value="*Guild context not available.*",
+            value="*Open this inside a server.*",
             inline=False,
         )
         return embed
@@ -102,7 +101,7 @@ async def build_command_access_embed(guild_id: int | None) -> discord.Embed:
     mode_label = (
         _MODE_LABELS.get(snapshot.mode, snapshot.mode)
         if snapshot.mode is not None
-        else "All channels (default — no policy row)"
+        else "All channels (default)"
     )
     mode_description = (
         _MODE_DESCRIPTIONS.get(snapshot.mode, "—")
@@ -134,20 +133,16 @@ async def build_command_access_embed(guild_id: int | None) -> discord.Embed:
 
     if snapshot.mode == "disabled_except_bootstrap":
         embed.add_field(
-            name="Recovery",
+            name="Switch commands on again",
             value=(
-                "Normal commands are currently denied.  Pick **All "
-                "channels** or **Selected channels** above to re-enable, "
-                "or run `!setup` to revisit onboarding."
+                "Commands are off for members now. Press **All channels** or "
+                "**Selected channels** to switch them on, or run `!setup`."
             ),
             inline=False,
         )
 
     embed.set_footer(
-        text=(
-            "Applies to prefix + slash commands.  "
-            "Mode buttons + the channel selector are admin-only."
-        ),
+        text="Only admins can change this.",
     )
     return embed
 
@@ -178,6 +173,7 @@ async def _refresh_panel(
     """Rebuild the embed after a successful mutation."""
     guild_id = interaction.guild_id
     embed = await build_command_access_embed(guild_id)
+    await view.load_channels(interaction)
     try:
         await interaction.edit_original_response(embed=embed, view=view)
     except Exception as exc:  # noqa: BLE001 — soft-fail
@@ -188,6 +184,17 @@ async def _refresh_panel(
         )
 
 
+def _live_channels(
+    interaction: discord.Interaction,
+    channel_ids: Iterable[int],
+) -> list[int]:
+    """The listed channels that still exist (all of them when unknown)."""
+    guild = getattr(interaction, "guild", None)
+    return sorted(
+        cid for cid in channel_ids if guild is None or guild.get_channel(cid)
+    )
+
+
 async def _apply_mode(
     interaction: discord.Interaction,
     mode: str,
@@ -196,21 +203,33 @@ async def _apply_mode(
     """Shared mode-button callback path."""
     if not _is_admin(interaction.user):
         await interaction.response.send_message(
-            "❌ Administrator or Manage Guild permission required.",
+            "❌ You need the Administrator or Manage Server permission.",
             ephemeral=True,
         )
         return
     if interaction.guild_id is None:
         await interaction.response.send_message(
-            "❌ Command access can only be configured inside a server.",
+            "❌ Open this inside a server.",
             ephemeral=True,
         )
         return
 
     from services.command_access_service import (
         CommandAccessMutationError,
+        get_policy_snapshot,
         set_mode,
     )
+
+    if mode == "selected_channels":
+        snapshot = await get_policy_snapshot(interaction.guild_id)
+        if not _live_channels(interaction, snapshot.allowed_channels):
+            await interaction.response.send_message(
+                _PICK_FIRST
+                + "Choose the channels in the menu first, then press "
+                + "**Selected channels**.",
+                ephemeral=True,
+            )
+            return
 
     try:
         await set_mode(
@@ -220,7 +239,7 @@ async def _apply_mode(
         )
     except CommandAccessMutationError as exc:
         await interaction.response.send_message(
-            f"❌ {type(exc).__name__}: {exc}",
+            failure_text(exc),
             ephemeral=True,
         )
         return
@@ -231,7 +250,7 @@ async def _apply_mode(
             mode,
         )
         await interaction.response.send_message(
-            f"❌ Unexpected error: {type(exc).__name__}: {exc}",
+            failure_text(exc),
             ephemeral=True,
         )
         return
@@ -244,7 +263,7 @@ async def _apply_mode(
         return
     await _refresh_panel(interaction, view)
     await interaction.followup.send(
-        f"✅ Command access mode set to **{_MODE_LABELS[mode]}**.",
+        f"✅ Commands: **{_MODE_LABELS[mode]}**.",
         ephemeral=True,
     )
 
@@ -280,7 +299,7 @@ class _SelectedChannelsButton(discord.ui.Button):
 class _DisabledButton(discord.ui.Button):
     def __init__(self) -> None:
         super().__init__(
-            label="Disabled except bootstrap",
+            label="Off for members",
             style=discord.ButtonStyle.danger,
             emoji="🚫",
             custom_id="settings_command_access.mode.disabled_except_bootstrap",
@@ -298,18 +317,26 @@ class _DisabledButton(discord.ui.Button):
 class _ChannelAllowlistSelect(discord.ui.ChannelSelect):
     """Multi-channel select that drives ``replace_allowed_channels``.
 
-    A blank selection clears the list (atomic delete in the service
-    layer).  This is the same shape the future setup-wizard section
-    would have used, so we get the UX in this PR without splitting
-    the integration across two surfaces.
+    It opens on the stored list, because what is picked replaces that list.
+    ``None`` means the list does not fit in one menu (Discord allows 25).
     """
 
-    def __init__(self) -> None:
+    def __init__(self, chosen: Sequence[int] | None = ()) -> None:
         super().__init__(
-            placeholder="Set allowed channels (selected_channels mode)…",
+            placeholder=(
+                "Too many to show. Picking here replaces the whole list"
+                if chosen is None
+                else "Channels where commands work"
+            ),
             channel_types=[discord.ChannelType.text],
             min_values=0,
             max_values=25,
+            default_values=[
+                discord.SelectDefaultValue(
+                    id=cid, type=discord.SelectDefaultValueType.channel
+                )
+                for cid in chosen or ()
+            ],
             row=1,
             custom_id="settings_command_access.channels",
         )
@@ -317,23 +344,36 @@ class _ChannelAllowlistSelect(discord.ui.ChannelSelect):
     async def callback(self, interaction: discord.Interaction) -> None:
         if not _is_admin(interaction.user):
             await interaction.response.send_message(
-                "❌ Administrator or Manage Guild permission required.",
+                "❌ You need the Administrator or Manage Server permission.",
                 ephemeral=True,
             )
             return
         if interaction.guild_id is None:
             await interaction.response.send_message(
-                "❌ Command access can only be configured inside a server.",
+                "❌ Open this inside a server.",
                 ephemeral=True,
             )
             return
 
+        from core.runtime.interaction_helpers import safe_defer
         from services.command_access_service import (
             CommandAccessMutationError,
+            get_policy_snapshot,
             replace_allowed_channels,
         )
 
+        view = _view_of(self)
         channel_ids = [int(c.id) for c in self.values]
+        mode = (await get_policy_snapshot(interaction.guild_id)).mode
+        if mode == "selected_channels" and not channel_ids:
+            if not await safe_defer(interaction):
+                return
+            await _refresh_panel(interaction, view)
+            await interaction.followup.send(
+                _PICK_FIRST + "Keep at least one, or press **All channels**.",
+                ephemeral=True,
+            )
+            return
         try:
             await replace_allowed_channels(
                 guild_id=interaction.guild_id,
@@ -342,7 +382,7 @@ class _ChannelAllowlistSelect(discord.ui.ChannelSelect):
             )
         except CommandAccessMutationError as exc:
             await interaction.response.send_message(
-                f"❌ {type(exc).__name__}: {exc}",
+                failure_text(exc),
                 ephemeral=True,
             )
             return
@@ -352,28 +392,26 @@ class _ChannelAllowlistSelect(discord.ui.ChannelSelect):
                 interaction.guild_id,
             )
             await interaction.response.send_message(
-                f"❌ Unexpected error: {type(exc).__name__}: {exc}",
+                failure_text(exc),
                 ephemeral=True,
             )
             return
 
         # safe_defer (INV-L) — same rationale as the mode-button path.
-        from core.runtime.interaction_helpers import safe_defer
-
         if not await safe_defer(interaction):
             return
-        await _refresh_panel(interaction, _view_of(self))
+        await _refresh_panel(interaction, view)
         if channel_ids:
-            await interaction.followup.send(
-                f"✅ Allowed channels updated ({len(channel_ids)} "
-                f"channel{'s' if len(channel_ids) != 1 else ''}).",
-                ephemeral=True,
-            )
+            count = len(channel_ids)
+            text = f"✅ Saved: {count} channel{'s' if count != 1 else ''}."
+            if mode != "selected_channels":
+                text += (
+                    " This list is not in use yet. Press **Selected channels** "
+                    "to allow commands only there."
+                )
         else:
-            await interaction.followup.send(
-                "✅ Allowed channel list cleared.",
-                ephemeral=True,
-            )
+            text = "✅ The channel list is empty now."
+        await interaction.followup.send(text, ephemeral=True)
 
 
 class _DeleteBlockedToggleButton(discord.ui.Button):
@@ -396,13 +434,13 @@ class _DeleteBlockedToggleButton(discord.ui.Button):
     async def callback(self, interaction: discord.Interaction) -> None:
         if not _is_admin(interaction.user):
             await interaction.response.send_message(
-                "❌ Administrator or Manage Guild permission required.",
+                "❌ You need the Administrator or Manage Server permission.",
                 ephemeral=True,
             )
             return
         if interaction.guild_id is None:
             await interaction.response.send_message(
-                "❌ Command access can only be configured inside a server.",
+                "❌ Open this inside a server.",
                 ephemeral=True,
             )
             return
@@ -423,7 +461,7 @@ class _DeleteBlockedToggleButton(discord.ui.Button):
             )
         except CommandAccessMutationError as exc:
             await interaction.response.send_message(
-                f"❌ {type(exc).__name__}: {exc}",
+                failure_text(exc),
                 ephemeral=True,
             )
             return
@@ -433,7 +471,7 @@ class _DeleteBlockedToggleButton(discord.ui.Button):
                 interaction.guild_id,
             )
             await interaction.response.send_message(
-                f"❌ Unexpected error: {type(exc).__name__}: {exc}",
+                failure_text(exc),
                 ephemeral=True,
             )
             return
@@ -501,5 +539,27 @@ class CommandAccessView(HubView):
         self.add_item(_DeleteBlockedToggleButton())
         self.add_item(_BackToHubButton())
 
+    async def load_channels(self, interaction: discord.Interaction) -> None:
+        """Show the stored channels as picked."""
+        if interaction.guild_id is None:
+            return
+        from services.command_access_service import get_policy_snapshot
 
-__all__ = ["CommandAccessView", "build_command_access_embed"]
+        stored = (await get_policy_snapshot(interaction.guild_id)).allowed_channels
+        live = _live_channels(interaction, stored)
+        for child in list(self.children):
+            if isinstance(child, _ChannelAllowlistSelect):
+                self.remove_item(child)
+        self.add_item(_ChannelAllowlistSelect(live if len(live) <= 25 else None))
+
+
+async def open_command_access(
+    interaction: discord.Interaction,
+) -> tuple[discord.Embed, CommandAccessView]:
+    """The panel as every entry point shows it."""
+    view = CommandAccessView(interaction.user)
+    await view.load_channels(interaction)
+    return await build_command_access_embed(interaction.guild_id), view
+
+
+__all__ = ["CommandAccessView", "build_command_access_embed", "open_command_access"]

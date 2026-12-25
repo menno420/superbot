@@ -40,7 +40,7 @@ from services.setup_capabilities import Action, assess
 from views.base import BaseView
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Awaitable, Callable
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +85,8 @@ class EssentialFlow:
         # spam filter on, so asking for it again three steps later only repeated
         # the question (first-time-owner test 2026-12-22).
         self.covered: set[Callable[[EssentialFlow], _StepView]] = set()
+        # The part of ``covered`` that was really answered, not left out.
+        self.answered: set[Callable[[EssentialFlow], _StepView]] = set()
         # Step factories, in order. Add new steps here as they are built.
         self._steps: list[type[_StepView]] = [
             ServerTypeStep,
@@ -126,8 +128,12 @@ class EssentialFlow:
         manual: bool,
         resume: int | None,
         progress: setup_session.EssentialProgress | None = None,
+        first_setup: bool = False,
     ) -> None:
-        """Filter by purpose without changing the indexes migration 099 stores."""
+        """Filter by purpose without changing the indexes migration 099 stores.
+
+        ``first_setup``: also ask what kind of server this is, whatever was ticked.
+        """
         self.resuming = resume is not None
         self.existing_only = (
             progress.manual if progress else manual and not self.resuming
@@ -155,12 +161,22 @@ class EssentialFlow:
                     return
                 self.plan = set(progress.steps)
                 self.skipped = [self._steps[i].title for i in progress.skipped]
+                starter = self._steps.index(ServerTypeStep)
+                if (
+                    starter in self.plan
+                    and starter < self.index
+                    and starter not in progress.skipped
+                    and self._steps.index(BlockSpamStep) not in self.plan
+                ):
+                    self.answered.add(BlockSpamStep)
         elif selected:
             self.plan = {
                 i
                 for i, step in enumerate(self._steps)
                 if wanted.get(step, set()) & selected
             }
+            if first_setup and self.can_clean_up():
+                self.plan.add(self._steps.index(ServerTypeStep))
         self.covered = {
             step for i, step in enumerate(self._steps) if i not in self.plan
         }
@@ -170,10 +186,7 @@ class EssentialFlow:
                     "Help desk needs automatic private channel creation."
                 )
             self.covered.add(HelpDeskStep)
-        if not any(
-            assess(Action.CLEANUP, self.guild, channel=c).available
-            for c in self.guild.text_channels
-        ):
+        if not self.can_clean_up():
             if BlockSpamStep not in self.covered or ServerTypeStep not in self.covered:
                 self.unavailable.append(
                     "Spam cleanup and starter sets need Manage Messages in a text channel."
@@ -181,6 +194,17 @@ class EssentialFlow:
             self.covered.update((BlockSpamStep, ServerTypeStep))
         while not self.done and self._steps[self.index] in self.covered:
             self.index += 1
+
+    def can_clean_up(self) -> bool:
+        return any(
+            assess(Action.CLEANUP, self.guild, channel=c).available
+            for c in self.guild.text_channels
+        )
+
+    @property
+    def everything_answered(self) -> bool:
+        """Whether no step was skipped, left out or impossible here."""
+        return not (self.unavailable or self.skipped or self.covered - self.answered)
 
     def can_create(self, action: Action) -> bool:
         return not self.manual and assess(action, self.guild).available
@@ -259,7 +283,7 @@ class EssentialFlow:
                 await setup_session.clear_essential_anchor(self.guild.id)
                 # mark_complete belongs to Final Review. It discards the
                 # advanced wizard's staged changes, including unreviewed work.
-                if not self.unavailable and not self.skipped and not self.covered:
+                if self.everything_answered:
                     await setup_session.finish_essential(self.guild.id)
             else:
                 if self.workspace:
@@ -289,7 +313,7 @@ class _BackButton(discord.ui.Button):  # type: ignore[type-arg]
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: _StepView = self.view  # type: ignore[assignment]
-        await view.go_back(interaction)
+        await view.press(interaction, view.go_back)
 
 
 class _AccessButton(discord.ui.Button):  # type: ignore[type-arg]
@@ -310,7 +334,7 @@ class _SkipButton(discord.ui.Button):  # type: ignore[type-arg]
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: _StepView = self.view  # type: ignore[assignment]
-        await view.skip(interaction)
+        await view.press(interaction, view.skip)
 
 
 # ---------------------------------------------------------------------------
@@ -327,6 +351,8 @@ class _StepView(BaseView):
     def __init__(self, flow: EssentialFlow) -> None:
         super().__init__(flow.author, public=False, timeout=600)
         self.flow = flow
+        self.busy = False
+        self.left = False
         self.build_items()
         # Nav sits on the bottom row (4); each step's primary button uses row 3,
         # so "Save & continue" lands in the same place on every step regardless
@@ -367,11 +393,7 @@ class _StepView(BaseView):
         return False
 
     async def cleanup_available(self, interaction: discord.Interaction) -> bool:
-        guild = self.flow.guild
-        if any(
-            assess(Action.CLEANUP, guild, channel=c).available
-            for c in guild.text_channels
-        ):
+        if self.flow.can_clean_up():
             return True
         await safe_followup(
             interaction,
@@ -393,6 +415,31 @@ class _StepView(BaseView):
         Without it, running setup again showed a set-up feature as if it were
         new, and "Save & continue" made a second set of channels.
         """
+
+    async def press(
+        self,
+        interaction: discord.Interaction,
+        action: Callable[[discord.Interaction], Awaitable[None]],
+    ) -> None:
+        """Run one button at a time; a second press never does the work again.
+
+        Two quick presses made two sets of channels or roles and jumped over
+        the next question. A step that failed can be pressed again.
+        """
+        if self.busy:
+            await safe_defer(interaction)
+            return
+        if self.left:
+            # This step is done, but its message is still on screen.
+            await self._show_current(interaction)
+            return
+        self.busy = True
+        index = self.flow.index
+        try:
+            await action(interaction)
+        finally:
+            self.busy = False
+            self.left = self.flow.index != index
 
     # --- navigation (shared) ---
     async def _show_current(self, interaction: discord.Interaction) -> None:
@@ -494,7 +541,6 @@ _SERVER_TYPES: tuple[_ServerTypePreset, ...] = (
             ("automod", "enabled", True),
             ("automod", "spam_enabled", True),
             ("automod", "invites_enabled", True),
-            ("automod", "caps_enabled", False),
             ("automod", "mentions_enabled", True),
             ("moderation", "dm_on_action", True),
         ),
@@ -504,12 +550,10 @@ _SERVER_TYPES: tuple[_ServerTypePreset, ...] = (
         key="gaming",
         label="Gaming",
         emoji="🎮",
-        blurb="spam & mass-ping protection (invite links allowed), faster XP",
+        blurb="spam & mass-ping protection, faster XP",
         settings=(
             ("automod", "enabled", True),
             ("automod", "spam_enabled", True),
-            ("automod", "invites_enabled", False),
-            ("automod", "caps_enabled", False),
             ("automod", "mentions_enabled", True),
             ("moderation", "dm_on_action", True),
         ),
@@ -542,6 +586,18 @@ _SERVER_TYPES: tuple[_ServerTypePreset, ...] = (
         xp_rate=None,
     ),
 )
+
+
+_XP_NAMES = ("xp_min", "xp_max", "xp_cooldown")
+#: The starter-set switches as the owner reads them.
+_STARTER_WORDS = {
+    "enabled": "spam protection",
+    "spam_enabled": "spam filter",
+    "invites_enabled": "invite link filter",
+    "caps_enabled": "capitals filter",
+    "mentions_enabled": "mass-ping filter",
+    "dm_on_action": "tell members why",
+}
 
 
 def _server_type(key: str) -> _ServerTypePreset | None:
@@ -587,7 +643,7 @@ class _ServerTypeSaveButton(discord.ui.Button):  # type: ignore[type-arg]
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: ServerTypeStep = self.view  # type: ignore[assignment]
-        await view.apply(interaction)
+        await view.press(interaction, view.apply)
 
 
 class ServerTypeStep(_StepView):
@@ -597,6 +653,8 @@ class ServerTypeStep(_StepView):
     def __init__(self, flow: EssentialFlow) -> None:
         self.server_type: str | None = None
         self.already_on = False
+        # Settings this server chose itself. A starter set leaves them alone.
+        self.chosen: set[tuple[str, str]] = set()
         super().__init__(flow)
 
     def build_items(self) -> None:
@@ -611,10 +669,40 @@ class ServerTypeStep(_StepView):
         self.add_item(_ServerTypeSaveButton())
 
     async def load_saved(self) -> None:
-        """A starter set replaces choices: say so when there are some."""
+        """Know what the server already chose: a starter set only fills gaps."""
         from services.automod_config import load_policy
 
         self.already_on = (await load_policy(self.flow.guild.id)).enabled
+        await self._read_chosen()
+
+    async def _read_chosen(self) -> None:
+        from services.settings_resolution import resolve_setting
+
+        names = {(s, n) for preset in _SERVER_TYPES for s, n, _ in preset.settings}
+        names.update(("xp", name) for name in _XP_NAMES)
+        chosen = set()
+        for subsystem, name in names:
+            # The bot-wide default is not a choice of this server.
+            found = await resolve_setting(
+                self.flow.guild.id, subsystem, name, include_global=False
+            )
+            if found is not None and found.provenance != "default":
+                chosen.add((subsystem, name))
+        self.chosen = chosen
+
+    def _changes(self, preset: _ServerTypePreset) -> list[tuple[str, str, object]]:
+        """What this starter set would write here: only what was never chosen."""
+        changes = [row for row in preset.settings if row[:2] not in self.chosen]
+        # The three XP numbers belong together: one own number keeps all three.
+        if preset.xp_rate is not None and not any(
+            ("xp", name) in self.chosen for name in _XP_NAMES
+        ):
+            values = _XP_RATES[preset.xp_rate][1:]
+            changes += [
+                ("xp", name, value)
+                for name, value in zip(_XP_NAMES, values, strict=True)
+            ]
+        return changes
 
     def render(self) -> discord.Embed:
         embed = discord.Embed(
@@ -631,15 +719,18 @@ class ServerTypeStep(_StepView):
         if self.server_type:
             preset = _server_type(self.server_type)
             if preset is not None:
-                details = ", ".join(
-                    f"{name.replace('_enabled', '').replace('_', ' ')} {'on' if value else 'off'}"
-                    for _, name, value in preset.settings
-                )
-                if preset.xp_rate is not None:
-                    details += f", XP rate {preset.xp_rate}"
+                changes = self._changes(preset)
+                details = [
+                    f"{_STARTER_WORDS[name]} on"
+                    for subsystem, name, _ in changes
+                    if subsystem != "xp"
+                ]
+                if any(subsystem == "xp" for subsystem, _, _ in changes):
+                    details.append(f"XP rate {preset.xp_rate}")
                 embed.add_field(
                     name="Changes on Save",
-                    value=details,
+                    value=", ".join(details)
+                    or "Nothing: your server already chose all of this.",
                     inline=False,
                 )
                 embed.add_field(
@@ -657,8 +748,8 @@ class ServerTypeStep(_StepView):
             embed.add_field(
                 name="Your server is already set up",
                 value=(
-                    "A starter set replaces your spam filter and XP choices. "
-                    f"Press **{self.skip_label}** to keep them."
+                    "Your own choices stay as they are. A starter set only "
+                    "fills in what you never chose."
                 ),
                 inline=False,
             )
@@ -684,13 +775,12 @@ class ServerTypeStep(_StepView):
         if not await self.cleanup_available(interaction):
             return
         try:
-            for subsystem, name, value in preset.settings:
+            await self._read_chosen()
+            changes = self._changes(preset)
+            # A server that switched its filter off is still asked about spam.
+            spam_done = ("automod", "enabled") not in self.chosen or self.already_on
+            for subsystem, name, value in changes:
                 await self._set(subsystem, name, value)
-            if preset.xp_rate is not None:
-                _label, xp_min, xp_max, cooldown = _XP_RATES[preset.xp_rate]
-                await self._set("xp", "xp_min", xp_min)
-                await self._set("xp", "xp_max", xp_max)
-                await self._set("xp", "xp_cooldown", cooldown)
         except Exception:
             logger.exception("essential setup: server-type step apply failed")
             await safe_followup(
@@ -699,11 +789,15 @@ class ServerTypeStep(_StepView):
                 ephemeral=True,
             )
             return
-        self.flow.covered.add(BlockSpamStep)
-        self.flow.plan.discard(self.flow._steps.index(BlockSpamStep))
+        if spam_done:
+            self.flow.covered.add(BlockSpamStep)
+            self.flow.answered.add(BlockSpamStep)
+            self.flow.plan.discard(self.flow._steps.index(BlockSpamStep))
         await self.complete(
             interaction,
-            f"{preset.emoji} {preset.label} starter set on · {preset.blurb}",
+            f"{preset.emoji} {preset.label} starter set on · {preset.blurb}"
+            if len(changes) == len(preset.settings) + 3 * bool(preset.xp_rate)
+            else f"{preset.emoji} {preset.label} starter set · your own choices kept",
         )
 
 
@@ -758,7 +852,7 @@ class _GreetSaveButton(discord.ui.Button):  # type: ignore[type-arg]
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: GreetMembersStep = self.view  # type: ignore[assignment]
-        await view.apply(interaction)
+        await view.press(interaction, view.apply)
 
 
 class GreetMembersStep(_StepView):
@@ -962,6 +1056,10 @@ class _CreateStaffRoleButton(discord.ui.Button):  # type: ignore[type-arg]
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:
+        view: ModeratorsStep | HelpDeskStep = self.view  # type: ignore[assignment]
+        await view.press(interaction, self._create)
+
+    async def _create(self, interaction: discord.Interaction) -> None:
         view = self.view
         if not await safe_defer(interaction):
             return
@@ -1018,7 +1116,7 @@ class _ModSaveButton(discord.ui.Button):  # type: ignore[type-arg]
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: ModeratorsStep = self.view  # type: ignore[assignment]
-        await view.apply(interaction)
+        await view.press(interaction, view.apply)
 
 
 class ModeratorsStep(_StepView):
@@ -1071,6 +1169,11 @@ class ModeratorsStep(_StepView):
         self.refresh_items()
 
     def render(self) -> discord.Embed:
+        no_role = (
+            "Press **Create a Staff role for me**."
+            if self.flow.can_create(Action.CREATE_ROLE)
+            else "Create one in Server Settings first, then pick it here."
+        )
         embed = discord.Embed(
             title=f"🛡️ {self.title}",
             description=(
@@ -1078,7 +1181,7 @@ class ModeratorsStep(_StepView):
                 "We'll use safe defaults for everything else.\n\n"
                 "“Tell members why” sends someone a short note when they're "
                 "warned or removed, so they know what happened.\n\n"
-                "No staff role yet? Press **Create a Staff role for me**."
+                f"No staff role yet? {no_role}"
             ),
             color=discord.Color.blurple(),
         )
@@ -1177,7 +1280,7 @@ class _SpamSaveButton(discord.ui.Button):  # type: ignore[type-arg]
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: BlockSpamStep = self.view  # type: ignore[assignment]
-        await view.apply(interaction)
+        await view.press(interaction, view.apply)
 
 
 class BlockSpamStep(_StepView):
@@ -1438,7 +1541,7 @@ class _LogSaveButton(discord.ui.Button):  # type: ignore[type-arg]
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: LogChannelStep = self.view  # type: ignore[assignment]
-        await view.apply(interaction)
+        await view.press(interaction, view.apply)
 
 
 class LogChannelStep(_StepView):
@@ -1887,7 +1990,7 @@ class _RewardNextButton(discord.ui.Button):  # type: ignore[type-arg]
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: RewardActivityStep = self.view  # type: ignore[assignment]
-        await view.on_next(interaction)
+        await view.press(interaction, view.on_next)
 
 
 class _RoleSourceSelect(discord.ui.Select):  # type: ignore[type-arg]
@@ -1993,7 +2096,7 @@ class _RewardSaveButton(discord.ui.Button):  # type: ignore[type-arg]
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: RewardActivityStep = self.view  # type: ignore[assignment]
-        await view.apply(interaction)
+        await view.press(interaction, view.apply)
 
 
 class RewardActivityStep(_StepView):
@@ -2406,7 +2509,7 @@ class _HelpDeskSaveButton(discord.ui.Button):  # type: ignore[type-arg]
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: HelpDeskStep = self.view  # type: ignore[assignment]
-        await view.apply(interaction)
+        await view.press(interaction, view.apply)
 
 
 class HelpDeskStep(_StepView):
@@ -2663,7 +2766,7 @@ class _CmdAccessSaveButton(discord.ui.Button):  # type: ignore[type-arg]
 
     async def callback(self, interaction: discord.Interaction) -> None:
         view: CommandChannelsStep = self.view  # type: ignore[assignment]
-        await view.apply(interaction)
+        await view.press(interaction, view.apply)
 
 
 class CommandChannelsStep(_StepView):
@@ -3197,7 +3300,7 @@ class EssentialSummaryView(BaseView):
             description="Here's what you switched on. You can change any of it later.",
             color=discord.Color.green(),
         )
-        if self.flow.unavailable or self.flow.skipped or self.flow.covered:
+        if not self.flow.everything_answered:
             embed.title = "Setup summary"
             embed.color = discord.Color.blurple()
         if self.flow.unavailable:

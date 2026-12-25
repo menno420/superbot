@@ -110,15 +110,9 @@ async def _open_hub(
 ) -> tuple[discord.Embed, discord.ui.View]:
     guild_id = interaction.guild_id
     if name == "command_access":
-        from views.settings.edit_command_access import (
-            CommandAccessView,
-            build_command_access_embed,
-        )
+        from views.settings.edit_command_access import open_command_access
 
-        return (
-            await build_command_access_embed(guild_id),
-            CommandAccessView(interaction.user),
-        )
+        return await open_command_access(interaction)
     if name == "settings":
         from views.settings.hub import SettingsHubView
 
