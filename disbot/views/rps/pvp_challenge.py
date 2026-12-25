@@ -11,9 +11,10 @@ import logging
 
 import discord
 
-from core.runtime.interaction_helpers import safe_edit
+from core.runtime.interaction_helpers import safe_defer, safe_edit
 from services import economy_service, game_state_service, game_wager_workflow
 from utils.rps_rules import DEFAULT_VARIATION
+from utils.terminal_guard import SettleOnceMixin
 from views.rps._helpers import (
     RPS_PVP_ESCROW_SUBSYSTEM,
     RPS_PVP_ESCROW_VERSION,
@@ -26,7 +27,7 @@ from views.rps._helpers import (
 logger = logging.getLogger("bot.rps.pvp_challenge")
 
 
-class _RpsPvpChallengeView(discord.ui.View):
+class _RpsPvpChallengeView(SettleOnceMixin, discord.ui.View):
     def __init__(
         self,
         challenger: discord.Member,
@@ -54,6 +55,9 @@ class _RpsPvpChallengeView(discord.ui.View):
 
     @discord.ui.button(label="Accept", style=discord.ButtonStyle.green, emoji="✅")
     async def accept(self, interaction: discord.Interaction, _: discord.ui.Button):
+        if not self.claim_settlement():
+            await safe_defer(interaction)  # a second press; the first one counts
+            return
         # Local import avoids the views.rps.pvp_play → views.rps.pvp_challenge
         # cycle.
         from views.rps.pvp_play import _RpsPvpPlayView
@@ -69,6 +73,7 @@ class _RpsPvpChallengeView(discord.ui.View):
             content="✅ Challenge accepted — both players, choose your move!",
             view=self,
         ):
+            self.rearm_settlement()
             return
         # P0-1 (D1) — escrow both stakes the moment the challenge is
         # accepted.  The pot leaves both wallets atomically here, so the
@@ -93,6 +98,17 @@ class _RpsPvpChallengeView(discord.ui.View):
                     content=(
                         "❌ Challenge cancelled — both players need "
                         f"**{self.bet}** 🪙 to stake."
+                    ),
+                    view=self,
+                )
+                self.stop()
+                return
+            except game_wager_workflow.WagerAlreadyOpenError:
+                await safe_edit(
+                    interaction,
+                    content=(
+                        "❌ Challenge cancelled. One of you still has a bet open in "
+                        "this channel. Finish that game first."
                     ),
                     view=self,
                 )
@@ -151,6 +167,9 @@ class _RpsPvpChallengeView(discord.ui.View):
 
     @discord.ui.button(label="Decline", style=discord.ButtonStyle.red, emoji="❌")
     async def decline(self, interaction: discord.Interaction, _: discord.ui.Button):
+        if not self.claim_settlement():
+            await safe_defer(interaction)
+            return
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]
         await safe_edit(
@@ -161,6 +180,8 @@ class _RpsPvpChallengeView(discord.ui.View):
         self.stop()
 
     async def on_timeout(self):
+        if not self.claim_settlement():
+            return
         if self.message is None:
             self.stop()
             return
