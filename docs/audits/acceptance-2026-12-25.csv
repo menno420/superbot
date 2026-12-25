@@ -1,0 +1,1029 @@
+surface,name,subsystem_or_target,offline_check,live_case
+slash,/admin,admin,deny,-
+slash,/help,help,private,H1 H2
+slash,/moderation,moderation,deny,-
+slash,/karma,karma,private,-
+slash,/uwulock add,uwulock,deny,-
+slash,/uwulock remove,uwulock,deny,-
+slash,/uwulock list,uwulock,deny,-
+slash,/uwulock server start,uwulock,deny,-
+slash,/uwulock server stop,uwulock,deny,-
+slash,/swearjar show,swearjar,deny,-
+slash,/swearjar reset,swearjar,deny,-
+slash,/utility,utility,deny,-
+slash,/myprofile,utility,private,-
+slash,/profile,utility,private,-
+slash,/economy,economy,private,-
+slash,/giveaway start,proof_channel,deny,-
+slash,/giveaway end,proof_channel,deny,-
+slash,/giveaway reroll,proof_channel,deny,-
+slash,/giveaway cancel,proof_channel,deny,-
+slash,/giveaway list,proof_channel,deny,-
+slash,/signup bloons,event_signup,deny,-
+slash,/signup event,event_signup,deny,-
+slash,/signup close,event_signup,deny,-
+slash,/signup list,event_signup,deny,-
+slash,/quiz,quiz,private,-
+slash,/quizadmin,quiz,deny,-
+slash,/adventure,adventure,private,-
+slash,/platform,diagnostic,deny,-
+slash,/ai usage,ai,deny,U1
+slash,/ai status,ai,deny,-
+slash,/ai readiness,ai,deny,-
+slash,/ai diagnostics,ai,deny,-
+slash,/ai providers,ai,deny,-
+slash,/ai routing,ai,deny,-
+slash,/ai forget,ai,deny,-
+slash,/ai support-report,ai,deny,-
+slash,/ai policy,ai,deny,-
+slash,/ai settings,ai,deny,-
+slash,/imagine quick,ai,deny,-
+slash,/imagine quality,ai,deny,-
+slash,/imagine usage,ai,deny,-
+slash,/aimenu,ai,deny,-
+slash,/btd6menu,btd6,private,B2
+slash,/btd6 income,-,deny,-
+slash,/btd6 rbe,-,deny,-
+slash,/btd6 round,-,deny,-
+slash,/btd6 tower,-,deny,-
+slash,/btd6 estimate,-,deny,-
+slash,/btd6 hero,-,deny,-
+slash,/btd6 relic,-,deny,-
+slash,/btd6 ct,-,deny,-
+slash,/btd6 ask,-,deny,-
+slash,/btd6 profile,-,deny,-
+slash,/btd6 status,-,deny,-
+slash,/btd6 diagnostics,-,deny,-
+slash,/btd6 test-intent,-,deny,-
+slash,/btd6 strat browse,-,deny,-
+slash,/btd6 strat mine,-,deny,-
+slash,/btd6 strat strategy,-,deny,-
+slash,/btd6 strat strategy-audit,-,deny,-
+slash,/btd6 strat submit,-,deny,-
+slash,/btd6 strat pending,-,deny,-
+slash,/btd6 strat strategies,-,deny,-
+slash,/btd6 strat why-no-response,-,deny,-
+slash,/btd6 ops readiness,-,deny,-
+slash,/btd6 ops runs,-,deny,-
+slash,/btd6 ops source_enable,-,deny,-
+slash,/btd6 ops source_disable,-,deny,-
+slash,/btd6 ops seed-data,-,deny,-
+slash,/btd6 ops announcechannel,-,deny,-
+slash,/btd6 events live,-,deny,-
+slash,/btd6 events event,-,deny,-
+slash,/btd6 events leaderboard,-,deny,-
+slash,/btd6 events sources,-,deny,-
+slash,/btd6 events source-health,-,deny,-
+slash,/btd6 events latest-data,-,deny,-
+slash,/btd6 events refresh-source,-,deny,-
+slash,/btd6 events grounding,-,deny,-
+slash,/pm,project_moon,private,-
+slash,/roll,general,private,-
+slash,/leaderboard,leaderboard,private,-
+slash,/settings,settings,deny,-
+slash,/games,games,private,-
+slash,/community,community,deny,-
+slash,/counters,counters,deny,-
+slash,/setup-advanced,-,deny,-
+slash,/setup-describe,-,deny,-
+slash,/setup-hub,-,deny,-
+slash,/setup-depth,-,deny,-
+slash,/setup-skip,-,deny,-
+slash,/setup-unskip,-,deny,-
+slash,/setup-reset,-,deny,-
+slash,/setup-delegate,-,deny,S2
+slash,/setup-undelegate,-,deny,S2
+slash,/setup-status,-,deny,-
+slash,/setup,-,deny,S3 S4
+slash,/server-management,server_management,deny,-
+slash,/posts,server_management,private,-
+slash,/bugreport,-,deny,-
+slash,/dispatch,-,deny,-
+slash,/uxlab,ux_lab,deny,-
+context,Add reaction role,-,listed,-
+context,Uwulock,-,listed,-
+prefix,!+prize,proof_channel,refused,-
+prefix,!-prize,proof_channel,refused,-
+prefix,!420,four_twenty,injected,-
+prefix,!adminmenu,admin,refused,-
+prefix,!adventure,adventure,injected,-
+prefix,!ai diagnostics,ai,refused,-
+prefix,!ai forget,ai,refused,-
+prefix,!ai policy,ai,refused,-
+prefix,!ai providers,ai,refused,-
+prefix,!ai readiness,ai,refused,-
+prefix,!ai routing,ai,refused,-
+prefix,!ai settings,ai,refused,-
+prefix,!ai status,ai,refused,-
+prefix,!ai support-report,ai,refused,-
+prefix,!ai why-no-response,ai,refused,-
+prefix,!ai,ai,refused,-
+prefix,!aimenu,ai,refused,-
+prefix,!aireview channel,-,refused,-
+prefix,!aireview export,-,refused,-
+prefix,!aireview list,-,refused,-
+prefix,!aireview off,-,refused,-
+prefix,!aireview preset add,-,refused,-
+prefix,!aireview preset from,-,refused,-
+prefix,!aireview preset list,-,refused,-
+prefix,!aireview preset remove,-,refused,-
+prefix,!aireview preset,-,refused,-
+prefix,!aireview resolve,-,refused,-
+prefix,!aireview,-,refused,-
+prefix,!ascend,mining,injected,-
+prefix,!assignroles,role,refused,-
+prefix,!automod,automod,refused,-
+prefix,!avatar,utility,injected,-
+prefix,!bait,fishing,injected,-
+prefix,!balance,economy,injected,-
+prefix,!ban,moderation,refused,-
+prefix,!bjstart,blackjack,refused,-
+prefix,!bjstatus,blackjack,injected,-
+prefix,!bjtournament,blackjack,refused,-
+prefix,!blackjack,blackjack,injected,-
+prefix,!boathouse,fishing,injected,-
+prefix,!botinfo,utility,injected,-
+prefix,!btd6 ask,-,injected,-
+prefix,!btd6 ct,-,injected,-
+prefix,!btd6 ctteam,-,injected,-
+prefix,!btd6 diagnostics,-,injected,-
+prefix,!btd6 estimate,-,injected,-
+prefix,!btd6 events event,-,injected,-
+prefix,!btd6 events grounding,-,injected,-
+prefix,!btd6 events latest-data,-,injected,-
+prefix,!btd6 events leaderboard,-,injected,-
+prefix,!btd6 events live,-,injected,-
+prefix,!btd6 events refresh-source,-,refused,-
+prefix,!btd6 events source-health,-,injected,-
+prefix,!btd6 events sources,-,injected,-
+prefix,!btd6 events,-,injected,-
+prefix,!btd6 hero,-,injected,-
+prefix,!btd6 income,-,injected,-
+prefix,!btd6 ops announcechannel,-,injected,-
+prefix,!btd6 ops readiness,-,injected,-
+prefix,!btd6 ops runs,-,injected,-
+prefix,!btd6 ops seed-data,-,injected,-
+prefix,!btd6 ops source_disable,-,injected,-
+prefix,!btd6 ops source_enable,-,injected,-
+prefix,!btd6 ops,-,injected,-
+prefix,!btd6 profile,-,injected,-
+prefix,!btd6 rbe,-,injected,-
+prefix,!btd6 relic,-,injected,-
+prefix,!btd6 round,-,injected,-
+prefix,!btd6 status,-,injected,-
+prefix,!btd6 strat browse,-,injected,-
+prefix,!btd6 strat mine,-,injected,-
+prefix,!btd6 strat pending,-,refused,-
+prefix,!btd6 strat strategies,-,injected,-
+prefix,!btd6 strat strategy,-,injected,-
+prefix,!btd6 strat strategy-audit,-,refused,-
+prefix,!btd6 strat submit,-,injected,-
+prefix,!btd6 strat why-no-response,-,refused,-
+prefix,!btd6 strat,-,injected,-
+prefix,!btd6 test-intent,-,injected,-
+prefix,!btd6 tower,-,injected,-
+prefix,!btd6,-,injected,B1
+prefix,!btd6events event,-,injected,-
+prefix,!btd6events grounding,-,injected,-
+prefix,!btd6events latest-data,-,injected,-
+prefix,!btd6events leaderboard,-,injected,-
+prefix,!btd6events live,-,injected,-
+prefix,!btd6events refresh-source,-,refused,-
+prefix,!btd6events source-health,-,injected,-
+prefix,!btd6events sources,-,injected,-
+prefix,!btd6events,-,injected,-
+prefix,!btd6menu,btd6,injected,-
+prefix,!btd6ops announcechannel,-,injected,-
+prefix,!btd6ops readiness,-,injected,-
+prefix,!btd6ops runs,-,injected,-
+prefix,!btd6ops seed-data,-,injected,-
+prefix,!btd6ops source_disable,-,injected,-
+prefix,!btd6ops source_enable,-,injected,-
+prefix,!btd6ops,-,injected,-
+prefix,!btd6ref ct,-,injected,-
+prefix,!btd6ref hero,-,injected,-
+prefix,!btd6ref income,-,injected,-
+prefix,!btd6ref rbe,-,injected,-
+prefix,!btd6ref relic,-,injected,-
+prefix,!btd6ref round,-,injected,-
+prefix,!btd6ref tower,-,injected,-
+prefix,!btd6ref,-,injected,-
+prefix,!btd6strat browse,-,injected,-
+prefix,!btd6strat mine,-,injected,-
+prefix,!btd6strat pending,-,refused,-
+prefix,!btd6strat strategies,-,injected,-
+prefix,!btd6strat strategy,-,injected,-
+prefix,!btd6strat strategy-audit,-,refused,-
+prefix,!btd6strat submit,-,injected,-
+prefix,!btd6strat why-no-response,-,refused,-
+prefix,!btd6strat,-,injected,-
+prefix,!build,mining,injected,-
+prefix,!buildable,mining,injected,-
+prefix,!buildlist,mining,injected,-
+prefix,!bulkcreate,channel,refused,-
+prefix,!bulkdelete,channel,refused,-
+prefix,!buy,mining,injected,-
+prefix,!casino,casino,injected,-
+prefix,!catch,creature,injected,-
+prefix,!cbattle,-,injected,-
+prefix,!cbattletop,-,injected,-
+prefix,!cbrecord,-,injected,-
+prefix,!chain create,chain,refused,-
+prefix,!chain delete,chain,refused,-
+prefix,!chain list,chain,injected,-
+prefix,!chain removelimit,chain,refused,-
+prefix,!chain setlimit,chain,refused,-
+prefix,!chain,chain,injected,-
+prefix,!chainmenu,chain,refused,-
+prefix,!channelinfo,channel,refused,-
+prefix,!channelmenu,channel,refused,-
+prefix,!character,mining,injected,-
+prefix,!characters,mining,injected,-
+prefix,!check_database,diagnostic,refused,-
+prefix,!chop,mining,injected,-
+prefix,!cleanup,cleanup,refused,-
+prefix,!cleanuphistory,cleanup,refused,-
+prefix,!clear,utility,refused,-
+prefix,!clearwarnings,moderation,refused,-
+prefix,!clone,channel,refused,-
+prefix,!cog,admin,refused,-
+prefix,!coglist,admin,refused,-
+prefix,!community,community,injected,-
+prefix,!cook,mining,injected,-
+prefix,!count_info,counting,injected,-
+prefix,!count_refresh,counting,refused,-
+prefix,!count_rules,counting,injected,-
+prefix,!counterpreset,counters,refused,-
+prefix,!counters,counters,refused,-
+prefix,!countingmenu,counting,refused,-
+prefix,!counttop,counting,injected,-
+prefix,!craftbait,fishing,injected,-
+prefix,!craftcharm,fishing,injected,-
+prefix,!craftcurio,fishing,injected,-
+prefix,!craftpearl,fishing,injected,-
+prefix,!craftrod,fishing,injected,-
+prefix,!create,channel,refused,-
+prefix,!createrole,role,refused,-
+prefix,!creatures,creature,injected,-
+prefix,!curios,fishing,injected,-
+prefix,!daily,economy,injected,-
+prefix,!debugroles,role,refused,-
+prefix,!del,channel,refused,-
+prefix,!deleterole,role,refused,-
+prefix,!descend,mining,injected,-
+prefix,!dex,creature,injected,-
+prefix,!dextop,creature,injected,-
+prefix,!diagnostic_bot_status,diagnostic,refused,-
+prefix,!diagnostics,diagnostic,refused,-
+prefix,!dm_challenge,deathmatch,injected,-
+prefix,!dm_help,deathmatch,injected,-
+prefix,!dock,fishing,injected,-
+prefix,!economymenu,economy,injected,-
+prefix,!eightball,general,injected,-
+prefix,!end_match,counting,refused,-
+prefix,!equip,mining,injected,-
+prefix,!evt,channel,refused,-
+prefix,!explore,mining,injected,-
+prefix,!fact,general,injected,-
+prefix,!farm,farm,injected,-
+prefix,!fastmine,mining,injected,-
+prefix,!find_command,diagnostic,refused,-
+prefix,!fish,fishing,injected,F1 F3
+prefix,!fishery,fishing,injected,-
+prefix,!fishing,fishing,injected,F2
+prefix,!fishlog,fishing,injected,-
+prefix,!fishtop,fishing,injected,-
+prefix,!flip,general,injected,-
+prefix,!force,-,refused,-
+prefix,!forecast,fishing,injected,-
+prefix,!forge,mining,injected,-
+prefix,!games,games,injected,-
+prefix,!gear,mining,injected,-
+prefix,!generalmenu,general,injected,-
+prefix,!giveaway cancel,proof_channel,refused,-
+prefix,!giveaway end,proof_channel,refused,-
+prefix,!giveaway list,proof_channel,refused,-
+prefix,!giveaway reroll,proof_channel,refused,-
+prefix,!giveaway start,proof_channel,refused,-
+prefix,!giveaway,proof_channel,refused,-
+prefix,!givexp,xp,refused,-
+prefix,!greet,general,injected,-
+prefix,!help,help,injected,H2
+prefix,!home,mining,injected,-
+prefix,!imagemod,image_moderation,refused,-
+prefix,!info,utility,injected,-
+prefix,!inventory,inventory,injected,-
+prefix,!invite,utility,refused,-
+prefix,!joblist,economy,injected,-
+prefix,!joke,general,injected,-
+prefix,!karma add,karma,injected,-
+prefix,!karma,karma,injected,-
+prefix,!kick,moderation,refused,-
+prefix,!latency,diagnostic,refused,-
+prefix,!leaderboard,leaderboard,injected,-
+prefix,!lifecycle,diagnostic,refused,-
+prefix,!list,channel,refused,-
+prefix,!list_commands_detailed,diagnostic,refused,-
+prefix,!listreactroles,role,refused,-
+prefix,!loadall,admin,refused,-
+prefix,!loadout,mining,injected,-
+prefix,!lock,channel,refused,-
+prefix,!logging create,logging,refused,-
+prefix,!logging routes,logging,refused,-
+prefix,!logging set,logging,refused,-
+prefix,!logging status,logging,refused,-
+prefix,!logging test,logging,refused,-
+prefix,!logging,logging,refused,-
+prefix,!loglevel,admin,refused,-
+prefix,!market,mining,injected,-
+prefix,!membercount,utility,injected,-
+prefix,!mine,mining,injected,-
+prefix,!mineinv,mining,injected,-
+prefix,!minemenu,mining,injected,-
+prefix,!minestats,mining,injected,-
+prefix,!mineworld,mining,injected,-
+prefix,!modlogs,moderation,refused,-
+prefix,!modmenu,moderation,refused,-
+prefix,!motivate,general,injected,-
+prefix,!move,channel,refused,-
+prefix,!myprofile,utility,injected,-
+prefix,!paragon,-,injected,-
+prefix,!pay,economy,injected,-
+prefix,!permissions,channel,refused,-
+prefix,!pick,general,injected,-
+prefix,!ping,utility,injected,-
+prefix,!platform access,diagnostic,refused,-
+prefix,!platform anchors,diagnostic,refused,-
+prefix,!platform automation,diagnostic,refused,-
+prefix,!platform backfill,diagnostic,refused,-
+prefix,!platform bindings,diagnostic,refused,-
+prefix,!platform caches,diagnostic,refused,-
+prefix,!platform cleanup-preview,diagnostic,refused,-
+prefix,!platform command-access,diagnostic,refused,-
+prefix,!platform consistency,diagnostic,refused,-
+prefix,!platform counting-health,diagnostic,refused,-
+prefix,!platform customization,diagnostic,refused,-
+prefix,!platform economy,diagnostic,refused,-
+prefix,!platform economytrend,diagnostic,refused,-
+prefix,!platform finding,diagnostic,refused,-
+prefix,!platform findings,diagnostic,refused,-
+prefix,!platform flag,diagnostic,refused,-
+prefix,!platform flags,diagnostic,refused,-
+prefix,!platform health,diagnostic,refused,-
+prefix,!platform identity,diagnostic,refused,-
+prefix,!platform lifecycle,diagnostic,refused,-
+prefix,!platform locks,diagnostic,refused,-
+prefix,!platform media,diagnostic,refused,-
+prefix,!platform migrations,diagnostic,refused,-
+prefix,!platform participation-schemas,diagnostic,refused,-
+prefix,!platform provisioning,diagnostic,refused,-
+prefix,!platform resource-requirements,diagnostic,refused,-
+prefix,!platform resources,diagnostic,refused,-
+prefix,!platform runtime,diagnostic,refused,-
+prefix,!platform schemas,diagnostic,refused,-
+prefix,!platform sessions,diagnostic,refused,-
+prefix,!platform setting,diagnostic,refused,-
+prefix,!platform settings-registry,diagnostic,refused,-
+prefix,!platform setup-readiness,diagnostic,refused,-
+prefix,!platform slow,diagnostic,refused,-
+prefix,!platform startup,diagnostic,refused,-
+prefix,!platform status,diagnostic,refused,-
+prefix,!platform tasks,diagnostic,refused,-
+prefix,!platform views,diagnostic,refused,-
+prefix,!platform,diagnostic,refused,-
+prefix,!pm damage,project_moon,injected,-
+prefix,!pm ego,project_moon,injected,-
+prefix,!pm list,project_moon,injected,-
+prefix,!pm lookup,project_moon,injected,-
+prefix,!pm mechanic,project_moon,injected,-
+prefix,!pm origins,project_moon,injected,-
+prefix,!pm sin,project_moon,injected,-
+prefix,!pm sinner,project_moon,injected,-
+prefix,!pm status,project_moon,injected,-
+prefix,!pm,project_moon,injected,-
+prefix,!poker,casino,injected,-
+prefix,!poll,utility,injected,-
+prefix,!posts,server_management,refused,-
+prefix,!prizemenu,proof_channel,refused,-
+prefix,!prizestatus,proof_channel,refused,-
+prefix,!profile,utility,injected,-
+prefix,!query_logs,diagnostic,refused,-
+prefix,!quickcraft,mining,injected,-
+prefix,!quiz,quiz,injected,-
+prefix,!quizadmin,quiz,refused,-
+prefix,!quote,general,injected,-
+prefix,!rank,xp,injected,-
+prefix,!reactroles,role,refused,-
+prefix,!recent_errors,diagnostic,refused,-
+prefix,!refreshmembers,role,refused,-
+prefix,!remind,utility,injected,-
+prefix,!removereactrole,role,refused,-
+prefix,!rename,channel,refused,-
+prefix,!repair,mining,injected,-
+prefix,!reset_count,counting,refused,-
+prefix,!reset_inventory,mining,injected,-
+prefix,!resetxp,xp,refused,-
+prefix,!restart,admin,refused,-
+prefix,!rod,fishing,injected,-
+prefix,!rodrecipes,fishing,injected,-
+prefix,!rolecreator,role,refused,-
+prefix,!roleinfo,role,injected,-
+prefix,!rolemenu,role,refused,-
+prefix,!roles,role,injected,-
+prefix,!rolesettings,role,refused,-
+prefix,!roll,general,injected,-
+prefix,!rps,-,injected,-
+prefix,!rpsbot,-,injected,-
+prefix,!rpshelp,-,injected,-
+prefix,!rpsmatchup,-,refused,-
+prefix,!rpsregister,-,refused,-
+prefix,!rpssettings,-,refused,-
+prefix,!rpsstart,-,refused,-
+prefix,!sail,fishing,injected,-
+prefix,!security,security,refused,-
+prefix,!sell,mining,injected,-
+prefix,!sellall,mining,injected,-
+prefix,!serverinfo,utility,injected,-
+prefix,!servermanagement,server_management,refused,-
+prefix,!serverstats,admin,refused,-
+prefix,!set,channel,refused,-
+prefix,!set_skip_numbers,counting,refused,-
+prefix,!setlogchannel,economy,refused,-
+prefix,!setrole,role,refused,-
+prefix,!settings access,settings,refused,-
+prefix,!settings,settings,refused,-
+prefix,!setup,-,refused,-
+prefix,!setupadvanced,-,injected,-
+prefix,!setupdescribe,-,refused,-
+prefix,!setupstatus,-,refused,-
+prefix,!shop,economy,injected,-
+prefix,!signup close,event_signup,refused,-
+prefix,!signup,event_signup,refused,-
+prefix,!skill,mining,injected,-
+prefix,!skills,mining,injected,-
+prefix,!slashes,admin,refused,-
+prefix,!slowmode,channel,refused,-
+prefix,!spotlight,community_spotlight,injected,-
+prefix,!starboard ignore,-,refused,-
+prefix,!starboard off,-,refused,-
+prefix,!starboard panel,-,refused,-
+prefix,!starboard selfstar,-,refused,-
+prefix,!starboard unignore,-,refused,-
+prefix,!starboard,-,refused,-
+prefix,!start_match,counting,refused,-
+prefix,!stash,mining,injected,-
+prefix,!swearjar reset,swearjar,refused,-
+prefix,!swearjar,swearjar,injected,-
+prefix,!syncslash,admin,refused,-
+prefix,!system_info,diagnostic,refused,-
+prefix,!teams,general,injected,-
+prefix,!temprole,-,refused,-
+prefix,!temproles,-,injected,-
+prefix,!test_notification,diagnostic,refused,-
+prefix,!thanks,karma,injected,-
+prefix,!ticket add,ticket,injected,-
+prefix,!ticket claim,ticket,injected,-
+prefix,!ticket close,ticket,injected,-
+prefix,!ticket new,ticket,injected,-
+prefix,!ticket remove,ticket,injected,-
+prefix,!ticket,ticket,injected,-
+prefix,!ticketblacklist add,ticket,refused,-
+prefix,!ticketblacklist remove,ticket,refused,-
+prefix,!ticketblacklist,ticket,refused,-
+prefix,!ticketlimit,ticket,refused,-
+prefix,!ticketpanel,ticket,refused,-
+prefix,!ticketsetup,ticket,refused,-
+prefix,!tidepool,fishing,injected,-
+prefix,!timedprize,proof_channel,refused,-
+prefix,!timeout,moderation,refused,-
+prefix,!titles,mining,injected,-
+prefix,!toggle_reset_on_wrong_count,counting,refused,-
+prefix,!toggle_turns,counting,refused,-
+prefix,!topic,channel,refused,-
+prefix,!treasury contribute,treasury,injected,-
+prefix,!treasury grant,treasury,refused,-
+prefix,!treasury,treasury,injected,-
+prefix,!trivia,general,injected,-
+prefix,!trophies,fishing,injected,-
+prefix,!unban,moderation,refused,-
+prefix,!unequip,mining,injected,-
+prefix,!unloadall,admin,refused,-
+prefix,!unlock,channel,refused,-
+prefix,!unsetrole,role,refused,-
+prefix,!unstash,mining,injected,-
+prefix,!use,mining,injected,-
+prefix,!userinfo,utility,injected,-
+prefix,!utilitymenu,utility,injected,-
+prefix,!uwulock add,uwulock,refused,-
+prefix,!uwulock remove,uwulock,refused,-
+prefix,!uwulock server stop,uwulock,refused,-
+prefix,!uwulock server,uwulock,refused,-
+prefix,!uwulock,uwulock,injected,-
+prefix,!uxlab,ux_lab,refused,-
+prefix,!validate_json_files,diagnostic,refused,-
+prefix,!vault,mining,injected,-
+prefix,!vaultupgrade,mining,injected,-
+prefix,!warn,moderation,refused,-
+prefix,!welcome,welcome,refused,-
+prefix,!word add,cleanup,refused,-
+prefix,!word list,cleanup,refused,-
+prefix,!word remove,cleanup,refused,-
+prefix,!word,cleanup,refused,-
+prefix,!wordmenu,cleanup,refused,-
+prefix,!work,economy,injected,-
+prefix,!workshop,mining,injected,-
+prefix,!world,games,injected,-
+prefix,!worldcard,games,injected,-
+prefix,!xpconfig,xp,refused,-
+prefix,!xpimport,xp,refused,-
+prefix,!xpmenu,xp,injected,-
+alias,!8ball,eightball,resolved,-
+alias,!about,botinfo,resolved,-
+alias,!activity,spotlight,resolved,-
+alias,!admin,adminmenu,resolved,-
+alias,!advancedsetup,setupadvanced,resolved,-
+alias,!adventures,adventure,resolved,-
+alias,!baitcraft,craftbait,resolved,-
+alias,!baitshop,bait,resolved,-
+alias,!bal,balance,resolved,-
+alias,!bank contribute,treasury contribute,resolved,-
+alias,!bank deposit,treasury contribute,resolved,-
+alias,!bank disburse,treasury grant,resolved,-
+alias,!bank donate,treasury contribute,resolved,-
+alias,!bank grant,treasury grant,resolved,-
+alias,!bank payout,treasury grant,resolved,-
+alias,!bank,treasury,resolved,-
+alias,!battlerecord,cbrecord,resolved,-
+alias,!battletop,cbattletop,resolved,-
+alias,!bigfish,trophies,resolved,-
+alias,!bj,blackjack,resolved,-
+alias,!bjtourn,bjtournament,resolved,-
+alias,!boat,boathouse,resolved,-
+alias,!buybait,bait,resolved,-
+alias,!buyrod,rod,resolved,-
+alias,!carve,craftcurio,resolved,-
+alias,!carvings,curios,resolved,-
+alias,!challenge,dm_challenge,resolved,-
+alias,!char,character,resolved,-
+alias,!charmcraft,craftcharm,resolved,-
+alias,!checkdb,check_database,resolved,-
+alias,!chickenfarm,farm,resolved,-
+alias,!choose,pick,resolved,-
+alias,!ci,count_info,resolved,-
+alias,!cm,countingmenu,resolved,-
+alias,!cogs,coglist,resolved,-
+alias,!cogslist,coglist,resolved,-
+alias,!coinflip,flip,resolved,-
+alias,!collection,dex,resolved,-
+alias,!coop,farm,resolved,-
+alias,!counting,countingmenu,resolved,-
+alias,!counting_leaderboard,leaderboard,resolved,-
+alias,!counting_top,counttop,resolved,-
+alias,!countlb,leaderboard,resolved,-
+alias,!cr,count_rules,resolved,-
+alias,!craft,build,resolved,-
+alias,!creaturebattle,cbattle,resolved,-
+alias,!creaturemenu,creatures,resolved,-
+alias,!crf,count_refresh,resolved,-
+alias,!ct,counttop,resolved,-
+alias,!curio,curios,resolved,-
+alias,!curiocraft,craftcurio,resolved,-
+alias,!deathmatch,dm_challenge,resolved,-
+alias,!deathmatch_help,dm_help,resolved,-
+alias,!describesetup,setupdescribe,resolved,-
+alias,!diag,diagnostics,resolved,-
+alias,!diag_status,diagnostic_bot_status,resolved,-
+alias,!dice,roll,resolved,-
+alias,!dm,dm_challenge,resolved,-
+alias,!dm_lb,leaderboard,resolved,-
+alias,!dm_leaderboard,leaderboard,resolved,-
+alias,!economy,economymenu,resolved,-
+alias,!em,end_match,resolved,-
+alias,!errors,recent_errors,resolved,-
+alias,!essentialsetup,setup,resolved,-
+alias,!farmlb,leaderboard,resolved,-
+alias,!findcmd,find_command,resolved,-
+alias,!fishdex,fishlog,resolved,-
+alias,!fishfarm,fishery,resolved,-
+alias,!fishforecast,forecast,resolved,-
+alias,!fishingdock,dock,resolved,-
+alias,!fishingweather,forecast,resolved,-
+alias,!fishlb,leaderboard,resolved,-
+alias,!fishmenu,fishing,resolved,-
+alias,!fishtrophy,trophies,resolved,-
+alias,!fourtwenty,420,resolved,-
+alias,!fourtwenty420,420,resolved,-
+alias,!gmenu,generalmenu,resolved,-
+alias,!guildmenu,servermanagement,resolved,-
+alias,!hatchery,fishery,resolved,-
+alias,!heroes,characters,resolved,-
+alias,!hilfe,help,resolved,-
+alias,!holdem,poker,resolved,-
+alias,!hunt,catch,resolved,-
+alias,!interfacelab,uxlab,resolved,-
+alias,!inv,inventory,resolved,-
+alias,!jobs,joblist,resolved,-
+alias,!lb,leaderboard,resolved,-
+alias,!lc,lifecycle,resolved,-
+alias,!limbus affinity,pm sin,resolved,-
+alias,!limbus combat,pm mechanic,resolved,-
+alias,!limbus damage,pm damage,resolved,-
+alias,!limbus damagetype,pm damage,resolved,-
+alias,!limbus ego,pm ego,resolved,-
+alias,!limbus grade,pm ego,resolved,-
+alias,!limbus keyword,pm status,resolved,-
+alias,!limbus list,pm list,resolved,-
+alias,!limbus literary,pm origins,resolved,-
+alias,!limbus lookup,pm lookup,resolved,-
+alias,!limbus mechanic,pm mechanic,resolved,-
+alias,!limbus mechanics,pm mechanic,resolved,-
+alias,!limbus origin,pm origins,resolved,-
+alias,!limbus origins,pm origins,resolved,-
+alias,!limbus search,pm lookup,resolved,-
+alias,!limbus sin,pm sin,resolved,-
+alias,!limbus sinner,pm sinner,resolved,-
+alias,!limbus sinners,pm sinner,resolved,-
+alias,!limbus sins,pm sin,resolved,-
+alias,!limbus status,pm status,resolved,-
+alias,!limbus statuses,pm status,resolved,-
+alias,!limbus what,pm lookup,resolved,-
+alias,!limbus,pm,resolved,-
+alias,!listcmds,list_commands_detailed,resolved,-
+alias,!listcogs,coglist,resolved,-
+alias,!loadouts,loadout,resolved,-
+alias,!members,membercount,resolved,-
+alias,!mineinventory,mineinv,resolved,-
+alias,!minelb,leaderboard,resolved,-
+alias,!miningleaderboard,leaderboard,resolved,-
+alias,!moderation,modmenu,resolved,-
+alias,!moorings,boathouse,resolved,-
+alias,!mystats,worldcard,resolved,-
+alias,!pearlcraft,craftpearl,resolved,-
+alias,!pets,creatures,resolved,-
+alias,!pier,dock,resolved,-
+alias,!platform cleanup-policy,platform cleanup-preview,resolved,-
+alias,!platform cleanuppreview,platform cleanup-preview,resolved,-
+alias,!platform coinflow,platform economy,resolved,-
+alias,!platform coinflowtrend,platform economytrend,resolved,-
+alias,!platform commandaccess,platform command-access,resolved,-
+alias,!platform countinghealth,platform counting-health,resolved,-
+alias,!platform readiness,platform setup-readiness,resolved,-
+alias,!platform ready,platform setup-readiness,resolved,-
+alias,!platform whyhere,platform access,resolved,-
+alias,!pm affinity,pm sin,resolved,-
+alias,!pm combat,pm mechanic,resolved,-
+alias,!pm damagetype,pm damage,resolved,-
+alias,!pm grade,pm ego,resolved,-
+alias,!pm keyword,pm status,resolved,-
+alias,!pm literary,pm origins,resolved,-
+alias,!pm mechanics,pm mechanic,resolved,-
+alias,!pm origin,pm origins,resolved,-
+alias,!pm search,pm lookup,resolved,-
+alias,!pm sinners,pm sinner,resolved,-
+alias,!pm sins,pm sin,resolved,-
+alias,!pm statuses,pm status,resolved,-
+alias,!pm what,pm lookup,resolved,-
+alias,!pool contribute,treasury contribute,resolved,-
+alias,!pool deposit,treasury contribute,resolved,-
+alias,!pool disburse,treasury grant,resolved,-
+alias,!pool donate,treasury contribute,resolved,-
+alias,!pool grant,treasury grant,resolved,-
+alias,!pool payout,treasury grant,resolved,-
+alias,!pool,treasury,resolved,-
+alias,!projectmoon affinity,pm sin,resolved,-
+alias,!projectmoon combat,pm mechanic,resolved,-
+alias,!projectmoon damage,pm damage,resolved,-
+alias,!projectmoon damagetype,pm damage,resolved,-
+alias,!projectmoon ego,pm ego,resolved,-
+alias,!projectmoon grade,pm ego,resolved,-
+alias,!projectmoon keyword,pm status,resolved,-
+alias,!projectmoon list,pm list,resolved,-
+alias,!projectmoon literary,pm origins,resolved,-
+alias,!projectmoon lookup,pm lookup,resolved,-
+alias,!projectmoon mechanic,pm mechanic,resolved,-
+alias,!projectmoon mechanics,pm mechanic,resolved,-
+alias,!projectmoon origin,pm origins,resolved,-
+alias,!projectmoon origins,pm origins,resolved,-
+alias,!projectmoon search,pm lookup,resolved,-
+alias,!projectmoon sin,pm sin,resolved,-
+alias,!projectmoon sinner,pm sinner,resolved,-
+alias,!projectmoon sinners,pm sinner,resolved,-
+alias,!projectmoon sins,pm sin,resolved,-
+alias,!projectmoon status,pm status,resolved,-
+alias,!projectmoon statuses,pm status,resolved,-
+alias,!projectmoon what,pm lookup,resolved,-
+alias,!projectmoon,pm,resolved,-
+alias,!purge,clear,resolved,-
+alias,!pvptop,cbattletop,resolved,-
+alias,!querylogs,query_logs,resolved,-
+alias,!quicksetup,setup,resolved,-
+alias,!rankings,leaderboard,resolved,-
+alias,!rc,reset_count,resolved,-
+alias,!reactionroles,reactroles,resolved,-
+alias,!reaktionsrollen,reactroles,resolved,-
+alias,!reef,tidepool,resolved,-
+alias,!rep,thanks,resolved,-
+alias,!reset_all_counts,count_refresh,resolved,-
+alias,!ri,roleinfo,resolved,-
+alias,!rodcraft,craftrod,resolved,-
+alias,!rodrecipe,rodrecipes,resolved,-
+alias,!rodshop,rod,resolved,-
+alias,!rpsbegin,rpsstart,resolved,-
+alias,!rpslb,leaderboard,resolved,-
+alias,!rpsreg,rpsregister,resolved,-
+alias,!rrecipes,rodrecipes,resolved,-
+alias,!selfroles,rolemenu,resolved,-
+alias,!server-management,servermanagement,resolved,-
+alias,!servermenu,servermanagement,resolved,-
+alias,!setsail,sail,resolved,-
+alias,!settopic,topic,resolved,-
+alias,!setup-status,setupstatus,resolved,-
+alias,!setup_status,setupstatus,resolved,-
+alias,!slashlist,slashes,resolved,-
+alias,!slow,slowmode,resolved,-
+alias,!sm,start_match,resolved,-
+alias,!speech add,uwulock add,resolved,-
+alias,!speech remove,uwulock remove,resolved,-
+alias,!speech server stop,uwulock server stop,resolved,-
+alias,!speech server,uwulock server,resolved,-
+alias,!speech,uwulock,resolved,-
+alias,!speechstyles add,uwulock add,resolved,-
+alias,!speechstyles remove,uwulock remove,resolved,-
+alias,!speechstyles server stop,uwulock server stop,resolved,-
+alias,!speechstyles server,uwulock server,resolved,-
+alias,!speechstyles,uwulock,resolved,-
+alias,!ssn,set_skip_numbers,resolved,-
+alias,!syncs,syncslash,resolved,-
+alias,!sysinfo,system_info,resolved,-
+alias,!testnotify,test_notification,resolved,-
+alias,!thank,thanks,resolved,-
+alias,!ticket create,ticket new,resolved,-
+alias,!ticket open,ticket new,resolved,-
+alias,!tidepools,tidepool,resolved,-
+alias,!topcatchers,dextop,resolved,-
+alias,!topfishers,fishtop,resolved,-
+alias,!transfer,pay,resolved,-
+alias,!treasury deposit,treasury contribute,resolved,-
+alias,!treasury disburse,treasury grant,resolved,-
+alias,!treasury donate,treasury contribute,resolved,-
+alias,!treasury payout,treasury grant,resolved,-
+alias,!trwc,toggle_reset_on_wrong_count,resolved,-
+alias,!tt,toggle_turns,resolved,-
+alias,!utility,utilitymenu,resolved,-
+alias,!validatejson,validate_json_files,resolved,-
+alias,!wallet,balance,resolved,-
+alias,!wordchain,chainmenu,resolved,-
+panel,<build_help_menu_view>,admin,listed,-
+panel,adminmenu,admin,listed,-
+panel,<build_help_menu_view>,adventure,opened,-
+panel,<build_help_menu_view>,ai,listed,-
+panel,aimenu,ai,listed,-
+panel,<build_help_menu_view>,automod,listed,-
+panel,<build_help_menu_view>,blackjack,opened,-
+panel,<build_help_menu_view>,btd6,opened,-
+panel,btd6menu,btd6,listed,-
+panel,<build_help_menu_view>,casino,opened,-
+panel,<build_help_menu_view>,chain,opened,-
+panel,chainmenu,chain,listed,-
+panel,<build_help_menu_view>,channel,listed,-
+panel,channelmenu,channel,listed,-
+panel,<build_help_menu_view>,cleanup,listed,-
+panel,cleanup,cleanup,listed,-
+panel,wordmenu,cleanup,listed,-
+panel,<build_help_menu_view>,community,listed,-
+panel,<build_help_menu_view>,community_spotlight,listed,-
+panel,spotlight,community_spotlight,listed,-
+panel,<build_help_menu_view>,counters,listed,-
+panel,<build_help_menu_view>,counting,opened,-
+panel,countingmenu,counting,listed,-
+panel,<build_help_menu_view>,creature,opened,-
+panel,<build_help_menu_view>,deathmatch,opened,-
+panel,<build_help_menu_view>,diagnostic,listed,-
+panel,<build_help_menu_view>,economy,listed,-
+panel,economymenu,economy,listed,-
+panel,<build_help_menu_view>,event_signup,listed,-
+panel,<build_help_menu_view>,farm,opened,-
+panel,<build_help_menu_view>,fishing,opened,-
+panel,fish,fishing,listed,F1
+panel,<build_help_menu_view>,four_twenty,opened,-
+panel,<build_help_menu_view>,games,listed,-
+panel,games,games,listed,-
+panel,<build_help_menu_view>,general,opened,-
+panel,generalmenu,general,listed,-
+panel,<build_help_menu_view>,image_moderation,listed,-
+panel,<build_help_menu_view>,inventory,opened,-
+panel,<build_help_menu_view>,karma,opened,-
+panel,<build_help_menu_view>,leaderboard,opened,-
+panel,<build_help_menu_view>,logging,listed,-
+panel,logging,logging,listed,-
+panel,<build_help_menu_view>,mining,opened,-
+panel,minemenu,mining,listed,-
+panel,<build_help_menu_view>,moderation,listed,-
+panel,modmenu,moderation,listed,-
+panel,<build_help_menu_view>,project_moon,opened,-
+panel,pm,project_moon,listed,-
+panel,<build_help_menu_view>,proof_channel,listed,-
+panel,prizemenu,proof_channel,listed,-
+panel,<build_help_menu_view>,quiz,opened,-
+panel,<build_help_menu_view>,role,listed,-
+panel,rolemenu,role,listed,-
+panel,<build_help_menu_view>,security,listed,-
+panel,<build_help_menu_view>,server_management,listed,-
+panel,servermanagement,server_management,listed,-
+panel,<build_help_menu_view>,settings,listed,-
+panel,<build_help_menu_view>,swearjar,opened,-
+panel,<build_help_menu_view>,ticket,opened,-
+panel,ticket,ticket,listed,-
+panel,<build_help_menu_view>,treasury,opened,-
+panel,<build_help_menu_view>,utility,opened,-
+panel,utilitymenu,utility,listed,-
+panel,<build_help_menu_view>,uwulock,opened,-
+panel,<build_help_menu_view>,ux_lab,listed,-
+panel,uxlab,ux_lab,listed,-
+panel,<build_help_menu_view>,welcome,listed,-
+panel,<build_help_menu_view>,xp,listed,-
+panel,xpmenu,xp,listed,-
+persistent,ai,ai,listed,-
+persistent,btd6,btd6,listed,-
+persistent,economy,economy,listed,-
+persistent,event_signup_message,event_signup,listed,-
+persistent,giveaway_entry,proof_channel,listed,-
+persistent,help:categories,help,listed,-
+persistent,mining,mining,listed,-
+persistent,moderation,moderation,listed,-
+persistent,role,role,listed,-
+persistent,server_management,server_management,listed,-
+persistent,ticket_control,ticket,listed,-
+persistent,ticket_launcher,ticket,listed,-
+persistent,ux_lab,ux_lab,listed,-
+setting,members_can_start,adventure,listed,-
+setting,ai_storyteller,adventure,listed,-
+setting,ai_enabled,ai,listed,-
+setting,ai_natural_language_enabled,ai,listed,-
+setting,ai_default_provider,ai,listed,-
+setting,ai_default_model,ai,listed,-
+setting,ai_minimum_level_default,ai,listed,-
+setting,ai_cooldown_seconds,ai,listed,-
+setting,ai_fresh_user_mention_allowance,ai,listed,-
+setting,ai_guild_instruction_profile,ai,listed,-
+setting,ai_memory_window_minutes,ai,listed,-
+setting,ai_memory_channel_scan_enabled,ai,listed,-
+setting,enabled,automod,listed,-
+setting,spam_enabled,automod,listed,-
+setting,invites_enabled,automod,listed,-
+setting,caps_enabled,automod,listed,-
+setting,mentions_enabled,automod,listed,-
+setting,cross_channel_spam_enabled,automod,listed,-
+setting,duplicate_enabled,automod,listed,-
+setting,spam_count,automod,listed,-
+setting,spam_window_seconds,automod,listed,-
+setting,caps_percent,automod,listed,-
+setting,mentions_count,automod,listed,-
+setting,cross_channel_spam_count,automod,listed,-
+setting,duplicate_count,automod,listed,-
+setting,exempt_roles,automod,listed,-
+setting,exempt_channels,automod,listed,-
+setting,default_entry_fee,blackjack,listed,-
+setting,spam_window_seconds,cleanup,listed,-
+setting,enabled,counters,listed,-
+setting,total_channel,counters,listed,-
+setting,humans_channel,counters,listed,-
+setting,bots_channel,counters,listed,-
+setting,total_template,counters,listed,-
+setting,humans_template,counters,listed,-
+setting,bots_template,counters,listed,-
+setting,turn_timeout,deathmatch,listed,-
+setting,enabled,image_moderation,listed,-
+setting,sexual_enabled,image_moderation,listed,-
+setting,violence_enabled,image_moderation,listed,-
+setting,harassment_enabled,image_moderation,listed,-
+setting,hate_enabled,image_moderation,listed,-
+setting,threshold_percent,image_moderation,listed,-
+setting,exempt_roles,image_moderation,listed,-
+setting,exempt_channels,image_moderation,listed,-
+setting,enabled,karma,listed,-
+setting,cooldown_seconds,karma,listed,-
+setting,daily_cap,karma,listed,-
+setting,reaction_emoji,karma,listed,-
+setting,picture_style,leaderboard,listed,-
+setting,enabled,logging,listed,-
+setting,auto_create_channels,logging,listed,-
+setting,messages_enabled,logging,listed,-
+setting,members_enabled,logging,listed,-
+setting,roles_enabled,logging,listed,-
+setting,moderation_enabled,logging,listed,-
+setting,channels_enabled,logging,listed,-
+setting,server_enabled,logging,listed,-
+setting,voice_enabled,logging,listed,-
+setting,event_routing,logging,listed,-
+setting,ignored_channels,logging,listed,-
+setting,ignored_users,logging,listed,-
+setting,warn_threshold,moderation,listed,-
+setting,warn_timeout_minutes,moderation,listed,-
+setting,warn_escalation_action,moderation,listed,-
+setting,dm_on_action,moderation,listed,-
+setting,dm_actions,moderation,listed,-
+setting,dm_template,moderation,listed,-
+setting,require_reason,moderation,listed,-
+setting,ban_delete_message_days,moderation,listed,-
+setting,max_timeout_minutes,moderation,listed,-
+setting,post_action_cleanup,moderation,listed,-
+setting,post_action_cleanup_limit,moderation,listed,-
+setting,public_log_actions,moderation,listed,-
+setting,public_log_channel,moderation,listed,-
+setting,moderator_role,moderation,listed,-
+setting,trusted_role,moderation,listed,-
+setting,giveaways_enabled,proof_channel,listed,-
+setting,giveaway_grant_proof,proof_channel,listed,-
+setting,giveaway_proof_minutes,proof_channel,listed,-
+setting,members_can_host,quiz,listed,-
+setting,question_seconds,quiz,listed,-
+setting,topics_off,quiz,listed,-
+setting,time_roles_stack,role,listed,-
+setting,xp_roles_stack,role,listed,-
+setting,reaction_roles_enabled,role,listed,-
+setting,default_entry_fee,rps_tournament,listed,-
+setting,enabled,security,listed,-
+setting,alert_channel,security,listed,-
+setting,raid_enabled,security,listed,-
+setting,raid_join_count,security,listed,-
+setting,raid_window_seconds,security,listed,-
+setting,raid_slowmode_channel,security,listed,-
+setting,raid_slowmode_seconds,security,listed,-
+setting,raid_lockdown_seconds,security,listed,-
+setting,age_enabled,security,listed,-
+setting,age_min_days,security,listed,-
+setting,age_action,security,listed,-
+setting,enabled,swearjar,listed,-
+setting,use_default_words,swearjar,listed,-
+setting,extra_words,swearjar,listed,-
+setting,fine,swearjar,listed,-
+setting,react,swearjar,listed,-
+setting,enabled,uwulock,listed,-
+setting,default_minutes,uwulock,listed,-
+setting,max_locked,uwulock,listed,-
+setting,default_style,uwulock,listed,-
+setting,strength,uwulock,listed,-
+setting,enabled,welcome,listed,-
+setting,join_enabled,welcome,listed,-
+setting,leave_enabled,welcome,listed,-
+setting,channel,welcome,listed,-
+setting,join_message,welcome,listed,-
+setting,leave_message,welcome,listed,-
+setting,entry_role,welcome,listed,-
+setting,card_enabled,welcome,listed,-
+setting,dm_enabled,welcome,listed,-
+setting,dm_message,welcome,listed,-
+setting,min_account_age_days,welcome,listed,-
+setting,delete_after_seconds,welcome,listed,-
+setting,xp_min,xp,listed,-
+setting,xp_max,xp,listed,-
+setting,xp_cooldown,xp,listed,-
+subsystem,admin,-,listed,-
+subsystem,server_management,-,listed,-
+subsystem,moderation,-,listed,-
+subsystem,economy,-,listed,-
+subsystem,inventory,-,opened,-
+subsystem,treasury,-,opened,-
+subsystem,ticket,-,opened,-
+subsystem,mining,-,opened,-
+subsystem,fishing,-,opened,-
+subsystem,creature,-,opened,-
+subsystem,farm,-,opened,-
+subsystem,xp,-,listed,-
+subsystem,karma,-,opened,-
+subsystem,uwulock,-,opened,-
+subsystem,swearjar,-,opened,-
+subsystem,event_signup,-,listed,-
+subsystem,role,-,listed,-
+subsystem,channel,-,listed,-
+subsystem,cleanup,-,listed,-
+subsystem,automod,-,listed,-
+subsystem,image_moderation,-,listed,-
+subsystem,games,-,listed,-
+subsystem,community,-,listed,-
+subsystem,community_spotlight,-,listed,-
+subsystem,welcome,-,listed,-
+subsystem,counters,-,listed,-
+subsystem,security,-,listed,-
+subsystem,blackjack,-,opened,-
+subsystem,casino,-,opened,-
+subsystem,btd6,-,opened,-
+subsystem,project_moon,-,opened,-
+subsystem,deathmatch,-,opened,-
+subsystem,rps_tournament,-,opened,-
+subsystem,quiz,-,opened,-
+subsystem,adventure,-,opened,-
+subsystem,counting,-,opened,-
+subsystem,chain,-,opened,-
+subsystem,leaderboard,-,opened,-
+subsystem,proof_channel,-,listed,-
+subsystem,utility,-,opened,-
+subsystem,general,-,opened,-
+subsystem,four_twenty,-,opened,-
+subsystem,help,-,listed,-
+subsystem,diagnostic,-,listed,-
+subsystem,ux_lab,-,listed,-
+subsystem,ai,-,listed,-
+subsystem,settings,-,listed,-
+subsystem,logging,-,listed,-
