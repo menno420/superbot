@@ -1,0 +1,1 @@
+- codex-discovery-evidence-dec26 · docs/audits, member-experience, test-round-plan, NEXT-TASKS and .sessions · post-deployment checks for #2661–#2663 · 2026-12-26
