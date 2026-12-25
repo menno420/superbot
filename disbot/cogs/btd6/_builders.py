@@ -1642,31 +1642,14 @@ async def build_leaderboard_embed(
         return embed
 
     lines: list[str] = []
-    latest_fetched = None
     for row in rows:
         score = format_score(norm, row.score, row.score_parts)
         lines.append(
             f"#{row.rank} **{row.display_name or '—'}** · {score}".rstrip(" ·"),
         )
-        # Track latest fetched_at for freshness — the facade strips
-        # fetched_at off the LeaderboardRow shape, but rows are sorted
-        # by rank so we'd need a separate query for that. Skip per-row
-        # freshness for MVP; surface the freshness of the newest active
-        # event we resolved instead via the embed footer below.
 
     embed.description = "\n".join(lines)
-
-    # Freshness label via the canonical helper. We use the active-event
-    # fetched_at as a proxy for "how stale is this view" — it's the same
-    # signal the panel's "Currently active" block uses.
-    if event_id is None:
-        active_for_freshness = (
-            await btd6_live.get_newest_active_race()
-            if norm == "race"
-            else await btd6_live.get_newest_active_boss()
-        )
-        if active_for_freshness is not None:
-            latest_fetched = active_for_freshness.fetched_at
+    latest_fetched = btd6_live.leaderboard_fetched_at(rows)
     parts: list[str] = []
     if footer_hint:
         parts.append(footer_hint)
@@ -1675,6 +1658,8 @@ async def build_leaderboard_embed(
         bucket = bucket_freshness(latest_fetched)
         if bucket in ("aging", "stale"):
             parts.append(f"Data: {BUCKET_BADGE[bucket]}")
+    else:
+        parts.append("Stored scores · update time unknown")
     if parts:
         embed.set_footer(text=" · ".join(parts))
 

@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import discord
+import pytest
 
 from services.btd6_view_model_service import (
     ContextHandle,
@@ -151,3 +152,29 @@ def test_views_are_hubview_subclasses() -> None:
     assert issubclass(LeaderboardBrowserView, HubView)
     assert issubclass(LeaderboardKindListView, HubView)
     assert issubclass(LeaderboardDetailView, HubView)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["race", "boss"])
+@pytest.mark.parametrize("dated", [True, False])
+async def test_stored_scores_use_their_own_timestamp(monkeypatch, kind, dated) -> None:
+    from services import btd6_live_query_service as live
+    from services.btd6_view_model_service import build_leaderboard_detail_view_model
+    from utils.db import btd6_sources
+
+    fetched = datetime(2020, 1, 1, tzinfo=timezone.utc) if dated else None
+    key = "old_rank_1" if kind == "race" else "old_standard_1_rank_1"
+    fact = {
+        "entity_key": key,
+        "body_json": {"rank": 1, "display_name": "Test", "score": 2000},
+        "fetched_at": fetched,
+    }
+    monkeypatch.setattr(btd6_sources, "search_facts", AsyncMock(return_value=[fact]))
+    monkeypatch.setattr(live, f"get_newest_active_{kind}", AsyncMock(return_value=None))
+    vm = await build_leaderboard_detail_view_model(kind, "old")
+    embed = build_leaderboard_detail_embed(vm)
+    assert "#1 **Test**" in (embed.description or "")
+    assert vm.freshness.last_success_at == fetched
+    warning = str(embed.fields[0].value)
+    assert "no data" not in warning
+    assert ("outdated" if dated else "unknown") in warning

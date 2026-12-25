@@ -98,6 +98,8 @@ def build_leaderboard_detail_embed(vm: LeaderboardDetailViewModel) -> discord.Em
     if vm.freshness.state in ("aging", "stale"):
         parts.append(f"Data: {BUCKET_BADGE[vm.freshness.state]}")
     warning = render_freshness_warning(vm.freshness.state)
+    if vm.freshness.state == "never":
+        warning = "Stored scores · update time unknown" if vm.rows else None
     if warning:
         embed.add_field(name="⚠️ Data freshness", value=warning, inline=False)
     if parts:
