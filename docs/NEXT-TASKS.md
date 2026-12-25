@@ -16,7 +16,7 @@ it, add to it, and fix what turns up. Claude and ChatGPT do much of the testing 
 
 | What | Pull requests | Still to see live |
 |---|---|---|
-| Pictures: ask in ordinary words, a picture per adventure scene, fantasy fights without gore. 10 per member per day | #2585, #2587, #2588, #2590, #2595, #2600 | the pictures of four endings; a reached limit |
+| Pictures: ask in ordinary words, a picture per adventure scene, fantasy fights without gore. 10 per member per day | #2585, #2587, #2588, #2590, #2595, #2600 | the pictures of three endings; the limit per member |
 | AI storyteller in adventures, on where a server has AI on | #2591, #2597, #2599, #2602, #2604 | a group of real players |
 | Owner monitoring: usage, charts, health, a daily report, notices when the bot is down | #2589, #2596, #2598, #2601, #2603, #2605 | a real outage and seven complete UTC days |
 | Library updates, all 13 waiting ones | #2592, #2593, #2594 | nothing |

@@ -46,7 +46,9 @@ def build_image_budget_embed(report: ai_gateway.ImageUsageReport) -> discord.Emb
     embed.add_field(
         name="Daily limits",
         value=(
-            f"Per server · **{budget.server_share('manual'):,}** neurons ({budget.server_percent}% of the member budget)\n"
+            f"Per server · **{budget.server_share('manual'):,}** neurons for members and "
+            f"**{budget.server_share('adventure'):,}** for adventures "
+            f"({budget.server_percent}% of each budget)\n"
             f"Per member · **{budget.member_images}** requests across all servers"
         ),
         inline=False,
@@ -91,7 +93,9 @@ async def open_image_budget(interaction: discord.Interaction) -> None:
         f"Member requests · {report.today_manual:,} / {limits.manual:,} neurons   "
         f"Adventure · {report.today_adventure:,} / {limits.adventure:,}\n"
         f"Monthly · {report.month:,} / {limits.monthly:,} neurons   "
-        f"Daily · {limits.server_share('manual'):,} per server · {limits.member_images} attempts per member\n"
+        f"Daily · {limits.member_images} attempts per member\n"
+        f"One server, daily · {limits.server_share('manual'):,} for members and "
+        f"{limits.server_share('adventure'):,} for adventures. After that a scene has no new picture\n"
         "Quick ≈ 58 · Quality ≈ 104 neurons. Resets at midnight UTC."
     )
     if limits.refused:
