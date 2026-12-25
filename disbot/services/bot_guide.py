@@ -109,7 +109,7 @@ def search(
 ) -> list[command_descriptions.CommandDescription]:
     """The commands ``user_tier`` may use that fit ``query`` best, best first."""
     catalog = command_descriptions.get_cached_catalog()
-    asked = set(task_finder.tokens(query[:300]))
+    asked = set(task_finder.search_terms(query[:300]))
     if catalog is None or not asked:
         return []
     if len(query.split()) > 2 and task_finder.only_filler(query):
@@ -129,6 +129,9 @@ def search(
         for entry in catalog.entries
         if _visible(entry, rank)
     ]
+    if asked == {"fishlog"}:
+        # Never suggest a cast or a crafting action as a substitute for history.
+        return [entry for entry, name, _ in rows if name == asked][:limit]
     seen: dict[str, int] = {}
     for _entry, name, text in rows:
         for word in name | text:
