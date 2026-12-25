@@ -1,175 +1,61 @@
-"""Regression tests for PR #1 — Economy → Inventory navigation lifecycle.
+"""Personal panels must never replace a shared Economy message."""
 
-Before PR #1 the Economy Inventory button created a *detached* panel
-message via ``interaction.response.send_message(view=...)``, violating
-the "one active menu message that edits in place" rule and leaving the
-user with two Economy-related messages on screen with no Back path.
-
-These tests pin the post-PR-#1 contract:
-
-* ``EconomyPanelView.inventory_btn`` defers, then edits the current
-  message in place. It does NOT call ``send_message``.
-* The Inventory view it opens carries a ``custom_id="economy:back"``
-  button (the new ``attach_back_to_economy_button`` helper).
-* The standalone ``!inventory`` command path still creates a fresh
-  menu message via the cog's existing ``send_panel`` entry — it is a
-  command entry point, not panel navigation.
-"""
-
-from __future__ import annotations
-
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import discord
 import pytest
 
+from cogs import inventory_cog
 from views.economy.main_panel import EconomyPanelView, attach_back_to_economy_button
+from views.treasury import menu
 
 
-def _author(id_: int = 1) -> MagicMock:
-    author = MagicMock(spec=discord.Member)
-    author.id = id_
-    author.display_name = "tester"
-    author.display_avatar = MagicMock(url="https://example/avatar.png")
-    author.mention = f"<@{id_}>"
-    return author
-
-
-# ---------------------------------------------------------------------------
-# inventory_btn edits, does not send_message
-# ---------------------------------------------------------------------------
-
-
-def test_a_new_economy_panel_has_no_inventory_button():
-    ids = [getattr(c, "custom_id", None) for c in EconomyPanelView().children]
-    assert "economy:inventory" not in ids
+def _author():
+    return MagicMock(spec=discord.Member, id=7, display_name="tester")
 
 
 @pytest.mark.asyncio
-async def test_inventory_btn_does_not_send_new_message():
-    """The Economy Inventory button must edit the current menu message,
-    never create a detached panel via ``send_message``. This is the
-    primary regression guard for Bug #1.
-    """
-    # The button is gone from new panels; it works on in the ones posted before.
-    view = EconomyPanelView.for_old_message()
-    btn = next(c for c in view.children if getattr(c, "custom_id", "") == "economy:inventory")
-
-    interaction = MagicMock()
-    interaction.user = _author()
-    interaction.user.id = 7
-    interaction.guild_id = 99
-    interaction.message = MagicMock()
-    interaction.response = MagicMock()
-    interaction.response.send_message = AsyncMock()  # If called, test should fail.
-    interaction.response.is_done = MagicMock(return_value=False)
-    interaction.followup = MagicMock()
-    interaction.followup.send = AsyncMock()
-    interaction.original_response = AsyncMock(return_value=MagicMock())
-
-    with patch(
-        "cogs.inventory_cog._build_combined_inventory",
-        new_callable=AsyncMock,
-        return_value={},
-    ), patch(
-        "views.economy.main_panel.safe_defer",
-        new_callable=AsyncMock,
-        return_value=True,
-    ), patch(
-        "views.economy.main_panel.safe_edit",
-        new_callable=AsyncMock,
-        return_value=True,
-    ) as edit:
-        await btn.callback(interaction)
-
-    # The bug was send_message with a view attached; assert it never happens.
-    interaction.response.send_message.assert_not_called()
-    # And edit must have been called with the new inventory view.
-    edit.assert_awaited_once()
+@pytest.mark.parametrize("target", ["treasury", "inventory"])
+@pytest.mark.parametrize("state", ["fresh", "done", "expired"])
+async def test_personal_economy_navigation(target, state, monkeypatch):
+    inventory = AsyncMock(return_value={})
+    treasury = AsyncMock(return_value=(123, 789))
+    monkeypatch.setattr(inventory_cog, "_build_combined_inventory", inventory)
+    monkeypatch.setattr(menu, "_panel_data", treasury)
+    interaction = MagicMock(user=_author(), guild_id=99, id=123)
+    interaction.response.is_done.return_value = state == "done"
+    interaction.response.defer = AsyncMock()
+    if state == "expired":
+        interaction.response.defer.side_effect = discord.NotFound(MagicMock(), "expired")
+    interaction.edit_original_response = AsyncMock()
+    button = getattr(EconomyPanelView.for_old_message(), target + "_btn")
+    await button.callback(interaction)
+    interaction.message.edit.assert_not_called()
+    if state != "fresh":
+        inventory.assert_not_called()
+        treasury.assert_not_called()
+        interaction.edit_original_response.assert_not_called()
+        return
+    interaction.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+    view = interaction.edit_original_response.await_args.kwargs["view"]
+    assert view.message is interaction.edit_original_response.return_value
+    assert "economy:back" in [c.custom_id for c in view.children]
 
 
 @pytest.mark.asyncio
-async def test_inventory_btn_attaches_back_to_economy_button():
-    """The Inventory view opened from Economy must carry the
-    ``custom_id="economy:back"`` button so the user can return.
-    """
-    # The button is gone from new panels; it works on in the ones posted before.
-    view = EconomyPanelView.for_old_message()
-    btn = next(c for c in view.children if getattr(c, "custom_id", "") == "economy:inventory")
-
-    interaction = MagicMock()
-    interaction.user = _author()
-    interaction.user.id = 7
-    interaction.guild_id = 99
-    interaction.message = MagicMock()
-
-    captured: dict = {}
-
-    async def _fake_edit(_i, *, embed=None, view=None):
-        captured["embed"] = embed
-        captured["view"] = view
-        return True
-
-    with patch(
-        "cogs.inventory_cog._build_combined_inventory",
-        new_callable=AsyncMock,
-        return_value={},
-    ), patch(
-        "views.economy.main_panel.safe_defer",
-        new_callable=AsyncMock,
-        return_value=True,
-    ), patch(
-        "views.economy.main_panel.safe_edit",
-        side_effect=_fake_edit,
-    ):
-        await btn.callback(interaction)
-
-    inv_view = captured["view"]
-    assert inv_view is not None
-    back_ids = [getattr(c, "custom_id", None) for c in inv_view.children]
-    assert "economy:back" in back_ids, (
-        f"Inventory-from-Economy must carry economy:back; got {back_ids}"
-    )
-
-
-# ---------------------------------------------------------------------------
-# Standalone !inventory still creates a fresh menu
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_standalone_inventory_command_uses_send_panel():
-    """``!inventory`` is a command entry point, not panel navigation.
-    It must continue to create a fresh menu message via the existing
-    ``send_panel`` helper — unaffected by PR #1.
-    """
-    from cogs.inventory_cog import InventoryCog
-
-    bot = MagicMock()
-    cog = InventoryCog(bot)
-
-    ctx = MagicMock()
-    ctx.author = _author()
-    ctx.guild = MagicMock()
-    ctx.guild.id = 99
-    ctx.send = AsyncMock(return_value=MagicMock())
-
-    with patch(
-        "cogs.inventory_cog._build_combined_inventory",
-        new_callable=AsyncMock,
-        return_value={},
-    ), patch(
-        "cogs.inventory_cog.send_panel",
-        new_callable=AsyncMock,
-    ) as send_panel:
-        await cog.inventory.callback(cog, ctx, None)
-
-    send_panel.assert_awaited_once()
-
-
-# ---------------------------------------------------------------------------
-# attach_back_to_economy_button — helper shape
-# ---------------------------------------------------------------------------
+async def test_inventory_is_self_only_and_lazy(monkeypatch):
+    read = AsyncMock(return_value={})
+    monkeypatch.setattr(inventory_cog, "_build_combined_inventory", read)
+    cog = inventory_cog.InventoryCog(MagicMock())
+    ctx = MagicMock(author=_author(), guild=MagicMock(id=99), send=AsyncMock())
+    await cog.inventory.callback(cog, ctx, MagicMock(id=8))
+    assert "private" in ctx.send.await_args.args[0]
+    await cog.inventory.callback(cog, ctx, None)
+    read.assert_not_called()
+    launcher = ctx.send.await_args.kwargs["view"]
+    assert launcher.permission == "member"
+    await launcher.build(MagicMock(user=ctx.author, guild_id=99))
+    read.assert_awaited_once_with(7, 99)
 
 
 def test_attach_back_to_economy_button_adds_economy_back_id():
@@ -200,3 +86,7 @@ def test_attach_back_to_economy_button_no_op_at_component_cap():
     added = attach_back_to_economy_button(view, _author())
     assert added is False
     assert len(view.children) == 25
+
+
+def test_new_economy_panels_leave_inventory_to_character():
+    assert "economy:inventory" not in [c.custom_id for c in EconomyPanelView().children]

@@ -76,7 +76,8 @@ async def test_level_up_feed_caps_at_max_entries():
 
 
 @pytest.mark.asyncio
-async def test_the_leaderboard_opens_with_the_recent_level_ups():
+async def test_the_leaderboard_opens_with_the_recent_level_ups(monkeypatch):
+    monkeypatch.setattr("services.member_menu.storage.get_preference", AsyncMock(return_value=None))
     from cogs.leaderboard_cog import _build_overview_embed
 
     assert not (await _build_overview_embed(999)).fields

@@ -279,7 +279,7 @@ def test_button_labels_come_from_registry_metadata():
 
 
 @pytest.mark.asyncio
-async def test_button_opens_host_cog_panel_in_place():
+async def test_button_opens_xp_panel_privately():
     """Clicking a Community child button must open the host cog's
     panel AND attach Back-to-Community so the user can return.
 
@@ -307,8 +307,10 @@ async def test_button_opens_host_cog_panel_in_place():
         await button.callback(interaction)
 
     fake_cog.build_help_menu_view.assert_awaited_once_with(interaction)
-    interaction.response.edit_message.assert_awaited_once()
-    _args, kwargs = interaction.response.edit_message.call_args
+    interaction.response.edit_message.assert_not_called()
+    interaction.followup.send.assert_awaited_once()
+    assert interaction.followup.send.await_args.kwargs["ephemeral"]
+    _args, kwargs = interaction.followup.send.call_args
     assert kwargs["embed"] is fake_embed
     assert kwargs["view"] is fake_view
     # Back-to-Community must have been attached to the child view.

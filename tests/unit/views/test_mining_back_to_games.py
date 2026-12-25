@@ -89,6 +89,7 @@ async def test_games_hub_button_attaches_back_to_games_on_child(monkeypatch):
     interaction.user = _author()
     interaction.client = MagicMock()
     interaction.response.edit_message = AsyncMock()
+    interaction.response.send_message = AsyncMock()
     one_answer(interaction)
 
     # The button re-resolves governance at click time. Stub it to return
@@ -107,8 +108,10 @@ async def test_games_hub_button_attaches_back_to_games_on_child(monkeypatch):
     ):
         await button.callback(interaction)
 
-    interaction.response.edit_message.assert_awaited_once()
-    kwargs = interaction.response.edit_message.await_args.kwargs
+    interaction.response.edit_message.assert_not_called()
+    interaction.followup.send.assert_awaited_once()
+    assert interaction.followup.send.await_args.kwargs["ephemeral"]
+    kwargs = interaction.followup.send.await_args.kwargs
     swapped = kwargs["view"]
     assert swapped is mining_view
     assert _has_back_to_games(swapped), (

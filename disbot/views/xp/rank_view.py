@@ -74,6 +74,17 @@ class _RankSelect(discord.ui.Select):
         self._rank_view = rank_view
 
     async def callback(self, interaction: discord.Interaction) -> None:
+        from services import score_service
+
+        if self._rank_view.member.id in await score_service.hidden_members(
+            self._rank_view.guild.id, "xp"
+        ):
+            await interaction.response.edit_message(
+                embed=discord.Embed(description="This rank is private."),
+                view=None,
+                attachments=[],
+            )
+            return
         stat = self.values[0]
         for opt in self.options:
             opt.default = opt.value == stat

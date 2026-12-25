@@ -100,6 +100,12 @@ class SwearjarCog(commands.Cog):
         guild: discord.Guild,
         member_id: int | None,
     ) -> discord.Embed:
+        from services import score_service
+
+        if member_id is not None and member_id in await score_service.hidden_members(
+            guild.id
+        ):
+            member_id = None
         totals = await swearjar_service.totals(guild.id)
         top = await swearjar_service.leaderboard(guild.id, _TOP)
         you = (

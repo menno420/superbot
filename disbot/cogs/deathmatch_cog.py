@@ -499,6 +499,14 @@ class Deathmatch(commands.Cog):
             await ctx.send("You cannot challenge a bot!")
             return
 
+        from services import member_menu
+
+        if not ctx.guild or not await member_menu.allows_challenges(
+            opponent.id, ctx.guild.id, game=member_menu.DUELS
+        ):
+            await ctx.send("This player is unavailable for challenges.")
+            return
+
         duel_key = tuple(sorted([ctx.author.id, opponent.id]))
         if duel_key in self.active_duels:
             await ctx.send(

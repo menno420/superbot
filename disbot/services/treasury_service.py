@@ -96,10 +96,9 @@ async def contribute(guild_id: int, user_id: int, amount: int) -> TreasuryResult
                 conn=conn,
             )
     except economy_service.InsufficientFundsError:
-        balance = await db.get_coins(user_id, guild_id)
         return TreasuryResult(
             False,
-            f"🏛️ Contributing **{amount}** 🪙 is more than your **{balance}** 🪙.",
+            f"🏛️ Contributing **{amount}** 🪙 would exceed your balance.",
         )
 
     usage.committed(guild_id, "economy.treasury.contribute")
@@ -114,7 +113,7 @@ async def contribute(guild_id: int, user_id: int, amount: int) -> TreasuryResult
     return TreasuryResult(
         True,
         f"🏛️ Contributed **{amount}** 🪙 to the treasury — it now holds "
-        f"**{treasury_balance}** 🪙. Your balance: **{user_balance}** 🪙.",
+        f"**{treasury_balance}** 🪙.",
         treasury_balance=treasury_balance,
         user_balance=user_balance,
     )

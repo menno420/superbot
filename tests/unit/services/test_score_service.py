@@ -180,7 +180,8 @@ async def test_a_hidden_members_karma_place_is_only_for_themselves(scorebook):
     scorebook.hidden = {ANN}
     record = karma_service.KarmaRecord(5, 5, 0, 1)
     with patch.object(karma_service, "get_record", AsyncMock(return_value=record)):
-        assert (await karma_cog._record_for(GUILD, ANN, BEN)).rank is None
+        assert await karma_cog._record_for(GUILD, ANN, BEN) is None
+        assert await karma_cog._record_for(GUILD, ANN) is None
         assert (await karma_cog._record_for(GUILD, ANN, ANN)).rank == 1
 
 
@@ -188,6 +189,8 @@ async def test_a_hidden_members_karma_place_is_only_for_themselves(scorebook):
 async def test_the_spotlight_leaves_hidden_level_ups_out(scorebook, monkeypatch):
     scorebook.hidden = {ANN}
     feed = {GUILD: deque([(ANN, "ann up"), (BEN, "ben up")])}
+    read = AsyncMock(return_value=None)
+    monkeypatch.setattr("services.member_menu.storage.get_preference", read)
     monkeypatch.setattr(level_up_feed, "_feed", feed)
     monkeypatch.setattr(spotlight, "get_provider", lambda name: None)
     monkeypatch.setattr(
@@ -201,3 +204,6 @@ async def test_the_spotlight_leaves_hidden_level_ups_out(scorebook, monkeypatch)
     text = str((await spotlight._build_main_embed(guild)).to_dict())
     assert "ben up" in text
     assert "ann up" not in text
+    read.assert_awaited_once_with(BEN, GUILD, "xp.level_posts")
+    read.return_value = {"value": "quiet"}
+    assert "ben up" not in str((await spotlight._build_main_embed(guild)).to_dict())

@@ -118,5 +118,5 @@ async def test_rank_of_a_hidden_member_follows_the_rule_of_that_board(
         await xp_cog.XpCog.rank.callback(MagicMock(), ctx, category, "@fox")
 
     said = str(ctx.send.await_args.args)
-    assert ("keeps their rank private" in said) is private
+    assert ("This rank is private" in said) is private
     assert built.await_count == (0 if private else 1)

@@ -229,8 +229,7 @@ async def collect(user_id: int, guild_id: int) -> CollectResult:
         found = f"✨ **You found {what}!** "
     return CollectResult(
         True,
-        f"{found}🥚 Collected **{settled.eggs}** {'egg' if settled.eggs == 1 else 'eggs'} for **{payout}** 🪙! "
-        f"Balance: **{new_balance}** 🪙.",
+        f"{found}🥚 Collected **{settled.eggs}** {'egg' if settled.eggs == 1 else 'eggs'} for **{payout}** 🪙!",
         eggs_collected=settled.eggs,
         golden_eggs=golden,
         coins_earned=payout,
@@ -287,10 +286,9 @@ async def buy_chicken(user_id: int, guild_id: int) -> PurchaseResult:
                 conn=conn,
             )
     except economy_service.InsufficientFundsError:
-        balance = await db.get_coins(user_id, guild_id)
         return PurchaseResult(
             False,
-            f"🐔 A new hen costs **{price}** 🪙 — you only have **{balance}** 🪙.",
+            f"🐔 A new hen costs **{price}** 🪙 — not enough coins.",
         )
 
     usage.committed(guild_id, "game.farm.chicken")
@@ -306,7 +304,7 @@ async def buy_chicken(user_id: int, guild_id: int) -> PurchaseResult:
     return PurchaseResult(
         True,
         f"🐔 Bought a hen for **{price}** 🪙! Your flock is now "
-        f"**{settled.chickens + 1}** strong. Balance: **{new_balance}** 🪙.",
+        f"**{settled.chickens + 1}** strong.",
         new_balance=new_balance,
     )
 
@@ -350,11 +348,9 @@ async def upgrade_coop(user_id: int, guild_id: int) -> PurchaseResult:
                 conn=conn,
             )
     except economy_service.InsufficientFundsError:
-        balance = await db.get_coins(user_id, guild_id)
         return PurchaseResult(
             False,
-            f"🏠 The next coop upgrade costs **{price}** 🪙 — you only have "
-            f"**{balance}** 🪙.",
+            f"🏠 The next coop upgrade costs **{price}** 🪙 — not enough coins.",
         )
 
     usage.committed(guild_id, "game.farm.coop")
@@ -370,7 +366,6 @@ async def upgrade_coop(user_id: int, guild_id: int) -> PurchaseResult:
     return PurchaseResult(
         True,
         f"🏠 Upgraded your coop to level **{settled.coop_level + 1}** for "
-        f"**{price}** 🪙 — it now holds **{new_hours}** hours of eggs! "
-        f"Balance: **{new_balance}** 🪙.",
+        f"**{price}** 🪙 — it now holds **{new_hours}** hours of eggs!",
         new_balance=new_balance,
     )

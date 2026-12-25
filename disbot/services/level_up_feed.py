@@ -5,9 +5,10 @@ Kept in memory: after a restart the list starts empty.
 
 from __future__ import annotations
 
+import logging
 from collections import deque
 
-from services import score_service
+from services import member_menu, score_service
 
 MAX_ENTRIES = 5
 
@@ -24,8 +25,19 @@ async def recent(guild_id: int) -> list[str]:
     entries = list(_feed.get(guild_id, ()))
     if not entries:
         return []
-    hidden = await score_service.hidden_members(guild_id, "xp")
-    return [text for user_id, text in reversed(entries) if user_id not in hidden]
+    try:
+        hidden = await score_service.hidden_members(guild_id, "xp")
+        visible = {
+            uid
+            for uid in {user for user, _ in entries} - hidden
+            if await member_menu.announces_levels(uid, guild_id)
+        }
+    except Exception:
+        logging.getLogger(__name__).warning(
+            "Level feed unavailable: visibility check failed"
+        )
+        return []
+    return [text for user_id, text in reversed(entries) if user_id in visible]
 
 
 def servers() -> list[int]:

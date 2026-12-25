@@ -12380,7 +12380,7 @@
           "aliases": [
             "inv"
           ],
-          "brief": "Show your (or another user's) unified inventory hub.",
+          "brief": "Open your inventory privately.",
           "classification": "",
           "has_panel": true,
           "button_backed": true
