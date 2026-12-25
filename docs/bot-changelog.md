@@ -32,6 +32,14 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-25 — Moderation, tickets and logs you can trust (fix)
+
+A banned word can no longer slip through behind a `!` or a command, and adding `*` as a banned word is refused. The server owner can always moderate, also without a role. SuperBot now only says it deleted, kicked, timed out or slowed something down when that really happened. Pressing twice no longer opens two tickets, long tickets keep their end, and a ticket channel stays when its conversation could not be saved. `!logging` is written in plain words, has a button to turn logging on, and no longer offers logs that stay empty.
+
+## 2026-12-25 — Safer bets and a full inventory (fix)
+
+Two blackjack or Rock Paper Scissors bets in the same channel can no longer make coins disappear. The inventory opens again when you own every kind of item, the buttons of a finished game leave your next game alone, and the vault shows what an upgrade costs before you press.
+
 ## 2026-12-25 — Check your stats anywhere, moderate anywhere (improvement)
 
 Slash commands that only you can see, such as /games, /quiz, /economy and /karma, now also work in channels where commands are off. Staff commands work in every channel.

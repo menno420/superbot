@@ -269,6 +269,7 @@ async def test_timeout_modal_happy_path_defers_before_discord_api():
         patch("views.moderation.modals.safe_followup", tracker.followup()),
         patch("views.moderation.modals.moderation_service") as mock_svc,
     ):
+        mock_svc.allowed_timeout_minutes = AsyncMock(side_effect=lambda _g, m: m)
         mock_svc.timeout = tracker.slow("svc.timeout")
         await modal.on_submit(interaction)
 
@@ -302,6 +303,7 @@ async def test_timeout_modal_forbidden_replies_via_followup():
         patch("views.moderation.modals.safe_followup", safe_followup),
         patch("views.moderation.modals.moderation_service") as mock_svc,
     ):
+        mock_svc.allowed_timeout_minutes = AsyncMock(side_effect=lambda _g, m: m)
         mock_svc.timeout = AsyncMock(
             side_effect=discord.Forbidden(MagicMock(), "nope"),
         )

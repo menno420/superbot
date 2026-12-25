@@ -311,14 +311,7 @@ class EconomyPanelView(PersistentView):
             embed, view = await open_treasury_panel(
                 interaction.user, interaction.guild_id
             )
-            # Forward this panel's own back target (back-to-Help if opened via
-            # /help economy) so back-to-Economy from Treasury rebuilds Economy WITH
-            # back-to-Help re-attached — mirrors inventory_btn.
-            attach_back_to_economy_button(
-                view,
-                interaction.user,
-                grandparent=getattr(self, "_back_target", None),
-            )
+            # The treasury brings its own buttons back to Economy and Help.
             view.message = await interaction.edit_original_response(
                 embed=embed, view=view
             )
