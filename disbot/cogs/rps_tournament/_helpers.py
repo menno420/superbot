@@ -6,8 +6,6 @@ Module-level helpers extracted from ``cogs/rps_tournament_cog.py``:
   update_player_stats     — schedule async stat update
   create_match_channel    — PvP tournament private channel
   create_bot_match_channel — bot-vs-player private channel
-  schedule_channel_deletion — 5-minute delayed delete
-  delete_all_match_channels — full RPS Tournaments category cleanup
   clear_stale_tournament_flag — on-startup ACTIVE_TOURNAMENT sweep
   cleanup_orphaned_channels — on-startup match-channel cleanup
 
@@ -18,7 +16,6 @@ high-level flow is not interrupted by transient Discord errors.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 
 import discord
@@ -27,9 +24,12 @@ from discord.ext import commands
 from core.runtime import resources, tasks
 from services import score_service, tournament_state_service
 from utils import db as global_db
-from utils.channels import cleanup_category, create_private_channel
+from utils.channels import create_private_channel, delete_later
 
 logger = logging.getLogger("bot")
+
+TOURNAMENT_CATEGORY = "RPS Tournaments"
+BOT_MATCH_CATEGORY = "RPS Bot Matches"
 
 
 # ---------------------------------------------------------------------------
@@ -86,66 +86,32 @@ async def _async_update_stat(user_id: int, guild_id: int, result: str) -> None:
 # ---------------------------------------------------------------------------
 
 
-async def create_match_channel(guild, player1, player2, ctx):
-    """Create a private channel for a PvP tournament match."""
+async def _make_channel(guild, name, members, category) -> discord.TextChannel | None:
     try:
-        return await create_private_channel(
-            guild,
-            f"rps-{player1.display_name}-vs-{player2.display_name}",
-            [player1, player2],
-            "RPS Tournaments",
-        )
-    except discord.Forbidden:
-        await ctx.send("I do not have permission to create channels.")
-        return None
-    except Exception as e:
-        logger.exception(f"Error creating match channel: {e}")
-        await ctx.send(f"An error occurred while creating the match channel: {e}")
+        return await create_private_channel(guild, name, members, category)
+    except discord.HTTPException as exc:
+        logger.warning("RPS: no match channel in guild %s: %s", guild.id, exc)
         return None
 
 
-async def create_bot_match_channel(guild, player, ctx):
-    """Create a private channel for a bot-vs-player match."""
-    try:
-        return await create_private_channel(
-            guild,
-            f"rps-{player.display_name}-vs-bot",
-            [player],
-            "RPS Bot Matches",
-        )
-    except discord.Forbidden:
-        await ctx.send("I do not have permission to create channels.")
-        return None
-    except Exception as e:
-        logger.exception(f"Error creating bot match channel: {e}")
-        await ctx.send(f"An error occurred while creating the match channel: {e}")
-        return None
-
-
-async def schedule_channel_deletion(channel) -> None:
-    """Delete a match channel after a 5-minute delay (post-match cleanup)."""
-    await asyncio.sleep(300)
-    try:
-        await channel.delete()
-    except discord.Forbidden:
-        logger.warning(
-            f"Failed to delete channel {channel.name}: insufficient permissions.",
-        )
-    except Exception as e:
-        logger.exception(
-            f"An error occurred while deleting channel {channel.name}: {e}",
-        )
-
-
-async def delete_all_match_channels(guild) -> None:
-    """Delete all RPS tournament match channels and the parent category."""
-    category = resources.resolve_channel(
+async def create_match_channel(guild, player1, player2) -> discord.TextChannel | None:
+    """A private channel for a tournament match, or ``None`` if that fails."""
+    return await _make_channel(
         guild,
-        name="RPS Tournaments",
-        kind="category",
+        f"rps-{player1.display_name}-vs-{player2.display_name}",
+        [player1, player2],
+        TOURNAMENT_CATEGORY,
     )
-    if category:
-        await cleanup_category(category)  # type: ignore[arg-type]
+
+
+async def create_bot_match_channel(guild, player) -> discord.TextChannel | None:
+    """A private channel for a match against the bot, or ``None`` if that fails."""
+    return await _make_channel(
+        guild,
+        f"rps-{player.display_name}-vs-bot",
+        [player],
+        BOT_MATCH_CATEGORY,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -167,20 +133,16 @@ async def clear_stale_tournament_flag(bot: commands.Bot) -> None:
 
 
 async def cleanup_orphaned_channels(bot: commands.Bot) -> None:
-    """At startup, drop leftover RPS Tournament + RPS Bot Match channels.
+    """At startup, drop the match channels a restart left behind.
 
-    Sends a 5-min warning to each channel first, then deletes the
-    parent categories.  Called once at cog_load.
+    Each channel is told first and goes after five minutes. Only the channels that
+    were there at the start: a tournament that begins meanwhile keeps its own.
     """
     await bot.wait_until_ready()
     for guild in bot.guilds:
-        for cat_name in ("RPS Tournaments", "RPS Bot Matches"):
+        for cat_name in (TOURNAMENT_CATEGORY, BOT_MATCH_CATEGORY):
             cat = resources.resolve_channel(guild, name=cat_name, kind="category")
-            if not cat or not cat.channels:
-                continue
-            for ch in cat.channels:
-                # Match channels are TextChannel; voice/stage/forum slots
-                # can't receive a "match interrupted" notice.
+            for ch in list(cat.channels) if cat else []:
                 if not isinstance(ch, discord.TextChannel):
                     continue
                 try:
@@ -188,7 +150,6 @@ async def cleanup_orphaned_channels(bot: commands.Bot) -> None:
                         "⚠️ The bot restarted and this match was interrupted. "
                         "This channel will be deleted in 5 minutes.",
                     )
-                except Exception:
+                except discord.HTTPException:
                     pass
-            await asyncio.sleep(300)
-            await cleanup_category(cat)
+                tasks.spawn(f"rps:delete:{ch.id}", delete_later(ch))

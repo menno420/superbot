@@ -1,21 +1,25 @@
-"""Tournament-registration "Join" button view.
+"""The **Join** button under the sign-up of a tournament.
 
-Sent into a channel by ``RPSTournamentCog.start_registration``.  The
-view's lifetime is the registration window (timeout=None — the cog
-disables it explicitly when the window closes).
+It lives until the tournament starts, which takes the button away.
 """
 
 from __future__ import annotations
 
+from typing import Protocol
+
 import discord
 
-from utils import db as global_db
+from core.runtime.interaction_helpers import safe_defer, safe_followup
+
+
+class SignUp(Protocol):
+    async def join(self, user: discord.Member) -> tuple[bool, str]: ...
 
 
 class _RpsRegistrationView(discord.ui.View):
-    def __init__(self, cog) -> None:
-        super().__init__(timeout=None)  # lives until tournament starts
-        self.cog = cog
+    def __init__(self, tournament: SignUp) -> None:
+        super().__init__(timeout=None)
+        self.tournament = tournament
 
     @discord.ui.button(
         label="Join Tournament",
@@ -23,29 +27,12 @@ class _RpsRegistrationView(discord.ui.View):
         emoji="✅",
     )
     async def join_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        cog = self.cog
-        if not cog.registration_active:
-            await interaction.response.send_message(
-                "Registration is no longer open.",
-                ephemeral=True,
-            )
-            return
-        guild_id = interaction.guild_id or 0
-        ok = await cog.try_register_player(interaction.user, guild_id)
-        if ok:
-            await interaction.response.send_message(
-                f"✅ Registered! ({len(cog.players)} player(s) so far)",
-                ephemeral=True,
-            )
-        else:
-            bal = await global_db.get_coins(interaction.user.id, guild_id)
-            if cog.entry_fee > 0 and bal < cog.entry_fee:
-                await interaction.response.send_message(
-                    f"❌ Need **{cog.entry_fee}** 🪙 to enter (you have {bal}).",
-                    ephemeral=True,
-                )
-            else:
-                await interaction.response.send_message(
-                    "You're already registered!",
-                    ephemeral=True,
-                )
+        await answer_join(interaction, self.tournament)
+
+
+async def answer_join(interaction: discord.Interaction, tournament: SignUp) -> None:
+    """Sign the presser up and tell them privately how that went."""
+    if not await safe_defer(interaction, ephemeral=True, thinking=True):
+        return
+    _, text = await tournament.join(interaction.user)  # type: ignore[arg-type]
+    await safe_followup(interaction, text, ephemeral=True)

@@ -71,6 +71,34 @@ def was_replaced(message_id: int, view: discord.ui.View, made_at: int) -> bool:
     return view_id != view.id and shown_at > made_at
 
 
+def is_private(message: Any) -> bool:
+    """Whether only one member sees this message ("Only you can see this")."""
+    return getattr(getattr(message, "flags", None), "ephemeral", False) is True
+
+
+class SourcePanel:
+    """The panel a press came from, to redraw it after the press was answered.
+
+    ``interaction.message.edit`` never works on a private message: Discord only
+    lets the press that came from it change it, for fifteen minutes.
+    """
+
+    def __init__(self, interaction: discord.Interaction) -> None:
+        self._interaction = interaction
+
+    async def edit(self, **kwargs: Any) -> None:
+        message = self._interaction.message
+        if message is None:
+            return
+        if is_private(message):
+            await self._interaction.followup.edit_message(message.id, **kwargs)
+        else:
+            await message.edit(**kwargs)
+        view = kwargs.get("view")
+        if view is not None:
+            _note_shown(message.id, view)
+
+
 def has_other_view(message: Any, view: discord.ui.View) -> bool:
     """Whether buttons of another live view are on ``message`` now.
 

@@ -13,6 +13,7 @@ import discord
 from discord.ext import commands
 
 from core.runtime import resources
+from core.runtime.interaction_helpers import SourcePanel
 from utils import db
 from utils.ui_constants import ROLE_COLOR
 from views.base import BaseView
@@ -205,7 +206,8 @@ class RoleExemptionsPanel(BaseView):
         # confirmation); refresh the panel message directly so the
         # displayed stacking state stays in sync.
         try:
-            await interaction.message.edit(embed=await self.build_embed(), view=self)
+            message = SourcePanel(interaction)
+            await message.edit(embed=await self.build_embed(), view=self)
         except discord.HTTPException:
             pass
 

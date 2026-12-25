@@ -18,6 +18,7 @@ import logging
 import discord
 
 from views.settings.labels import plain_value, setting_label
+from views.settings.refresh import Panel, refresh_parent
 
 logger = logging.getLogger("bot.views.settings.edit_number_presets")
 
@@ -27,7 +28,7 @@ async def _write_preset_value(
     subsystem: str,
     setting_name: str,
     value: object,
-    parent_message: discord.Message | None,
+    parent_message: Panel | None,
 ) -> None:
     """Shared write path for every preset button."""
     from services.settings_mutation import (
@@ -73,7 +74,7 @@ async def _write_preset_value(
         f"(was `{result.old_value!r}`).",
         ephemeral=True,
     )
-    await _refresh_parent(interaction, subsystem, parent_message)
+    await refresh_parent(interaction, subsystem, parent_message)
 
 
 class _PresetButton(discord.ui.Button):
@@ -84,7 +85,7 @@ class _PresetButton(discord.ui.Button):
         subsystem: str,
         setting_name: str,
         value: object,
-        parent_message: discord.Message | None,
+        parent_message: Panel | None,
         is_current: bool,
         row: int,
     ) -> None:
@@ -125,7 +126,7 @@ class _OverrideButton(discord.ui.Button):
         value_type: type,
         current_value: object,
         default_value: object,
-        parent_message: discord.Message | None,
+        parent_message: Panel | None,
         row: int,
     ) -> None:
         super().__init__(
@@ -181,7 +182,7 @@ class NumericPresetsView(discord.ui.View):
         current_value: object,
         default_value: object,
         presets: tuple,
-        parent_message: discord.Message | None = None,
+        parent_message: Panel | None = None,
     ) -> None:
         super().__init__(timeout=180)
         bounded = list(presets)
@@ -220,25 +221,6 @@ class NumericPresetsView(discord.ui.View):
                 parent_message=parent_message,
                 row=override_row,
             ),
-        )
-
-
-async def _refresh_parent(
-    interaction: discord.Interaction,
-    subsystem: str,
-    parent_message: discord.Message | None,
-) -> None:
-    if parent_message is None:
-        return
-    try:
-        from views.settings.subsystem_view import build_subsystem_embed
-
-        embed = await build_subsystem_embed(interaction, subsystem)
-        await parent_message.edit(embed=embed)
-    except Exception as exc:  # noqa: BLE001 — soft-fail
-        logger.debug(
-            "NumericPresets: parent-message refresh failed: %s",
-            exc,
         )
 
 

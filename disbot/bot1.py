@@ -15,7 +15,7 @@ from discord.ext import commands
 
 import config
 from core.runtime import lifecycle as _lifecycle
-from core.runtime import refusals, usage, usage_commands
+from core.runtime import refusals, usage, usage_commands, view_store_guard
 from services import runtime as _runtime
 from services.runtime import BOOT_ID, install_boot_id_logging
 from services.usage_writer import writer as usage_writer
@@ -61,6 +61,8 @@ for _h in _handlers:
     _root.addHandler(_h)
 
 logger = logging.getLogger("bot")
+
+view_store_guard.install()
 
 # ---------------------------------------------------------------------------
 # Webhook reporter

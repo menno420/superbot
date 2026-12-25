@@ -19,9 +19,11 @@ import logging
 
 import discord
 
+from core.runtime.interaction_helpers import SourcePanel
 from core.runtime.subsystem_schema import BindingKind, BindingSpec
 from views.base import BaseView
 from views.settings.labels import setting_label
+from views.settings.refresh import Panel, refresh_parent
 
 logger = logging.getLogger("bot.views.settings.edit_binding")
 
@@ -56,7 +58,7 @@ async def _commit(
     subsystem: str,
     spec: BindingSpec,
     target_id: int | None,
-    parent_message: discord.Message | None,
+    parent_message: Panel | None,
 ) -> None:
     """Set (``target_id``) or clear (``None``) the binding, then confirm."""
     from services.binding_mutation import (
@@ -129,7 +131,7 @@ async def _commit(
         ephemeral=True,
         allowed_mentions=discord.AllowedMentions.none(),
     )
-    await _refresh_parent(interaction, subsystem, parent_message)
+    await refresh_parent(interaction, subsystem, parent_message)
 
 
 def public_channel_warning(
@@ -152,26 +154,10 @@ def public_channel_warning(
     return public_log_warning(channel)
 
 
-async def _refresh_parent(
-    interaction: discord.Interaction,
-    subsystem: str,
-    parent_message: discord.Message | None,
-) -> None:
-    if parent_message is None:
-        return
-    try:
-        from views.settings.subsystem_view import build_subsystem_embed
-
-        embed = await build_subsystem_embed(interaction, subsystem)
-        await parent_message.edit(embed=embed)
-    except Exception as exc:  # noqa: BLE001 — soft-fail, the write already landed
-        logger.debug("binding edit: parent refresh failed: %s", exc)
-
-
 def _build_picker(
     subsystem: str,
     spec: BindingSpec,
-    parent_message: discord.Message | None,
+    parent_message: Panel | None,
 ) -> discord.ui.Item:
     placeholder = f"Pick the {humanize(spec.name).lower()}…"[:150]
 
@@ -219,7 +205,7 @@ class _ClearButton(discord.ui.Button):
         self,
         subsystem: str,
         spec: BindingSpec,
-        parent_message: discord.Message | None,
+        parent_message: Panel | None,
     ) -> None:
         super().__init__(label="Clear", style=discord.ButtonStyle.secondary, row=1)
         self.subsystem = subsystem
@@ -238,7 +224,7 @@ class BindingSelectView(BaseView):
         author: discord.Member | discord.User,
         subsystem: str,
         spec: BindingSpec,
-        parent_message: discord.Message | None,
+        parent_message: Panel | None,
     ) -> None:
         super().__init__(author, timeout=180)
         self.subsystem = subsystem
@@ -273,7 +259,9 @@ async def dispatch_edit_binding(
     hint = f"\n-# {spec.hint}" if spec.hint else ""
     await interaction.response.send_message(
         f"Pick the **{humanize(spec.name)}**, or press **Clear** to unset it.{hint}",
-        view=BindingSelectView(interaction.user, subsystem, spec, interaction.message),
+        view=BindingSelectView(
+            interaction.user, subsystem, spec, SourcePanel(interaction)
+        ),
         ephemeral=True,
     )
 

@@ -76,7 +76,7 @@ from services import (
     tournament_state_service,
 )
 from utils import db
-from utils.channels import cleanup_category, create_private_channel
+from utils.channels import cleanup_category, create_private_channel, delete_later
 from utils.ui_constants import SUCCESS_COLOR
 from views.blackjack import (  # noqa: F401 — re-exported
     BlackjackView,
@@ -406,7 +406,7 @@ class BlackjackCog(commands.Cog):
             )
             if not cat or not cat.channels:
                 continue
-            for ch in cat.channels:
+            for ch in list(cat.channels):
                 # Match channels are TextChannel; other types in the
                 # category union can't receive a "tournament interrupted"
                 # notice.
@@ -420,8 +420,8 @@ class BlackjackCog(commands.Cog):
                     )
                 except Exception:
                     pass
-            await asyncio.sleep(300)
-            await cleanup_category(cat)
+                # Only these: a tournament that starts meanwhile keeps its own.
+                tasks.spawn(f"blackjack:delete:{ch.id}", delete_later(ch))
 
     # ---- reaction-based tournament registration ----
     @commands.Cog.listener()
@@ -566,8 +566,7 @@ class BlackjackCog(commands.Cog):
         if not tourn or tourn.started:
             await ctx.send("No pending tournament.", delete_after=5)
             return
-        if tourn.timer_task:
-            tourn.timer_task.cancel()
+        tasks.cancel_other(tourn.timer_task)
         await _launch_tournament(tourn, ctx.guild, self.bot)
 
     @commands.command(name="bjstatus")
@@ -637,7 +636,9 @@ async def _launch_tournament(
             "Check your private channel.",
         )
 
-    # Create private channels via shared utility
+    # Every channel first, then the first hands: without a channel for everybody
+    # nobody plays, and everybody gets their entry fee back.
+    seats: list[tuple[_TournPlayerState, discord.TextChannel, discord.Member]] = []
     for uid in tourn.players:
         member = resources.resolve_member(guild, uid)
         if not member:
@@ -661,22 +662,46 @@ async def _launch_tournament(
             # The paid-entry recovery row was written atomically with the
             # fee debit in ``enter_tournament`` above (P0-1), keyed at
             # channel_id=0 — no separate save here.
+            seats.append((ps, ch, member))
+        except discord.HTTPException as exc:
+            logger.warning("Blackjack tournament: no channel made: %s", exc)
+            await _cancel_tournament(tourn, announce)
+            return
+
+    for ps, ch, member in seats:
+        try:
             await ch.send(
                 f"Welcome, {member.mention}! You have **{tourn.rounds}** rounds "
                 f"and start with **{TOURN_START_CHIPS}** chips. Good luck! 🃏",
             )
             await _start_tourn_round(ps, ch, tourn, bot)
-        except discord.Forbidden:
-            if announce:
-                await announce.send("❌ I don't have permission to create channels.")  # type: ignore[union-attr]
-            _tournaments.pop(tourn.guild_id, None)
-            await tournament_state_service.clear_active(tourn.guild_id)
-            return
-        except Exception as e:
-            logger.error("Failed to create tournament channel: %s", e)
-            tourn.results[uid] = 0
+        except discord.HTTPException as exc:
+            logger.warning("Blackjack tournament: first hand not dealt: %s", exc)
+            tourn.results[ps.user_id] = 0
 
     await _check_tourn_done(tourn, bot)
+
+
+async def _cancel_tournament(tourn: _BjTournament, announce) -> None:
+    """Stop before the first hand and give every entry fee back."""
+    if not tourn.claim_settlement():
+        return
+    if tourn.entry_fee:
+        await game_wager_workflow.recover_escrow(
+            BLACKJACK_TOURNAMENT_SUBSYSTEM,
+            reason="tournament:cancelled",
+            guild_id=tourn.guild_id,
+        )
+    if tourn.category is not None:
+        await cleanup_category(tourn.category)
+    _tournaments.pop(tourn.guild_id, None)
+    await tournament_state_service.clear_active(tourn.guild_id)
+    if announce:
+        fees = " Everybody got their entry fee back." if tourn.entry_fee else ""
+        await announce.send(
+            "❌ Tournament cancelled — I could not make a channel for every player. "
+            f"I need the Manage Channels permission for that.{fees}",
+        )
 
 
 async def setup(bot: commands.Bot):

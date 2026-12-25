@@ -155,8 +155,7 @@ class UwulockCog(commands.Cog):
 
     def _schedule_expiry(self, lock: UwuLock) -> None:
         key = (lock.guild_id, lock.user_id)
-        if old := self._timers.pop(key, None):
-            old.cancel()
+        tasks.cancel_other(self._timers.pop(key, None))
         delay = (lock.unlock_at - datetime.now(tz=timezone.utc)).total_seconds()
 
         async def _expire() -> None:
@@ -202,8 +201,7 @@ class UwulockCog(commands.Cog):
             reason="expired" if ended_by is None else "removed",
         )
         timer = self._timers.pop((guild_id, user_id), None)
-        if timer is not None and timer is not asyncio.current_task():
-            timer.cancel()
+        tasks.cancel_other(timer)
         if record is not None and ended_by is None:
             await self._post_recap(record)
         return record
@@ -293,8 +291,7 @@ class UwulockCog(commands.Cog):
     def _drop_timers(self, ended: list[UwuLock]) -> None:
         for record in ended:
             timer = self._timers.pop((record.guild_id, record.user_id), None)
-            if timer is not None:
-                timer.cancel()
+            tasks.cancel_other(timer)
 
     async def _reconcile_locks(self) -> bool:
         """Boot recovery: end overdue locks, reschedule the rest.

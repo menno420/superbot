@@ -32,7 +32,7 @@ same discipline:
 No silent ``except Exception: pass`` anywhere.
 
 Public surface:
-    restore_parent_or_send_fresh(*, parent_message, channel, embed, view)
+    restore_parent_or_send_fresh(*, parent_message, channel, embed, view, interaction)
         → discord.Message | None  (the message that now hosts the panel)
 """
 
@@ -41,6 +41,8 @@ from __future__ import annotations
 import logging
 
 import discord
+
+from core.runtime.interaction_helpers import is_private, safe_edit, safe_followup
 
 logger = logging.getLogger("bot.runtime.panel_recovery")
 
@@ -51,6 +53,7 @@ async def restore_parent_or_send_fresh(
     channel: discord.abc.Messageable | None = None,
     embed: discord.Embed,
     view: discord.ui.View,
+    interaction: discord.Interaction | None = None,
 ) -> discord.Message | None:
     """Edit the parent panel in place, or send a fresh panel on failure.
 
@@ -63,6 +66,8 @@ async def restore_parent_or_send_fresh(
             from ``parent_message.channel`` when possible.
         embed: The parent panel's new embed.
         view: The parent panel's fresh view instance.
+        interaction: The press being answered. A private panel can only be
+            edited through it, and must never come back as a public message.
 
     Returns:
         The ``discord.Message`` that now hosts the panel (either the
@@ -73,6 +78,11 @@ async def restore_parent_or_send_fresh(
     The caller is responsible for binding ``view.message`` to the
     returned Message if the view's ``on_timeout`` needs the reference.
     """
+    if interaction is not None and is_private(interaction.message):
+        if await safe_edit(interaction, embed=embed, view=view):
+            return interaction.message
+        return await safe_followup(interaction, embed=embed, view=view, ephemeral=True)
+
     fallback_channel = channel
     if fallback_channel is None and parent_message is not None:
         fallback_channel = parent_message.channel

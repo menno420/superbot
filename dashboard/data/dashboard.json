@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T09:52:57Z",
+    "generated_at": "2026-12-25T10:05:37Z",
     "build": {
-      "commit": "66239506",
-      "subject": "Merge pull request #2623 from menno420/codex/private-panels-activity",
-      "committed_at": "2026-12-25T09:52:57Z"
+      "commit": "b3d951d0",
+      "subject": "Merge pull request #2624 from menno420/claude/names-fit",
+      "committed_at": "2026-12-25T10:05:37Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3666,6 +3666,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-25-two-player-games.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — games with two players",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-test-round-results.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — results of the test round",
@@ -4136,14 +4144,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-settings-move-all-servers.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — move old settings in all servers at once",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4431,20 +4431,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-email2-idle-observability",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-codex-prompt-refresh",
       "date": "2026-07-11",
@@ -7230,6 +7216,20 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-25-two-player-games",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -7915,7 +7915,7 @@
       "usages": [
         {
           "file": "disbot/bot1.py",
-          "line": 210,
+          "line": 212,
           "layer": "bot1",
           "has_default": true
         }
@@ -8104,7 +8104,7 @@
       "usages": [
         {
           "file": "disbot/bot1.py",
-          "line": 207,
+          "line": 209,
           "layer": "bot1",
           "has_default": true
         }
@@ -14046,7 +14046,7 @@
           "parent": null,
           "access": "administrator",
           "aliases": [],
-          "brief": "Manually creates a match between two specific members.",
+          "brief": "Manually creates a match between two players who are waiting.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -14056,14 +14056,14 @@
           "type": "prefix",
           "is_group": false,
           "parent": null,
-          "access": "",
+          "access": "administrator",
           "aliases": [
             "rpsreg"
           ],
-          "brief": "Starts the registration period with a reaction role message. !rpsregister [@role] [entry_fee]",
+          "brief": "Open the sign-up of a tournament. !rpsregister [@role] [entry_fee]",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "rpssettings",
@@ -14086,7 +14086,7 @@
           "aliases": [
             "rpsbegin"
           ],
-          "brief": "Starts the RPS tournament. Usage: !rps_start [mode] [best_of]",
+          "brief": "Close the sign-up and start the tournament now. !rpsstart [mode] [best_of]",
           "classification": "",
           "has_panel": false,
           "button_backed": false
