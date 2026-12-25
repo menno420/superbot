@@ -79,6 +79,26 @@ async def _help_desk_on(guild_id: int) -> bool | None:
     return bool(cfg is not None and cfg.is_set_up)
 
 
+async def _has_channel(key: str, guild_id: int) -> bool | None:
+    """True when the feature knows where to post (``None`` = unknown).
+
+    Greeting and logging are switched on by default in places, and without a
+    channel they do nothing at all.
+    """
+    try:
+        if key == "welcome":
+            from services.welcome_config import load_policy
+
+            return (await load_policy(guild_id)).channel_id is not None
+        from utils.guild_config_accessors import get_setting_value
+        from utils.settings_keys import LOGGING_MOD_CHANNEL
+
+        return bool(await get_setting_value(guild_id, LOGGING_MOD_CHANNEL))
+    except Exception:  # noqa: BLE001 — a probe must never break a status screen
+        logger.debug("setup_essentials: %s channel read failed", key, exc_info=True)
+        return None
+
+
 async def collect(guild_id: int, *, guild=None) -> EssentialsStatus:  # noqa: ANN001
     """Probe every essential for *guild_id* and return the checklist.
 
@@ -104,6 +124,9 @@ async def collect(guild_id: int, *, guild=None) -> EssentialsStatus:  # noqa: AN
     items: list[Essential] = []
     for key, label in ESSENTIALS:
         done = _from_readiness(key)
+        if done and key in ("welcome", "logging") and not by_name[key].bindings_bound:
+            # A switch that is on without its channel is not set up.
+            done = await _has_channel(key, guild_id) is not False
         if key == "ticket":
             # The help desk's real state lives in its own config row.
             live = await _help_desk_on(guild_id)

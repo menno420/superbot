@@ -77,8 +77,16 @@ def test_template_config_embed_post_apply_success_is_green():
     )
     embed = build_template_config_embed(template, outcome=outcome)
     assert embed.color is not None
-    assert "Installed" in embed.title
-    assert "42" in embed.description
+    assert "Saved" in embed.title
+    # No rule number, and no command: a server owner has none to switch it on.
+    assert "42" not in embed.description and "`!" not in embed.description
+    assert "switched off" in embed.description and "nothing is posted" in embed.description
+
+
+def test_the_picker_names_no_command_or_variable():
+    text = build_picker_embed().description
+    assert "`" not in text and "AUTOMATION" not in text
+    assert "nothing is posted" in text
 
 
 def test_template_config_embed_post_apply_failure_is_red():

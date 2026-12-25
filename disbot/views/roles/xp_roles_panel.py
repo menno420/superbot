@@ -14,7 +14,11 @@ from utils.ui_constants import ECONOMY_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button, back_to
 from views.paginated_select import PaginatedSelectView
-from views.roles.time_roles_panel import _row_is_stale
+from views.roles.time_roles_panel import (
+    _never_given,
+    _row_is_stale,
+    send_reward_role_picker,
+)
 from views.selectors import attach_role_select
 
 logger = logging.getLogger("bot")
@@ -62,9 +66,13 @@ class XpRolesPanel(BaseView):
                     )
                     continue
                 status = "✅" if r.get("xp_auto_assign") else "⏸️"
+                blocked = _never_given(self.ctx.guild, r)
+                if blocked:
+                    status = "⚠️"
+                    blocked = f" — *I can't give it: {blocked}*"
                 lines.append(
                     f"{status} Level **{r['level_required']}** → **{r['role_name']}**"
-                    f"{_or_after_days(r)}",
+                    f"{_or_after_days(r)}{blocked}",
                 )
             embed.description = "\n".join(lines)
             embed.set_footer(
@@ -92,17 +100,10 @@ class XpRolesPanel(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        roles = [r for r in interaction.guild.roles if not r.is_default()]
-        if not roles:
-            await interaction.response.send_message(
-                "No assignable roles in this server.",
-                ephemeral=True,
-            )
-            return
-        await interaction.response.send_message(
-            "Pick the role to assign at an XP level:",
-            view=_XpRolePickView(self, roles),
-            ephemeral=True,
+        await send_reward_role_picker(
+            interaction,
+            "Pick the role to give at an XP level:",
+            lambda roles: _XpRolePickView(self, roles),
         )
 
     @discord.ui.button(label="➖ Remove", style=discord.ButtonStyle.red, row=0)

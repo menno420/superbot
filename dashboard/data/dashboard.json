@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:32:01Z",
+    "generated_at": "2026-12-25T20:40:21Z",
     "build": {
-      "commit": "ebb6cf26",
+      "commit": "7fab37d0",
       "subject": "Merge main",
-      "committed_at": "2026-12-25T20:32:01Z"
+      "committed_at": "2026-12-25T20:40:21Z"
     },
     "schema_version": 1,
     "counts": {
@@ -17,12 +17,12 @@
       "env_vars": 49,
       "cogs": 60,
       "commands": 545,
-      "setting_keys": 143,
+      "setting_keys": 144,
       "setting_domains": 23,
       "typed_settings": 123,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 54
+      "bot_changelog": 55
     }
   },
   "catalogue": [
@@ -3757,6 +3757,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-setup-ai-panel-fixes.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Setup, AI and website panel: the confirmed bugs",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-rps-variations.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Rock Paper Scissors in ten variations",
@@ -4155,17 +4163,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-dual-image-generation.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — dual Cloudflare image generation",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Setup, the AI and the control panel stop surprising you",
+      "kind": "fix",
+      "summary": "Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished."
+    },
     {
       "date": "2026-12-25",
       "title": "Bloons: clearer answers, readable leaderboards",
@@ -4492,20 +4498,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-13-hub-upkeep-codex-p2",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-13-mineverse-flag-1",
       "date": "2026-07-13",
@@ -7280,6 +7272,20 @@
     },
     {
       "session": "2026-12-25-bloons-fixes",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-setup-ai-panel-fixes",
       "date": "2026-12-25",
       "model": "opus-5.6",
       "effort": "low",
@@ -15628,6 +15634,10 @@
           "hint": "When ON, the bot may scan recent channel history via Discord's API to backfill its memory cache when the in-process buffer holds fewer messages than the configured window requires. OFF means memory is limited to messages the bot observed since process start.",
           "allowed_values": [],
           "default": false
+        },
+        {
+          "constant": "AI_MEMORY_FORGOTTEN",
+          "key": "ai_memory_forgotten"
         },
         {
           "constant": "AI_REVIEW_CHANNEL",

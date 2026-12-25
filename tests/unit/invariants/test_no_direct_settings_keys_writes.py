@@ -80,6 +80,10 @@ _ALLOWED_PATHS = {
     # runtime channel pointer with no SettingSpec, written through its own typed
     # service (set_review_channel) rather than the SettingsMutationPipeline.
     _DISBOT / "services" / "ai_review_log_service.py",
+    # The ai_memory_service owns AI_MEMORY_FORGOTTEN (when ``!ai forget`` cleared
+    # each channel, so the history scan reads nothing older). Same rationale: a
+    # runtime mark with no SettingSpec, written through its own typed service.
+    _DISBOT / "services" / "ai_memory_service.py",
     # Pre-existing callers — migrate to SettingsMutationPipeline in S10.
     # Each entry below corresponds to a per-subsystem S10 sub-PR
     # ("settings/<subsystem>") that will route the call through the

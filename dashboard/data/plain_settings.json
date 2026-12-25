@@ -1,5 +1,7 @@
 {
- "ai": {"title": "🤖 AI answers", "words": "chatgpt gpt talk chat bot reply artificial intelligence conversation", "settings": {
+ "ai": {"title": "🤖 AI answers", "words": "chatgpt gpt talk chat bot reply artificial intelligence conversation",
+  "limits": {"ai_minimum_level_default": "0 or more.", "ai_cooldown_seconds": "0 or more.", "ai_fresh_user_mention_allowance": "0 or more.", "ai_memory_window_minutes": "0, 15, 30, 60 or 120."},
+  "settings": {
   "ai_enabled": ["AI on", "The main switch. Off means the bot never uses AI in this server."],
   "ai_natural_language_enabled": ["Answer normal messages", "Let the bot join a conversation without a command. A channel with its own AI choice keeps that."],
   "ai_default_provider": ["Which AI answers", "Leave it unless you know you want a certain one."],
@@ -10,7 +12,9 @@
   "ai_guild_instruction_profile": ["How the bot should behave", "In your own words. The AI reads this with every answer."],
   "ai_memory_window_minutes": ["Minutes of chat to remember", "How far back the bot reads along for its answer. 0 keeps only the last few messages."],
   "ai_memory_channel_scan_enabled": ["Read older messages when needed", "Lets the bot look back in the channel, for instance after a restart."]}},
- "automod": {"title": "🧹 Automatic filters", "words": "spam ads advertising stop block remove filter links shouting flood", "settings": {
+ "automod": {"title": "🧹 Automatic filters", "words": "spam ads advertising stop block remove filter links shouting flood",
+  "limits": {"spam_count": "From 2 to 50.", "spam_window_seconds": "From 1 to 120.", "caps_percent": "From 1 to 100.", "mentions_count": "From 2 to 50.", "cross_channel_spam_count": "From 2 to 50.", "duplicate_count": "From 2 to 50."},
+  "settings": {
   "enabled": ["Filters on", "The main switch. Each filter below also has its own."],
   "spam_enabled": ["Stop spam", "Removes and warns when someone sends many messages quickly."],
   "invites_enabled": ["Stop invite links", "Removes and warns for links to other Discord servers. Ads, mostly."],
@@ -26,11 +30,17 @@
   "duplicate_count": ["Repeated messages: how many times", ""],
   "exempt_roles": ["Roles the filters skip", "Your staff, for example."],
   "exempt_channels": ["Channels the filters skip", "A channel for memes, for example."]}},
- "blackjack": {"title": "🃏 Blackjack", "words": "tournament cards", "settings": {
+ "blackjack": {"title": "🃏 Blackjack", "words": "tournament cards",
+  "limits": {"default_entry_fee": "0 or more."},
+  "settings": {
   "default_entry_fee": ["Coins to join a tournament", "Used when you start one without naming a price."]}},
- "cleanup": {"title": "🧽 Cleaning up old messages", "words": "history purge delete", "settings": {
+ "cleanup": {"title": "🧽 Cleaning up old messages", "words": "history purge delete",
+  "limits": {"spam_window_seconds": "From 1 to 300."},
+  "settings": {
   "spam_window_seconds": ["Seconds between two equal messages", "When you clean a channel of spam, equal messages this close together count as copies."]}},
- "counters": {"title": "🔢 Member counts", "words": "how many members number channel list statistics", "settings": {
+ "counters": {"title": "🔢 Member counts", "words": "how many members number channel list statistics",
+  "limits": {"total_template": "At most 80 letters. Can not be empty.", "humans_template": "At most 80 letters. Can not be empty.", "bots_template": "At most 80 letters. Can not be empty."},
+  "settings": {
   "enabled": ["Show counts in channel names", "The bot renames the channels below to show the number."],
   "total_channel": ["Channel for all members", "A locked voice channel works well."],
   "humans_channel": ["Channel for people only", ""],
@@ -38,9 +48,13 @@
   "total_template": ["Name for all members", "{count} becomes the number."],
   "humans_template": ["Name for people only", "{count} becomes the number."],
   "bots_template": ["Name for bots only", "{count} becomes the number."]}},
- "deathmatch": {"title": "⚔️ Duels", "words": "fight battle", "settings": {
+ "deathmatch": {"title": "⚔️ Duels", "words": "fight battle",
+  "limits": {"turn_timeout": "1 or more."},
+  "settings": {
   "turn_timeout": ["Seconds for each turn", "Too late means the other player wins."]}},
- "image_moderation": {"title": "🖼️ Picture filter", "words": "nsfw porn images photos block stop", "settings": {
+ "image_moderation": {"title": "🖼️ Picture filter", "words": "nsfw porn images photos block stop",
+  "limits": {"threshold_percent": "From 50 to 100."},
+  "settings": {
   "enabled": ["Check pictures", "The main switch. Pictures are sent to an outside AI service to be checked."],
   "sexual_enabled": ["Remove sexual pictures", ""],
   "violence_enabled": ["Remove violent pictures", ""],
@@ -49,12 +63,16 @@
   "threshold_percent": ["How sure the check must be, in percent", "Higher removes fewer innocent pictures. 80 is a good start."],
   "exempt_roles": ["Roles that are not checked", ""],
   "exempt_channels": ["Channels that are not checked", ""]}},
- "karma": {"title": "✨ Thank-you points", "words": "thanks rep reputation helpful", "settings": {
+ "karma": {"title": "✨ Thank-you points", "words": "thanks rep reputation helpful",
+  "limits": {"cooldown_seconds": "From 0 to 604800.", "daily_cap": "From 1 to 1000.", "reaction_emoji": "One emoji."},
+  "settings": {
   "enabled": ["Thank-you points on", "Members thank each other with !thanks."],
   "cooldown_seconds": ["Seconds before thanking the same person again", "0 means no wait."],
   "daily_cap": ["Thanks one member can give per day", ""],
   "reaction_emoji": ["Emoji that says thanks", "Reacting with it gives a point. Leave empty to switch this off."]}},
- "logging": {"title": "🗒️ Log of what happens", "words": "deleted edited messages who history record audit joined left banned", "settings": {
+ "logging": {"title": "🗒️ Log of what happens", "words": "deleted edited messages who history record audit joined left banned",
+  "limits": {"ignored_users": "Only ID numbers, with commas between them."},
+  "settings": {
   "enabled": ["Log what the bot does", "Warnings, bans and clean-ups go to the channel below."],
   "mod_channel": ["Log channel for staff", "Warnings, timeouts, kicks and bans. Only a channel that members can not see."],
   "events_channel": ["Log channel for everything else", "Joining, leaving, edited messages and more. May be the same channel. Without one these are not kept."],
@@ -72,24 +90,28 @@
   "role_channel": ["Channel for role changes", "Only used when the log is split up."],
   "cleanup_channel": ["Channel for clean-ups", "Messages the bot removed. Leave empty to use the log channel for staff."],
   "ignored_channels": ["Channels left out of the log", ""],
-  "ignored_users": ["Members left out of the log", "Their Discord ID numbers, with commas between them."]}},
- "moderation": {"title": "🔨 Warnings and punishments", "words": "warn rules ban kick timeout mute strikes staff moderators", "settings": {
+  "ignored_users": ["Members left out of the log", "Their Discord ID numbers. To copy one: switch on Developer Mode in Discord (Settings, Advanced), then right-click the member."]}},
+ "moderation": {"title": "🔨 Warnings and punishments", "words": "warn rules ban kick timeout mute strikes staff moderators",
+  "limits": {"warn_threshold": "1 or more.", "warn_timeout_minutes": "1 or more.", "dm_template": "At most 1500 letters.", "ban_delete_message_days": "From 0 to 7.", "max_timeout_minutes": "From 1 to 40320.", "post_action_cleanup_limit": "From 1 to 500."},
+  "settings": {
   "warn_threshold": ["Warnings before the bot acts", "At this number the bot does what you choose below."],
   "warn_timeout_minutes": ["Minutes of timeout after too many warnings", ""],
   "warn_escalation_action": ["What happens after too many warnings", "", {"timeout": "Timeout", "kick": "Kick", "ban": "Ban", "none": "Nothing"}],
   "dm_on_action": ["Tell members in a private message", "They hear what happened, and why."],
-  "dm_actions": ["Which punishments to tell about", "warn, timeout, kick, ban, with commas between them."],
+  "dm_actions": ["Which punishments to tell about", "To tell about none, switch the message above off.", {"warn": "Warnings", "timeout": "Timeouts", "kick": "Kicks", "ban": "Bans"}],
   "dm_template": ["Your own text for that message", "You can use {guild}, {action}, {reason} and {user}. Leave empty for the usual text."],
   "require_reason": ["A reason is required", "Staff must say why when they warn, kick or ban."],
-  "ban_delete_message_days": ["Days of messages to delete with a ban", "0 to 7. 0 keeps them."],
+  "ban_delete_message_days": ["Days of messages to delete with a ban", "0 keeps them."],
   "max_timeout_minutes": ["Longest timeout, in minutes", "40320 is 28 days, the most Discord allows."],
   "post_action_cleanup": ["Clean up messages after a kick or ban", "", {"none": "No", "kick": "After a kick", "ban": "After a ban", "both": "After both"}],
-  "post_action_cleanup_limit": ["How many recent messages to look through", "1 to 500."],
+  "post_action_cleanup_limit": ["How many recent messages to look through", ""],
   "public_log_actions": ["Show punishments to everyone", "", {"none": "Nothing", "bans": "Bans", "removals": "Kicks and bans", "all": "Everything"}],
   "public_log_channel": ["Channel where everyone can see them", "Shows what happened to whom and why, never which moderator did it."],
   "moderator_role": ["Moderator role", "People with this role may warn, time out, kick and ban with the bot."],
   "trusted_role": ["Trusted role", "For members you trust more than others."]}},
- "proof_channel": {"title": "🎉 Giveaways and prizes", "words": "raffle win winner contest draw", "settings": {
+ "proof_channel": {"title": "🎉 Giveaways and prizes", "words": "raffle win winner contest draw",
+  "limits": {"giveaway_proof_minutes": "From 0 to 10080."},
+  "settings": {
   "giveaways_enabled": ["Giveaways on", "Staff start one with /giveaway start."],
   "giveaway_grant_proof": ["Open the prize channel for winners", "Winners can write there to claim their prize."],
   "giveaway_proof_minutes": ["Minutes winners can use the prize channel", "0 means until staff closes it."],
@@ -100,17 +122,23 @@
  "adventure": {"title": "🏰 Adventures", "words": "story rpg dungeon dice play together ai storyteller", "settings": {
   "members_can_start": ["Every member may start an adventure", "Off: only staff. Everybody can still join one."],
   "ai_storyteller": ["The AI tells the story in its own words, and players can type what they do or have a new story written", "The dice and the rules stay the same. Needs AI to be on in this server. The story and what players type go to the AI provider, without names."]}},
- "quiz": {"title": "🧠 Quiz", "words": "trivia questions game play topics bloons limbus mythology", "settings": {
+ "quiz": {"title": "🧠 Quiz", "words": "trivia questions game play topics bloons limbus mythology",
+  "limits": {"question_seconds": "From 10 to 60."},
+  "settings": {
   "members_can_host": ["Every member may start a quiz for the channel", "Off: only staff. Playing alone and challenging one member always work."],
-  "question_seconds": ["Seconds to answer a question on Normal", "10 to 60. Easy gives half as much more, Hard 40% less."],
-  "topics_off": ["Topics that can't be played", "general, norse, btd6, limbus, with commas between them. Leave empty to allow all."]}},
+  "question_seconds": ["Seconds to answer a question on Normal", "Easy gives half as much more, Hard 40% less."],
+  "topics_off": ["Topics that can't be played", "Tick what you don't want. At least one topic has to stay.", {"general": "General knowledge", "norse": "Norse mythology", "btd6": "Bloons TD 6", "limbus": "Limbus Company"}]}},
  "role": {"title": "🎭 Roles", "words": "automatic level time reaction pick", "settings": {
   "time_roles_stack": ["Keep earlier roles for time in the server", "Off: a member has only the newest one."],
   "xp_roles_stack": ["Keep earlier roles for levels", "Off: a member has only the highest one."],
   "reaction_roles_enabled": ["Pick a role by reacting", "Members click an emoji under a message to get a role."]}},
- "rps_tournament": {"title": "✂️ Rock paper scissors", "words": "tournament", "settings": {
+ "rps_tournament": {"title": "✂️ Rock paper scissors", "words": "tournament",
+  "limits": {"default_entry_fee": "0 or more."},
+  "settings": {
   "default_entry_fee": ["Coins to join a tournament", "Used when you start one without naming a price."]}},
- "security": {"title": "🛡️ Protection against raids", "words": "attack bots new young accounts lockdown safe", "settings": {
+ "security": {"title": "🛡️ Protection against raids", "words": "attack bots new young accounts lockdown safe",
+  "limits": {"raid_join_count": "From 2 to 100.", "raid_window_seconds": "From 5 to 3600.", "raid_slowmode_seconds": "From 0 to 21600.", "raid_lockdown_seconds": "From 0 to 86400.", "age_min_days": "From 1 to 365."},
+  "settings": {
   "enabled": ["Protection on", "The main switch."],
   "alert_channel": ["Where staff is warned", "Without a channel nobody sees the warning."],
   "raid_enabled": ["Watch for raids", "Warns when many people join at once."],
@@ -122,19 +150,25 @@
   "age_enabled": ["Watch for brand-new accounts", ""],
   "age_min_days": ["Account must be this many days old", ""],
   "age_action": ["What to do with a newer account", "", {"alert": "Warn staff", "kick": "Kick"}]}},
- "swearjar": {"title": "🫙 Swear jar", "words": "swearing cursing bad words count fine", "settings": {
+ "swearjar": {"title": "🫙 Swear jar", "words": "swearing cursing bad words count fine",
+  "limits": {"fine": "From 0 to 1000."},
+  "settings": {
   "enabled": ["Swear jar on", "It only counts. Nothing is removed."],
   "use_default_words": ["Count the usual English swear words", "Off: only your own words below."],
   "extra_words": ["Your own words", "With commas between them. A * at the end also counts longer words, like heck*."],
   "fine": ["Coins for each word", "0 means it only counts."],
   "react": ["React with 🫙", ""]}},
- "uwulock": {"title": "🏴‍☠️ Speech styles", "words": "pirate uwu gangster funny talk", "settings": {
+ "uwulock": {"title": "🏴‍☠️ Speech styles", "words": "pirate uwu gangster funny talk",
+  "limits": {"default_minutes": "From 1 to 1440.", "max_locked": "From 1 to 25."},
+  "settings": {
   "enabled": ["Speech styles on", "Staff can make someone talk like a pirate, a gangster or in uwu for a while."],
   "default_minutes": ["Minutes it lasts", "When staff names no time."],
   "max_locked": ["How many members at once", ""],
   "default_style": ["Usual style", "", {"uwu": "Uwu", "pirate": "Pirate", "gangster": "Gangster"}],
   "strength": ["How strong", "", {"light": "A little", "standard": "Normal", "strong": "Full act"}]}},
- "welcome": {"title": "👋 Welcome", "words": "hello greet greeting new members join joined newcomers goodbye leave farewell say first", "settings": {
+ "welcome": {"title": "👋 Welcome", "words": "hello greet greeting new members join joined newcomers goodbye leave farewell say first",
+  "limits": {"join_message": "At most 500 letters for each message, and 10 messages. Can not be empty.", "leave_message": "At most 500 letters for each message, and 10 messages. Can not be empty.", "dm_message": "At most 500 letters for each message, and 10 messages. Can not be empty.", "min_account_age_days": "From 0 to 365.", "delete_after_seconds": "From 0 to 3600."},
+  "settings": {
   "enabled": ["Welcome on", "The main switch for everything below."],
   "channel": ["Welcome channel", "Where the bot says hello and goodbye."],
   "join_enabled": ["Say hello", "When someone joins."],
@@ -147,7 +181,9 @@
   "dm_message": ["Private message", "The same words between { } work here."],
   "min_account_age_days": ["Skip accounts newer than, in days", "They get no hello and no role. 0 greets everyone."],
   "delete_after_seconds": ["Remove the hello after, in seconds", "0 keeps it."]}},
- "xp": {"title": "⭐ Levels", "words": "xp experience points rank faster slower", "settings": {
+ "xp": {"title": "⭐ Levels", "words": "xp experience points rank faster slower",
+  "limits": {"xp_min": "1 or more.", "xp_max": "1 or more.", "xp_cooldown": "0 or more."},
+  "settings": {
   "xp_min": ["Fewest points for a message", ""],
   "xp_max": ["Most points for a message", "The bot picks a number between the two."],
   "xp_cooldown": ["Seconds before the next message counts", "Stops people from chatting only for points."],

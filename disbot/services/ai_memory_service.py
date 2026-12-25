@@ -21,13 +21,18 @@ restart and on ``forget_guild`` / ``forget_channel``.
 
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
+import time
+from datetime import datetime
 from typing import Any
 
 from services import ai_conversation_service, ai_pictures
-from utils.db.settings import get_setting
+from utils.db.settings import get_setting, set_setting
 from utils.settings_keys import (
     AI_MEMORY_CHANNEL_SCAN_ENABLED,
+    AI_MEMORY_FORGOTTEN,
     AI_MEMORY_WINDOW_MINUTES,
 )
 
@@ -46,6 +51,12 @@ _SCAN_LIMIT: int = 30
 # of the actual question. The most recent N turns carry the conversational
 # context that matters; older turns add noise.
 _MAX_PROMPT_TURNS: int = 40
+
+# The list of cleared channels is one stored value per server, so changes take turns.
+_FORGET_LOCK = asyncio.Lock()
+
+# How many cleared channels are kept for one server; the oldest go first.
+_MAX_FORGOTTEN: int = 500
 
 # The model always sees this many recent messages, its own answers included, also
 # with the memory window off. With only three, one follow-up question pushed its
@@ -86,6 +97,7 @@ async def gather_recent_turns(
     channel_id: int,
     channel: Any = None,
     bot_user_id: int | None = None,
+    message_id: int | None = None,
 ) -> list[ai_conversation_service.ConversationTurn]:
     """Get the recent turns the AI stage should see, with fallback scan.
 
@@ -98,6 +110,7 @@ async def gather_recent_turns(
     The scan is best-effort — if the channel object lacks history()
     or raises (missing permission, network error), the helper logs at
     debug level and returns whatever the buffer already had.
+    ``message_id`` is the question being answered: it is not its own history.
     """
     window, scan_enabled = await read_memory_settings(guild_id)
     turns = ai_conversation_service.recent_turns(
@@ -124,6 +137,7 @@ async def gather_recent_turns(
                 channel_id=channel_id,
                 channel=channel,
                 bot_user_id=bot_user_id,
+                message_id=message_id,
             )
         except Exception as exc:  # noqa: BLE001 — best-effort fallback
             logger.debug(
@@ -149,10 +163,12 @@ async def _seed_from_history(
     channel_id: int,
     channel: Any,
     bot_user_id: int | None,
+    message_id: int | None = None,
 ) -> int:
     """Scan recent channel history and populate the in-process buffer.
 
-    Returns the count of turns appended. Skips system messages and
+    Returns the count of turns found. What is already remembered is not added
+    twice, and nothing from before ``!ai forget`` comes back. Skips system messages and
     empty bodies; classifies the bot's own messages as ``role='assistant'``
     when ``bot_user_id`` is known.
     """
@@ -170,8 +186,11 @@ async def _seed_from_history(
     recent_messages.reverse()
     from utils.player_privacy import REDACTED_KEY, redact_player_keys
 
-    appended = 0
+    forgotten_at = (await _read_forgotten(guild_id)).get(str(channel_id), 0.0)
+    found: list[ai_conversation_service.ConversationTurn] = []
     for msg in recent_messages:
+        if message_id is not None and getattr(msg, "id", None) == message_id:
+            continue
         author_id = getattr(getattr(msg, "author", None), "id", None)
         body = getattr(msg, "content", "") or ""
         if not body or author_id is None or REDACTED_KEY in redact_player_keys(body):
@@ -186,6 +205,8 @@ async def _seed_from_history(
             ts_value = float(ts()) if callable(ts) else None
         except Exception:  # noqa: BLE001 — defensive
             ts_value = None
+        if forgotten_at and (ts_value is None or ts_value <= forgotten_at):
+            continue
         # Only carry display_name for non-bot turns; assistant turns
         # always render as ``[assistant]`` in the assembled prompt.
         display_name = (
@@ -193,21 +214,47 @@ async def _seed_from_history(
             if role == "assistant"
             else getattr(getattr(msg, "author", None), "display_name", None)
         )
-        ai_conversation_service.append(
-            guild_id,
-            channel_id,
-            user_id=author_id,
-            role=role,
-            text=ai_pictures.words_with_mark(msg, body) if role == "user" else body,
-            ts=ts_value,
-            display_name=display_name,
+        text = ai_pictures.words_with_mark(msg, body) if role == "user" else body
+        found.append(
+            ai_conversation_service.ConversationTurn(
+                user_id=author_id,
+                role=role,
+                text=text.strip(),
+                ts=time.time() if ts_value is None else ts_value,
+                display_name=display_name,
+            )
         )
-        appended += 1
-    return appended
+    ai_conversation_service.merge(guild_id, channel_id, found)
+    return len(found)
+
+
+async def _read_forgotten(guild_id: int) -> dict[str, float]:
+    """When each channel's memory was cleared, by channel id."""
+    raw = await get_setting(guild_id, AI_MEMORY_FORGOTTEN, default="")
+    try:
+        return {str(k): float(v) for k, v in json.loads(raw or "{}").items()}
+    except (AttributeError, TypeError, ValueError):
+        return {}
+
+
+async def forget_channel(guild_id: int, channel_id: int, *, at: datetime) -> bool:
+    """Forget this channel's chat, also for the history scan and after a restart.
+
+    ``at`` is Discord's time of the command, so both sides use one clock.
+    Returns whether anything was remembered.
+    """
+    dropped = bool(ai_conversation_service.forget_channel(guild_id, channel_id))
+    async with _FORGET_LOCK:
+        forgotten = await _read_forgotten(guild_id)
+        forgotten[str(channel_id)] = at.timestamp()
+        newest = sorted(forgotten.items(), key=lambda item: item[1])[-_MAX_FORGOTTEN:]
+        await set_setting(guild_id, AI_MEMORY_FORGOTTEN, json.dumps(dict(newest)))
+    return dropped
 
 
 __all__ = [
     "PROMPT_FLOOR_TURNS",
+    "forget_channel",
     "gather_recent_turns",
     "read_memory_settings",
 ]
