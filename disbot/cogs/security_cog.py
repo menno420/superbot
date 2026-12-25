@@ -27,6 +27,7 @@ from core.runtime.permission_checks import perms_or_owner
 from services import security_config
 from utils.channel_privacy import is_visible_to_everyone
 from utils.ui_constants import GENERAL_COLOR
+from views.private_panel import launch_private
 from views.settings.open_settings import settings_entry_view, settings_footer
 
 logger = logging.getLogger("bot.cogs.security")
@@ -118,11 +119,7 @@ class SecurityCog(commands.Cog):
     @perms_or_owner(manage_guild=True)
     async def security_status(self, ctx: commands.Context) -> None:
         """Render the effective security policy (admin/manage-guild only)."""
-        policy = await security_config.load_policy(ctx.guild.id)
-        await ctx.send(
-            embed=self._policy_embed(ctx.guild, policy),
-            view=settings_entry_view(ctx.author, "security"),
-        )
+        await launch_private(ctx, self.build_help_menu_view, permission="manage_guild")
 
     async def build_help_menu_view(
         self,

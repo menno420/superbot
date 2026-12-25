@@ -48,6 +48,9 @@ class Report:
     attempts: Counter[str] = field(default_factory=Counter)
     breakdowns: dict[str, Counter[str]] = field(default_factory=dict)
     tasks: Counter[str] = field(default_factory=Counter)
+    games: Counter[str] = field(default_factory=Counter)
+    economy: Counter[str] = field(default_factory=Counter)
+    jobs: Counter[str] = field(default_factory=Counter)
     images: Counter[str] = field(default_factory=Counter)
     stages: Counter[str] = field(default_factory=Counter)
     tokens: dict[str, int] = field(default_factory=dict)
@@ -85,6 +88,8 @@ class Report:
         if kind in {"command", "interaction", "job"}:
             self.kinds[kind] += n
             self.activity[outcome] += n
+            if kind == "job":
+                self.jobs[f"{name} · {outcome}"] += n
             self.features[name] += n
             self.breakdowns.setdefault(f"Feature · {name}", Counter())[outcome] += n
         elif kind == "provider":
@@ -115,6 +120,10 @@ class Report:
                         self.tokens[key] = self.tokens.get(key, 0) + int(row[key])
             if row["tenths"] is not None:
                 self.tenths = (self.tenths or 0) + int(row["tenths"])
+        elif kind == "task" and name.startswith("game."):
+            self.games[name.removeprefix("game.")] += n
+        elif kind == "task" and name.startswith("economy."):
+            self.economy[name.removeprefix("economy.")] += n
         elif kind == "task":
             self.tasks[f"{name} · {outcome}"] += n
         elif kind in {"budget", "delivery"}:

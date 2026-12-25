@@ -60,6 +60,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from core.events import bus
+from core.runtime import usage
 from services import character_service, score_service
 from utils import db
 
@@ -234,6 +235,8 @@ async def emit_award_events(award_result: GameXpAward) -> None:
     """Emit the catalogued events for one award — AFTER the owning
     transaction has committed (never inside it).
     """
+    game = award_result.game if award_result.game in GAME_LABELS else "other"
+    usage.committed(award_result.guild_id, f"game.xp.{game}")
     await bus.emit(
         EVT_GAME_XP_AWARDED,
         guild_id=award_result.guild_id,

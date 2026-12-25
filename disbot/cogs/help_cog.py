@@ -22,6 +22,7 @@ from services.help_projection import HelpProjection, is_command_displayable
 from utils.command_texts import command_text
 from utils.subsystem_registry import SUBSYSTEMS
 from utils.ui_constants import UTILITY_COLOR
+from views.private_panel import launch_private, privileged
 
 logger = logging.getLogger("bot")
 
@@ -325,6 +326,27 @@ class HelpCog(commands.Cog):
                     embed=build_results_embed(category, results),
                     view=find_view,
                 )
+                return
+
+            if route.kind in {"hub", "subsystem"} and privileged(route.target):
+
+                async def build(
+                    interaction: discord.Interaction,
+                ) -> tuple[discord.Embed, discord.ui.View | None]:
+                    current = await _resolve_projection(
+                        GovernanceContext.from_interaction(interaction)
+                    )
+                    result, panel = await _open_route(
+                        route,
+                        HelpOpener.from_interaction(interaction),
+                        projection=current,
+                        prefix=prefix,
+                    )
+                    if panel is not None:
+                        _attach_back_to_help_button(panel)
+                    return result, panel
+
+                await launch_private(ctx, build, permission=None)
                 return
 
             embed, sub_view = await _open_route(

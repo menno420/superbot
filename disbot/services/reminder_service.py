@@ -9,6 +9,7 @@ from typing import Any
 
 import discord
 
+from core.runtime import usage
 from utils.db import reminders
 
 logger = logging.getLogger("bot.services.reminder_service")
@@ -83,7 +84,13 @@ async def send_due(bot: discord.Client) -> int:
     now = datetime.now(tz=timezone.utc)
     sent = 0
     for row in await reminders.take_due(now, most=_AT_ONCE):
-        sent += await _deliver(bot, row, now)
+        with usage.scheduled(
+            "reminder.deliver", row.get("guild_id"), claim=row.get("reminder_id")
+        ) as observed:
+            if await _deliver(bot, row, now):
+                sent += 1
+            else:
+                observed.outcome = "unavailable"
     return sent
 
 

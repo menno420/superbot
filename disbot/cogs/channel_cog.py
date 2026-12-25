@@ -29,7 +29,6 @@ from services.channel_lifecycle_service import (
 )
 from services.lifecycle import SUCCESS
 from utils.ui_constants import INFO_COLOR, WARNING_COLOR
-from views.base import send_panel
 
 # Re-exports for test backward-compat and any external consumers that
 # imported these names directly from cogs.channel_cog.
@@ -56,6 +55,7 @@ from views.channels.list_panel import (  # noqa: F401 — backward-compat re-exp
     _build_channel_list_pages,
     _ChannelListPaginatorView,
 )
+from views.private_panel import launch_private
 
 logger = logging.getLogger("bot")
 
@@ -199,8 +199,7 @@ class ChannelCog(commands.Cog):
     @is_admin_or_owner()
     async def channel_menu(self, ctx):
         """Open the interactive channel management panel."""
-        view = _ChannelManagerView(ctx)
-        await send_panel(ctx, embed=view.build_embed(), view=view)
+        await launch_private(ctx, self.build_help_menu_view)
 
     async def build_help_menu_view(
         self,

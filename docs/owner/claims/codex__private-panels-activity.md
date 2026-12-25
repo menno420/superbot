@@ -1,1 +1,0 @@
-- `codex/private-panels-activity` · **Admin privacy and usage** — private panel delivery, named jobs, game and economy events · `disbot/views` `disbot/services` `disbot/cogs` · 2026-12-25 · in progress

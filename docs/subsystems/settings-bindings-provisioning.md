@@ -3,6 +3,27 @@
 > **Status:** `living-ledger` (area index). Source + binding contracts win.
 > **Last updated:** 2026-06-10 (Phase 2 #654 + Help-overlay shipped-state corrections).
 
+## Private administration panels
+
+For **!automod**, **!imagemod**, **!security**, **!welcome**, **!counters** and
+other protected configuration panels, the prefix command and a generic button
+are visible in the channel. The caller has three minutes to press **Open privately**.
+SuperBot checks the caller, server and current permission before building the
+panel. If the button expires, run the command again. Existing slash commands
+with private replies still open directly.
+
+The same delivery rule covers privileged destinations reached from Help,
+Finder and shared hubs. Member-facing entry points can remain shared.
+Role configuration and server management open separately from the shared
+message. The launcher's permission check does not replace checks on edits.
+Old posts remain visible until a server operator removes them. Inspect old
+policy summaries separately. Avoid entering sensitive arguments into chat.
+
+For regression testing, compare the caller's view with an ordinary member's
+view in the same channel, including Back, refresh and timeout. Verify a
+different member cannot reuse a launcher and a revoked permission blocks a
+new read. Never grant Administrator for this check.
+
 ## Private setup and permission checks
 
 In the adaptive setup change (#2618), start with **/setup**. The public welcome and

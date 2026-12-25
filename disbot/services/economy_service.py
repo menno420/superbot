@@ -46,6 +46,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from core.events import bus
+from core.runtime import usage
 from services import score_service
 from utils import db
 from utils.member_turns import one_at_a_time
@@ -82,6 +83,7 @@ async def credit(
     await _audit(guild_id, user_id, actor_id, amount, new_balance, reason)
     if score_service.is_earned(reason):
         await score_service.add(guild_id, user_id, score_service.COINS, amount)
+    usage.committed(guild_id, "economy.credit")
     await bus.emit(
         EVT_BALANCE_CHANGED,
         guild_id=guild_id,
@@ -123,6 +125,7 @@ async def debit(
         taken = await db.add_coins(user_id, guild_id, -amount)
     new_balance = taken
     await _audit(guild_id, user_id, actor_id, -amount, new_balance, reason)
+    usage.committed(guild_id, "economy.debit")
     await bus.emit(
         EVT_BALANCE_CHANGED,
         guild_id=guild_id,
@@ -257,6 +260,7 @@ async def transfer(
         )
 
     # Emit outside the transaction — subscribers should not block commit.
+    usage.committed(guild_id, "economy.transfer")
     await bus.emit(
         EVT_BALANCE_CHANGED,
         guild_id=guild_id,
@@ -307,6 +311,7 @@ async def bet_and_settle(
         )
     new_balance = await db.add_coins(user_id, guild_id, outcome_delta)
     await _audit(guild_id, user_id, actor_id, outcome_delta, new_balance, reason)
+    usage.committed(guild_id, "economy.bet")
     await bus.emit(
         EVT_BALANCE_CHANGED,
         guild_id=guild_id,

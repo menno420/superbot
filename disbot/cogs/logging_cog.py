@@ -18,6 +18,7 @@ from discord.ext import commands
 
 from core.runtime.permission_checks import admin_or_owner
 from utils.ui_constants import INFO_COLOR, SUCCESS_COLOR
+from views.private_panel import launch_private
 
 
 def _routing_label(routing: str) -> str:
@@ -360,18 +361,17 @@ class LoggingCog(commands.Cog):
         ``set`` / ``create``.  With no subcommand, opens the
         interactive :class:`LoggingPanelView`.
         """
-        from cogs.logging.panel import LoggingPanelView, build_panel_embed
-        from views.base import send_panel
-
-        view = LoggingPanelView(ctx.author)
-        embed = await build_panel_embed(ctx.guild)
-        await send_panel(ctx, embed=embed, view=view)
+        await launch_private(ctx, self.build_help_menu_view)
 
     @logging_grp.command(name="status")  # type: ignore[arg-type]
     @admin_or_owner()
     async def logging_status(self, ctx: commands.Context) -> None:
         """Show this guild's server-logging configuration + counters."""
-        await ctx.send(embed=await build_logging_status_embed(ctx.guild))
+
+        async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
+            return await build_logging_status_embed(interaction.guild), None
+
+        await launch_private(ctx, build)
 
     @logging_grp.command(name="set")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -400,15 +400,15 @@ class LoggingCog(commands.Cog):
                 delete_after=15,
             )
             return
-        view = LogChannelSelectView(ctx.author, kind)
-        await ctx.send(
-            (
-                f"Pick a channel to bind as the **{kind} log** for this guild.  "
-                "All writes route through `BindingMutationPipeline` and "
-                "produce an audit row."
-            ),
-            view=view,
-        )
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            return discord.Embed(
+                description=f"Pick a channel for the **{kind} log**. Changes are audited."
+            ), LogChannelSelectView(interaction.user, kind)
+
+        await launch_private(ctx, build)
 
     @logging_grp.command(name="create")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -435,9 +435,16 @@ class LoggingCog(commands.Cog):
                 delete_after=15,
             )
             return
-        preview_embed, allowed = await build_preview_embed(ctx.guild, kind)
-        view = LogChannelProvisionView(ctx.author, kind, confirm_enabled=allowed)
-        await ctx.send(embed=preview_embed, view=view)
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            embed, allowed = await build_preview_embed(interaction.guild, kind)
+            return embed, LogChannelProvisionView(
+                interaction.user, kind, confirm_enabled=allowed
+            )
+
+        await launch_private(ctx, build)
 
     @logging_grp.command(name="routes")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -449,15 +456,17 @@ class LoggingCog(commands.Cog):
         error / audit), its current binding, and Set / Create
         controls per route.
         """
-        from cogs.logging.routes_panel import (
-            LoggingRoutesView,
-            build_routes_embed,
-        )
-        from views.base import send_panel
 
-        view = LoggingRoutesView(ctx.author)
-        embed = await build_routes_embed(ctx.guild)
-        await send_panel(ctx, embed=embed, view=view)
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            from cogs.logging.routes_panel import LoggingRoutesView, build_routes_embed
+
+            return await build_routes_embed(interaction.guild), LoggingRoutesView(
+                interaction.user
+            )
+
+        await launch_private(ctx, build)
 
     @logging_grp.command(name="test")  # type: ignore[arg-type]
     @admin_or_owner()

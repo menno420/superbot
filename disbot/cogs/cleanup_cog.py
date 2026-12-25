@@ -28,7 +28,8 @@ from services.history_cleanup import (
 from utils import db
 from utils.text_obfuscation import compile_word_pattern
 from utils.ui_constants import ADMIN_COLOR
-from views.base import HubView, send_panel
+from views.base import HubView
+from views.private_panel import launch_private
 
 CLEANUP_STAGE_NAME = "cleanup"
 # Auto-mod tier — runs first within the tier so a banned word is deleted
@@ -524,24 +525,13 @@ class Cleanup(commands.Cog):
     @admin_or_owner()
     async def word_list(self, ctx):
         """Shows all prohibited words."""
-        guild_id = ctx.guild.id
-        if guild_id not in self._word_cache:
-            await self._load_guild(guild_id)
-        words = self._word_cache[guild_id]
-        if words:
-            word_list = ", ".join(f"`{w}`" for w in sorted(words))
-            await ctx.send(f"Prohibited words: {word_list}", delete_after=15)
-        else:
-            await ctx.send("No prohibited words are currently set.", delete_after=10)
+        await launch_private(ctx, self.build_word_menu)
 
     @commands.command(name="wordmenu")
     @admin_or_owner()
     async def word_menu(self, ctx):
         """Open the interactive prohibited words management panel."""
-        if ctx.guild.id not in self._word_cache:
-            await self._load_guild(ctx.guild.id)
-        view = _WordMenuView(ctx, self)
-        await send_panel(ctx, embed=view.build_embed(), view=view)
+        await launch_private(ctx, self.build_word_menu)
 
     async def build_word_menu(
         self,
@@ -559,12 +549,7 @@ class Cleanup(commands.Cog):
     @admin_or_owner()
     async def cleanup_menu(self, ctx):
         """Open the Cleanup hub panel — overview + routing to subviews."""
-        from cogs.cleanup.panel import CleanupPanelView
-
-        if ctx.guild.id not in self._word_cache:
-            await self._load_guild(ctx.guild.id)
-        view = CleanupPanelView(ctx.author, self, ctx.guild.id)
-        await send_panel(ctx, embed=view.build_embed(), view=view)
+        await launch_private(ctx, self.build_help_menu_view)
 
     async def build_help_menu_view(
         self,

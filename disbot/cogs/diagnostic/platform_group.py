@@ -56,6 +56,7 @@ from cogs.diagnostic._platform_embeds import (
 from core.runtime.permission_checks import admin_or_owner
 from views.base import send_panel
 from views.diagnostic import _PlatformHubView, build_platform_hub_embed
+from views.private_panel import launch_private
 
 
 async def _send_paginated(ctx, pages: list[discord.Embed]) -> None:
@@ -123,8 +124,13 @@ class PlatformCommandsMixin(_MixinBase):
             provisioning · participation-schemas · resource-requirements ·
             resources · bindings · flags · migrations · consistency
         """
-        view = _PlatformHubView(ctx.author)
-        await send_panel(ctx, embed=build_platform_hub_embed(), view=view)
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            return build_platform_hub_embed(), _PlatformHubView(interaction.user)
+
+        await launch_private(ctx, build)
 
     @platform_grp.command(name="status")  # type: ignore[arg-type]
     @admin_or_owner()

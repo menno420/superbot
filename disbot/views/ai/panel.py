@@ -122,6 +122,15 @@ class AIPanelView(PersistentView):
                 ephemeral=True,
             )
             return False
+        # Legacy persistent public panels must not edit a channel with policy details.
+        if (
+            getattr(getattr(interaction.message, "flags", None), "ephemeral", None)
+            is False
+        ):
+            await interaction.response.send_message(
+                "Open a new private panel with `!ai`.", ephemeral=True
+            )
+            return False
         return True
 
     @discord.ui.button(

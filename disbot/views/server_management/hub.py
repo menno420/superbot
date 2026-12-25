@@ -40,6 +40,7 @@ from services.server_management_hub import HubStatus, collect_hub_status
 from utils.ui_constants import ADMIN_COLOR
 from views.base import interaction_is_admin
 from views.navigation import attach_back_button
+from views.private_panel import private_response
 
 logger = logging.getLogger("bot.views.server_management")
 
@@ -167,7 +168,7 @@ class ServerManagementHubView(PersistentView):
             )
             return
         _attach_back_to_hub(sub_view)
-        await interaction.response.edit_message(embed=embed, view=sub_view)
+        await private_response(interaction, embed, sub_view)
 
     # ------------------------------------------------------------------ buttons
 

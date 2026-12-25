@@ -17,6 +17,7 @@ from services.task_finder import Entry, find
 from utils.ui_constants import INFO_COLOR
 from views.base import BaseView, member_is_admin
 from views.navigation import attach_back_button, help_nav_attachments
+from views.private_panel import private_response, privileged
 from views.settings.destinations import (
     DestinationError,
     needs_admin,
@@ -117,6 +118,14 @@ class _ResultButton(discord.ui.Button):  # type: ignore[type-arg]
             custom_id="finder:back",
             parent_builder=_back,
         )
+        kind, _, target = self.entry.destination.partition(":")
+        if (
+            needs_admin(self.entry.destination)
+            or kind == "member"
+            or (kind == "panel" and privileged(target))
+        ):
+            await private_response(interaction, embed, panel)
+            return
         await safe_edit(
             interaction,
             embed=embed,

@@ -38,7 +38,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
-from views.base import send_panel
+from views.private_panel import launch_private
 
 logger = logging.getLogger("bot")
 
@@ -133,14 +133,7 @@ class SettingsCog(commands.Cog):
         Subcommands (e.g. ``!settings access``) are dispatched
         independently and do not share the bare-``!settings`` gate.
         """
-        guild_id = ctx.guild.id if ctx.guild else None
-        if not await _is_enabled(guild_id):
-            await ctx.send(embed=_disabled_embed())
-            return
-        from views.settings.hub import SettingsHubView
-
-        view = await SettingsHubView.create(ctx.author, guild_id)
-        await send_panel(ctx, embed=SettingsHubView.build_embed(), view=view)
+        await launch_private(ctx, self.build_help_menu_view)
 
     @settings_root.command(  # type: ignore[arg-type]
         name="access",
@@ -154,20 +147,25 @@ class SettingsCog(commands.Cog):
         be available to administrators who can already invoke
         ``!settings``.
         """
-        from governance import GovernanceContext, get_visible_subsystems
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            from governance import GovernanceContext, get_visible_subsystems
+
+            visible = await get_visible_subsystems(
+                GovernanceContext.from_interaction(interaction)
+            )
+            return build_explorer_overview_embed(interaction.user), AccessExplorerView(
+                interaction.user, visible_subsystems=visible
+            )
+
         from views.access.explorer import (
             AccessExplorerView,
             build_explorer_overview_embed,
         )
 
-        gctx = GovernanceContext.from_ctx(ctx)
-        visible = await get_visible_subsystems(gctx)
-        view = AccessExplorerView(ctx.author, visible_subsystems=visible)
-        await send_panel(
-            ctx,
-            embed=build_explorer_overview_embed(ctx.author),
-            view=view,
-        )
+        await launch_private(ctx, build)
 
     async def build_help_menu_view(
         self,

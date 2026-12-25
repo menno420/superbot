@@ -245,6 +245,11 @@ def attach_back_button(
             if not await safe_defer(interaction):
                 observed.outcome = "error"
                 return
+            from views.private_panel import private_response, privileged
+
+            private_hub = custom_id.startswith(NAV_HUB_ID_PREFIX) and privileged(
+                custom_id.removeprefix(NAV_HUB_ID_PREFIX)
+            )
             try:
                 embed, parent_view = await parent_builder(interaction)
             except Exception as exc:  # noqa: BLE001 — navigation must not crash
@@ -262,6 +267,11 @@ def attach_back_button(
                         send_exc,
                     )
                 observed.outcome = "error"
+                return
+            if private_hub and not getattr(
+                getattr(interaction.message, "flags", None), "ephemeral", False
+            ):
+                await private_response(interaction, embed, parent_view)
                 return
             if not await safe_edit(
                 interaction,
@@ -362,7 +372,17 @@ def _make_hub_opener(hub_key: str) -> ParentBuilder:
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
         from cogs.help_cog import _cog_for_subsystem  # noqa: PLC0415
+        from views.private_panel import privileged
 
+        if privileged(hub_key):
+            from cogs.help_cog import _resolve_projection
+            from services.governance_service import GovernanceContext
+
+            current = await _resolve_projection(
+                GovernanceContext.from_interaction(interaction)
+            )
+            if not current.is_hub_advertised(hub_key):
+                raise PermissionError("This hub is unavailable here.")
         cog = _cog_for_subsystem(interaction.client, hub_key)  # type: ignore[arg-type]
         builder = getattr(cog, "build_help_menu_view", None) if cog else None
         if not callable(builder):

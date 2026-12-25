@@ -51,6 +51,8 @@ def _interaction(*, admin: bool = True, guild: bool = True) -> MagicMock:
     interaction.user.guild_permissions.administrator = admin
     interaction.guild = MagicMock() if guild else None
     interaction.response = MagicMock()
+    interaction.response.is_done.return_value = False
+    interaction.original_response = AsyncMock()
     interaction.response.send_message = AsyncMock()
     interaction.response.edit_message = AsyncMock()
     return interaction
@@ -177,8 +179,10 @@ async def test_open_manager_routes_and_attaches_back_button():
     await view._open_manager(interaction, "moderation")
 
     interaction.client.get_cog.assert_called_once_with("ModerationCog")
-    interaction.response.edit_message.assert_awaited_once()
-    _args, kwargs = interaction.response.edit_message.call_args
+    interaction.response.edit_message.assert_not_awaited()
+    interaction.response.send_message.assert_awaited_once()
+    _args, kwargs = interaction.response.send_message.call_args
+    assert kwargs["ephemeral"]
     assert kwargs["embed"] is child_embed
     assert kwargs["view"] is child_view
     back = [
@@ -241,7 +245,9 @@ async def test_manager_buttons_delegate_to_open_manager():
         view = ServerManagementHubView()
         interaction = _interaction()
         with patch.object(
-            ServerManagementHubView, "_open_manager", new=AsyncMock(),
+            ServerManagementHubView,
+            "_open_manager",
+            new=AsyncMock(),
         ) as mock_open:
             await _button(view, custom_id).callback(interaction)
         mock_open.assert_awaited_once_with(interaction, key)
@@ -270,7 +276,9 @@ async def test_refresh_recomposes_in_place():
     interaction = _interaction()
     with (
         patch.object(
-            hub_mod, "collect_hub_status", new=AsyncMock(return_value=_status()),
+            hub_mod,
+            "collect_hub_status",
+            new=AsyncMock(return_value=_status()),
         ),
         patch.object(hub_mod, "safe_defer", new=AsyncMock(return_value=True)),
         patch.object(hub_mod, "safe_edit", new=AsyncMock()) as mock_edit,
@@ -297,7 +305,9 @@ async def test_refresh_outside_guild_sends_ephemeral():
 @pytest.mark.asyncio
 async def test_build_server_management_hub_returns_embed_and_view():
     with patch.object(
-        hub_mod, "collect_hub_status", new=AsyncMock(return_value=_status()),
+        hub_mod,
+        "collect_hub_status",
+        new=AsyncMock(return_value=_status()),
     ):
         embed, view = await build_server_management_hub(MagicMock())
     assert isinstance(embed, discord.Embed)

@@ -46,6 +46,7 @@ import logging
 from dataclasses import dataclass
 
 from core.events import bus
+from core.runtime import usage
 from services import economy_service, game_state_service
 from utils import db
 
@@ -145,6 +146,7 @@ async def open_pvp_wager(
             version=version,
             conn=conn,
         )
+    usage.committed(guild_id, "economy.wager.open")
     await _emit_balance(guild_id, p1_id, -stake, bal1, reason)
     await _emit_balance(guild_id, p2_id, -stake, bal2, reason)
     return EscrowResult(escrowed=True, stake=stake)
@@ -187,6 +189,7 @@ async def settle_pvp(
             actor_id=winner_id,
         )
         await _delete_escrow_rows(conn, guild_id, channel_id, subsystem, rows)
+    usage.committed(guild_id, "economy.wager.settle")
     await _emit_balance(guild_id, winner_id, pot, new_balance, reason)
     return SettleResult(paid=True, amount=pot, new_winner_balance=new_balance)
 
@@ -233,6 +236,8 @@ async def refund_pvp(
             total += stake
             emits.append((uid, stake, new_balance))
         await _delete_escrow_rows(conn, guild_id, channel_id, subsystem, rows)
+    if total:
+        usage.committed(guild_id, "economy.wager.refund")
     for uid, stake, new_balance in emits:
         await _emit_balance(guild_id, uid, stake, new_balance, reason)
     return SettleResult(paid=total > 0, amount=total)
@@ -285,6 +290,7 @@ async def enter_tournament(
             version=version,
             conn=conn,
         )
+    usage.committed(guild_id, "economy.tournament.entry")
     await _emit_balance(guild_id, user_id, -fee, new_balance, reason)
     return new_balance
 
@@ -329,6 +335,7 @@ async def raise_stake(
             version=version,
             conn=conn,
         )
+    usage.committed(guild_id, "economy.wager.raise")
     await _emit_balance(guild_id, user_id, -extra, new_balance, reason)
     return new_balance
 
@@ -361,16 +368,19 @@ async def settle_solo(
             return SettleResult(paid=False, amount=0)
         await _delete_escrow_rows(conn, guild_id, channel_id, subsystem, rows)
         payout = max(0, stake + gain)
-        if payout == 0:
-            return SettleResult(paid=False, amount=0)
-        new_balance = await economy_service.credit_in_txn(
-            conn,
-            guild_id,
-            user_id,
-            payout,
-            reason=reason,
-            actor_id=user_id,
-        )
+        if payout:
+            new_balance = await economy_service.credit_in_txn(
+                conn,
+                guild_id,
+                user_id,
+                payout,
+                reason=reason,
+                actor_id=user_id,
+            )
+    if not payout:
+        usage.committed(guild_id, "economy.wager.loss")
+        return SettleResult(paid=False, amount=0)
+    usage.committed(guild_id, "economy.wager.payout")
     await _emit_balance(guild_id, user_id, payout, new_balance, reason)
     return SettleResult(paid=True, amount=payout, new_winner_balance=new_balance)
 
@@ -427,6 +437,7 @@ async def payout_tournament(
             reason=paid_reason,
             actor_id=winner_id,
         )
+    usage.committed(guild_id, "economy.tournament.payout")
     await _emit_balance(guild_id, winner_id, amount, new_balance, paid_reason)
     return SettleResult(paid=True, amount=amount, new_winner_balance=new_balance)
 

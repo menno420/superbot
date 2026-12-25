@@ -268,3 +268,28 @@ def direct(interaction: object, feature: str) -> Iterator[Observation]:
     )
     with bind(scope), observe("interaction", feature, unique=True) as observation:
         yield observation
+
+
+@contextmanager
+def scheduled(
+    feature: str, guild: int | None = None, *, claim: int | None = None
+) -> Iterator[Observation]:
+    """An actual run, isolated from the command that started a background loop."""
+    scope = Scope(identity("job/" + feature, claim), guild, "system")
+    with bind(scope), observe("job", feature, unique=True) as observation:
+        yield observation
+
+
+def committed(guild: int, feature: str, *, receipt: int | None = None) -> None:
+    """One result after commit. Never count the two legs of a transfer separately.
+
+    Only pass a durable, unique receipt when the domain has one. Other commits
+    receive fresh event IDs. Storage retries reuse that ID, and multiple real
+    results of one command must not collapse into the command's interaction ID.
+    """
+    scope = child(guild)
+    if receipt is not None:
+        scope = Scope(
+            identity(f"result/{guild}/{feature}", receipt), guild, scope.actor
+        )
+    record("task", feature, scope=scope, unique=receipt is not None)

@@ -1,0 +1,127 @@
+"""Integration at the Discord command, access and delivery boundaries."""
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+
+import discord
+import pytest
+
+from cogs.automod_cog import Automod
+from cogs.image_moderation_cog import ImageModeration
+from views.private_panel import PrivateLauncher, privileged
+
+
+def click(actor=23, guild=42, allowed=True):
+    it = MagicMock(spec=discord.Interaction, id=707, guild_id=guild)
+    it.user = SimpleNamespace(
+        id=actor, guild_permissions=discord.Permissions(manage_guild=allowed)
+    )
+    it.guild = SimpleNamespace(id=guild)
+    it.response.is_done.return_value = False
+    it.response.defer = AsyncMock()
+    it.response.send_message = AsyncMock()
+    it.response.edit_message = AsyncMock()
+    it.edit_original_response = AsyncMock()
+    return it
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "command", [Automod.automod_status, ImageModeration.imagemod_status]
+)
+async def test_prefix_reads_nothing_until_authorized_private_click(command):
+    it = click()
+    ctx = SimpleNamespace(guild=it.guild, author=it.user, send=AsyncMock())
+    panel = MagicMock(spec=discord.ui.View)
+    panel.message = None
+    build = AsyncMock(return_value=(discord.Embed(title="sensitive"), panel))
+    cog = SimpleNamespace(build_help_menu_view=build)
+    await command.callback(cog, ctx)
+    launch = ctx.send.await_args.kwargs["view"]
+    assert isinstance(launch, PrivateLauncher)
+    assert set(ctx.send.await_args.kwargs) == {"view"}
+    assert "sensitive" not in repr(ctx.send.await_args)
+    for denied in [click(actor=24), click(guild=43), click(allowed=False)]:
+        await launch.open_panel.callback(denied)
+        assert denied.response.send_message.await_args.kwargs["ephemeral"]
+    expired = click()
+    expired.response.is_done.return_value = True
+    await launch.open_panel.callback(expired)
+    build.assert_not_awaited()
+    await launch.open_panel.callback(it)
+    it.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+    build.assert_awaited_once_with(it)
+    assert it.edit_original_response.await_args.kwargs["embed"].title == "sensitive"
+    assert panel.message == it.edit_original_response.return_value
+    it.response.edit_message.assert_not_awaited()
+    ctx.send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_failure_after_defer_never_replaces_public_launcher():
+    it = click()
+    ctx = SimpleNamespace(guild=it.guild, author=it.user, send=AsyncMock())
+    view = PrivateLauncher(
+        ctx, AsyncMock(side_effect=RuntimeError("private")), "manage_guild"
+    )
+    with pytest.raises(RuntimeError):
+        await view.open_panel.callback(it)
+    it.response.edit_message.assert_not_awaited()
+    assert it.edit_original_response.await_args.kwargs == {
+        "content": "Could not open this panel. Please try again."
+    }
+    ctx.send.assert_not_awaited()
+
+
+def test_help_privacy_uses_registered_access_tiers():
+    for key in (
+        "admin",
+        "automod",
+        "image_moderation",
+        "security",
+        "settings",
+        "cleanup",
+        "server_management",
+    ):
+        assert privileged(key), key
+    for key in ("economy", "games", "utility"):
+        assert not privileged(key), key
+
+
+async def test_back_to_admin_checks_current_access_before_build_and_sends_privately(
+    monkeypatch,
+):
+    from cogs import help_cog
+    from views import navigation
+
+    it = click()
+    it.message.flags.ephemeral = False
+    it.followup.send = AsyncMock()
+    projection = MagicMock()
+    projection.is_hub_advertised.side_effect = [False, True]
+    monkeypatch.setattr(
+        help_cog, "_resolve_projection", AsyncMock(return_value=projection)
+    )
+    panel = discord.ui.View()
+    builder = AsyncMock(return_value=(discord.Embed(title="only for admin"), panel))
+    monkeypatch.setattr(
+        help_cog,
+        "_cog_for_subsystem",
+        lambda *_: SimpleNamespace(build_help_menu_view=builder),
+    )
+    source = discord.ui.View()
+    navigation.attach_back_button(
+        source,
+        label="Admin",
+        custom_id="nav:hub:admin",
+        parent_builder=navigation._make_hub_opener("admin"),
+    )
+    await source.children[0].callback(it)
+    builder.assert_not_awaited()
+    assert it.followup.send.await_args.kwargs["ephemeral"]
+    it.response.is_done.side_effect = [False, True]
+    await source.children[0].callback(it)
+    builder.assert_awaited_once()
+    assert it.followup.send.await_args.kwargs["view"] is panel
+    assert it.followup.send.await_args.kwargs["ephemeral"]
+    it.edit_original_response.assert_not_awaited()

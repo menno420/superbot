@@ -23,8 +23,8 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from core.runtime import panel_manager
 from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
+from views.private_panel import launch_private
 from views.server_management.hub import build_server_management_hub
 
 logger = logging.getLogger("bot")
@@ -45,17 +45,7 @@ class ServerManagementCog(commands.Cog):
     @admin_or_owner()
     async def servermanagement(self, ctx: commands.Context) -> None:
         """Open the unified Server Management hub."""
-        embed, view = await build_server_management_hub(ctx.guild)
-        # Panel-anchor key is the snake_case subsystem identity
-        # (Q-0026 — written to panel_anchors.subsystem, must resolve in
-        # SUBSYSTEMS); the command name above stays ``servermanagement``.
-        msg = await panel_manager.get_or_render_panel(
-            ctx,
-            "server_management",
-            embed,
-            view,
-        )
-        view.message = msg
+        await launch_private(ctx, self.build_help_menu_view)
 
     async def build_help_menu_view(
         self,

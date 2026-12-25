@@ -34,6 +34,7 @@ from views.ai.diagnostic_embeds import (
     build_status_embed,
 )
 from views.ai.panel import AIPanelView, build_ai_panel_embed
+from views.private_panel import launch_private
 
 logger = logging.getLogger("bot")
 
@@ -291,7 +292,7 @@ class AICog(commands.Cog):
     @admin_or_owner()
     async def ai_group(self, ctx: commands.Context) -> None:
         """Open the AI Platform panel."""
-        await ctx.send(embed=build_ai_panel_embed(), view=AIPanelView())
+        await launch_private(ctx, self.build_help_menu_view)
 
     @ai_group.command(name="status")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -335,9 +336,15 @@ class AICog(commands.Cog):
     @admin_or_owner()
     async def ai_settings(self, ctx: commands.Context) -> None:
         """Open the AI Platform settings panel directly."""
-        guild_id = ctx.guild.id if ctx.guild else None
-        embed, view = await _build_ai_settings_panel(ctx.author, guild_id)
-        await ctx.send(embed=embed, view=view)
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            return await _build_ai_settings_panel(
+                interaction.user, interaction.guild_id
+            )
+
+        await launch_private(ctx, build)
 
     @ai_group.command(name="why-no-response")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -442,7 +449,7 @@ class AICog(commands.Cog):
     @admin_or_owner()
     async def aimenu(self, ctx: commands.Context) -> None:
         """Open the AI Platform panel (alias for ``!ai``)."""
-        await ctx.send(embed=build_ai_panel_embed(), view=AIPanelView())
+        await launch_private(ctx, self.build_help_menu_view)
 
     @ai_group.command(name="forget")  # type: ignore[arg-type]
     @admin_or_owner()

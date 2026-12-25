@@ -15,6 +15,7 @@ IMAGE_CHECKS = ("moderation.upload · ", "moderation.prompt · ", "moderation.ou
 SECTIONS = {
     "Overview": ("📊", "Activity, provider calls and image budget"),
     "Activity": ("⚡", "Commands, controls, scheduled jobs and AI tasks"),
+    "Games & economy": ("🎮", "Saved quiz results, XP awards and settled transactions"),
     "Providers": ("🌐", "External calls, timeouts and reported tokens"),
     "Images": ("🖼️", "Reservations, safety checks and delivery"),
     "Meter health": ("🩺", "Data coverage, writes and worker resources"),
@@ -191,6 +192,10 @@ def chart_caption(r: Report, detail: str) -> str:
             )
         else:
             lines.append("Image reservations unavailable.")
+    elif detail == "Games & economy":
+        lines.append(
+            f"{r.games.total():,} game results and awards · {r.economy.total():,} transactions · separate from actions"
+        )
     elif detail == "Images":
         lines.append(_image_summary(r, True))
     elif detail == "Providers" and r.text_calls:
@@ -252,7 +257,22 @@ def build_usage_embed(r: Report, detail: str = "Overview") -> discord.Embed:
             add("⚡ Activity", "No commands, interactions or jobs recorded here yet.")
         if not overview:
             add("Task results · counted separately", _ranked(r.tasks, 12))
+            add("Scheduled runs · included in actions", _ranked(r.jobs, 12))
             add("Message processing", _ranked(r.stages, 6))
+
+    if r.meter_available and detail == "Games & economy":
+        add(
+            "How to read this",
+            "Counts are separate from actions. A quiz can produce one result and several XP awards. Transactions count operations, not coins.",
+        )
+        add(
+            f"Game results and awards · {r.games.total():,}",
+            _ranked(r.games, 15) or "No recorded game results or awards.",
+        )
+        add(
+            f"Completed transactions · {r.economy.total():,}",
+            _ranked(r.economy, 20) or "No recorded transactions.",
+        )
 
     if r.meter_available and (overview or detail == "Providers"):
         total = r.providers.total()

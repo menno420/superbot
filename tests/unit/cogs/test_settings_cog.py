@@ -34,8 +34,10 @@ class _FakeContext:
         self.author = _FakeMember()
         self.sent_embeds: list = []
         self.channel = self
+        self.launcher = None
 
     async def send(self, *args, **kwargs):
+        self.launcher = kwargs.get("view")
         embed = kwargs.get("embed")
         if embed is not None:
             self.sent_embeds.append(embed)
@@ -117,8 +119,8 @@ async def test_settings_command_returns_disabled_embed_when_flag_off(
     cog = settings_cog.SettingsCog(bot=None)  # type: ignore[arg-type]
     ctx = _FakeContext(guild=_FakeGuild())
     await cog.settings_root.callback(cog, ctx)
-    assert len(ctx.sent_embeds) == 1
-    embed = ctx.sent_embeds[0]
+    assert ctx.sent_embeds == []
+    embed, _ = await ctx.launcher.build(_FakeInteraction())
     assert "disabled" in (embed.title or "").lower()
 
 
@@ -131,8 +133,8 @@ async def test_settings_command_opens_hub_when_flag_on(monkeypatch):
     cog = settings_cog.SettingsCog(bot=None)  # type: ignore[arg-type]
     ctx = _FakeContext(guild=_FakeGuild())
     await cog.settings_root.callback(cog, ctx)
-    assert len(ctx.sent_embeds) == 1
-    embed = ctx.sent_embeds[0]
+    assert ctx.sent_embeds == []
+    embed, _ = await ctx.launcher.build(_FakeInteraction())
     # The hub embed title is the settings emoji + name.
     assert "Settings Manager" in (embed.title or "")
 
@@ -147,8 +149,9 @@ async def test_settings_gate_treats_flag_failure_as_off(monkeypatch):
     ctx = _FakeContext(guild=_FakeGuild())
     await cog.settings_root.callback(cog, ctx)
     # Closed gate on failure — returns the disabled embed, not the hub.
-    assert len(ctx.sent_embeds) == 1
-    assert "disabled" in (ctx.sent_embeds[0].title or "").lower()
+    assert ctx.sent_embeds == []
+    embed, _ = await ctx.launcher.build(_FakeInteraction())
+    assert "disabled" in (embed.title or "").lower()
 
 
 # ---------------------------------------------------------------------------
@@ -249,11 +252,11 @@ async def test_settings_access_opens_explorer_view_regardless_of_gate(monkeypatc
         "governance.get_visible_subsystems",
         AsyncMock(return_value={"settings"}),
     )
-    # GovernanceContext.from_ctx reads ctx.guild / ctx.author / ctx.channel;
+    # GovernanceContext.from_interaction reads the click context.
     # the _FakeContext above satisfies enough of that interface.
     fake_gctx = MagicMock()
     monkeypatch.setattr(
-        "governance.GovernanceContext.from_ctx",
+        "governance.GovernanceContext.from_interaction",
         lambda _ctx: fake_gctx,
     )
 
@@ -261,8 +264,8 @@ async def test_settings_access_opens_explorer_view_regardless_of_gate(monkeypatc
     ctx = _FakeContext(guild=_FakeGuild())
     await cog.settings_access.callback(cog, ctx)
 
-    assert len(ctx.sent_embeds) == 1
-    embed = ctx.sent_embeds[0]
+    assert ctx.sent_embeds == []
+    embed, _ = await ctx.launcher.build(_FakeInteraction())
     title = (embed.title or "").lower()
     assert "access" in title
 

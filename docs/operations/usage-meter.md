@@ -11,7 +11,7 @@ the current server. **Refresh** updates the same private page and keeps your sel
 **Text report** shows the exact counts, task names and model breakdown. **Show chart**
 returns to the illustrated card. Either view keeps the same scope, window and selection.
 
-Open the **Overview** dropdown for **Activity**, **Providers**, **Images**, **Meter health**
+Open the **Overview** dropdown for **Activity**, **Games & economy**, **Providers**, **Images**, **Meter health**
 or an individual feature or provider. Meter health shows delayed writes and worker samples.
 
 - The overview ring shows the success rate of observed provider calls. Its legend gives counts.
@@ -89,13 +89,15 @@ prices change. Archived Discord reports retain the estimate shown when sent.
 | Owner usage controls | Period, scope, chart/text, section, refresh and opening image budget | The read precedes emission. A control appears on a later refresh after flushing | Include measuring clicks when comparing totals. Pre-dispatch access checks remain outside this count |
 | Private setup review (#2618) | One terminal per dispatched review control via the existing scoped observer. Includes refresh, navigation, manual selection and blocked attempts | Fixed setup action names and interaction identity for deduplication. No selected values, channel names or permission lists | Commands and persistent launchers keep their existing owners. No events per capability probe. Wizard subviews outside the review still need separate coverage. |
 | Message pipeline | Deleted, short-circuit or moderation decisions and stage errors grouped by UTC minute, guild, stage, outcome | System, registered stage, existing metrics retain stage timing | Partial. No ordinary message rows, action content or passive stage calls |
-| Scheduler and media maintenance | Execution after a claimed automation run and purge result per run | Guild/system or worker/system, scheduler claim and YouTube diagnostics | Yes. Excludes idle ticks, claim collisions, quiet skips, other periodic jobs and bookkeeping |
+| Scheduled runs | Claimed automations, media purge, each claimed reminder delivery, daily role assignment, temporary role expiry sweep, eligible counter sync and health retention | The new jobs run as system, per guild where known. Reminder identity uses its claim. Counter backoff and empty reminder polls are excluded. The other sweeps count runs, including completed runs with no changes | Activity shows job outcomes. Handled item failures inside a successful sweep are not separate job failures |
 | AI gateway | One task with terminal degradation or success. Text calls per OpenAI or Anthropic SDK invocation | Task registry, bounded model, guild/actor when known. Existing routing, token logs and AI diagnostics unchanged | Yes. Reported tokens and cache fields preserved separately. Offline providers have no paid attempt. Tool internals and hidden retries incomplete |
 | Images and moderation | Manual Quick/Quality, natural-language pictures, Adventure job, quota decision, generation, prompt/output and upload checks, attachment delivery | Existing `ai_image_usage` alone owns limits. Manual root follows Discord ID. Adventure follows the existing scene key and system actor. Upload checks include URL fallback | Partial. Generation measured at HTTP boundary. Upload checks per SDK call, including self-test. Preflight permissions tracked on submit. Early invalid/disabled requests, stale scenes, suppressed duplicates and every cache race are not comprehensively observed |
 | Adventure publication | File post from stored art or edit with fresh art. Reuse recorded separately | Publisher from #2588, system and guild, no prompt or scene text | Yes for file attempts. A successful text fallback after file rejection does not convert it to image success |
 | YouTube, BTD6 and Paragon | YouTube metadata GET and context-cache hits, BTD6 registry/player and fixture GET, calculator POST | Adapter category, inherited scope when available. Diagnostics retain fetch reasons | Per adapter call. No API keys, URLs, video or player IDs. Missing key before dispatch consumes no call. Quota units, transcript requests, redirects and most local caches are unknown |
 | Worker and storage | RSS and busy pool connections sampled every five minutes via the existing memory sampler | System only, sample peaks. Pool helpers and Prometheus retain operation latency | Samples only. These cannot allocate Railway charges to individual commands |
-| Games, economy, quiz, leaderboard and other services | Already visible through covered entry points | Each service and its existing transactions retain authority | Internal outcomes, rewards, non-routed UI, all Discord REST traffic, other integrations and infrastructure billing remain gaps |
+| Games | One persisted solo or group quiz result per match and one XP award per recipient at the post-commit hook | Fixed game keys or other. A match can produce several awards. Replayed match receipts deduplicate | Games & economy in both report modes. This cannot measure sessions without an observed result or XP award |
+| Economy | Direct credit, debit, transfer and bet, shop purchase, treasury contribution and disbursement, wager open, raise, settlement, refund, loss or payout and tournament entry or payout | One result per completed operation at the owning boundary. No separate counts for ledger legs or rejected operations. Amounts, free text and member identifiers stay out of labels | Transactions count operations. Use the ledger for financial reconciliation. Uninstrumented callers of low-level helpers remain outside coverage |
+| Private panel launcher | One dispatched opening attempt via admin.open | Rechecks caller and access at click time. The prefix invocation is a separate command | A denial before callback dispatch is outside coverage |
 
 ## Ownership and failure handling
 
@@ -142,13 +144,12 @@ The Dec 24 launch archive covered only 19:52-23:58 UTC. Exclude it.
 Compare Dec 25-31 UTC from Jan 1 onward, subject to complete data.
 Account for the measuring commands, background jobs, restarts, provider
 retries and unrelated activity in the same scope. The setup review now shares the
-direct callback helper with the Economy and monitor controls. Reconcile the direct controls listed above after rollout. Scheduled work remains partial.
+direct callback helper with the Economy and monitor controls. Reconcile the direct controls listed above after rollout. Scheduled work remains partial. Result events reuse the existing task storage and stay out of AI task and action totals. The meter is best effort. A worker exit between commit and flush can lose a result. Receipts protect supported replays and writer retries preserve event identity. No historical backfill.
 
 
 1. Compare seven complete UTC days of observed usage with existing command, media and gateway diagnostics.
    Count unhandled versus direct view actions at the actual callback owner, with one terminal
-   per interaction. Add named scheduled jobs and successful game/economy transactions with
-   their existing idempotency keys. Exercise quiz and leaderboard panels during new-server QA.
+   per interaction. Reconcile named jobs and game and economy results against existing receipts. Prioritize missing game completions without XP. Exercise quiz and leaderboard panels during new-server QA.
 2. Separate local cache, remote lookup, transcript and retry outcomes. Add versioned quota
    units only for verified endpoints. Cover supported Discord rate-limit signals and sampled
    DB latency without observing the meter itself. Check retention throughput and query cost

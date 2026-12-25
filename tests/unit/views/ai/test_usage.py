@@ -161,7 +161,14 @@ async def test_refresh_keeps_scope_period_and_filter_even_when_empty(reads):
     assert [(o.label, o.value) for o in active] == [
         ("Feature · Media cleanup", "Feature · media.purge")
     ]
-    assert len(ui.UsageView().section.options) == 5
+    assert {option.label for option in ui.UsageView().section.options} == {
+        "Overview",
+        "Activity",
+        "Providers",
+        "Images",
+        "Meter health",
+        "Games & economy",
+    }
 
 
 async def test_busy_report_fits_discord_and_keeps_complete_lines(reads):

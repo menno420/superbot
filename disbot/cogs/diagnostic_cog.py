@@ -25,7 +25,6 @@ from cogs.diagnostic.platform_group import PlatformCommandsMixin
 from core.runtime import tasks
 from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
 from services import admin_monitor
-from views.base import send_panel
 from views.diagnostic import (
     _DiagnosticsHubView,
     _PaginatorView,
@@ -33,6 +32,7 @@ from views.diagnostic import (
     build_platform_hub_embed,
 )
 from views.diagnostic.monitor import MonitorButton, MonitorDetails, clock
+from views.private_panel import launch_private
 
 logger = logging.getLogger("bot")
 
@@ -65,8 +65,7 @@ class DiagnosticCog(PlatformCommandsMixin, commands.Cog):
     @admin_or_owner()
     async def diagnostics_hub(self, ctx):
         """Open the interactive diagnostics hub panel."""
-        view = _DiagnosticsHubView(ctx.author)
-        await send_panel(ctx, embed=view.build_embed(), view=view)
+        await launch_private(ctx, self.build_help_menu_view)
 
     @commands.command(name="lifecycle", aliases=["lc"])
     @admin_or_owner()

@@ -24,6 +24,7 @@ import logging
 from dataclasses import dataclass
 
 from core.events import bus
+from core.runtime import usage
 from services import economy_service
 from utils import db
 
@@ -88,6 +89,7 @@ async def purchase_unique_item(
             price=price,
             balance=balance,
         )
+    usage.committed(guild_id, "economy.shop.purchase")
     await bus.emit(
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,
