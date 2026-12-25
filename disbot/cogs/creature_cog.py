@@ -32,7 +32,6 @@ from core.runtime import guild_resources as resources
 from services import creature_workflow, score_service
 from utils import db
 from utils.creatures import creature_names
-from views.base import send_panel
 from views.creature import (
     CreatureMenuView,
     build_catch_result_embed,
@@ -43,6 +42,7 @@ from views.creature import (
 from views.creature.menu import CreatureDexView, load_progress
 from views.games.menu_picture import put_above
 from views.navigation import help_nav_attachments
+from views.private_panel import Panel, launch_private
 
 logger = logging.getLogger("bot.cogs.creature")
 
@@ -63,28 +63,36 @@ class CreatureCog(commands.Cog):
     async def catch(self, ctx):
         """Head into the wild to find and catch a creature."""
         result = await creature_workflow.catch(ctx.author.id, ctx.guild.id)
-        await send_panel(
-            ctx,
-            embed=build_catch_result_embed(ctx.author.display_name, result),
-            view=CreatureMenuView(ctx.author, ctx.guild.id),
-        )
+
+        async def receipt(interaction: discord.Interaction) -> Panel:
+            return build_catch_result_embed(
+                interaction.user.display_name, result
+            ), CreatureMenuView(interaction.user, ctx.guild.id)
+
+        await launch_private(ctx, receipt, permission="member")
 
     @commands.command(name="creatures", aliases=["creaturemenu", "pets"])
     async def creatures(self, ctx):
         """Open the interactive Creatures panel — catch, browse your dex, battle."""
-        caught_unique, level, _ = await load_progress(ctx.author.id, ctx.guild.id)
-        embed = build_menu_embed(caught_unique, level)
-        view = CreatureMenuView(ctx.author, ctx.guild.id)
-        await put_above(view, embed, "creature", ctx)
-        await send_panel(ctx, embed=embed, view=view)
+
+        async def menu(interaction: discord.Interaction) -> Panel:
+            embed, view = await self.build_help_menu_view(interaction)
+            await put_above(view, embed, "creature", interaction)
+            return embed, view
+
+        await launch_private(ctx, menu, permission="member")
 
     @commands.command(name="dex", aliases=["collection"])
     async def dex(self, ctx):
         """Show your creature collection — every creature you've caught."""
-        _, level, log = await load_progress(ctx.author.id, ctx.guild.id)
-        embed = build_dex_embed(ctx.author.display_name, log, level)
-        view = CreatureDexView(ctx.author, ctx.guild.id)
-        await send_panel(ctx, embed=embed, view=view)
+
+        async def collection(interaction: discord.Interaction) -> Panel:
+            _, level, log = await load_progress(interaction.user.id, ctx.guild.id)
+            return build_dex_embed(
+                interaction.user.display_name, log, level
+            ), CreatureDexView(interaction.user, ctx.guild.id)
+
+        await launch_private(ctx, collection, permission="member")
 
     @commands.command(name="dextop", aliases=["topcatchers"])
     async def dextop(self, ctx):

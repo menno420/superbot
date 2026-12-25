@@ -78,16 +78,10 @@ class CreatureBattleChallengeView(SettleOnceMixin, BaseView):
             await interaction.followup.send(_NO_TEAM_MSG)
             self.stop()
             return
-        records = {
-            recorded.winner_id: recorded.winner_record,
-            recorded.loser_id: recorded.loser_record,
-        }
         embed = build_result_embed(
             self.challenger,
             self.opponent,
             recorded.result,
-            records=records,
-            xp_note=recorded.xp_note,
         )
         # Attach a rematch button so either fighter can re-challenge in one tap.
         rematch = CreatureRematchView(self.challenger, self.opponent, self.guild_id)

@@ -91,8 +91,18 @@ class CreatureBattleCog(commands.Cog):
     async def cbrecord(self, ctx, member: discord.Member | None = None):
         """Show your (or another trainer's) creature PvP win/loss record."""
         target = member or ctx.author
-        wins, losses = await db.get_battle_record(target.id, ctx.guild.id)
-        await ctx.send(embed=build_record_embed(target.display_name, wins, losses))
+        from views.private_panel import Panel, launch_private
+
+        async def record(interaction: discord.Interaction) -> Panel:
+            if (
+                target.id != interaction.user.id
+                and target.id in await score_service.hidden_members(ctx.guild.id)
+            ):
+                return discord.Embed(description="This battle record is private."), None
+            wins, losses = await db.get_battle_record(target.id, ctx.guild.id)
+            return build_record_embed(target.display_name, wins, losses), None
+
+        await launch_private(ctx, record, permission="member")
 
     @commands.command(name="cbattletop", aliases=["pvptop", "battletop"])
     async def cbattletop(self, ctx):

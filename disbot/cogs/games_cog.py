@@ -27,6 +27,7 @@ from views.explore.world_hub import ExploreWorldHubView, build_world_hub_embed
 from views.games.hub import build_games_hub_panel
 from views.games.menu_picture import put_above
 from views.navigation import help_nav_send_kwargs
+from views.private_panel import Panel, launch_private
 
 logger = logging.getLogger("bot.cogs.games")
 
@@ -52,11 +53,14 @@ class GamesCog(commands.Cog):
         mining depth-event mechanic (a different concept), so the world hub is
         opened with ``!world``.
         """
-        guild_id = ctx.guild.id if ctx.guild is not None else None
-        embed = build_world_hub_embed()
-        view = ExploreWorldHubView(ctx.author, guild_id)
-        await put_above(view, embed, "world", ctx)
-        await send_panel(ctx, embed=embed, view=view)
+
+        async def open_world(interaction: discord.Interaction) -> Panel:
+            embed = build_world_hub_embed()
+            view = ExploreWorldHubView(interaction.user, interaction.guild_id)
+            await put_above(view, embed, "world", interaction)
+            return embed, view
+
+        await launch_private(ctx, open_world, permission="member")
 
     @commands.command(name="worldcard", aliases=["mystats"])
     async def world_card(self, ctx: commands.Context) -> None:
@@ -68,9 +72,12 @@ class GamesCog(commands.Cog):
         """
         from views.explore.world_card import build_world_card_embed
 
-        guild_id = ctx.guild.id if ctx.guild is not None else None
-        embed = await build_world_card_embed(ctx.author, guild_id)
-        await ctx.send(embed=embed)
+        async def card(interaction: discord.Interaction) -> Panel:
+            return await build_world_card_embed(
+                interaction.user, interaction.guild_id
+            ), None
+
+        await launch_private(ctx, card, permission="member")
 
     async def build_help_menu_view(
         self,

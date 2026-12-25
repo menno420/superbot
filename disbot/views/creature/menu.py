@@ -288,16 +288,13 @@ class _OpponentSelect(discord.ui.UserSelect):
             )
             return
         challenge = CreatureBattleChallengeView(challenger, opponent, view.guild_id)
-        await interaction.response.edit_message(
-            content=(
-                f"{opponent.mention} — {challenger.mention} challenges you to a "
-                "creature battle! Teams are level-normalized; your collection and "
-                "type matchups decide it."
-            ),
-            embed=None,
+        await interaction.response.send_message(
+            f"{opponent.mention} - {challenger.mention} challenges you to a creature battle! Teams are level-normalized.",
             view=challenge,
+            ephemeral=False,
+            allowed_mentions=discord.AllowedMentions(users=[opponent]),
         )
-        challenge.message = interaction.message
+        challenge.message = await interaction.original_response()
 
 
 async def open_creature_menu(

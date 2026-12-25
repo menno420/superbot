@@ -48,3 +48,10 @@ Leaderboard and Spotlight apply the quiet choice. New Economy panels leave Inven
 to Character. Older Economy buttons retain private delivery. A broad local run caught
 stale public-edit tests and generated data. Updated those, the website fallback and
 the simulated rank. Rechecked affected tests. The production database was not read.
+
+## Follow-up review
+
+Found public scene changes from the world hub and cast results, old mining anchors,
+shop receipts and creature battle records. Checked 42 world/shop/fishing cases and 86
+creature, duel and private panel cases locally. Keep a second release separate for these
+entry points. Live verification must distinguish private launchers from public invitations.

@@ -109,10 +109,7 @@ class _ShopSelect(discord.ui.Select):
 
             embed = discord.Embed(
                 title=f"✅ Purchased: {data['emoji']} {item_name.replace('_', ' ').title()}",
-                description=(
-                    f"**-{data['price']:,}** 🪙  |  "
-                    f"New balance: **{result.new_balance:,}** 🪙"
-                ),
+                description=(f"**-{data['price']:,}** 🪙"),
                 color=SUCCESS_COLOR,
             )
             if await safe_followup(interaction, embed=embed) is None:
@@ -237,8 +234,7 @@ class _ShopPanelSelect(discord.ui.Select):
             embed = discord.Embed(
                 title=f"✅ Purchased: {data['emoji']} {item_name.replace('_', ' ').title()}",
                 description=(
-                    f"**-{data['price']:,}** 🪙  |  "
-                    f"New balance: **{result.new_balance:,}** 🪙\n\n"
+                    f"**-{data['price']:,}** 🪙\n\n"
                     "Click **↩ Back** to return to the economy panel."
                 ),
                 color=SUCCESS_COLOR,

@@ -74,3 +74,41 @@ async def test_direct_progression_uses_lazy_private_launchers():
             ctx.send.assert_awaited_once()
             assert set(ctx.send.await_args.kwargs) == {"view"}
             assert ctx.send.await_args.kwargs["view"].permission == "member"
+
+
+@pytest.mark.asyncio
+async def test_old_mining_anchor_and_public_cast_cannot_expose_panels(monkeypatch):
+    from views.mining.main_panel import MiningHubView
+    from views.fishing import menu
+
+    press = MagicMock(user=MagicMock(id=42), guild_id=9)
+    press.message.flags.ephemeral = False
+    press.response.is_done.return_value = False
+    press.response.send_message = AsyncMock()
+    press.original_response = AsyncMock()
+    assert not await MiningHubView().interaction_check(press)
+    assert press.response.send_message.await_args.kwargs["ephemeral"]
+    monkeypatch.setattr(menu.fishing_workflow, "get_energy", AsyncMock(return_value=4))
+    monkeypatch.setattr(menu.fishing_workflow, "get_venue", AsyncMock(return_value=None))
+    await menu.open_fishing_menu(press, press.user, 9)
+    assert press.response.send_message.await_count == 2
+    assert press.response.send_message.await_args.kwargs["ephemeral"]
+    press.response.edit_message.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_battle_record_rechecks_on_reopen(monkeypatch):
+    from cogs import creature_battle_cog as battles
+    cog = battles.CreatureBattleCog(MagicMock())
+    ctx = MagicMock(author=MagicMock(id=42), guild=MagicMock(id=8), send=AsyncMock())
+    hidden = AsyncMock(side_effect=[set(), {11}])
+    monkeypatch.setattr(score_service, "hidden_members", hidden)
+    read = AsyncMock(return_value=(4, 2))
+    monkeypatch.setattr(battles.db, "get_battle_record", read)
+    await cog.cbrecord.callback(cog, ctx, MagicMock(id=11, display_name="Test"))
+    launcher = ctx.send.await_args.kwargs["view"]
+    press = MagicMock(user=ctx.author, guild_id=8)
+    await launcher.build(press)
+    embed, _ = await launcher.build(press)
+    assert "private" in embed.description
+    read.assert_awaited_once_with(11, 8)

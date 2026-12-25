@@ -130,6 +130,15 @@ class MiningHubView(PersistentView):
 
     SUBSYSTEM = "mining"
 
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        # Legacy anchors survive a worker restart. Never upgrade one to a personal card.
+        if not interaction.message or not interaction.message.flags.ephemeral:
+            await interaction.response.send_message(
+                "Open a fresh private mining panel with `!minemenu`.", ephemeral=True
+            )
+            return False
+        return await super().interaction_check(interaction)
+
     def build_embed(self) -> discord.Embed:
         return discord.Embed(
             title="⛏️ Mining",
