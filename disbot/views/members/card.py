@@ -28,11 +28,14 @@ class MemberCardView(BaseView):
         member: discord.Member,
         *,
         staff: bool,
+        pictures: bool = True,
     ) -> None:
         super().__init__(viewer, timeout=300)
         self.member = member
         if member.id != viewer.id:
             self.remove_item(self.character)
+        if member.id != viewer.id or not pictures:
+            self.remove_item(self.background)
         if not staff:
             self.remove_item(self.staff_view)
 
@@ -66,6 +69,20 @@ class MemberCardView(BaseView):
             ephemeral=True,
             **more,
         )
+
+    @discord.ui.button(
+        label="Background",
+        emoji="🖼️",
+        style=discord.ButtonStyle.secondary,
+    )
+    async def background(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,  # type: ignore[type-arg]
+    ) -> None:
+        from views.members.background import open_backgrounds
+
+        await open_backgrounds(interaction, self.member)
 
     @discord.ui.button(
         label="Staff view",
@@ -129,6 +146,7 @@ async def build_card(
         viewer,
         member,
         staff=await cards.may_see_more(viewer, member.guild),
+        pictures=data is not None,
     )
     return embed, file, view if view.children else None
 
