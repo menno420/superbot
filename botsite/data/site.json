@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T12:25:56Z",
+    "generated_at": "2026-12-25T13:00:29Z",
     "build": {
-      "commit": "2865dd5a",
-      "subject": "Merge pull request #2627 from menno420/claude/rps-variations",
-      "committed_at": "2026-12-25T12:25:56Z"
+      "commit": "3b325bab",
+      "subject": "Merge pull request #2628 from menno420/claude/test-round-close",
+      "committed_at": "2026-12-25T13:00:29Z"
     }
   },
   "counts": {
