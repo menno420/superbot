@@ -39,7 +39,7 @@ Rollback by reverting the code, keeping private launchers in place if possible.
 | Metric | Value |
 |---|---|
 | PRs merged this session | 0 at submission |
-| CI-red rounds | 0 at submission |
-| Repo-rule trips | 0 |
+| CI-red rounds | 3 including the session hold, missing usage row and generated references |
+| Repo-rule trips | 2 |
 | New ideas contributed | 1 |
 | Ideas groomed | 0 |

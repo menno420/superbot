@@ -191,7 +191,7 @@ class UtilityCog(commands.Cog):
     @commands.command(name="myprofile")
     @commands.guild_only()
     async def myprofile(self, ctx):
-        """Open My SuperBot privately, even from a shared channel."""
+        """View your per-server profile card."""
         from views.profile.profile_view import PersonalLauncher
 
         view = PersonalLauncher(ctx.author, ctx.guild.id)

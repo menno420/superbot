@@ -118,7 +118,7 @@ class _SuperBot(commands.Bot):
                     pass
             try:
                 await message.channel.send(
-                    f"Possible personal key. {notice} Use the private form in /myprofile.",
+                    f"Possible personal key. {notice} Use BTD6 → My Stats for private entry.",
                     delete_after=30,
                 )
             except discord.HTTPException:
