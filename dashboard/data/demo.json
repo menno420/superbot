@@ -29,6 +29,26 @@
    "id": "105",
    "kind": "voice",
    "name": "Member count"
+  },
+  {
+   "id": "106",
+   "kind": "text",
+   "name": "the-mine"
+  },
+  {
+   "id": "107",
+   "kind": "text",
+   "name": "the-wilds"
+  },
+  {
+   "id": "108",
+   "kind": "text",
+   "name": "the-arena"
+  },
+  {
+   "id": "109",
+   "kind": "text",
+   "name": "bloons"
   }
  ],
  "guild": {
@@ -530,6 +550,756 @@
    }
   ]
  },
+ "places": {
+  "ai": {
+   "category": {},
+   "channel": {
+    "100": "disabled"
+   },
+   "on": true,
+   "server": "mention_only"
+  },
+  "always_on": [
+   "admin",
+   "ai",
+   "help",
+   "settings"
+  ],
+  "choices": [
+   {
+    "features": {
+     "farm": false
+    },
+    "id": null,
+    "scope": "guild"
+   },
+   {
+    "features": {
+     "utility": false
+    },
+    "id": "300",
+    "scope": "category"
+   },
+   {
+    "features": {
+     "adventure": false,
+     "blackjack": false,
+     "btd6": false,
+     "casino": false,
+     "chain": false,
+     "community_spotlight": true,
+     "counting": false,
+     "creature": false,
+     "deathmatch": false,
+     "economy": true,
+     "farm": false,
+     "fishing": false,
+     "four_twenty": false,
+     "games": false,
+     "general": false,
+     "inventory": true,
+     "leaderboard": true,
+     "mining": true,
+     "project_moon": false,
+     "quiz": false,
+     "rps_tournament": false,
+     "treasury": true,
+     "utility": false
+    },
+    "id": "106",
+    "scope": "channel"
+   }
+  ],
+  "features": [
+   {
+    "choose": false,
+    "emoji": "⚙️",
+    "group": null,
+    "key": "admin",
+    "name": "Administration",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "🧭",
+    "group": "admin",
+    "key": "server_management",
+    "name": "Server Management",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "🔨",
+    "group": null,
+    "key": "moderation",
+    "name": "Moderation",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "💰",
+    "group": null,
+    "key": "economy",
+    "name": "Economy",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🎒",
+    "group": "economy",
+    "key": "inventory",
+    "name": "Inventory",
+    "needs": [
+     "economy"
+    ]
+   },
+   {
+    "choose": true,
+    "emoji": "🏛️",
+    "group": "economy",
+    "key": "treasury",
+    "name": "Treasury",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🎫",
+    "group": "community",
+    "key": "ticket",
+    "name": "Support Tickets",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "⛏️",
+    "group": "games",
+    "key": "mining",
+    "name": "Mining",
+    "needs": [
+     "economy"
+    ]
+   },
+   {
+    "choose": true,
+    "emoji": "🎣",
+    "group": "games",
+    "key": "fishing",
+    "name": "Fishing",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🐾",
+    "group": "games",
+    "key": "creature",
+    "name": "Creatures",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🐔",
+    "group": "games",
+    "key": "farm",
+    "name": "Chicken Farm",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "⭐",
+    "group": "community",
+    "key": "xp",
+    "name": "XP & Levels",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "✨",
+    "group": "community",
+    "key": "karma",
+    "name": "Karma",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🗣️",
+    "group": "community",
+    "key": "uwulock",
+    "name": "Speech styles",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🫙",
+    "group": "community",
+    "key": "swearjar",
+    "name": "Swear jar",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "📋",
+    "group": "community",
+    "key": "event_signup",
+    "name": "Event sign-ups",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "🎭",
+    "group": "community",
+    "key": "role",
+    "name": "Roles",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "📐",
+    "group": "admin",
+    "key": "channel",
+    "name": "Channels",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "🧹",
+    "group": "moderation",
+    "key": "cleanup",
+    "name": "Cleanup",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "🛡️",
+    "group": "moderation",
+    "key": "automod",
+    "name": "Automod",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "🖼️",
+    "group": "moderation",
+    "key": "image_moderation",
+    "name": "Image moderation",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🎮",
+    "group": null,
+    "key": "games",
+    "name": "Games",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🌱",
+    "group": null,
+    "key": "community",
+    "name": "Community",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🌟",
+    "group": "community",
+    "key": "community_spotlight",
+    "name": "Community Spotlight",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "👋",
+    "group": "community",
+    "key": "welcome",
+    "name": "Welcome",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "📊",
+    "group": "community",
+    "key": "counters",
+    "name": "Server Counters",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "🛡️",
+    "group": "moderation",
+    "key": "security",
+    "name": "Server Security",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🃏",
+    "group": "games",
+    "key": "blackjack",
+    "name": "Blackjack",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🃏",
+    "group": "games",
+    "key": "casino",
+    "name": "Card games",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🐵",
+    "group": null,
+    "key": "btd6",
+    "name": "BTD6 Assistant",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🌑",
+    "group": null,
+    "key": "project_moon",
+    "name": "Project Moon",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "⚔️",
+    "group": "games",
+    "key": "deathmatch",
+    "name": "Deathmatch",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "✂️",
+    "group": "games",
+    "key": "rps_tournament",
+    "name": "Rock Paper Scissors",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🧠",
+    "group": "games",
+    "key": "quiz",
+    "name": "Quiz",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🏰",
+    "group": "games",
+    "key": "adventure",
+    "name": "Adventures",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🔢",
+    "group": "games",
+    "key": "counting",
+    "name": "Counting",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🔗",
+    "group": "games",
+    "key": "chain",
+    "name": "Word Chain",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🏆",
+    "group": "community",
+    "key": "leaderboard",
+    "name": "Leaderboard",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "📋",
+    "group": "moderation",
+    "key": "proof_channel",
+    "name": "Giveaways & Prizes",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🔧",
+    "group": null,
+    "key": "utility",
+    "name": "Utility",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🎲",
+    "group": "utility",
+    "key": "general",
+    "name": "Fun",
+    "needs": []
+   },
+   {
+    "choose": true,
+    "emoji": "🍃",
+    "group": "utility",
+    "key": "four_twenty",
+    "name": "420",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "📚",
+    "group": null,
+    "key": "help",
+    "name": "Help",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "🩺",
+    "group": "admin",
+    "key": "diagnostic",
+    "name": "Diagnostics",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "🧪",
+    "group": "admin",
+    "key": "ux_lab",
+    "name": "UX Lab",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "🤖",
+    "group": "admin",
+    "key": "ai",
+    "name": "AI Platform",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "⚙️",
+    "group": "admin",
+    "key": "settings",
+    "name": "Settings Manager",
+    "needs": []
+   },
+   {
+    "choose": false,
+    "emoji": "📝",
+    "group": "moderation",
+    "key": "logging",
+    "name": "Server Logging",
+    "needs": []
+   }
+  ],
+  "groups": [
+   "community",
+   "games",
+   "utility"
+  ],
+  "parts": {},
+  "places": [
+   {
+    "channels": [
+     {
+      "id": "100",
+      "kind": "text",
+      "name": "rules",
+      "quiet": null
+     },
+     {
+      "id": "101",
+      "kind": "text",
+      "name": "general",
+      "quiet": null
+     },
+     {
+      "id": "102",
+      "kind": "text",
+      "name": "welcome",
+      "quiet": null
+     },
+     {
+      "id": "103",
+      "kind": "text",
+      "name": "memes",
+      "quiet": null
+     },
+     {
+      "id": "104",
+      "kind": "text",
+      "name": "staff-room",
+      "quiet": null
+     },
+     {
+      "id": "105",
+      "kind": "voice",
+      "name": "Member count",
+      "quiet": null
+     }
+    ],
+    "id": null,
+    "name": null
+   },
+   {
+    "channels": [
+     {
+      "id": "106",
+      "kind": "text",
+      "name": "the-mine",
+      "quiet": null
+     },
+     {
+      "id": "107",
+      "kind": "text",
+      "name": "the-wilds",
+      "quiet": null
+     },
+     {
+      "id": "108",
+      "kind": "text",
+      "name": "the-arena",
+      "quiet": null
+     },
+     {
+      "id": "109",
+      "kind": "text",
+      "name": "bloons",
+      "quiet": null
+     }
+    ],
+    "id": "300",
+    "name": "Games"
+   }
+  ],
+  "types": [
+   {
+    "about": "Mining, crafting and characters.",
+    "choices": {
+     "adventure": false,
+     "blackjack": false,
+     "btd6": false,
+     "casino": false,
+     "chain": false,
+     "community_spotlight": true,
+     "counting": false,
+     "creature": false,
+     "deathmatch": false,
+     "economy": true,
+     "farm": false,
+     "fishing": false,
+     "four_twenty": false,
+     "games": false,
+     "general": false,
+     "inventory": true,
+     "leaderboard": true,
+     "mining": true,
+     "project_moon": false,
+     "quiz": false,
+     "rps_tournament": false,
+     "treasury": true,
+     "utility": false
+    },
+    "emoji": "⛏️",
+    "name": "Mine",
+    "slug": "mine"
+   },
+   {
+    "about": "Fishing, creatures and the farm.",
+    "choices": {
+     "adventure": false,
+     "blackjack": false,
+     "btd6": false,
+     "casino": false,
+     "chain": false,
+     "community_spotlight": true,
+     "counting": false,
+     "creature": true,
+     "deathmatch": false,
+     "economy": true,
+     "farm": true,
+     "fishing": true,
+     "four_twenty": false,
+     "games": false,
+     "general": false,
+     "inventory": true,
+     "leaderboard": true,
+     "mining": false,
+     "project_moon": false,
+     "quiz": false,
+     "rps_tournament": false,
+     "treasury": true,
+     "utility": false
+    },
+    "emoji": "🌲",
+    "name": "Wilds",
+    "slug": "wilds"
+   },
+   {
+    "about": "Duels, Rock Paper Scissors and card games.",
+    "choices": {
+     "adventure": false,
+     "blackjack": true,
+     "btd6": false,
+     "casino": true,
+     "chain": false,
+     "community_spotlight": true,
+     "counting": false,
+     "creature": false,
+     "deathmatch": true,
+     "economy": true,
+     "farm": false,
+     "fishing": false,
+     "four_twenty": false,
+     "games": false,
+     "general": false,
+     "inventory": true,
+     "leaderboard": true,
+     "mining": false,
+     "project_moon": false,
+     "quiz": false,
+     "rps_tournament": true,
+     "treasury": true,
+     "utility": false
+    },
+    "emoji": "⚔️",
+    "name": "Arena",
+    "slug": "arena"
+   },
+   {
+    "about": "Stories to play together.",
+    "choices": {
+     "adventure": true,
+     "blackjack": false,
+     "btd6": false,
+     "casino": false,
+     "chain": false,
+     "community_spotlight": true,
+     "counting": false,
+     "creature": false,
+     "deathmatch": false,
+     "economy": true,
+     "farm": false,
+     "fishing": false,
+     "four_twenty": false,
+     "games": false,
+     "general": false,
+     "inventory": true,
+     "leaderboard": true,
+     "mining": false,
+     "project_moon": false,
+     "quiz": false,
+     "rps_tournament": false,
+     "treasury": true,
+     "utility": false
+    },
+    "emoji": "🏰",
+    "name": "Adventures",
+    "slug": "adventures"
+   },
+   {
+    "about": "Everything about Bloons.",
+    "choices": {
+     "adventure": false,
+     "blackjack": false,
+     "btd6": true,
+     "casino": false,
+     "chain": false,
+     "community_spotlight": true,
+     "counting": false,
+     "creature": false,
+     "deathmatch": false,
+     "economy": false,
+     "farm": false,
+     "fishing": false,
+     "four_twenty": false,
+     "games": false,
+     "general": false,
+     "inventory": false,
+     "leaderboard": true,
+     "mining": false,
+     "project_moon": false,
+     "quiz": false,
+     "rps_tournament": false,
+     "treasury": false,
+     "utility": false
+    },
+    "emoji": "🎈",
+    "name": "Bloons",
+    "slug": "bloons"
+   },
+   {
+    "about": "Talking, without games.",
+    "choices": {
+     "adventure": false,
+     "blackjack": false,
+     "btd6": false,
+     "casino": false,
+     "chain": false,
+     "community_spotlight": false,
+     "counting": false,
+     "creature": false,
+     "deathmatch": false,
+     "economy": false,
+     "farm": false,
+     "fishing": false,
+     "four_twenty": false,
+     "games": false,
+     "general": false,
+     "inventory": false,
+     "leaderboard": false,
+     "mining": false,
+     "project_moon": false,
+     "quiz": false,
+     "rps_tournament": false,
+     "treasury": false,
+     "utility": false
+    },
+    "emoji": "💬",
+    "name": "Chat only",
+    "slug": "chat"
+   },
+   {
+    "about": "All of it, also what is off for the whole server.",
+    "choices": {
+     "adventure": true,
+     "blackjack": true,
+     "btd6": true,
+     "casino": true,
+     "chain": true,
+     "community_spotlight": true,
+     "counting": true,
+     "creature": true,
+     "deathmatch": true,
+     "economy": true,
+     "farm": true,
+     "fishing": true,
+     "four_twenty": true,
+     "games": true,
+     "general": true,
+     "inventory": true,
+     "leaderboard": true,
+     "mining": true,
+     "project_moon": true,
+     "quiz": true,
+     "rps_tournament": true,
+     "treasury": true,
+     "utility": true
+    },
+    "emoji": "🎪",
+    "name": "Everything",
+    "slug": "everything"
+   }
+  ]
+ },
  "roles": [
   {
    "id": "203",
@@ -602,10 +1372,10 @@
     "hint": "Master switch for the AI Platform. When false, no AI feature runs for this guild — including BTD6 AI augmentation and the central natural-language stage. Setup suggestions then come from the built-in rules.",
     "input_hint": "",
     "name": "ai_enabled",
-    "provenance": "default",
+    "provenance": "legacy_kv",
     "settings_key": "ai_enabled",
     "valid": true,
-    "value": false,
+    "value": true,
     "value_type": "bool"
    },
    {
@@ -615,10 +1385,10 @@
     "hint": "Whether the bot replies to ordinary messages. A channel or category with its own AI mode keeps that mode when this is off; only the AI master switch stops every reply. Role and level rules still apply.",
     "input_hint": "",
     "name": "ai_natural_language_enabled",
-    "provenance": "default",
+    "provenance": "legacy_kv",
     "settings_key": "ai_natural_language_enabled",
     "valid": true,
-    "value": false,
+    "value": true,
     "value_type": "bool"
    },
    {

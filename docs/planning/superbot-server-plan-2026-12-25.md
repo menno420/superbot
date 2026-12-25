@@ -66,16 +66,57 @@ slow mode belong there from the first day.
 
 ## The Channels page
 
-In the control panel (`dashboard/`), chosen by the owner on 2026-12-25 as item 2 of the list.
+In the control panel (`dashboard/`), chosen by the owner on 2026-12-25. **Built the same day**; how it works is in
+[`dashboard/README.md`](../../dashboard/README.md#the-channels-page), the design below says why.
 
 - See the channels of the server, click one, choose which features work there.
 - Ready-made types such as mine, arena and Bloons fill it in with one click. Channels made by members could use the
   same types later.
-- The bot side exists: `/control/routing` in `disbot/control_api.py` takes a server, a category or a channel, and
-  `disbot/services/cog_routing_profiles.py` has a few ready-made sets. The website only sends the whole server
-  (`dashboard/app.py`). Show what a channel takes over from its category or the server.
-- The AI has its own choice per channel and is not part of routing. Say so on the page, or offer it there too.
-- The demo server needs the page as well.
+
+### Design of the Channels page
+
+**Where.** `/admin/{server}/channels` and `/demo/channels`, opened from the server page. Categories with their channels
+on one side, the chosen one on the other; on a phone the choice replaces the list.
+
+**What it says about a place.** One line with what works there. Then every feature with *On* or *Off* and where that
+comes from: chosen here, its category, the server, or nobody (so it is on). A feature can also be off because one it
+needs is off (mining needs coins). The page also says when the bot can not write in a channel, or when commands are not
+allowed there by the older command access setting, because then nothing on this page helps.
+
+**What can be chosen.** On, Off, or *same as* the level above. The third one removes the choice, which the bot could not
+do before: `command_routing.set_place` does it for several features in one transaction, with one audit line instead of one
+per feature. It returns what was chosen before.
+
+**What can not be switched off here.** Help, Settings, Administration and AI (as before), and protection: moderation,
+filters, cleanup, raid protection, picture filter and the log. The bot refuses it for a channel or a category; the page
+does not offer it. A choice somebody already made in Discord stays, is shown, and can be removed. Things that work for
+the server and not for a channel (welcome, roles, member counts, building tools) are left out.
+
+**Types** live in the bot (`disbot/services/channel_types.py`), so channels made by members can use them later. A type
+chooses on or off for every game, the coins, Bloons, Project Moon, the leaderboards and the fun commands. It leaves
+levels, thank-you points, tickets, giveaways and sign-ups alone: those have buttons that must keep working.
+
+| Type | On |
+|---|---|
+| Mine | mining and characters, coins, leaderboards |
+| Wilds | fishing, creatures, farm, coins, leaderboards |
+| Arena | duels, Rock Paper Scissors, card games, coins, leaderboards |
+| Adventures | adventures, coins, leaderboards |
+| Bloons | Bloons, leaderboards |
+| Chat only | nothing from this list |
+| Everything | all of it, also what is off for the whole server |
+
+Characters are part of Mining in the bot, so `!character` works in the Mine and not in the Arena. Elsewhere the bot says
+where it does work. A character's gear still counts in every fight.
+
+Choosing a type first shows what turns on and off. Afterwards *Put back what was here before* returns the earlier
+choices; the browser remembers them for that channel.
+
+**AI answers** have their own choice per place (`ai_policy_mutation`). That path checks the administrator, so the page
+offers it, apart from the features. A type never changes it.
+
+**One decision.** The bot decides. The page works out the same answer in the browser to preview a type and to run the
+demo; a test compares both on random choices.
 
 Later for the websites: a place for the new giveaway options once they are built, and the new server on the front page
 when there are real pictures and an invite link.

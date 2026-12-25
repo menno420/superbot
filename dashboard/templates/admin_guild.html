@@ -20,20 +20,8 @@
 {% endif %}
 <h1 class="mb-5 mt-1 text-3xl font-bold">{{ guild.name }}</h1>
 {% include "_flash.html" %}
-{% if not control_configured %}
-  {% include "_not_connected.html" %}
-{% elif not authority %}
-  <div class="mb-6 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">The bot does not answer right now. It may be restarting; try again in a minute.</div>
-{% elif not authority.member_found %}
-  <div class="mb-6 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
-    {% if authority.guild_found %}The bot can't find you in this server.{% else %}SuperBot is not in this server yet.
-    {% if site_url %}<a class="underline" href="{{ site_url }}/#/start">Add it first</a>, then come back.{% else %}Add it first, then come back.{% endif %}{% endif %}
-  </div>
-{% elif not authority.is_admin %}
-  <div class="mb-6 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">Only administrators of this server can change things here.</div>
-{% elif not current.reads_ok %}
-  <div class="mb-6 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">The current settings could not be loaded. Try again in a minute.</div>
-{% endif %}
+{% set readable = current.reads_ok %}
+{% include "_server_state.html" %}
 
 {% if current.reads_ok %}
 <div id="panel" {% if demo %}data-demo{% endif %}>
@@ -42,6 +30,10 @@
 <p id="found" role="status" class="mb-3 text-sm text-slate-300" hidden></p>
 
 <div class="when-idle">
+  <a href="{{ '/demo' if demo else '/admin/' ~ guild.id }}/channels" class="mb-6 flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3.5 hover:border-sky-600">
+    <span class="min-w-0 flex-1"><span class="block font-semibold"># Channels</span><span class="block text-sm text-slate-300">Choose what works in each channel: mining in the mine, talking in the chat.</span></span>
+    <span class="text-slate-400" aria-hidden="true">›</span>
+  </a>
   <section aria-labelledby="attention-title" class="mb-6">
     <h2 id="attention-title" class="mb-3 text-xl font-semibold">Needs your attention</h2>
     <ul id="attention" class="space-y-2">

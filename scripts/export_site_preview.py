@@ -351,16 +351,34 @@ _DEMO_VALUES: dict[tuple[str, str], str] = {
     ("security", "enabled"): "true",
     ("security", "raid_enabled"): "true",
     ("moderation", "warn_threshold"): "4",
+    ("ai", "ai_enabled"): "true",
+    ("ai", "ai_natural_language_enabled"): "true",
 }
 _DEMO_OFF = "farm"
-_DEMO_CHANNELS = (
-    ("rules", "text"),
-    ("general", "text"),
-    ("welcome", "text"),
-    ("memes", "text"),
-    ("staff-room", "text"),
-    ("Member count", "voice"),
+# A category's name and its channels; an id never changes, so new ones go last.
+_DEMO_PLACES: tuple[tuple[str | None, tuple[tuple[int, str, str], ...]], ...] = (
+    (
+        None,
+        (
+            (100, "rules", "text"),
+            (101, "general", "text"),
+            (102, "welcome", "text"),
+            (103, "memes", "text"),
+            (104, "staff-room", "text"),
+            (105, "Member count", "voice"),
+        ),
+    ),
+    (
+        "Games",
+        (
+            (106, "the-mine", "text"),
+            (107, "the-wilds", "text"),
+            (108, "the-arena", "text"),
+            (109, "bloons", "text"),
+        ),
+    ),
 )
+_DEMO_CATEGORY_ID = 300
 _DEMO_ROLES = ("Member", "Regular", "Moderator", "Admin")
 
 
@@ -388,21 +406,43 @@ async def build_demo() -> dict[str, Any]:
     async def get_setting(guild_id: int, key: str, default: str = "") -> str:
         return stored.get(key, default) if guild_id == GUILD_ID else default
 
-    row = {
-        "scope_type": "guild",
-        "scope_id": None,
-        "cog_name": _DEMO_OFF,
-        "enabled": False,
-        "actor_id": YOU,
-        "updated_at": None,
-    }
+    from services.channel_types import TYPES
+
+    mine = next(t for t in TYPES if t.slug == "mine").choices()
+    rows = [
+        {
+            "scope_type": scope,
+            "scope_id": place,
+            "cog_name": feature,
+            "enabled": on,
+            "actor_id": YOU,
+            "updated_at": None,
+        }
+        for scope, place, feature, on in (
+            ("guild", None, _DEMO_OFF, False),
+            ("category", _DEMO_CATEGORY_ID, "utility", False),
+            *(("channel", 106, feature, on) for feature, on in mine.items()),
+        )
+    ]
     owner = SimpleNamespace(
         id=YOU,
         guild_permissions=SimpleNamespace(administrator=True),
     )
-    channels = [
-        SimpleNamespace(id=100 + n, name=name, type=kind)
-        for n, (name, kind) in enumerate(_DEMO_CHANNELS)
+    allowed = SimpleNamespace(view_channel=True, send_messages=True)
+    by_category = [
+        (
+            name and SimpleNamespace(id=_DEMO_CATEGORY_ID, name=name),
+            [
+                SimpleNamespace(
+                    id=channel_id,
+                    name=channel,
+                    type=kind,
+                    permissions_for=lambda _member: allowed,
+                )
+                for channel_id, channel, kind in channels
+            ],
+        )
+        for name, channels in _DEMO_PLACES
     ]
     roles = [
         SimpleNamespace(id=200 + n, name=name, managed=False, is_default=lambda: False)
@@ -412,17 +452,40 @@ async def build_demo() -> dict[str, Any]:
         id=GUILD_ID,
         name=SERVER,
         owner_id=YOU,
-        by_category=lambda: [(None, channels)],
+        by_category=lambda: by_category,
         roles=roles,
+        me=None,
     )
+    from core.runtime import guild_config
+    from services import ai_natural_language_policy
     from utils import db as db_package
+    from utils.db import ai as ai_db
+    from utils.db import command_access
 
-    command_routing_rules = AsyncMock(return_value=[row])
+    # Nothing a test left behind may answer for the demo server, or the other way round.
+    guild_config._reset_for_tests()
+    ai_natural_language_policy.invalidate(GUILD_ID)
+
+    command_routing_rules = AsyncMock(return_value=rows)
+    ai_policy = {
+        "enabled": True,
+        "natural_language_enabled": True,
+        "mention_only": True,
+    }
     context = AsyncMock(return_value=(guild, owner))
     with (
         patch.object(settings_db, "get_setting", get_setting),
         patch.object(db_package, "get_setting", get_setting),
         patch.object(command_routing.db, "list_for_guild", command_routing_rules),
+        patch.object(ai_db, "get_guild_policy", AsyncMock(return_value=ai_policy)),
+        patch.object(
+            ai_db,
+            "list_channel_policies",
+            AsyncMock(return_value=[{"channel_id": 100, "mode": "disabled"}]),
+        ),
+        patch.object(ai_db, "list_category_policies", AsyncMock(return_value=[])),
+        patch.object(ai_db, "list_role_policies", AsyncMock(return_value=[])),
+        patch.object(command_access, "get_policy", AsyncMock(return_value=None)),
         patch.object(control_api, "_authed_read_context", context),
         patch.object(control_api, "is_authorized", lambda *_a: True),
     ):
@@ -433,12 +496,17 @@ async def build_demo() -> dict[str, Any]:
 
         settings = await answer(control_api._settings_current_handler)
         routing = await answer(control_api._routing_get_handler)
+        places = await answer(control_api._routing_places_handler)
         catalogue = await answer(control_api._help_catalogue_handler)
+    guild_config._reset_for_tests()
+    ai_natural_language_policy.invalidate(GUILD_ID)
+    places.pop("ok")
     return {
         "guild": {"id": "demo", "name": SERVER, "owner": True},
         "settings": settings["subsystems"],
         "channels": settings["channels"],
         "roles": settings["roles"],
+        "places": places,
         "routing": {k: routing[k] for k in ("off", "parts_off", "always_on", "groups")},
         "help_catalogue": {k: catalogue[k] for k in ("hubs", "subsystems")},
     }

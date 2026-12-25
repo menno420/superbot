@@ -11,7 +11,8 @@ no secrets, so their addresses still open). Its first design:
 |---|---|
 | `/` | Front door: sign in, or look around in the demo |
 | `/admin`, `/admin/{server}` | Your servers, and everything you can change in one |
-| `/demo` | The same page for a made-up server (`data/demo.json`, from `scripts/export_site_preview.py`). No login; the page keeps changes to itself. |
+| `/admin/{server}/channels` | What works in each channel, and choosing it ([below](#the-channels-page)) |
+| `/demo`, `/demo/channels` | The same pages for a made-up server (`data/demo.json`, from `scripts/export_site_preview.py`). No login; the page keeps changes to itself. |
 | `/functions` | Bot-function catalogue (from the subsystem registry) |
 | `/commands` | **Cog & command explorer** — every cog's commands, each badged prefix/slash and whether it's button-backed (a panel action or opens a view); live search + filters (`scripts/scan_commands.py`). |
 | `/aliases` | **Suggest a command alias** — pick a command, propose an alias, get a live collision check against every command/alias/synonym, a prefilled GitHub issue, and a paste-ready `synonyms.py` snippet (`scripts/scan_synonyms.py`). Client-side; no backend yet. |
@@ -51,6 +52,19 @@ and never decides permissions — the browser's identity claim is re-checked by 
 each setting the name, the explanation and the search words a server owner uses, and `plain.py` joins the
 two. A test fails when the bot has a setting without them. Channels and roles are picked by name. "Needs
 your attention" lists what is switched on but can not work (raid protection without a staff channel).
+
+### The Channels page
+
+See each channel and category, what works there and through whose choice, and switch a feature on, off or back to the
+same as above. Ready-made types (`disbot/services/channel_types.py`) show what they change before they are used, and the
+browser remembers what was there before, to put it back.
+
+- The page reads `/control/routing/places` and writes one place at a time to `/control/routing/place`. The bot keeps
+  only what differs, in one transaction with one audit line.
+- **Protection can not be switched off for a channel.** The bot refuses it and the page does not offer it.
+- AI answers have their own choice (`/control/ai/place`); a type never changes it.
+- `assets/channels.js` works out the same answer as the bot, for the preview and the demo.
+  `tests/unit/dashboard/test_channels_page.py` compares the two; change them together.
 
 **Dormant by default.** With nothing configured, `/admin` shows setup instructions and the read-only
 site is unchanged. To switch it on, set on this service: `DISCORD_OAUTH_CLIENT_ID`,
