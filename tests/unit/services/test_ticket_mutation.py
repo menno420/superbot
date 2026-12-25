@@ -203,7 +203,7 @@ async def test_no_channel_or_row_on_privacy_preflight_failure(monkeypatch, probl
     insert.assert_not_awaited()
 
 
-@pytest.mark.parametrize("problem", ["everyone", "extra role", "deleted role", "file", "missing bot"])
+@pytest.mark.parametrize("problem", ["everyone", "extra role", "deleted role", "file", "missing bot", "opener grant", "other guild"])
 async def test_transcript_rechecks_audience_and_resumes_without_replay(problem):
     guild = ticket_guild()
     cfg = _cfg(log_channel_id=12)
@@ -219,6 +219,11 @@ async def test_transcript_rechecks_audience_and_resumes_without_replay(problem):
         log.overwrites[guild.default_role].view_channel = True
     if problem == "extra role":
         log.overwrites[MagicMock(id=66)] = discord.PermissionOverwrite(view_channel=True)
+    if problem == "opener grant":
+        # The opener belongs in their ticket, never in the shared staff archive.
+        log.overwrites[MagicMock(spec=discord.Member,id=2, guild_permissions=discord.Permissions.none())] = discord.PermissionOverwrite(view_channel=True)
+    if problem == "other guild":
+        log.guild = MagicMock(id=guild.id+1)
     if problem == "deleted role":
         guild.get_role.side_effect = lambda _: None
     if problem == "file":

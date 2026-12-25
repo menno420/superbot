@@ -68,6 +68,7 @@ class EssentialFlow:
         self.index = 0
         self.manual = False
         self.resuming = False
+        self.existing_only = False
         self.unavailable: list[str] = []
         self.workspace = False
         self.applied: list[str] = []
@@ -85,7 +86,7 @@ class EssentialFlow:
         # the question (first-time-owner test 2026-12-22).
         self.covered: set[Callable[[EssentialFlow], _StepView]] = set()
         # Step factories, in order. Add new steps here as they are built.
-        self._steps: list[Callable[[EssentialFlow], _StepView]] = [
+        self._steps: list[type[_StepView]] = [
             ServerTypeStep,
             GreetMembersStep,
             ModeratorsStep,
@@ -95,13 +96,43 @@ class EssentialFlow:
             HelpDeskStep,
             CommandChannelsStep,
         ]
+        # Only persist operator choices. A transient access failure must not
+        # permanently remove a selected feature from a later resume.
+        self.plan = set(range(self.total))
+
+    def progress(self) -> setup_session.EssentialProgress:
+        return setup_session.EssentialProgress(
+            tuple(sorted(self.plan)),
+            tuple(
+                i
+                for i, step in enumerate(self._steps)
+                if i in self.plan and step.title in self.skipped
+            ),
+            self.existing_only,
+        )
+
+    def restore(self, session: setup_session.SetupSession) -> None:
+        self.configure(
+            frozenset(),
+            manual=False,
+            resume=session.essential_step,
+            progress=getattr(session, "essential_progress", None),
+        )
 
     def configure(
-        self, selected: frozenset[str], *, manual: bool, resume: int | None
+        self,
+        selected: frozenset[str],
+        *,
+        manual: bool,
+        resume: int | None,
+        progress: setup_session.EssentialProgress | None = None,
     ) -> None:
         """Filter by purpose without changing the indexes migration 099 stores."""
         self.resuming = resume is not None
-        self.manual = manual or self.resuming
+        self.existing_only = (
+            progress.manual if progress else manual and not self.resuming
+        )
+        self.manual = self.existing_only or self.resuming
         wanted: dict[Callable[[EssentialFlow], _StepView], set[str]] = {
             GreetMembersStep: {"welcome"},
             ModeratorsStep: {"timeout", "kick", "ban", "staff"},
@@ -113,14 +144,27 @@ class EssentialFlow:
         }
         if resume is not None:
             self.index = max(0, min(resume, self.total - 1))
+            if progress is not None:
+                if resume not in progress.steps or any(
+                    i >= self.total for i in progress.steps
+                ):
+                    self.index = self.total
+                    self.unavailable.append(
+                        "This saved setup is no longer compatible. Start a new setup."
+                    )
+                    return
+                self.plan = set(progress.steps)
+                self.skipped = [self._steps[i].title for i in progress.skipped]
         elif selected:
-            self.covered = {
-                step for step in self._steps if not wanted.get(step, set()) & selected
+            self.plan = {
+                i
+                for i, step in enumerate(self._steps)
+                if wanted.get(step, set()) & selected
             }
-        # Never suggest an impossible operation or create a ticket in manual mode.
-        if (manual and resume is None) or not assess(
-            Action.TICKET, self.guild
-        ).available:
+        self.covered = {
+            step for i, step in enumerate(self._steps) if i not in self.plan
+        }
+        if self.existing_only or not assess(Action.TICKET, self.guild).available:
             if HelpDeskStep not in self.covered:
                 self.unavailable.append(
                     "Help desk needs automatic private channel creation."
@@ -197,7 +241,8 @@ class EssentialFlow:
         self.applied.append(line)
 
     def record_skipped(self, line: str) -> None:
-        self.skipped.append(line)
+        if line not in self.skipped:
+            self.skipped.append(line)
 
     async def persist_progress(self) -> None:
         """Persist the flow position so a restart can revive it (migration 099).
@@ -217,7 +262,15 @@ class EssentialFlow:
                 if not self.unavailable and not self.skipped and not self.covered:
                     await setup_session.finish_essential(self.guild.id)
             else:
-                await setup_session.set_essential_step(self.guild.id, self.index)
+                if self.workspace:
+                    await setup_session.set_essential_step(
+                        self.guild.id, self.index, self.progress()
+                    )
+                else:
+                    # An ephemeral continuation no longer belongs to the old message.
+                    await setup_session.set_essential_anchor(
+                        self.guild.id, None, self.index, self.progress()
+                    )
         except Exception:
             logger.exception(
                 "essential setup: persist_progress failed (guild=%s)",
@@ -369,6 +422,8 @@ class _StepView(BaseView):
         summary_line: str,
     ) -> None:
         """Record the applied change and advance to the next step."""
+        if self.title in self.flow.skipped:
+            self.flow.skipped.remove(self.title)
         self.flow.record_applied(summary_line)
         self.flow.advance()
         await self._show_current(interaction)
@@ -645,6 +700,7 @@ class ServerTypeStep(_StepView):
             )
             return
         self.flow.covered.add(BlockSpamStep)
+        self.flow.plan.discard(self.flow._steps.index(BlockSpamStep))
         await self.complete(
             interaction,
             f"{preset.emoji} {preset.label} starter set on · {preset.blurb}",
@@ -2473,7 +2529,7 @@ class HelpDeskStep(_StepView):
         from services.ticket_service import setup_issue
 
         issue = setup_issue(self.flow.guild, self.staff_role_id, self.log_channel_id)
-        if issue or (self.flow.manual and not self.flow.resuming):
+        if issue or self.flow.existing_only:
             await safe_followup(
                 interaction,
                 issue
@@ -3156,6 +3212,10 @@ class EssentialSummaryView(BaseView):
                 value="\n".join(f"• {line}" for line in self.flow.applied),
                 inline=False,
             )
+        elif self.flow.resuming:
+            embed.description = (
+                "No new changes since you resumed. Earlier saves still apply."
+            )
         else:
             embed.description = (
                 "You skipped every step — nothing was changed. "
@@ -3265,7 +3325,14 @@ class EssentialSetupResumeView(PersistentView):
         if not await safe_defer(interaction, ephemeral=True, thinking=True):
             return
         flow = EssentialFlow(member, guild)
-        flow.configure(frozenset(), manual=True, resume=session.essential_step)
+        flow.restore(session)
+        if flow.done:
+            await safe_followup(
+                interaction,
+                " ".join(flow.unavailable) or "No matching steps. Reopen /setup.",
+                ephemeral=True,
+            )
+            return
         view = await flow.prepared_view()
         await safe_followup(interaction, embed=view.render(), view=view, ephemeral=True)  # type: ignore[attr-defined]
 
@@ -3281,15 +3348,18 @@ def build_resume_message(
     module needn't import the service at module scope).
     """
     raw_step = getattr(session, "essential_step", None)
-    human_step = (raw_step or 0) + 1
+    position = (
+        ""
+        if getattr(session, "essential_progress", None)
+        else f" (step {(raw_step or 0) + 1})"
+    )
     embed = discord.Embed(
         title="⏸️ Setup paused",
         description=(
             "I restarted while you were setting things up, so this wizard "
             "paused for a moment. **Nothing you saved was lost** — each step is "
             "saved the instant you press its button.\n\n"
-            f"Click **Resume setup** to pick up where you left off (step "
-            f"{human_step})."
+            f"Click **Resume setup** to pick up where you left off{position}."
         ),
         color=discord.Color.blurple(),
     )
@@ -3450,7 +3520,9 @@ async def open_essential_setup_in_setup_channel(
     # cross-restart resume depends on it. The channel is the persisted
     # ``setup_channel_id``, so the sweep re-fetches the message from there.
     try:
-        await setup_session.set_essential_anchor(guild.id, message.id, flow.index)
+        await setup_session.set_essential_anchor(
+            guild.id, message.id, flow.index, flow.progress()
+        )
         await setup_session.mark_in_progress(guild.id)
     except Exception:
         logger.exception(

@@ -61,3 +61,9 @@ skills; the second and third ring; a server where the bot may not make threads.
 - A3. Member could not select the two owner slash commands. Typed AI usage and platform checks returned staff denials without statistics. Settings and AI also denied access. The personal image allowance reply was private and showed only the caller’s limit, use and reset.
 - A5. A new server with no Administrator grant produced a private denial for member setup. The owner saw the missing Manage Channels permission and the suggested typed fallback opened the wizard. No preset applied.
 - D1/D3. Preview time labels clear the footer. Dashboard refreshed. First UTC archive verified, covering a partial day. The [session](../../.sessions/2026-12-25-member-usage.md) records the provisional comparison. D2 and D4 remain open.
+
+## Resume and usage regression checks (2026-12-25)
+
+- In a restricted guild choose **Use existing only** with the default selection. Reopen setup, resume from a different review and confirm the same single step with no Back button. Skip without saving settings. Repeat across a worker restart on a session written by migration 132 or later.
+- Check that the ticket opener can use their room but cannot claim it or see private staff logs. Close only the dummy ticket. Check delivery on the owner account and ensure the room disappears for the member.
+- When measuring D3, allow the writer to flush and include scope, mode and refresh clicks in the following reading. Count Shop and Inventory returns separately.

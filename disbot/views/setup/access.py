@@ -269,6 +269,12 @@ class AccessView(BaseView):
             open_essential_setup_in_setup_channel,
         )
 
+        if action == "resume" and (session is None or session.essential_step is None):
+            observation.outcome = "blocked"
+            await safe_followup(
+                interaction, "No active step. Reopen /setup.", ephemeral=True
+            )
+            return
         if session is None:
             try:
                 session = await setup_session.start_session(
@@ -295,11 +301,14 @@ class AccessView(BaseView):
             )
             return
         flow = EssentialFlow(member, guild)
-        flow.configure(
-            frozenset() if action == "all" else self.selected,
-            manual=action == "manual",
-            resume=session.essential_step if action == "resume" else None,
-        )
+        if action == "resume":
+            flow.restore(session)
+        else:
+            flow.configure(
+                frozenset() if action == "all" else self.selected,
+                manual=action == "manual",
+                resume=None,
+            )
         if flow.done:
             observation.outcome = "blocked"
             reason = " ".join(flow.unavailable) or "No matching steps."

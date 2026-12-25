@@ -5,6 +5,7 @@ import logging
 import discord
 from discord.ext import commands
 
+from core.runtime import usage
 from utils import db
 from utils.ui_constants import ECONOMY_COLOR, INFO_COLOR, MINING_COLOR, WARNING_COLOR
 from views.base import BaseView, send_panel
@@ -424,39 +425,44 @@ class _CategoryView(BaseView):
         return embed
 
     async def _cycle_sort(self, interaction: discord.Interaction) -> None:
-        idx = (_SORT_MODES.index(self._sort) + 1) % len(_SORT_MODES)
-        self._sort = _SORT_MODES[idx]
-        self._all = _sort_items(self._all, self._sort)
-        self._page = 0
-        self._apply()
-        self._rebuild_buttons()
-        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+        with usage.direct(interaction, "inventory.sort"):
+            idx = (_SORT_MODES.index(self._sort) + 1) % len(_SORT_MODES)
+            self._sort = _SORT_MODES[idx]
+            self._all = _sort_items(self._all, self._sort)
+            self._page = 0
+            self._apply()
+            self._rebuild_buttons()
+            await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
     async def _on_filter(self, interaction: discord.Interaction) -> None:
-        choice = interaction.data["values"][0]  # type: ignore[index,typeddict-item]
-        self._type_filter = None if choice == "*" else choice
-        self._page = 0
-        self._apply()
-        self._rebuild_buttons()
-        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+        with usage.direct(interaction, "inventory.filter"):
+            choice = interaction.data["values"][0]  # type: ignore[index,typeddict-item]
+            self._type_filter = None if choice == "*" else choice
+            self._page = 0
+            self._apply()
+            self._rebuild_buttons()
+            await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
     async def _prev_page(self, interaction: discord.Interaction) -> None:
-        self._page = max(0, self._page - 1)
-        self._rebuild_buttons()
-        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+        with usage.direct(interaction, "inventory.previous"):
+            self._page = max(0, self._page - 1)
+            self._rebuild_buttons()
+            await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
     async def _next_page(self, interaction: discord.Interaction) -> None:
-        self._page = min(self._total_pages - 1, self._page + 1)
-        self._rebuild_buttons()
-        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+        with usage.direct(interaction, "inventory.next"):
+            self._page = min(self._total_pages - 1, self._page + 1)
+            self._rebuild_buttons()
+            await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
     async def _back_to_hub(self, interaction: discord.Interaction) -> None:
-        self._hub.message = self.message
-        await interaction.response.edit_message(
-            embed=self._hub.build_hub_embed(),
-            view=self._hub,
-        )
-        self.stop()
+        with usage.direct(interaction, "inventory.back"):
+            self._hub.message = self.message
+            await interaction.response.edit_message(
+                embed=self._hub.build_hub_embed(),
+                view=self._hub,
+            )
+            self.stop()
 
 
 # ---------------------------------------------------------------------------
@@ -499,13 +505,7 @@ class UnifiedInventoryView(BaseView):
         # callback signature, and a partial with a kwonly arg can cause
         # the dispatcher to surface "An error occurred" on click.
         async def _callback(interaction: discord.Interaction) -> None:
-            items = self._grouped.get(category, [])
-            view = _CategoryView(self._author, category, items, hub=self)
-            view.message = self.message
-            await interaction.response.edit_message(
-                embed=view.build_embed(),
-                view=view,
-            )
+            await self._open_category(interaction, category=category)
 
         return _callback
 
@@ -548,10 +548,11 @@ class UnifiedInventoryView(BaseView):
         *,
         category: str,
     ) -> None:
-        items = self._grouped.get(category, [])
-        view = _CategoryView(self._author, category, items, hub=self)
-        view.message = self.message
-        await interaction.response.edit_message(embed=view.build_embed(), view=view)
+        with usage.direct(interaction, "inventory.category"):
+            items = self._grouped.get(category, [])
+            view = _CategoryView(self._author, category, items, hub=self)
+            view.message = self.message
+            await interaction.response.edit_message(embed=view.build_embed(), view=view)
 
 
 # ---------------------------------------------------------------------------

@@ -120,3 +120,115 @@ async def test_failed_edit_and_timeout(events, monkeypatch):
     with pytest.raises(TimeoutError):
         await panel.shop_btn.callback(interaction)
     assert [e.outcome for e in events] == ["error", "timeout"]
+
+
+@pytest.mark.asyncio
+async def test_inventory_and_back_callbacks_count_real_controls(events, monkeypatch):
+    from cogs.inventory_cog import ITEM_CATALOGUE, UnifiedInventoryView
+
+    monkeypatch.setattr(
+        "core.runtime.interaction_helpers.safe_defer", AsyncMock(return_value=True)
+    )
+    edit = AsyncMock(return_value=True)
+    monkeypatch.setattr("core.runtime.interaction_helpers.safe_edit", edit)
+    monkeypatch.setattr(
+        main_panel, "_build_economy_embed", AsyncMock(return_value=discord.Embed())
+    )
+    user = press().user
+    hub = UnifiedInventoryView(
+        user,
+        user,
+        {
+            "Mining Materials": [
+                ("stone", 1, ITEM_CATALOGUE["stone"]),
+                ("diamond", 2, ITEM_CATALOGUE["diamond"]),
+            ]
+            * 10
+        },
+    )
+    main_panel.attach_back_to_economy_button(hub, user)
+    first = press()
+    await next(
+        c for c in hub.children if "Mining Materials" in (getattr(c, "label", "") or "")
+    ).callback(first)
+    category = first.response.edit_message.await_args.kwargs["view"]
+    await category._cycle_sort(press(112))
+    await category._next_page(press(113))
+    await category._prev_page(press(114))
+    filtered = press(115)
+    filtered.data["values"] = ["Ore"]
+    await category._on_filter(filtered)
+    await category._back_to_hub(press(116))
+    await next(c for c in hub.children if c.custom_id == "economy:back").callback(
+        press(117)
+    )
+    panel = edit.await_args.kwargs["view"]
+    await panel.overview_btn.callback(press(118))
+    monkeypatch.setattr(
+        shop_panel, "_build_economy_embed", AsyncMock(return_value=discord.Embed())
+    )
+    click = press(119)
+    await panel.shop_btn.callback(click)
+    shop = click.response.edit_message.await_args.kwargs["view"]
+    back = next(c for c in shop.children if c.custom_id == "economy:shop:back")
+    await back.callback(press(120))
+    edit.return_value = False
+    await back.callback(press(121))
+    assert [e.feature for e in events] == [
+        "inventory.category",
+        "inventory.sort",
+        "inventory.next",
+        "inventory.previous",
+        "inventory.filter",
+        "inventory.back",
+        "economy.back",
+        "economy.overview",
+        "economy.shop",
+        "shop.back",
+        "shop.back",
+    ]
+    assert all(e.outcome == "ok" for e in events[:-1])
+    assert events[-1].outcome == "error"
+    assert len({e.event_id for e in events}) == 11
+    assert "Ore" not in repr(events)
+
+
+@pytest.mark.asyncio
+async def test_report_controls_only_record_fixed_labels_after_read(events, monkeypatch):
+    from views.ai import usage as page
+
+    monkeypatch.setattr(page.config, "is_platform_owner", lambda _: True)
+    monkeypatch.setattr(page, "safe_defer", AsyncMock(return_value=True))
+    show = AsyncMock()
+    monkeypatch.setattr(page, "_show", show)
+    view = page.UsageView()
+    view.section._values = ["private-text"]
+    for i, control in enumerate(
+        [
+            view.here,
+            view.mode,
+            view.section,
+            view.week,
+            view.today,
+            view.month,
+            view.reload_data,
+        ]
+    ):
+        await control.callback(press(200 + i))
+    assert [e.feature for e in events] == [
+        "usage.scope",
+        "usage.mode",
+        "usage.section",
+        "usage.period",
+        "usage.period",
+        "usage.period",
+        "usage.refresh",
+    ]
+    assert "private-text" not in repr(events)
+    monkeypatch.setattr(page.config, "is_platform_owner", lambda _: False)
+    denied = press(207)
+    denied.response.is_done = MagicMock(return_value=False)
+    assert not await view.interaction_check(denied)
+    await view.reload_data.callback(denied)
+    assert events[-1].outcome == "denied"
+    assert show.await_count == 7
