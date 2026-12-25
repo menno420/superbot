@@ -1,0 +1,1 @@
+- codex-discovery-dec26 · D1–D5, moderator and owner recovery · task_finder, finder view, tests and acceptance evidence · 2026-12-26
