@@ -128,7 +128,7 @@ falls back to the command-list embed when the hook is missing or raises.
 | `help` | `help_cog.py` | `help` (alias `hilfe`) | — | **no panel hook (Help itself is the panel)** | n/a (Help Home embeds + `HelpCategoryView` dropdown) | dropdown root | Help Home |
 | `inventory` | `inventory_cog.py:376` | `inventory`, `inv` | — | `UnifiedInventoryView` | `!help inventory` → opens Inventory panel (shared resolver) | reached via Economy (Inventory btn → in-place edit + Back-to-Economy; PR #143). `parent_hub="economy"` since PR #3. | hub child (Economy) — declared |
 | `treasury` | `treasury_cog.py` | `treasury`/`bank`/`pool` (+ `contribute`, `grant` subcommands) | — | `TreasuryCog` | `!help treasury` → actionable Treasury panel (Help hook → `TreasuryView`: Contribute · Refresh) | Economy-hub child (`parent_hub="economy"`, user tier); reachable via the 🏛️ **Treasury button on the Economy panel** (`economy:treasury`, since the panel-link fix), `!treasury`, and `!help treasury` | the bot's first **server-owned** coin pool (the economy↔governance seam) — members contribute their own coins (a sink); managers disburse with `!treasury grant @member <amount>` (a `manage_guild` gate) |
-| `leaderboard` | `leaderboard_cog.py:200` | (none public-flagged; entry inferred from registry) | — | `LeaderboardView` | `!help leaderboard` → opens Leaderboard panel (shared resolver) | `parent_hub="economy"` since PR #3; Community cross-link migrates in PR #4 | hub child (Economy) — declared; Community cross-link in PR #4 |
+| `leaderboard` | `leaderboard_cog.py:200` | (none public-flagged; entry inferred from registry) | — | `LeaderboardView` | `!help leaderboard` → opens Leaderboard panel (shared resolver) | `parent_hub="community"` since 2026-12-25 | hub child (Community) |
 | `logging` | `logging_cog.py:88` | `logging` | — | `LoggingPanelView` | `!help logging` → opens Logging panel (shared resolver) | reached via Moderation / Admin; `parent_hub="moderation"` since PR #3 | hub child (Moderation) — declared |
 | `mining` | `mining_cog.py:65` | `mineinv`/`mineinventory`, `minestats` | mining game flow commands (start/dig/etc.) | `MiningHubView` | `!help mining` → opens Mining panel (shared resolver) | reached via Games (primary, `parent_hub="games"`); Economy hub declares Mining as a `cross_link_children` since PR #3 | hub child (Games); Economy cross-link |
 | `fishing` | `fishing_cog.py` | `fish`, `fishlog`/`fishdex`, `fishtop`/`topfishers` | — | `FishingCog` | `!help fishing` → static fishing overview (Help hook; no persistent panel yet) | hub-less; surfaced via the typed `!fish`/`!fishlog`/`!fishtop` commands (user tier) | hub-less for PR 1 (like `welcome`/`counters`); an actionable Games/Explore-hub panel is a later plan slice |
@@ -213,7 +213,7 @@ routing issues. See `tests/unit/views/test_economy_inventory_edit.py`,
   the hub UI is built from a single source.
 - **S7–S10 Help promotions (Economy / Moderation / Community / Utility)
   have declared parent_hub metadata for their children since PR #3.**
-  `inventory` and `leaderboard` point at Economy; `xp` and `role` point
+  `inventory` points at Economy; `leaderboard`, `xp` and `role` point
   at Community; `cleanup`, `logging`, and `proof_channel` point at
   Moderation; `general` points at Utility. Each parent hub's
   `primary_children` tuple in `hub_registry.py` mirrors that set. The

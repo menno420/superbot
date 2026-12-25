@@ -102,8 +102,9 @@ def test_community_hub_uses_new_cog():
         "welcome",
         "counters",
         "ticket",
+        "leaderboard",
     )
-    assert community.cross_link_children == ("counting", "chain", "leaderboard")
+    assert community.cross_link_children == ("counting", "chain")
     assert community.panel_available is True
 
 
@@ -182,14 +183,14 @@ def test_btd6_is_top_level_hub():
 def test_economy_hub_uses_existing_panel():
     """Post-PR-#3: the Economy hub category routes to the existing
     ``economy_cog.build_help_menu_view`` panel. Inventory and
-    Leaderboard are now primary children via ``parent_hub="economy"``.
+    Treasury are primary children via ``parent_hub="economy"``.
     Mining stays under Games (its primary) and appears here only as a
     cross-link.
     """
     economy = get_hub("economy")
     assert economy is not None
     assert economy.entry_command == "!economymenu"
-    assert economy.primary_children == ("inventory", "leaderboard", "treasury")
+    assert economy.primary_children == ("inventory", "treasury")
     assert economy.cross_link_children == ("mining",)
     assert economy.panel_available is True
     assert economy.minimum_tier == "user"

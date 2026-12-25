@@ -139,7 +139,7 @@ def test_pr3_metadata_assignments_present():
     """
     expected = {
         "inventory": "economy",
-        "leaderboard": "economy",
+        "leaderboard": "community",
         "xp": "community",
         "role": "community",
         "cleanup": "moderation",

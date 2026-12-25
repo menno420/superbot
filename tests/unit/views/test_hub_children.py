@@ -275,3 +275,37 @@ async def test_missing_cog_with_fallback_edits_in_place():
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+async def test_the_way_back_leads_to_a_menu_that_shows_the_button():
+    """Leaderboard led back to Economy, which has no button for it."""
+    from cogs.admin_cog import _AdminPanelView
+    from cogs.moderation_cog import ModPanelView
+    from cogs.utility_cog import _UtilityPanelView
+    from views.community.hub import CommunityHubView
+    from views.economy.main_panel import EconomyPanelView
+    from views.games.hub import GamesHubView
+
+    who = MagicMock()
+    menus = {
+        "admin": _AdminPanelView(who, MagicMock()),
+        "community": CommunityHubView(who),
+        "economy": EconomyPanelView(),
+        "games": GamesHubView(who),
+        "moderation": ModPanelView(),
+        "utility": _UtilityPanelView(who),
+    }
+    children = {
+        name: meta
+        for name, meta in SUBSYSTEMS.items()
+        if meta.get("parent_hub") and meta["visibility_mode"] != "hidden"
+    }
+    assert {meta["parent_hub"] for meta in children.values()} == set(menus)
+    missing = set()
+    for name, meta in children.items():
+        labels = [getattr(c, "label", None) or "" for c in menus[meta["parent_hub"]].children]
+        first_word = meta["display_name"].split()[0]
+        if not any(first_word in label for label in labels):
+            missing.add(name)
+    # The Moderation menu has no buttons for its parts yet (NEXT-TASKS). Only shrink this.
+    assert missing == {"automod", "cleanup", "logging", "proof_channel", "security"}

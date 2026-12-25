@@ -150,13 +150,11 @@ HUBS: tuple[HubEntry, ...] = (
         emoji="💰",
         purpose="Currency, items, work, shop, and standings.",
         entry_command="!economymenu",
-        # PR #3 promotes Inventory and Leaderboard to parent_hub of
-        # "economy" (their primary placement). Mining stays under
+        # Inventory and Treasury have their home here. Mining stays under
         # Games — Economy declares it as a cross-link so the Economy
         # hub view can surface it without changing Mining's metadata.
         primary_children=(
             "inventory",
-            "leaderboard",
             "treasury",
         ),
         cross_link_children=("mining",),
@@ -192,8 +190,8 @@ HUBS: tuple[HubEntry, ...] = (
         entry_command="!community",
         # XP, Role, and Spotlight are the primary children
         # (parent_hub="community"; Spotlight registered via the Q-0025
-        # scaffold lane). Counting, Chain (whose primary is Games) and
-        # Leaderboard (whose primary is Economy) appear as cross-links —
+        # scaffold lane). Counting and Chain (whose primary is Games)
+        # appear as cross-links —
         # CommunityHubView discovers both groups from registry (PR #4).
         # welcome + counters homed here by the help-menu regrouping (PR #1290);
         # both are administrator-tier so they stay operator-only in the
@@ -210,11 +208,11 @@ HUBS: tuple[HubEntry, ...] = (
             "welcome",
             "counters",
             "ticket",
+            "leaderboard",
         ),
         cross_link_children=(
             "counting",
             "chain",
-            "leaderboard",
         ),
         minimum_tier="user",
     ),
