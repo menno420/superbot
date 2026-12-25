@@ -330,12 +330,14 @@ async def profile_prefix(
 
 @btd6_app.command(name="status", description="BTD6 assistant status.")
 async def status_slash(interaction: discord.Interaction) -> None:
-    await reply_ephemeral(interaction, build_status_embed())
+    await reply_ephemeral(
+        interaction, build_status_embed(staff=is_staff_member(interaction.user))
+    )
 
 
 @btd6_prefix.command(name="status")  # type: ignore[arg-type]
 async def status_prefix(ctx: commands.Context) -> None:
-    await ctx.send(embed=await build_status_embed())
+    await ctx.send(embed=await build_status_embed(staff=is_staff_member(ctx.author)))
 
 
 # --- diagnostics -----------------------------------------------------------
@@ -473,7 +475,9 @@ async def strat_strategy_slash(
     viewer_guild = interaction.guild.id if interaction.guild else None
     await reply_ephemeral(
         interaction,
-        strategy_browse.build_detail_embed(strategy_id, viewer_guild_id=viewer_guild),
+        strategy_browse.build_detail_embed(
+            strategy_id, viewer_guild_id=viewer_guild, viewer=interaction.user
+        ),
     )
 
 
@@ -484,6 +488,7 @@ async def strat_strategy_prefix(ctx: commands.Context, strategy_id: int) -> None
     payload = await strategy_browse.build_detail_embed(
         strategy_id,
         viewer_guild_id=viewer_guild,
+        viewer=ctx.author,
     )
     if isinstance(payload, str):
         await ctx.send(payload)
@@ -539,8 +544,7 @@ async def strat_submit_slash(interaction: discord.Interaction) -> None:
 async def strat_submit_prefix(ctx: commands.Context) -> None:
     """Open a strategy submission modal (slash-only on Discord)."""
     await ctx.send(
-        "Strategy submission opens a Discord modal — use `/btd6 strat submit` "
-        "to fill it in.",
+        "Sending in a strategy opens a form — use `/btd6 strat submit` to fill it in.",
     )
 
 
@@ -584,7 +588,7 @@ async def strat_pending_prefix(ctx: commands.Context, limit: int = 5) -> None:
 
 @strat_app.command(
     name="strategies",
-    description="List strategy memory entries available in this guild.",
+    description="List the strategies of this server.",
 )
 async def strat_strategies_slash(interaction: discord.Interaction) -> None:
     if interaction.guild is None:
@@ -595,7 +599,9 @@ async def strat_strategies_slash(interaction: discord.Interaction) -> None:
         return
     if not await safe_defer(interaction, ephemeral=True):
         return
-    payload = await _builders.build_strategies_payload(interaction.guild.id)
+    payload = await _builders.build_strategies_payload(
+        interaction.guild.id, interaction.user.id
+    )
     await safe_followup(interaction, content=payload, ephemeral=True)
 
 
@@ -605,7 +611,9 @@ async def strat_strategies_prefix(ctx: commands.Context) -> None:
     if not ctx.guild:
         await ctx.send("This command requires a guild context.")
         return
-    await ctx.send(await _builders.build_strategies_payload(ctx.guild.id))
+    await ctx.send(
+        await _builders.build_strategies_payload(ctx.guild.id, ctx.author.id)
+    )
 
 
 @strat_app.command(
@@ -826,8 +834,10 @@ async def ops_announce_channel_slash(
             ephemeral=True,
         )
         return
+    if not await safe_defer(interaction, ephemeral=True):
+        return
     msg = await _ops_helpers.set_announce_channel(interaction.guild.id, channel)
-    await interaction.response.send_message(msg, ephemeral=True)
+    await safe_followup(interaction, msg, ephemeral=True)
 
 
 @ops_prefix.command(name="announcechannel")  # type: ignore[arg-type]

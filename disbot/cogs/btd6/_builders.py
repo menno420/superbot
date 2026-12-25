@@ -32,6 +32,7 @@ from utils.btd6.coverage import (
 from utils.btd6.event_window import format_ms_human as _ms_to_human  # noqa: F401
 from utils.btd6.event_window import format_window_range as _format_window_range
 from utils.btd6.event_window import format_window_status as _format_window_status
+from utils.btd6.leaderboard_score import format_score
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -567,20 +568,17 @@ async def build_sources_payload() -> str:
 # ---------------------------------------------------------------------------
 
 
-async def build_strategies_payload(guild_id: int) -> str:
+async def build_strategies_payload(guild_id: int, viewer_id: int) -> str:
+    """The strategies of this server this member may see, as one message."""
     from services import btd6_strategy_service
+    from views.btd6.strategy_browse import summarize_row
 
-    rows = await btd6_strategy_service.list_for_guild(guild_id, limit=10)
+    rows = await btd6_strategy_service.list_for_guild(
+        guild_id, viewer_id=viewer_id, limit=10
+    )
     if not rows:
-        return "No BTD6 strategies recorded for this guild yet."
-    lines = []
-    for row in rows:
-        tag = "📦 published" if row["visibility"] == "published" else "🛡️ guild"
-        lines.append(
-            f"{tag} · `{row['approval_status']}` · **{row['title']}** "
-            f"— {row['summary'][:80]}",
-        )
-    return "\n".join(lines)
+        return "No strategies in this server yet. Add one with `/btd6 strat submit`."
+    return "\n".join(f"`#{row['id']}` {summarize_row(row)}" for row in rows)
 
 
 # ---------------------------------------------------------------------------
@@ -883,8 +881,8 @@ async def build_live_events_embed(
 
     if not rows:
         embed.description = (
-            f"No {spec['noun']} facts recorded yet. Try "
-            f"`!btd6 refresh-source {spec['source_key']}` to fetch live data."
+            f"No {spec['noun']} data yet. Staff can fetch it with "
+            f"`!btd6 events refresh-source {spec['source_key']}`."
         )
         return embed
 
@@ -1003,14 +1001,14 @@ async def build_ct_browser_embed() -> discord.Embed:
     )
     if not events:
         embed.description = (
-            "No active CT events recorded. Try "
-            "`!btd6 refresh-source nk_btd6_ct` to fetch live data."
+            "No active CT events recorded. Staff can fetch them with "
+            "`!btd6 events refresh-source nk_btd6_ct`."
         )
         return embed
 
     embed.description = (
         "Active CT events. Use `!btd6 relic <name>` for a relic's effect "
-        "and current tile, or `!btd6 event ct <id>` for one event."
+        "and current tile, or `!btd6 events event ct <id>` for one event."
     )
     for evt in events[:8]:
         tiles = await btd6_live.get_ct_tiles(evt.entity_key, relics_only=True)
@@ -1285,7 +1283,7 @@ def build_refresh_source_embed(
             value=(
                 f"+{truncated} more child runs omitted to stay within "
                 f"Discord's 25-field embed limit. Run "
-                f"`!btd6 source-health` for the full per-source picture."
+                f"`!btd6 events source-health` for the full per-source picture."
             ),
             inline=False,
         )
@@ -1351,7 +1349,7 @@ def build_event_detail_embed(
             title=title,
             description=(
                 f"No event found for kind=`{entity_kind}` id=`{entity_key}`. "
-                f"Try `!btd6 live {entity_kind.removeprefix('btd6_')}` to "
+                f"Try `!btd6 events live {entity_kind.removeprefix('btd6_')}` to "
                 "list active events of this kind."
             ),
             color=discord.Color.red(),
@@ -1609,8 +1607,8 @@ async def build_leaderboard_embed(
             return discord.Embed(
                 title=f"🐵 BTD6 — {norm.title()} leaderboard",
                 description=(
-                    f"No active {norm} found. Try `!btd6 refresh-source "
-                    f"{refresh_source}` to fetch live data."
+                    f"No active {norm} found. Staff can fetch new data with "
+                    f"`!btd6 events refresh-source {refresh_source}`."
                 ),
                 color=discord.Color.gold(),
             )
@@ -1637,7 +1635,8 @@ async def build_leaderboard_embed(
     if not rows:
         embed.description = (
             f"No leaderboard rows stored for `{resolved_id}` yet. "
-            f"Try `!btd6 refresh-source {refresh_source}`."
+            "Staff can fetch it with "
+            f"`!btd6 events refresh-source {refresh_source}`."
         )
         embed.set_footer(text=footer_hint or "No rows.")
         return embed
@@ -1645,13 +1644,9 @@ async def build_leaderboard_embed(
     lines: list[str] = []
     latest_fetched = None
     for row in rows:
-        score_render = ""
-        if row.score is not None:
-            score_render = f"score=`{row.score}`"
-        elif row.score_parts:
-            score_render = "score=" + "/".join(str(p) for p in row.score_parts)
+        score = format_score(norm, row.score, row.score_parts)
         lines.append(
-            f"#{row.rank} **{row.display_name or '—'}** · {score_render}".rstrip(" ·"),
+            f"#{row.rank} **{row.display_name or '—'}** · {score}".rstrip(" ·"),
         )
         # Track latest fetched_at for freshness — the facade strips
         # fetched_at off the LeaderboardRow shape, but rows are sorted

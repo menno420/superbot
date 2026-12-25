@@ -204,7 +204,7 @@ async def test_a_failure_does_not_leave_a_promise(monkeypatch):
 def test_a_bloons_section_with_one_thing_opens_that_thing():
     from views.btd6.hub_panels import _CATEGORIES
 
-    assert [k for k, v in _CATEGORIES.items() if len(v[3]) == 1] == ["strategy", "profile", "status"]
+    assert [k for k, v in _CATEGORIES.items() if len(v[3]) == 1] == ["profile", "status"]
 
 
 async def test_undo_and_cancel_leave_no_old_words_or_buttons(monkeypatch):
