@@ -40,7 +40,7 @@ only — never a value**; the values live in Railway service variables
 | `AI_IMAGE_MONTHLY_NEURONS` | core | `disbot/core/runtime/ai/image_budget.py:101` *(default)* |
 | `AI_IMAGE_SERVER_SHARE_PERCENT` | core | `disbot/core/runtime/ai/image_budget.py:115` *(default)* |
 | `ANTHROPIC_API_KEY` | config, core | `disbot/config.py:224` *(default)*<br>`disbot/core/runtime/ai/providers/anthropic_provider.py:97` *(default)* |
-| `AUTOMATION_SCHEDULER_ENABLED` | services | `disbot/services/automation_scheduler.py:404` *(default)* |
+| `AUTOMATION_SCHEDULER_ENABLED` | services | `disbot/services/automation_scheduler.py:561` *(default)* |
 | `AUTO_SYNC_COMMANDS` | config | `disbot/config.py:287` *(default)* |
 | `BOT_OWNER_USER_ID` | config | `disbot/config.py:40` *(default)* |
 | `BOT_PREFIX` | config | `disbot/config.py:28` *(default)* |

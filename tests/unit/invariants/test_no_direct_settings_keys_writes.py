@@ -80,6 +80,10 @@ _ALLOWED_PATHS = {
     # runtime channel pointer with no SettingSpec, written through its own typed
     # service (set_review_channel) rather than the SettingsMutationPipeline.
     _DISBOT / "services" / "ai_review_log_service.py",
+    # The automation pipeline owns SERVER_TIME_ZONE: changing it moves every planned
+    # post of the server, so the setting and the rules are written in one transaction
+    # (AutomationMutationPipeline.set_zone). It checks the capability and audits.
+    _DISBOT / "services" / "automation_mutation.py",
     # Pre-existing callers — migrate to SettingsMutationPipeline in S10.
     # Each entry below corresponds to a per-subsystem S10 sub-PR
     # ("settings/<subsystem>") that will route the call through the

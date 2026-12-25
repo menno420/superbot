@@ -8,6 +8,7 @@ is verified by checking the encoded argument.
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -21,8 +22,13 @@ def _mock_pool():
     pool_mock.execute = AsyncMock()
     pool_mock.fetchrow = AsyncMock()
     pool_mock.fetch = AsyncMock()
+    pool_mock.fetchval = AsyncMock()
     with patch.object(db, "pool") as pool_module:
         pool_module.get = MagicMock(return_value=pool_mock)
+        pool_module.transaction.return_value.__aenter__ = AsyncMock(
+            return_value=pool_mock,
+        )
+        pool_module.transaction.return_value.__aexit__ = AsyncMock(return_value=False)
         yield pool_mock
 
 
@@ -161,47 +167,59 @@ async def test_insert_rule_raises_when_returning_empty(_mock_pool):
 
 
 @pytest.mark.asyncio
-async def test_set_enabled_writes_update(_mock_pool):
-    await db.set_enabled(7, True)
+async def test_set_enabled_on_plans_the_next_moment(_mock_pool):
+    when = datetime(2026, 12, 28, 7, tzinfo=timezone.utc)
+    await db.set_enabled(7, 10, True, next_run_at=when)
     sql, *args = _mock_pool.execute.await_args.args
     assert "UPDATE automation_rules" in sql
-    assert args == [7, True]
+    assert args[:4] == [7, 10, True, when]
 
 
 @pytest.mark.asyncio
-async def test_record_failure_returns_new_count(_mock_pool):
-    _mock_pool.fetchrow.return_value = {"failure_count": 3}
-    count = await db.record_failure(7, "boom")
-    assert count == 3
-    sql, *args = _mock_pool.fetchrow.await_args.args
+async def test_set_enabled_off_leaves_no_moment_and_drops_what_was_claimed(_mock_pool):
+    when = datetime(2026, 12, 28, 7, tzinfo=timezone.utc)
+    await db.set_enabled(7, 10, False, next_run_at=when)
+    rule, runs = _mock_pool.execute.await_args_list
+    assert rule.args[1:5] == (7, 10, False, None)
+    assert "'skipped'" in runs.args[0]
+
+
+@pytest.mark.asyncio
+async def test_record_failure_counts_and_switches_off_at_the_limit(_mock_pool):
+    seen = datetime(2026, 12, 28, 7, tzinfo=timezone.utc)
+    more = {"seen": seen, "limit": 3, "reason": "failed"}
+    _mock_pool.fetchval.return_value = 2
+    assert await db.record_failure(7, 10, "x" * 2000, **more) == (2, False)
+    sql, *args = _mock_pool.fetchval.await_args.args
     assert "failure_count + 1" in sql
-    assert args[0] == 7
-
-
-@pytest.mark.asyncio
-async def test_record_failure_truncates_long_error_text(_mock_pool):
-    _mock_pool.fetchrow.return_value = {"failure_count": 1}
-    long = "x" * 2000
-    await db.record_failure(7, long)
-    args = _mock_pool.fetchrow.await_args.args
     # Stored error is truncated to 1024 chars.
-    assert len(args[2]) == 1024
+    assert args == [7, 10, "x" * 1024, seen]
+    _mock_pool.execute.assert_not_awaited()
+
+    _mock_pool.fetchval.return_value = 3
+    assert await db.record_failure(7, 10, "boom", **more) == (3, True)
+    assert _mock_pool.execute.await_args_list[0].args[3] is False
+
+    _mock_pool.fetchval.return_value = None  # changed since it was read
+    assert await db.record_failure(7, 10, "boom", **more) == (0, False)
 
 
 @pytest.mark.asyncio
-async def test_reset_failure_count_clears_error(_mock_pool):
-    await db.reset_failure_count(7)
+async def test_the_clocks_own_notes_do_not_count_as_a_change(_mock_pool):
+    """``updated_at`` means "a person changed it"; begin_sending relies on that."""
+    await db.reset_failure_count(7, 10)
     sql, *args = _mock_pool.execute.await_args.args
     assert "failure_count = 0" in sql
-    assert args == [7]
+    assert "updated_at" not in sql
+    assert args == [7, 10]
 
 
 @pytest.mark.asyncio
 async def test_delete_rule_executes_delete(_mock_pool):
-    await db.delete_rule(7)
+    await db.delete_rule(7, 10)
     sql, *args = _mock_pool.execute.await_args.args
     assert "DELETE FROM automation_rules" in sql
-    assert args == [7]
+    assert args == [7, 10]
 
 
 @pytest.mark.asyncio
@@ -217,54 +235,33 @@ async def test_delete_rules_for_guild_returns_parsed_count(_mock_pool):
 
 
 @pytest.mark.asyncio
-async def test_claim_run_returns_id_on_success(_mock_pool):
-    _mock_pool.fetchrow.return_value = {"id": 42}
-    run_id = await db.claim_run(
-        rule_id=1,
-        guild_id=10,
-        idempotency_key="key-1",
-    )
-    assert run_id == 42
-
-
-@pytest.mark.asyncio
-async def test_claim_run_returns_none_on_unique_violation(_mock_pool):
-    _mock_pool.fetchrow.side_effect = RuntimeError("unique violation")
-    run_id = await db.claim_run(
-        rule_id=1,
-        guild_id=10,
-        idempotency_key="dup",
-    )
-    assert run_id is None
-
-
-@pytest.mark.asyncio
-async def test_mark_running_writes_update(_mock_pool):
-    await db.mark_running(42)
-    sql, *args = _mock_pool.execute.await_args.args
-    assert "status = 'running'" in sql
-    assert args == [42]
+async def test_a_database_error_while_claiming_goes_up(_mock_pool):
+    """It does not mean that another bot has it."""
+    _mock_pool.fetchval.side_effect = RuntimeError("line lost")
+    now = datetime(2026, 12, 28, 7, tzinfo=timezone.utc)
+    with pytest.raises(RuntimeError):
+        await db.claim_slot(
+            1, 10, expected=now, status="queued", next_run_at=None, now=now
+        )
 
 
 @pytest.mark.asyncio
 async def test_finish_run_rejects_unknown_status(_mock_pool):
-    with pytest.raises(ValueError):
-        await db.finish_run(run_id=42, status="garbage")
-    _mock_pool.execute.assert_not_awaited()
+    with pytest.raises(ValueError, match="garbage"):
+        await db.finish_run(42, 10, was=("running",), status="garbage")
+    _mock_pool.fetchval.assert_not_awaited()
 
 
 @pytest.mark.asyncio
 async def test_finish_run_writes_jsonb_summary(_mock_pool):
-    await db.finish_run(
-        run_id=42,
-        status="success",
-        result_summary={"sent": 1},
+    _mock_pool.fetchval.return_value = 42
+    assert await db.finish_run(
+        42, 10, was=("running",), status="success", result_summary={"sent": 1}
     )
-    args = _mock_pool.execute.await_args.args
-    # args[0] is the SQL; args[1..] are bind params (run_id, status, summary, error).
-    assert args[1] == 42
-    assert args[2] == "success"
-    assert json.loads(args[3])["sent"] == 1
+    _sql, *args = _mock_pool.fetchval.await_args.args
+    assert args[:3] == [42, 10, "success"]
+    assert json.loads(args[4])["sent"] == 1
+    assert args[6] == ["running"]
 
 
 @pytest.mark.asyncio
@@ -294,7 +291,7 @@ async def test_list_runs_for_rule_decodes_summary(_mock_pool):
 
 def test_known_run_statuses():
     assert db.KNOWN_RUN_STATUSES == frozenset(
-        {"queued", "running", "success", "failure", "skipped"},
+        {"queued", "running", "success", "failure", "skipped", "missed", "unknown"},
     )
 
 

@@ -1,0 +1,1 @@
+- `claude/posts-clock` · **posts on a schedule, part 1a** — the repaired automation clock, migration 134, the checked functions behind the coming screens, a Postgres test job · `disbot/services/automation_scheduler.py` `disbot/services/automation_mutation.py` `disbot/services/scheduled_posts.py` `disbot/utils/db/automation.py` · 2026-12-25 · in progress

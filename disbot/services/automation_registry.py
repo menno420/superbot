@@ -6,8 +6,8 @@ substrate knows about. The registry is what the
 pipeline (Track 6 PR 16) validate ``trigger_config`` /
 ``action_config`` payloads against.
 
-Adding a new kind = adding a row here PLUS updating the SQL
-``CHECK`` constraint in migration 032. An alignment test asserts
+Adding a new kind = adding a row here PLUS a migration with a new
+``CHECK`` constraint (the last one is 134). An alignment test asserts
 both sets stay in lock-step.
 """
 
@@ -16,6 +16,8 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from typing import Any
+
+from utils import schedule_times
 
 logger = logging.getLogger("bot.services.automation_registry")
 
@@ -44,7 +46,7 @@ class ActionSpec:
 
 
 # ---------------------------------------------------------------------------
-# Triggers (mirrors migration 032 CHECK)
+# Triggers (mirrors the CHECK of migration 134)
 # ---------------------------------------------------------------------------
 
 TRIGGERS: tuple[TriggerSpec, ...] = (
@@ -52,11 +54,11 @@ TRIGGERS: tuple[TriggerSpec, ...] = (
         kind="scheduled_time",
         display_name="Scheduled time",
         description=(
-            "Fires at a fixed time according to ``schedule`` (cron-like) "
-            "interpreted in the rule's ``timezone``."
+            "Fires at a time of day in the rule's ``timezone``: daily, on "
+            "chosen days, or once. See ``utils.schedule_times``."
         ),
-        required_config_keys=(),
-        optional_config_keys=("quiet_hours",),
+        required_config_keys=("repeat", "time"),
+        optional_config_keys=("days", "date", "quiet_hours"),
     ),
     TriggerSpec(
         kind="interval",
@@ -65,7 +67,7 @@ TRIGGERS: tuple[TriggerSpec, ...] = (
             "Fires every N minutes. ``trigger_config['interval_minutes']`` is required."
         ),
         required_config_keys=("interval_minutes",),
-        optional_config_keys=("quiet_hours",),
+        optional_config_keys=("start_at", "quiet_hours"),
     ),
     TriggerSpec(
         kind="member_join",
@@ -108,21 +110,32 @@ TRIGGERS: tuple[TriggerSpec, ...] = (
         display_name="Manual",
         description="Fires only via ``!automation run <name>``.",
     ),
+    TriggerSpec(
+        kind="btd6_event",
+        display_name="Bloons TD 6 event",
+        description="Reserved for posts about new Bloons events. Not built yet.",
+    ),
 )
 
 KNOWN_TRIGGER_KINDS: frozenset[str] = frozenset(t.kind for t in TRIGGERS)
 
-# Known at the schema/registry level, but temporarily blocked for new
-# rule installation until cron parsing ships. ``automation_mutation``
-# enforces the rejection at the service boundary; ``automation_templates``
-# hides templates whose ``trigger_kind`` lands here from the operator
-# picker but keeps them in the source catalog so the cron-parser PR can
-# re-enable them by removing the kind from this set.
-UNSUPPORTED_INSTALLABLE_TRIGGER_KINDS: frozenset[str] = frozenset({"scheduled_time"})
+# Known at the schema/registry level, but nothing ever starts them: a rule of
+# such a kind would sit there and do nothing. ``automation_mutation`` refuses
+# new ones; ``automation_templates`` hides their templates from the picker but
+# keeps them in the catalog for the day the kind is built.
+UNSUPPORTED_INSTALLABLE_TRIGGER_KINDS: frozenset[str] = frozenset(
+    {
+        "member_join",
+        "setup_readiness_below",
+        "binding_missing",
+        "channel_inactive",
+        "btd6_event",
+    },
+)
 
 
 # ---------------------------------------------------------------------------
-# Actions (mirrors migration 032 CHECK)
+# Actions (mirrors the CHECK of migration 134)
 # ---------------------------------------------------------------------------
 
 ACTIONS: tuple[ActionSpec, ...] = (
@@ -193,9 +206,20 @@ ACTIONS: tuple[ActionSpec, ...] = (
         description=("DM the guild owner with a templated message."),
         required_config_keys=("template",),
     ),
+    ActionSpec(
+        kind="post_btd6_event",
+        display_name="Post a Bloons TD 6 event",
+        description="Reserved for posts about new Bloons events. Not built yet.",
+        required_config_keys=("channel_id",),
+    ),
 )
 
 KNOWN_ACTION_KINDS: frozenset[str] = frozenset(a.kind for a in ACTIONS)
+
+# Actions without anything behind them yet; same treatment as the triggers above.
+UNSUPPORTED_INSTALLABLE_ACTION_KINDS: frozenset[str] = frozenset(
+    {"post_leaderboard_summary", "post_btd6_event"},
+)
 
 
 # ---------------------------------------------------------------------------
@@ -230,7 +254,11 @@ def validate_trigger_config(
     spec = get_trigger(kind)
     if spec is None:
         return [f"unknown trigger_kind {kind!r}"]
-    return _missing_keys(spec.required_config_keys, config, "trigger_config")
+    return _missing_keys(
+        spec.required_config_keys,
+        config,
+        "trigger_config",
+    ) or schedule_times.problems(kind, config)
 
 
 def validate_action_config(
@@ -261,6 +289,7 @@ __all__ = [
     "KNOWN_ACTION_KINDS",
     "KNOWN_TRIGGER_KINDS",
     "TRIGGERS",
+    "UNSUPPORTED_INSTALLABLE_ACTION_KINDS",
     "UNSUPPORTED_INSTALLABLE_TRIGGER_KINDS",
     "ActionSpec",
     "TriggerSpec",

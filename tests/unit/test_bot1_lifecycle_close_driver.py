@@ -41,6 +41,11 @@ def _isolate_early_lock_release(monkeypatch: pytest.MonkeyPatch):
     ordering test installs its own spy over this stub."""
     from unittest.mock import AsyncMock
 
+    # Imported here because the first import can take longer than these tests wait;
+    # in the running bot main() has imported it long before.
+    from services import automation_scheduler
+
+    monkeypatch.setattr(automation_scheduler, "stop_clock", AsyncMock())
     monkeypatch.setattr(bot1._runtime, "release_lock_best_effort", AsyncMock())
     bot1._heartbeat_stop.clear()
     yield
@@ -210,6 +215,39 @@ async def test_close_driver_releases_lock_and_stops_heartbeat_before_close(
         "driver must set the heartbeat stop-event so the heartbeat loop "
         "treats the released lock as an intentional shutdown, not a reclaim"
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fails", [False, True])
+async def test_the_clock_for_posts_stops_before_the_lock_is_released(
+    monkeypatch: pytest.MonkeyPatch,
+    fails: bool,
+) -> None:
+    """From the release on the next bot sends the planned posts. A message this bot
+    begins after that would be cut off by its own close, and be lost."""
+    from services import automation_scheduler
+
+    order: list[str] = []
+
+    async def _stop() -> None:
+        order.append("clock")
+        if fails:
+            raise RuntimeError("no")
+
+    async def _release() -> None:
+        order.append("release")
+
+    monkeypatch.setattr(automation_scheduler, "stop_clock", _stop)
+    monkeypatch.setattr(bot1._runtime, "release_lock_best_effort", _release)
+    monkeypatch.setattr(bot1, "bot", _FakeBot())
+    monkeypatch.setattr(bot1, "reporter", None)
+    _install_fast_poll(monkeypatch)
+    lifecycle.set_phase(lifecycle.Phase.RUNNING)
+    lifecycle.request_shutdown(reason="sigterm")
+
+    await asyncio.wait_for(bot1._drive_close_on_lifecycle_request(), timeout=2.0)
+
+    assert order == ["clock", "release"]
 
 
 @pytest.mark.asyncio
