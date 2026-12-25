@@ -17,6 +17,7 @@ from typing import Any, Literal
 
 import discord
 
+from core.runtime.guild_resources import resolve_member, resolve_role
 from services.setup_access import is_administrator
 from services.setup_capabilities import Action, Status, assess
 from utils import db as database
@@ -165,7 +166,7 @@ def check_channel(guild: discord.Guild, channel_id: Any, *, card: bool) -> Any:
 
 
 def _check_role(guild: discord.Guild, channel: Any, role_id: int) -> None:
-    role = guild.get_role(role_id)
+    role = resolve_role(guild, role_id=role_id)
     if role is None or role.id == guild.id or role.managed:
         raise PostError("That role can not be pinged. Choose another role.")
     if not role.mentionable and not (
@@ -324,7 +325,7 @@ async def prepare(rule: Mapping[str, Any], guild: discord.Guild) -> Prepared:
             f"{need} there, or choose another channel for it.",
         )
     text = str(config.get("template") or "")
-    role = guild.get_role(_number(config.get("ping_role_id")))
+    role = resolve_role(guild, role_id=_number(config.get("ping_role_id")))
     if role is not None and role.is_default():
         role = None
     # The ping has to stand in the message itself: inside a card it reaches nobody.
@@ -365,7 +366,7 @@ async def tell(
 
     Closed messages are fine: the list shows the same.
     """
-    maker = guild.get_member(_number(rule.get("created_by")))
+    maker = resolve_member(guild, _number(rule.get("created_by")))
     person = maker if maker is not None and is_administrator(maker) else guild.owner
     if person is None:
         return
@@ -416,7 +417,7 @@ def _problem(rule: Mapping[str, Any], guild: discord.Guild) -> str:
     if rule["enabled"] and rule["failure_count"]:
         return f"The last one did not go out. {rule['last_error'] or ''}".strip()
     role_id = _number(rule["action_config"].get("ping_role_id"))
-    if role_id and guild.get_role(role_id) is None:
+    if role_id and resolve_role(guild, role_id=role_id) is None:
         return "The role it pings is gone, so it pings nobody."
     return ""
 
@@ -438,7 +439,7 @@ def _one(
     when, tz = rule["trigger_config"], rule["timezone"]
     channel_id = _number(config.get("channel_id"))
     maker_id = rule["created_by"]
-    maker = guild.get_member(maker_id) if maker_id else None
+    maker = resolve_member(guild, maker_id) if maker_id else None
     try:
         words = schedule_times.in_words(kind, when)
         later = []
@@ -470,7 +471,7 @@ def _one(
         "text": str(config.get("template") or ""),
         "title": str(config.get("title") or ""),
         "ping": _named(
-            guild.get_role(_number(config.get("ping_role_id"))),
+            resolve_role(guild, role_id=_number(config.get("ping_role_id"))),
             config.get("ping_role_id"),
         ),
         "trigger_kind": kind,
