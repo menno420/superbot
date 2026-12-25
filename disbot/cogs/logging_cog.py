@@ -51,7 +51,6 @@ async def build_logging_status_embed(guild: discord.Guild | None) -> discord.Emb
         if guild
         else server_logging_config.EventLoggingPolicy()
     )
-    counters = server_logging.counters_snapshot()["counters"]
 
     embed = discord.Embed(
         title="📝 Server logging — status",
@@ -59,7 +58,9 @@ async def build_logging_status_embed(guild: discord.Guild | None) -> discord.Emb
     )
     embed.add_field(
         name="Enabled",
-        value="✅ on" if enabled else "⚪ off",
+        value="✅ on"
+        if enabled
+        else "⚪ off. Turn it on in `!logging` with **⚙️ Change settings**.",
         inline=True,
     )
     embed.add_field(
@@ -69,7 +70,7 @@ async def build_logging_status_embed(guild: discord.Guild | None) -> discord.Emb
     )
     embed.add_field(
         name="Mod channel",
-        value=mod_channel.mention if mod_channel else "*(unset)*",
+        value=mod_channel.mention if mod_channel else "*(not set)*",
         inline=False,
     )
     # resolve_log_channel("cleanup") falls back to the mod channel, so a
@@ -102,7 +103,7 @@ async def build_logging_status_embed(guild: discord.Guild | None) -> discord.Emb
         )
         if on
     ]
-    events_channel_value = events_channel.mention if events_channel else "*(unset)*"
+    events_channel_value = events_channel.mention if events_channel else "*(not set)*"
     embed.add_field(
         name="Event logging",
         value=(
@@ -160,11 +161,6 @@ async def build_logging_status_embed(guild: discord.Guild | None) -> discord.Emb
             ),
             inline=False,
         )
-    embed.add_field(
-        name="Logged since the last restart",
-        value="\n".join(f"`{k}` = {v}" for k, v in sorted(counters.items())),
-        inline=False,
-    )
     return embed
 
 
@@ -366,7 +362,7 @@ class LoggingCog(commands.Cog):
     @logging_grp.command(name="status")  # type: ignore[arg-type]
     @admin_or_owner()
     async def logging_status(self, ctx: commands.Context) -> None:
-        """Show this guild's server-logging configuration + counters."""
+        """Show whether logging is on and which channels it uses."""
 
         async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
             return await build_logging_status_embed(interaction.guild), None
@@ -376,27 +372,23 @@ class LoggingCog(commands.Cog):
     @logging_grp.command(name="set")  # type: ignore[arg-type]
     @admin_or_owner()
     async def logging_set(self, ctx: commands.Context, kind: str = "") -> None:
-        """Open the channel-select view for ``mod`` or ``cleanup`` binding."""
-        from cogs.logging.select_view import LogChannelSelectView
+        """Pick the channel for one kind of log, such as mod or cleanup."""
+        from cogs.logging.routes_panel import offered_kinds
+        from cogs.logging.select_view import LogChannelSelectView, _label_for
 
-        # Phase 9b: accept any of the seven routes (mod / cleanup /
-        # debug / info / warning / error / audit). The set is sourced
-        # from ``services.server_logging._ROUTE_TO_BINDING`` so adding
-        # a new route there propagates automatically.
-        from services.server_logging import _ROUTE_TO_BINDING
-
+        # An unused kind is only offered where a channel was chosen for it before.
         kind = kind.strip().lower()
-        valid_kinds = sorted(_ROUTE_TO_BINDING.keys())
+        valid_kinds = sorted(await offered_kinds(ctx.guild))
         if kind not in valid_kinds:
             await ctx.send(
-                f"Usage: `!logging set <{'|'.join(valid_kinds)}>` — opens "
-                "the channel selector for the requested log binding.",
+                f"Usage: `!logging set <{'|'.join(valid_kinds)}>` — pick "
+                "the channel for that log.",
                 delete_after=20,
             )
             return
         if ctx.guild is None:
             await ctx.send(
-                "`!logging set` requires a guild context.",
+                "This only works in a server.",
                 delete_after=15,
             )
             return
@@ -405,7 +397,7 @@ class LoggingCog(commands.Cog):
             interaction: discord.Interaction,
         ) -> tuple[discord.Embed, discord.ui.View]:
             return discord.Embed(
-                description=f"Pick a channel for the **{kind} log**. Changes are audited."
+                description=f"Pick the channel for the **{_label_for(kind)}**."
             ), LogChannelSelectView(interaction.user, kind)
 
         await launch_private(ctx, build)
@@ -413,25 +405,25 @@ class LoggingCog(commands.Cog):
     @logging_grp.command(name="create")  # type: ignore[arg-type]
     @admin_or_owner()
     async def logging_create(self, ctx: commands.Context, kind: str = "") -> None:
-        """Preview + create a new log channel for any registered route."""
+        """Make a new channel for one kind of log."""
         from cogs.logging.provision_view import (
             LogChannelProvisionView,
             build_preview_embed,
         )
-        from services.server_logging import _ROUTE_TO_BINDING
+        from services.server_logging import _ROUTE_TO_BINDING, UNUSED_ROUTES
 
         kind = kind.strip().lower()
-        valid_kinds = sorted(_ROUTE_TO_BINDING.keys())
+        valid_kinds = sorted(set(_ROUTE_TO_BINDING) - UNUSED_ROUTES)
         if kind not in valid_kinds:
             await ctx.send(
-                f"Usage: `!logging create <{'|'.join(valid_kinds)}>` — opens "
-                "a preview + Confirm view for the requested channel.",
+                f"Usage: `!logging create <{'|'.join(valid_kinds)}>` — make "
+                "a new channel for that log.",
                 delete_after=20,
             )
             return
         if ctx.guild is None:
             await ctx.send(
-                "`!logging create` requires a guild context.",
+                "This only works in a server.",
                 delete_after=15,
             )
             return
@@ -449,21 +441,19 @@ class LoggingCog(commands.Cog):
     @logging_grp.command(name="routes")  # type: ignore[arg-type]
     @admin_or_owner()
     async def logging_routes(self, ctx: commands.Context) -> None:
-        """Open the Phase 9b Routes subpage directly.
-
-        Mirrors the LoggingPanelView Routes button — shows every
-        configured route (mod / cleanup / debug / info / warning /
-        error / audit), its current binding, and Set / Create
-        controls per route.
-        """
+        """Show which log goes to which channel, and change it."""
 
         async def build(
             interaction: discord.Interaction,
         ) -> tuple[discord.Embed, discord.ui.View]:
-            from cogs.logging.routes_panel import LoggingRoutesView, build_routes_embed
+            from cogs.logging.routes_panel import (
+                LoggingRoutesView,
+                build_routes_embed,
+                offered_kinds,
+            )
 
             return await build_routes_embed(interaction.guild), LoggingRoutesView(
-                interaction.user
+                interaction.user, await offered_kinds(interaction.guild)
             )
 
         await launch_private(ctx, build)
@@ -471,26 +461,21 @@ class LoggingCog(commands.Cog):
     @logging_grp.command(name="test")  # type: ignore[arg-type]
     @admin_or_owner()
     async def logging_test(self, ctx: commands.Context) -> None:
-        """Send a synthetic warn embed to the configured log channel."""
+        """Post a test message in your log channel."""
+        from cogs.logging.panel import render_test_result
         from services import server_logging
 
         if ctx.guild is None:
-            await ctx.send("This command requires a guild context.")
+            await ctx.send("This only works in a server.")
             return
         sent = await server_logging.log_event(
             ctx.guild,
             action="warn",
             target_id=ctx.author.id,
             actor_id=ctx.author.id,
-            reason="server_logging test event from !logging test",
+            reason="Test with !logging test",
         )
-        if sent:
-            await ctx.send("✅ Test embed delivered to the configured log channel.")
-        else:
-            await ctx.send(
-                "ℹ️ No embed sent — see `!logging status` for the cause "
-                "(disabled / missing channel / send error counted).",
-            )
+        await ctx.send(await render_test_result(ctx.guild, sent=sent))
 
 
 async def setup(bot: commands.Bot) -> None:

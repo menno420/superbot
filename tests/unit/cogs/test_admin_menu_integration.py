@@ -42,6 +42,11 @@ def _ctx_shim(user_id: int = 1) -> MagicMock:
     return ctx
 
 
+@pytest.fixture
+def bot_owner(monkeypatch):
+    monkeypatch.setattr("cogs.admin_cog.is_platform_owner", lambda uid: uid == 1)
+
+
 def _admin_view(user_id: int = 1) -> _AdminPanelView:
     bot = MagicMock()
     bot.extensions = {"cogs.admin_cog": object()}
@@ -61,7 +66,7 @@ def _find_button(view: discord.ui.View, label_substr: str) -> discord.ui.Button:
 # ---------------------------------------------------------------------------
 
 
-def test_admin_view_has_thirteen_components_across_four_rows():
+def test_admin_view_has_thirteen_components_across_four_rows(bot_owner):
     view = _admin_view()
     # Help-menu regrouping (PR #1290): Server & Admin is the consolidated
     # operator section. 4 tool buttons (row 0) + 7 navigation buttons
@@ -71,7 +76,7 @@ def test_admin_view_has_thirteen_components_across_four_rows():
     assert rows == [0, 1, 2, 3]
 
 
-def test_admin_view_row_zero_contains_four_existing_tool_buttons():
+def test_admin_view_row_zero_contains_four_existing_tool_buttons(bot_owner):
     view = _admin_view()
     row0 = [c for c in view.children if c.row == 0]
     labels = [b.label for b in row0]
@@ -80,6 +85,15 @@ def test_admin_view_row_zero_contains_four_existing_tool_buttons():
     assert any("Cog List" in (lbl or "") for lbl in labels)
     assert any("Reload All" in (lbl or "") for lbl in labels)
     assert any("Log Level" in (lbl or "") for lbl in labels)
+
+
+def test_a_server_admin_does_not_see_the_bot_owners_buttons(bot_owner):
+    for user_id, seen in ((1, True), (2, False)):
+        view = _admin_view(user_id)
+        text = f"{[c.label for c in view.children]} {view.build_embed().description}"
+        assert ("Reload All" in text) is seen
+        assert ("Log Level" in text) is seen
+        assert "Cog List" in text
 
 
 def test_admin_view_navigation_buttons_cover_all_seven_destinations():
@@ -478,7 +492,6 @@ async def test_build_logging_status_embed_with_disabled_logging():
         "Mod channel",
         "Cleanup channel",
         "Event logging",
-        "Logged since the last restart",
     ]
     enabled_field = next(f for f in embed.fields if f.name == "Enabled")
     assert "off" in enabled_field.value

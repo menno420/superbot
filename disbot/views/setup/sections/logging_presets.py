@@ -8,8 +8,7 @@ channels:
   ``resource_name`` share the channel via
   :func:`core.runtime.guild_resources.ensure_channel` (name-based
   reuse — see the Phase 5 plan for the dispatcher-contract analysis).
-* **Balanced** — ``bot-logs`` for general logs (debug / info / warning /
-  error / audit / cleanup / economy) and ``mod-logs`` for moderation
+* **Balanced** — ``bot-logs`` for general logs (audit / cleanup / economy) and ``mod-logs`` for moderation
   events.  Two channels; every supported binding bound to one or the
   other.
 * **Detailed** — one channel per logging binding.  Maximum separation
@@ -83,6 +82,8 @@ class LoggingBinding:
     detailed_channel_name: str  # used by the Detailed preset
 
 
+# Only logs that really receive something: the kinds in
+# ``services.server_logging.UNUSED_ROUTES`` would give a server empty channels.
 _LOGGING_BINDINGS: tuple[LoggingBinding, ...] = (
     LoggingBinding(
         subsystem="moderation",
@@ -95,30 +96,6 @@ _LOGGING_BINDINGS: tuple[LoggingBinding, ...] = (
         binding_name="cleanup_channel",
         intent="general_logs",
         detailed_channel_name="cleanup-logs",
-    ),
-    LoggingBinding(
-        subsystem="logging",
-        binding_name="debug_channel",
-        intent="general_logs",
-        detailed_channel_name="debug-logs",
-    ),
-    LoggingBinding(
-        subsystem="logging",
-        binding_name="info_channel",
-        intent="general_logs",
-        detailed_channel_name="info-logs",
-    ),
-    LoggingBinding(
-        subsystem="logging",
-        binding_name="warning_channel",
-        intent="general_logs",
-        detailed_channel_name="warning-logs",
-    ),
-    LoggingBinding(
-        subsystem="logging",
-        binding_name="error_channel",
-        intent="general_logs",
-        detailed_channel_name="error-logs",
     ),
     LoggingBinding(
         subsystem="logging",
@@ -330,7 +307,7 @@ def build_logging_presets_embed(
         name=("✅ Detailed" if current_preset == "detailed" else "Detailed"),
         value=(
             f"One channel per slot — **{binding_count}** purpose-built "
-            "channels (`#audit-logs`, `#mod-logs`, `#debug-logs`, …)."
+            "channels (`#audit-logs`, `#mod-logs`, `#cleanup-logs`, …)."
         ),
         inline=False,
     )

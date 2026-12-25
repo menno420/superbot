@@ -1,0 +1,1 @@
+- `claude/moderation-fixes` · **moderation, word filter, tickets and logging fixes** — repair the confirmed audit findings M1-M6, M8-M22, M24 · `disbot/cogs/cleanup_cog.py` `disbot/services/ticket_mutation.py` `disbot/services/moderation_service.py` `disbot/cogs/logging/` · 2026-12-25 · in progress

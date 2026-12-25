@@ -290,6 +290,8 @@ def compile_word_pattern(word: str, *, elongation: bool = False) -> re.Pattern[s
     """
     stem = word.endswith(STEM_MARKER)
     word = word.rstrip(STEM_MARKER)
+    if not word.strip():
+        return re.compile(r"(?!)")  # a stored "*" matches nothing, not everything
     body = _elongated(word) if elongation else re.escape(word)
     tail = r"\w*" if stem else rf"{WORD_SUFFIX}\b"
     return re.compile(rf"\b{body}{tail}", re.IGNORECASE)
