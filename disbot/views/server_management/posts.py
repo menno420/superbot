@@ -103,9 +103,9 @@ def _channel_words(post: Mapping[str, Any]) -> str:
 
 
 def _already_sent(post: Mapping[str, Any]) -> bool:
-    """A post for one date that went out: it is off, but nobody paused it."""
+    """A post for one date that went out, and that nobody gave a new date."""
     return bool(
-        not post["on"]
+        not post["next"]
         and post["when"].get("repeat") == "once"
         and post["last"]
         and post["last"]["status"] == "success"
@@ -199,15 +199,16 @@ class Typed:
 
     @classmethod
     def of(cls, post: Mapping[str, Any], zone: str) -> Typed:
-        when, repeat = post["when"], str(post["when"].get("repeat") or "daily")
+        when, repeat = dict(post["when"]), str(post["when"].get("repeat") or "daily")
         at, day = str(when.get("time") or ""), str(when.get("date") or "")
         if post["trigger_kind"] == "interval":
             repeat = str(when.get("interval_minutes") or 60)
             try:
                 start = datetime.fromisoformat(str(when.get("start_at")))
-                at = f"{start.astimezone(ZoneInfo(zone)):%H:%M}"
-            except ValueError:
-                at = ""
+            except ValueError:  # from before a fixed start was kept
+                start = _now().replace(second=0, microsecond=0)
+                when["start_at"] = start.isoformat()
+            at = f"{start.astimezone(ZoneInfo(zone)):%H:%M}"
         try:
             on = schedule_times.parse_date(day)
             day = f"{on.day} {on:%b %Y}"
@@ -225,7 +226,7 @@ class Typed:
             days=[int(d) for d in when.get("days") or ()],
             date=day,
             ping=int((post["ping"] or {}).get("id") or 0),
-            stored=(repeat, at, dict(when)),
+            stored=(repeat, at, when),
         )
 
     def plan(self) -> tuple[str, dict[str, Any]]:
@@ -536,9 +537,11 @@ class PostScreen(_Screen):
         super().__init__(author)
         self.post, self.zone, self.notice = post, zone, notice
         self.button("✏️ Change", self.change, style=discord.ButtonStyle.primary)
-        if post["on"]:
+        if _already_sent(post):
+            pass  # nothing left to pause or to switch on
+        elif post["on"]:
             self.button("⏸️ Pause", self.switch)
-        elif not _already_sent(post):
+        else:
             self.button("▶️ Switch on", self.switch, style=discord.ButtonStyle.success)
         self.button("👁 See it", self.see)
         self.button("🗑️ Delete", self.delete, style=discord.ButtonStyle.danger)

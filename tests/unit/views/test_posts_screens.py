@@ -375,6 +375,28 @@ async def test_changing_an_interval_keeps_its_start(guild, world):
     assert typed.title == "A card" and typed.rule_id == 1
 
 
+async def test_a_one_time_post_that_went_out_is_done(guild, world):
+    # It stays switched on in the database; there is just no moment left.
+    sent = {"status": "success", "at": "2026-12-28T07:00:00+00:00", "link": "", "run_id": "1"}
+    once = {"repeat": "once", "time": "08:00", "date": "2026-12-28"}
+    world.posts = [_post(when=once, on=True, next=[], last=sent)]
+    view, words = await _open(guild)
+    assert "✅" in words and "no next time" not in words
+    post, _ = _shown(await _do(view, "Open a post", guild, values=["1"]))
+    labels = [getattr(c, "label", "") or "" for c in post.children]
+    assert not any("Pause" in x or "Switch on" in x for x in labels)
+    assert any("Delete" in x for x in labels)
+
+
+async def test_an_interval_without_a_kept_start_can_be_changed(guild, world):
+    when = {"interval_minutes": 180}
+    world.posts = [_post(trigger_kind="interval", when=when)]
+    view, _ = await _open(guild)
+    post, _ = _shown(await _do(view, "Open a post", guild, values=["1"]))
+    _, words = _shown(await _do(post, "Change", guild))
+    assert "Every 3 hours" in words
+
+
 @pytest.mark.parametrize("user_id", [MODERATOR, STRANGER])
 async def test_only_administrators(guild, world, user_id):
     press = _press(guild, user_id)
