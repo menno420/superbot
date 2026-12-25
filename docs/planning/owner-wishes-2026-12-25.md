@@ -11,15 +11,35 @@ changing a server easier than Discord does, and the panels in Discord must stay 
 | # | Wish | Where it stands |
 |---|---|---|
 | 1 | A guided setup on the website, and choosing where the log and announcements go | live since #2646. Only seen in the demo: signing in to the panel is not switched on yet |
-| 2 | Staff commands work in every channel; a slash command only the member sees works where commands are off | built, [how it works](../../disbot/services/command_reach.py) |
-| 3 | **Posts on a schedule**: messages at a time or every so often, set by a server owner | the engine exists (`services/automation_*`) but has no panel for owners and can not do "every day at 8:00" |
-| 4 | **Bloons events posted by themselves** in a channel the server chooses | the event data is there (`btd6_current_event_service`), only new game versions are announced |
-| 5 | **A profile card in its own channel** that a member may switch on and that renews itself, for example daily | the card exists (`!profile`) |
-| 6 | **More server templates**: log channels, game channels, and the right commands on in each | `services/automation_templates.py` has presets, `services/channel_types.py` the types of channels |
-| 7 | **The AI as a better helper** for the server and the bot, tried on test servers with different layouts | needs test servers, or made-up ones in the tests |
-| 8 | **Fewer settings**: look for outdated defaults, and drop switches nobody needs because the default is right | list first which ones a server really changed |
-| 9 | **The AI and pictures, perhaps videos, in the chat**: test it more | pictures and GIFs work (`services/ai_pictures.py`), switched on per server; uploaded videos are not read |
-| 10 | **Making videos** through Cloudflare | not built. Costs money per second, so it needs a budget and the owner's yes on an amount |
+| 2 | Staff commands work in every channel; a slash command only the member sees works where commands are off | live since #2647, [how it works](../../disbot/services/command_reach.py) |
+| 3 | **Posts on a schedule**: messages at a time or every so often, set by a server owner | the clock is repaired (#2653) and `/posts` makes posts in Discord (#2654). Nothing goes out until he sets `AUTOMATION_SCHEDULER_ENABLED`. The website page is next |
+| 4 | **Bloons events posted by themselves** in a channel the server chooses | designed, not built. Needs a small migration of its own only if the key asks for it |
+| 5 | **A profile card in its own channel** that a member may switch on and that renews itself, for example daily | decided: small, at most 25 cards, on the same clock. First a trial with editing day-old messages |
+| 6 | **More server templates**: log channels, game channels, and the right commands on in each | designed, not built: four kinds of server |
+| 7 | **The AI as a better helper** for the server and the bot, tried on test servers with different layouts | the AI knows a server's owner now and says when it can not answer (#2652). The checkup of a server is designed, not built |
+| 8 | **Fewer settings**: look for outdated defaults, and drop switches nobody needs because the default is right | list with real counts is made; seven settings can go. The four empty log channels are no longer offered (#2651) |
+| 9 | **The AI and pictures, perhaps videos, in the chat**: test it more | the AI says so when it gets a file it can not open (#2652). Not tried live. Still frames of a video: advice is not now |
+| 10 | **Making videos** through Cloudflare | not built, on purpose. No price per clip was found in the repo; he decides after naming a monthly amount |
+
+## Where to go on (evening of 2026-12-25)
+
+**Live:** the bug fixes #2649 (games), #2651 (moderation, tickets, log), #2650 (Bloons), #2652 (setup, AI, website), the clock #2653 and
+`/posts` #2654. Check first that the last two really merged and that the bot came back up.
+
+**Next, in this order:** the website page for posts → Bloons events → profile card (trial first) → ready-made servers → the AI's checkup →
+fewer settings. The [plan](wishes-plan-2026-12-25.md) has the decisions, the [designs](wishes-designs-2026-12-25/) the details:
+[posts and events](wishes-designs-2026-12-25/posts-on-a-schedule.md) with [the attack on it](wishes-designs-2026-12-25/posts-attack.md),
+[ready-made servers](wishes-designs-2026-12-25/server-templates.md), [the AI](wishes-designs-2026-12-25/ai-helper.md),
+[settings with counts](wishes-designs-2026-12-25/settings.md).
+
+**Tried live in the test server:** the vault's price, `*` refused as a banned word, a banned word behind `!`, `?` or a command, the logging
+screen, a blackjack sign-up opened from the private menu.
+
+**Not tried live:** `/posts`, a post that really goes out and a restart around it, the setup and command access after #2652, two bets at once,
+a full inventory, two people closing a ticket, the Bloons screens, pictures and videos for the AI. No new test servers were made.
+
+**Left out of the fixes:** plain words on the AI's Tools and Behavior pages, hiding the bot owner's buttons on the AI panel, raw values such as
+`warn,timeout` in the Discord settings, a staff list to take down published Bloons strategies.
 
 ## Rules he set
 
