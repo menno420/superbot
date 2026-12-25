@@ -35,7 +35,7 @@ one image with alternative text per private response. Rendering never makes a pr
 or creates an image reservation. If the renderer is busy, unavailable or unable to attach a
 file, the same private reply falls back to text. Reopen the command if the controls time out.
 
-The overview counts commands, routed interactions and named jobs once at their observed
+The overview counts commands, routed and selected direct interactions, and named jobs once at their observed
 terminal boundaries. A handler that answers with an application-level refusal can still
 complete normally. Check task, budget and delivery outcomes for the product result.
 For example, one successful Quick request can produce one command, one task, one admission,
@@ -83,6 +83,8 @@ prices change. Archived Discord reports retain the estimate shown when sent.
 |---|---|---|---|
 | Prefix, slash, hybrid and context command callbacks | One command terminal per message or interaction, including access denial and error | Registered name, guild when known, member actor. `bot1`, bootstrap access and Discord own execution | Yes. Hybrid success goes through app completion, hybrid failure through command error. Tree rejection is observed directly. Excludes autocomplete, unknown tokens and callbacks never dispatched |
 | Registered components and modals | One router terminal per interaction, plus direct image modal submissions | Guild and registered prefix, never custom IDs. Governance remains in the router | Yes for these paths. A concurrent persistent callback can handle a press before the router. Route success describes dispatch only. Other direct ephemeral views remain gaps |
+| Direct Economy and Treasury callbacks | One interaction for Shop, Inventory and Treasury entry, either Shop selector, Contribute, Refresh and the separate contribution modal | Fixed feature labels only. Invalid amounts, insufficient funds and existing ownership are denied. Button opens and modal submissions have distinct Discord interaction IDs | Yes for these callbacks. Back, inventory categories and checks rejected before callback entry remain outside this scope |
+| Private monitor details | One interaction for preview or history. Read happens before terminal emission | Owner and channel checks precede reads. Unavailable data has its own outcome | Yes. A successful preview counts in the next flushed reading. An expired panel never enters the callback. The separate AI usage view filters, mode and refresh are still outside this coverage |
 | Private setup review (#2618) | One terminal per dispatched review control via the existing scoped observer. Includes refresh, navigation, manual selection and blocked attempts | Fixed setup action names and interaction identity for deduplication. No selected values, channel names or permission lists | Commands and persistent launchers keep their existing owners. No events per capability probe. Wizard subviews outside the review still need separate coverage. |
 | Message pipeline | Deleted, short-circuit or moderation decisions and stage errors grouped by UTC minute, guild, stage, outcome | System, registered stage, existing metrics retain stage timing | Partial. No ordinary message rows, action content or passive stage calls |
 | Scheduler and media maintenance | Execution after a claimed automation run and purge result per run | Guild/system or worker/system, scheduler claim and YouTube diagnostics | Yes. Excludes idle ticks, claim collisions, quiet skips, other periodic jobs and bookkeeping |
@@ -137,12 +139,12 @@ findings store can delay its own alert. Check logs and the budget independently.
 The Dec 24 launch archive covered only 19:52-23:58 UTC. Exclude it.
 Compare Dec 25-31 UTC from Jan 1 onward, subject to complete data.
 Account for the measuring commands, background jobs, restarts, provider
-retries and unrelated activity in the same scope. Check #2612 separately
-before adopting its direct callback helper. Back buttons, deeper inventory,
+retries and unrelated activity in the same scope. The setup review now shares the
+direct callback helper with the Economy and monitor controls. Back buttons, deeper inventory,
 usage filters, chart controls and scheduled work still need reconciliation.
 
 
-1. Compare a week of observed usage with existing command, media and gateway diagnostics.
+1. Compare seven complete UTC days of observed usage with existing command, media and gateway diagnostics.
    Count unhandled versus direct view actions at the actual callback owner, with one terminal
    per interaction. Add named scheduled jobs and successful game/economy transactions with
    their existing idempotency keys. Exercise quiz and leaderboard panels during new-server QA.

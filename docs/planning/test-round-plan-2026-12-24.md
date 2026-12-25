@@ -47,10 +47,17 @@ Reviewed in the source on 2026-12-24: nothing found that must be fixed. To see l
 |---|---|---|
 | D1 | The day after: look in the monitor channel | Observed the Dec 24 UTC archive at 01:08 Amsterdam on Dec 25. Partial day only, 19:52-23:58 UTC. Preview labels cleared the cost footer. |
 | D2 | Watch the channel during two or three deployments | no false "missed three readiness checks". It needs three misses, about three minutes |
-| D3 | Do known actions, compare with `/ai usage` | the count goes up by that number. Check direct callbacks separately against the [coverage matrix](../operations/usage-meter.md) |
+| D3 | Do known actions, compare with `/ai usage` | the count goes up by that number. The owner command counted once, while text mode and Refresh did not increment the deployed total. Recheck direct callbacks against the [coverage matrix](../operations/usage-meter.md) |
 | D4 | Bloons sources after a restart | the log says how many sources resumed. Then find out why some downloads time out. **Result, 2026-12-25:** 88 failed batches in a week, always one or a few pages that hang for 15 seconds while the rest come in a tenth of a second: lost connections. Now it gives up after 5 seconds and asks once more. Count again after a week |
 
 ## E. Older gaps
 
 Poker, a tournament and a duel with several accounts; buying skill points back; changing character with learned
 skills; the second and third ring; a server where the bot may not make threads.
+
+## 2026-12-25 follow-up
+
+- A2. Member opened Shop, Inventory and Treasury on both servers. Back worked from Shop and Inventory. Zero coins gave a private refusal and Refresh worked. Tickets help offered the staff route. Poll and Remind named their missing arguments and pointed to help. Bloons Maps and Project Moon Sinners opened. A two-option poll accepted a vote and its removal. A one-minute reminder arrived. An unconfigured ticket was refused and My open tickets gave an empty state. A configured ticket remains open.
+- A3. Member could not select the two owner slash commands. Typed AI usage and platform checks returned staff denials without statistics. Settings and AI also denied access. The personal image allowance reply was private and showed only the caller’s limit, use and reset.
+- A5. A new server with no Administrator grant produced a private denial for member setup. The owner saw the missing Manage Channels permission and the suggested typed fallback opened the wizard. No preset applied.
+- D1/D3. Preview time labels clear the footer. Dashboard refreshed. First UTC archive verified, covering a partial day. The [session](../../.sessions/2026-12-25-member-usage.md) records the provisional comparison. D2 and D4 remain open.

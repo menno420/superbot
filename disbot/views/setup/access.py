@@ -174,10 +174,7 @@ class AccessView(BaseView):
         values: list[str] | None = None,
     ) -> None:
         # Random discord.py component IDs have no registered router owner.
-        with (
-            usage.bind(usage.discord_scope(interaction.id, interaction.guild_id)),
-            usage.observe("interaction", f"setup.{action}", unique=True) as observation,
-        ):
+        with usage.direct(interaction, f"setup.{action}") as observation:
             if self.used:
                 observation.outcome = "duplicate"
                 await safe_followup(

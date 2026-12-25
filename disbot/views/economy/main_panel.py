@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import discord
 
+from core.runtime import usage
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.persistent_views import PersistentView, register
 from services import earning_service
@@ -155,15 +156,16 @@ class EconomyPanelView(PersistentView):
         row=0,
     )
     async def shop_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        from views.economy.shop_panel import _ShopSubView
+        with usage.direct(interaction, "economy.shop"):
+            from views.economy.shop_panel import _ShopSubView
 
-        gid = interaction.guild_id
-        shop_view = _ShopSubView(interaction.user, gid)
-        # AB2: propagate this panel's back target (e.g. back-to-Help)
-        # so the shop's Back button rebuilds Economy with the chain
-        # re-attached.
-        shop_view._back_target = getattr(self, "_back_target", None)
-        await interaction.response.edit_message(embed=_shop_embed(), view=shop_view)
+            gid = interaction.guild_id
+            shop_view = _ShopSubView(interaction.user, gid)
+            # AB2: propagate this panel's back target (e.g. back-to-Help)
+            # so the shop's Back button rebuilds Economy with the chain
+            # re-attached.
+            shop_view._back_target = getattr(self, "_back_target", None)
+            await interaction.response.edit_message(embed=_shop_embed(), view=shop_view)
 
     @discord.ui.button(
         label="💰 Balance",
@@ -198,24 +200,32 @@ class EconomyPanelView(PersistentView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ):
-        from cogs.inventory_cog import UnifiedInventoryView, _build_combined_inventory
+        with usage.direct(interaction, "economy.inventory") as observed:
+            from cogs.inventory_cog import (
+                UnifiedInventoryView,
+                _build_combined_inventory,
+            )
 
-        if not await safe_defer(interaction):
-            return
+            if not await safe_defer(interaction):
+                observed.outcome = "error"
+                return
 
-        uid, gid = interaction.user.id, interaction.guild_id
-        grouped = await _build_combined_inventory(uid, gid)
-        view = UnifiedInventoryView(interaction.user, interaction.user, grouped)
-        # AB2: forward this panel's own back target (back-to-Help if
-        # opened via /help economy) so back-to-Economy from Inventory
-        # rebuilds Economy WITH back-to-Help re-attached.
-        attach_back_to_economy_button(
-            view,
-            interaction.user,
-            grandparent=getattr(self, "_back_target", None),
-        )
-        await safe_edit(interaction, embed=view.build_hub_embed(), view=view)
-        view.message = interaction.message
+            uid, gid = interaction.user.id, interaction.guild_id
+            grouped = await _build_combined_inventory(uid, gid)
+            view = UnifiedInventoryView(interaction.user, interaction.user, grouped)
+            # AB2: forward this panel's own back target (back-to-Help if
+            # opened via /help economy) so back-to-Economy from Inventory
+            # rebuilds Economy WITH back-to-Help re-attached.
+            attach_back_to_economy_button(
+                view,
+                interaction.user,
+                grandparent=getattr(self, "_back_target", None),
+            )
+            if not await safe_edit(
+                interaction, embed=view.build_hub_embed(), view=view
+            ):
+                observed.outcome = "error"
+            view.message = interaction.message
 
     @discord.ui.button(
         label="📋 Jobs",
@@ -279,21 +289,26 @@ class EconomyPanelView(PersistentView):
         _: discord.ui.Button,
     ):
         # views→views (clean): the treasury panel opener lives in the view layer.
-        from views.treasury import open_treasury_panel
+        with usage.direct(interaction, "economy.treasury") as observed:
+            from views.treasury import open_treasury_panel
 
-        if not await safe_defer(interaction):
-            return
-        embed, view = await open_treasury_panel(interaction.user, interaction.guild_id)
-        # Forward this panel's own back target (back-to-Help if opened via
-        # /help economy) so back-to-Economy from Treasury rebuilds Economy WITH
-        # back-to-Help re-attached — mirrors inventory_btn.
-        attach_back_to_economy_button(
-            view,
-            interaction.user,
-            grandparent=getattr(self, "_back_target", None),
-        )
-        await safe_edit(interaction, embed=embed, view=view)
-        view.message = interaction.message
+            if not await safe_defer(interaction):
+                observed.outcome = "error"
+                return
+            embed, view = await open_treasury_panel(
+                interaction.user, interaction.guild_id
+            )
+            # Forward this panel's own back target (back-to-Help if opened via
+            # /help economy) so back-to-Economy from Treasury rebuilds Economy WITH
+            # back-to-Help re-attached — mirrors inventory_btn.
+            attach_back_to_economy_button(
+                view,
+                interaction.user,
+                grandparent=getattr(self, "_back_target", None),
+            )
+            if not await safe_edit(interaction, embed=embed, view=view):
+                observed.outcome = "error"
+            view.message = interaction.message
 
     @discord.ui.button(
         label="↩ Overview",

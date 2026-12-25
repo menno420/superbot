@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import discord
 
+from core.runtime import usage
 from services import treasury_service
 from utils import db
 from utils.ui_constants import ECONOMY_COLOR
@@ -111,7 +112,8 @@ class TreasuryView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        await interaction.response.send_modal(_ContributeModal(self))
+        with usage.direct(interaction, "treasury.contribute"):
+            await interaction.response.send_modal(_ContributeModal(self))
 
     @discord.ui.button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary)
     async def refresh_btn(
@@ -119,7 +121,8 @@ class TreasuryView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
-        await self._redraw(interaction, None)
+        with usage.direct(interaction, "treasury.refresh"):
+            await self._redraw(interaction, None)
 
 
 class _ContributeModal(discord.ui.Modal, title="Contribute to the treasury"):
@@ -137,24 +140,29 @@ class _ContributeModal(discord.ui.Modal, title="Contribute to the treasury"):
         self._panel = panel
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
-        raw = (self.amount_input.value or "").strip()
-        try:
-            amount = int(raw)
-        except ValueError:
-            await interaction.response.send_message(
-                f"❌ `{raw}` is not a whole number of coins.",
-                ephemeral=True,
+        with usage.direct(interaction, "treasury.modal") as observed:
+            raw = (self.amount_input.value or "").strip()
+            try:
+                amount = int(raw)
+            except ValueError:
+                await interaction.response.send_message(
+                    f"❌ `{raw}` is not a whole number of coins.",
+                    ephemeral=True,
+                )
+                observed.outcome = "denied"
+                return
+            if amount <= 0:
+                await interaction.response.send_message(
+                    "❌ Contribute a positive number of coins.",
+                    ephemeral=True,
+                )
+                observed.outcome = "denied"
+                return
+            result = await treasury_service.contribute(
+                self._panel.guild_id,
+                self._panel._author.id,
+                amount,
             )
-            return
-        if amount <= 0:
-            await interaction.response.send_message(
-                "❌ Contribute a positive number of coins.",
-                ephemeral=True,
-            )
-            return
-        result = await treasury_service.contribute(
-            self._panel.guild_id,
-            self._panel._author.id,
-            amount,
-        )
-        await self._panel._redraw(interaction, result.message)
+            if not result.success:
+                observed.outcome = "denied"
+            await self._panel._redraw(interaction, result.message)
