@@ -55,13 +55,15 @@ def _format_scheduler_lines(snap: dict[str, Any]) -> list[str]:
     if "failure_threshold" in snap:
         lines.append(f"**Failure threshold:** `{snap['failure_threshold']}`")
     for key in (
-        "ticks",
-        "rules_evaluated",
-        "rules_fired",
+        "polls",
+        "rules_claimed",
+        "rules_succeeded",
         "rules_failed",
-        "rules_disabled_for_failure_streak",
-        "last_tick_at",
-        "last_fire_at",
+        "rules_missed",
+        "rules_unknown",
+        "rules_auto_disabled",
+        "last_poll_at",
+        "last_error",
     ):
         if key in snap:
             lines.append(f"**{key.replace('_', ' ').title()}:** `{snap[key]}`")

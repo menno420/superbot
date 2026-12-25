@@ -31,17 +31,17 @@ from services.automation_templates import (
 # the scheduler supports for installation).
 _INSTALLABLE_SERVER_PULSE_SLUGS = {
     "weekly-server-health-summary",
-    "weekly-leaderboard",
-    "inactive-channel-nudge",
-    "moderation-digest",
-    "economy-summary",
-    "bot-update-changelog-post",
-}
-# Templates that live in the source catalog (so the cron-parser PR can
-# re-enable them) but are blocked at the mutation-service boundary.
-_NON_INSTALLABLE_SERVER_PULSE_SLUGS = {
     "daily-readiness-reminder",
     "daily-game-prompt",
+    "moderation-digest",
+    "bot-update-changelog-post",
+}
+# Templates that live in the source catalog but are blocked at the
+# mutation-service boundary: a rule made from them would never run.
+_NON_INSTALLABLE_SERVER_PULSE_SLUGS = {
+    "weekly-leaderboard",
+    "economy-summary",
+    "inactive-channel-nudge",
     "tournament-reminder",
 }
 _SERVER_PULSE_SLUGS = (
@@ -71,7 +71,11 @@ def test_template_validates_with_meaningful_overrides(slug):
     tmpl = get_template(slug)
     assert tmpl is not None
     overrides = _meaningful_overrides(tmpl)
-    errors = tmpl.validate(action_overrides=overrides)
+    when = {"repeat": "once", "time": "20:00", "date": "2027-01-01"}
+    errors = tmpl.validate(
+        action_overrides=overrides,
+        trigger_overrides=when if slug == "tournament-reminder" else None,
+    )
     assert errors == [], errors
 
 
@@ -159,7 +163,7 @@ def test_all_server_pulse_templates_default_to_disabled():
     survives."""
     # Pin via structure across the full catalog: no template has an
     # "enabled" key in its default config — including the hidden
-    # scheduled_time ones so a future re-enable doesn't accidentally
+    # ones so a future re-enable doesn't accidentally
     # bypass the disabled-by-default invariant.
     for slug in _SERVER_PULSE_SLUGS:
         tmpl = get_template(slug)

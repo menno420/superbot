@@ -28,7 +28,12 @@ def _channel():
     """MagicMock specced as a TextChannel so isinstance narrowing in the executor
     treats it as sendable."""
     ch = MagicMock(spec=discord.TextChannel)
-    ch.send = AsyncMock()
+    ch.id = 100
+    ch.guild.id = 1
+    ch.permissions_for.return_value = discord.Permissions(
+        view_channel=True, send_messages=True
+    )
+    ch.send = AsyncMock(return_value=MagicMock(id=4242))
     return ch
 
 
@@ -55,6 +60,11 @@ def _rule(
 def _guild(*, channels=None, roles=None, members=None, owner=None):
     g = MagicMock()
     g.id = 1
+    g.unavailable = False
+    g.me.guild_permissions = discord.Permissions.none()
+    g.fetch_channel = AsyncMock(
+        side_effect=discord.NotFound(MagicMock(status=404), "gone"),
+    )
     channels = channels or {}
     roles = roles or {}
     members = members or {}
@@ -127,17 +137,42 @@ async def test_send_message_happy_path_calls_channel_send():
     guild = _guild(channels={100: channel})
     result = await execute_rule(rule, dry_run=False, guild=guild)
     assert result.status == "success"
-    channel.send.assert_awaited_once_with("hi")
-    assert result.result_summary["sent_to"] == 100
+    channel.send.assert_awaited_once()
+    sent = channel.send.await_args.kwargs
+    assert sent["content"] == "hi"
+    assert result.result_summary == {"sent_to": 100, "message_id": 4242}
 
 
 @pytest.mark.asyncio
-async def test_send_message_skips_when_channel_missing_in_cache():
+async def test_send_message_fails_when_the_channel_is_gone():
     rule = _rule()
     guild = _guild(channels={})  # 100 not present
     result = await execute_rule(rule, dry_run=False, guild=guild)
-    assert result.status == "success"
-    assert result.result_summary.get("skipped") is True
+    assert result.status == "failure"
+    assert result.exc.reason == "channel_gone"
+
+
+@pytest.mark.asyncio
+async def test_without_a_server_nothing_counts_as_done():
+    result = await execute_rule(_rule(), dry_run=False, guild=None)
+    assert result.status == "failure"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("action_kind", "config"),
+    [
+        ("assign_role", {"role_id": 300}),
+        ("remove_role", {"role_id": 300}),
+        ("notify_owner", {"template": "hi"}),
+        ("post_leaderboard_summary", {"channel_id": 100, "subsystem": "xp"}),
+    ],
+)
+async def test_an_action_that_did_nothing_is_a_failure(action_kind, config):
+    rule = _rule(action_kind=action_kind, action_config=config)
+    result = await execute_rule(rule, dry_run=False, guild=_guild())
+    assert result.status == "failure"
+    assert result.error
 
 
 # ---------------------------------------------------------------------------
@@ -237,12 +272,12 @@ async def test_post_readiness_summary_happy_path_posts_embed():
 
 
 @pytest.mark.asyncio
-async def test_post_leaderboard_summary_returns_placeholder():
+async def test_post_leaderboard_summary_dry_run_returns_placeholder():
     rule = _rule(
         action_kind="post_leaderboard_summary",
         action_config={"channel_id": 100, "subsystem": "xp"},
     )
-    result = await execute_rule(rule, dry_run=False, guild=_guild())
+    result = await execute_rule(rule, dry_run=True, guild=_guild())
     assert result.status == "success"
     assert result.result_summary["placeholder"] is True
 
