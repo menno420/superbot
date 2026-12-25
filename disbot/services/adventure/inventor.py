@@ -88,6 +88,9 @@ async def is_on(guild_id: int) -> bool:
         return False
 
 
+_COUNTS = f"It counts as one of the {library.AI_STORY_TRIES_A_DAY} stories of today."
+
+
 async def invent(guild_id: int, about: str = "") -> Story:
     """A new story for this server (raises AdventureError with what to say)."""
     about = " ".join(about.split())[:MAX_ABOUT]
@@ -98,7 +101,9 @@ async def invent(guild_id: int, about: str = "") -> Story:
     except library.LibraryError as exc:
         raise AdventureError(str(exc)) from exc
     if about and not await ai_gateway.story_text_allowed(about):
-        raise AdventureError("I can't write a story about that. Try another subject.")
+        raise AdventureError(
+            "I can't write a story about that. Try another subject. " + _COUNTS,
+        )
     shape = _dice.choice(shapes.SHAPES)
     try:
         raw = shapes.build(shape, await _write(guild_id, shape, about))
@@ -108,7 +113,8 @@ async def invent(guild_id: int, about: str = "") -> Story:
     except (StoryError, library.LibraryError) as exc:
         logger.info("adventure story refused: %s", exc)
         raise AdventureError(
-            "This story did not turn out well, so I threw it away. Try it again.",
+            "This story did not turn out well, so I threw it away. Try it again. "
+            + _COUNTS,
         ) from exc
 
 

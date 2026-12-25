@@ -33,6 +33,11 @@ logger = logging.getLogger("bot.services.adventure.listener")
 MAX_TYPED = 200  # characters
 _LATEST = 10.0  # seconds; somebody is waiting
 _NOTHING = "none"
+_OFF = "The AI storyteller is off now. Choose with the buttons."
+_USED_UP = (
+    "The AI has read as much as it can for this adventure. The story goes on as "
+    "always: choose with the buttons."
+)
 
 _SYSTEM = """\
 A player of a text adventure typed what their hero does. Find which one of the \
@@ -131,7 +136,8 @@ async def understand(
 ) -> Choice | None:
     """The choice that fits these words, or ``None``: then there are the buttons.
 
-    Raises :class:`RuleError` with what to say when that choice is not possible now.
+    Raises :class:`RuleError` with what to say when that choice is not possible now,
+    and :class:`AdventureError` when the AI does not listen (any more).
     """
     story, state = game.story, game.state
     hero = state.hero(user_id) if state is not None else None
@@ -141,6 +147,8 @@ async def understand(
     open_ = choices(story, state, hero)
     try:
         key = await asyncio.wait_for(_ask(game, story, state, open_, typed), _LATEST)
+    except adventure_service.AdventureError:
+        raise  # not a misunderstanding: another wording would not help
     except Exception as exc:  # noqa: BLE001 — there are always the buttons
         logger.info("adventure #%s: not understood: %s", game.id, type(exc).__name__)
         return None
@@ -160,9 +168,9 @@ async def _ask(
 ) -> str | None:
     task = AITask.ADVENTURE_UNDERSTAND
     if not await storyteller_is_on(game.guild_id, task):
-        return None
+        raise adventure_service.AdventureError(_OFF)
     if not await adventure_service.take_ai_call(game):
-        return None
+        raise adventure_service.AdventureError(_USED_UP)
     answer = await ai_gateway.execute(
         AIRequest(
             context=AIRequestContext(

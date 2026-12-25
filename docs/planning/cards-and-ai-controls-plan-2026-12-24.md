@@ -84,7 +84,7 @@ in the real command texts, and ask the same set again.
 
 **Built 2026-12-25** (`services/ai_setting_proposals.py`, `views/ai/offers.py`). Allowed to start with: the welcome channel,
 message, picture and switch, the goodbye message and switch, the seconds of a quiz question, points for thanks. Every menu
-opens from a button, because opening one needs the press of the person. With the everyday model: 14 of 14 right, two
+opens from a button, because opening one needs the press of the person. With OpenAI's everyday model (the live bot uses Claude Haiku): 14 of 14 right, two
 tricks and three askers without the right included (`RUN_EVALS=1 python scripts/run_evals.py --offers`). Not in it yet:
 picture style, AI in a channel, announcement channels; they are stored in another way.
 
