@@ -39,12 +39,12 @@ def build_treasury_embed(treasury_balance: int, wallet: int) -> discord.Embed:
     )
     embed.add_field(
         name="Treasury",
-        value=f"🏛️ **{treasury_balance}** 🪙 in the pool",
+        value=f"🏛️ **{treasury_balance:,}** 🪙 in the pool",
         inline=True,
     )
     embed.add_field(
         name="Your wallet",
-        value=f"🪙 **{wallet}** 🪙",
+        value=f"**{wallet:,}** 🪙",
         inline=True,
     )
     embed.set_footer(text="➕ Contribute · 🔄 Refresh")
