@@ -255,6 +255,7 @@ class _DeleteConfirmView(BaseView):
 
         manager = _ChannelManagerView(self.ctx)
         restored = await restore_parent_or_send_fresh(
+            interaction=interaction,
             parent_message=self.manager_message,
             channel=interaction.channel,
             embed=manager.build_embed(),

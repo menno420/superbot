@@ -231,8 +231,7 @@ class EventSignupCog(commands.Cog):
         if signup.closes_at is None:
             return
         old = self._close_tasks.pop(signup.id, None)
-        if old is not None and old is not asyncio.current_task():
-            old.cancel()
+        tasks.cancel_other(old)
         delay = (signup.closes_at - datetime.now(tz=timezone.utc)).total_seconds()
 
         async def _close_later() -> None:
@@ -257,8 +256,7 @@ class EventSignupCog(commands.Cog):
             if signup is None:
                 return None
             timer = self._close_tasks.pop(signup_id, None)
-            if timer is not None and timer is not asyncio.current_task():
-                timer.cancel()
+            tasks.cancel_other(timer)
             try:
                 await self._repaint(signup)
             except DISCORD_ERRORS:

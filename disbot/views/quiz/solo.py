@@ -271,8 +271,7 @@ class SoloQuizView(BaseView):
 
     def _stop_clock(self) -> None:
         clock, self._clock = self._clock, None
-        if clock is not None and clock is not asyncio.current_task():
-            clock.cancel()
+        tasks.cancel_other(clock)
 
     # ------------------------------------------------------------- the answers
 

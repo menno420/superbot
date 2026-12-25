@@ -14,9 +14,9 @@ Whenever the shared game state changes — *any* player acts — we re-render an
 That is what makes each player's private view update live in response to other
 players' actions.
 
-The handle's webhook token lives ~15 minutes; a hand is far shorter, and we
-refresh a seat's handle from its owner's own action interactions, so a normal
-session never hits the limit.
+The handle's webhook token lives ~15 minutes. A seat's handle is refreshed from
+its owner's own presses, and **My cards** on the public message opens a new one,
+for whoever closed or lost theirs.
 
 Layering
 --------
@@ -32,10 +32,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from typing import Any
 
 import discord
 
-from core.runtime.interaction_helpers import safe_defer
+from core.runtime import tasks
+from core.runtime.interaction_helpers import is_private, safe_defer, safe_followup
 from utils.cards import Card
 from utils.poker.engine import Action, Player, PokerError, PokerGame
 from utils.ui_constants import GAME_COLOR
@@ -79,11 +81,14 @@ async def launch_table(
         return None
     table = PokerTable(bot, channel, channel_id, host)
     _tables[channel_id] = table
-    message = await channel.send(
-        embed=table._lobby_public_embed(),
-        view=PokerLobbyView(table),
-    )
-    table.public_message = message
+    try:
+        table.public_message = await channel.send(
+            embed=table._lobby_public_embed(),
+            view=table._public_view(),
+        )
+    except discord.HTTPException:
+        _tables.pop(channel_id, None)
+        raise
     return table
 
 
@@ -134,6 +139,7 @@ class PokerTable:
         self.ended = False
         self._turn_token = 0
         self._turn_task: asyncio.Task[None] | None = None
+        self._view: discord.ui.View | None = None  # on the public message
 
     # --------------------------------------------------------------- lobby ops
 
@@ -148,11 +154,8 @@ class PokerTable:
                 ephemeral=True,
             )
             return
-        if self.is_seated(user.id):
-            await interaction.response.send_message(
-                "You're already seated at this table.",
-                ephemeral=True,
-            )
+        if self.is_seated(user.id):  # the host, or somebody who lost their seat
+            await self._open_seat(interaction)
             return
         if len(self.seated) >= MAX_SEATS:
             await interaction.response.send_message(
@@ -163,17 +166,32 @@ class PokerTable:
 
         self.seated.append(user)
         self.user_by_id[user.id] = user
-        embed = self._lobby_seat_embed(user.id)
-        await interaction.response.send_message(
-            embed=embed,
-            view=SeatLobbyView(self),
-            ephemeral=True,
-        )
-        try:
-            self.messages[user.id] = await interaction.original_response()
-        except discord.HTTPException:
-            logger.warning("poker: could not capture seat handle for %s", user.id)
+        await self._open_seat(interaction)
         await self._refresh_public()
+
+    async def _open_seat(self, interaction: discord.Interaction) -> None:
+        """Give this player their private panel, and keep it to update later."""
+        user_id = interaction.user.id
+        if self.started:
+            embed, view = self._seat_embed(user_id), self._seat_view(user_id)
+        else:
+            embed, view = self._lobby_seat_embed(), SeatLobbyView(self)
+        handle = await safe_followup(
+            interaction, embed=embed, view=view, ephemeral=True
+        )
+        if handle is None:
+            logger.warning("poker: could not capture seat handle for %s", user_id)
+            return
+        self.messages[user_id] = handle  # type: ignore[assignment]
+
+    async def show_cards(self, interaction: discord.Interaction) -> None:
+        if not self.is_seated(interaction.user.id):
+            await interaction.response.send_message(
+                "You're not playing at this table.",
+                ephemeral=True,
+            )
+            return
+        await self._open_seat(interaction)
 
     async def remove_player(self, interaction: discord.Interaction) -> None:
         user = interaction.user
@@ -191,12 +209,26 @@ class PokerTable:
             return
         self.seated = [u for u in self.seated if u.id != user.id]
         self.user_by_id.pop(user.id, None)
-        self.messages.pop(user.id, None)
-        await interaction.response.edit_message(
-            content="You left the table. 👋",
-            embed=None,
-            view=None,
-        )
+        seat = self.messages.pop(user.id, None)
+        gone: dict[str, Any] = {
+            "content": "You left the table. 👋",
+            "embed": None,
+            "view": None,
+        }
+        if is_private(interaction.message):
+            await interaction.response.edit_message(**gone)
+        else:  # the button on the message everybody sees
+            await interaction.response.send_message(gone["content"], ephemeral=True)
+            if seat is not None:
+                try:
+                    await seat.edit(**gone)
+                except discord.HTTPException:
+                    logger.debug("poker: old seat not updated", exc_info=True)
+        if not self.seated:
+            await self._teardown("Everybody left the table.")
+            return
+        if user.id == self.host.id:
+            self.host = self.seated[0]
         await self._refresh_public()
 
     async def cancel(self, interaction: discord.Interaction) -> None:
@@ -224,7 +256,9 @@ class PokerTable:
                 ephemeral=True,
             )
             return
-        await safe_defer(interaction)
+        if self.started or self.ended:  # a second press
+            await safe_defer(interaction)
+            return
         self.started = True
         players = [
             Player(user_id=u.id, name=_display_name(u), stack=START_STACK)
@@ -238,6 +272,8 @@ class PokerTable:
         )
         self.game.begin_hand()
         self._schedule_turn()
+        if self.is_seated(interaction.user.id):
+            await self._open_seat(interaction)  # the host never pressed Join
         await self._broadcast()
 
     async def deal_next_hand(self, interaction: discord.Interaction) -> None:
@@ -247,7 +283,7 @@ class PokerTable:
                 ephemeral=True,
             )
             return
-        if self.game is None:
+        if self.game is None or not self.game.is_hand_over:  # a second press
             await safe_defer(interaction)
             return
         funded = [p for p in self.game.players if p.stack > 0]
@@ -261,13 +297,14 @@ class PokerTable:
                 ),
             )
             return
-        await safe_defer(interaction)
         try:
             self.game.begin_hand()
         except PokerError:
+            await safe_defer(interaction)
             await self._teardown("Not enough funded players to continue.")
             return
         self._schedule_turn()
+        await safe_defer(interaction)
         await self._broadcast()
 
     async def handle_action(
@@ -290,6 +327,13 @@ class PokerTable:
                 ephemeral=True,
             )
             return
+        # Before the first await: a second press must not play the next turn.
+        try:
+            self.game.act(action, raise_to=raise_to)
+        except PokerError as exc:
+            await interaction.response.send_message(f"⚠️ {exc}", ephemeral=True)
+            return
+        self._cancel_turn()
         await safe_defer(interaction)
         # Refresh this seat's webhook handle from the live interaction so its
         # ephemeral stays editable for the rest of the session.
@@ -297,11 +341,6 @@ class PokerTable:
             self.messages[interaction.user.id] = await interaction.original_response()
         except discord.HTTPException:
             pass
-        try:
-            self.game.act(action, raise_to=raise_to)
-        except PokerError as exc:
-            await interaction.followup.send(f"⚠️ {exc}", ephemeral=True)
-            return
         await self._advance_after_state_change()
 
     async def _advance_after_state_change(self) -> None:
@@ -319,11 +358,10 @@ class PokerTable:
         token = self._turn_token
         self._cancel_turn()
         if self.game is not None and self.game.current_player is not None:
-            self._turn_task = self.bot.loop.create_task(self._turn_timeout(token))
+            self._turn_task = tasks.spawn("poker:turn", self._turn_timeout(token))
 
     def _cancel_turn(self) -> None:
-        if self._turn_task is not None and not self._turn_task.done():
-            self._turn_task.cancel()
+        tasks.cancel_other(self._turn_task)
         self._turn_task = None
 
     async def _turn_timeout(self, token: int) -> None:
@@ -374,11 +412,18 @@ class PokerTable:
         except discord.HTTPException:
             logger.warning("poker: public board edit failed")
 
+    async def expire(self, view: discord.ui.View) -> None:
+        """Nobody pressed anything for too long: free the channel again."""
+        if view is self._view:
+            await self._teardown("Nobody played on, so the table closed.")
+
     async def _teardown(self, reason: str) -> None:
         if self.ended:
             return
         self.ended = True
         self._cancel_turn()
+        if self._view is not None:
+            self._view.stop()
         _tables.pop(self.channel_id, None)
         embed = discord.Embed(
             title="♠ Poker Table — closed",
@@ -403,7 +448,7 @@ class PokerTable:
         user = self.user_by_id.get(user_id)
         return _display_name(user) if user is not None else f"Player {user_id}"
 
-    def _lobby_seat_embed(self, user_id: int) -> discord.Embed:
+    def _lobby_seat_embed(self) -> discord.Embed:
         embed = discord.Embed(
             title="♠ You're seated!",
             description=(
@@ -486,11 +531,11 @@ class PokerTable:
         if game.is_hand_over:
             embed.add_field(name="🏆 Result", value=self._results_text(), inline=False)
             embed.set_footer(
-                text="Host: press “Deal next hand”. Hands aren't restart-safe.",
+                text="Host: press “Deal next hand”. A restart ends the table.",
             )
         else:
             embed.set_footer(
-                text="Your private hand is in your ephemeral message above.",
+                text="Press “My cards” if you don't see your own hand.",
             )
         return embed
 
@@ -533,11 +578,21 @@ class PokerTable:
     # ----------------------------------------------------------- view builders
 
     def _public_view(self) -> discord.ui.View | None:
+        """The buttons that fit now. The lobby keeps its own until the start."""
         if self.ended:
             return None
-        if self.game is not None and self.game.is_hand_over:
-            return PokerEndView(self)
-        return None
+        wanted: type[discord.ui.View]
+        if self.game is None:
+            wanted = PokerLobbyView
+        elif self.game.is_hand_over:
+            wanted = PokerEndView
+        else:
+            wanted = PokerHandView
+        if type(self._view) is not wanted or self._view.is_finished():
+            old, self._view = self._view, wanted(self)
+            if old is not None:
+                old.stop()
+        return self._view
 
     def _seat_view(self, user_id: int) -> discord.ui.View | None:
         game = self.game
@@ -563,12 +618,23 @@ def _display_name(user: discord.abc.User | None) -> str:
 # --------------------------------------------------------------------------- #
 
 
-class PokerLobbyView(discord.ui.View):
-    """Public lobby controls on the channel message: Join / Leave / Start / Close."""
+class _TableView(discord.ui.View):
+    """Buttons on the public message; the table closes when nobody uses them."""
+
+    TIMEOUT: float | None = GAME_TIMEOUT
 
     def __init__(self, table: PokerTable) -> None:
-        super().__init__(timeout=LOBBY_TIMEOUT)
+        super().__init__(timeout=self.TIMEOUT)
         self.table = table
+
+    async def on_timeout(self) -> None:
+        await self.table.expire(self)
+
+
+class PokerLobbyView(_TableView):
+    """Public lobby controls on the channel message: Join / Leave / Start / Close."""
+
+    TIMEOUT = LOBBY_TIMEOUT
 
     @discord.ui.button(label="Join", style=discord.ButtonStyle.success, emoji="🪑")
     async def join(
@@ -623,12 +689,29 @@ class SeatLobbyView(discord.ui.View):
         await self.table.remove_player(interaction)
 
 
-class PokerEndView(discord.ui.View):
-    """Public host controls shown after a hand finishes."""
+class PokerHandView(_TableView):
+    """During a hand: open your own private panel again.
 
-    def __init__(self, table: PokerTable) -> None:
-        super().__init__(timeout=GAME_TIMEOUT)
-        self.table = table
+    No time limit of its own: the clock of each turn brings the hand to its end.
+    """
+
+    TIMEOUT = None
+
+    @discord.ui.button(
+        label="My cards",
+        style=discord.ButtonStyle.primary,
+        emoji="🃏",
+    )
+    async def my_cards(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,
+    ) -> None:
+        await self.table.show_cards(interaction)
+
+
+class PokerEndView(_TableView):
+    """Public host controls shown after a hand finishes."""
 
     @discord.ui.button(
         label="Deal next hand",

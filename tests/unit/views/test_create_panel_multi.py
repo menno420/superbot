@@ -134,7 +134,7 @@ async def test_create_makes_every_channel_under_one_category():
     svc.create_channels = AsyncMock(return_value=result)
     embeds: list[discord.Embed] = []
 
-    async def _restore(*, parent_message, channel, embed, view):  # noqa: ARG001
+    async def _restore(*, parent_message, channel, embed, view, interaction):  # noqa: ARG001
         embeds.append(embed)
         return MagicMock()
 
@@ -183,7 +183,7 @@ async def test_create_partitions_partial_failures():
     svc.create_channels = AsyncMock(return_value=result)
     embeds: list[discord.Embed] = []
 
-    async def _restore(*, parent_message, channel, embed, view):  # noqa: ARG001
+    async def _restore(*, parent_message, channel, embed, view, interaction):  # noqa: ARG001
         embeds.append(embed)
         return MagicMock()
 

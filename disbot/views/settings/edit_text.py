@@ -14,6 +14,7 @@ import logging
 import discord
 
 from views.settings.labels import plain_value, setting_label
+from views.settings.refresh import Panel, refresh_parent
 
 logger = logging.getLogger("bot.views.settings.edit_text")
 
@@ -27,7 +28,7 @@ class TextSettingModal(discord.ui.Modal):
         setting_name: str,
         current_value,
         default_value,
-        parent_message: discord.Message | None = None,
+        parent_message: Panel | None = None,
     ) -> None:
         super().__init__(
             title=f"Edit {setting_label(setting_name)}"[:45],
@@ -95,23 +96,7 @@ class TextSettingModal(discord.ui.Modal):
             f"= `{result.new_value!r}`.",
             ephemeral=True,
         )
-        await _refresh_parent(interaction, self.subsystem, self.parent_message)
-
-
-async def _refresh_parent(
-    interaction: discord.Interaction,
-    subsystem: str,
-    parent_message: discord.Message | None,
-) -> None:
-    if parent_message is None:
-        return
-    try:
-        from views.settings.subsystem_view import build_subsystem_embed
-
-        embed = await build_subsystem_embed(interaction, subsystem)
-        await parent_message.edit(embed=embed)
-    except Exception as exc:  # noqa: BLE001
-        logger.debug("TextSettingModal: parent-message refresh failed: %s", exc)
+        await refresh_parent(interaction, self.subsystem, self.parent_message)
 
 
 __all__ = ["TextSettingModal"]

@@ -26,11 +26,13 @@ import logging
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer, safe_followup
 from utils.ui_constants import GAME_COLOR
 from views.base import HubView, interaction_is_admin
 from views.games.common import BackToPanelButton
 from views.navigation import BackTarget, attach_back_target
 from views.rps import _RpsPvpChallengeView, _RpsView
+from views.rps.registration import answer_join
 
 logger = logging.getLogger("bot.views.games.rps_panel")
 
@@ -138,9 +140,9 @@ def build_rps_tournament_status_embed(
             title="🏆 RPS Tournament — Setup",
             description=(
                 "No tournament is active. Click **Open Registration** "
-                "to start a new tournament with default settings "
-                "(no role mention, no entry fee, classic mode, "
-                "best-of-3)."
+                "to open the sign-up in this channel, with this server's "
+                "usual entry fee and game mode. It starts by itself after "
+                "10 minutes, or earlier with `!rpsstart`."
             ),
             color=GAME_COLOR,
         )
@@ -393,21 +395,22 @@ class _RpsTournamentStartButton(discord.ui.Button):
                 ephemeral=True,
             )
             return
-        if cog.tournament_active or cog.registration_active:
+        if not interaction_is_admin(interaction):
             await interaction.response.send_message(
-                "A tournament or registration is already active.",
+                "Opening a tournament is admin-only.",
                 ephemeral=True,
             )
             return
-        await interaction.response.send_message(
-            "Opening tournament registration in this channel — use "
-            "`!rpsregister @role <entry_fee>` for custom settings.",
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
+        refused = await cog.open_sign_up(interaction.guild, interaction.channel)
+        await safe_followup(
+            interaction,
+            refused
+            or "The sign-up is open in this channel. Next time you can use "
+            "`!rpsregister @role <entry_fee>` to tell a role or ask a fee.",
             ephemeral=True,
         )
-        from core.runtime.interaction_helpers import help_ctx_shim
-
-        ctx = help_ctx_shim(interaction)
-        await cog.rps_register(ctx)
 
 
 class _RpsTournamentJoinButton(discord.ui.Button):
@@ -421,27 +424,14 @@ class _RpsTournamentJoinButton(discord.ui.Button):
 
     async def callback(self, interaction: discord.Interaction) -> None:
         cog = _resolve_rps_cog(interaction)
-        if cog is None or not cog.registration_active:
+        tournament = _tournament_here(cog, interaction)
+        if tournament is None:
             await interaction.response.send_message(
                 "Registration is no longer open.",
                 ephemeral=True,
             )
             return
-        ok = await cog.try_register_player(
-            interaction.user,
-            interaction.guild_id or 0,
-        )
-        if ok:
-            await interaction.response.send_message(
-                f"✅ Registered! ({len(cog.players)} player(s) so far)",
-                ephemeral=True,
-            )
-        else:
-            await interaction.response.send_message(
-                "Could not register — you may already be registered "
-                "or short on coins for the entry fee.",
-                ephemeral=True,
-            )
+        await answer_join(interaction, tournament)
 
 
 class _RpsTournamentMatchupButton(discord.ui.Button):
@@ -465,7 +455,7 @@ class _RpsTournamentMatchupButton(discord.ui.Button):
             )
             return
         cog = _resolve_rps_cog(interaction)
-        if cog is None or not cog.tournament_active:
+        if _tournament_here(cog, interaction) is None:
             await interaction.response.send_message(
                 "No tournament is active — start one before creating matchups.",
                 ephemeral=True,
@@ -474,7 +464,7 @@ class _RpsTournamentMatchupButton(discord.ui.Button):
         view = HubView(interaction.user)  # invoker-locked ephemeral picker
         view.add_item(_RpsMatchupSelect())
         await interaction.response.send_message(
-            "Pick the two registered players to match up:",
+            "Pick the two waiting players to match up:",
             view=view,
             ephemeral=True,
         )
@@ -498,7 +488,7 @@ class _RpsMatchupSelect(discord.ui.UserSelect):
             )
             return
         cog = _resolve_rps_cog(interaction)
-        if cog is None or not cog.tournament_active:
+        if _tournament_here(cog, interaction) is None:
             await interaction.response.send_message(
                 "Tournament is no longer active.",
                 ephemeral=True,
@@ -512,20 +502,18 @@ class _RpsMatchupSelect(discord.ui.UserSelect):
             )
             return
         player1, player2 = picks
-        if player1 not in cog.players or player2 not in cog.players:
-            await interaction.response.send_message(
-                "Both players must be registered in the tournament.",
-                ephemeral=True,
-            )
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
             return
-        await interaction.response.send_message(
-            f"Creating a match: {player1.mention} vs {player2.mention}…",
+        await safe_followup(
+            interaction,
+            await cog.match_up(interaction.guild_id or 0, player1, player2),
             ephemeral=True,
         )
-        from core.runtime.interaction_helpers import help_ctx_shim
 
-        ctx = help_ctx_shim(interaction)
-        await cog.rps_matchup(ctx, player1, player2)
+
+def _tournament_here(cog, interaction: discord.Interaction):
+    """The running tournament of this server, or ``None``."""
+    return getattr(cog, "tournaments", {}).get(interaction.guild_id)
 
 
 def _make_rps_back_button(
@@ -644,9 +632,10 @@ class RPSPanelView(HubView):
     ) -> None:
         cog = _resolve_rps_cog(interaction)
         is_admin = interaction_is_admin(interaction)
-        registration_active = bool(getattr(cog, "registration_active", False))
-        tournament_active = bool(getattr(cog, "tournament_active", False))
-        player_count = len(getattr(cog, "players", []) or [])
+        tournament = _tournament_here(cog, interaction)
+        registration_active = tournament is not None and tournament.stage == "sign_up"
+        tournament_active = tournament is not None and not registration_active
+        player_count = len(tournament.players) if tournament is not None else 0
         back_target: BackTarget | None = getattr(self, "_back_target", None)
         sub_view = _RpsTournamentSubView(
             interaction.user,

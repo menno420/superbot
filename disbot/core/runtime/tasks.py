@@ -111,6 +111,18 @@ def _on_done(task: asyncio.Task[Any]) -> None:
     metrics.task_outcome_total.labels(name=name, outcome="ok").inc()
 
 
+def cancel_other(task: asyncio.Task[Any] | None) -> None:
+    """Cancel a kept timer, unless it is the one that is running right now.
+
+    A timer that fires usually ends in the same code a button does: "stop the
+    timer, then go on". Cancelling itself there stops it at its next ``await``,
+    without a word: the turn, the match or the sign-up then never goes on.
+    """
+    if task is None or task.done() or task is asyncio.current_task():
+        return
+    task.cancel()
+
+
 def active() -> set[asyncio.Task[Any]]:
     """Return a snapshot of currently-running spawned tasks."""
     return {t for t in _TASKS if not t.done()}

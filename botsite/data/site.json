@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T09:52:57Z",
+    "generated_at": "2026-12-25T10:05:37Z",
     "build": {
-      "commit": "66239506",
-      "subject": "Merge pull request #2623 from menno420/codex/private-panels-activity",
-      "committed_at": "2026-12-25T09:52:57Z"
+      "commit": "b3d951d0",
+      "subject": "Merge pull request #2624 from menno420/claude/names-fit",
+      "committed_at": "2026-12-25T10:05:37Z"
     }
   },
   "counts": {
@@ -10143,9 +10143,9 @@
       "category": "games",
       "cooldown": null,
       "permissions": "administrator",
-      "text": "Lets two players in the tournament play against each other.",
-      "usage": "Manually creates a match between two specific members.",
-      "description": "Manually creates a match between two specific members.",
+      "text": "Lets two waiting players in the tournament play against each other now.",
+      "usage": "Manually creates a match between two players who are waiting.",
+      "description": "Manually creates a match between two players who are waiting.",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -10167,10 +10167,10 @@
       ],
       "category": "games",
       "cooldown": null,
-      "permissions": "user",
-      "text": "Opens the sign-up for a Rock Paper Scissors tournament. Members join by reacting.",
-      "usage": "Starts the registration period with a reaction role message. !rpsregister [@role] [entry_fee]",
-      "description": "Starts the registration period with a reaction role message.  !rpsregister [@role] [entry_fee]",
+      "permissions": "administrator",
+      "text": "Opens the sign-up for a Rock Paper Scissors tournament. It starts by itself after ten minutes.",
+      "usage": "Open the sign-up of a tournament. !rpsregister [@role] [entry_fee]",
+      "description": "Open the sign-up of a tournament.  !rpsregister [@role] [entry_fee]",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -10216,9 +10216,9 @@
       "category": "games",
       "cooldown": null,
       "permissions": "administrator",
-      "text": "Starts the Rock Paper Scissors tournament once the sign-up is closed.",
-      "usage": "Starts the RPS tournament. Usage: !rps_start [mode] [best_of]",
-      "description": "Starts the RPS tournament. Usage: !rps_start [mode] [best_of]",
+      "text": "Closes the sign-up of a Rock Paper Scissors tournament and starts it right away.",
+      "usage": "Close the sign-up and start the tournament now. !rpsstart [mode] [best_of]",
+      "description": "Close the sign-up and start the tournament now.  !rpsstart [mode] [best_of]",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",

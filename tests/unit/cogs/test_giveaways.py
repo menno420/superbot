@@ -704,7 +704,7 @@ async def test_a_click_during_the_count_update_gets_its_own_update():
 @pytest.mark.asyncio
 async def test_cancel_marks_the_message_and_frees_the_timer():
     cog, _guild, _ch, partial = _cog_with_guild({})
-    timer = MagicMock()
+    timer = MagicMock(done=lambda: False)
     cog._giveaway_tasks[7] = timer
     with patch.object(
         giveaway_service, "finish", new=AsyncMock(return_value=_giveaway(status="cancelled"))
@@ -739,7 +739,7 @@ async def test_plain_grant_cancels_an_earlier_timed_session(saved):
     """+prize after timedprize: the old timer must not end the new session."""
     cog = ProofChannelCog(MagicMock())
     ch = _proof_channel()
-    old = MagicMock()
+    old = MagicMock(done=lambda: False)
     cog._timed_tasks[42] = old
     with patch("cogs.proof_channel_cog._emit_prize_audit", new=AsyncMock()), \
          patch("utils.db.proof_channel_locks.delete_lock", new=AsyncMock()) as delete:

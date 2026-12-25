@@ -30,6 +30,7 @@ import discord
 
 from views.paginated_select import PaginatedSelectView
 from views.settings.labels import plain_value, setting_label
+from views.settings.refresh import Panel, refresh_parent
 
 logger = logging.getLogger("bot.views.settings.edit_enum")
 
@@ -40,7 +41,7 @@ def build_enum_select_view(
     setting_name: str,
     allowed_values: tuple,
     current_value,
-    parent_message: discord.Message | None = None,
+    parent_message: Panel | None = None,
 ) -> PaginatedSelectView:
     """Build the windowed enum-select view for one ``allowed_values`` setting.
 
@@ -108,7 +109,7 @@ def build_enum_select_view(
             f"✅ **{setting_label(setting_name)}** → **{plain_value(result.new_value)}**.",
             ephemeral=True,
         )
-        await _refresh_parent(interaction, subsystem, parent_message)
+        await refresh_parent(interaction, subsystem, parent_message)
 
     return PaginatedSelectView(
         author,
@@ -118,22 +119,6 @@ def build_enum_select_view(
         min_values=1,
         max_values=1,
     )
-
-
-async def _refresh_parent(
-    interaction: discord.Interaction,
-    subsystem: str,
-    parent_message: discord.Message | None,
-) -> None:
-    if parent_message is None:
-        return
-    try:
-        from views.settings.subsystem_view import build_subsystem_embed
-
-        embed = await build_subsystem_embed(interaction, subsystem)
-        await parent_message.edit(embed=embed)
-    except Exception as exc:  # noqa: BLE001
-        logger.debug("EnumSettingSelect: parent-message refresh failed: %s", exc)
 
 
 __all__ = ["build_enum_select_view"]
