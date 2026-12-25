@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T21:10:20Z",
+    "generated_at": "2026-12-25T21:21:46Z",
     "build": {
-      "commit": "65e44cf7",
-      "subject": "Look channels, roles and members up through the shared helper",
-      "committed_at": "2026-12-25T21:10:20Z"
+      "commit": "46ac07a2",
+      "subject": "Take in the branch update",
+      "committed_at": "2026-12-25T21:21:46Z"
     }
   },
   "counts": {
-    "commands": 545,
+    "commands": 547,
     "features": 48,
     "games": 12
   },
@@ -1823,6 +1823,42 @@
           "status": "ideas"
         }
       ],
+      "notes": null
+    },
+    {
+      "name": "posts",
+      "parent": "",
+      "type": "prefix",
+      "feature": "server_management",
+      "aliases": [],
+      "category": "admin",
+      "cooldown": null,
+      "permissions": "administrator",
+      "text": "Plan messages that SuperBot sends at the time you choose, such as every morning.",
+      "usage": "Plan messages that SuperBot sends at the time you choose.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "posts",
+      "parent": "",
+      "type": "slash",
+      "feature": "server_management",
+      "aliases": [],
+      "category": "admin",
+      "cooldown": null,
+      "permissions": "administrator",
+      "text": "Plan messages that SuperBot sends at the time you choose, such as every morning.",
+      "usage": "Plan messages that SuperBot sends at the time you choose.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
       "notes": null
     },
     {
@@ -17433,6 +17469,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Plan your posts with /posts",
+      "kind": "feature",
+      "summary": "Administrators can prepare messages that SuperBot sends at a time they choose: every day, on chosen days, once on a date, or every few hours. Posts do not go out yet; the page says so until this is switched on for SuperBot."
+    },
     {
       "date": "2026-12-25",
       "title": "Setup, the AI and the control panel stop surprising you",

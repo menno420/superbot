@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-25 — Plan your posts with /posts (feature)
+
+Administrators can prepare messages that SuperBot sends at a time they choose: every day, on chosen days, once on a date, or every few hours. Posts do not go out yet; the page says so until this is switched on for SuperBot.
+
 ## 2026-12-25 — Setup, the AI and the control panel stop surprising you (fix)
 
 Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished.

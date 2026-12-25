@@ -45,6 +45,7 @@ PRIVATE = frozenset(
         "karma",
         "myprofile",
         "pm",
+        "posts",
         "quiz",
     },
 )

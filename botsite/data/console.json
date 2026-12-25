@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T21:10:20Z",
+    "generated_at": "2026-12-25T21:21:46Z",
     "build": {
-      "commit": "65e44cf7",
-      "subject": "Look channels, roles and members up through the shared helper",
-      "committed_at": "2026-12-25T21:10:20Z"
+      "commit": "46ac07a2",
+      "subject": "Take in the branch update",
+      "committed_at": "2026-12-25T21:21:46Z"
     },
     "schema_version": 1
   },
@@ -117,6 +117,14 @@
       "file": "2026-12-25-private-member-entry.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Private member entry and shared results",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-posts-screens.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Posts on a schedule: the screens in Discord",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": true
-    },
-    {
-      "file": "2026-12-24-fair-dice.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — fair dice, and Combat points that count",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Plan your posts with /posts",
+      "kind": "feature",
+      "summary": "Administrators can prepare messages that SuperBot sends at a time they choose: every day, on chosen days, once on a date, or every few hours. Posts do not go out yet; the page says so until this is switched on for SuperBot."
+    },
     {
       "date": "2026-12-25",
       "title": "Setup, the AI and the control panel stop surprising you",
@@ -858,20 +864,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-13-multi-repo-orientation-review",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-13-session-ender-v3-4",
       "date": "2026-07-13",
@@ -3646,6 +3638,20 @@
     },
     {
       "session": "2026-12-25-posts-clock",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-posts-screens",
       "date": "2026-12-25",
       "model": "opus-5.6",
       "effort": "low",

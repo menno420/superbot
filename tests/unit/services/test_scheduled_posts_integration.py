@@ -1070,3 +1070,35 @@ async def test_the_migration_runs_twice(postgres):
     sql = (folder / "134_scheduled_posts.sql").read_text(encoding="utf-8")
     for _ in range(2):
         await pool.execute(sql)
+
+
+async def test_the_screens_make_a_post(postgres, guild, admin):
+    """/posts, "Yes" to the time zone, New post, the form, Save: for real."""
+    from views.server_management import posts as screens
+
+    press = AsyncMock(guild=guild, user=admin, channel=guild.get_channel(CHANNEL))
+    drawn = {}
+
+    async def show(_self, _press, new):
+        drawn["now"] = new
+
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(screens._Screen, "show", show)
+        _, question = await screens.build_posts(press)
+        await question.yes(press)
+        assert isinstance(drawn["now"], screens.ListScreen)
+        await drawn["now"].new(press)
+        form = press.response.send_modal.await_args.args[0]
+        form.message._value, form.time._value = "Good morning!", "8:00"
+        form.name._value = ""
+        await form.on_submit(press)
+        page = drawn["now"]
+        await page.save(press)
+        page.busy = False
+        await page.save(press)  # the same page once more changes it, no second post
+    found = await scheduled_posts.overview(guild)
+    (post,) = found["posts"]
+    assert found["zone"] == "Europe/Amsterdam"
+    assert (post["name"], post["on"]) == ("Good morning!", True)
+    assert post["when_words"] == "Every day at 08:00" and len(post["next"]) == 3
+    assert "Saved" in drawn["now"].embed().description

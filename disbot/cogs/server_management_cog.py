@@ -23,9 +23,11 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from core.runtime.interaction_helpers import safe_defer
 from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
 from views.private_panel import launch_private
 from views.server_management.hub import build_server_management_hub
+from views.server_management.posts import build_posts, open_posts
 
 logger = logging.getLogger("bot")
 
@@ -59,7 +61,7 @@ class ServerManagementCog(commands.Cog):
         guild = interaction.guild
         if guild is None:
             raise RuntimeError("Server Management hub requires a guild")
-        return await build_server_management_hub(guild)
+        return await build_server_management_hub(guild, interaction.user.id)
 
     @app_commands.command(
         name="server-management",
@@ -79,12 +81,33 @@ class ServerManagementCog(commands.Cog):
                 ephemeral=True,
             )
             return
-        embed, view = await build_server_management_hub(interaction.guild)
+        embed, view = await build_server_management_hub(
+            interaction.guild,
+            interaction.user.id,
+        )
         await interaction.response.send_message(
             embed=embed,
             view=view,
             ephemeral=True,
         )
+
+    @commands.command(name="posts")
+    @commands.guild_only()
+    @admin_or_owner()
+    async def posts(self, ctx: commands.Context) -> None:
+        """Plan messages that SuperBot sends at the time you choose."""
+        await launch_private(ctx, build_posts)
+
+    @app_commands.command(
+        name="posts",
+        description="Plan messages that SuperBot sends at the time you choose.",
+    )
+    @app_commands.default_permissions(administrator=True)
+    @app_admin_or_owner()
+    @app_commands.guild_only()
+    async def posts_slash(self, interaction: discord.Interaction) -> None:
+        if await safe_defer(interaction, ephemeral=True):
+            await open_posts(interaction)
 
 
 async def setup(bot: commands.Bot) -> None:
