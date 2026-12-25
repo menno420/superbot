@@ -67,7 +67,7 @@ class ModPanelView(PersistentView):
         custom_id="mod:warn",
     )
     async def warn_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        await interaction.response.send_modal(_WarnModal())
+        await _WarnModal().open_for(interaction)
 
     @discord.ui.button(
         label="⏳ Timeout",
@@ -76,7 +76,7 @@ class ModPanelView(PersistentView):
         custom_id="mod:timeout",
     )
     async def timeout_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        await interaction.response.send_modal(_TimeoutModal())
+        await _TimeoutModal().open_for(interaction)
 
     @discord.ui.button(
         label="👢 Kick",
@@ -85,7 +85,7 @@ class ModPanelView(PersistentView):
         custom_id="mod:kick",
     )
     async def kick_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        await interaction.response.send_modal(_KickModal())
+        await _KickModal().open_for(interaction)
 
     @discord.ui.button(
         label="🚫 Ban",
@@ -94,7 +94,7 @@ class ModPanelView(PersistentView):
         custom_id="mod:ban",
     )
     async def ban_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        await interaction.response.send_modal(_BanModal())
+        await _BanModal().open_for(interaction)
 
     @discord.ui.button(
         label="✅ Unban",
@@ -103,7 +103,7 @@ class ModPanelView(PersistentView):
         custom_id="mod:unban",
     )
     async def unban_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        await interaction.response.send_modal(_UnbanModal())
+        await _UnbanModal().open_for(interaction)
 
     @discord.ui.button(
         label="📋 Mod Logs",
@@ -112,7 +112,7 @@ class ModPanelView(PersistentView):
         custom_id="mod:logs",
     )
     async def modlogs_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        await interaction.response.send_modal(_ModLogsModal())
+        await _ModLogsModal().open_for(interaction)
 
     @discord.ui.button(
         label="⬛ Clear Warnings",
@@ -125,4 +125,4 @@ class ModPanelView(PersistentView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ):
-        await interaction.response.send_modal(_ClearWarningsModal())
+        await _ClearWarningsModal().open_for(interaction)
