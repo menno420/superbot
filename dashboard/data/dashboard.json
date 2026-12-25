@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T11:42:25Z",
+    "generated_at": "2026-12-25T12:25:56Z",
     "build": {
-      "commit": "816d5ae0",
-      "subject": "Merge pull request #2625 from menno420/codex/game-outcomes-privacy",
-      "committed_at": "2026-12-25T11:42:25Z"
+      "commit": "2865dd5a",
+      "subject": "Merge pull request #2627 from menno420/claude/rps-variations",
+      "committed_at": "2026-12-25T12:25:56Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3674,6 +3674,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-two-accounts-round-two.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — The test round with two accounts, second half",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-test-round-results.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — results of the test round",
@@ -4136,14 +4144,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-slash-plain-texts.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — The `/` menu uses the shared plain texts",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4431,20 +4431,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-multi-project-review-dispatch",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "review/verify",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-settle-once-checker-graduation",
       "date": "2026-07-11",
@@ -7223,6 +7209,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-two-accounts-round-two",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

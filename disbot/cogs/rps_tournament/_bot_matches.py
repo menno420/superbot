@@ -144,6 +144,7 @@ async def run_rps_bot_command(
             f"**{chosen.title}**, best of {best_of}.\n"
             f"Type your choice: {', '.join(label(m) for m in chosen.moves)}.",
         )
+        await ctx.send(f"🎮 The match is in {match_channel.mention}.")
 
 
 # ---------------------------------------------------------------------------

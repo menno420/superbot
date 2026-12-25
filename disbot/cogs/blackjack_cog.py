@@ -632,7 +632,7 @@ async def _launch_tournament(
 
     if announce:
         await announce.send(  # type: ignore[union-attr]
-            f"🃏 **Blackjack Tournament starting** with {len(tourn.players)} player(s)! "
+            f"🃏 **Blackjack Tournament starting** with {len(tourn.players)} players! "
             "Check your private channel.",
         )
 
@@ -671,7 +671,8 @@ async def _launch_tournament(
     for ps, ch, member in seats:
         try:
             await ch.send(
-                f"Welcome, {member.mention}! You have **{tourn.rounds}** rounds "
+                f"Welcome, {member.mention}! You have **{tourn.rounds}** "
+                f"round{'' if tourn.rounds == 1 else 's'} "
                 f"and start with **{TOURN_START_CHIPS}** chips. Good luck! 🃏",
             )
             await _start_tourn_round(ps, ch, tourn, bot)

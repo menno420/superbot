@@ -26,9 +26,9 @@ each *kind* of bug becomes a test over the whole bot. Look at every screen on ph
 | B2 | Two players use **Say what you do** at the same time | each gets a private "You mean: … ?"; only a yes counts, one choice each **Result, 2026-12-25, two accounts:** as expected, in Dutch and in English |
 | B3 | Reach the limits: **Invent a story** a fourth time on one day; in one adventure **Say what you do** and **No** about 60 times | "The AI writes at most 3 stories a day"; the story goes on with the written text and the buttons. **Known, read in the source:** the text box then says it does not see which choice is meant, and a refused story still uses one of the three tries. **Result, 2026-12-25:** fixed. The box says that the AI has read as much as it can and points to the buttons; a refused story says that it counts. Tested in code |
 | B4 | Turn the storyteller off during a story (`!settings`, Adventures), play two turns, turn it on again | written text, nothing hangs, **Say what you do** is gone from the next turn. A real failure of the AI: automatic tests or a test bot only **Result, 2026-12-25:** as expected. The settings page kept showing the old value and could not switch back: fixed, see section F |
-| B5 | Staff remove "The Bread That Ran Away" (New adventure → choose it → **Remove this story**); also try it while somebody plays | gone from the list; refused while it is played; an ordinary member has no such button |
+| B5 | Staff remove "The Bread That Ran Away" (New adventure → choose it → **Remove this story**); also try it while somebody plays | gone from the list; refused while it is played; an ordinary member has no such button **Result, 2026-12-25, two accounts:** as expected. An ordinary member has no such button. The final removal waits for the owner's yes: it is permanent |
 | B6 | A second server with AI on, nothing else changed: play one turn | **Invent a story** is there and the AI's text comes within seconds. With AI off, neither |
-| B7 | Legend, and lasting effects such as poison; an enemy that hits back and opens (#2583) | as described on the page |
+| B7 | Legend, and lasting effects such as poison; an enemy that hits back and opens (#2583) | as described on the page **Result, 2026-12-25:** Legend is as hard as described: the big hit took 18 of 25, the hero was knocked out and the story went on. The giant opens after a trick, is hit harder while open, and Defend stops the big hit. Poison comes from a skill of the second ring (stat level 10), weeks of play away: automatic tests only |
 | B8 | Look at the 19 scene pictures nobody has seen | no wrong or ugly one. A refused scene has none until the bot restarts |
 
 ## C. Pictures and the AI
@@ -55,6 +55,13 @@ Reviewed in the source on 2026-12-24: nothing found that must be fixed. To see l
 Poker, a tournament and a duel with several accounts; buying skill points back; changing character with learned
 skills; the second and third ring; a server where the bot may not make threads.
 
+**Results, 2026-12-25:** poker, a duel, a free and a paid Rock Paper Scissors tournament and a blackjack tournament with
+two accounts: fees, prizes and the end are right, see F. Buying points back works: 100 coins for one tree. Changing
+character with learned skills works: 500 coins, and skills the old head start paid for give their points back; the page
+promised they would stay, fixed. The second and third ring open at level 10 and 20 and were only seen locked.
+**Three or more players are really needed for:** a tournament of several rounds, side pots in poker, and an adventure
+with three or four heroes.
+
 ## F. Found with two accounts, 2026-12-25
 
 - **Panels went dead.** An old copy of a panel ran out of time and took the buttons of the new copy with it. Fixed for
@@ -71,6 +78,9 @@ skills; the second and third ring; a server where the bot may not make threads.
   and on again on the same page.
 - **A blackjack tournament** kept the fees when the bot may not make channels. Fixed.
 - A duel with two accounts works, also when the time runs out.
+- **Back to a menu** lost the picture above it. Fixed for every menu, with a test. `!rps` has its picture too.
+- **The storyteller** kept writing "fireball" after the move was over. It names a spell only when the rules did.
+- A challenge ran out after a minute; now three. The result says who won how many coins.
 
 ## 2026-12-25 follow-up
 

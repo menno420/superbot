@@ -35,7 +35,7 @@ class _RpsPvpChallengeView(discord.ui.View):
         bet: int,
         mode: str = DEFAULT_VARIATION,
     ):
-        super().__init__(timeout=60)
+        super().__init__(timeout=180)
         self.challenger = challenger
         self.opponent = opponent
         self.guild_id = guild_id

@@ -202,7 +202,9 @@ async def choose(guild_id: int, user_id: int, key: str, *, seen: int) -> Choice:
                 raise _ChosenMeanwhileError
             forgot = await _forget_what_is_too_much(guild_id, user_id, conn)
     except economy_service.InsufficientFundsError:
-        return Choice(False, f"Changing character costs **{cost}** 🪙.")
+        return Choice(
+            False, f"Changing character costs **{cost}** 🪙, and you have fewer."
+        )
     except _ChosenMeanwhileError:
         return Choice(False, _OLD_SCREEN)
     if cost:

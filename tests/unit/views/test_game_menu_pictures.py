@@ -20,7 +20,9 @@ from views.games.menu_picture import MENUS, put_above
 
 
 def test_every_game_has_one():
-    games = {key for key, meta in SUBSYSTEMS.items() if meta.get("parent_hub") == "games"}
+    games = {
+        key for key, meta in SUBSYSTEMS.items() if meta.get("parent_hub") == "games"
+    }
     assert games - {"quiz"} <= set(MENUS)  # the quiz draws its own, with the topic
     assert set(MENUS) - {"world"} <= set(SUBSYSTEMS)
 
@@ -31,7 +33,10 @@ def test_it_can_be_drawn_and_nothing_is_cut_off(game):
 
     title, line, scene = MENUS[game]
     assert scene in SCENES
-    assert Image.open(io.BytesIO(render_menu_banner(title, line, scene))).size == (860, 220)
+    assert Image.open(io.BytesIO(render_menu_banner(title, line, scene))).size == (
+        860,
+        220,
+    )
     theme = get_theme(None)
     assert load_font(theme.font_bold, 56).getlength(title) <= 700
     assert load_font(theme.font_regular, 28).getlength(line) <= 720
@@ -75,7 +80,11 @@ async def test_a_game_opens_without_it_when_drawing_fails(monkeypatch):
 
 async def test_the_style_of_the_server_wins_and_none_means_none(monkeypatch):
     drawn = []
-    monkeypatch.setattr(pictures, "render_menu_banner", lambda _t, _l, scene: drawn.append(scene) or b"x")
+    monkeypatch.setattr(
+        pictures,
+        "render_menu_banner",
+        lambda _t, _l, scene: drawn.append(scene) or b"x",
+    )
     monkeypatch.setattr(pictures, "may_attach", lambda *_a: True)
     style = AsyncMock(return_value="auto")
     monkeypatch.setattr(pictures, "load_style", style)
@@ -93,7 +102,34 @@ async def test_both_ways_to_send_a_menu_pass_it_on(monkeypatch):
     ctx = MagicMock(send=AsyncMock(return_value=SimpleNamespace(id=9)))
     await base.send_panel(ctx, embed=discord.Embed(), view=view)
     assert ctx.send.await_args.kwargs["file"].filename == "farm.jpg"
-    monkeypatch.setattr(panel_manager.message_anchor_manager, "get", AsyncMock(return_value=None))
+    monkeypatch.setattr(
+        panel_manager.message_anchor_manager, "get", AsyncMock(return_value=None)
+    )
     monkeypatch.setattr(panel_manager.message_anchor_manager, "upsert", AsyncMock())
     await panel_manager.get_or_render_panel(ctx, "mining", discord.Embed(), view)
     assert ctx.send.await_args.kwargs["file"].filename == "farm.jpg"
+
+
+@pytest.mark.parametrize(
+    ("shown", "kept"),
+    [("adventure.jpg", True), ("fishing.jpg", False), ("card.png", False)],
+)
+async def test_back_to_a_menu_keeps_its_own_picture(shown, kept):
+    """Back used to throw the picture away: the page is built anew without it."""
+    from views.navigation import attach_back_button
+
+    class Menu(discord.ui.View):
+        SUBSYSTEM = "adventure"
+
+    async def build(_interaction):
+        return discord.Embed(title="Adventures"), Menu()
+
+    page = discord.ui.View()
+    attach_back_button(page, label="Back", custom_id="x:back", parent_builder=build)
+    picture = SimpleNamespace(filename=shown)
+    press = MagicMock(message=SimpleNamespace(id=5, flags=None, attachments=[picture]))
+    press.response.is_done = MagicMock(return_value=True)
+    press.followup.edit_message = AsyncMock()
+    await page.children[0].callback(press)
+    sent = press.followup.edit_message.await_args.kwargs["attachments"]
+    assert sent == ([picture] if kept else [])

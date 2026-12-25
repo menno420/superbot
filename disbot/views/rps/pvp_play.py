@@ -230,6 +230,9 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
                     winner_id=winner_id,
                     reason="rps:pvp_win",
                 )
+                if settlement.paid:
+                    loser = self.p2 if winner_id == self.p1.id else self.p1
+                    result += f"\n**+{self.bet}** 🪙 from {loser.mention}"
             else:
                 settlement = await game_wager_workflow.refund_pvp(
                     **kwargs,

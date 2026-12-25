@@ -21,6 +21,8 @@ from utils.rps_rules import (
     variation_names,
 )
 from utils.ui_constants import GAME_COLOR
+from views.base import send_panel
+from views.games.menu_picture import put_above
 from views.rps import _RpsPvpChallengeView, _RpsView
 
 
@@ -43,11 +45,9 @@ async def run_quickrps_command(
     if target is None and bet is None:
         from views.games.rps_panel import RPSPanelView, build_rps_overview_embed
 
-        panel = RPSPanelView(ctx.author, mode)
-        panel.message = await ctx.send(
-            embed=build_rps_overview_embed(mode),
-            view=panel,
-        )
+        panel, embed = RPSPanelView(ctx.author, mode), build_rps_overview_embed(mode)
+        await put_above(panel, embed, "rps_tournament", ctx)
+        await send_panel(ctx, embed=embed, view=panel)
         return
     bet = bet or 0
     if bet < 0:

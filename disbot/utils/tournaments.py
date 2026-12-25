@@ -49,7 +49,7 @@ class TournamentRegistration:
                     f"❌ Need **{self.entry_fee}** 🪙 to enter (you have {bal})."
                 )
         self.players.add(user_id)
-        return True, f"✅ Registered! ({len(self.players)} player(s) so far)"
+        return True, f"✅ Registered! (Players so far: {len(self.players)})"
 
     # Note (P0-1): fee collection moved OUT of this shared helper into
     # ``services.game_wager_workflow.enter_tournament``, which debits the

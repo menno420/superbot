@@ -208,7 +208,11 @@ class EconomyCog(commands.Cog):
             name="Coins earned", value=f"**+{claim.amount}** 🪙", inline=True
         )
         embed.add_field(name="Balance", value=f"**{claim.balance}** 🪙", inline=True)
-        embed.add_field(name="Streak", value=f"🔥 **{claim.streak}** days", inline=True)
+        embed.add_field(
+            name="Streak",
+            value=f"🔥 **{claim.streak}** day{'' if claim.streak == 1 else 's'}",
+            inline=True,
+        )
         embed.add_field(name="Total claims", value=str(claim.claims), inline=True)
         embed.set_footer(text=f"Current odds → {chance_preview}")
         await ctx.send(embed=embed)

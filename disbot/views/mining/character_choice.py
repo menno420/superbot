@@ -77,7 +77,8 @@ async def build_choice(
     if sheet.cost:
         lines += [
             "",
-            f"Changing costs {sheet.cost} 🪙. What you learned stays yours.",
+            f"Changing costs {sheet.cost} 🪙. What you trained stays yours. Skills "
+            "you paid for with this character's head start give their points back.",
         ]
     embed = discord.Embed(
         title="🧭 Who are you?",
