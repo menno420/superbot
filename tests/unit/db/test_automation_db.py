@@ -179,9 +179,8 @@ async def test_set_enabled_on_plans_the_next_moment(_mock_pool):
 async def test_set_enabled_off_leaves_no_moment_and_drops_what_was_claimed(_mock_pool):
     when = datetime(2026, 12, 28, 7, tzinfo=timezone.utc)
     await db.set_enabled(7, 10, False, next_run_at=when)
-    rule, runs = _mock_pool.execute.await_args_list
-    assert rule.args[1:5] == (7, 10, False, None)
-    assert "'skipped'" in runs.args[0]
+    assert _mock_pool.execute.await_args.args[1:5] == (7, 10, False, None)
+    assert "'skipped'" in _mock_pool.fetch.await_args.args[0]
 
 
 @pytest.mark.asyncio

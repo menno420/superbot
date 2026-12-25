@@ -118,6 +118,15 @@ async def _save(guild, admin, zone="Europe/Amsterdam", **more):
     return await pipeline.save_post(guild, admin, **asked)
 
 
+async def _store(rule_id, trigger_config, next_run_at):
+    """Put a plan in the database that the screens would not make."""
+    await pool.execute(
+        "UPDATE automation_rules SET trigger_config = $2::JSONB, next_run_at = $3 "
+        "WHERE id = $1",
+        (rule_id, db._encode(trigger_config), next_run_at),
+    )
+
+
 async def _runs(rule_id):
     rows = await pool.fetchall(
         "SELECT * FROM automation_runs WHERE rule_id=$1 ORDER BY id", (rule_id,)
@@ -445,6 +454,57 @@ async def test_a_new_zone_names_a_one_time_post_that_is_past_there(
     await _save(guild, admin, zone="", rule_id=post.rule_id, trigger_config=later)
     rule = await db.get_rule(post.rule_id)
     assert rule["enabled"] and rule["next_run_at"] == utc(2026, 12, 29, 23, 0)
+
+
+async def test_a_new_zone_moves_a_one_time_post_that_waits_to_be_sent(
+    postgres, clock, guild, admin
+):
+    once = {"repeat": "once", "time": "08:00", "date": "2026-12-28"}
+    post = await _save(guild, admin, trigger_config=once)
+    clock.now = EIGHT + timedelta(seconds=10)
+    guild.get_channel = lambda _id: None
+    guild.fetch_channel = AsyncMock(side_effect=http_error(503))  # so it waits
+    await _scheduler(guild).tick()
+    assert await _runs(post.rule_id) == ["queued"]
+
+    await pipeline.set_zone(guild, admin, "Europe/London")
+    assert await _runs(post.rule_id) == ["skipped"]
+    rule = await db.get_rule(post.rule_id)
+    assert rule["enabled"] and rule["next_run_at"] == EIGHT + timedelta(hours=1)
+
+
+async def test_quiet_hours_that_began_while_a_post_waited_stop_it(
+    postgres, clock, guild, admin
+):
+    post = await _save(guild, admin)
+    await _store(post.rule_id, {**DAILY, "quiet_hours": [8, 9]}, EIGHT)
+    clock.now = EIGHT + timedelta(minutes=59)
+    channel = guild.get_channel(CHANNEL)
+    guild.get_channel = lambda _id: None
+    guild.fetch_channel = AsyncMock(side_effect=http_error(503))
+    bot = _scheduler(guild)
+    await bot.tick()
+    clock.forward(minutes=1)
+    guild.get_channel = lambda _id: channel
+    await bot.tick()
+    assert (await _runs(post.rule_id), sends(guild)) == (["skipped"], 0)
+
+
+async def test_an_interval_from_before_the_fixed_start_goes_on(
+    postgres, clock, guild, admin
+):
+    post = await _save(
+        guild,
+        admin,
+        trigger_kind="interval",
+        trigger_config={"interval_minutes": 360},
+    )
+    await _store(post.rule_id, {"interval_minutes": 360}, EIGHT)
+    clock.now = EIGHT + timedelta(seconds=20)
+    await _scheduler(guild).tick()
+    rule = await db.get_rule(post.rule_id)
+    assert rule["enabled"] and rule["next_run_at"] == EIGHT + timedelta(hours=6)
+    assert sends(guild) == 1
 
 
 async def test_a_new_zone_passes_a_rule_that_can_not_be_read(

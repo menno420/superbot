@@ -672,10 +672,13 @@ class AutomationMutationPipeline:
                 ):
                     continue
                 slot = rule["next_run_at"]
-                if slot is not None and rule["trigger_kind"] == "scheduled_time":
-                    if slot <= now:
-                        await db.record_unsent(rule, "missed", conn=conn)
+                waiting = rule["trigger_kind"] == "scheduled_time" and (
                     await db.skip_queued(rule["id"], guild.id, conn=conn)
+                )
+                # A one-time post that waits to be sent has no next moment any more.
+                if rule["trigger_kind"] == "scheduled_time" and (slot or waiting):
+                    if slot is not None and slot <= now:
+                        await db.record_unsent(rule, "missed", conn=conn)
                     reason = "time_passed"
                     try:
                         slot = _moved(rule, name, place, sent.get(rule["id"]), now)

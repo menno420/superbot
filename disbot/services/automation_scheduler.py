@@ -182,6 +182,9 @@ class AutomationScheduler:
         rule_id, guild_id = int(rule["id"]), int(rule["guild_id"])
         kind, config = rule["trigger_kind"], rule["trigger_config"]
         planned, now = rule["next_run_at"], _now_utc()
+        if kind == "interval" and not config.get("start_at"):
+            # Rules from before the fixed start: count on from the planned moment.
+            config = {**config, "start_at": planned.isoformat()}
         try:
             following = schedule_times.next_slot(kind, config, rule["timezone"], now)
             too_late = now - planned > schedule_times.grace(kind, config)
@@ -223,6 +226,11 @@ class AutomationScheduler:
         if _now_utc() - run["scheduled_for"] > late:
             if await db.finish_run(run_id, guild_id, was=("queued",), status="missed"):
                 self.counters.rules_missed += 1
+            return
+
+        if _in_quiet_hours(rule):  # it waited, and they began meanwhile
+            if await db.finish_run(run_id, guild_id, was=("queued",), status="skipped"):
+                self.counters.rules_skipped_quiet_hours += 1
             return
 
         prepared = None
