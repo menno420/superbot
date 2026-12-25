@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 import discord
 
 import config
+from core.runtime import usage as meter
 from core.runtime.component_registry import progress_bar
 from core.runtime.interaction_helpers import safe_defer
 from services import usage_service
@@ -79,23 +80,38 @@ class UsageView(discord.ui.View):
         detail: str | None = None,
         switch_mode: bool = False,
     ) -> None:
-        if not await _owner(interaction):
-            return
-        local = self.local != toggle
-        if local and interaction.guild_id is None:
-            await interaction.response.send_message(
-                "Open this page in a server to filter it.", ephemeral=True
-            )
-            return
-        if not await safe_defer(interaction):
-            return
-        await _show(
-            interaction,
-            days or self.days,
-            local,
-            detail or self.detail,
-            graphical=self.graphical != switch_mode,
+        feature = (
+            "usage.period"
+            if days
+            else "usage.scope"
+            if toggle
+            else "usage.mode"
+            if switch_mode
+            else "usage.section"
+            if detail
+            else "usage.refresh"
         )
+        with meter.direct(interaction, feature) as observed:
+            if not await _owner(interaction):
+                observed.outcome = "denied"
+                return
+            local = self.local != toggle
+            if local and interaction.guild_id is None:
+                await interaction.response.send_message(
+                    "Open this page in a server to filter it.", ephemeral=True
+                )
+                observed.outcome = "denied"
+                return
+            if not await safe_defer(interaction):
+                observed.outcome = "error"
+                return
+            await _show(
+                interaction,
+                days or self.days,
+                local,
+                detail or self.detail,
+                graphical=self.graphical != switch_mode,
+            )
 
     @discord.ui.button(label="Today", row=0)
     async def today(
@@ -137,8 +153,11 @@ class UsageView(discord.ui.View):
     async def budget(
         self, interaction: discord.Interaction, _: discord.ui.Button
     ) -> None:
-        if await _owner(interaction):
-            await open_image_budget(interaction)
+        with meter.direct(interaction, "usage.budget") as observed:
+            if await _owner(interaction):
+                await open_image_budget(interaction)
+            else:
+                observed.outcome = "denied"
 
     @discord.ui.select(placeholder="Choose a breakdown", row=2)
     async def section(

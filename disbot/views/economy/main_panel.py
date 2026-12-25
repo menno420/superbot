@@ -321,8 +321,9 @@ class EconomyPanelView(PersistentView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ):
-        embed = await _build_economy_embed(interaction.user, interaction.guild_id)
-        await interaction.response.edit_message(embed=embed, view=self)
+        with usage.direct(interaction, "economy.overview"):
+            embed = await _build_economy_embed(interaction.user, interaction.guild_id)
+            await interaction.response.edit_message(embed=embed, view=self)
 
 
 def attach_back_to_economy_button(

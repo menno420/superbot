@@ -192,13 +192,13 @@ def test_from_row_essential_anchor_defaults_none_when_absent():
 @pytest.mark.asyncio
 async def test_set_essential_anchor_passes_through(_mock_db):
     await svc.set_essential_anchor(1, 555, 0)
-    _mock_db["set_essential_anchor"].assert_awaited_once_with(1, 555, 0)
+    _mock_db["set_essential_anchor"].assert_awaited_once_with(1, 555, 0, None)
 
 
 @pytest.mark.asyncio
 async def test_set_essential_step_passes_through(_mock_db):
     await svc.set_essential_step(1, 4)
-    _mock_db["set_essential_step"].assert_awaited_once_with(1, 4)
+    _mock_db["set_essential_step"].assert_awaited_once_with(1, 4, None)
 
 
 @pytest.mark.asyncio

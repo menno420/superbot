@@ -287,7 +287,7 @@ async def test_failed_workspace_and_blocked_features_leave_review_and_saved_step
             new=AsyncMock(return_value=(None, None, "no_channel")),
         ),
         patch.object(setup_session, "clear_essential_anchor", new=AsyncMock()) as clear,
-        patch.object(setup_session, "set_essential_step", new=AsyncMock()) as save,
+        patch.object(setup_session, "set_essential_anchor", new=AsyncMock()) as save,
     ):
         for index, action in enumerate(("workspace", "continue", "manual")):
             it = click(member, channel, 100 + index)
@@ -378,3 +378,136 @@ async def test_resume_ticket_configuration_with_existing_role_but_no_role_creati
     ):
         await view.apply(click(member, channel))
         save.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_resume_restores_single_selected_step_even_from_a_different_review():
+    guild, channel, member = environment()
+    flow = EssentialFlow(member, guild)
+    flow.configure(DEFAULTS, manual=True, resume=None)
+    assert flow.step_counter() == "Step 1 of 1" and flow.index == 7
+    with patch.object(
+        setup_session.db, "set_essential_anchor", new=AsyncMock()
+    ) as save:
+        await flow.persist_progress()
+    gid, message, cursor, payload = save.await_args.args
+    assert (gid, message, cursor) == (1, None, 7)
+    assert payload == {"version": 1, "steps": [7], "skipped": [], "manual": True}
+    session = SimpleNamespace(
+        essential_step=cursor,
+        essential_progress=setup_session.EssentialProgress.parse(payload),
+    )
+    selected = frozenset({"logging"})
+    panel = AccessView(
+        member, session, await review(guild, channel, None, selected), selected
+    )
+    it = click(member, channel)
+    with (
+        patch.object(
+            setup_session, "resume_session", new=AsyncMock(return_value=session)
+        ),
+        patch.object(
+            setup_session.db, "set_essential_anchor", new=AsyncMock()
+        ) as write,
+    ):
+        await panel.handle(it, "resume")
+    resumed = it.followup.edit_message.await_args.kwargs["view"].flow
+    resumed.back()
+    assert resumed.index == 7 and resumed.step_counter() == "Step 1 of 1"
+    assert resumed.manual and not resumed.unavailable
+    write.assert_awaited_once_with(*save.await_args.args)
+
+
+@pytest.mark.asyncio
+async def test_resume_rechecks_permissions_keeps_skips_and_never_grants_creation():
+    guild, channel, member = environment(
+        manage_messages=True,
+        manage_channels=True,
+        manage_roles=True,
+        embed_links=True,
+        read_message_history=True,
+        attach_files=True,
+    )
+    flow = EssentialFlow(member, guild)
+    flow.configure(
+        frozenset({"welcome", "automod", "ticket", "chat"}), manual=True, resume=None
+    )
+    flow.record_skipped(flow.current_view().title)
+    flow.advance()
+    assert flow.step_counter() == "Step 2 of 3"
+    session = SimpleNamespace(
+        essential_step=flow.index, essential_progress=flow.progress()
+    )
+    channel.permissions_for.return_value.manage_messages = False
+    resumed = EssentialFlow(member, guild)
+    resumed.restore(session)
+    assert resumed.index == 7 and resumed.step_counter() == "Step 2 of 2"
+    assert resumed.skipped == ["Greet new members"]
+    assert not resumed.can_create(Action.CREATE_ROLE)
+    channel.permissions_for.return_value.manage_messages = True
+    again = EssentialFlow(member, guild)
+    again.restore(
+        SimpleNamespace(
+            essential_step=resumed.index, essential_progress=resumed.progress()
+        )
+    )
+    assert again.step_counter() == "Step 3 of 3"
+    again.back()
+    assert again.index == 3
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "progress",
+    [
+        None,
+        {"version": 2},
+        {"version": 1, "steps": [True], "skipped": [], "manual": True},
+    ],
+)
+async def test_stale_resume_cannot_restart_or_expand_saved_setup(progress):
+    guild, channel, member = environment()
+    session = SimpleNamespace(
+        essential_step=7,
+        essential_progress=setup_session.EssentialProgress.parse(progress),
+    )
+    panel = AccessView(
+        member, session, await review(guild, channel, None, DEFAULTS), DEFAULTS
+    )
+    if progress is None:
+        session.essential_step = None
+    it = click(member, channel)
+    with (
+        patch.object(
+            setup_session, "resume_session", new=AsyncMock(return_value=session)
+        ),
+        patch.object(setup_session, "set_essential_anchor", new=AsyncMock()) as save,
+    ):
+        await panel.handle(it, "resume")
+    save.assert_not_awaited()
+    assert it.followup.send.await_args.kwargs["ephemeral"]
+    it.followup.edit_message.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_revoked_delegate_with_discord_admin_cannot_resume_from_stale_review():
+    guild, channel, member = environment()
+    member.id = 77
+    member.guild_permissions.administrator = True
+    session = SimpleNamespace(essential_step=4, delegated_admins=(77,))
+    panel = AccessView(
+        member, session, await review(guild, channel, None, DEFAULTS), DEFAULTS
+    )
+    assert panel.writable
+    session.delegated_admins = ()
+    it = click(member, channel)
+    with (
+        patch.object(
+            setup_session, "resume_session", new=AsyncMock(return_value=session)
+        ),
+        patch.object(EssentialFlow, "prepared_view", new=AsyncMock()) as read,
+    ):
+        await panel.handle(it, "resume")
+    read.assert_not_awaited()
+    assert it.followup.send.await_args.kwargs["ephemeral"]
+    it.followup.edit_message.assert_not_awaited()

@@ -1132,13 +1132,12 @@ async def test_persist_progress_sets_step_when_not_done():
     flow = es.EssentialFlow(_member(), _guild())
     flow.index = 3
     with (
-        patch("services.setup_session.set_essential_step", new=AsyncMock()) as step,
+        patch("services.setup_session.set_essential_anchor", new=AsyncMock()) as step,
         patch("services.setup_session.clear_essential_anchor", new=AsyncMock()) as clr,
         patch("services.setup_session.finish_essential", new=AsyncMock()) as done,
     ):
         await flow.persist_progress()
-    # Mid-flow: persist the position only.
-    step.assert_awaited_once_with(1, 3)
+    step.assert_awaited_once_with(1, None, 3, flow.progress())
     clr.assert_not_awaited()
     done.assert_not_awaited()
 
@@ -1148,7 +1147,7 @@ async def test_persist_progress_finalizes_when_done():
     flow = es.EssentialFlow(_member(), _guild())
     flow.index = flow.total  # reached the summary
     with (
-        patch("services.setup_session.set_essential_step", new=AsyncMock()) as step,
+        patch("services.setup_session.set_essential_anchor", new=AsyncMock()) as step,
         patch("services.setup_session.clear_essential_anchor", new=AsyncMock()) as clr,
         patch("services.setup_session.finish_essential", new=AsyncMock()) as done,
     ):
@@ -1242,7 +1241,12 @@ async def test_open_in_setup_channel_records_essential_anchor():
 
     assert reason == "ok"
     # The flow message id + step 0 are recorded so the on-ready sweep can revive it.
-    anchor.assert_awaited_once_with(guild.id, 4321, 0)
+    anchor.assert_awaited_once_with(
+        guild.id,
+        4321,
+        0,
+        es.setup_session.EssentialProgress(tuple(range(8)), (), False),
+    )
     mip.assert_awaited_once_with(guild.id)
 
 

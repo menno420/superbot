@@ -1,1 +1,0 @@
-- `codex/resume-private-usage` - Setup progress, privacy checks and direct navigation usage - `disbot/views/setup/essential_setup.py` `disbot/services/setup_session.py` `disbot/utils/db/setup_session.py` `disbot/cogs/inventory_cog.py` `disbot/views/ai/usage.py` `disbot/views/economy/` - 2026-12-25 - in progress

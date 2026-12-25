@@ -57,10 +57,14 @@ The evaluator in `disbot/services/setup_capabilities.py` checks guild creation
 permissions separately from a channel's effective permissions and target hierarchy.
 `setup_review.py` combines these with feature settings and command policy. The labels
 describe choices and never authorize mutations. Use-time checks and resource health
-read current state on demand. No additional polling loop, permission table or migration
-is needed. Essential Setup stores the step number, not ephemeral menus or unsaved
-choices. **Resume setup** continues with automatic creation off. Starting again
-replaces that saved position. Recheck the desired features after a restart.
+read current state on demand. This needs no polling loop. Migration 132 adds a nullable JSONB field to the existing
+setup session. It holds ordered step indices, explicit skips and existing-only mode.
+A single write saves this alongside the migration 099 cursor. It excludes permission
+snapshots, free text and draft selections. **Resume setup** rechecks current access
+and keeps automatic resource creation off. Older rows continue from the stored
+index with the original eligible steps. Restart setup to choose a narrower scope.
+A fresh private flow detaches any workspace message. Finishing clears quick
+progress while preserving the advanced wizard draft.
 
 ## What & where
 
