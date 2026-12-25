@@ -14,16 +14,10 @@ from discord.ext import commands
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.permission_checks import member_has_perms_or_owner
-from services.giveaway_config import MAX_PROOF_MINUTES, MAX_WINNERS, MIN_WINNERS
-from services.giveaway_service import GiveawayError
-from services.settings_mutation import (
-    SettingsMutationError,
-    SettingsMutationPipeline,
-    UnauthorizedSettingsMutationError,
-)
+from services.giveaway_config import MAX_PROOF_MINUTES
 from utils.helpers import _parse_member
 from utils.ui_constants import ECONOMY_COLOR
-from views.base import BaseView, HubView
+from views.base import HubView
 
 
 class PrizeWinnerModal(discord.ui.Modal, title="Grant Prize Access"):  # type: ignore[call-arg]
@@ -104,134 +98,6 @@ class TimedPrizeModal(PrizeWinnerModal, title="Timed Prize Access"):  # type: ig
         await self._grant(interaction, minutes=int(raw))
 
 
-class GiveawayModal(discord.ui.Modal, title="Start a giveaway here"):  # type: ignore[call-arg]
-    """The three things a giveaway needs; it is posted in this channel.
-
-    ``/giveaway start`` stays for another channel or a required role. Both go
-    through the cog's one start path, with the same checks.
-    """
-
-    prize: discord.ui.TextInput = discord.ui.TextInput(
-        label="What can people win?",
-        max_length=200,
-    )
-    duration: discord.ui.TextInput = discord.ui.TextInput(
-        label="How long does it run?",
-        placeholder="30m, 2h or 1d",
-        default="1d",
-        max_length=20,
-    )
-    winners: discord.ui.TextInput = discord.ui.TextInput(
-        label="How many winners?",
-        default="1",
-        max_length=3,
-    )
-
-    def __init__(self, cog: Any) -> None:
-        super().__init__()
-        self.cog = cog
-
-    async def on_submit(self, interaction: discord.Interaction) -> None:
-        if not await reject_without_manage_channels(interaction):
-            return
-        channel = interaction.channel
-        if interaction.guild is None or not isinstance(channel, discord.TextChannel):
-            await interaction.response.send_message(
-                "Open this in the text channel where the giveaway should be.",
-                ephemeral=True,
-            )
-            return
-        count = self.winners.value.strip()
-        if not count.isdecimal() or not MIN_WINNERS <= int(count) <= MAX_WINNERS:
-            await interaction.response.send_message(
-                f"❌ Winners must be a number from {MIN_WINNERS} to {MAX_WINNERS}.",
-                ephemeral=True,
-            )
-            return
-        if not await safe_defer(interaction, ephemeral=True, thinking=True):
-            return
-        try:
-            text = await self.cog._start_giveaway(
-                interaction.guild,
-                channel,
-                interaction.user,
-                prize=self.prize.value,
-                duration_text=self.duration.value,
-                winners=int(count),
-                required_role=None,
-            )
-        except GiveawayError as exc:
-            text = f"❌ {exc}"
-        await safe_followup(interaction, text, ephemeral=True)
-
-
-class GiveawayListView(BaseView):
-    """Under the list of running giveaways: start one, or switch them on first."""
-
-    def __init__(
-        self,
-        author: discord.Member | discord.User,
-        cog: Any,
-        *,
-        enabled: bool,
-    ) -> None:
-        super().__init__(author)
-        self.cog = cog
-        # One of the two: a form that would be refused is no help.
-        self.remove_item(self.turn_on if enabled else self.start)
-
-    @discord.ui.button(
-        label="Start a giveaway",
-        emoji="🎉",
-        style=discord.ButtonStyle.primary,
-    )
-    async def start(
-        self,
-        interaction: discord.Interaction,
-        _button: discord.ui.Button,
-    ) -> None:
-        if await reject_without_manage_channels(interaction):
-            await interaction.response.send_modal(GiveawayModal(self.cog))
-
-    @discord.ui.button(
-        label="Turn giveaways on",
-        emoji="🎉",
-        style=discord.ButtonStyle.success,
-    )
-    async def turn_on(
-        self,
-        interaction: discord.Interaction,
-        _button: discord.ui.Button,
-    ) -> None:
-        if not await safe_defer(interaction):
-            return
-        try:
-            await SettingsMutationPipeline().set_value(
-                interaction.guild,
-                "proof_channel",
-                "giveaways_enabled",
-                True,
-                interaction.user,
-            )
-        except UnauthorizedSettingsMutationError:
-            await safe_followup(
-                interaction,
-                "Only server admins can turn giveaways on.",
-                ephemeral=True,
-            )
-            return
-        except SettingsMutationError:
-            await safe_followup(
-                interaction,
-                "That could not be saved. Please try again.",
-                ephemeral=True,
-            )
-            return
-        embed, view = await self.cog._giveaway_list(interaction.guild, interaction.user)
-        view.message = interaction.message
-        await safe_edit(interaction, embed=embed, view=view)
-
-
 class PrizeManagerView(HubView):
     """Interactive prize channel management panel."""
 
@@ -309,6 +175,8 @@ class PrizeManagerView(HubView):
     ):
         if not await reject_without_manage_channels(interaction):
             return
+        from views.giveaway_builder import GiveawayModal  # it imports this module
+
         await interaction.response.send_modal(GiveawayModal(self.cog))
 
     @discord.ui.button(

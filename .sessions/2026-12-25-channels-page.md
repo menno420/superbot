@@ -13,12 +13,14 @@
 - The bot can now remove a choice again (`command_routing.set_place`); before, a channel could never follow the server
   once it had a choice.
 - Protection can not be switched off for one channel or category through the control API.
+- After the review, in a cloud session: the page now says so when one part of a feature (one cog, such as `BTD6OpsCog`)
+  has a choice of its own, which the bot puts before the feature's.
 
 **Decisions made alone:** Mining stays off in Arena and Adventures, so `!character` works in the Mine only. A type leaves
 levels, points, tickets, giveaways and sign-ups alone. The way back is kept in the browser, not in the bot. The demo has AI on.
 
-**Known limits:** the new SQL never ran against a real database in a test; the first saved choice in a test server shows
-it. The way back is only in the browser that made the change. Discord's own setup still allows moderation off per channel.
+**Known limits:** the real-database test of saving and undoing runs only where `DATABASE_URL` is set, so not in the checks on
+GitHub. The way back is only in the browser that made the change. Discord's own setup still allows moderation off per channel.
 
 **Context delta:** needed but not pointed to: `command_access` is a second lock per channel, next to routing.
 

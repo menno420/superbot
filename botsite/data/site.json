@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T17:21:46Z",
+    "generated_at": "2026-12-25T17:34:15Z",
     "build": {
-      "commit": "41d91609",
-      "subject": "Start the Channels page: claim and session card",
-      "committed_at": "2026-12-25T17:21:46Z"
+      "commit": "dd4b7af1",
+      "subject": "Merge branch 'claude/channels-page' of https://github.com/menno420/superbot into claude/channels-page",
+      "committed_at": "2026-12-25T17:34:15Z"
     }
   },
   "counts": {
@@ -17438,6 +17438,12 @@
       "title": "Give every channel its own purpose",
       "kind": "feature",
       "summary": "Server administrators can choose on the website what works in each channel, with ready-made types such as Mine, Arena and Chat only."
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Giveaways with requirements and tickets",
+      "kind": "feature",
+      "summary": "Staff can now choose who may enter a giveaway (roles, level, days in the server, a score such as creature battles won) and give loyal members more tickets. Start a giveaway in !giveaway shows a preview first. Members press My chances to see what they still need, how many tickets they have and why. Without changes, everybody has the same chance, as before."
     },
     {
       "date": "2026-12-24",

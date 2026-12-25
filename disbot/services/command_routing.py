@@ -503,6 +503,16 @@ async def off_for_server(guild_id: int) -> dict[str, str]:
     return {key: why.feature for key, why in off.items() if why is not None}
 
 
+def parts_with_a_choice(rules: RoutingRules) -> dict[str, str]:
+    """Single cogs of a split feature with a choice of their own → that feature.
+
+    Within one place such a choice beats the feature's (see :func:`switched_off`).
+    """
+    parts = {key for chosen in rules.values() for key in chosen} - SUBSYSTEMS.keys()
+    found = {part: _feature_of(part) for part in sorted(parts)}
+    return {part: key for part, key in found.items() if key and not stays_on(part)}
+
+
 async def parts_off_for_server(guild_id: int) -> list[str]:
     """Single cogs of a split feature that are off for the server by their own choice.
 
@@ -527,6 +537,7 @@ __all__ = [
     "is_cog_enabled",
     "is_protection",
     "list_for_guild",
+    "parts_with_a_choice",
     "place_features",
     "place_of",
     "rules_or_empty",

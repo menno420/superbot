@@ -10,11 +10,14 @@ const choicesOf = (data) =>
 /**
  * Whether a feature is on in a place, and through which choice.
  * `path` goes from the place itself up to the server: ["channel:1", "category:2", "guild"].
+ * `key` can also be one part of a feature (`data.parts`): its own choice comes first.
  */
 const whatWorks = (data, choices, path, key) => {
-  if (data.always_on.includes(key)) return { on: true };
-  const feature = data.features.find((f) => f.key === key) || { needs: [] };
-  const names = data.groups.includes(feature.group) ? [key, feature.group] : [key];
+  const whole = (data.parts || {})[key] || key;
+  if (data.always_on.includes(whole)) return { on: true };
+  const feature = data.features.find((f) => f.key === whole) || { needs: [] };
+  const names = [...new Set([key, whole])];
+  if (data.groups.includes(feature.group)) names.push(feature.group);
   let answer = { on: true };
   for (const at of path) {
     const here = choices[at] || {};
@@ -81,6 +84,10 @@ if (typeof document !== "undefined") (() => {
       : state.at === "guild" ? "chosen for the whole server" : `from the category ${open.dataset.categoryName}`;
     return `${word}${state.by === key ? "" : ` with the ${names[state.by]}`}, ${from}.`;
   };
+  /** Parts of a feature whose own choice makes them differ from that feature. */
+  const partsApart = (all, path) => Object.entries(data.parts || {})
+    .map(([part, whole]) => ({ part, whole, state: whatWorks(data, all, path, part) }))
+    .filter(({ part, whole, state }) => state.by === part && state.on !== whatWorks(data, all, path, whole).on);
   const press = (buttons, chosen) => buttons.forEach((b) => b.setAttribute("aria-pressed", String(chosen(b))));
 
   const drawList = () => {
@@ -104,6 +111,28 @@ if (typeof document !== "undefined") (() => {
     $("ai").querySelector("[data-ai=inherit]").textContent = `Same as ${above()}`;
   };
 
+  const drawParts = (path) => {
+    $("parts").replaceChildren(...partsApart(choices, path).map(({ part, whole, state }) => {
+      const box = document.createElement("div");
+      box.className = "mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200";
+      const here = state.at === place();
+      const from = here ? "chosen here" : state.at === "guild" ? "chosen for the whole server; change it on the server's page" : `chosen for the category ${open.dataset.categoryName}; change it there`;
+      const text = document.createElement("span");
+      text.textContent = `One part of ${names[whole]} is switched ${state.on ? "on" : "off"} separately: ${part}, ${from}.`;
+      box.append(text);
+      // Taking away an "on" of protection could switch it off here: nothing to press.
+      if (here && (can.includes(whole) || !state.on)) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.part = part;
+        button.className = $("undo").className;
+        button.textContent = "Remove this choice";
+        box.append(button);
+      }
+      return box;
+    }));
+  };
+
   const drawPreview = () => {
     $("preview").hidden = !trying;
     press($$(".type"), (b) => trying && b.dataset.type === trying.slug);
@@ -121,6 +150,7 @@ if (typeof document !== "undefined") (() => {
     $("turns-off").textContent = off.length ? `Turns off: ${list(off)}.` : "";
     const notes = [];
     if (!changed.length && !already) notes.push(trying.slug === "same" ? "What works here stays the same." : "What works here stays the same, also when the server's choices change later.");
+    for (const { part, whole, state } of partsApart(next, path)) notes.push(`One part of ${names[whole]} stays ${state.on ? "on" : "off"}: ${part} has a choice of its own.`);
     if (isCategory() && !already) notes.push("Channels with a choice of their own keep it.");
     $("preview-note").textContent = notes.join(" ");
     $("use").hidden = already;
@@ -146,6 +176,7 @@ if (typeof document !== "undefined") (() => {
     $("place-quiet").textContent = quiet === "commands"
       ? "Commands are not allowed in this channel, so nothing works here whatever you choose. Change that in Discord with !settings, under Command access."
       : "The bot can not see this channel or write in it, so nothing works here. Give it permission in Discord first.";
+    drawParts(path);
     let extras = 0;
     for (const row of $$(".feature")) {
       const key = row.dataset.feature;
@@ -237,6 +268,8 @@ if (typeof document !== "undefined") (() => {
     } else if (b.dataset.choose) {
       const key = b.closest(".feature").dataset.feature;
       if (b.getAttribute("aria-pressed") !== "true") await choose({ [key]: { on: true, off: false, same: null }[b.dataset.choose] });
+    } else if (b.dataset.part) {
+      await choose({ [b.dataset.part]: null });
     } else if (b.dataset.type) {
       trying = b.dataset.type === "same"
         ? { slug: "same", name: `Same as ${above()}`, choices: Object.fromEntries(can.filter((k) => k in (choices[place()] || {})).map((k) => [k, null])) }

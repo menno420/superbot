@@ -31,11 +31,12 @@ from services.giveaway_config import (
     load_policy,
 )
 from services.giveaway_service import Giveaway, GiveawayError
+from services.giveaway_rules import GiveawayRules, MemberFacts
 from views.giveaways import (
+    CHANCES_CUSTOM_ID,
     ENTER_CUSTOM_ID,
     GiveawayEntryView,
     LeaveGiveawayView,
-    can_enter,
     ended_embed,
     running_embed,
 )
@@ -67,7 +68,7 @@ def _giveaway(**overrides) -> Giveaway:
 
 
 def test_draw_picks_distinct_winners_from_entrants():
-    winners = giveaway_service.draw([1, 2, 3, 4, 5], 3, rng=random.Random(0))
+    winners = giveaway_service.draw(dict.fromkeys([1, 2, 3, 4, 5], 1), 3, rng=random.Random(0))
     assert len(winners) == 3
     assert len(set(winners)) == 3
     assert set(winners) <= {1, 2, 3, 4, 5}
@@ -76,27 +77,27 @@ def test_draw_picks_distinct_winners_from_entrants():
 def test_draw_never_picks_excluded_or_ineligible():
     for seed in range(50):
         winners = giveaway_service.draw(
-            [1, 2, 3, 4, 5, 6],
+            dict.fromkeys([1, 2, 4, 5, 6], 10),
             6,
             exclude=[1, 2],
-            eligible=lambda uid: uid != 3,
             rng=random.Random(seed),
         )
         assert sorted(winners) == [4, 5, 6]
 
 
 def test_draw_with_fewer_entrants_than_winners_gives_everyone():
-    assert sorted(giveaway_service.draw([5, 9], 10)) == [5, 9]
+    assert sorted(giveaway_service.draw({5: 1, 9: 50}, 10)) == [5, 9]
 
 
 def test_draw_with_nobody_eligible_is_empty():
-    assert giveaway_service.draw([], 3) == []
-    assert giveaway_service.draw([1, 2], 2, eligible=lambda _u: False) == []
-    assert giveaway_service.draw([1, 2], 0) == []
+    assert giveaway_service.draw({}, 3) == []
+    assert giveaway_service.draw({1: 10, 2: 10}, 0) == []
 
 
-def test_draw_counts_a_duplicate_entry_once():
-    assert giveaway_service.draw([4, 4, 4], 3) == [4]
+def test_more_tickets_win_in_proportion():
+    rng = random.Random(1)
+    wins = [giveaway_service.draw({1: 10, 2: 30}, 1, rng=rng)[0] for _ in range(4000)]
+    assert 0.72 < wins.count(2) / len(wins) < 0.78
 
 
 # ---------------------------------------------------------------- validation
@@ -183,7 +184,7 @@ async def test_load_policy_clamps_a_bad_stored_minutes_value():
 
 
 def test_running_embed_shows_the_essentials():
-    embed = running_embed(_giveaway(required_role_id=55, winners_count=3), 12)
+    embed = running_embed(_giveaway(rules=GiveawayRules(roles=(55,)), winners_count=3), 12)
     assert "Discord Nitro" in embed.description
     assert "Winners: **3**" in embed.description
     assert "<@&55>" in embed.description
@@ -191,40 +192,96 @@ def test_running_embed_shows_the_essentials():
     assert embed.footer.text == "Giveaway #7"
 
 
+def test_the_longest_rules_still_fit_a_discord_message():
+    from services.giveaway_rules import MAX_SCORE, ScoreNeed
+    from views.giveaways import chances_embed
+
+    ids = [10**18 + n for n in range(30)]
+    rules = GiveawayRules(
+        roles=tuple(ids[:10]), all_roles=True, excluded_roles=tuple(ids[10:20]),
+        bypass_roles=tuple(ids[20:]), min_level=500, min_xp=10**8,
+        min_member_days=3650, min_account_days=3650,
+        scores=tuple(ScoreNeed(b, MAX_SCORE, 365) for b in ("battles", "coins", "farm")),
+        role_tickets=tuple((r, 50) for r in ids[:5]), per_level=50, per_month=50,
+        per_loss=50, win_keep=50,
+    )
+    giveaway = _giveaway(prize="x" * 200, rules=rules)
+    facts = MemberFacts(scores=(1, 2, 3))
+    for embed in (running_embed(giveaway, 9), chances_embed(giveaway, facts, entered=True)):
+        assert len(embed.description) <= 4096 and len(embed) <= 6000
+        assert all(len(f.value) <= 1024 for f in embed.fields)
+        assert "<@&1000000000000000009>" in embed.description
+
+
 def test_ended_embed_names_winners_or_nobody():
     assert "<@5>, <@6>" in ended_embed(_giveaway(), 9, [5, 6]).description
     assert "nobody won" in ended_embed(_giveaway(), 0, []).description
 
 
-def test_can_enter_checks_bots_and_the_required_role():
+@pytest.mark.asyncio
+async def test_only_members_who_meet_the_rules_are_weighed():
     role = SimpleNamespace(id=55)
-    assert can_enter(SimpleNamespace(bot=False, roles=[]), _giveaway())
-    assert not can_enter(SimpleNamespace(bot=True, roles=[]), _giveaway())
-    gated = _giveaway(required_role_id=55)
-    assert not can_enter(SimpleNamespace(bot=False, roles=[]), gated)
-    assert can_enter(SimpleNamespace(bot=False, roles=[role]), gated)
+    people = {
+        1: SimpleNamespace(bot=False, roles=[]),
+        2: SimpleNamespace(bot=True, roles=[role]),
+        3: SimpleNamespace(bot=False, roles=[role]),
+        4: None,  # left the server
+    }
+    everybody = await giveaway_service.weigh(_giveaway(), people, people.get)
+    assert set(everybody) == {1, 3}
+    gated = _giveaway(rules=GiveawayRules(roles=(55,)))
+    assert set(await giveaway_service.weigh(gated, people, people.get)) == {3}
 
 
-def test_entry_view_has_one_static_custom_id():
+def test_a_giveaway_from_before_the_rules_keeps_its_role():
+    row = dict(
+        id=7, guild_id=42, channel_id=1, message_id=None, host_id=1, prize="x",
+        winners_count=1, required_role_id=55, ends_at=_NOW, status="running",
+        winner_ids=[], rules={}, created_at=_NOW,
+    )
+    assert Giveaway.from_row(row).rules == GiveawayRules(roles=(55,))
+    assert not Giveaway.from_row({**row, "required_role_id": None}).rules.has_requirements
+
+
+def _ids(view):
+    return [c.custom_id for c in view.children]
+
+
+def test_entry_view_has_static_custom_ids_and_no_empty_explanation():
     view = GiveawayEntryView()
-    ids = [c.custom_id for c in view.children]
-    assert ids == [ENTER_CUSTOM_ID]
+    assert _ids(view) == [ENTER_CUSTOM_ID, CHANCES_CUSTOM_ID]
     assert view.timeout is None
+    assert _ids(GiveawayEntryView(_giveaway())) == [ENTER_CUSTOM_ID]
+    ruled = _giveaway(rules=GiveawayRules(per_level=1))
+    assert CHANCES_CUSTOM_ID in _ids(GiveawayEntryView(ruled))
 
 
 def _interaction(user_id: int = 5, *, roles=()):
     inter = MagicMock()
     inter.user = SimpleNamespace(id=user_id, bot=False, roles=list(roles))
     inter.message = SimpleNamespace(id=900)
-    inter.response.send_message = AsyncMock()
+    inter.response.is_done = MagicMock(return_value=False)
+    inter.response.defer = AsyncMock(
+        side_effect=lambda **_k: setattr(inter.response.is_done, "return_value", True)
+    )
     inter.response.edit_message = AsyncMock()
+    inter.followup.send = AsyncMock()
     cog = MagicMock()
     inter.client.get_cog = MagicMock(return_value=cog)
     return inter, cog
 
 
-async def _click(view: GiveawayEntryView, inter) -> None:
-    await view.enter.callback(inter)
+async def _click(view: GiveawayEntryView, inter, *, entered: bool = False) -> None:
+    with patch.object(giveaway_service, "is_entered", new=AsyncMock(return_value=entered)):
+        await view.enter.callback(inter)
+
+
+def _said(inter) -> str:
+    """The private answer: its text and its embed."""
+    kwargs = inter.followup.send.await_args.kwargs
+    assert kwargs["ephemeral"] is True
+    embed = kwargs.get("embed")
+    return (kwargs.get("content") or "") + (str(embed.to_dict()) if embed else "")
 
 
 @pytest.mark.asyncio
@@ -235,7 +292,7 @@ async def test_enter_button_on_an_ended_giveaway():
     ), patch.object(giveaway_service, "enter", new=AsyncMock()) as enter:
         await _click(GiveawayEntryView(), inter)
     enter.assert_not_awaited()
-    assert "ended" in inter.response.send_message.await_args.args[0]
+    assert "ended" in _said(inter)
 
 
 @pytest.mark.asyncio
@@ -244,12 +301,11 @@ async def test_enter_button_enforces_the_required_role():
     with patch.object(
         giveaway_service,
         "get_by_message",
-        new=AsyncMock(return_value=_giveaway(required_role_id=55)),
+        new=AsyncMock(return_value=_giveaway(rules=GiveawayRules(roles=(55,)))),
     ), patch.object(giveaway_service, "enter", new=AsyncMock()) as enter:
         await _click(GiveawayEntryView(), inter)
     enter.assert_not_awaited()
-    kwargs = inter.response.send_message.await_args.kwargs
-    assert kwargs["ephemeral"] is True
+    assert "<@&55>" in _said(inter)
 
 
 @pytest.mark.asyncio
@@ -261,7 +317,7 @@ async def test_enter_button_enters_and_asks_for_a_refresh():
         giveaway_service, "enter", new=AsyncMock(return_value=giveaway_service.ENTERED)
     ), patch.object(giveaway_service, "entry_count", new=AsyncMock(return_value=4)):
         await _click(GiveawayEntryView(), inter)
-    assert "You're in" in inter.response.send_message.await_args.args[0]
+    assert "You're in" in _said(inter)
     cog.request_giveaway_refresh.assert_called_once_with(7)
 
 
@@ -271,10 +327,11 @@ async def test_second_click_offers_leave_instead_of_double_entry():
     with patch.object(
         giveaway_service, "get_by_message", new=AsyncMock(return_value=_giveaway())
     ), patch.object(
-        giveaway_service, "enter", new=AsyncMock(return_value=giveaway_service.ALREADY_ENTERED)
-    ):
-        await _click(GiveawayEntryView(), inter)
-    kwargs = inter.response.send_message.await_args.kwargs
+        giveaway_service, "enter", new=AsyncMock()
+    ) as enter:
+        await _click(GiveawayEntryView(), inter, entered=True)
+    enter.assert_not_awaited()
+    kwargs = inter.followup.send.await_args.kwargs
     assert isinstance(kwargs["view"], LeaveGiveawayView)
     cog.request_giveaway_refresh.assert_not_called()
 
@@ -287,7 +344,7 @@ async def test_a_click_that_loses_the_race_with_the_draw_is_told_it_ended():
         giveaway_service, "get_by_message", new=AsyncMock(return_value=_giveaway())
     ), patch.object(giveaway_service, "enter", new=AsyncMock(return_value=giveaway_service.CLOSED)):
         await _click(GiveawayEntryView(), inter)
-    assert "ended" in inter.response.send_message.await_args.args[0]
+    assert "ended" in _said(inter)
     cog.request_giveaway_refresh.assert_not_called()
 
 
@@ -341,12 +398,14 @@ def _cog_with_guild(members: dict[int, object]):
 
 
 def _fake_end(entrants: list[int], ended: Giveaway | None):
-    """Stand-in for end_and_draw: draws with the cog's own eligibility check."""
+    """Stand-in for end_and_draw: draws from the members the cog can find."""
 
-    async def fake(_gid, *, eligible, actor_id):
+    async def fake(_gid, *, member_of, actor_id):
         if ended is None:
             return None
-        winners = giveaway_service.draw(entrants, ended.winners_count, eligible=eligible)
+        winners = giveaway_service.draw(
+            await giveaway_service.weigh(ended, entrants, member_of), ended.winners_count
+        )
         return ended, winners, len(entrants)
 
     return AsyncMock(side_effect=fake)
@@ -851,14 +910,14 @@ async def test_giveaway_rows_round_trip(gw_db):
     assert await giveaway_service.entry_ids(g.id) == [11]
     assert [r.id for r in await giveaway_service.running_for_guild(_GUILD)] == [g.id]
 
-    result = await giveaway_service.end_and_draw(g.id, eligible=lambda _u: True, actor_id=None)
+    result = await giveaway_service.end_and_draw(g.id, member_of=_anybody, actor_id=None)
     assert result is not None
     ended, winners, entries = result
     assert ended.status == "ended" and winners == [11] and entries == 1
     # Ending and the draw committed together: the winners are stored.
     assert (await giveaway_service.get(g.id)).winner_ids == (11,)
     # The timer and a staff end race: the second end does nothing.
-    assert await giveaway_service.end_and_draw(g.id, eligible=lambda _u: True, actor_id=2) is None
+    assert await giveaway_service.end_and_draw(g.id, member_of=_anybody, actor_id=2) is None
     assert await giveaway_service.finish(g.id, cancelled=True, actor_id=2) is None
     # Closed: no new entries, no leaving.
     assert await giveaway_service.enter(g, 12) == C
@@ -871,6 +930,10 @@ async def test_giveaway_rows_round_trip(gw_db):
     # Teardown drops the giveaway and, by cascade, its entries.
     assert await db.delete_for_guild(_GUILD) == 1
     assert await giveaway_service.entry_count(g.id) == 0
+
+
+def _anybody(_uid: int):
+    return SimpleNamespace(bot=False, roles=[], joined_at=_NOW, created_at=_NOW)
 
 
 async def _new_running(prize: str = "Nitro") -> Giveaway:
@@ -926,7 +989,85 @@ async def test_a_failed_draw_leaves_the_giveaway_running(gw_db):
         new=AsyncMock(side_effect=asyncpg.PostgresError("write failed")),
     ):
         with pytest.raises(asyncpg.PostgresError):
-            await giveaway_service.end_and_draw(g.id, eligible=lambda _u: True, actor_id=None)
+            await giveaway_service.end_and_draw(g.id, member_of=_anybody, actor_id=None)
     still = await giveaway_service.get(g.id)
     assert still is not None and still.running and still.winner_ids == ()
 
+
+
+async def _finished(entrants, winners) -> None:
+    """A giveaway that ended with these entries and winners."""
+    g = await _new_running()
+    for uid in entrants:
+        await giveaway_service.enter(g, uid)
+    await giveaway_service.finish(g.id, actor_id=None)
+    await giveaway_service.record_winners(g, winners, actor_id=None)
+
+
+@pytest.mark.asyncio
+async def test_a_reroll_counts_as_won_on_the_day_of_the_reroll(gw_db):
+    from utils.db import pool
+
+    old = await _new_running()
+    await giveaway_service.enter(old, 10)
+    await giveaway_service.finish(old.id, actor_id=None)
+    await pool.execute(
+        "UPDATE giveaways SET ended_at = NOW() - INTERVAL '40 days' WHERE id=$1", (old.id,)
+    )
+    await _finished([10], [])  # lost after that, before the reroll
+    await giveaway_service.record_winners(old, [10], actor_id=2, reroll=True)
+    now = await giveaway_service.create(
+        guild_id=_GUILD, channel_id=1, host_id=2, prize="x", winners=1,
+        duration_seconds=60, rules=GiveawayRules(per_loss=1, win_keep=50),
+    )
+    facts = (await giveaway_service.load_facts(now, {10: _anybody(10)}))[10]
+    assert (facts.losses, facts.days_since_win) == (0, 0)
+
+
+@pytest.mark.asyncio
+async def test_rules_and_history_are_read_from_the_rows(gw_db):
+    from services import score_service
+    from services.giveaway_rules import ScoreNeed
+    from utils.db import pool
+
+    rules = GiveawayRules(
+        min_level=3,
+        scores=(ScoreNeed("battles", 2, 7),),
+        role_tickets=((55, 4),),
+        per_loss=5,
+        win_keep=50,
+    )
+    g = await giveaway_service.create(
+        guild_id=_GUILD, channel_id=1, host_id=2, prize="Nitro", winners=1,
+        duration_seconds=3600, rules=rules,
+    )
+    assert (await giveaway_service.get(g.id)).rules == rules
+    assert await giveaway_service.latest_rules(_GUILD) == rules
+    await _finished([10, 11], [10])  # 10 won, then lost once; 11 never won
+    await _finished([10, 11], [])
+    cancelled = await _new_running()
+    await giveaway_service.enter(cancelled, 11)
+    await giveaway_service.finish(cancelled.id, cancelled=True, actor_id=None)
+    try:
+        await pool.execute(
+            "INSERT INTO xp (user_id, guild_id, xp, level) VALUES (10, $1, 900, 4)",
+            (_GUILD,),
+        )
+        await score_service.add(_GUILD, 10, score_service.BATTLES, 3)
+        facts = await giveaway_service.load_facts(
+            g, {10: _anybody(10), 11: _anybody(11)}
+        )
+        assert facts[10] == MemberFacts(
+            level=4, xp=900, scores=(3,), losses=1, days_since_win=0
+        )
+        assert facts[11] == MemberFacts(scores=(0,), losses=2)
+        await giveaway_service.enter(g, 10)
+        await giveaway_service.enter(g, 11)
+        _g, winners, entries = await giveaway_service.end_and_draw(
+            g.id, member_of=_anybody, actor_id=None
+        )
+        assert winners == [10] and entries == 2  # 11 does not meet the level
+    finally:
+        await pool.execute("DELETE FROM xp WHERE guild_id=$1", (_GUILD,))
+        await pool.execute("DELETE FROM score_days WHERE guild_id=$1", (_GUILD,))
+        await pool.execute("DELETE FROM score_totals WHERE guild_id=$1", (_GUILD,))

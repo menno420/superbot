@@ -381,6 +381,17 @@ async def test_the_website_sees_what_is_off_and_through_what():
     assert parts == ["BTD6OpsCog"]
 
 
+def test_the_channels_page_hears_of_a_part_with_its_own_choice():
+    rules = {
+        ("channel", 5): {"BTD6OpsCog": False, "btd6": True},
+        ("guild", None): {"CreatureBattleCog": True, "NoSuchThing": False},
+    }
+    assert command_routing.parts_with_a_choice(rules) == {
+        "BTD6OpsCog": "btd6",
+        "CreatureBattleCog": "creature",
+    }
+
+
 # ---------------------------------------------------------------------------
 # Several choices for one place
 # ---------------------------------------------------------------------------

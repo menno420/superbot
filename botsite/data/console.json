@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T17:21:46Z",
+    "generated_at": "2026-12-25T17:34:15Z",
     "build": {
-      "commit": "41d91609",
-      "subject": "Start the Channels page: claim and session card",
-      "committed_at": "2026-12-25T17:21:46Z"
+      "commit": "dd4b7af1",
+      "subject": "Merge branch 'claude/channels-page' of https://github.com/menno420/superbot into claude/channels-page",
+      "committed_at": "2026-12-25T17:34:15Z"
     },
     "schema_version": 1
   },
@@ -173,6 +173,14 @@
       "file": "2026-12-25-member-card.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — the member card",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-giveaway-requirements.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — giveaway requirements and chances",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-storyteller-tells.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the AI storyteller, step 1: it tells",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -531,6 +531,12 @@
       "title": "Give every channel its own purpose",
       "kind": "feature",
       "summary": "Server administrators can choose on the website what works in each channel, with ready-made types such as Mine, Arena and Chat only."
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Giveaways with requirements and tickets",
+      "kind": "feature",
+      "summary": "Staff can now choose who may enter a giveaway (roles, level, days in the server, a score such as creature battles won) and give loyal members more tickets. Start a giveaway in !giveaway shows a preview first. Members press My chances to see what they still need, how many tickets they have and why. Without changes, everybody has the same chance, as before."
     },
     {
       "date": "2026-12-24",
@@ -816,20 +822,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-12-email-finalization-staged",
-      "date": "2026-07-12",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-12-fleet-drive-and-websites",
       "date": "2026-07-12",
@@ -3583,6 +3575,20 @@
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-giveaway-requirements",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
         "checker_findings": null,
         "merged_pr": null,
         "reverted_within_window": null

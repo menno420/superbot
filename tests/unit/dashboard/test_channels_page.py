@@ -126,7 +126,9 @@ def test_a_stale_or_broken_choice_never_reaches_the_bot(client, bot):  # noqa: F
 def test_the_page_decides_what_the_bot_decides(demo):  # noqa: F811
     """``whatWorks`` in the browser and ``switched_off`` in the bot, on random choices."""
     pick = random.Random(2026)
-    keys = sorted(SUBSYSTEMS)
+    # Features that are split over several cogs.
+    parts = {"BTD6OpsCog": "btd6", "ParagonCog": "btd6", "CreatureBattleCog": "creature"}
+    keys = sorted(SUBSYSTEMS) + sorted(parts)
     cases = []
     for _ in range(150):
         choices = {
@@ -144,7 +146,7 @@ def test_the_page_decides_what_the_bot_decides(demo):  # noqa: F811
     )
     done = subprocess.run(  # noqa: S603
         [shutil.which("node"), "-e", script],
-        input=json.dumps({"data": demo["places"], "cases": cases, "keys": keys}),
+        input=json.dumps({"data": demo["places"] | {"parts": parts}, "cases": cases, "keys": keys}),
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -158,6 +160,10 @@ def test_the_page_decides_what_the_bot_decides(demo):  # noqa: F811
         }
         for key, said in zip(keys, page, strict=True):
             off = command_routing.switched_off(
-                rules, key, channel_id=1, category_id=2
+                rules,
+                parts.get(key, key),
+                channel_id=1,
+                category_id=2,
+                cog=key if key in parts else None,
             )
             assert said == ([off.feature, off.scope] if off else None), (key, choices)

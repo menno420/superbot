@@ -595,7 +595,7 @@ async def _routing_place_handler(request: web.Request) -> web.Response:
         for key, on in choices.items():
             if on is not None and not isinstance(on, bool):
                 raise _ControlError(400, "a choice is true, false or null")
-            if key in command_routing.PROTECTION:
+            if command_routing.is_protection(key):
                 # Only an "off" that was chosen in Discord can be taken away here:
                 # an "on" may be what keeps moderation working in a staff channel.
                 if on is not None or here.get(key) is not False:
@@ -1075,6 +1075,7 @@ async def _routing_places_handler(request: web.Request) -> web.Response:
                 }
                 for key, meta in SUBSYSTEMS.items()
             ],
+            "parts": command_routing.parts_with_a_choice(rules),
             "always_on": sorted(command_routing.ALWAYS_ON),
             "groups": sorted(command_routing.GROUPS),
             "types": [
