@@ -13,9 +13,7 @@ stopping the original.
 These tests pin the new contract:
 
 * After resolution ``_play`` swaps the view for a fresh
-  ``_RpsSoloResultView`` whose row 0 is three disabled
-  Rock/Paper/Scissors shells and row 1 is ``🔁 Play again`` +
-  ``↩ Back to RPS``.
+  ``_RpsSoloResultView`` with ``🔁 Play again`` + ``↩ Back to RPS``.
 * ``Play again`` (now on the result view) spawns a *fresh* ``_RpsView``
   (same user / guild / bet) and edits the message in place. The old
   view stays stopped.
@@ -113,14 +111,8 @@ async def test_play_appends_replay_and_back_buttons():
     assert any(label and "Play again" in label for label in labels), labels
     assert any(label and "Back to RPS" in label for label in labels), labels
 
-    move_btns = [
-        c
-        for c in result_view.children
-        if getattr(c, "label", None) in ("Rock", "Paper", "Scissors")
-    ]
-    assert len(move_btns) == 3
-    for btn in move_btns:
-        assert btn.disabled is True
+    assert len(labels) == 2, "the choices of the played round are gone"
+    assert "Paper wraps 🪨 Rock" in captured["embed"].description
 
 
 @pytest.mark.asyncio
@@ -241,20 +233,14 @@ async def test_replay_rejects_wrong_user():
 
 
 @pytest.mark.asyncio
-async def test_result_view_disables_move_button_shells():
-    """Row 0 of the result view is three disabled Rock/Paper/Scissors
-    shells (visual continuity with the in-progress game view).
-    """
+async def test_the_variation_stays_for_the_next_round():
     user = _member(id_=1)
-    view = _RpsSoloResultView(user, guild_id=99, bet=10)
-    move_shells = [
-        c
-        for c in view.children
-        if getattr(c, "label", None) in ("Rock", "Paper", "Scissors")
-    ]
-    assert len(move_shells) == 3
-    for shell in move_shells:
-        assert shell.disabled is True
+    finished = _RpsSoloResultView(user, guild_id=99, bet=0, mode="dragons")
+    interaction = _interaction(user)
+    await finished._replay(interaction)
+    again = interaction.response.edit_message.await_args.kwargs["view"]
+    assert again.mode == "dragons"
+    assert len(again.children) == 15
 
 
 @pytest.mark.asyncio

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T10:05:37Z",
+    "generated_at": "2026-12-25T11:42:25Z",
     "build": {
-      "commit": "b3d951d0",
-      "subject": "Merge pull request #2624 from menno420/claude/names-fit",
-      "committed_at": "2026-12-25T10:05:37Z"
+      "commit": "816d5ae0",
+      "subject": "Merge pull request #2625 from menno420/codex/game-outcomes-privacy",
+      "committed_at": "2026-12-25T11:42:25Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3690,6 +3690,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-rps-variations.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Rock Paper Scissors in ten variations",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-resume-private-usage.md",
       "date": "2026-12-25",
       "title": "2026-12-25 - Resume and privacy verification",
@@ -3741,6 +3749,14 @@
       "file": "2026-12-25-member-card.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — the member card",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-game-outcomes-privacy.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 - Gameplay outcomes, private reports and reduced permissions",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -4128,22 +4144,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-site-games-tab.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — The website's Games tab, and plain texts",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-site-command-texts.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — Plain texts for every command on the website",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4431,34 +4431,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-codex-prompt-refresh",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-env-grant-and-relaunch-handoff",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-multi-project-review-dispatch",
       "date": "2026-07-11",
@@ -7230,6 +7202,34 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-25-game-outcomes-privacy",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-rps-variations",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -7319,7 +7319,7 @@
       "usages": [
         {
           "file": "disbot/services/diagnostic_embeds.py",
-          "line": 1417,
+          "line": 1419,
           "layer": "services",
           "has_default": false
         },
@@ -14010,7 +14010,7 @@
           "parent": null,
           "access": "",
           "aliases": [],
-          "brief": "Quick RPS. !rps [bet] or !rps @player [bet]",
+          "brief": "The menu, or a round right away: !rps [@player] [bet] [variation]",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -14060,7 +14060,7 @@
           "aliases": [
             "rpsreg"
           ],
-          "brief": "Open the sign-up of a tournament. !rpsregister [@role] [entry_fee]",
+          "brief": "Open the sign-up. !rpsregister [@role] [entry_fee] [variation]",
           "classification": "",
           "has_panel": false,
           "button_backed": false

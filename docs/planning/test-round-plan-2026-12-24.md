@@ -64,6 +64,11 @@ skills; the second and third ring; a server where the bot may not make threads.
 - **Poker with two** could not be played: the host got no cards, the buttons went away after a join, an idle turn
   stopped the hand and the channel never came free. Rebuilt, with tests that press the buttons.
 - **The Rock Paper Scissors tournament** never started by itself, kept the fees, and all servers shared one. Rebuilt.
+  Played again after the fix: it started by itself after ten minutes, best of three, prize of 100 paid.
+- **The second player in that tournament always won**: choices were typed in a channel both read. They are made behind a
+  button now. The chat AI answered every typed choice as if it played along; it stays out of match channels now.
+- Played again after the fixes: poker from the first hand to the last chip, with an idle player; a settings switch off
+  and on again on the same page.
 - **A blackjack tournament** kept the fees when the bot may not make channels. Fixed.
 - A duel with two accounts works, also when the time runs out.
 

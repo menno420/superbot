@@ -24,10 +24,18 @@ from cogs.rps_tournament._helpers import (
     create_bot_match_channel,
     update_player_stats,
 )
-from cogs.rps_tournament.rules import GAME_MODES, determine_winner, normalize_move
 from core.runtime import resources, tasks
 from core.runtime.permission_checks import member_has_admin_or_owner
 from utils.channels import delete_later
+from utils.rps_rules import (
+    determine_winner,
+    find_variation,
+    label,
+    normalize_move,
+    tell,
+    variation,
+    variation_names,
+)
 
 logger = logging.getLogger("bot")
 
@@ -71,11 +79,11 @@ async def run_rps_bot_command(
     """
     if mode is None:
         mode = default_mode
-    if mode not in GAME_MODES:
-        await ctx.send(
-            f"Invalid game mode. Available modes: {', '.join(GAME_MODES.keys())}",
-        )
+    chosen = find_variation(mode)
+    if chosen is None:
+        await ctx.send(f"There is no such variation. Choose from {variation_names()}.")
         return
+    mode = chosen.key
 
     if best_of is None:
         best_of = default_best_of
@@ -133,8 +141,8 @@ async def run_rps_bot_command(
 
         await match_channel.send(
             f"{player.mention} vs **Bot**\n"
-            f"Game mode: {mode.capitalize()}, Best of {best_of}\n"
-            "Please enter your move.",
+            f"**{chosen.title}**, best of {best_of}.\n"
+            f"Type your choice: {', '.join(label(m) for m in chosen.moves)}.",
         )
 
 
@@ -193,15 +201,15 @@ async def handle_bot_match_move(message: discord.Message) -> None:
         return
 
     required_wins = (match["best_of"] // 2) + 1
-    move = message.content.lower().strip()
-    move = normalize_move(move, match["mode"])
+    move = normalize_move(message.content, match["mode"])
     if move is None:
         await message.channel.send(
-            f"{player.mention}, invalid move. Please try again.",
+            f"{player.mention}, choose from "
+            f"{', '.join(label(m) for m in variation(match['mode']).moves)}.",
         )
         return
 
-    bot_move = random.choice(GAME_MODES[match["mode"]])
+    bot_move = random.choice(variation(match["mode"]).moves)
     winner = determine_winner(move, bot_move, match["mode"])
     if winner == 0:
         told = "It's a tie!"
@@ -224,8 +232,9 @@ async def handle_bot_match_move(message: discord.Message) -> None:
         after = "Bot wins the match!"
         _end(message.channel)  # type: ignore[arg-type]
     else:
-        after = "Please enter your next move."
+        after = "Type your next choice."
         _wind(message.channel)  # type: ignore[arg-type]
     await message.channel.send(
-        f"Bot played: {bot_move.capitalize()}. {told}\n{after}",
+        f"Bot: {label(bot_move)}. {tell(move, bot_move, match['mode'])}. {told}\n"
+        f"{after}",
     )
