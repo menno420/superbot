@@ -45,20 +45,34 @@ PARTICIPATION_SCHEMA = ParticipationSchema(
 
 async def background_of(member: discord.Member) -> str:
     """What this member chose for the own card in this server."""
-    from utils.user_config_accessors import get_choice
+    from services import server_background_service
+    from utils.user_config_accessors import get_preference, preference_key
 
-    return await get_choice(member.id, member.guild.id, _SUBSYSTEM, CARD_BACKGROUND)
+    saved = await get_preference(
+        member.id,
+        member.guild.id,
+        preference_key(_SUBSYSTEM, CARD_BACKGROUND.name),
+    )
+    value = saved.value if saved.found else None
+    if value in CARD_BACKGROUND.allowed_values:
+        return str(value)
+    if await server_background_service.load(member.guild.id, str(value)):
+        return str(value)
+    return SERVER_STYLE
 
 
 async def choose_background(member: discord.Member, background: str) -> bool:
     """Keep a member's own choice; ``False`` when it could not be saved."""
+    from services import server_background_service
     from services.participation_mutation import (
         ParticipationMutationError,
         ParticipationMutationPipeline,
     )
     from utils.user_config_accessors import preference_key
 
-    if background not in CARD_BACKGROUND.allowed_values:
+    if background not in CARD_BACKGROUND.allowed_values and not (
+        await server_background_service.load(member.guild.id, background)
+    ):
         return False
     try:
         await ParticipationMutationPipeline().set_preference(
@@ -136,12 +150,13 @@ async def picture(
     ``None`` when the server leaves pictures out. ``background`` tries another one.
     """
     from services import score_picture_service as pictures
+    from services import server_background_service
 
     scene = pictures.scene_for(await pictures.load_style(member.guild.id))
     if scene is None:
         return None
     own = background if background is not None else await background_of(member)
-    if own in SCENES:
+    if own in SCENES or await server_background_service.load(member.guild.id, own):
         scene = own
     face = await pictures.avatar(member)
     return await pictures.draw(lambda: render_member_card(about, scene, face))
@@ -154,6 +169,23 @@ async def may_see_more(viewer: Any, guild: discord.Guild | None) -> bool:
     if guild is None:
         return False
     return (await actor_holds_capability(viewer, guild, STAFF_CAPABILITY)).allowed
+
+
+def _in_words(action: str) -> str:
+    """``auto_delete:cleanup.command_policy`` as staff read it."""
+    if action.startswith("auto_delete:"):
+        return "Message removed by the bot"
+    return _ACTIONS.get(action, action.replace("_", " ").capitalize())
+
+
+_ACTIONS = {
+    "warn": "Warned",
+    "timeout": "Timed out",
+    "kick": "Kicked",
+    "ban": "Banned",
+    "unban": "Unbanned",
+    "clearwarnings": "Warnings cleared",
+}
 
 
 async def staff_facts(member: discord.Member) -> list[tuple[str, str]]:
@@ -186,9 +218,9 @@ async def staff_facts(member: discord.Member) -> list[tuple[str, str]]:
             " ".join(roles[:12]) + (" …" if len(roles) > 12 else "") or "none",
         ),
         (
-            "Last staff actions",
+            "Last actions",
             "\n".join(
-                f"{row['action']}: {(row.get('reason') or 'no reason')[:80]}"
+                f"{_in_words(row['action'])}: {(row.get('reason') or 'no reason')[:80]}"
                 for row in logs
             )
             or "none",

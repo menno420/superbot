@@ -72,7 +72,7 @@ async def test_successful_delivery(monkeypatch, profile):
     [("description", "gore"), ("fight", "a knight and a dragon"), ("picture", "Your description was fine")],
 )
 def test_a_refusal_says_why_and_that_it_counts(refused, said):
-    text = ui._denial(ImageResult("blocked", refused=refused))
+    text = ui.denial(ImageResult("blocked", refused=refused))
     assert said in text
     assert "count as one of your pictures" in text
 

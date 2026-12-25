@@ -8,6 +8,7 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import member_card_service as cards
+from services import server_background_service
 from utils.member_card import MemberFacts
 from utils.scenes import SCENES
 from utils.ui_constants import INFO_COLOR, SUCCESS_COLOR
@@ -17,7 +18,7 @@ _FILE_NAME = "example.jpg"
 
 
 class _Pick(discord.ui.Select):  # type: ignore[type-arg]
-    def __init__(self, chosen: str) -> None:
+    def __init__(self, chosen: str, ours: list[tuple[str, str]]) -> None:
         super().__init__(
             placeholder="Look at a background…",
             options=[
@@ -35,6 +36,16 @@ class _Pick(discord.ui.Select):  # type: ignore[type-arg]
                         default=chosen == scene.key,
                     )
                     for scene in SCENES.values()
+                ),
+                *(
+                    discord.SelectOption(
+                        label=name,
+                        value=key,
+                        emoji="🖼️",
+                        description="Made for this server",
+                        default=chosen == key,
+                    )
+                    for key, name in ours
                 ),
             ],
         )
@@ -58,10 +69,17 @@ class BackgroundView(BaseView):
 
     STANDARD_NAV = False
 
-    def __init__(self, member: discord.Member, about: MemberFacts, chosen: str) -> None:
+    def __init__(
+        self,
+        member: discord.Member,
+        about: MemberFacts,
+        chosen: str,
+        ours: list[tuple[str, str]] | None = None,
+    ) -> None:
         super().__init__(member, timeout=300)
         self.member = member
         self.about = about
+        self.ours = ours or []
         self.saved = chosen
         self.show(chosen)
 
@@ -70,7 +88,7 @@ class BackgroundView(BaseView):
         for item in list(self.children):
             if isinstance(item, _Pick):
                 self.remove_item(item)
-        self.add_item(_Pick(background))
+        self.add_item(_Pick(background, self.ours))
         self.use.disabled = background == self.saved
 
     async def example(self) -> tuple[discord.Embed, discord.File | None]:
@@ -124,7 +142,12 @@ async def open_backgrounds(
     if not await safe_defer(interaction, ephemeral=True, thinking=True):
         return
     about, _hidden = await cards.facts(member, member)
-    view = BackgroundView(member, about, await cards.background_of(member))
+    view = BackgroundView(
+        member,
+        about,
+        await cards.background_of(member),
+        await server_background_service.of_server(member.guild.id),
+    )
     embed, file = await view.example()
     more = {"file": file} if file is not None else {}
     view.message = await safe_followup(

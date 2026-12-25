@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T01:37:38Z",
+    "generated_at": "2026-12-25T02:10:05Z",
     "build": {
-      "commit": "647a8041",
-      "subject": "Merge the test round results",
-      "committed_at": "2026-12-25T01:37:38Z"
+      "commit": "a805723e",
+      "subject": "Merge main",
+      "committed_at": "2026-12-25T02:10:05Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3674,6 +3674,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-painted-backgrounds.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — painted backgrounds, and one made by the AI",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-member-round.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — what an ordinary member ran into",
@@ -4136,14 +4144,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-quiz-live-fixes.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — quiz: what the live test found",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4431,20 +4431,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-round3-dispatch-4k-checkin-complete",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-reconcile-band1980",
       "date": "2026-07-11",
@@ -7219,6 +7205,20 @@
     },
     {
       "session": "2026-12-25-card-backgrounds",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-painted-backgrounds",
       "date": "2026-12-25",
       "model": "opus-5.6",
       "effort": "low",

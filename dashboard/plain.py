@@ -67,10 +67,14 @@ def _picks(
     """The options somebody can choose from, with the chosen ones marked."""
     value = str(item.get("value") if item.get("value") is not None else "")
     if kind == "choice":
-        return [
+        picks = [
             {"value": v, "label": names.get(str(v), v), "chosen": str(v) == value}
             for v in item["allowed_values"]
         ]
+        if value and not any(p["chosen"] for p in picks):
+            # A background a server had made: a value, but not one of the list.
+            picks.append({"value": value, "label": "This server's own", "chosen": True})
+        return picks
     chosen = {part.strip() for part in value.split(",") if part.strip()}
     # A counter renames its channel, and the log notes who joins a voice channel.
     voice = str(item.get("name") or "") in (

@@ -678,3 +678,10 @@ def test_stylesheet_is_built_from_todays_templates(client):
     first_line = TARGET.read_text(encoding="utf-8").splitlines()[0]
     assert fingerprint() in first_line, "run python3.10 scripts/build_dashboard_css.py"
     assert client.get("/assets/app.css").headers["content-type"].startswith("text/css")
+
+
+def test_a_background_made_for_the_server_is_shown_as_chosen(app_module):
+    picks = app_module.plain._picks({"allowed_values": ["auto", "sky"], "value": "own:9"}, "choice", {}, {})
+    assert [p["value"] for p in picks if p["chosen"]] == ["own:9"]
+    picks = app_module.plain._picks({"allowed_values": ["auto", "sky"], "value": "sky"}, "choice", {}, {})
+    assert [p["value"] for p in picks] == ["auto", "sky"]

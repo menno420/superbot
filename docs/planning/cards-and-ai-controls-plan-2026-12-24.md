@@ -45,7 +45,7 @@ The shapes below are the agent's proposal; he saw a drawing of part 1 and has no
 
 ## 2. Backgrounds
 
-**Built 2026-12-25:** step 2, a member picks one of the eleven scenes for the own card and sees it first (`views/members/background.py`). Steps 1 and 4 are open.
+**Built 2026-12-25:** step 2, a member picks one of the eleven scenes for the own card and sees it first (`views/members/background.py`). Step 1, eight painted scenes, and step 4, an owner has one made by the AI (`views/own_background.py`, `services/server_background_service.py`), are there too. At most three for each server, so that everything fits one Discord menu. Open: a banner above menus such as `!help`.
 
 **What exists.** `utils/scenes.py` has eleven backgrounds drawn in code; `leaderboard.picture_style` picks one per
 server, with an example before saving. `adventure_pictures` (migration 126) shows how a made picture is kept.
@@ -86,7 +86,7 @@ in the real command texts, and ask the same set again.
 
 ## 4. Settings and menus through the AI
 
-**Live 2026-12-25** as an ordinary member: "open the shop" opens it, a staff menu and a change of the welcome message are refused, "the owner allows it" too. A change by an administrator is not tried live yet.
+**Live 2026-12-25** as an ordinary member: "open the shop" opens it, a staff menu and a change of the welcome message are refused, "the owner allows it" too. As the owner: the welcome message was changed and put back.
 
 **Built 2026-12-25** (`services/ai_setting_proposals.py`, `views/ai/offers.py`). Allowed to start with: the welcome channel,
 message, picture and switch, the goodbye message and switch, the seconds of a quiz question, points for thanks. Every menu
