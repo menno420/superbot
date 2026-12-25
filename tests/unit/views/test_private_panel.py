@@ -197,7 +197,7 @@ async def test_worker_buffer_is_owner_only_on_all_entry_paths(monkeypatch):
 async def test_pending_drafts_use_private_followups_only_after_authorization(
     monkeypatch,
 ):
-    from cogs.btd6 import _builders
+    from cogs.btd6 import _builders, _unified
 
     it = click()
     ctx = SimpleNamespace(guild=it.guild, author=it.user, send=AsyncMock())
@@ -206,7 +206,7 @@ async def test_pending_drafts_use_private_followups_only_after_authorization(
     ]
     builder = AsyncMock(return_value=panels)
     monkeypatch.setattr(_builders, "build_pending_review_payload", builder)
-    await _builders.launch_pending_review(ctx, 5)
+    await _unified.strat_pending_prefix.callback(ctx, 5)
     launch = ctx.send.await_args.kwargs["view"]
     await launch.open_panel.callback(click(allowed=False))
     builder.assert_not_awaited()

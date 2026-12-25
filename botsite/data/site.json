@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T03:31:29Z",
+    "generated_at": "2026-12-25T02:58:41Z",
     "build": {
-      "commit": "48c5ec55",
-      "subject": "Merge main",
-      "committed_at": "2026-12-25T03:31:29Z"
+      "commit": "af6da357",
+      "subject": "Merge #2621 and preserve menu pictures on the private response",
+      "committed_at": "2026-12-25T02:58:41Z"
     }
   },
   "counts": {
@@ -2002,8 +2002,8 @@
       "cooldown": null,
       "permissions": "administrator",
       "text": "",
-      "usage": "Query recent logs from the logs table. !query_logs [INFO|ERROR|...] [limit]",
-      "description": "Query recent logs from the logs table.  !query_logs [INFO|ERROR|...] [limit]",
+      "usage": "Bot owner only. Open recent worker logs privately. !query_logs [INFO|ERROR|...] [limit]",
+      "description": "Bot owner only. Open recent worker logs privately.  !query_logs [INFO|ERROR|...] [limit]",
       "use_cases": null,
       "examples": [],
       "status": "finished",
@@ -2187,8 +2187,8 @@
       "cooldown": null,
       "permissions": "administrator",
       "text": "",
-      "usage": "Retrieve the most recent ERROR-level log entries.",
-      "description": "Retrieve the most recent ERROR-level log entries.",
+      "usage": "Bot owner only. Open recent worker errors privately.",
+      "description": "Bot owner only. Open recent worker errors privately.",
       "use_cases": null,
       "examples": [],
       "status": "finished",

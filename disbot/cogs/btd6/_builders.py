@@ -588,17 +588,14 @@ async def build_strategies_payload(guild_id: int) -> str:
 # ---------------------------------------------------------------------------
 
 
-async def launch_pending_review(ctx: Any, limit: int) -> None:
-    """Both prefix entry points share the private review queue."""
-    from views.private_panel import Panel, launch_private
-
-    async def build(interaction: discord.Interaction) -> Panel | list[Panel]:
-        payload = await build_pending_review_payload(interaction.guild_id, limit=limit)
-        if isinstance(payload, str):
-            return discord.Embed(description=payload), None
-        return [(embed, view) for embed, view in payload]
-
-    await launch_private(ctx, build, permission="manage_guild")
+async def build_pending_panels(
+    guild_id: int, *, limit: int
+) -> list[tuple[discord.Embed, discord.ui.View | None]]:
+    """One review panel per draft, or a private empty state."""
+    payload = await build_pending_review_payload(guild_id, limit=limit)
+    if isinstance(payload, str):
+        return [(discord.Embed(description=payload), None)]
+    return [(embed, view) for embed, view in payload]
 
 
 async def build_pending_review_payload(
