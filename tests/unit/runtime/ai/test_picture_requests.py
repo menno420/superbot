@@ -147,7 +147,7 @@ async def test_the_picture_counts_for_the_member_who_wrote(monkeypatch):
 
 
 @pytest.mark.parametrize("result,words", [
-    (ImageResult("blocked"), "safety"), (ImageResult("member_limit"), "daily image limit"),
+    (ImageResult("blocked"), "safety"), (ImageResult("member_limit"), "of today"),
     (ImageResult("server_limit"), "This server"), (RuntimeError("secret"), "temporarily unavailable"),
 ])
 async def test_no_picture_is_said_honestly(monkeypatch, result, words):
