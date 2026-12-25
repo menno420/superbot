@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T00:38:06Z",
+    "generated_at": "2026-12-25T01:16:00Z",
     "build": {
-      "commit": "cab88662",
-      "subject": "The AI knows its own bot, and a refused picture says why",
-      "committed_at": "2026-12-25T00:38:06Z"
+      "commit": "ece03f48",
+      "subject": "Merge the member fixes",
+      "committed_at": "2026-12-25T01:16:00Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3682,6 +3682,14 @@
       "self_initiated": true
     },
     {
+      "file": "2026-12-25-ai-opens-menus.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — the AI opens menus and proposes settings",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-ai-knows-the-bot.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — the AI knows its own bot",
@@ -4136,14 +4144,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-paragon-price-list.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — A price list for paragons",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4431,20 +4431,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-round3-dispatch-4i-checkin-verify",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-retire-fleet-manifest",
       "date": "2026-07-11",
@@ -7223,6 +7209,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-ai-opens-menus",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -14371,7 +14371,7 @@
             "server-management"
           ],
           "brief": "Open the unified Server Management hub.",
-          "classification": "",
+          "classification": "power_user_shortcut",
           "has_panel": true,
           "button_backed": true
         }

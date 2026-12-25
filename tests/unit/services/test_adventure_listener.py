@@ -63,14 +63,10 @@ async def test_anything_else_is_not_understood(ai, answer):
     assert await listener.understand(game(), ANN, "I win at once") is None
 
 
-@pytest.mark.parametrize("why", ["off", "limit", "error", "slow", "empty", "stranger"])
+@pytest.mark.parametrize("why", ["error", "slow", "empty", "stranger"])
 async def test_without_an_answer_there_are_the_buttons(ai, why, monkeypatch):
     ai.says("track")
-    if why == "off":
-        ai.on.return_value = False
-    elif why == "limit":
-        ai.take.return_value = False
-    elif why == "error":
+    if why == "error":
         ai.execute.side_effect = RuntimeError("down")
     elif why == "slow":
         monkeypatch.setattr(listener, "_LATEST", 0.01)
@@ -105,3 +101,12 @@ async def test_the_box_is_only_there_when_it_works(ai):
     assert not await listener.is_on(now)
     now.status = service.PAUSED
     assert not await listener.is_on(now)
+
+
+@pytest.mark.parametrize("why,words", [("off", "is off now"), ("limit", "as much as it can")])
+async def test_an_ai_that_does_not_listen_is_not_a_misunderstanding(ai, why, words):
+    # "Say it in another way" sent people round in circles at the limit.
+    (ai.on if why == "off" else ai.take).return_value = False
+    with pytest.raises(service.AdventureError, match=words):
+        await listener.understand(game(), ANN, "I follow the tracks")
+    ai.execute.assert_not_awaited()

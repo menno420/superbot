@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T00:38:06Z",
+    "generated_at": "2026-12-25T01:16:00Z",
     "build": {
-      "commit": "cab88662",
-      "subject": "The AI knows its own bot, and a refused picture says why",
-      "committed_at": "2026-12-25T00:38:06Z"
+      "commit": "ece03f48",
+      "subject": "Merge the member fixes",
+      "committed_at": "2026-12-25T01:16:00Z"
     }
   },
   "counts": {

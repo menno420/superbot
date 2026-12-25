@@ -16,7 +16,11 @@
   finder, so for Help, Settings and the AI at once.
 - Two Bloons sections with one button now open that one thing directly.
 
-With the real everyday model: 9 of 14 at first, 14 of 14 after three fixes. Not measured: a real channel, until it is live.
+- Adventures: at the AI limit the text box asked for "another way to say it" for ever; now it says that the AI is done.
+- Bloons downloads: a lost connection is given up after 5 seconds and tried once more (88 failed batches in a week).
+
+With OpenAI's everyday model: 9 of 14 at first, 14 of 14 after three fixes. The live bot answers with Claude Haiku, for
+which this laptop has no key: that one is judged live, after the merge.
 
 ## ⟲ Previous-session review
 
