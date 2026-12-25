@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-25 — Plan your posts with /posts (feature)
+
+Administrators can prepare messages that SuperBot sends at a time they choose: every day, on chosen days, once on a date, or every few hours. Posts do not go out yet; the page says so until this is switched on for SuperBot.
+
 ## 2026-12-25 — Bloons: clearer answers, readable leaderboards (fix)
 
 Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works.
