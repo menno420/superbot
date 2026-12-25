@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T18:27:33Z",
+    "generated_at": "2026-12-25T19:59:59Z",
     "build": {
-      "commit": "84dcff0c",
-      "subject": "List the owner's wishes in the plan index",
-      "committed_at": "2026-12-25T18:27:33Z"
+      "commit": "74a7ad0b",
+      "subject": "Respect the challenge choice after the other checks; close the session",
+      "committed_at": "2026-12-25T19:59:59Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 123,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 51
+      "bot_changelog": 52
     }
   },
   "catalogue": [
@@ -3925,6 +3925,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-bet-and-inventory-fixes.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Lost bets, the full inventory and old buttons",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-back-to-the-right-menu.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Back to the right menu",
@@ -4155,17 +4163,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-close-out-plan.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the plan after a full day",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Safer bets and a full inventory",
+      "kind": "fix",
+      "summary": "Two blackjack or Rock Paper Scissors bets in the same channel can no longer make coins disappear. The inventory opens again when you own every kind of item, the buttons of a finished game leave your next game alone, and the vault shows what an upgrade costs before you press."
+    },
     {
       "date": "2026-12-25",
       "title": "Check your stats anywhere, moderate anywhere",
@@ -4474,20 +4480,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-12-owner-queue-execution",
-      "date": "2026-07-12",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-12-owner-live-part2-mineverse-signin",
       "date": "2026-07-12",
@@ -7266,6 +7258,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-bet-and-inventory-fixes",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
