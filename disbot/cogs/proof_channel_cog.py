@@ -338,8 +338,7 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
                 if saved_now and exc.status < 500:
                     await proof_session.discard(guild_id, proof_channel.id)
                 raise
-            if old_task := self._timed_tasks.pop(guild_id, None):
-                old_task.cancel()
+            tasks.cancel_other(self._timed_tasks.pop(guild_id, None))
             if minutes > 0:
                 await self._persist_timed_lock(
                     guild_id,
@@ -420,8 +419,7 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
                 outcome = await self._unlock_held(proof_channel, actor_id=actor_id)
                 if outcome is not None:
                     ended.append(proof_channel)
-                if task := self._timed_tasks.pop(guild_id, None):
-                    task.cancel()
+                tasks.cancel_other(self._timed_tasks.pop(guild_id, None))
         except ProofSessionError as exc:
             return f"❌ {exc}"
         except discord.Forbidden:

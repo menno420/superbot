@@ -266,6 +266,7 @@ class _CreateSubView(BaseView):
         # Result embed lives on the same parent message; recovery utility
         # falls back to sending a fresh message if the parent is gone.
         success_anchor = await restore_parent_or_send_fresh(
+            interaction=interaction,
             parent_message=self.manager_message,
             channel=interaction.channel,
             embed=result_embed,
@@ -285,6 +286,7 @@ class _CreateSubView(BaseView):
         # could be the original parent or the fresh fallback.
         restore_target = success_anchor or self.manager_message
         restored = await restore_parent_or_send_fresh(
+            interaction=interaction,
             parent_message=restore_target,
             channel=interaction.channel,
             embed=manager.build_embed(),
@@ -372,6 +374,7 @@ class _CustomNameModal(discord.ui.Modal, title="Custom Channel Name"):  # type: 
             # Use the recovery helper so a deleted parent doesn't leave
             # the user with an updated name set they can't see.
             await restore_parent_or_send_fresh(
+                interaction=interaction,
                 parent_message=self._view.manager_message,
                 channel=interaction.channel,
                 embed=self._view.build_embed(),

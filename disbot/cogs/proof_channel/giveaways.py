@@ -101,8 +101,7 @@ class GiveawayCommandsMixin(_MixinBase):
         was unavailable at the draw, so the draw is retried, never skipped.
         """
         old = self._giveaway_tasks.pop(giveaway.id, None)
-        if old is not None and old is not asyncio.current_task():
-            old.cancel()
+        tasks.cancel_other(old)
         if retry_in is not None:
             delay = retry_in
         else:
@@ -137,8 +136,7 @@ class GiveawayCommandsMixin(_MixinBase):
 
     def _cancel_giveaway_timer(self, giveaway_id: int) -> None:
         task = self._giveaway_tasks.pop(giveaway_id, None)
-        if task is not None and task is not asyncio.current_task():
-            task.cancel()
+        tasks.cancel_other(task)
 
     async def _reconcile_giveaways(self) -> None:
         """Boot-time recovery: reschedule every running giveaway's end.

@@ -1,7 +1,7 @@
 """RPS bot-match command + on-message handler (S4.6).
 
 Extracted from ``cogs/rps_tournament_cog.py``.  Module-level state
-(``_bot_matches``, ``_bot_match_channels``) is initialised by the
+(``_bot_matches``) is initialised by the
 cog's ``__init__`` (via :func:`reset_state`) and cleared by
 ``cog_unload`` so cog-reload semantics match the pre-extraction
 layout — a reload starts with empty bot-match state, same as before.
@@ -14,6 +14,7 @@ here pass through the inputs they receive from discord.py.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import random
 
@@ -21,21 +22,24 @@ import discord
 
 from cogs.rps_tournament._helpers import (
     create_bot_match_channel,
-    schedule_channel_deletion,
     update_player_stats,
 )
 from cogs.rps_tournament.rules import GAME_MODES, determine_winner, normalize_move
-from core.runtime import resources
+from core.runtime import resources, tasks
+from core.runtime.permission_checks import member_has_admin_or_owner
+from utils.channels import delete_later
 
 logger = logging.getLogger("bot")
+
+IDLE_SECONDS = 600
 
 
 # ---------------------------------------------------------------------------
 # Module-level state (cog lifecycle owns initialization + teardown)
 # ---------------------------------------------------------------------------
 
-_bot_matches: dict[discord.Member, dict] = {}
-_bot_match_channels: set[int] = set()
+# One match per channel: a member can play in two servers at the same time.
+_bot_matches: dict[int, dict] = {}
 
 
 def reset_state() -> None:
@@ -44,7 +48,6 @@ def reset_state() -> None:
     Preserves the pre-extraction "reload wipes state" behavior.
     """
     _bot_matches.clear()
-    _bot_match_channels.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -99,22 +102,34 @@ async def run_rps_bot_command(
     else:
         players.append(ctx.author)
 
-    for player in players:
-        match_channel = await create_bot_match_channel(ctx.guild, player, ctx)
+    if any(p.id != ctx.author.id for p in players) and not member_has_admin_or_owner(
+        ctx.author
+    ):
+        await ctx.send("Only an admin can start a match for somebody else.")
+        return
+
+    busy = {(m["guild_id"], m["player_id"]) for m in _bot_matches.values()}
+    for player in {p.id: p for p in players if not p.bot}.values():
+        if (ctx.guild.id, player.id) in busy:
+            await ctx.send(f"{player.display_name} is already playing the bot.")
+            continue
+        match_channel = await create_bot_match_channel(ctx.guild, player)
         if match_channel is None:
             await ctx.send(
-                f"Failed to create match channel for {player.display_name}.",
+                f"I could not make a match channel for {player.display_name}. "
+                "I need the Manage Channels permission for that.",
             )
             continue
 
-        _bot_matches[player] = {
-            "channel": match_channel.id,
+        _bot_matches[match_channel.id] = {
+            "guild_id": ctx.guild.id,
+            "player_id": player.id,
             "wins": 0,
             "bot_wins": 0,
             "best_of": best_of,
             "mode": mode,
         }
-        _bot_match_channels.add(match_channel.id)
+        _wind(match_channel)
 
         await match_channel.send(
             f"{player.mention} vs **Bot**\n"
@@ -130,7 +145,30 @@ async def run_rps_bot_command(
 
 def channel_is_bot_match(channel_id: int) -> bool:
     """Whether the given channel hosts an active bot match."""
-    return channel_id in _bot_match_channels
+    return channel_id in _bot_matches
+
+
+def _wind(channel: discord.TextChannel) -> None:
+    """Start the clock for the next move again."""
+    match = _bot_matches[channel.id]
+    tasks.cancel_other(match.get("clock"))
+    match["clock"] = tasks.spawn(f"rps:bot_match:{channel.id}", _run_out(channel))
+
+
+async def _run_out(channel: discord.TextChannel) -> None:
+    await asyncio.sleep(IDLE_SECONDS)
+    if _bot_matches.pop(channel.id, None) is None:
+        return
+    tasks.spawn(f"rps:delete:{channel.id}", delete_later(channel))
+    await channel.send("⏳ Nobody moved for a while, so this match is over.")
+
+
+def _end(channel: discord.abc.GuildChannel) -> None:
+    """Forget the match now; its channel stays five minutes to read back."""
+    match = _bot_matches.pop(channel.id, None)
+    if match is not None:
+        tasks.cancel_other(match.get("clock"))
+        tasks.spawn(f"rps:delete:{channel.id}", delete_later(channel))
 
 
 async def handle_bot_match_move(message: discord.Message) -> None:
@@ -142,7 +180,7 @@ async def handle_bot_match_move(message: discord.Message) -> None:
     required win count.
 
     Bot matches only run in guild text channels (the channel id is
-    in ``_bot_match_channels``, populated by ``create_bot_match_channel``
+    in ``_bot_matches``, populated by ``create_bot_match_channel``
     which always creates a guild channel).  The isinstance narrow is
     defensive — a DM cannot have its channel id in the set, so this
     is also a static-type narrow for mypy.
@@ -150,17 +188,11 @@ async def handle_bot_match_move(message: discord.Message) -> None:
     player = message.author
     if not isinstance(player, discord.Member):
         return
-    match = _bot_matches.get(player)
-    if not match:
+    match = _bot_matches.get(message.channel.id)
+    if not match or match["player_id"] != player.id:
         return
 
-    # Check if the match is already over
     required_wins = (match["best_of"] // 2) + 1
-    if match["wins"] >= required_wins or match["bot_wins"] >= required_wins:
-        # Match is over; inform the player and return
-        await message.channel.send("The match is already over.")
-        return
-
     move = message.content.lower().strip()
     move = normalize_move(move, match["mode"])
     if move is None:
@@ -170,34 +202,30 @@ async def handle_bot_match_move(message: discord.Message) -> None:
         return
 
     bot_move = random.choice(GAME_MODES[match["mode"]])
-    await message.channel.send(f"Bot played: {bot_move.capitalize()}.")
-
     winner = determine_winner(move, bot_move, match["mode"])
     if winner == 0:
-        await message.channel.send("It's a tie!")
+        told = "It's a tie!"
         update_player_stats(player, "tie")
     elif winner == 1:
         match["wins"] += 1
-        await message.channel.send(f"{player.mention} wins this round!")
+        told = f"{player.mention} wins this round!"
         update_player_stats(player, "win")
     else:
         match["bot_wins"] += 1
-        await message.channel.send("Bot wins this round!")
+        told = "Bot wins this round!"
         update_player_stats(player, "loss")
 
-    # Check if someone has won the match
+    # The match ends before the first message, so a quick second move is not
+    # played in a match that is already won.
     if match["wins"] >= required_wins:
-        await message.channel.send(
-            f"{player.mention} wins the match against the bot!",
-        )
-        await schedule_channel_deletion(message.channel)
-        del _bot_matches[player]
-        _bot_match_channels.discard(message.channel.id)
-        return  # Prevent further execution
-    if match["bot_wins"] >= required_wins:
-        await message.channel.send("Bot wins the match!")
-        await schedule_channel_deletion(message.channel)
-        del _bot_matches[player]
-        _bot_match_channels.discard(message.channel.id)
-        return  # Prevent further execution
-    await message.channel.send("Please enter your next move.")
+        after = f"{player.mention} wins the match against the bot!"
+        _end(message.channel)  # type: ignore[arg-type]
+    elif match["bot_wins"] >= required_wins:
+        after = "Bot wins the match!"
+        _end(message.channel)  # type: ignore[arg-type]
+    else:
+        after = "Please enter your next move."
+        _wind(message.channel)  # type: ignore[arg-type]
+    await message.channel.send(
+        f"Bot played: {bot_move.capitalize()}. {told}\n{after}",
+    )

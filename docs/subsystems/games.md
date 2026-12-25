@@ -154,6 +154,11 @@ also reachable via `!farm` and the Explore world hub.
   the 2026-06-06 readiness review found no source/test evidence of an unresolved
   terminal-state “interaction failed” regression. Future changes should inspect terminal callbacks, disabled-state edits, timeout
   handling, and expired-interaction failure paths first.
+- An RPS tournament lives in `disbot/cogs/rps_tournament/_tournament.py`, one per server. The sign-up starts it by
+  itself after ten minutes; a player who does not move for five minutes loses the match. Every way it can stop pays the
+  prize or gives the entry fees back.
+- A kept timer is stopped with `tasks.cancel_other`, never `.cancel()`: a timer that stops itself goes silent
+  (`tests/unit/invariants/test_timers_do_not_cancel_themselves.py`).
 - Blackjack has solo/PvP/tournament flows; RPS has solo/PvP/tournament persistence;
   mining owns its item/recipe/reward/exploration loop plus a typed inventory and a
   persistent depth/biome "Descent" (Surface→Magma; `mining_player_state`, descent gated

@@ -1,8 +1,13 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 
 import discord
+
+logger = logging.getLogger("bot.utils.channels")
+
+DELETE_AFTER_SECONDS = 300
 
 
 async def safe_channel_name(guild: discord.Guild, base: str) -> str:
@@ -79,3 +84,21 @@ async def cleanup_category(
         await category.delete()
     except Exception:
         pass
+
+
+async def delete_later(channel, delay: float = DELETE_AFTER_SECONDS) -> None:
+    """Delete one private channel, and its category once that is empty.
+
+    Run it with ``tasks.spawn``: whoever awaits it stands still for five minutes.
+    """
+    if delay:
+        await asyncio.sleep(delay)
+    category = channel.category
+    try:
+        await channel.delete()
+        if category is not None and all(c.id == channel.id for c in category.channels):
+            await category.delete()
+    except discord.NotFound:
+        pass
+    except discord.HTTPException as exc:
+        logger.warning("Channel %s not deleted: %s", channel.id, exc)

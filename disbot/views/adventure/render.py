@@ -214,8 +214,10 @@ def setup_text(game: Game) -> str:
 
 def hero_line(key: str) -> str:
     hero = HEROES[key]
-    skill = max(hero.skills, key=lambda name: hero.skills[name])
-    emoji, label = SKILLS[skill]
+    top = max(hero.skills.values())
+    best = [name for name, points in hero.skills.items() if points == top]
+    # Equally good at everything: one skill in front would tell the wrong thing.
+    emoji, label = SKILLS[best[0]] if len(best) == 1 else ("⚖️", "All-round")
     special = SPECIALS[hero.special]
     return (
         f"{hero.emoji} **{hero.label}** · {emoji} {label} · {hero.description}\n"

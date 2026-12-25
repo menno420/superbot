@@ -28,10 +28,12 @@ Renders the long-term subsystem-page shape:
 from __future__ import annotations
 
 import logging
+import textwrap
 from typing import Any
 
 import discord
 
+from core.runtime.interaction_helpers import SourcePanel
 from utils.subsystem_registry import SUBSYSTEMS
 from views.base import HubView
 from views.navigation import attach_back_button
@@ -517,7 +519,7 @@ async def dispatch_edit_setting(
         if resolution is not None:
             current = resolution.value
 
-    parent_msg = interaction.message
+    parent_msg = SourcePanel(interaction)
 
     # Dispatch by explicit input_hint first (PR #7); fall through
     # to the value_type / allowed_values rules so settings that
@@ -656,7 +658,7 @@ def _attach_reset_select(view: discord.ui.View, subsystem: str, specs: list) -> 
         from views.settings.reset_button import reset_setting
 
         name = values[0] if values else ""
-        await reset_setting(interaction, subsystem, name, interaction.message)
+        await reset_setting(interaction, subsystem, name, SourcePanel(interaction))
 
     attach_windowed_select(
         view,
@@ -672,7 +674,7 @@ def _option_hint(spec: Any) -> str | None:
     """Select-option description: the spec's own hint, else a plain type."""
     hint = (getattr(spec, "hint", "") or "").strip()
     if hint:
-        return hint[:100]
+        return textwrap.shorten(hint, 100, placeholder="…")
     if spec.value_type is bool:
         return "On / off switch"
     if spec.value_type in (int, float):
@@ -707,7 +709,7 @@ def _attach_binding_select(view: discord.ui.View, subsystem: str) -> None:
         discord.SelectOption(
             label=humanize(spec.name)[:100],
             value=spec.name,
-            description=(spec.hint or None) and spec.hint[:100],
+            description=_option_hint(spec),
         )
         for spec in specs
     ]

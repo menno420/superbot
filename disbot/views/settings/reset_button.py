@@ -17,6 +17,7 @@ import discord
 
 from views.settings.change_note import change_note
 from views.settings.labels import plain_value, setting_label
+from views.settings.refresh import Panel, refresh_parent
 
 logger = logging.getLogger("bot.views.settings.reset_button")
 
@@ -25,7 +26,7 @@ async def reset_setting(
     interaction: discord.Interaction,
     subsystem: str,
     setting_name: str,
-    parent_message: discord.Message | None = None,
+    parent_message: Panel | None = None,
 ) -> None:
     """Reset ``(subsystem, setting_name)`` to its declared default.
 
@@ -92,23 +93,7 @@ async def reset_setting(
         f"**{plain_value(result.new_value)}**.{note}",
         ephemeral=True,
     )
-    await _refresh_parent(interaction, subsystem, parent_message)
-
-
-async def _refresh_parent(
-    interaction: discord.Interaction,
-    subsystem: str,
-    parent_message: discord.Message | None,
-) -> None:
-    if parent_message is None:
-        return
-    try:
-        from views.settings.subsystem_view import build_subsystem_embed
-
-        embed = await build_subsystem_embed(interaction, subsystem)
-        await parent_message.edit(embed=embed)
-    except Exception as exc:  # noqa: BLE001
-        logger.debug("ResetSettingButton: parent-message refresh failed: %s", exc)
+    await refresh_parent(interaction, subsystem, parent_message)
 
 
 __all__ = ["reset_setting"]

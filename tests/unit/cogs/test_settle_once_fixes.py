@@ -8,9 +8,7 @@ Pins the FINAL-REVIEW §6.3 fixes (2026-07-07):
    check, so two concurrent finishers both reached the payout; the paid path
    is row-consumption idempotent but the FREE-reward leg has no escrow rows,
    so the claim is its only double-pay guard.
-3. **rps `check_tournament_progress`** — the same shape via ``register_move``'s
-   two ``not self.matches`` branches; per-tournament claim re-armed at start
-   (`rearm_settlement`, the new mixin seam for long-lived cog-held state).
+3. **rps tournament** — the same shape; see ``test_rps_tournament_play.py``.
 """
 
 from __future__ import annotations
@@ -22,7 +20,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 import pytest
-
 from tests.support.acks import one_answer
 
 _DISBOT = Path(__file__).parents[3] / "disbot"
@@ -114,99 +111,3 @@ async def test_unfinished_tournament_never_takes_the_claim():
 
     payout.assert_not_awaited()
     assert not tourn.is_settled
-
-
-# ---------------------------------------------------------------------------
-# 3. rps check_tournament_progress
-# ---------------------------------------------------------------------------
-
-
-def _rps_cog():
-    from cogs.rps_tournament_cog import RockPaperScissorsCog
-
-    cog = RockPaperScissorsCog.__new__(RockPaperScissorsCog)
-    cog.bot = MagicMock()
-    cog.tournament_active = True
-    cog.entry_fee = 0  # FREE tournament — the unguarded leg
-    cog.current_round = [_player(7, "Winner")]
-    cog.scores = {}
-    cog.matches = {}
-    cog.match_channels = {}
-    cog.players = []
-    return cog
-
-
-def _rps_patches(rps_tournament_cog, payout_result):
-    return (
-        patch.object(
-            rps_tournament_cog.game_wager_workflow,
-            "payout_tournament",
-            new_callable=AsyncMock,
-            return_value=payout_result,
-        ),
-        patch.object(
-            rps_tournament_cog.tournament_state_service,
-            "clear_active",
-            new_callable=AsyncMock,
-        ),
-        patch.object(
-            rps_tournament_cog,
-            "delete_all_match_channels",
-            new_callable=AsyncMock,
-        ),
-    )
-
-
-@pytest.mark.asyncio
-async def test_rps_final_payout_fires_once_across_racing_checkers():
-    from cogs import rps_tournament_cog
-
-    cog = _rps_cog()
-    cog.rearm_settlement()
-    guild = MagicMock()
-    guild.id = 99
-    guild.system_channel = AsyncMock()
-    channel = AsyncMock()
-    settle = SimpleNamespace(paid=True, amount=100, new_winner_balance=100)
-
-    payout_p, clear_p, delete_p = _rps_patches(rps_tournament_cog, settle)
-    with (
-        payout_p as payout,
-        clear_p,
-        delete_p,
-        patch.object(rps_tournament_cog.usage, "committed") as meter,
-    ):
-        await cog.check_tournament_progress(guild, channel)
-        # The second racing resolver enters the winner branch while the first
-        # is still mid-flight (both saw self.matches empty — each awaits
-        # between deleting its pair and register_move's check). Model that
-        # re-entry state: the winner is still in current_round, the claim is
-        # already consumed.
-        cog.current_round = [_player(7, "Winner")]
-        await cog.check_tournament_progress(guild, channel)
-
-    meter.assert_called_once_with(99, "game.rps.tournament")
-    payout.assert_awaited_once()
-
-
-@pytest.mark.asyncio
-async def test_rps_rearm_allows_the_next_tournament_to_pay():
-    from cogs import rps_tournament_cog
-
-    cog = _rps_cog()
-    cog.rearm_settlement()
-    guild = MagicMock()
-    guild.id = 99
-    guild.system_channel = AsyncMock()
-    channel = AsyncMock()
-    settle = SimpleNamespace(paid=True, amount=100, new_winner_balance=100)
-
-    payout_p, clear_p, delete_p = _rps_patches(rps_tournament_cog, settle)
-    with payout_p as payout, clear_p, delete_p:
-        await cog.check_tournament_progress(guild, channel)
-        # Next tournament starts → the claim re-arms → its final pays again.
-        cog.rearm_settlement()
-        cog.current_round = [_player(8, "NextWinner")]
-        await cog.check_tournament_progress(guild, channel)
-
-    assert payout.await_count == 2

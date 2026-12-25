@@ -16,16 +16,16 @@ each *kind* of bug becomes a test over the whole bot. Look at every screen on ph
 | A2 | As an ordinary member: Shop, Inventory, Treasury, a ticket, Poll, Remind Me, deeper Bloons screens | works, or a clear refusal; no staff controls. **Result, 2026-12-25:** Shop, Inventory, Treasury and the ticket menu work. Wrong and fixed: a member could let the bot ping everybody (`!remind 1 @everyone`), a poll with ten answers hung, every update lost all reminders, `!utility` and three other menus "did not exist" with an exclamation mark. Live after the fix: the ten-answer poll, `!utility` and a reminder work. A whole ticket, from opening to closing, and the deeper Bloons screens work; a member can close the own ticket and not claim it. The Bloons menu no longer shows a member the staff button |
 | A3 | As an ordinary member: `/ai usage`, `/platform`, `!settings`, `!ai` | refused; `/imagine usage` shows only the own numbers. **Result, 2026-12-25:** all as expected, live |
 | A4 | Ten pictures in one day with `/imagine quick`, then one more | the eleventh gets a private message about the limit; refused ones count too. **Result, 2026-12-25:** as expected, live |
-| A5 | A brand-new server (the owner adds the bot), set up by somebody who does not know it | Prior limited-access install worked for a member using economy, a poll and a reminder. Setup was incomplete. Owner reproduced the Manage Channels blocker and public prefix fallback. On 25 December the owner verified private review, per-channel permission loss, restoration and recheck in place. Manual bindings, read-only administration and resume after a restart still need separate checks. Leave the low-access server in place. |
+| A5 | A brand-new server with reduced permissions | On 25 December the owner verified private setup review, the permission guide, Embed Links and Add Reactions recovery, and Use existing only across a restart. Members were refused privately. Manual bindings and a non-owner admin still need live checks. Leave the low-access server in place. |
 
 ## B. Adventures
 
 | # | Do | Expected |
 |---|---|---|
-| B1 | Two or more players, storyteller on: play The Sleeping Mountain with different characters | every hero is told right, nobody's name is changed, tasks for two work |
-| B2 | Two players use **Say what you do** at the same time | each gets a private "You mean: … ?"; only a yes counts, one choice each |
+| B1 | Two or more players, storyteller on: play The Sleeping Mountain with different characters | every hero is told right, nobody's name is changed, tasks for two work **Result, 2026-12-25, two accounts:** all as expected, also a tie decided by dice, a fight together and one task taken twice (the other one stays undone, and the story says so) |
+| B2 | Two players use **Say what you do** at the same time | each gets a private "You mean: … ?"; only a yes counts, one choice each **Result, 2026-12-25, two accounts:** as expected, in Dutch and in English |
 | B3 | Reach the limits: **Invent a story** a fourth time on one day; in one adventure **Say what you do** and **No** about 60 times | "The AI writes at most 3 stories a day"; the story goes on with the written text and the buttons. **Known, read in the source:** the text box then says it does not see which choice is meant, and a refused story still uses one of the three tries. **Result, 2026-12-25:** fixed. The box says that the AI has read as much as it can and points to the buttons; a refused story says that it counts. Tested in code |
-| B4 | Turn the storyteller off during a story (`!settings`, Adventures), play two turns, turn it on again | written text, nothing hangs, **Say what you do** is gone from the next turn. A real failure of the AI: automatic tests or a test bot only |
+| B4 | Turn the storyteller off during a story (`!settings`, Adventures), play two turns, turn it on again | written text, nothing hangs, **Say what you do** is gone from the next turn. A real failure of the AI: automatic tests or a test bot only **Result, 2026-12-25:** as expected. The settings page kept showing the old value and could not switch back: fixed, see section F |
 | B5 | Staff remove "The Bread That Ran Away" (New adventure → choose it → **Remove this story**); also try it while somebody plays | gone from the list; refused while it is played; an ordinary member has no such button |
 | B6 | A second server with AI on, nothing else changed: play one turn | **Invent a story** is there and the AI's text comes within seconds. With AI off, neither |
 | B7 | Legend, and lasting effects such as poison; an enemy that hits back and opens (#2583) | as described on the page |
@@ -47,13 +47,25 @@ Reviewed in the source on 2026-12-24: nothing found that must be fixed. To see l
 |---|---|---|
 | D1 | The day after: look in the monitor channel | Observed the Dec 24 UTC archive at 01:08 Amsterdam on Dec 25. Partial day only, 19:52-23:58 UTC. Preview labels cleared the cost footer. |
 | D2 | Watch the channel during two or three deployments | no false "missed three readiness checks". It needs three misses, about three minutes |
-| D3 | Do known actions, compare with `/ai usage` | the count goes up by that number. The owner command counted once, while text mode and Refresh did not increment the deployed total. Recheck direct callbacks against the [coverage matrix](../operations/usage-meter.md) |
+| D3 | Do known actions, compare with `/ai usage` | the count goes up by that number. The owner command counted once, while text mode and Refresh did not increment the deployed total. Recheck direct callbacks against the [coverage matrix](../operations/usage-meter.md) **Result, 2026-12-25 (ChatGPT, #2622 and #2623):** the meter went up by exactly the commands and presses done |
 | D4 | Bloons sources after a restart | the log says how many sources resumed. Then find out why some downloads time out. **Result, 2026-12-25:** 88 failed batches in a week, always one or a few pages that hang for 15 seconds while the rest come in a tenth of a second: lost connections. Now it gives up after 5 seconds and asks once more. Count again after a week |
 
 ## E. Older gaps
 
 Poker, a tournament and a duel with several accounts; buying skill points back; changing character with learned
 skills; the second and third ring; a server where the bot may not make threads.
+
+## F. Found with two accounts, 2026-12-25
+
+- **Panels went dead.** An old copy of a panel ran out of time and took the buttons of the new copy with it. Fixed for
+  the whole bot (`view_store_guard`).
+- **The settings page kept the old value** after a change, and the same switch worked only once. A private page can only
+  be redrawn through the press on it. Fixed, with a test over the whole bot.
+- **Poker with two** could not be played: the host got no cards, the buttons went away after a join, an idle turn
+  stopped the hand and the channel never came free. Rebuilt, with tests that press the buttons.
+- **The Rock Paper Scissors tournament** never started by itself, kept the fees, and all servers shared one. Rebuilt.
+- **A blackjack tournament** kept the fees when the bot may not make channels. Fixed.
+- A duel with two accounts works, also when the time runs out.
 
 ## 2026-12-25 follow-up
 

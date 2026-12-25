@@ -84,50 +84,29 @@ def test_deathmatch_schema_declares_turn_timeout():
 
 @pytest.mark.asyncio
 async def test_rps_register_reads_default_entry_fee_when_omitted():
-    """``!rpsregister`` without an explicit fee must call
-    ``db.get_setting(guild_id, RPS_DEFAULT_ENTRY_FEE, ...)`` and use
-    the returned value as ``self.entry_fee``.
-    """
+    """``!rpsregister`` without an explicit fee uses this server's default fee."""
     from cogs.rps_tournament_cog import RPSTournamentCog
     from utils.settings_keys import RPS_DEFAULT_ENTRY_FEE
 
     cog = RPSTournamentCog(MagicMock())
     ctx = MagicMock()
-    ctx.guild = MagicMock()
     ctx.guild.id = 42
-    ctx.send = AsyncMock()
-    # Stub the tournament-state read so we get past its early return.
     with patch(
         "cogs.rps_tournament_cog.tournament_state_service.get_active",
         new_callable=AsyncMock,
         return_value=None,
     ), patch(
-        "cogs.rps_tournament_cog.tournament_state_service.set_active",
-        new_callable=AsyncMock,
-    ), patch(
         "utils.db.get_setting",
         new_callable=AsyncMock,
         return_value="50",
-    ) as mock_get_setting, patch.object(
-        cog,
-        "registration_countdown",
+    ) as mock_get_setting, patch(
+        "cogs.rps_tournament_cog.RpsTournament.open",
         new_callable=AsyncMock,
-    ), patch(
-        "cogs.rps_tournament_cog.tasks.spawn",
-        new=lambda _name, _coro: MagicMock(),
     ):
-        # Short-circuit Discord interactions: ctx.send/add_reaction are
-        # AsyncMocks and the registration_countdown is suppressed.
-        ctx.send = AsyncMock(
-            return_value=MagicMock(add_reaction=AsyncMock()),
-        )
-        # Bypass discord.py Command wrapping; invoke the bound function
-        # directly. ``RPSTournamentCog.rps_register`` is a Command
-        # object at attribute-access time, so reach for ``.callback``.
         await RPSTournamentCog.rps_register.callback(cog, ctx)
 
     mock_get_setting.assert_any_call(42, RPS_DEFAULT_ENTRY_FEE, "0")
-    assert cog.entry_fee == 50
+    assert cog.tournaments[42].entry_fee == 50
 
 
 @pytest.mark.asyncio

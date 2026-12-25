@@ -26,6 +26,7 @@ import logging
 import discord
 
 from views.settings.labels import plain_value, setting_label
+from views.settings.refresh import Panel, refresh_parent
 
 logger = logging.getLogger("bot.views.settings.edit_role")
 
@@ -35,7 +36,7 @@ async def _write_role_value(
     subsystem: str,
     setting_name: str,
     new_value: str,
-    parent_message: discord.Message | None,
+    parent_message: Panel | None,
 ) -> None:
     """Shared write path for select + clear callbacks."""
     from services.settings_mutation import (
@@ -88,7 +89,7 @@ async def _write_role_value(
             f"(was {plain_value(result.old_value, 'role')}).",
             ephemeral=True,
         )
-    await _refresh_parent(interaction, subsystem, parent_message)
+    await refresh_parent(interaction, subsystem, parent_message)
 
 
 class _RolePickSelect(discord.ui.RoleSelect):
@@ -98,7 +99,7 @@ class _RolePickSelect(discord.ui.RoleSelect):
         self,
         subsystem: str,
         setting_name: str,
-        parent_message: discord.Message | None,
+        parent_message: Panel | None,
     ) -> None:
         super().__init__(
             placeholder="Pick a role…",
@@ -128,7 +129,7 @@ class _ClearRoleButton(discord.ui.Button):
         self,
         subsystem: str,
         setting_name: str,
-        parent_message: discord.Message | None,
+        parent_message: Panel | None,
     ) -> None:
         super().__init__(
             label="Clear",
@@ -161,30 +162,11 @@ class RoleSettingSelectView(discord.ui.View):
         self,
         subsystem: str,
         setting_name: str,
-        parent_message: discord.Message | None = None,
+        parent_message: Panel | None = None,
     ) -> None:
         super().__init__(timeout=180)
         self.add_item(_RolePickSelect(subsystem, setting_name, parent_message))
         self.add_item(_ClearRoleButton(subsystem, setting_name, parent_message))
-
-
-async def _refresh_parent(
-    interaction: discord.Interaction,
-    subsystem: str,
-    parent_message: discord.Message | None,
-) -> None:
-    if parent_message is None:
-        return
-    try:
-        from views.settings.subsystem_view import build_subsystem_embed
-
-        embed = await build_subsystem_embed(interaction, subsystem)
-        await parent_message.edit(embed=embed)
-    except Exception as exc:  # noqa: BLE001 — soft-fail
-        logger.debug(
-            "RoleSettingSelect: parent-message refresh failed: %s",
-            exc,
-        )
 
 
 __all__ = ["RoleSettingSelectView"]
