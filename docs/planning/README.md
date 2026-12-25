@@ -15,6 +15,7 @@ moved to [`docs/archive/planning/`](../archive/planning/README.md), never delete
 | [cards-and-ai-controls-plan-2026-12-24](cards-and-ai-controls-plan-2026-12-24.md) | not built; member cards, own backgrounds, an AI that knows the bot |
 | [superbot-server-plan-2026-12-25](superbot-server-plan-2026-12-25.md) | SuperBot's own server: the Channels page is built; the start for new members is item 1 |
 | [owner-wishes-2026-12-25](owner-wishes-2026-12-25.md) | the owner's ten wishes, his rules, and what was found; item 0 of the list |
+| [wishes-plan-2026-12-25](wishes-plan-2026-12-25.md) | the ranked plan for those wishes: what is built, what is cut, his choices, the hosting list |
 | [setup-wizard-restructure-plan-2026-06-24](setup-wizard-restructure-plan-2026-06-24.md) | the old advanced route is left; do it after the new-server test |
 | [test-round-plan-2026-12-24](test-round-plan-2026-12-24.md) | what was built on 2026-12-24 and nobody saw live; goes with item 2 of the list |
 
