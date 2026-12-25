@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from utils.card_render import RGB, CardCanvas, initials
+from utils.card_render import RGB, CardCanvas, image_safe, initials
 from utils.scenes import Scene, open_canvas, shade
 
 WIDTH = 760
@@ -19,10 +19,10 @@ _RIGHT: RGB = (86, 204, 120)
 _WRONG: RGB = (226, 84, 84)
 _TODO: RGB = (92, 97, 116)
 _NOW: RGB = (255, 255, 255)  # not the accent: that can look like "right"
-_ROW = 54
+_ROW = 72
 _PODIUM_FLOOR = 318
 # (middle, height of the block, size of the avatar) for places 1, 2 and 3
-_BLOCKS = ((380, 128, 40), (170, 92, 34), (590, 66, 34))
+_BLOCKS = ((380, 142, 40), (170, 122, 36), (590, 104, 36))
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,7 @@ class PictureRow:
     value: str
     avatar: bytes | None = None
     own: bool = False  # the member who opened it
+    level: int | None = None  # in this server, when it may be shown
 
 
 def _disc(
@@ -46,6 +47,70 @@ def _disc(
 ) -> None:
     if avatar is None or not canvas.avatar_disc(middle, radius, avatar, ring=ring):
         canvas.initials_disc(middle, radius, initials(name), ring=ring)
+
+
+def _that_fits(
+    canvas: CardCanvas,
+    text: str,
+    room: int,
+    sizes: Sequence[int],
+) -> int:
+    """The largest of ``sizes`` at which a score is not cut off."""
+    for size in sizes:
+        if canvas.draw.textlength(text, canvas.font(size, bold=True)) <= room:
+            return size
+    return sizes[-1]
+
+
+def _small_card(
+    canvas: CardCanvas,
+    box: tuple[int, int, int, int],
+    row: PictureRow,
+) -> None:
+    """The member card made small: place, picture, name, level and the score."""
+    theme = canvas.theme
+    shade(canvas, box, strength=0.8, radius=14)
+    if row.own:
+        canvas.draw.rounded_rectangle(box, 14, outline=theme.accent, width=3)
+    left, right = box[0], box[2]
+    middle = (box[1] + box[3]) // 2
+    canvas.text(
+        (left + 18, middle),
+        f"{row.place:,}",
+        size=26,
+        bold=True,
+        anchor="lm",
+        color=theme.subtle,
+        max_width=62,
+    )
+    _disc(canvas, (left + 104, middle), 21, row.name, row.avatar, theme.accent)
+    levelled = row.level is not None
+    room = 170 if levelled else 195
+    canvas.text(
+        (left + 142, middle),
+        row.name,
+        size=26,
+        bold=row.own,
+        anchor="lm",
+        max_width=235 if levelled else 330,
+    )
+    if levelled:
+        canvas.text(
+            (left + 392, middle),
+            f"Level {row.level:,}",
+            size=22,
+            anchor="lm",
+            color=theme.subtle,
+            max_width=110,
+        )
+    canvas.text(
+        (right - 20, middle),
+        row.value,
+        size=_that_fits(canvas, row.value, room, (24, 21, 18, 16)),
+        bold=True,
+        anchor="rm",
+        max_width=room,
+    )
 
 
 def render_ranking(
@@ -75,42 +140,63 @@ def render_ranking(
         canvas.draw.rectangle((x - 98, top, x + 98, top + 6), fill=color)
         _disc(canvas, (x, top - radius - 10), radius, row.name, row.avatar, color)
         canvas.text(
-            (x, top + 26),
+            (x, top + 28),
             row.name,
-            size=20,
+            size=24,
             bold=True,
             anchor="mm",
             max_width=184,
             color=theme.accent if row.own else theme.text,
         )
         canvas.text(
-            (x, top + 50), row.value, size=18, anchor="mm", max_width=184, color=color
+            (x, top + 57), row.value, size=22, anchor="mm", max_width=184, color=color
         )
+        if row.level is not None:
+            canvas.text(
+                (x, top + 84),
+                f"Level {row.level:,}",
+                size=20,
+                anchor="mm",
+                color=theme.subtle,
+            )
     for number, row in enumerate(others):
         top = _PODIUM_FLOOR + 14 + number * _ROW
-        box = (40, top, WIDTH - 40, top + _ROW - 8)
-        shade(canvas, box, strength=0.8, radius=10)
-        if row.own:
-            canvas.draw.rounded_rectangle(box, 10, outline=theme.accent, width=3)
-        middle = (box[1] + box[3]) // 2
-        canvas.text(
-            (62, middle),
-            f"{row.place:,}",
-            size=21,
-            bold=True,
-            anchor="lm",
-            color=theme.subtle,
-        )
-        canvas.text((130, middle), row.name, size=21, anchor="lm", max_width=290)
-        canvas.text(
-            (WIDTH - 62, middle),
-            row.value,
-            size=20,
-            bold=True,
-            anchor="rm",
-            max_width=265,
-        )
+        _small_card(canvas, (30, top, WIDTH - 30, top + _ROW - 10), row)
     return canvas.to_jpeg(quality=85)
+
+
+def render_menu_banner(
+    title: str,
+    line: str,
+    scene: str | Scene,
+) -> bytes | None:
+    """The picture above a menu: a name and one line under it."""
+    canvas = open_canvas(scene, 860, 220)
+    if canvas is None:
+        return None
+    name = image_safe(title).strip() or "Welcome"
+    size = next(
+        (
+            size
+            for size in (56, 48, 40)
+            if canvas.draw.textlength(name, canvas.font(size, bold=True)) <= 700
+        ),
+        34,
+    )
+    wide = min(700, int(canvas.draw.textlength(name, canvas.font(size, bold=True))))
+    under = int(canvas.draw.textlength(line, canvas.font(28)))
+    half = min(400, max(wide, under) // 2 + 40)
+    shade(canvas, (430 - half, 48, 430 + half, 172), strength=0.62, radius=24)
+    canvas.text((430, 94), name, size=size, bold=True, anchor="mm", max_width=700)
+    canvas.text(
+        (430, 144),
+        line,
+        size=28,
+        anchor="mm",
+        color=canvas.theme.accent,
+        max_width=720,
+    )
+    return canvas.to_jpeg(quality=88)
 
 
 def _marks(
@@ -201,5 +287,6 @@ __all__ = [
     "PictureRow",
     "render_quiz_banner",
     "render_quiz_result",
+    "render_menu_banner",
     "render_ranking",
 ]

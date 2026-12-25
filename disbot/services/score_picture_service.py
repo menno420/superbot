@@ -18,7 +18,7 @@ import discord
 from core.runtime import resources
 from services.xp_helpers import fetch_avatar_png
 from utils.scenes import DEFAULT, OWN, PLAIN, SCENES
-from utils.score_pictures import PictureRow, render_ranking
+from utils.score_pictures import PictureRow, render_menu_banner, render_ranking
 
 logger = logging.getLogger("bot.services.pictures")
 
@@ -31,7 +31,6 @@ NONE = "none"
 STYLES: tuple[str, ...] = (AUTO, *SCENES, BARS, NONE)
 
 AVATAR_SECONDS = 2.0  # a slow picture host must not hold up a board
-_PODIUM = 3
 _AVATARS_KEPT = 300
 _avatars: OrderedDict[str, bytes] = OrderedDict()
 
@@ -112,6 +111,63 @@ async def draw(render: Callable[[], bytes | None]) -> bytes | None:
         return None
 
 
+async def levels(guild_id: int, user_ids: Sequence[int]) -> dict[int, int]:
+    """The level of each member who does not hide it; empty when it can't be read."""
+    from services import score_service
+    from utils import db
+
+    try:
+        hidden = await score_service.hidden_members(guild_id, "xp")
+        shown = [user_id for user_id in user_ids if user_id not in hidden]
+        rows = await asyncio.gather(*(db.get_xp(u, guild_id) for u in shown))
+        return {
+            user_id: db.level_progress(row["xp"])[0]
+            for user_id, row in zip(shown, rows, strict=True)
+        }
+    except Exception as exc:  # noqa: BLE001 — the ranking is shown without levels
+        logger.warning("pictures: levels left out: %s", type(exc).__name__)
+        return {}
+
+
+_banners: OrderedDict[tuple[str, str, str], bytes] = OrderedDict()
+
+
+async def menu_banner(
+    guild: discord.Guild,
+    channel: object,
+    title: str,
+    line: str,
+    own: str,
+) -> bytes | None:
+    """The picture above a menu, on the server's background or else on ``own``."""
+    if not may_attach(channel, guild):
+        return None
+    scene = scene_for(await load_style(guild.id), own)
+    if scene is None:
+        return None
+    key = (scene, title, line)
+    if key in _banners:
+        _banners.move_to_end(key)
+        return _banners[key]
+    data = await draw(lambda: render_menu_banner(title, line, scene))
+    if data is not None:
+        _banners[key] = data
+        while len(_banners) > 60:
+            _banners.popitem(last=False)
+    return data
+
+
+async def help_banner(guild: discord.Guild, channel: object) -> bytes | None:
+    """The picture above Help: the name of the server."""
+    return await menu_banner(
+        guild,
+        channel,
+        guild.name,
+        "What would you like to do?",
+        "village",
+    )
+
+
 async def ranking(
     guild: discord.Guild,
     title: str,
@@ -120,10 +176,7 @@ async def ranking(
 ) -> bytes | None:
     """The podium picture; ``rows`` are ``(user_id, row)``, best first."""
     faces = await asyncio.gather(
-        *(
-            avatar(resources.resolve_member(guild, user_id))
-            for user_id, _ in rows[:_PODIUM]
-        ),
+        *(avatar(resources.resolve_member(guild, user_id)) for user_id, _ in rows),
     )
     drawn = [row for _, row in rows]
     for index, face in enumerate(faces):
@@ -141,9 +194,12 @@ __all__ = [
     "SUBSYSTEM",
     "avatar",
     "draw",
+    "help_banner",
     "is_style",
+    "levels",
     "load_style",
     "may_attach",
+    "menu_banner",
     "may_choose",
     "ranking",
     "scene_for",

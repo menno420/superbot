@@ -41,6 +41,8 @@ from views.creature import (
     build_menu_embed,
 )
 from views.creature.menu import CreatureDexView, load_progress
+from views.games.menu_picture import put_above
+from views.navigation import help_nav_attachments
 
 logger = logging.getLogger("bot.cogs.creature")
 
@@ -71,11 +73,10 @@ class CreatureCog(commands.Cog):
     async def creatures(self, ctx):
         """Open the interactive Creatures panel — catch, browse your dex, battle."""
         caught_unique, level, _ = await load_progress(ctx.author.id, ctx.guild.id)
-        await send_panel(
-            ctx,
-            embed=build_menu_embed(caught_unique, level),
-            view=CreatureMenuView(ctx.author, ctx.guild.id),
-        )
+        embed = build_menu_embed(caught_unique, level)
+        view = CreatureMenuView(ctx.author, ctx.guild.id)
+        await put_above(view, embed, "creature", ctx)
+        await send_panel(ctx, embed=embed, view=view)
 
     @commands.command(name="dex", aliases=["collection"])
     async def dex(self, ctx):
@@ -134,11 +135,13 @@ def _register_creature_world() -> None:
             return
         caught_unique, level, _ = await load_progress(interaction.user.id, guild_id)
         menu = CreatureMenuView(interaction.user, guild_id)
+        embed = build_menu_embed(caught_unique, level)
+        await put_above(menu, embed, "creature", interaction)
         await safe_edit(
             interaction,
-            embed=build_menu_embed(caught_unique, level),
+            embed=embed,
             view=menu,
-            attachments=[],
+            attachments=help_nav_attachments(menu),
         )
         menu.message = interaction.message
 

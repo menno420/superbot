@@ -33,6 +33,7 @@ from utils.mining.recipes import load_recipes
 # Pattern B re-export: importing this triggers @register on MiningHubView
 # so message_anchor_manager.restore_anchors() finds the class at on_ready.
 from views.base import send_panel
+from views.games.menu_picture import put_above
 from views.mining import MineGridView, MiningHubView  # noqa: F401 — re-exported
 from views.mining.grid_mine_view import build_grid_embed
 from views.mining.main_panel import build_overview_embed
@@ -61,6 +62,7 @@ class MiningCog(commands.Cog):
             ctx.guild.id,
             name=ctx.author.display_name,
         )
+        await put_above(view, embed, "mining", ctx)
         await panel_manager.get_or_render_panel(ctx, "mining", embed, view)
 
     async def build_help_menu_view(

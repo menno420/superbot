@@ -697,9 +697,15 @@ class _AdminPanelView(HubView):
             return
         try:
             from cogs.help_cog import resolve_help_panel_state
+            from views.navigation import help_nav_attachments
 
             embed, new_view = await resolve_help_panel_state(interaction)
-            await safe_edit(interaction, embed=embed, view=new_view)
+            await safe_edit(
+                interaction,
+                embed=embed,
+                view=new_view,
+                attachments=help_nav_attachments(new_view),
+            )
         except Exception as exc:  # noqa: BLE001 — navigation must not crash panel
             logging.getLogger("bot.cogs.admin").warning(
                 "Admin → Help navigation failed: %s",

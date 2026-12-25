@@ -21,7 +21,9 @@ import logging
 import discord
 from discord.ext import commands
 
+from views.base import send_panel
 from views.casino import build_casino_hub_panel, poker_table
+from views.games.menu_picture import put_above
 
 logger = logging.getLogger("bot.cogs.casino")
 
@@ -41,7 +43,8 @@ class CasinoCog(commands.Cog):
     async def casino(self, ctx: commands.Context) -> None:
         """Open the Casino hub — group card games like poker."""
         embed, view = build_casino_hub_panel(ctx.author)
-        view.message = await ctx.send(embed=embed, view=view)
+        await put_above(view, embed, "casino", ctx)
+        await send_panel(ctx, embed=embed, view=view)
 
     @commands.command(name="poker", aliases=["holdem"])
     async def poker(self, ctx: commands.Context) -> None:
