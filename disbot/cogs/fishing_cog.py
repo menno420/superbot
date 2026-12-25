@@ -36,7 +36,6 @@ from utils.fishing import gear as fishing_gear
 from utils.fishing import rods as rods_mod
 from utils.fishing import weather as weather_mod
 from utils.fishing.fish import SPECIES, fish_names, species_by_name
-from views.base import send_panel
 from views.fishing import (
     BaitShopView,
     BoathouseView,
@@ -88,12 +87,16 @@ class FishingCog(commands.Cog):
     @commands.command(name="fishing", aliases=["fishmenu"])
     async def fishing(self, ctx):
         """Open the interactive fishing menu — cast, upgrade your rod, browse the dex."""
-        energy = await fishing_workflow.get_energy(ctx.author.id, ctx.guild.id)
-        profile = await fishing_workflow.get_venue(ctx.author.id, ctx.guild.id)
-        view = FishingMenuView(ctx.author, ctx.guild.id)
-        embed = build_menu_embed(energy, profile)
-        await put_above(view, embed, "fishing", ctx)
-        await send_panel(ctx, embed=embed, view=view)
+        from views.private_panel import launch_private
+
+        async def open_game(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            embed, view = await self.build_help_menu_view(interaction)
+            await put_above(view, embed, "fishing", interaction)
+            return embed, view
+
+        await launch_private(ctx, open_game, permission="member")
 
     @commands.command(name="forecast", aliases=["fishforecast", "fishingweather"])
     async def forecast(self, ctx):
@@ -130,14 +133,23 @@ class FishingCog(commands.Cog):
     )
     async def fishlog(self, ctx):
         """Show your fishing collection — every species you've caught."""
-        log = await db.get_fishing_log(ctx.author.id, ctx.guild.id)
-        records = await db.get_fishing_records(ctx.author.id, ctx.guild.id)
-        xp_map = await db.get_game_xp(ctx.author.id, ctx.guild.id)
-        fishing_xp = xp_map.get(game_xp_service.GAME_FISHING, 0)
-        level = fishing_workflow.fishing_level_from_xp(fishing_xp)
-        embed = build_fishlog_embed(ctx.author.display_name, log, level, records)
-        view = FishingMenuView(ctx.author, ctx.guild.id)
-        await send_panel(ctx, embed=embed, view=view)
+        from views.private_panel import launch_private
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            log = await db.get_fishing_log(interaction.user.id, ctx.guild.id)
+            records = await db.get_fishing_records(interaction.user.id, ctx.guild.id)
+            xp_map = await db.get_game_xp(interaction.user.id, ctx.guild.id)
+            fishing_xp = xp_map.get(game_xp_service.GAME_FISHING, 0)
+            level = fishing_workflow.fishing_level_from_xp(fishing_xp)
+            embed = build_fishlog_embed(
+                interaction.user.display_name, log, level, records
+            )
+            view = FishingMenuView(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(
         name="fishtop",
@@ -203,27 +215,43 @@ class FishingCog(commands.Cog):
     @commands.command(name="rod", aliases=["rodshop", "buyrod"])
     async def rod(self, ctx):
         """View your fishing rod and upgrade it for coins."""
-        tier = await db.get_rod_tier(ctx.author.id, ctx.guild.id)
-        current = rods_mod.rod_for_tier(tier)
-        nxt = rods_mod.next_rod(tier)
-        balance = await db.get_coins(ctx.author.id, ctx.guild.id)
-        embed = build_rod_embed(current, nxt, balance)
-        view = RodShopView(ctx.author, ctx.guild.id, at_max=nxt is None)
-        view.message = await ctx.send(embed=embed, view=view)
+        from views.private_panel import launch_private
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            tier = await db.get_rod_tier(interaction.user.id, ctx.guild.id)
+            current = rods_mod.rod_for_tier(tier)
+            nxt = rods_mod.next_rod(tier)
+            balance = await db.get_coins(interaction.user.id, ctx.guild.id)
+            embed = build_rod_embed(current, nxt, balance)
+            view = RodShopView(interaction.user, ctx.guild.id, at_max=nxt is None)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(name="bait", aliases=["baitshop", "buybait"])
     async def bait(self, ctx):
         """Load fishing bait — a consumable that pulls catches toward bigger fish."""
-        active, charges = await fishing_workflow.get_active_bait(
-            ctx.author.id,
-            ctx.guild.id,
-        )
-        balance = await db.get_coins(ctx.author.id, ctx.guild.id)
-        inventory = await db.get_mining_inventory(str(ctx.author.id), ctx.guild.id)
-        pearls = inventory.get(PEARL_ITEM, 0)
-        embed = build_bait_embed(active, charges, balance, pearls=pearls)
-        view = BaitShopView(ctx.author, ctx.guild.id)
-        view.message = await ctx.send(embed=embed, view=view)
+        from views.private_panel import launch_private
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            active, charges = await fishing_workflow.get_active_bait(
+                interaction.user.id,
+                ctx.guild.id,
+            )
+            balance = await db.get_coins(interaction.user.id, ctx.guild.id)
+            inventory = await db.get_mining_inventory(
+                str(interaction.user.id), ctx.guild.id
+            )
+            pearls = inventory.get(PEARL_ITEM, 0)
+            embed = build_bait_embed(active, charges, balance, pearls=pearls)
+            view = BaitShopView(interaction.user, ctx.guild.id)
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(name="craftbait", aliases=["baitcraft"])
     async def craftbait(self, ctx, *, bait: str = ""):

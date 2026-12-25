@@ -25,8 +25,8 @@ def press(key=111):
         guild_id=7,
         user=MagicMock(id=987654321),
         message=MagicMock(),
-        response=AsyncMock(),
-        edit_original_response=AsyncMock(),
+        response=AsyncMock(is_done=MagicMock(return_value=False)),
+        edit_original_response=AsyncMock(is_done=MagicMock(return_value=False)),
         channel=None,
         data={"custom_id": "private-text"},
     )
@@ -52,12 +52,14 @@ async def test_member_navigation_and_modal(events, monkeypatch):
     monkeypatch.setattr(shop_panel.db, "has_item", AsyncMock(return_value=False))
     monkeypatch.setattr(shop_panel.db, "get_coins", AsyncMock(return_value=0))
     await select.callback(press(112))
-    await panel.inventory_btn.callback(press(113))
+    inv = press(113)
+    await panel.inventory_btn.callback(inv)
     assert any(
-        c.custom_id == "economy:back" for c in edit.await_args.kwargs["view"].children
+        c.custom_id == "economy:back" for c in inv.edit_original_response.await_args.kwargs["view"].children
     )
-    await panel.treasury_btn.callback(press(114))
-    treasury = edit.await_args.kwargs["view"]
+    bank = press(114)
+    await panel.treasury_btn.callback(bank)
+    treasury = bank.edit_original_response.await_args.kwargs["view"]
     opening = press(115)
     await treasury.contribute_btn.callback(opening)
     modal = opening.response.send_modal.await_args.args[0]

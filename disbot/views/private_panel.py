@@ -48,7 +48,8 @@ def privileged(target: str | None) -> bool:
         return False
     hub = get_hub(target)
     return (
-        bool(hub and hub.minimum_tier != "user")
+        target in {"inventory", "xp", "treasury", "farm", "fishing", "mining"}
+        or bool(hub and hub.minimum_tier != "user")
         or SUBSYSTEMS.get(target, {}).get("visibility_tier", "user") != "user"
     )
 

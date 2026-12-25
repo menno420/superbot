@@ -21,7 +21,6 @@ import logging
 import discord
 from discord.ext import commands
 
-from core.runtime import panel_manager
 from core.runtime.permission_checks import member_has_perms_or_owner
 from services import mining_workflow, skill_service
 from utils import db, equipment, skill_trees
@@ -56,14 +55,16 @@ class MiningCog(commands.Cog):
     @commands.command()
     async def minemenu(self, ctx):
         """Open the mining hub panel."""
-        view = MiningHubView()
-        embed = await build_overview_embed(
-            ctx.author.id,
-            ctx.guild.id,
-            name=ctx.author.display_name,
-        )
-        await put_above(view, embed, "mining", ctx)
-        await panel_manager.get_or_render_panel(ctx, "mining", embed, view)
+        from views.private_panel import launch_private
+
+        async def open_game(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            embed, view = await self.build_help_menu_view(interaction)
+            await put_above(view, embed, "mining", interaction)
+            return embed, view
+
+        await launch_private(ctx, open_game, permission="member")
 
     async def build_help_menu_view(
         self,
@@ -335,16 +336,24 @@ class MiningCog(commands.Cog):
     )
     async def character(self, ctx):
         """Show your full mining character — the paper-doll, location, stats, wealth."""
-        from views.mining.character_hub import MiningCharacterHubView
-        from views.mining.character_panel import build_character_card
+        from views.private_panel import launch_private
 
-        embed, card = await build_character_card(
-            ctx.author.id,
-            ctx.guild.id,
-            name=ctx.author.display_name,
-        )
-        view = MiningCharacterHubView(ctx.author, ctx.guild.id)
-        await send_panel(ctx, embed=embed, view=view, file=card)
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            from views.mining.character_hub import MiningCharacterHubView
+            from views.mining.character_panel import build_character_card
+
+            embed, card = await build_character_card(
+                interaction.user.id,
+                ctx.guild.id,
+                name=interaction.user.display_name,
+            )
+            view = MiningCharacterHubView(interaction.user, ctx.guild.id)
+            view.help_nav_card = card
+            return embed, view
+
+        await launch_private(ctx, build, permission="member")
 
     @commands.command(
         name="characters",

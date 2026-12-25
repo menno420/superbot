@@ -206,7 +206,9 @@ class EconomyPanelView(PersistentView):
                 _build_combined_inventory,
             )
 
-            if not await safe_defer(interaction):
+            if interaction.response.is_done() or not await safe_defer(
+                interaction, ephemeral=True, thinking=True
+            ):
                 observed.outcome = "error"
                 return
 
@@ -221,11 +223,9 @@ class EconomyPanelView(PersistentView):
                 interaction.user,
                 grandparent=getattr(self, "_back_target", None),
             )
-            if not await safe_edit(
-                interaction, embed=view.build_hub_embed(), view=view
-            ):
-                observed.outcome = "error"
-            view.message = interaction.message
+            view.message = await interaction.edit_original_response(
+                embed=view.build_hub_embed(), view=view
+            )
 
     @discord.ui.button(
         label="📋 Jobs",
@@ -292,7 +292,9 @@ class EconomyPanelView(PersistentView):
         with usage.direct(interaction, "economy.treasury") as observed:
             from views.treasury import open_treasury_panel
 
-            if not await safe_defer(interaction):
+            if interaction.response.is_done() or not await safe_defer(
+                interaction, ephemeral=True, thinking=True
+            ):
                 observed.outcome = "error"
                 return
             embed, view = await open_treasury_panel(
@@ -306,9 +308,9 @@ class EconomyPanelView(PersistentView):
                 interaction.user,
                 grandparent=getattr(self, "_back_target", None),
             )
-            if not await safe_edit(interaction, embed=embed, view=view):
-                observed.outcome = "error"
-            view.message = interaction.message
+            view.message = await interaction.edit_original_response(
+                embed=embed, view=view
+            )
 
     @discord.ui.button(
         label="↩ Overview",

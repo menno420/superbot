@@ -81,7 +81,7 @@ class RankCardData:
     level: int
     total_xp: int
     messages: int
-    coins: int
+    earned: str
     current: int
     needed: int
 
@@ -101,22 +101,24 @@ async def build_rank_card_data(
     row = await db.get_xp(member.id, guild.id)
     level, current, needed = db.level_progress(row["xp"])
 
-    async def _rank(provider_name: str) -> int | str:
+    async def _rank(provider_name: str) -> tuple[int | str, str]:
         provider = get_provider(provider_name)
-        if provider is None:  # registry always has xp/coins; stay crash-proof
-            return "?"
-        position, _ = await provider.member_rank(guild, member.id)
-        return position if position is not None else "?"
+        if provider is None:
+            return "?", "Unavailable"
+        position, value = await provider.member_rank(guild, member.id)
+        return position or "?", value or "Unranked"
 
+    xp_rank, _ = await _rank("xp")
+    coin_rank, earned = await _rank("coins")
     return RankCardData(
         display_name=member.display_name,
         avatar_url=member.display_avatar.url,
-        xp_rank=await _rank("xp"),
-        co_rank=await _rank("coins"),
+        xp_rank=xp_rank,
+        co_rank=coin_rank,
         level=level,
         total_xp=row["xp"],
         messages=row["messages"],
-        coins=row.get("coins", 0),
+        earned=earned,
         current=current,
         needed=needed,
     )
@@ -144,7 +146,7 @@ def _rank_embed_from_data(data: RankCardData, stat: str) -> discord.Embed:
 
     if stat in ("both", "coins"):
         embed.add_field(name="Coin Rank", value=f"#{data.co_rank}", inline=True)
-        embed.add_field(name="🪙 Coins", value=str(data.coins), inline=True)
+        embed.add_field(name="🪙 Coins", value=data.earned, inline=True)
 
     return embed
 
@@ -165,7 +167,7 @@ def _rank_card_stats(data: RankCardData, stat: str) -> list[tuple[str, str]]:
         stats.extend(
             [
                 ("Coin Rank", f"#{data.co_rank}"),
-                ("Coins", str(data.coins)),
+                ("Coins", data.earned),
             ],
         )
     return stats

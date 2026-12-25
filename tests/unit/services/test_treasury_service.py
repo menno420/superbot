@@ -89,13 +89,14 @@ async def test_contribute_insufficient_funds_rolls_back_and_does_not_emit():
             AsyncMock(side_effect=economy_service.InsufficientFundsError("no")),
         ),
         patch.object(ts.db, "credit_treasury", AsyncMock()) as credit_treasury,
-        patch.object(ts.db, "get_coins", AsyncMock(return_value=5)),
+        patch.object(ts.db, "get_coins", AsyncMock(return_value=5)) as wallet,
         patch.object(ts.bus, "emit", AsyncMock()) as emit,
     ):
         result = await ts.contribute(guild_id=1, user_id=99, amount=100)
 
     assert result.success is False
-    assert "5" in result.message
+    assert "5" not in result.message
+    wallet.assert_not_called()
     credit_treasury.assert_not_called()
     emit.assert_not_called()
 

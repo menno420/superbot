@@ -131,12 +131,12 @@ async def start_solo_blackjack(
 
     if _is_blackjack(game.player):
         payout = int(bet * 1.5) if bet else FREE_WIN_COINS
-        new_bal = await settle_solo_hand(game, payout, "blackjack:natural_blackjack")
+        await settle_solo_hand(game, payout, "blackjack:natural_blackjack")
         embed = _game_embed(game, reveal=True)
         embed.color = ECONOMY_COLOR
         embed.add_field(
             name="🎉 Blackjack!",
-            value=f"+{payout} 🪙  |  Balance: **{new_bal}** 🪙",
+            value=f"+{payout} 🪙",
             inline=False,
         )
         _active.pop(key, None)

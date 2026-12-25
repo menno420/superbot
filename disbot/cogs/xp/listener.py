@@ -180,6 +180,20 @@ async def announce_level_up(
     announce_channel: str,
 ) -> None:
     """Post ONE level-up embed and apply XP threshold roles."""
+    from services import score_service
+
+    try:
+        hidden = message.author.id in await score_service.hidden_members(
+            message.guild.id, "xp"
+        )
+    except Exception:
+        logger.warning(
+            "xp: skipped level announcement because visibility is unavailable"
+        )
+        hidden = True
+    if hidden:
+        await _apply_xp_threshold_roles(message, new_level)
+        return
     target = await _level_up_channel(message, announce_channel)
     embed = discord.Embed(
         title="🎉 Level Up!",

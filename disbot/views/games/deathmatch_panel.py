@@ -364,6 +364,15 @@ class _PvpDuelResultView(HubView):
             await interaction.response.send_message(conflict, ephemeral=True)
             return
         duel_key = make_duel_key(challenger.id, opponent.id)
+        from services import member_menu
+
+        if not interaction.guild_id or not await member_menu.allows_challenges(
+            opponent.id, interaction.guild_id, game=member_menu.DUELS
+        ):
+            await interaction.response.send_message(
+                "This player is unavailable for challenges.", ephemeral=True
+            )
+            return
         challenge_view = _ChallengeView(cog, challenger, opponent, duel_key)
         await interaction.response.edit_message(
             embed=build_deathmatch_challenge_embed(challenger, opponent),
@@ -435,6 +444,15 @@ class _DeathmatchOpponentSelect(discord.ui.UserSelect):
         conflict = has_existing_duel(cog, challenger.id, opponent.id)
         if conflict:
             await interaction.response.send_message(conflict, ephemeral=True)
+            return
+        from services import member_menu
+
+        if not interaction.guild_id or not await member_menu.allows_challenges(
+            opponent.id, interaction.guild_id, game=member_menu.DUELS
+        ):
+            await interaction.response.send_message(
+                "This player is unavailable for challenges.", ephemeral=True
+            )
             return
         challenge_view = _ChallengeView(cog, challenger, opponent, duel_key)
         await interaction.response.edit_message(

@@ -472,7 +472,7 @@ class BlackjackCog(commands.Cog):
             if bet > 0:
                 bal = await db.get_coins(ctx.author.id, ctx.guild.id)
                 if bet > bal:
-                    await ctx.send(f"❌ You only have **{bal}** 🪙.", delete_after=8)
+                    await ctx.send("Not enough coins for that match.", delete_after=8)
                     return
             bet_str = f"**{bet}** 🪙" if bet else "free play"
             view = _ChallengeView(ctx.author, target, ctx.guild.id, bet)  # type: ignore[arg-type]

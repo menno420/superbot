@@ -222,12 +222,14 @@ async def test_a_refused_or_forgotten_challenge_leads_on(world):
     )
 
 
-async def test_a_rematch_is_a_new_challenge_for_the_duelists_only(world):
+async def test_a_rematch_is_a_new_challenge_for_the_duelists_only(world, monkeypatch):
+    monkeypatch.setattr("services.member_menu.storage.get_preference", AsyncMock(return_value=None))
     one, two = _member(1), _member(2)
     view = _PvpDuelResultView(world.cog, one, two)
     assert await view.interaction_check(_plain(two))
     assert not await view.interaction_check(_plain(_member(9)))
     press = _plain(two)
+    press.guild_id = 42
     await next(c for c in view.children if "Rematch" in (c.label or "")).callback(press)
     asked = _shown(press)["view"]
     assert isinstance(asked, dm._ChallengeView)

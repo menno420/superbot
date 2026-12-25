@@ -276,11 +276,9 @@ async def repair(user_id: int, guild_id: int, item: str) -> TradeResult:
                 conn=conn,
             )
     except economy_service.InsufficientFundsError:
-        balance = await db.get_coins(user_id, guild_id)
         return TradeResult(
             False,
-            f"Repairing **{item}** costs **{cost}** 🪙 — you only have "
-            f"**{balance}** 🪙.",
+            f"Repairing **{item}** costs **{cost}** 🪙 — not enough coins.",
         )
     usage.committed(guild_id, "economy.mining.repair")
     await bus.emit(
@@ -291,10 +289,7 @@ async def repair(user_id: int, guild_id: int, item: str) -> TradeResult:
         new_balance=new_balance,
         reason=workshop.REPAIR_REASON,
     )
-    message = (
-        f"Repaired **{item}** to full durability for **{cost}** 🪙. "
-        f"Balance: **{new_balance}** 🪙."
-    )
+    message = f"Repaired **{item}** to full durability for **{cost}** 🪙."
     if xp is not None:
         await game_xp_service.emit_award_events(xp)
         if xp.leveled_up:
@@ -485,7 +480,7 @@ async def sell(user_id: int, guild_id: int, item: str, qty: int) -> TradeResult:
     await _emit_balance(guild_id, user_id, coins, new_balance, market.SELL_REASON)
     return TradeResult(
         True,
-        f"Sold **{qty}× {item}** for **{coins}** 🪙. Balance: **{new_balance}** 🪙.",
+        f"Sold **{qty}× {item}** for **{coins}** 🪙.",
         coins,
         new_balance,
     )
@@ -516,7 +511,7 @@ async def sell_all(user_id: int, guild_id: int) -> TradeResult:
     sold = ", ".join(f"{qty}× {name}" for name, qty, _ in sellables)
     return TradeResult(
         True,
-        f"Sold {sold} for **{total}** 🪙. Balance: **{new_balance}** 🪙.",
+        f"Sold {sold} for **{total}** 🪙.",
         total,
         new_balance,
     )
@@ -544,17 +539,15 @@ async def buy(user_id: int, guild_id: int, item: str) -> TradeResult:
             )
             await db.update_mining_item(str(user_id), guild_id, item, 1, conn=conn)
     except economy_service.InsufficientFundsError:
-        balance = await db.get_coins(user_id, guild_id)
         return TradeResult(
             False,
-            f"**{item}** costs **{price}** 🪙 — you only have **{balance}** 🪙.",
+            f"**{item}** costs **{price}** 🪙 — not enough coins.",
         )
     usage.committed(guild_id, "economy.mining.buy")
     await _emit_balance(guild_id, user_id, -price, new_balance, market.BUY_REASON)
     return TradeResult(
         True,
-        f"Bought **{item}** for **{price}** 🪙. Balance: **{new_balance}** 🪙. "
-        f"Use `!equip {item}` to wear it.",
+        f"Bought **{item}** for **{price}** 🪙. Use `!equip {item}` to wear it.",
         -price,
         new_balance,
     )
@@ -693,10 +686,9 @@ async def vault_upgrade(user_id: int, guild_id: int) -> TradeResult:
             )
             await db.set_vault_level(suid, guild_id, level + 1, conn=conn)
     except economy_service.InsufficientFundsError:
-        balance = await db.get_coins(user_id, guild_id)
         return TradeResult(
             False,
-            f"A vault upgrade costs **{cost}** 🪙 — you only have **{balance}** 🪙.",
+            f"A vault upgrade costs **{cost}** 🪙 — not enough coins.",
         )
     usage.committed(guild_id, "economy.mining.vault")
     await _emit_balance(
@@ -709,8 +701,7 @@ async def vault_upgrade(user_id: int, guild_id: int) -> TradeResult:
     new_cap = capacity.vault_capacity(level + 1)
     return TradeResult(
         True,
-        f"Vault upgraded to capacity **{new_cap}** item types for **{cost}** 🪙. "
-        f"Balance: **{new_balance}** 🪙.",
+        f"Vault upgraded to capacity **{new_cap}** item types for **{cost}** 🪙.",
         -cost,
         new_balance,
     )
@@ -809,11 +800,9 @@ async def build_structure(
                 conn=conn,
             )
     except economy_service.InsufficientFundsError:
-        balance = await db.get_coins(user_id, guild_id)
         return TradeResult(
             False,
-            f"Building the {display} costs **{cost.coins}** 🪙 — you only have "
-            f"**{balance}** 🪙.",
+            f"Building the {display} costs **{cost.coins}** 🪙 — not enough coins.",
         )
     usage.committed(guild_id, "economy.mining.build")
     await _emit_balance(guild_id, user_id, -cost.coins, new_balance, reason)
@@ -823,7 +812,7 @@ async def build_structure(
         True,
         f"{display} built to **{new_name}** for "
         f"{workshop.describe_materials(cost.materials)} "
-        f"+ {cost.coins} 🪙.{suffix} Balance: **{new_balance}** 🪙.",
+        f"+ {cost.coins} 🪙.{suffix}",
         -cost.coins,
         new_balance,
     )

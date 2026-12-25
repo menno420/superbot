@@ -1,6 +1,6 @@
 # SuperBot — next tasks
 
-Member QA follow-up · [My SuperBot, privacy boundaries and cases to retest](operations/member-experience.md).
+Member QA follow-up (legacy paths, notifications, OAK recovery rehearsal) · [My SuperBot, privacy boundaries and cases to retest](operations/member-experience.md).
 Check wallet and inventory disclosures across games, expired panels, mobile layouts and non-RPS invitations.
 
 > **Status:** `living-ledger` — **the one ranked list** for the live bot. Set on **2026-12-24** from the owner's
