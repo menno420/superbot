@@ -31,7 +31,7 @@ MENUS: dict[str, tuple[str, str, str]] = {
     "deathmatch": ("Deathmatch", "A duel, one against one", "forge"),
     "rps_tournament": ("Rock Paper Scissors", "One round or a tournament", "castle"),
     "counting": ("Counting", "Count together, one number each", "questions"),
-    "chain": ("Word Chain", "Every word starts where the last one ended", "library"),
+    "chain": ("Word Chain", "Keep the word going, all together", "library"),
 }
 
 
