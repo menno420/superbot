@@ -353,3 +353,28 @@ async def test_recheck_delegation_before_posting_ticket_button():
     ):
         await select.callback(click(member, channel))
         post.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_resume_ticket_configuration_with_existing_role_but_no_role_creation():
+    from views.setup.essential_setup import HelpDeskStep
+
+    guild, channel, member = environment(
+        manage_channels=True,
+        embed_links=True,
+        read_message_history=True,
+        attach_files=True,
+        manage_roles=True,
+    )
+    flow = EssentialFlow(member, guild)
+    flow.configure(frozenset(), manual=True, resume=6)
+    view = flow.current_view()
+    assert isinstance(view, HelpDeskStep)
+    assert not flow.can_create(Action.CREATE_ROLE)
+    view.staff_role_id = 77
+    with (
+        patch("services.ticket_service.setup_issue", return_value=None),
+        patch.object(view, "_save", new=AsyncMock()) as save,
+    ):
+        await view.apply(click(member, channel))
+        save.assert_awaited_once()

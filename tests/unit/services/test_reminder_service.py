@@ -20,7 +20,8 @@ def _row(**changes):
         "guild_id": 1,
         "channel_id": 2,
         "user_id": 3,
-        "due_at": NOW,
+        # A long test run may have collected this module over five minutes ago.
+        "due_at": datetime.now(tz=timezone.utc),
         "message": "@everyone wake up",
         **changes,
     }
@@ -35,7 +36,9 @@ def _bot(channel, user=None):
 
 
 async def _send(monkeypatch, bot, *rows):
-    monkeypatch.setattr(service.reminders, "take_due", AsyncMock(return_value=list(rows)))
+    monkeypatch.setattr(
+        service.reminders, "take_due", AsyncMock(return_value=list(rows))
+    )
     return await service.send_due(bot)
 
 

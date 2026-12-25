@@ -67,6 +67,7 @@ class EssentialFlow:
         self.guild = guild
         self.index = 0
         self.manual = False
+        self.resuming = False
         self.unavailable: list[str] = []
         self.workspace = False
         self.applied: list[str] = []
@@ -99,7 +100,8 @@ class EssentialFlow:
         self, selected: frozenset[str], *, manual: bool, resume: int | None
     ) -> None:
         """Filter by purpose without changing the indexes migration 099 stores."""
-        self.manual = manual or resume is not None
+        self.resuming = resume is not None
+        self.manual = manual or self.resuming
         wanted: dict[Callable[[EssentialFlow], _StepView], set[str]] = {
             GreetMembersStep: {"welcome"},
             ModeratorsStep: {"timeout", "kick", "ban", "staff"},
@@ -2427,14 +2429,14 @@ class HelpDeskStep(_StepView):
     def _hint(self) -> str:
         if self.saved_hint:
             return self.saved_hint
-        if not self.flow.can_create(Action.CREATE_ROLE):
-            return "Pick an existing staff role. Create one in Server Settings first if needed."
         if self.prefilled and self.staff_role_id == self.flow.staff_role_id:
             return (
                 "Your moderator role from earlier is already picked — "
                 "choose another only if a different team answers requests. "
                 "Then press **Save & continue**."
             )
+        if not self.flow.can_create(Action.CREATE_ROLE):
+            return "Pick an existing staff role. Create one in Server Settings first if needed."
         return (
             "No staff role yet? Press **Create a Staff role for me**. "
             "Then press **Save & continue**."
@@ -2445,7 +2447,7 @@ class HelpDeskStep(_StepView):
             title=f"🎫 {self.title}",
             description=(
                 "Let members open a private request that only your staff can "
-                "see. Pick who should answer them; we set up the rest.\n\n"
+                "see. Save turns on private channel creation for each new request.\n\n"
                 f"{self._hint()}"
             ),
             color=discord.Color.blurple(),
@@ -2471,7 +2473,7 @@ class HelpDeskStep(_StepView):
         from services.ticket_service import setup_issue
 
         issue = setup_issue(self.flow.guild, self.staff_role_id, self.log_channel_id)
-        if issue or self.flow.manual:
+        if issue or (self.flow.manual and not self.flow.resuming):
             await safe_followup(
                 interaction,
                 issue
