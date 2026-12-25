@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:18:13Z",
+    "generated_at": "2026-12-25T20:23:18Z",
     "build": {
-      "commit": "664cab52",
-      "subject": "Merge main",
-      "committed_at": "2026-12-25T20:18:13Z"
+      "commit": "c1496f09",
+      "subject": "Merge branch 'main' into claude/moderation-fixes",
+      "committed_at": "2026-12-25T20:23:18Z"
     }
   },
   "counts": {

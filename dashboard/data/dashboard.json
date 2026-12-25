@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:18:13Z",
+    "generated_at": "2026-12-25T20:23:18Z",
     "build": {
-      "commit": "664cab52",
-      "subject": "Merge main",
-      "committed_at": "2026-12-25T20:18:13Z"
+      "commit": "c1496f09",
+      "subject": "Merge branch 'main' into claude/moderation-fixes",
+      "committed_at": "2026-12-25T20:23:18Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3685,6 +3685,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-25-wishes-plan.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Audit and plan for the owner's wishes",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-two-player-games.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — games with two players",
@@ -4155,14 +4163,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-daily-chart-spacing.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 - Daily chart spacing",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4486,34 +4486,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-12-owner-live-part2-mineverse-signin",
-      "date": "2026-07-12",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-12-fleet-rearm-pack",
-      "date": "2026-07-12",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-12-hub-upkeep",
       "date": "2026-07-12",
@@ -7273,7 +7245,35 @@
       }
     },
     {
+      "session": "2026-12-25-wishes-plan",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "planning",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-25-bet-and-inventory-fixes",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-moderation-fixes",
       "date": "2026-12-25",
       "model": "opus-5.6",
       "effort": "low",
