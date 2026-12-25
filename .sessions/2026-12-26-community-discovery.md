@@ -34,6 +34,6 @@ Reproduced both December 25 misses and the incomplete expiry hint. The registry-
 |---|---|
 | PRs merged this session before this record | 3 |
 | CI-red rounds on runtime PRs | 1 |
-| Repo-rule trips | 0 |
+| Repo-rule trips | 1 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |
