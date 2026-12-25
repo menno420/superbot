@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T15:37:11Z",
+    "generated_at": "2026-12-25T17:07:15Z",
     "build": {
-      "commit": "b2a13a73",
-      "subject": "Merge pull request #2636 from menno420/claude/tidy-menus",
-      "committed_at": "2026-12-25T15:37:11Z"
+      "commit": "d7f6118e",
+      "subject": "Leave the laptop's claim file out",
+      "committed_at": "2026-12-25T17:07:15Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 123,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 47
+      "bot_changelog": 48
     }
   },
   "catalogue": [
@@ -3794,6 +3794,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-member-visibility.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 - Private member panels and score visibility",
+      "status": "ready",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-member-usage.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Member journeys and direct usage",
@@ -3813,6 +3821,14 @@
       "file": "2026-12-25-member-card.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — the member card",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-giveaway-requirements.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — giveaway requirements and chances",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -3840,6 +3856,14 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": true
+    },
+    {
+      "file": "2026-12-25-creature-invitations.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 - Creature invitations and adventure recovery",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
     },
     {
       "file": "2026-12-25-card-backgrounds.md",
@@ -4120,33 +4144,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-storyteller-invents.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the AI storyteller, step 3: it invents",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-river-picture.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — a picture for the flooded passage",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-pictures.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — pictures in the adventure game",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Giveaways with requirements and tickets",
+      "kind": "feature",
+      "summary": "Staff can now choose who may enter a giveaway (roles, level, days in the server, a score such as creature battles won) and give loyal members more tickets. Start a giveaway in !giveaway shows a preview first. Members press My chances to see what they still need, how many tickets they have and why. Without changes, everybody has the same chance, as before."
+    },
     {
       "date": "2026-12-24",
       "title": "The AI tells your adventure",
@@ -4431,48 +4437,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-fleet-merge-continuation",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-fleet-dispatch-prompts",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-reconcile-band2010",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-12-projects-overnight-review",
       "date": "2026-07-12",
@@ -7204,6 +7168,20 @@
       }
     },
     {
+      "session": "2026-12-25-member-visibility",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-25-tidy-menus",
       "date": "2026-12-25",
       "model": "opus-5.6",
@@ -7223,6 +7201,34 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-creature-invitations",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-giveaway-requirements",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -11078,8 +11084,8 @@
           ],
           "brief": "Open the interactive Creatures panel — catch, browse your dex, battle.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "dex",
@@ -11455,8 +11461,8 @@
           "aliases": [],
           "brief": "Open the job selector and earn coins + XP (1 h cooldown).",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     },
@@ -11570,8 +11576,8 @@
           ],
           "brief": "Open your idle chicken farm — collect eggs, grow your flock and coop.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     },
@@ -11750,8 +11756,8 @@
           ],
           "brief": "Open the interactive fishing menu — cast, upgrade your rod, browse the dex.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "fishlog",
@@ -11823,8 +11829,8 @@
           ],
           "brief": "Browse every fish→rod recipe and your live progress toward each tier.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "sail",
@@ -12382,8 +12388,8 @@
           ],
           "brief": "Open your inventory privately.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     },
@@ -12663,7 +12669,7 @@
           ],
           "brief": "Choose who you are: Warrior, Scout, Mage, Healer or Wanderer.",
           "classification": "panel_action",
-          "has_panel": true,
+          "has_panel": false,
           "button_backed": true
         },
         {
@@ -12759,8 +12765,8 @@
           "aliases": [],
           "brief": "Show your equipped gear, its condition, and the stats it grants.",
           "classification": "hidden",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "home",
@@ -12835,8 +12841,8 @@
           "aliases": [],
           "brief": "Open the mining hub panel.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "minestats",
@@ -12883,7 +12889,7 @@
           "aliases": [],
           "brief": "Repair a worn gear item for coins (e.g. `!repair pickaxe`).",
           "classification": "panel_action",
-          "has_panel": true,
+          "has_panel": false,
           "button_backed": true
         },
         {
@@ -12943,7 +12949,7 @@
           "aliases": [],
           "brief": "Open your skill trees.",
           "classification": "panel_action",
-          "has_panel": true,
+          "has_panel": false,
           "button_backed": true
         },
         {
@@ -12967,7 +12973,7 @@
           "aliases": [],
           "brief": "Open your titles — equip an earned title on your Character card.",
           "classification": "panel_action",
-          "has_panel": true,
+          "has_panel": false,
           "button_backed": true
         },
         {
@@ -13015,7 +13021,7 @@
           "aliases": [],
           "brief": "Open your vault — a safe stash separate from your mining pack.",
           "classification": "panel_action",
-          "has_panel": true,
+          "has_panel": false,
           "button_backed": true
         },
         {
@@ -14912,8 +14918,8 @@
           ],
           "brief": "Open the server treasury — view the pool and contribute coins.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "contribute",
@@ -15451,8 +15457,8 @@
           "aliases": [],
           "brief": "Open the XP panel showing your rank and quick admin actions.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     }

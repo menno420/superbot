@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T15:37:11Z",
+    "generated_at": "2026-12-25T17:07:15Z",
     "build": {
-      "commit": "b2a13a73",
-      "subject": "Merge pull request #2636 from menno420/claude/tidy-menus",
-      "committed_at": "2026-12-25T15:37:11Z"
+      "commit": "d7f6118e",
+      "subject": "Leave the laptop's claim file out",
+      "committed_at": "2026-12-25T17:07:15Z"
     },
     "schema_version": 1
   },
@@ -138,6 +138,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-member-visibility.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 - Private member panels and score visibility",
+      "status": "ready",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-member-usage.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Member journeys and direct usage",
@@ -157,6 +165,14 @@
       "file": "2026-12-25-member-card.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — the member card",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-giveaway-requirements.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — giveaway requirements and chances",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -184,6 +200,14 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": true
+    },
+    {
+      "file": "2026-12-25-creature-invitations.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 - Creature invitations and adventure recovery",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
     },
     {
       "file": "2026-12-25-card-backgrounds.md",
@@ -464,30 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-storyteller-invents.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the AI storyteller, step 3: it invents",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-river-picture.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — a picture for the flooded passage",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-pictures.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — pictures in the adventure game",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Giveaways with requirements and tickets",
+      "kind": "feature",
+      "summary": "Staff can now choose who may enter a giveaway (roles, level, days in the server, a score such as creature battles won) and give loyal members more tickets. Start a giveaway in !giveaway shows a preview first. Members press My chances to see what they still need, how many tickets they have and why. Without changes, everybody has the same chance, as before."
+    },
     {
       "date": "2026-12-24",
       "title": "The AI tells your adventure",
@@ -810,48 +816,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-fleet-merge-continuation",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-fleet-dispatch-prompts",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-reconcile-band2010",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-12-projects-overnight-review",
       "date": "2026-07-12",
@@ -3583,6 +3547,20 @@
       }
     },
     {
+      "session": "2026-12-25-member-visibility",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
       "session": "2026-12-25-tidy-menus",
       "date": "2026-12-25",
       "model": "opus-5.6",
@@ -3602,6 +3580,34 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-creature-invitations",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-giveaway-requirements",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

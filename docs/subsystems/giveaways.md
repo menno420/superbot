@@ -1,31 +1,34 @@
 # Giveaways — folio
 
 > **Status:** `living-ledger` (area index). Source + `docs/current-state.md` win.
-> **Last updated:** 2026-12-21 (a prize session now ends with `#proof`'s exact earlier
-> permissions; built the same day — owner-directed: *"there is already a sort of
-> givaway feature in the bot with the prize channel thing, but it would be nice if it
-> would be improved"*).
+> **Last updated:** 2026-12-25 (requirements, extra tickets and a guided menu, owner-directed:
+> *"very customizable all throughout"*).
 
 ## What & where
 
 Giveaways are part of the **proof_channel** subsystem: the proof channel is where a
 winner claims the prize, so a giveaway ends by granting it. Staff post a giveaway; members
-click **🎉 Enter**; when the time runs out the bot draws the winners at random, announces
+click **🎉 Enter**; when the time runs out the bot draws the winners by lot, announces
 them, and — when the server turns it on — opens the proof channel to them (the same lock
 as `+prize`, timed by a setting).
 
-- **DB:** `disbot/utils/db/giveaways.py` + migration `disbot/migrations/108_giveaways.sql`
-  (`giveaways`, one row per giveaway; `giveaway_entries`, one row per entrant, ids only).
+- **DB:** `disbot/utils/db/giveaways.py` + migrations `108_giveaways.sql` (`giveaways`, one row
+  per giveaway; `giveaway_entries`, one row per entrant, ids only) and `133_giveaway_rules.sql`
+  (`giveaways.rules`, what staff chose for that one giveaway; `{}` is no rules).
+- **Rules (pure):** `disbot/services/giveaway_rules.py` — `GiveawayRules`, `missing`, `tickets`,
+  and the texts members read.
 - **Service (the only write seam):** `disbot/services/giveaway_service.py` — `create`
   (validated, at most 25 running per server), `enter` / `leave`, `finish` (running →
-  ended / cancelled **once**: the end timer and `/giveaway end` race safely), `draw` (pure,
-  `secrets.SystemRandom`), `record_winners`. Start / end / cancel / reroll are audited.
+  ended / cancelled **once**: the end timer and `/giveaway end` race safely), `load_facts` and
+  `weigh` (who can win now, with how many tickets), `draw` (pure, `secrets.SystemRandom`),
+  `record_winners`. Start / end / cancel / reroll are audited.
 - **Config read model:** `disbot/services/giveaway_config.py` over three proof_channel
   settings (`disbot/utils/settings_keys/proof_channel.py`); specs in
   `disbot/cogs/proof_channel/schemas.py` (schema version 2).
 - **Views:** `disbot/views/giveaways.py` — the embeds and `GiveawayEntryView`, an
-  anchor-free persistent view (static custom_id `giveaway:enter`), so the button works
-  after a restart. A second click offers **Leave** instead of a second entry.
+  anchor-free persistent view (static custom_ids `giveaway:enter`, `giveaway:chances`), so the
+  buttons work after a restart. A second click offers **Leave** instead of a second entry.
+  `disbot/views/giveaway_builder.py` is the guided menu for staff.
 - **Cog:** `disbot/cogs/proof_channel_cog.py` — commands, the end timers, the boot sweep
   (an overdue giveaway is drawn at once), the throttled entry-count refresh (one message
   edit per 10 s, however many clicks), and `_grant`, the one way a prize session starts.
@@ -46,15 +49,49 @@ All need **Manage Channels** (or the bot owner) — the prize feature's existing
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `giveaways_enabled` | **off** | Lets staff start giveaways. Running giveaways keep working if it is turned off; saving "off" says how many still run (`_giveaways_change_note`). |
+| `giveaways_enabled` | on (Q-0278) | Lets staff start giveaways. Running giveaways keep working if it is turned off; saving "off" says how many still run (`_giveaways_change_note`). |
 | `giveaway_grant_proof` | on | Winners get the proof channel when drawn. |
 | `giveaway_proof_minutes` | 60 | How long they keep it (0–10080; 0 = until `-prize`). |
 
-## Who can win
+## The guided menu
 
-Anyone who entered, is still in the server, is not a bot and — if the giveaway names a
-role — still holds it at the draw. Fewer eligible entrants than winners means every
-eligible entrant wins.
+`!giveaway`, `/giveaway list` or `!prizemenu` → **Start a giveaway**: a form for prize, time and winners,
+then a private page with the giveaway as it will look. From there staff choose the channel, **Who can
+enter** and **Chances**, or take over the rules of their last giveaway. The page says how many members could enter right now.
+Only **Post it** posts. `/giveaway start` stays the quick way (one optional role, equal chances).
+
+## Who can enter
+
+All of what is set must be true. Default: everybody.
+
+- Roles (one of them, or all), level, XP, days in the server, age of the Discord account.
+- Up to three scores: any leaderboard category that is counted per day, from the start of the
+  giveaway or 7 to 365 days before it. The first day is fixed, so a score that was enough stays enough. Days
+  are UTC and exist since the scorebook began (December 2026).
+- Roles that can't enter, and roles that skip the requirements. "Can't enter" is stronger.
+
+A refused member sees privately what is missing and what they have. **My chances** shows the same list with ✅ and ❌.
+Everything is read again at the draw and at a reroll: who left, or no longer meets it, can't win. Fewer eligible
+entrants than winners means every eligible entrant wins.
+
+## Chances
+
+Default: equal. With any extra on, everybody starts with 10 tickets and the draw picks tickets.
+
+- Extra for a role (up to 5 roles), for every level, for every 30 days in the server, and for every giveaway
+  in a row without a win.
+- After a win in the last so many days: half, a quarter or a tenth of the tickets.
+- A maximum per member (10 to 100, default 50). Everybody who may enter keeps at least one ticket, so nobody is
+  certain to win as long as somebody else can.
+- **Fill in a good start:** +1 per level, +1 per 30 days, +5 per entry without a win, half after a win in the
+  last 30 days, at most 50. *Agent default, open to change.*
+
+Earlier entries and wins are read from this server's finished giveaways (`db.history`), so there is no counter to
+keep in step. Cancelled giveaways do not count. A member sees their own number and the sum behind it; nobody sees
+another member's.
+
+**Limits (owner):** nothing for inviting people, no coins to enter, no automatic payouts, no recurring giveaways.
+The AI decides nothing here.
 
 ## Safety
 

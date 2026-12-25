@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T15:37:11Z",
+    "generated_at": "2026-12-25T17:07:15Z",
     "build": {
-      "commit": "b2a13a73",
-      "subject": "Merge pull request #2636 from menno420/claude/tidy-menus",
-      "committed_at": "2026-12-25T15:37:11Z"
+      "commit": "d7f6118e",
+      "subject": "Leave the laptop's claim file out",
+      "committed_at": "2026-12-25T17:07:15Z"
     }
   },
   "counts": {
@@ -16969,6 +16969,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Giveaways with requirements and tickets",
+      "kind": "feature",
+      "summary": "Staff can now choose who may enter a giveaway (roles, level, days in the server, a score such as creature battles won) and give loyal members more tickets. Start a giveaway in !giveaway shows a preview first. Members press My chances to see what they still need, how many tickets they have and why. Without changes, everybody has the same chance, as before."
+    },
     {
       "date": "2026-12-24",
       "title": "The AI tells your adventure",

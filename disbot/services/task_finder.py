@@ -182,8 +182,8 @@ TASKS: tuple[Entry, ...] = (
         "Run a giveaway",
         "panel:proof_channel",
         "proof_channel",
-        "start giveaway raffle prize draw winner contest",
-        "Press Start a giveaway.",
+        "start giveaway raffle prize draw winner contest requirements chances tickets",
+        "Press Start a giveaway. You see it first, and choose who can enter.",
         "🎉",
     ),
     _task(

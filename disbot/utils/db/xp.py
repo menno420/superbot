@@ -9,6 +9,8 @@ as the implementation hook.
 
 from __future__ import annotations
 
+import asyncpg
+
 from utils.db import pool
 
 
@@ -56,6 +58,21 @@ async def get_xp(user_id: int, guild_id: int) -> dict:
         "last_xp": 0,
         "coins": 0,
     }
+
+
+async def get_levels(
+    guild_id: int,
+    user_ids: list[int],
+    *,
+    conn: asyncpg.Connection | None = None,
+) -> dict[int, tuple[int, int]]:
+    """``{user_id: (level, xp)}`` for these members; no row is left out."""
+    rows = await pool.fetchall(
+        "SELECT user_id, level, xp FROM xp WHERE guild_id=$1 AND user_id = ANY($2::bigint[])",
+        (guild_id, user_ids),
+        conn=conn,
+    )
+    return {int(r["user_id"]): (int(r["level"]), int(r["xp"])) for r in rows}
 
 
 async def add_xp(

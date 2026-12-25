@@ -81,6 +81,29 @@ async def ranking(
     return [(int(r["user_id"]), int(r["amount"])) for r in rows]
 
 
+async def amounts(
+    guild_id: int,
+    stat: str,
+    detail: str | None,
+    user_ids: list[int],
+    since: date,
+    *,
+    conn: asyncpg.Connection | None = None,
+) -> dict[int, int]:
+    """What these members scored from ``since`` on; nothing scored is left out."""
+    rows = await pool.fetchall(
+        """
+        SELECT user_id, SUM(amount)::bigint AS amount FROM score_days
+         WHERE guild_id=$1 AND stat=$2 AND ($3::text IS NULL OR detail=$3)
+           AND user_id = ANY($4::bigint[]) AND day >= $5
+         GROUP BY user_id
+        """,
+        (guild_id, stat, detail, user_ids, since),
+        conn=conn,
+    )
+    return {int(r["user_id"]): int(r["amount"]) for r in rows}
+
+
 async def details(guild_id: int, stat: str, limit: int) -> list[str]:
     """What this stat splits into here, the most scored first."""
     rows = await pool.fetchall(
