@@ -128,7 +128,11 @@ def test_home_lists_exactly_the_tier_visible_hubs():
 
     # One field per tier-visible hub, in registry order — and nothing else.
     # The legacy "Advanced / All Commands" row was removed (PR #1294).
-    expected_hubs = hubs_for_tier("user")
+    expected_hubs = [
+        hub
+        for hub in hubs_for_tier("user")
+        if SUBSYSTEMS[hub.key]["visibility_mode"] != "hidden"
+    ]
     assert len(field_names) == len(expected_hubs)
     for hub, field_name in zip(expected_hubs, field_names):
         assert hub.display_name in field_name

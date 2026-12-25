@@ -111,6 +111,15 @@ class PersistentView(discord.ui.View):
 
         attach_standard_nav(self)
 
+    @classmethod
+    def for_old_message(cls) -> PersistentView:
+        """The view behind a panel that was posted before this start.
+
+        Override it when a button left the menu: it still stands under the
+        panels in people's channels, and must keep working there.
+        """
+        return cls()
+
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         """Allow only the panel's owner to interact."""
         from core.runtime import message_anchor_manager

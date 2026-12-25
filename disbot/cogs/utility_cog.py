@@ -33,7 +33,7 @@ def discover_utility_children() -> list[tuple[str, dict]]:
     Mirrors :func:`views.games.hub.discover_game_children` /
     :func:`views.community.hub.discover_community_children`.  The Utility hub is a
     *hybrid* surface — it has its own action buttons (server info, poll, …) **and**
-    hosts child subsystems (General, 420).  Before the discoverability-audit fix the
+    hosts child subsystems (Fun, with 420 in it).  Before the discoverability-audit fix the
     panel rendered only its own actions, so the child subsystems — and every command
     they own (``!joke`` / ``!fact`` / …) — were unreachable by clicking through
     ``!help`` (the "general cog is unfindable from the help menu" report).  Surfacing

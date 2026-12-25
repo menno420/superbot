@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T14:37:32Z",
+    "generated_at": "2026-12-25T14:42:18Z",
     "build": {
-      "commit": "94d41e53",
+      "commit": "9074ec1b",
       "subject": "The budget page names what one server may use for adventures; the missing pictures were that limit",
-      "committed_at": "2026-12-25T14:37:32Z"
+      "committed_at": "2026-12-25T14:42:18Z"
     },
     "schema_version": 1,
     "counts": {
@@ -193,7 +193,7 @@
       "description": "Interface gallery — browse UI patterns, all fake & safe",
       "emoji": "🧪",
       "visibility_tier": "administrator",
-      "visibility_mode": "normal",
+      "visibility_mode": "hidden",
       "category": "admin",
       "tags": [
         "admin",
@@ -240,7 +240,7 @@
       "description": "Live server activity dashboard — leaders, level-ups, game stats",
       "emoji": "🌟",
       "visibility_tier": "user",
-      "visibility_mode": "normal",
+      "visibility_mode": "hidden",
       "category": "community",
       "tags": [
         "spotlight",
@@ -399,7 +399,7 @@
       "description": "Item management and crafting",
       "emoji": "🎒",
       "visibility_tier": "user",
-      "visibility_mode": "normal",
+      "visibility_mode": "hidden",
       "category": "economy",
       "tags": [
         "inventory",
@@ -537,7 +537,7 @@
       "description": "Blackjack card game",
       "emoji": "🃏",
       "visibility_tier": "user",
-      "visibility_mode": "normal",
+      "visibility_mode": "hidden",
       "category": "games",
       "tags": [
         "games",
@@ -559,9 +559,9 @@
     },
     {
       "key": "casino",
-      "display_name": "Casino",
-      "description": "Group card games like multiplayer poker",
-      "emoji": "🎰",
+      "display_name": "Card games",
+      "description": "Blackjack, and poker with the whole table",
+      "emoji": "🃏",
       "visibility_tier": "user",
       "visibility_mode": "normal",
       "category": "games",
@@ -752,7 +752,7 @@
       "description": "Browsable Limbus Company knowledge — the 12 Sinners, the 7 Sins, status keywords, damage types, and E.G.O grades. Read-only, deterministic reference built on committed structural facts.",
       "emoji": "🌑",
       "visibility_tier": "user",
-      "visibility_mode": "normal",
+      "visibility_mode": "hidden",
       "category": "games",
       "tags": [
         "games",
@@ -992,7 +992,7 @@
       "description": "Scan uploaded images for sexual, violent, harassment, or hate content",
       "emoji": "🖼️",
       "visibility_tier": "administrator",
-      "visibility_mode": "normal",
+      "visibility_mode": "hidden",
       "category": "moderation",
       "tags": [
         "image",
@@ -1164,7 +1164,7 @@
       "description": "A leafy little easter-egg panel — wisdom and number trivia",
       "emoji": "🍃",
       "visibility_tier": "user",
-      "visibility_mode": "normal",
+      "visibility_mode": "hidden",
       "category": "utility",
       "tags": [
         "fun",
@@ -1184,9 +1184,9 @@
     },
     {
       "key": "general",
-      "display_name": "General",
-      "description": "General bot commands and information",
-      "emoji": "💬",
+      "display_name": "Fun",
+      "description": "Facts, jokes, quotes, trivia, dice and 420",
+      "emoji": "🎲",
       "visibility_tier": "user",
       "visibility_mode": "normal",
       "category": "utility",
@@ -3682,6 +3682,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-tidy-menus.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Tidier menus",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-three-scene-pictures.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Three scene pictures that told something else",
@@ -4136,14 +4144,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-live-fixes.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — adventures: played live, and what that found",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4431,20 +4431,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-session-handoff-fleet-mgmt",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-fleet-triage-pointer",
       "date": "2026-07-11",
@@ -7223,6 +7209,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-tidy-menus",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -16682,9 +16682,9 @@
           },
           {
             "key": "casino",
-            "display_name": "Casino",
+            "display_name": "Card games",
             "category": "games",
-            "emoji": "🎰"
+            "emoji": "🃏"
           },
           {
             "key": "farm",
@@ -16772,9 +16772,9 @@
           },
           {
             "key": "general",
-            "display_name": "General",
+            "display_name": "Fun",
             "category": "utility",
-            "emoji": "💬"
+            "emoji": "🎲"
           },
           {
             "key": "help",

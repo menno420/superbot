@@ -35,6 +35,7 @@ from services.diagnostic_helpers import (
 )
 from views.base import HubView
 from views.diagnostic.paginator import _PaginatorView
+from views.navigation import attach_back_button, back_to
 
 
 class _DiagnosticsHubView(HubView):
@@ -139,6 +140,28 @@ class _DiagnosticsHubView(HubView):
             return
         embed = await build_query_logs_embed(event_type="ERROR", limit=10)
         await interaction.edit_original_response(embed=embed)
+
+    @discord.ui.button(label="🛰 Platform", style=discord.ButtonStyle.blurple, row=2)
+    async def btn_platform(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ):
+        """The bot's inner workings: runtime, catalogues, rollout, checks."""
+        if not await safe_defer(interaction):
+            return
+        from views.diagnostic.platform_panel import (
+            _PlatformHubView,
+            build_platform_hub_embed,
+        )
+
+        view = _PlatformHubView(self._author)
+        attach_back_button(
+            view,
+            label="↩ Back to Diagnostics",
+            custom_id="diagnostics:back",
+            parent_builder=back_to(self),
+            row=4,
+        )
+        await safe_edit(interaction, embed=build_platform_hub_embed(), view=view)
 
     @discord.ui.button(
         label="🔔 Test Notify",

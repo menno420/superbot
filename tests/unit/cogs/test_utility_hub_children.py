@@ -80,7 +80,7 @@ def test_discover_children_come_from_parent_hub_metadata():
     never a hardcoded view-local list."""
     keys = {name for name, _meta in discover_utility_children()}
     expected = {
-        name for name, meta in SUBSYSTEMS.items() if meta.get("parent_hub") == "utility"
+        name for name, meta in SUBSYSTEMS.items() if meta.get("parent_hub") == "utility" and meta["visibility_mode"] != "hidden"
     }
     assert keys == expected
     # The reported subsystem must be among them.

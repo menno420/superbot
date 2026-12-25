@@ -117,6 +117,11 @@ async def test_pack_button_edits_in_place_and_clears_the_character_picture():
             return_value={"gold": 4},
         ),
         patch(
+            "views.mining.character_hub.db.get_inventory",
+            new_callable=AsyncMock,
+            return_value={"lucky_charm": 2, "sold": 0},
+        ),
+        patch(
             "views.mining.character_hub.safe_edit",
             new_callable=AsyncMock,
         ) as safe_edit,
@@ -124,7 +129,9 @@ async def test_pack_button_edits_in_place_and_clears_the_character_picture():
         await btn.callback(interaction)
     interaction.followup.send.assert_not_awaited()
     assert safe_edit.await_args.kwargs["attachments"] == []
-    assert "**4** gold" in safe_edit.await_args.kwargs["embed"].fields[0].value
+    shown = [field.value for field in safe_edit.await_args.kwargs["embed"].fields]
+    assert "**2** lucky charm" in shown  # also what was bought in the shop
+    assert any("**4** gold" in value for value in shown)
 
 
 @pytest.mark.asyncio

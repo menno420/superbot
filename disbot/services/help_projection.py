@@ -253,10 +253,16 @@ class HelpProjection:
         )
 
     def visible_hubs(self) -> list[HubPresentation]:
-        """Hub presentations Help Home shows, in registry order."""
+        """Hub presentations Help Home shows, in registry order.
+
+        A hidden hub has no button there; its command still opens it.
+        """
+        from utils.subsystem_registry import SUBSYSTEMS
+
         out: list[HubPresentation] = []
         for decision in self.hubs:
-            if not decision.advertised:
+            mode = (SUBSYSTEMS.get(decision.key) or {}).get("visibility_mode")
+            if not decision.advertised or mode == "hidden":
                 continue
             presentation = self.hub_presentation(decision.key)
             if presentation is not None:

@@ -34,8 +34,11 @@ def test_casino_registered_under_games() -> None:
 def test_build_casino_hub_panel() -> None:
     author = _user(1, "Alice")
     embed, view = build_casino_hub_panel(author)
-    assert "Casino" in (embed.title or "")
+    assert "Card games" in (embed.title or "")
     assert isinstance(view, CasinoHubView)
+    ids = [getattr(c, "custom_id", None) for c in view.children]
+    assert "casino:open:blackjack" in ids
+    assert not any(getattr(c, "disabled", False) for c in view.children)
 
 
 def _seated_table() -> PokerTable:

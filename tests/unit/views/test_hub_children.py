@@ -14,11 +14,47 @@ from utils.subsystem_registry import SUBSYSTEMS
 from views.hub_children import HubChildButton, discover_hub_children
 
 
-def test_utility_children_are_general_and_four_twenty():
-    """The Utility hub's registry children (the general-cog fix relies on this)."""
+def test_fun_is_one_button_with_420_inside():
     keys = [name for name, _ in discover_hub_children("utility")]
     assert "general" in keys
-    assert "four_twenty" in keys
+    assert "four_twenty" not in keys
+
+
+def test_a_menu_comes_back_when_the_bigger_one_is_off():
+    """A server that turned poker off must still find blackjack in Games."""
+    on = [n for n, _ in discover_hub_children("games", visible={"casino", "blackjack"})]
+    assert on == ["casino"]
+    off = [n for n, _ in discover_hub_children("games", visible={"blackjack"})]
+    assert off == ["blackjack"]
+
+
+def test_every_hidden_menu_can_still_be_opened():
+    """Hidden means no button in the lists: commands, and the bigger menu, stay."""
+    hidden = {
+        name: meta
+        for name, meta in SUBSYSTEMS.items()
+        if meta["visibility_mode"] == "hidden"
+    }
+    assert {name: meta.get("opened_from") for name, meta in hidden.items()} == {
+        "blackjack": "casino",
+        "community_spotlight": "leaderboard",
+        "four_twenty": "general",
+        "inventory": "mining",
+        "image_moderation": None,
+        "project_moon": None,
+        "ux_lab": None,
+    }
+    for name, meta in hidden.items():
+        assert meta.get("entry_points") or name == "image_moderation", name
+
+
+def test_a_moved_menu_leads_back_to_the_bigger_one():
+    from views.navigation import attach_standard_nav
+
+    view = discord.ui.View()
+    view.SUBSYSTEM = "blackjack"  # type: ignore[attr-defined]
+    attach_standard_nav(view)
+    assert "↩ Card games" in [getattr(c, "label", "") for c in view.children]
 
 
 def test_unknown_hub_has_no_children():

@@ -275,11 +275,6 @@
       },
       {
        "inline": false,
-       "name": "🌑 Project Moon",
-       "value": "Limbus Company knowledge — Sinners, Sins, status keywords, damage types, and E.G.O grades.\n→ `!pm`"
-      },
-      {
-       "inline": false,
        "name": "💰 Economy",
        "value": "Currency, items, work, shop, and standings.\n→ `!economymenu`"
       },

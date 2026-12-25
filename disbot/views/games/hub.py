@@ -89,14 +89,16 @@ def _format_child_label(subsystem: str, meta: dict) -> str:
     return label[:80]
 
 
-def discover_game_children() -> list[tuple[str, dict]]:
+def discover_game_children(
+    visible: set[str] | None = None,
+) -> list[tuple[str, dict]]:
     """Return SUBSYSTEMS entries that route to the Games hub.
 
     Sorted by ``hub_group`` (competitive before activities), then by
     ``ui_priority``, then by subsystem key — fully deterministic so the
     UI ordering is stable.
     """
-    return discover_hub_children("games", group_order=_GROUP_ORDER)
+    return discover_hub_children("games", group_order=_GROUP_ORDER, visible=visible)
 
 
 def build_games_hub_embed(
@@ -191,9 +193,7 @@ async def build_games_hub_panel(
         result = await governance_service.resolve_visibility(gctx)
         visible = result.visible_subsystems
 
-    children = [
-        (name, meta) for name, meta in discover_game_children() if name in visible
-    ]
+    children = discover_game_children(visible)
     embed = build_games_hub_embed(children)
     view = GamesHubView(author, children=children)
     await put_above(view, embed, "games", interaction or ctx)

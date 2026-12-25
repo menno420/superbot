@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T14:37:32Z",
+    "generated_at": "2026-12-25T14:42:18Z",
     "build": {
-      "commit": "94d41e53",
+      "commit": "9074ec1b",
       "subject": "The budget page names what one server may use for adventures; the missing pictures were that limit",
-      "committed_at": "2026-12-25T14:37:32Z"
+      "committed_at": "2026-12-25T14:42:18Z"
     }
   },
   "counts": {
@@ -355,9 +355,9 @@
     },
     {
       "key": "casino",
-      "display_name": "Casino",
-      "description": "Group card games like multiplayer poker",
-      "emoji": "🎰",
+      "display_name": "Card games",
+      "description": "Blackjack, and poker with the whole table",
+      "emoji": "🃏",
       "category": "games",
       "tags": [
         "games",
@@ -745,9 +745,9 @@
     },
     {
       "key": "general",
-      "display_name": "General",
-      "description": "General bot commands and information",
-      "emoji": "💬",
+      "display_name": "Fun",
+      "description": "Facts, jokes, quotes, trivia, dice and 420",
+      "emoji": "🎲",
       "category": "utility",
       "tags": [
         "general",

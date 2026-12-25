@@ -106,9 +106,9 @@
     "visibility_tier": "user"
    },
    {
-    "description": "General bot commands and information",
-    "display_name": "General",
-    "emoji": "💬",
+    "description": "Facts, jokes, quotes, trivia, dice and 420",
+    "display_name": "Fun",
+    "emoji": "🎲",
     "key": "general",
     "parent_hub": "utility",
     "top_level": false,
@@ -277,9 +277,9 @@
     "visibility_tier": "administrator"
    },
    {
-    "description": "Group card games like multiplayer poker",
-    "display_name": "Casino",
-    "emoji": "🎰",
+    "description": "Blackjack, and poker with the whole table",
+    "display_name": "Card games",
+    "emoji": "🃏",
     "key": "casino",
     "parent_hub": "games",
     "top_level": false,

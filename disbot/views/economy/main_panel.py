@@ -46,6 +46,17 @@ class EconomyPanelView(PersistentView):
 
     SUBSYSTEM = "economy"
 
+    def __init__(self) -> None:
+        super().__init__()
+        # The bag moved to the character; !inventory still opens it.
+        self.remove_item(self.inventory_btn)
+
+    @classmethod
+    def for_old_message(cls) -> EconomyPanelView:
+        view = cls()
+        view.add_item(view.inventory_btn)
+        return view
+
     @discord.ui.button(
         label="🎁 Daily",
         style=discord.ButtonStyle.green,
