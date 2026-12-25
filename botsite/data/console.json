@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T18:29:00Z",
+    "generated_at": "2026-12-25T18:04:49Z",
     "build": {
-      "commit": "7a02d4db",
-      "subject": "Merge pull request #2645 from menno420/claude/channels-page",
-      "committed_at": "2026-12-25T18:29:00Z"
+      "commit": "ae78cb33",
+      "subject": "Control panel: a guided first setup, and choosing where the log goes",
+      "committed_at": "2026-12-25T18:04:49Z"
     },
     "schema_version": 1
   },
@@ -117,7 +117,7 @@
       "file": "2026-12-25-panel-setup.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Set up your server on the website",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
