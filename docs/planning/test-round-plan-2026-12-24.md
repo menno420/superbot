@@ -29,7 +29,7 @@ each *kind* of bug becomes a test over the whole bot. Look at every screen on ph
 | B5 | Staff remove "The Bread That Ran Away" (New adventure → choose it → **Remove this story**); also try it while somebody plays | gone from the list; refused while it is played; an ordinary member has no such button **Result, 2026-12-25, two accounts:** as expected. An ordinary member has no such button. The final removal waits for the owner's yes: it is permanent |
 | B6 | A second server with AI on, nothing else changed: play one turn | **Invent a story** is there and the AI's text comes within seconds. With AI off, neither **Result, 2026-12-25:** as expected on two other servers, one with AI and one without. The AI's text came within nine seconds |
 | B7 | Legend, and lasting effects such as poison; an enemy that hits back and opens (#2583) | as described on the page **Result, 2026-12-25:** Legend is as hard as described: the big hit took 18 of 25, the hero was knocked out and the story went on. The giant opens after a trick, is hit harder while open, and Defend stops the big hit. Poison comes from a skill of the second ring (stat level 10), weeks of play away: automatic tests only |
-| B8 | Look at the 19 scene pictures nobody has seen | no wrong or ugly one. A refused scene has none until the bot restarts |
+| B8 | Look at the 19 scene pictures nobody has seen | no wrong or ugly one. A refused scene has none until the bot restarts **Result, 2026-12-25:** 18 of the 23 scenes seen and fitting. Three were not right and got a sharper description: the mule was a bull, the drawing of a sheep was a sheep, and the librarian was a man in the last scene. Not seen: five endings (The light on the hill, Friends of the city, Carried home, The wood carriers, A warm winter). Each takes a whole adventure, and its picture is made for the first group that gets there |
 
 ## C. Pictures and the AI
 
@@ -62,6 +62,10 @@ promised they would stay, fixed. The second and third ring open at level 10 and 
 Without the right to make threads the adventure runs in the channel itself.
 **Three or more players are really needed for:** a tournament of several rounds, side pots in poker, and an adventure
 with three or four heroes.
+**Not seen live:** the small cards from place 4 and very long names on a full leaderboard. The test servers have two or
+three members, and other people's servers are not for testing. Ten made-up members with names of 32
+characters were drawn instead: names shorten well, but the podium cut off long scores. Fixed, with a test over the
+score of every board.
 
 ## F. Found with two accounts, 2026-12-25
 

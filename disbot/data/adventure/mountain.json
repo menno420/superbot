@@ -115,7 +115,7 @@
     "bridge": {
       "title": "The bridge that lets go",
       "text": "The mine lies behind a gorge. The rope bridge has waited a hundred years for somebody to step on it, and now it lets go: one rope snaps, the planks turn over, and the mule with your things stands in the middle and will not move.\n\nEverything has to happen at the same time.",
-      "picture": "A long rope bridge over a deep snowy gorge. One rope has snapped and the planks tilt. A stubborn mule with bags stands still in the middle of the bridge. A wooden mine entrance on the other side.",
+      "picture": "A long rope bridge over a deep snowy gorge. One rope has snapped and the planks tilt. A stubborn grey donkey with long ears and packed saddlebags stands still in the middle of the bridge. A wooden mine entrance on the other side.",
       "together": {
         "hurt": 3,
         "tasks": [
@@ -291,7 +291,7 @@
     "camp": {
       "title": "The last quiet place",
       "text": "Before the deepest door the miners made a small room with a bench, a stove and a drawing of a sheep. Behind the door something turns over. The bench moves a little, and then it moves back.",
-      "picture": "A small cosy room cut out of rock in a mine, with a wooden bench, a burning stove and a simple drawing of a sheep on the wall. A heavy closed iron door at the back.",
+      "picture": "A small cosy room cut out of rock in a mine, with a wooden bench and a burning stove. On the wall hangs a sheet of paper with a child's pencil drawing of a sheep. A heavy closed iron door at the back.",
       "options": [
         {
           "key": "rest",

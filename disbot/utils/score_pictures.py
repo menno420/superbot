@@ -150,7 +150,12 @@ def render_ranking(
             color=theme.accent if row.own else theme.text,
         )
         canvas.text(
-            (x, top + 57), row.value, size=22, anchor="mm", max_width=184, color=color
+            (x, top + 57),
+            row.value,
+            size=_that_fits(canvas, row.value, 184, (22, 20, 18, 16, 14)),
+            anchor="mm",
+            max_width=184,
+            color=color,
         )
         if row.level is not None:
             canvas.text(
