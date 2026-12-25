@@ -518,16 +518,24 @@ def _find_admin_guild(
     return None
 
 
-def _plain_error(status: int, error: str) -> str:
-    """What went wrong, for a member; the bot's own words where those are readable."""
+def _plain_error(status: int, error: str, limit: str = "") -> str:
+    """What went wrong, for a member; the bot's own words where those are readable.
+
+    ``limit`` says what this setting takes. The bot only says that a value is refused,
+    never why: its own text can name internals.
+    """
     if "coerce" in error:
-        return "Not saved: that value does not fit this setting."
+        error = "that value does not fit this setting"
+    if limit and error.startswith("that value "):
+        return f"Not saved: {error}. {limit}"
     if status >= 500 or not error:
         return "Not saved: the bot could not do this right now. Try again in a minute."
     return f"Not saved: {error}"
 
 
-async def _control_flash(path: str, payload: dict[str, Any]) -> dict[str, Any]:
+async def _control_flash(
+    path: str, payload: dict[str, Any], limit: str = ""
+) -> dict[str, Any]:
     """Call the control API; return a one-shot flash dict describing the outcome."""
     status, body = await control_client.post(path, payload)
     ok = status == 200 and bool(body.get("ok"))
@@ -537,7 +545,7 @@ async def _control_flash(path: str, payload: dict[str, Any]) -> dict[str, Any]:
         "message": (
             "Saved. It works right away."
             if ok
-            else _plain_error(status, str(body.get("error") or ""))
+            else _plain_error(status, str(body.get("error") or ""), limit)
         ),
     }
 
@@ -660,7 +668,14 @@ async def auth_callback(request: Request):
     state = request.query_params.get("state")
     expected = session.pop("oauth_state", None)
     if not code or not state or state != expected:
-        return RedirectResponse("/admin", status_code=302)
+        session["flash"] = {
+            "ok": False,
+            "status": 400,
+            "message": "Sign-in was not finished. Press Sign in to try again.",
+        }
+        resp = RedirectResponse("/admin", status_code=302)
+        websession.write(resp, session)
+        return resp
     try:
         token = await auth.exchange_code(code)
         identity = await auth.fetch_identity(token)
@@ -921,43 +936,58 @@ async def _moderate(
                 "message": "Approve is disabled — set GITHUB_ISSUE_MIRROR_TOKEN to mirror to GitHub.",
             },
         )
-    pending = await submissions_db.list_pending()
-    row = next((r for r in pending if int(r["id"]) == submission_id), None)
-    if row is None:
-        # Not pending anymore (already moderated, or never existed) — idempotent no-op.
+    if submission_id in _APPROVING:
         return _moderation_redirect(
             session,
             {
                 "ok": True,
                 "status": 200,
-                "message": f"Submission #{submission_id} is no longer pending — no change.",
+                "message": f"Submission #{submission_id} is already being approved.",
             },
         )
+    _APPROVING.add(submission_id)
+    try:
+        flash = await _approve(submission_id, moderator)
+    finally:
+        _APPROVING.discard(submission_id)
+    return _moderation_redirect(session, flash)
+
+
+#: Reports being sent to GitHub right now: a second quick press must not send it again.
+#: One dashboard process serves everybody, so its own memory is enough.
+_APPROVING: set[int] = set()
+
+
+async def _approve(submission_id: int, moderator: str) -> dict[str, Any]:
+    """Mirror a pending report to GitHub and mark it; returns the message to show."""
+    pending = await submissions_db.list_pending()
+    row = next((r for r in pending if int(r["id"]) == submission_id), None)
+    if row is None:
+        # Not pending anymore (already moderated, or never existed) — idempotent no-op.
+        return {
+            "ok": True,
+            "status": 200,
+            "message": f"Submission #{submission_id} is no longer pending — no change.",
+        }
     try:
         issue_url = await github_mirror.create_issue(row)
     except Exception:  # noqa: BLE001 - leave the row pending so the owner can retry
-        return _moderation_redirect(
-            session,
-            {
-                "ok": False,
-                "status": 502,
-                "message": f"GitHub issue creation failed — #{submission_id} left pending, retry.",
-            },
-        )
+        return {
+            "ok": False,
+            "status": 502,
+            "message": f"GitHub issue creation failed — #{submission_id} left pending, retry.",
+        }
     await submissions_db.attach_issue_url(submission_id, issue_url)
     await submissions_db.set_status(
         submission_id,
         submissions_db.STATUS_APPROVED,
         moderated_by=moderator,
     )
-    return _moderation_redirect(
-        session,
-        {
-            "ok": True,
-            "status": 200,
-            "message": f"Approved #{submission_id} → mirrored to {issue_url}",
-        },
-    )
+    return {
+        "ok": True,
+        "status": 200,
+        "message": f"Approved #{submission_id} → mirrored to {issue_url}",
+    }
 
 
 @app.post("/admin/moderation/{submission_id}/approve")
@@ -1219,7 +1249,15 @@ async def _admin_page(request: Request, guild_id: str, template: str) -> Respons
         return RedirectResponse("/admin", status_code=302)
     guild = _find_admin_guild(session, guild_id)
     if guild is None:
-        return RedirectResponse("/admin", status_code=302)
+        session["flash"] = {
+            "ok": False,
+            "status": 404,
+            "message": "That server is not in your list. If you became an "
+            "administrator just now, sign out and in again.",
+        }
+        resp = RedirectResponse("/admin", status_code=302)
+        websession.write(resp, session)
+        return resp
     authority = None
     current: dict[str, Any] = _blank_current()
     if control_client.is_configured():
@@ -1274,14 +1312,26 @@ async def _edit(
     payload: dict[str, Any],
     csrf_token: str | None,
     part: str,
+    *,
+    limit: str = "",
+    nothing: bool = False,
 ) -> Response:
-    """Shared editor POST: session admin + CSRF + rate limit → control API → answer."""
+    """Shared editor POST: session admin + CSRF + rate limit → control API → answer.
+
+    ``limit`` explains a refused value; ``nothing`` means the form holds no change.
+    """
     session = websession.read(request)
     if session.get("user") is None or _find_admin_guild(session, guild_id) is None:
         return RedirectResponse("/admin", status_code=303)
     flash = _edit_refused(request, session, csrf_token)
+    if flash is None and nothing:
+        flash = {
+            "ok": False,
+            "status": 400,
+            "message": "Nothing to save: fill in what you want to change.",
+        }
     if flash is None:
-        flash = await _control_flash(path, payload)
+        flash = await _control_flash(path, payload, limit)
     # The page's own script asks for JSON and shows the answer next to the button, so
     # nobody loses their place. Without script the form comes back with the message.
     if "application/json" in request.headers.get("accept", ""):
@@ -1321,12 +1371,16 @@ async def post_setting(request: Request, guild_id: str):
         payload,
         form.get("csrf_token"),
         "settings",
+        limit=plain.limit(payload["subsystem"], payload["name"]),
     )
 
 
 @app.post("/admin/{guild_id}/help/overlay")
 async def post_help_overlay(request: Request, guild_id: str):
-    """Hide / rename / re-describe a Help entity → POST /control/help/overlay."""
+    """Hide / rename / re-describe a Help entity → POST /control/help/overlay.
+
+    ``undo`` puts one part back: ``null`` means "as the bot has it".
+    """
     form = await _form(request)
     kind, _, key = form.get("entity", "").partition(":")
     payload: dict[str, Any] = {
@@ -1337,17 +1391,36 @@ async def post_help_overlay(request: Request, guild_id: str):
     }
     # Only forward what the user actually filled in (blank = untouched): a rename
     # must not make a hidden entry visible again.
-    if form.get("visible") in ("show", "hide"):
-        payload["display_hidden"] = form["visible"] == "hide"
-    if form.get("display_name", "").strip():
-        payload["display_name"] = form["display_name"].strip()
-    if form.get("description", "").strip():
-        payload["description"] = form["description"].strip()
+    change: dict[str, Any] = {}
+    if form.get("undo"):
+        change = dict.fromkeys(("display_hidden", "display_name", "description"))
+    else:
+        if form.get("visible") in ("show", "hide"):
+            change["display_hidden"] = form["visible"] == "hide"
+        for field in ("display_name", "description"):
+            if form.get(field, "").strip():
+                change[field] = form[field].strip()
+    payload.update(change)
     return await _edit(
         request,
         guild_id,
         "/control/help/overlay",
         payload,
+        form.get("csrf_token"),
+        "help",
+        nothing=not change,
+    )
+
+
+@app.post("/admin/{guild_id}/help/reset")
+async def post_help_reset(request: Request, guild_id: str):
+    """Put every part of the Help menu back → POST /control/help/reset."""
+    form = await _form(request)
+    return await _edit(
+        request,
+        guild_id,
+        "/control/help/reset",
+        {"guild_id": int(guild_id), "user_id": _actor_id(request)},
         form.get("csrf_token"),
         "help",
     )
@@ -1361,10 +1434,10 @@ async def post_help_home(request: Request, guild_id: str):
         "guild_id": int(guild_id),
         "user_id": _actor_id(request),
     }
-    if form.get("title", "").strip():
-        payload["title"] = form["title"].strip()
-    if form.get("body", "").strip():
-        payload["body"] = form["body"].strip()
+    # Both fields show what is there now, so an emptied one asks for the usual text.
+    fields = [field for field in ("title", "body") if field in form]
+    for field in fields:
+        payload[field] = form[field].strip() or None
     return await _edit(
         request,
         guild_id,
@@ -1372,6 +1445,7 @@ async def post_help_home(request: Request, guild_id: str):
         payload,
         form.get("csrf_token"),
         "help",
+        nothing=not fields,
     )
 
 

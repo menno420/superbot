@@ -71,10 +71,7 @@ def build_picker_embed() -> discord.Embed:
     counts: dict[str, int] = {}
     for tmpl in TEMPLATES:
         counts[tmpl.category] = counts.get(tmpl.category, 0) + 1
-    lines = [
-        f"• **{_category_label(cat)}** — {n}"
-        for cat, n in sorted(counts.items())
-    ]
+    lines = [f"• **{_category_label(cat)}** — {n}" for cat, n in sorted(counts.items())]
     if lines:
         embed.add_field(
             name="Available categories",

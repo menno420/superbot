@@ -451,7 +451,10 @@ class AINaturalLanguageStage:
                 policy_snapshot_hash=decision.policy_snapshot_hash,
                 instruction_profile_ids=list(decision.instruction_profile_ids) or None,
             )
-            if is_mention and decision.reason_code is PolicyDenialReason.BELOW_MIN_LEVEL:
+            if (
+                is_mention
+                and decision.reason_code is PolicyDenialReason.BELOW_MIN_LEVEL
+            ):
                 await _react(message, LOCKED)
             return StageResult()
 

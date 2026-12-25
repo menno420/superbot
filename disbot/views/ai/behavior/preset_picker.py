@@ -106,13 +106,13 @@ class _PresetSelect(discord.ui.Select):
                 preset_id=preset_id,
                 actor=interaction.user,
             )
-        except svc.BehaviorPresetError as exc:
+        except svc.BehaviorPresetError:
             await interaction.response.send_message(
                 "❌ Not saved: this preset can't be used here. Open the page again.",
                 ephemeral=True,
             )
             return
-        except Exception as exc:  # noqa: BLE001 — defensive
+        except Exception:  # noqa: BLE001 — defensive
             logger.exception(
                 "PresetPicker: apply failed scope=%s target=%s preset=%s",
                 self._scope,

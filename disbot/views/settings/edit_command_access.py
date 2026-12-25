@@ -28,8 +28,8 @@ from collections.abc import Iterable, Sequence
 
 import discord
 
-from views.settings.labels import failure_text
 from views.base import HubView
+from views.settings.labels import failure_text
 
 logger = logging.getLogger("bot.views.settings.command_access")
 
@@ -190,9 +190,7 @@ def _live_channels(
 ) -> list[int]:
     """The listed channels that still exist (all of them when unknown)."""
     guild = getattr(interaction, "guild", None)
-    return sorted(
-        cid for cid in channel_ids if guild is None or guild.get_channel(cid)
-    )
+    return sorted(cid for cid in channel_ids if guild is None or guild.get_channel(cid))
 
 
 async def _apply_mode(
