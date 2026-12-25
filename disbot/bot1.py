@@ -94,6 +94,38 @@ class _SuperBot(commands.Bot):
     application-owner lookup stays the fallback.
     """
 
+    def dispatch(self, event_name: str, /, *args: object, **kwargs: object) -> None:
+        # The command handler and passive pipeline are concurrent listeners.
+        # Sanitize before either can see the text, including cached edits.
+        if event_name in {"message", "message_edit", "message_delete"}:
+            from utils.player_privacy import redact_player_keys
+
+            for item in args:
+                if isinstance(item, discord.Message):
+                    item.content = redact_player_keys(item.content)
+        super().dispatch(event_name, *args, **kwargs)
+
+    async def process_commands(self, message: discord.Message, /) -> None:
+        from utils.player_privacy import REDACTED_KEY
+
+        if REDACTED_KEY in message.content and not message.author.bot:
+            notice = "Remove the message and replace the key in BTD6."
+            if message.content.lower().startswith(f"{config.PREFIX}btd6 profile "):
+                try:
+                    await message.delete()
+                    notice = "Message removed. Replace the exposed key in BTD6."
+                except discord.HTTPException:
+                    pass
+            try:
+                await message.channel.send(
+                    f"Possible personal key. {notice} Use the private form in /myprofile.",
+                    delete_after=30,
+                )
+            except discord.HTTPException:
+                pass
+            return
+        await super().process_commands(message)
+
     async def invoke(self, ctx: commands.Context, /) -> None:
         with usage.bind(
             usage.discord_scope(ctx.message.id, getattr(ctx.guild, "id", None))

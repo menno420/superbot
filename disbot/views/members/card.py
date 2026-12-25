@@ -34,10 +34,19 @@ class MemberCardView(BaseView):
         self.member = member
         if member.id != viewer.id:
             self.remove_item(self.character)
+            self.remove_item(self.personal)
         if member.id != viewer.id or not pictures:
             self.remove_item(self.background)
         if not staff:
             self.remove_item(self.staff_view)
+
+    @discord.ui.button(label="My SuperBot", style=discord.ButtonStyle.primary)
+    async def personal(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        from views.profile.profile_view import open_personal
+
+        await open_personal(interaction)
 
     @discord.ui.button(
         label="My character",
@@ -125,9 +134,11 @@ async def build_card(
     member: discord.Member,
     viewer: discord.Member | discord.User,
     channel: object,
+    *,
+    private: bool = False,
 ) -> tuple[discord.Embed, discord.File | None, MemberCardView | None]:
     """The card of ``member`` for ``viewer``, ready to send."""
-    about, hidden = await cards.facts(member, viewer)
+    about, hidden = await cards.facts(member, viewer, private=private)
     embed = discord.Embed(description=member.mention, color=INFO_COLOR)
     if hidden:
         embed.set_footer(text="This member keeps their level and rank private.")

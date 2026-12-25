@@ -1129,14 +1129,16 @@ def format_message_delete_embed(
     if redact:
         embed.add_field(name="Content", value=_REDACTED_CONTENT, inline=False)
         return embed
-    content = message.content or ""
+    from utils.player_privacy import redact_player_keys
+
+    content = redact_player_keys(message.content or "")
     embed.add_field(
         name="Content",
         value=_truncate(content) if content else "*(no text content)*",
         inline=False,
     )
     if message.attachments:
-        names = "\n".join(a.filename for a in message.attachments)
+        names = "\n".join(redact_player_keys(a.filename) for a in message.attachments)
         embed.add_field(name="Attachments", value=_truncate(names), inline=False)
     return embed
 
@@ -1157,6 +1159,8 @@ def format_message_edit_embed(
         color=discord.Color.gold(),
         timestamp=datetime.datetime.now(tz=datetime.timezone.utc),
     )
+    from utils.player_privacy import redact_player_keys
+
     author = after.author
     _set_subject_author(embed, author)
     embed.add_field(
@@ -1174,12 +1178,16 @@ def format_message_edit_embed(
     else:
         embed.add_field(
             name="Before",
-            value=_truncate(before.content) if before.content else "*(empty)*",
+            value=_truncate(redact_player_keys(before.content))
+            if before.content
+            else "*(empty)*",
             inline=False,
         )
         embed.add_field(
             name="After",
-            value=_truncate(after.content) if after.content else "*(empty)*",
+            value=_truncate(redact_player_keys(after.content))
+            if after.content
+            else "*(empty)*",
             inline=False,
         )
     jump = getattr(after, "jump_url", None)

@@ -314,3 +314,53 @@ class ProfileHomeView(BaseView):
             view=editor,
             attachments=[],
         )
+
+
+async def open_personal(interaction: discord.Interaction) -> None:
+    """Always create a separate ephemeral message before reading personal data."""
+    from core.runtime import usage
+    from core.runtime.interaction_helpers import safe_defer
+
+    with usage.direct(interaction, "personal.open") as event:
+        guild_id = interaction.guild_id
+        if (
+            not guild_id
+            or interaction.response.is_done()
+            or not await safe_defer(interaction, ephemeral=True, thinking=True)
+        ):
+            event.outcome = "unavailable"
+            return
+        view = ProfileHomeView(interaction.user, guild_id)
+        try:
+            embed, file = await view.render_card()
+        except Exception:
+            event.outcome = "error"
+            await interaction.edit_original_response(
+                content="I couldn't load your settings. Try /myprofile again."
+            )
+            return
+        view.message = await interaction.edit_original_response(
+            embed=embed, view=view, attachments=[file] if file else []
+        )
+
+
+class PersonalLauncher(BaseView):
+    """The public message never carries a profile or its attachments."""
+
+    def __init__(self, author: discord.Member | discord.User, guild_id: int) -> None:
+        super().__init__(author)
+        self.guild_id = guild_id
+
+    @discord.ui.button(label="My SuperBot", style=discord.ButtonStyle.primary)
+    async def open_button(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        if (
+            interaction.guild_id != self.guild_id
+            or interaction.user.id != self._author.id
+        ):
+            await interaction.response.send_message(
+                "Use /myprofile to open your own settings.", ephemeral=True
+            )
+            return
+        await open_personal(interaction)

@@ -81,7 +81,9 @@ async def _follow_with_card(
     if not isinstance(member, discord.Member):
         await safe_followup(interaction, "This only works in a server.", ephemeral=True)
         return
-    embed, file, view = await build_card(member, interaction.user, interaction.channel)
+    embed, file, view = await build_card(
+        member, interaction.user, interaction.channel, private=ephemeral
+    )
     more: dict = {"view": view} if view is not None else {}
     if file is not None:
         more["file"] = file
@@ -189,18 +191,14 @@ class UtilityCog(commands.Cog):
     @commands.command(name="myprofile")
     @commands.guild_only()
     async def myprofile(self, ctx):
-        """View your per-server profile card.
+        """Open My SuperBot privately, even from a shared channel."""
+        from views.profile.profile_view import PersonalLauncher
 
-        Self-scoped (the viewer is the subject) — shows your participation,
-        subscriptions, preferences, and visibility across every subsystem
-        that registered a per-user surface. Read-only (PR A); the panel is
-        owner-locked so only you can interact with it.
-        """
-        from views.profile import ProfileHomeView, build_profile_card
-
-        view = ProfileHomeView(ctx.author, ctx.guild.id)
-        embed, file = await build_profile_card(ctx.author, ctx.guild.id)
-        await send_panel(ctx, embed=embed, view=view, file=file)
+        view = PersonalLauncher(ctx.author, ctx.guild.id)
+        view.message = await ctx.send(
+            "Open your settings privately. If the button expires, use /myprofile.",
+            view=view,
+        )
 
     @app_commands.command(
         name="myprofile",
@@ -208,29 +206,10 @@ class UtilityCog(commands.Cog):
     )
     @app_commands.guild_only()
     async def myprofile_slash(self, interaction: discord.Interaction) -> None:
-        """Ephemeral, self-scoped profile card (Q-0080 stranger-grade).
+        """Use the same private response as the channel launcher."""
+        from views.profile.profile_view import open_personal
 
-        Ephemeral by construction and scoped to the invoking user (no
-        member parameter) — being yourself is the whole access model.
-        """
-        from views.profile import ProfileHomeView, build_profile_card
-
-        guild_id = interaction.guild_id
-        if guild_id is None:
-            await interaction.response.send_message(
-                "Use `/myprofile` from inside a server.",
-                ephemeral=True,
-            )
-            return
-
-        view = ProfileHomeView(interaction.user, guild_id)
-        embed, file = await build_profile_card(interaction.user, guild_id)
-        await interaction.response.send_message(
-            embed=embed,
-            view=view,
-            ephemeral=True,
-            **({"file": file} if file is not None else {}),
-        )
+        await open_personal(interaction)
 
     @commands.command(name="clear", aliases=["purge"])
     @perms_or_owner(manage_messages=True)
