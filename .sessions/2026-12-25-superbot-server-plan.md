@@ -10,6 +10,7 @@
 
 - `docs/planning/superbot-server-plan-2026-12-25.md`: the first ten minutes, the channels to open with and the order.
 - `docs/NEXT-TASKS.md`: the start for new members is number 1; the rest moved down one, ten items now.
+- The Channels page of the control panel is number 2; Leaderboard step 2 went off the list and is an idea now.
 - Q-0284 has the owner's answers. Ideas not chosen are in `docs/ideas/superbot-server-ideas-2026-12-25.md`.
 
 ## Checks

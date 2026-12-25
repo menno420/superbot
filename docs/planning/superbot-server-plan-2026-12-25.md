@@ -64,6 +64,22 @@ parent channel.
 The tavern is the only place where a stranger can write before choosing. Spam protection, no links from newcomers and
 slow mode belong there from the first day.
 
+## The Channels page
+
+In the control panel (`dashboard/`), chosen by the owner on 2026-12-25 as item 2 of the list.
+
+- See the channels of the server, click one, choose which features work there.
+- Ready-made types such as mine, arena and Bloons fill it in with one click. Channels made by members could use the
+  same types later.
+- The bot side exists: `/control/routing` in `disbot/control_api.py` takes a server, a category or a channel, and
+  `disbot/services/cog_routing_profiles.py` has a few ready-made sets. The website only sends the whole server
+  (`dashboard/app.py`). Show what a channel takes over from its category or the server.
+- The AI has its own choice per channel and is not part of routing. Say so on the page, or offer it there too.
+- The demo server needs the page as well.
+
+Later for the websites: a place for the new giveaway options once they are built, and the new server on the front page
+when there are real pictures and an invite link.
+
 ## Order
 
 1. **The start:** button, character, role, channels opening. Try it in SuperBot Test, before the new server exists.

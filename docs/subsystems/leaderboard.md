@@ -116,4 +116,4 @@ mining board; `!resetxp` clears XP, level and messages, while the coins and the 
 
 ## Next candidates
 
-1. Step 2 above. 2. Step 3: fold the counting totals into `score_totals` first (only its days are there).
+1. Step 2 above (off the ranked list since 2026-12-25, kept as [an idea](../ideas/leaderboard-bloons-step-2-2026-12-25.md)). 2. Step 3: fold the counting totals into `score_totals` first (only its days are there).

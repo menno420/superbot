@@ -10102,6 +10102,8 @@ know the bot, open menus, and change some settings for somebody who may do that 
 - **What a newcomer sees:** "Only the start": rules, tavern chat and the start button. The rest opens after choosing a
   character.
 - **Order:** "Write it, start first".
+- **Websites:** "I also think we should update the dashboard website". A Channels page in the control panel comes at
+  number 2 of the list, and Leaderboard step 2 goes off it: "Yes, swap them".
 - **Giveaways:** requirements of many kinds, better chances for members with much XP, long membership or many entries
   without a win, lower chances after a win, remembered per server, "very customizable all throughout". Built in its
   own session.

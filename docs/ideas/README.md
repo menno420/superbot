@@ -1807,6 +1807,8 @@ Current broad captures:
 - [`mining_exploration_brainstorm.md`](./mining_exploration_brainstorm.md) — design-intent
   for the mining subsystem, referenced by `disbot/cogs/mining/exploration.py`.
 
+- [`leaderboard-bloons-step-2-2026-12-25.md`](./leaderboard-bloons-step-2-2026-12-25.md): Bloons numbers on the
+  leaderboard of a server; taken off the ranked list for the Channels page.
 - [`superbot-server-ideas-2026-12-25.md`](./superbot-server-ideas-2026-12-25.md): ideas for SuperBot's own server:
   channels made by members, Minecraft, a weekly boss, seasons, a game night.
 
