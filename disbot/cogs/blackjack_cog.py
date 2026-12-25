@@ -73,6 +73,7 @@ from services import (
     economy_service,
     game_state_service,
     game_wager_workflow,
+    member_menu,
     tournament_state_service,
 )
 from utils import db
@@ -461,6 +462,12 @@ class BlackjackCog(commands.Cog):
         if target and target != ctx.author:
             if target.bot:
                 await ctx.send("You can't challenge a bot to PvP.", delete_after=5)
+                return
+            if not await member_menu.allows_challenges(target.id, ctx.guild.id):
+                await ctx.send(
+                    "This player isn't available for challenges.",
+                    delete_after=8,
+                )
                 return
             key = frozenset({ctx.author.id, target.id})
             if key in _pvp:

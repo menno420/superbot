@@ -36,6 +36,10 @@ kind, and the first description line; everything else is for humans.
 
 Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works.
 
+## 2026-12-25 — Safer bets and a full inventory (fix)
+
+Two blackjack or Rock Paper Scissors bets in the same channel can no longer make coins disappear. The inventory opens again when you own every kind of item, the buttons of a finished game leave your next game alone, and the vault shows what an upgrade costs before you press.
+
 ## 2026-12-25 — Check your stats anywhere, moderate anywhere (improvement)
 
 Slash commands that only you can see, such as /games, /quiz, /economy and /karma, now also work in channels where commands are off. Staff commands work in every channel.

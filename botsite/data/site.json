@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T19:37:23Z",
+    "generated_at": "2026-12-25T20:16:10Z",
     "build": {
-      "commit": "629b44f5",
-      "subject": "Merge pull request #2647 from menno420/claude/commands-everywhere",
-      "committed_at": "2026-12-25T19:37:23Z"
+      "commit": "b10f7d4f",
+      "subject": "Bloons: commands that exist, readable answers and scores, strategy visibility",
+      "committed_at": "2026-12-25T20:16:10Z"
     }
   },
   "counts": {
@@ -17438,6 +17438,12 @@
       "title": "Bloons: clearer answers, readable leaderboards",
       "kind": "fix",
       "summary": "Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works."
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Safer bets and a full inventory",
+      "kind": "fix",
+      "summary": "Two blackjack or Rock Paper Scissors bets in the same channel can no longer make coins disappear. The inventory opens again when you own every kind of item, the buttons of a finished game leave your next game alone, and the vault shows what an upgrade costs before you press."
     },
     {
       "date": "2026-12-25",

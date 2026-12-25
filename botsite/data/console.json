@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T19:37:23Z",
+    "generated_at": "2026-12-25T20:16:10Z",
     "build": {
-      "commit": "629b44f5",
-      "subject": "Merge pull request #2647 from menno420/claude/commands-everywhere",
-      "committed_at": "2026-12-25T19:37:23Z"
+      "commit": "b10f7d4f",
+      "subject": "Bloons: commands that exist, readable answers and scores, strategy visibility",
+      "committed_at": "2026-12-25T20:16:10Z"
     },
     "schema_version": 1
   },
@@ -258,6 +258,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-bet-and-inventory-fixes.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Lost bets, the full inventory and old buttons",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-back-to-the-right-menu.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Back to the right menu",
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-coin-board-earned.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the coin board shows coins earned",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -531,6 +531,12 @@
       "title": "Bloons: clearer answers, readable leaderboards",
       "kind": "fix",
       "summary": "Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works."
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Safer bets and a full inventory",
+      "kind": "fix",
+      "summary": "Two blackjack or Rock Paper Scissors bets in the same channel can no longer make coins disappear. The inventory opens again when you own every kind of item, the buttons of a finished game leave your next game alone, and the vault shows what an upgrade costs before you press."
     },
     {
       "date": "2026-12-25",
@@ -840,20 +846,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-12-owner-queue-execution",
-      "date": "2026-07-12",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-12-owner-live-part2-mineverse-signin",
       "date": "2026-07-12",
@@ -3632,6 +3624,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-bet-and-inventory-fixes",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
