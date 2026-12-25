@@ -1,1 +1,0 @@
-- `claude/channels-page` · **Channels page in the control panel** (NEXT-TASKS item 2) — choices per channel and category, ready-made types, the demo · `dashboard/` `disbot/control_api.py` `disbot/services/command_routing.py` `disbot/services/channel_types.py` `scripts/export_site_preview.py` · 2026-12-25 · in progress

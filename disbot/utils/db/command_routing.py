@@ -90,6 +90,52 @@ async def set_one(
     )
 
 
+async def replace_in_scope(
+    *,
+    guild_id: int,
+    scope_type: str,
+    scope_id: int | None,
+    remove: list[str],
+    choices: dict[str, bool],
+    actor_id: int | None,
+) -> None:
+    """Drop the rows named in ``remove`` and write ``choices``, all or nothing."""
+    if scope_type not in _KNOWN_SCOPES:
+        raise ValueError(
+            f"scope_type must be one of {sorted(_KNOWN_SCOPES)}, got {scope_type!r}",
+        )
+    async with pool.get().acquire() as conn, conn.transaction():
+        await conn.execute(
+            """
+            DELETE FROM command_routing_policy
+             WHERE guild_id = $1
+               AND scope_type = $2
+               AND COALESCE(scope_id, -1) = COALESCE($3::bigint, -1)
+               AND cog_name = ANY($4::text[])
+            """,
+            guild_id,
+            scope_type,
+            scope_id,
+            remove,
+        )
+        await conn.executemany(
+            """
+            INSERT INTO command_routing_policy
+                (guild_id, scope_type, scope_id, cog_name, enabled, actor_id)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            ON CONFLICT (guild_id, scope_type, COALESCE(scope_id, -1), cog_name)
+            DO UPDATE SET
+                enabled    = EXCLUDED.enabled,
+                actor_id   = EXCLUDED.actor_id,
+                updated_at = NOW()
+            """,
+            [
+                (guild_id, scope_type, scope_id, name, on, actor_id)
+                for name, on in choices.items()
+            ],
+        )
+
+
 async def list_for_guild(guild_id: int) -> list[dict[str, Any]]:
     """Return every routing row for ``guild_id``."""
     rows = await pool.get().fetch(
@@ -104,4 +150,4 @@ async def list_for_guild(guild_id: int) -> list[dict[str, Any]]:
     return [dict(r) for r in rows]
 
 
-__all__ = ["get_one", "list_for_guild", "set_one"]
+__all__ = ["get_one", "list_for_guild", "replace_in_scope", "set_one"]

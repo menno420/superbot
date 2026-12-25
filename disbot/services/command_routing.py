@@ -5,7 +5,7 @@ guild → default-true``, so absence of any policy row leaves a feature on.
 Everything that honours the choice asks it: both command gates
 (``cogs.bootstrap_access_cog``), governance visibility (help, hub buttons,
 permanent buttons) and the message pipeline. Rows are cached per guild;
-:func:`set_policy` drops that cache.
+:func:`set_policy` and :func:`set_place` drop that cache.
 
 This module is also the **canonical mutation owner** for routing rows:
 :func:`set_policy` reads the old row, performs the write, emits the
@@ -14,13 +14,15 @@ returns a typed :class:`RoutingMutationResult`.  Callers (the Final
 Review dispatcher's ``set_cog_routing`` arm, any future panel) consume
 the result; they must not call :mod:`utils.db.command_routing` writers
 directly, and they no longer own mutation IDs or audit emission.
+:func:`set_place` is its sibling for several features of one channel or category
+at once, and the only one that can remove a choice again.
 """
 
 from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
@@ -44,6 +46,25 @@ ALWAYS_ON = frozenset({"help", "settings", "admin", "ai"})
 # Hubs that are only a menu over their children. Turning one off means its
 # children; economy and moderation are features themselves, so they are not here.
 GROUPS = frozenset({"games", "community", "utility"})
+
+# Protection. Nobody switches it off for one channel or category by accident; the
+# choice for the whole server is made elsewhere.
+PROTECTION = frozenset(
+    {"moderation", "automod", "image_moderation", "cleanup", "security", "logging"},
+)
+
+# Works for the server as a whole, so there is nothing to choose per channel.
+SERVER_WIDE = frozenset(
+    {
+        "role",
+        "welcome",
+        "counters",
+        "server_management",
+        "channel",
+        "diagnostic",
+        "ux_lab",
+    },
+)
 
 # Message stages that belong to a feature. Protection (automod, image
 # moderation, cleanup) is left out on purpose: it keeps working everywhere.
@@ -97,6 +118,15 @@ class RoutingMutationResult:
     audit_emitted: bool
 
 
+@dataclass(frozen=True)
+class PlaceMutationResult:
+    """What :func:`set_place` changed; ``None`` in ``before`` is "no own choice"."""
+
+    mutation_id: str | None
+    before: dict[str, bool | None]
+    after: dict[str, bool | None]
+
+
 def _enabled_label(enabled: bool | None) -> str | None:
     if enabled is None:
         return None
@@ -128,6 +158,21 @@ def stays_on(cog_name: str) -> bool:
     """Whether turning ``cog_name`` off would do nothing."""
     feature = _feature_of(cog_name)
     return feature is None or feature in ALWAYS_ON
+
+
+def is_protection(cog_name: str) -> bool:
+    """Whether ``cog_name`` belongs to what keeps a server safe."""
+    return _feature_of(cog_name) in PROTECTION
+
+
+def place_features() -> list[str]:
+    """Every feature that can be chosen for one channel or category."""
+    fixed = ALWAYS_ON | PROTECTION | SERVER_WIDE
+    return [
+        key
+        for key, meta in SUBSYSTEMS.items()
+        if key not in fixed and meta.get("visibility_mode", "normal") != "internal"
+    ]
 
 
 def _written_at(row: dict[str, Any]) -> float:
@@ -379,6 +424,70 @@ async def set_policy(
     )
 
 
+def _choices_in_words(choices: Mapping[str, bool | None]) -> str:
+    said = {True: "on", False: "off", None: "no choice"}
+    text = ", ".join(f"{key} {said[on]}" for key, on in sorted(choices.items()))
+    return text if len(text) <= 900 else f"{text[:899]}…"
+
+
+async def set_place(
+    *,
+    guild_id: int,
+    scope_type: str,
+    scope_id: int,
+    choices: Mapping[str, bool | None],
+    actor_id: int | None,
+    actor_type: str = "user",
+) -> PlaceMutationResult:
+    """Choose several features for one channel or category in one go.
+
+    ``None`` removes the choice, so the place follows its category or the server
+    again. Only what differs is written, in one transaction and with one audit
+    line. ``before`` in the result is what puts it back.
+    """
+    if scope_type not in ("category", "channel"):
+        raise ValueError(f"a place is a category or a channel, not {scope_type!r}")
+    # A feature can have two rows here, under its key and under its cog's name.
+    rows = [
+        (str(row["cog_name"]), bool(row["enabled"]))
+        for row in sorted(await db.list_for_guild(guild_id), key=_written_at)
+        if row["scope_type"] == scope_type and row["scope_id"] == scope_id
+    ]
+    now = {_feature_key(name): on for name, on in rows}
+    after = {key: on for key, on in choices.items() if now.get(key) is not on}
+    before = {key: now.get(key) for key in after}
+    if not after:
+        return PlaceMutationResult(None, before, after)
+    await db.replace_in_scope(
+        guild_id=guild_id,
+        scope_type=scope_type,
+        scope_id=scope_id,
+        remove=[name for name, _on in rows if _feature_key(name) in after],
+        choices={key: on for key, on in after.items() if on is not None},
+        actor_id=actor_id,
+    )
+    from governance.cache import invalidate_guild_cache
+
+    _rules.invalidate(guild_id)
+    invalidate_guild_cache(guild_id)
+
+    mutation_id = str(uuid.uuid4())
+    await emit_audit_action(
+        mutation_id=mutation_id,
+        subsystem="cog_routing",
+        mutation_type="set_place_features",
+        target=f"{scope_type}:{scope_id}",
+        scope=scope_type,
+        guild_id=guild_id,
+        prev_value=_choices_in_words(before),
+        new_value=_choices_in_words(after),
+        actor_id=actor_id,
+        actor_type=actor_type,
+        occurred_at=datetime.now(tz=timezone.utc),
+    )
+    return PlaceMutationResult(mutation_id, before, after)
+
+
 async def list_for_guild(guild_id: int) -> list[dict[str, Any]]:
     """Return every routing row for ``guild_id`` ordered by scope."""
     return await db.list_for_guild(guild_id)
@@ -406,16 +515,22 @@ async def parts_off_for_server(guild_id: int) -> list[str]:
 __all__ = [
     "ALWAYS_ON",
     "GROUPS",
+    "PROTECTION",
+    "SERVER_WIDE",
     "STAGE_FEATURES",
+    "PlaceMutationResult",
     "RoutingMutationResult",
     "SwitchedOff",
     "command_refusal",
     "feature_of_command",
     "get_rules",
     "is_cog_enabled",
+    "is_protection",
     "list_for_guild",
+    "place_features",
     "place_of",
     "rules_or_empty",
+    "set_place",
     "set_policy",
     "stays_on",
     "switched_off",

@@ -1,10 +1,32 @@
 # 2026-12-25 — A Channels page in the control panel
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed
 
 - **📊 Model:** claude · opus-5.6 · low · feature build
 - **📍 Venue:** owner laptop (Windows)
 
-About to do: item 2 of [NEXT-TASKS](../docs/NEXT-TASKS.md) (Q-0284). A page per server with every channel, what works
-there and why, a choice per feature, ready-made types with a way back, and the same page in the demo.
+## Done
+
+- `/admin/{server}/channels` and `/demo/channels`: every channel and category, what works there and why, a choice per
+  feature, seven ready-made types with a preview and a way back, and where the AI answers. [Design](../docs/planning/superbot-server-plan-2026-12-25.md#design-of-the-channels-page).
+- The bot can now remove a choice again (`command_routing.set_place`); before, a channel could never follow the server
+  once it had a choice.
+- Protection can not be switched off for one channel or category through the control API.
+
+**Decisions made alone:** Mining stays off in Arena and Adventures, so `!character` works in the Mine only. A type leaves
+levels, points, tickets, giveaways and sign-ups alone. The way back is kept in the browser, not in the bot. The demo has AI on.
+
+**Known limits:** the new SQL never ran against a real database in a test; the first saved choice in a test server shows
+it. The way back is only in the browser that made the change. Discord's own setup still allows moderation off per channel.
+
+**Context delta:** needed but not pointed to: `command_access` is a second lock per channel, next to routing.
+
+## ⟲ Previous-session review
+
+The menu session moved features under bigger menus. That is why the types name features one by one: a menu switched off
+takes everything under it along.
+
+## 💡 Session idea
+
+Let a member who has a channel made pick one of these types for it. The types live in the bot already.

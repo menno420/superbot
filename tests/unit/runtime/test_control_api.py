@@ -1076,3 +1076,146 @@ def test_guild_choices_are_what_an_administrator_can_pick():
         {"id": "2", "name": "Lounge", "kind": "voice"},
     ]
     assert [r["name"] for r in choices["roles"]] == ["Admin", "Member"]
+
+
+# ---------------------------------------------------------------------------
+# The Channels page: one place, several features
+# ---------------------------------------------------------------------------
+
+
+async def _choose(monkeypatch, *, administrator=True, rules=None, handler=None, **body):
+    from services import command_routing
+
+    monkeypatch.setenv("CONTROL_API_TOKEN", TOKEN)
+    control_api._reset_rate_limiter_for_tests()
+    bot, guild, member = _bot_with_member(administrator=administrator)
+    kinds = {7: "text", 8: "category"}
+    guild.get_channel = lambda i: SimpleNamespace(id=i, type=kinds[i]) if i in kinds else None
+    result = SimpleNamespace(mutation_id="p1", before={"farm": None})
+    write = AsyncMock(return_value=result)
+    monkeypatch.setattr(command_routing, "set_place", write)
+    monkeypatch.setattr(
+        command_routing, "rules_or_empty", AsyncMock(return_value=rules or {})
+    )
+    sent = {"guild_id": 111, "user_id": 222, "scope_type": "channel", "scope_id": "7", **body}
+    resp = await (handler or control_api._routing_place_handler)(
+        _request(headers=_auth(), body=sent, bot=bot),
+    )
+    return resp, write, member
+
+
+@pytest.mark.asyncio
+async def test_place_choices_reach_the_audited_seam(monkeypatch):
+    resp, write, member = await _choose(monkeypatch, choices={"farm": False, "quiz": None})
+    assert resp.status == 200
+    assert json.loads(resp.text)["before"] == {"farm": None}
+    assert write.await_args.kwargs == {
+        "guild_id": 111,
+        "scope_type": "channel",
+        "scope_id": 7,
+        "choices": {"farm": False, "quiz": None},
+        "actor_id": member.id,
+    }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("status", "body"),
+    [
+        (403, {"administrator": False, "choices": {"farm": False}}),
+        (400, {"choices": {"automod": False}}),
+        (400, {"choices": {"farm": False, "moderation": False}}),
+        (400, {"choices": {"help": False}}),
+        (400, {"choices": {"welcome": False}}),
+        (400, {"choices": {"nonsense": True}}),
+        (400, {"choices": {"farm": "off"}}),
+        (400, {"choices": {}}),
+        (400, {"choices": {"farm": False}, "scope_id": "99"}),
+        (400, {"choices": {"farm": False}, "scope_id": "x"}),
+        (400, {"choices": {"farm": False}, "scope_type": "category"}),
+        (400, {"choices": {"farm": False}, "scope_type": "guild"}),
+    ],
+)
+async def test_place_refuses(monkeypatch, status, body):
+    resp, write, _member = await _choose(monkeypatch, **body)
+    assert resp.status == status
+    write.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("chosen", "status"), [(False, 200), (True, 400)])
+async def test_only_an_off_for_protection_can_be_taken_away(monkeypatch, chosen, status):
+    """Moderation on in a staff channel is what keeps it working there."""
+    rules = {("channel", 7): {"moderation": chosen}}
+    resp, _write, _member = await _choose(
+        monkeypatch, rules=rules, choices={"moderation": None}
+    )
+    assert resp.status == status
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("scope", "status"), [("channel", 400), ("category", 400), ("guild", 200)])
+async def test_protection_can_not_go_off_for_one_place(monkeypatch, scope, status):
+    monkeypatch.setattr(
+        "services.command_routing.set_policy",
+        AsyncMock(return_value=MagicMock(mutation_id="x", cog_name="c", scope_type=scope,
+                                         scope_id=None, old_enabled=None, new_enabled=False)),
+    )
+    resp, _write, _member = await _choose(
+        monkeypatch,
+        handler=control_api._routing_set_handler,
+        cog_name="ModerationCog",
+        enabled=False,
+        scope_type=scope,
+        scope_id=7,
+    )
+    assert resp.status == status
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("scope", "place", "seam"),
+    [("channel", "7", "set_channel_policy"), ("category", "8", "set_category_policy")],
+)
+async def test_ai_place_changes_only_the_mode(monkeypatch, scope, place, seam):
+    save = AsyncMock(return_value=SimpleNamespace(mutation_id="a1"))
+    monkeypatch.setattr(f"services.ai_policy_mutation.{seam}", save)
+    resp, _write, member = await _choose(
+        monkeypatch,
+        handler=control_api._ai_place_handler,
+        scope_type=scope,
+        scope_id=place,
+        mode="disabled",
+    )
+    assert resp.status == 200
+    save.assert_awaited_once_with(111, int(place), mode="disabled", actor=member)
+    resp, _write, _member = await _choose(
+        monkeypatch, handler=control_api._ai_place_handler, administrator=False, mode="disabled"
+    )
+    assert resp.status == 403
+
+
+def test_places_say_where_nothing_can_work():
+    from core.runtime.command_access import AccessMode
+
+    def channel(channel_id, *, writes=True, kind="text"):
+        may = SimpleNamespace(
+            view_channel=True, send_messages=writes, send_messages_in_threads=writes
+        )
+        return SimpleNamespace(
+            id=channel_id, name="c", type=kind, permissions_for=lambda _me: may
+        )
+
+    guild = SimpleNamespace(
+        me=None,
+        by_category=lambda: [
+            (None, [channel(1), channel(2, writes=False), channel(3), channel(4, kind="forum")]),
+            (SimpleNamespace(id=9, name="empty"), []),
+        ],
+    )
+    access = SimpleNamespace(
+        mode=AccessMode.SELECTED_CHANNELS.value, allowed_channels=frozenset({1, 4})
+    )
+    top, empty = control_api._guild_places(guild, access)
+    assert [c["quiet"] for c in top["channels"]] == [None, "permissions", "commands", None]
+    assert (empty["id"], empty["channels"]) == ("9", [])

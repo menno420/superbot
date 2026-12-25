@@ -379,3 +379,84 @@ async def test_the_website_sees_what_is_off_and_through_what():
     assert off["blackjack"] == off["games"] == "games"
     assert "btd6" not in off
     assert parts == ["BTD6OpsCog"]
+
+
+# ---------------------------------------------------------------------------
+# Several choices for one place
+# ---------------------------------------------------------------------------
+
+
+async def _set_place(rows, choices, scope=("channel", 999)):
+    guild_config._reset_for_tests()
+    write, audit = AsyncMock(), AsyncMock()
+    with (
+        patch("services.command_routing.db.list_for_guild", new=_rows(*rows)),
+        patch("services.command_routing.db.replace_in_scope", write),
+        patch("services.command_routing.emit_audit_action", audit),
+    ):
+        result = await command_routing.set_place(
+            guild_id=1,
+            scope_type=scope[0],
+            scope_id=scope[1],
+            choices=choices,
+            actor_id=5,
+        )
+    return result, write, audit
+
+
+@pytest.mark.asyncio
+async def test_a_place_gets_only_what_differs_and_one_audit_line():
+    rows = [
+        ("channel", 999, "farm", False),
+        ("channel", 999, "quiz", True),
+        ("channel", 5, "mining", False),
+        ("guild", None, "mining", False),
+    ]
+    choices = {"farm": False, "quiz": None, "mining": True, "xp": None}
+    result, write, audit = await _set_place(rows, choices)
+    assert result.before == {"quiz": True, "mining": None}
+    sent = write.await_args.kwargs
+    assert sent["remove"] == ["quiz"]
+    assert sent["choices"] == {"mining": True}
+    assert (sent["scope_type"], sent["scope_id"]) == ("channel", 999)
+    audit.assert_awaited_once()
+    assert audit.await_args.kwargs["prev_value"] == "mining no choice, quiz on"
+    assert audit.await_args.kwargs["new_value"] == "mining on, quiz no choice"
+
+
+@pytest.mark.asyncio
+async def test_removing_a_choice_removes_it_under_both_names():
+    rows = [("channel", 999, "MiningCog", False), ("channel", 999, "mining", False)]
+    _result, write, _audit = await _set_place(rows, {"mining": None})
+    assert sorted(write.await_args.kwargs["remove"]) == ["MiningCog", "mining"]
+    assert write.await_args.kwargs["choices"] == {}
+
+
+@pytest.mark.asyncio
+async def test_what_is_so_already_writes_nothing():
+    rows = [("category", 42, "farm", False)]
+    result, write, audit = await _set_place(rows, {"farm": False}, ("category", 42))
+    assert result.before == {}
+    write.assert_not_awaited()
+    audit.assert_not_awaited()
+    with pytest.raises(ValueError):
+        await _set_place(rows, {"farm": False}, ("guild", 1))
+
+
+@pytest.mark.asyncio
+async def test_a_type_decides_everything_it_says_and_leaves_the_rest():
+    from services.channel_types import TYPES, decided_by_types
+
+    alone = {"xp", "karma", "ticket", "proof_channel", "event_signup", "community"}
+    fixed = command_routing.PROTECTION | command_routing.ALWAYS_ON
+    assert not set(decided_by_types()) & (alone | fixed)
+    for channel_type in TYPES:
+        choices = channel_type.choices()
+        assert set(choices) == set(decided_by_types())
+        assert channel_type.on is None or channel_type.on <= set(choices)
+        # Whatever the server chose, the channel does what its type says.
+        for server in (False, True):
+            rows = [("guild", None, key, server) for key in choices]
+            rows += [("channel", 999, key, on) for key, on in choices.items()]
+            for key, on in choices.items():
+                assert await _on(key, *rows) is on, (channel_type.slug, key)
