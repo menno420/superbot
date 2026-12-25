@@ -35,7 +35,7 @@ from cogs.blackjack.actions import (
     start_solo_blackjack,
 )
 from core.runtime.interaction_helpers import is_private
-from services import command_reach
+from services import command_reach, member_menu
 from utils.ui_constants import GAME_COLOR
 from views.base import HubView
 from views.blackjack.embeds import _tourn_embed
@@ -491,6 +491,15 @@ async def _spawn_pvp(
             ephemeral=True,
         )
         return
+    if not await member_menu.allows_challenges(
+        opponent.id,
+        interaction.guild_id or 0,
+    ):
+        await interaction.response.send_message(
+            "This player isn't available for challenges.",
+            ephemeral=True,
+        )
+        return
     if is_private(interaction.message):
         # The opponent can not see a private menu, so the challenge gets its own message.
         refusal = await command_reach.public_refusal(
@@ -544,6 +553,16 @@ class _BlackjackTournamentOpenButton(discord.ui.Button):
                 ephemeral=True,
             )
             return
+        private = is_private(interaction.message)
+        if private:
+            refusal = await command_reach.public_refusal(
+                "blackjack",
+                interaction.channel,
+                interaction.user,
+            )
+            if refusal:
+                await interaction.response.send_message(refusal, ephemeral=True)
+                return
         result = await open_blackjack_tournament(
             interaction.user,  # type: ignore[arg-type]
             interaction.guild,
@@ -565,19 +584,29 @@ class _BlackjackTournamentOpenButton(discord.ui.Button):
                 ephemeral=True,
             )
             return
-        await interaction.response.edit_message(
-            embed=result.embed,
-            view=result.view,
-        )
-        if interaction.message is not None:
+        sign_up: discord.Message | None
+        if private:
+            # Nobody else sees a private menu, so the sign-up gets its own message.
+            await interaction.response.send_message(
+                embed=result.embed,
+                view=result.view,
+            )
+            sign_up = await interaction.original_response()
+        else:
+            await interaction.response.edit_message(
+                embed=result.embed,
+                view=result.view,
+            )
+            sign_up = interaction.message
+        if sign_up is not None:
             try:
-                await interaction.message.add_reaction("✅")
+                await sign_up.add_reaction("✅")
             except Exception as exc:  # noqa: BLE001 — reaction is optional
                 logger.debug(
                     "blackjack panel: add_reaction failed: %s",
                     exc,
                 )
-            result.tournament.reg_message = interaction.message
+            result.tournament.reg_message = sign_up
 
 
 def _make_blackjack_back_button(
