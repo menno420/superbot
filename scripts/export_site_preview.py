@@ -393,7 +393,7 @@ async def build_demo() -> dict[str, Any]:
 
     import control_api
     from core.runtime.subsystem_schema import all_schemas
-    from services import command_routing
+    from services import channel_slots, command_routing
     from utils.db import settings as settings_db
 
     stored = {
@@ -476,6 +476,7 @@ async def build_demo() -> dict[str, Any]:
     with (
         patch.object(settings_db, "get_setting", get_setting),
         patch.object(db_package, "get_setting", get_setting),
+        patch.object(channel_slots, "_chosen", AsyncMock(return_value="")),
         patch.object(command_routing.db, "list_for_guild", command_routing_rules),
         patch.object(ai_db, "get_guild_policy", AsyncMock(return_value=ai_policy)),
         patch.object(

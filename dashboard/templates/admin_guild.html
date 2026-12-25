@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_control.html" import control %}
 {% block title %}{{ guild.name }} — SuperBot control panel{% endblock %}
 {% set field = "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm" %}
 {% set save = "rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-medium hover:bg-sky-500" %}
@@ -30,6 +31,14 @@
 <p id="found" role="status" class="mb-3 text-sm text-slate-300" hidden></p>
 
 <div class="when-idle">
+  {% set left = steps|rejectattr('done')|list|length %}
+  {% if steps %}
+  <a href="{{ '/demo' if demo else '/admin/' ~ guild.id }}/setup" class="mb-3 flex items-center gap-3 rounded-xl border px-4 py-3.5 {{ 'border-sky-700 bg-sky-950 hover:border-sky-600' if left else 'border-slate-800 bg-slate-900/70 hover:border-sky-600' }}">
+    <span class="min-w-0 flex-1"><span class="block font-semibold">{{ 'Set up your server' if left else 'Go through the setup again' }}</span>
+      <span class="block text-sm text-slate-300">{% if left %}{{ steps|length - left }} of {{ steps|length }} steps done. Welcome, staff, spam and a log, one at a time.{% else %}All {{ steps|length }} steps are done.{% endif %}</span></span>
+    <span class="text-slate-400" aria-hidden="true">›</span>
+  </a>
+  {% endif %}
   <a href="{{ '/demo' if demo else '/admin/' ~ guild.id }}/channels" class="mb-6 flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3.5 hover:border-sky-600">
     <span class="min-w-0 flex-1"><span class="block font-semibold"># Channels</span><span class="block text-sm text-slate-300">Choose what works in each channel: mining in the mine, talking in the chat.</span></span>
     <span class="text-slate-400" aria-hidden="true">›</span>
@@ -68,12 +77,12 @@
         <span class="{{ 'ml-auto' if g.on is none }} text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span></summary>
       <div class="divide-y divide-slate-800 border-t border-slate-800 px-4">
         {% for s in g.rows %}
-          {% set choices = s.kind in ('channels', 'roles') and s.picks %}
           <form method="post" action="/admin/{{ guild.id }}/settings" id="{{ s.id }}" data-find="{{ (s.label ~ ' ' ~ s.help ~ ' ' ~ s.name|replace('_', ' '))|lower }}"
             class="setting scroll-mt-24 py-4 {{ 'flex items-center gap-4' if s.kind == 'switch' else 'grid items-start gap-3 sm:grid-cols-[1fr_18rem]' }}" {% if s.name in ('enabled', 'ai_enabled') %}data-main{% endif %}>
             {{ csrf() }}
             <input type="hidden" name="subsystem" value="{{ g.key }}" />
             <input type="hidden" name="name" value="{{ s.name }}" />
+            {% if s.slot %}<input type="hidden" name="slot" value="1" />{% endif %}
             <div class="min-w-0 flex-1">
               <div class="font-medium">{{ s.label }}</div>
               {% if s.help %}<div class="text-sm text-slate-400">{{ s.help }}</div>{% endif %}
@@ -85,24 +94,7 @@
               {{ switch('value', s.value, 'true', 'false', s.label) }}
             {% else %}
               <div class="flex flex-wrap items-start gap-2">
-              {% if choices %}
-                <input type="hidden" name="picked" value="" />
-                <details class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950">
-                  <summary class="picked-names cursor-pointer px-3 py-2.5 text-sm" aria-label="{{ s.label }}">{{ s.picks|selectattr('chosen')|map(attribute='label')|join(', ') or 'None chosen' }}</summary>
-                  <div class="max-h-64 overflow-y-auto border-t border-slate-800 p-1">
-                    {% for p in s.picks %}<label class="flex cursor-pointer items-center gap-3 rounded px-2 py-2 text-sm hover:bg-slate-800"><input type="checkbox" name="picked" value="{{ p.value }}" data-label="{{ p.label }}" {{ 'checked' if p.chosen }} /> {{ p.label }}</label>{% endfor %}
-                  </div>
-                </details>
-              {% elif s.kind == 'choice' or (s.kind in ('channel', 'role') and s.picks) %}
-                <select name="value" aria-label="{{ s.label }}" class="{{ field }} min-w-0 flex-1">
-                  {% if s.kind != 'choice' %}<option value="">None</option>{% endif %}
-                  {% for p in s.picks %}<option value="{{ p.value }}" {{ 'selected' if p.chosen }}>{{ p.label }}</option>{% endfor %}
-                </select>
-              {% elif s.kind == 'long' %}
-                <textarea name="value" rows="3" aria-label="{{ s.label }}" class="{{ field }}">{{ s.value if s.value is not none else '' }}</textarea>
-              {% else %}
-                <input name="value" aria-label="{{ s.label }}" value="{{ s.value if s.value is not none else '' }}" {% if s.kind == 'number' %}inputmode="numeric"{% endif %} class="{{ field }} min-w-0 flex-1" />
-              {% endif %}
+              {{ control(s, field) }}
               <button type="submit" class="{{ save }}">Save</button>
               </div>
             {% endif %}

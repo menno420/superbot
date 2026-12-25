@@ -87,7 +87,9 @@ def _picks(
         found = [
             {
                 "value": c["id"],
-                "label": ("🔊 " if c.get("kind") == "voice" else "# ") + c["name"],
+                "label": ("🔊 " if c.get("kind") == "voice" else "# ")
+                + c["name"]
+                + ("" if c.get("posts", True) else " (SuperBot can not post here)"),
             }
             for c in current.get("channels") or []
             if voice or c.get("kind") != "voice"
@@ -214,6 +216,37 @@ def attention(current: dict[str, Any]) -> list[dict[str, str]]:
             "public_log_channel",
             "Punishments are shown to everyone, but no channel is chosen.",
         )
+    if on("logging", "enabled") and not (
+        value.get(("logging", "mod_channel"))
+        or value.get(("logging", "auto_create_channels"))
+    ):
+        say(
+            "logging",
+            "mod_channel",
+            "The log is on, but has no channel for staff.",
+        )
+    if (
+        on("logging", "enabled")
+        and any(
+            value.get(("logging", f"{what}_enabled"))
+            for what in ("messages", "members", "roles", "moderation", "voice")
+        )
+        and not any(
+            value.get(("logging", name))
+            for name in (
+                "events_channel",
+                "message_channel",
+                "member_channel",
+                "role_channel",
+                "auto_create_channels",
+            )
+        )
+    ):
+        say(
+            "logging",
+            "events_channel",
+            "The log should keep what happens in the server, but has no channel for it.",
+        )
     if on("counters", "enabled") and not any(
         value.get(("counters", f"{who}_channel")) for who in ("total", "humans", "bots")
     ):
@@ -233,3 +266,108 @@ def attention(current: dict[str, Any]) -> list[dict[str, str]]:
                     },
                 )
     return out
+
+
+#: The first setup, one step at a time, as ``!setup`` does it in Discord. ``needs`` is what
+#: a step can not do without: one chosen channel or role, or at least one switch.
+#: ``suggest`` is ticked beforehand while a step was never saved; ``turn_on`` is switched
+#: on last, so a step that stops halfway never leaves something on without its channel.
+_SETUP: tuple[dict[str, Any], ...] = (
+    {
+        "key": "welcome",
+        "title": "👋 Greet new members",
+        "about": "A friendly message when somebody joins.",
+        "fields": ("welcome-channel", "welcome-join_message", "welcome-card_enabled"),
+        "needs": ("welcome-channel",),
+        "missing": "Choose a channel first, or skip this step.",
+        "suggest": (),
+        "turn_on": ("welcome-join_enabled", "welcome-enabled"),
+    },
+    {
+        "key": "staff",
+        "title": "🔨 Your staff",
+        "about": "Who may warn members, give a timeout and remove people.",
+        "fields": (
+            "moderation-moderator_role",
+            "moderation-dm_on_action",
+            "moderation-warn_threshold",
+        ),
+        "needs": ("moderation-moderator_role",),
+        "missing": "Choose a role first, or skip this step.",
+        "suggest": ("moderation-dm_on_action",),
+        "turn_on": (),
+    },
+    {
+        "key": "spam",
+        "title": "🧹 Stop spam",
+        "about": "The bot removes these messages by itself and warns the sender.",
+        "fields": (
+            "automod-spam_enabled",
+            "automod-invites_enabled",
+            "automod-mentions_enabled",
+            "automod-caps_enabled",
+        ),
+        "needs": (
+            "automod-spam_enabled",
+            "automod-invites_enabled",
+            "automod-mentions_enabled",
+            "automod-caps_enabled",
+        ),
+        "missing": "Tick at least one, or skip this step.",
+        "suggest": (
+            "automod-spam_enabled",
+            "automod-invites_enabled",
+            "automod-mentions_enabled",
+            "automod-caps_enabled",
+        ),
+        "turn_on": ("automod-enabled",),
+    },
+    {
+        "key": "log",
+        "title": "🗒️ Keep a log for staff",
+        "about": "So your staff can look back at what happened. Members should not see it.",
+        "fields": (
+            "logging-mod_channel",
+            "logging-events_channel",
+            "logging-members_enabled",
+            "logging-roles_enabled",
+            "logging-moderation_enabled",
+            "logging-messages_enabled",
+        ),
+        "needs": ("logging-mod_channel",),
+        "missing": "Choose a channel for staff first, or skip this step.",
+        # The bot never falls back from the one to the other by itself.
+        "same_as": {"logging-events_channel": "logging-mod_channel"},
+        "suggest": (
+            "logging-members_enabled",
+            "logging-roles_enabled",
+            "logging-moderation_enabled",
+        ),
+        "turn_on": ("logging-enabled",),
+    },
+)
+
+
+def setup_steps(groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The first setup with this server's own values; a step it can not do is left out."""
+    rows = {r["id"]: {**r, "group": g["key"]} for g in groups for r in g["rows"]}
+    steps = []
+    for step in _SETUP:
+        if any(i not in rows for i in (*step["needs"], *step["turn_on"])):
+            continue
+        done = any(rows[i]["value"] for i in step["needs"]) and all(
+            rows[i]["value"] for i in step["turn_on"]
+        )
+        steps.append(
+            {
+                **step,
+                "done": done,
+                "fields": [
+                    {**rows[i], "suggested": not done and i in step["suggest"]}
+                    for i in step["fields"]
+                    if i in rows
+                ],
+                "turn_on": [rows[i] for i in step["turn_on"]],
+            },
+        )
+    return steps
