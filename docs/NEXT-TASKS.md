@@ -1,5 +1,8 @@
 # SuperBot — next tasks
 
+Member QA follow-up · [My SuperBot, privacy boundaries and cases to retest](operations/member-experience.md).
+Check wallet and inventory disclosures across games, expired panels, mobile layouts and non-RPS invitations.
+
 > **Status:** `living-ledger` — **the one ranked list** for the live bot. Set on **2026-12-24** from the owner's
 > answers (Q-0282) and the [stock-take](audits/stock-take-2026-12-24.md). Source code and merged PRs win.
 > What is true now: [`current-state.md`](current-state.md).

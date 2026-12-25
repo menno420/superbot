@@ -96,6 +96,13 @@ class HelpCategoryView(PersistentView):
         from views.finder import FindButton
 
         self.add_item(FindButton(custom_id="help_categories:find", row=1))
+        from views.profile.profile_view import open_personal
+
+        personal = discord.ui.Button(
+            label="My SuperBot", custom_id="help_categories:personal", row=1
+        )  # type: ignore[var-annotated]
+        personal.callback = open_personal  # type: ignore[method-assign]
+        self.add_item(personal)
 
     async def _on_select(self, interaction: discord.Interaction) -> None:
         # Late-bound to cogs.help_cog (the canonical patch seam for tests).

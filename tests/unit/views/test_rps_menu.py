@@ -94,6 +94,8 @@ async def test_a_bet_plays_the_chosen_variation():
 
 
 async def test_typed(monkeypatch):
+    allowed = AsyncMock(return_value=True)
+    monkeypatch.setattr("services.member_menu.allows_challenges", allowed)
     monkeypatch.setattr(
         "cogs.rps_tournament._quickplay.global_db.get_coins", AsyncMock(return_value=99)
     )
@@ -110,4 +112,8 @@ async def test_typed(monkeypatch):
     assert isinstance(game, _RpsView) and (game.mode, game.bet) == ("lizard_spock", 25)
     duel = (await sent(other, None, "9")).kwargs["view"]
     assert isinstance(duel, _RpsPvpChallengeView) and duel.mode == "robots"
+    allowed.assert_awaited_once_with(other.id, 9)
+    allowed.return_value = False
+    blocked = await sent(other, None, "9")
+    assert "isn't available" in blocked.args[0] and "view" not in blocked.kwargs
     assert "no such" in (await sent(None, None, "banana")).args[0]

@@ -259,6 +259,8 @@ def build_categories_overview_embed(
 async def build_help_home(
     gctx: GovernanceContext,
     projection: HelpProjection | None = None,
+    *,
+    shared: bool = False,
 ) -> tuple[discord.Embed, HelpCategoryView]:
     """The Help home for one person: what they may see, the way they like it."""
     from cogs.help.schemas import HELP_LOOK
@@ -267,7 +269,7 @@ async def build_help_home(
     if projection is None:
         projection = await _resolve_projection(gctx)
     look = str(HELP_LOOK.default)
-    if gctx.member is not None and gctx.guild_id:
+    if not shared and gctx.member is not None and gctx.guild_id:
         look = await get_choice(gctx.member.id, gctx.guild_id, "help", HELP_LOOK)
     embed = build_categories_overview_embed(
         projection=projection,
@@ -397,7 +399,7 @@ class HelpCog(commands.Cog):
             return
 
         # The top of Help is the mother-hub category index.
-        embed, view = await build_help_home(gctx, projection)
+        embed, view = await build_help_home(gctx, projection, shared=True)
 
         # The help panel is invoke-and-see, not a stable hub: each !help should
         # appear at the bottom of the channel where the user just typed.
@@ -509,6 +511,28 @@ class HelpCog(commands.Cog):
         # Default: top-level category index. Reuse
         # ``resolve_help_panel_state`` so the slash path and every
         # navigation Back-to-Help button land on the same builder.
+        from services import member_menu
+        from views.profile.menu import MenuPage
+
+        if interaction.guild_id:
+            try:
+                saved = await member_menu.choices(
+                    interaction.user.id, interaction.guild_id
+                )
+            except Exception:
+                saved = member_menu.Choices()
+            if saved.pins or saved.hidden:
+                personal = MenuPage(
+                    interaction.user, member_menu.available(projection), saved
+                )
+                await interaction.response.send_message(
+                    embed=discord.Embed(
+                        title=personal.title, description=personal.text
+                    ),
+                    view=personal,
+                    ephemeral=True,
+                )
+                return
         embed, view = await resolve_help_panel_state(interaction)
         from views.navigation import help_nav_send_kwargs  # noqa: PLC0415
 

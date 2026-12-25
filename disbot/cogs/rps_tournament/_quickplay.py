@@ -56,13 +56,20 @@ async def run_quickrps_command(
 
     # PvP challenge
     if target and target != ctx.author:
+        from services.member_menu import allows_challenges
+
+        if not await allows_challenges(target.id, ctx.guild.id):
+            await ctx.send(
+                "This player isn't available for challenges.", delete_after=8
+            )
+            return
         if target.bot:
             await ctx.send("You can't challenge a bot to PvP.", delete_after=5)
             return
         if bet > 0:
             bal = await global_db.get_coins(ctx.author.id, ctx.guild.id)
             if bet > bal:
-                await ctx.send(f"❌ You only have **{bal}** 🪙.", delete_after=8)
+                await ctx.send("Not enough coins for that match.", delete_after=8)
                 return
         bet_str = f"**{bet}** 🪙" if bet else "free play"
         view = _RpsPvpChallengeView(ctx.author, target, ctx.guild.id, bet, mode)  # type: ignore[arg-type]
@@ -84,7 +91,7 @@ async def run_quickrps_command(
     if bet > 0:
         bal = await global_db.get_coins(ctx.author.id, ctx.guild.id)
         if bet > bal:
-            await ctx.send(f"❌ You only have **{bal}** 🪙.", delete_after=10)
+            await ctx.send("Not enough coins for that match.", delete_after=10)
             return
     view = _RpsView(ctx.author, ctx.guild.id, bet, mode)  # type: ignore[assignment, arg-type]
     msg = await ctx.send(embed=build_rps_solo_embed(bet, mode), view=view)
