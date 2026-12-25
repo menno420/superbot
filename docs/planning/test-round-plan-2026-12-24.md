@@ -114,5 +114,11 @@ the contents. Both saw a private-rank notice for a hidden self lookup. Restored
 public XP. Quick tour and My adventures opened privately without advancing play.
 No active game on the member account. #2637 reached worker 5e584b2b.
 Retest creature invitations with opt-out and rematches, quiet delivery across an
-actual level transition, shop receipts, long adventure lists and a phone layout.
+actual level transition, long adventure lists and a phone layout.
 See [member checks](../operations/member-experience.md) for boundaries.
+
+On 5e584b2b, !mystats opened privately, !cbrecord and !creatures showed
+private replies. Desktop received and declined Chrome's creature challenge.
+Discord showed a missing reply reference above the working invitation because
+the source was private. Both saw the Toolkit receipt for 2,000 QA coins without
+the wallet total. The item appeared in Chrome's private Inventory. No wager.

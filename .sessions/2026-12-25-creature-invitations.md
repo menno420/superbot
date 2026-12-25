@@ -29,7 +29,7 @@ data only. No schema change. Reverting would stop honoring new opt-outs.
 | Metric | Value |
 |---|---|
 | PRs merged this session | 1 at submission |
-| CI-red rounds | 1 inherited |
-| Repo-rule trips | 0 |
+| CI-red rounds | 1 inherited and 1 telemetry omission |
+| Repo-rule trips | 1 |
 | New ideas contributed | 1 |
 | Ideas groomed | 0 |
