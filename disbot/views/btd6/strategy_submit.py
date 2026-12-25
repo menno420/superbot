@@ -65,7 +65,7 @@ class StrategySubmitModal(discord.ui.Modal, title="Submit BTD6 strategy"):
         # immediately without deferring.
         if interaction.guild is None:
             await interaction.response.send_message(
-                "❌ Submitting a strategy requires a guild context.",
+                "❌ You can only send in a strategy inside a server.",
                 ephemeral=True,
             )
             return
@@ -112,8 +112,8 @@ class StrategySubmitModal(discord.ui.Modal, title="Submit BTD6 strategy"):
 
         await safe_followup(
             interaction,
-            f"✅ Submitted as strategy `#{result.strategy_id}` "
-            f"(`{result.action}`). Staff can review with `!btd6 pending`.",
+            f"✅ Sent in as strategy `#{result.strategy_id}`. "
+            "Staff can review it with `!btd6 strat pending`.",
             ephemeral=True,
         )
 

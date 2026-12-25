@@ -123,7 +123,9 @@ async def set_announce_channel(
     This command writes the **legacy KV lane**; a bound
     ``btd6.version_announce_channel`` binding takes precedence (Q-0064
     read order), so the result line warns when a binding shadows the
-    write instead of silently confirming a channel that won't be used.
+    write instead of silently confirming a channel that won't be used. The
+    same goes for a channel the bot can't post in, and for version checks
+    that are switched off.
     """
     from services import btd6_version_announce
 
@@ -132,11 +134,27 @@ async def set_announce_channel(
         return "✅ BTD6 version announcements disabled (no channel set)."
     await btd6_version_announce.set_channel(guild_id, channel.id)
     bound = await btd6_version_announce.binding_channel_id(guild_id)
+    problems = []
     if bound is not None and bound != channel.id:
-        return (
-            f"⚠️ Saved, but the Settings **binding** currently points "
-            f"announcements at <#{bound}> and takes precedence — change or "
-            f"clear the `version_announce_channel` binding to use "
-            f"{channel.mention}."
+        problems.append(
+            f"the Settings **binding** currently points announcements at "
+            f"<#{bound}> and takes precedence — change or clear the "
+            f"`version_announce_channel` binding to use {channel.mention}.",
         )
+    allowed = channel.permissions_for(channel.guild.me)
+    needed = {
+        "View Channel": allowed.view_channel,
+        "Send Messages": allowed.send_messages,
+        "Embed Links": allowed.embed_links,
+    }
+    missing = ", ".join(f"**{name}**" for name, given in needed.items() if not given)
+    if missing:
+        problems.append(f"I can't post in {channel.mention} yet. Give me: {missing}.")
+    if not await btd6_version_announce.detection_is_on():
+        problems.append(
+            "the bot is not looking for new versions right now, so nothing will "
+            "be posted. Ask the bot owner to switch that on.",
+        )
+    if problems:
+        return "⚠️ Saved, but:\n" + "\n".join(f"• {text}" for text in problems)
     return f"✅ New BTD6 versions will be announced in {channel.mention}."

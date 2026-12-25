@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:23:18Z",
+    "generated_at": "2026-12-25T20:32:01Z",
     "build": {
-      "commit": "c1496f09",
-      "subject": "Merge branch 'main' into claude/moderation-fixes",
-      "committed_at": "2026-12-25T20:23:18Z"
+      "commit": "ebb6cf26",
+      "subject": "Merge main",
+      "committed_at": "2026-12-25T20:32:01Z"
     }
   },
   "counts": {
@@ -11816,7 +11816,7 @@
       "cooldown": null,
       "permissions": "user",
       "text": "Lists the strategies in this server.",
-      "usage": "List strategy memory entries available in this guild.",
+      "usage": "List the strategies of this server.",
       "description": null,
       "use_cases": null,
       "examples": [],
@@ -17433,6 +17433,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Bloons: clearer answers, readable leaderboards",
+      "kind": "fix",
+      "summary": "Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works."
+    },
     {
       "date": "2026-12-25",
       "title": "Moderation, tickets and logs you can trust",

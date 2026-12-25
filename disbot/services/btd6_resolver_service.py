@@ -45,6 +45,11 @@ _ROUND_PATTERNS = (
 )
 
 
+# The late-game form of the Ceramic Bloon. Without this the "super" in it names
+# the Super Monkey, and "superceramic" nothing at all.
+_SUPER_CERAMIC = re.compile(r"\bsuper[\s-]*ceramic", re.IGNORECASE)
+
+
 @dataclass(frozen=True)
 class ResolvedIntent:
     """Structured view of what the user appears to be asking about."""
@@ -198,6 +203,7 @@ def resolve(text: str) -> ResolvedIntent:
     # don't also match the camo bloon / Super Monkey tower.
     relic_ids, relic_terms = _match_terms_collect(text, _build_relic_alias_map())
     fixture_text = _mask_terms(text, relic_terms) if relic_terms else text
+    fixture_text = _SUPER_CERAMIC.sub("ceramic", fixture_text)
 
     tower_ids, _ = _match_terms(fixture_text, tower_map)
     hero_ids, _ = _match_terms(fixture_text, hero_map)

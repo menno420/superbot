@@ -16,6 +16,32 @@ from typing import Any
 
 import discord
 
+from utils.btd6.fact_text import fact_kind, readable_fact
+
+
+def _extra_facts(response: Any) -> list[str]:
+    """The grounding facts the answer does not already tell, ready to read."""
+    repeats = getattr(response, "repeats", ()) or ()
+    subject = getattr(response, "subject", "")
+    lines: list[str] = []
+    for fact in getattr(response, "live_facts", ()) or ():
+        text = readable_fact(fact)
+        if not text or text == response.short_answer or text in lines:
+            continue
+        # "Dart Monkey …" repeats the Dart Monkey answer; a second tower in the
+        # same question does not. Paragon lines carry the paragon's own name.
+        kind = fact_kind(fact)
+        about_subject = text.startswith((f"{subject} ", f"{subject}'s ", f"{subject}:"))
+        if kind in repeats and (about_subject or kind.startswith("btd6_paragon")):
+            if not any(marker in text for marker in _NEVER_A_REPEAT):
+                continue
+        lines.append(text)
+    return lines
+
+
+# Said only in the facts, never in the answer above them.
+_NEVER_A_REPEAT = ("first sent on round", "late-game/freeplay scaling")
+
 
 def response_to_embed(response: Any) -> discord.Embed:
     """Convert a :class:`BTD6Response` into a Discord embed."""
@@ -56,7 +82,7 @@ def response_to_embed(response: Any) -> discord.Embed:
             value=response.version_sensitivity,
             inline=False,
         )
-    live_facts = getattr(response, "live_facts", ()) or ()
+    live_facts = _extra_facts(response)
     if live_facts:
         value = "\n".join(f"• {fact}" for fact in live_facts)
         if len(value) > 1024:
@@ -70,7 +96,7 @@ def response_to_embed(response: Any) -> discord.Embed:
                 running += len(line) + 1
             dropped = len(live_facts) - len(kept)
             value = "\n".join(kept) + f"\n… ({dropped} more)"
-        embed.add_field(name="Live data", value=value, inline=False)
+        embed.add_field(name="More details", value=value, inline=False)
     if response.follow_up:
         embed.add_field(name="Follow-up", value=response.follow_up, inline=False)
     if response.sources:

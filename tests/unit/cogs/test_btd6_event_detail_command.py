@@ -139,7 +139,7 @@ async def test_prefix_event_command_empty_state(monkeypatch):
     assert embed.color == discord.Color.red()
     desc = embed.description or ""
     assert "No event found" in desc
-    assert "!btd6 live race" in desc
+    assert "!btd6 events live race" in desc
 
 
 # ---------------------------------------------------------------------------

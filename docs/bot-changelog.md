@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-25 — Bloons: clearer answers, readable leaderboards (fix)
+
+Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works.
+
 ## 2026-12-25 — Moderation, tickets and logs you can trust (fix)
 
 A banned word can no longer slip through behind a `!` or a command, and adding `*` as a banned word is refused. The server owner can always moderate, also without a role. SuperBot now only says it deleted, kicked, timed out or slowed something down when that really happened. Pressing twice no longer opens two tickets, long tickets keep their end, and a ticket channel stays when its conversation could not be saved. `!logging` is written in plain words, has a button to turn logging on, and no longer offers logs that stay empty.
