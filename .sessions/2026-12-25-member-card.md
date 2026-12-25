@@ -17,7 +17,7 @@
 
 ## ⟲ Previous-session review
 
-The plan asked to show the owner a real card first; this branch waits for that.
+The plan asked to show the owner a real card first; he saw it and said yes on 2026-12-25.
 
 ## 💡 Session idea
 

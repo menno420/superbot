@@ -99,3 +99,19 @@ def test_category_view_is_invoker_locked():
     view = BTD6CategoryView(_FakeUser(), _CATEGORIES["maps"][3])
     # BaseView default public=False → only the invoker may interact.
     assert view._public is False
+
+
+def test_a_member_does_not_see_the_staff_button():
+    from types import SimpleNamespace
+
+    from views.btd6.panel import BTD6PanelView
+
+    def has_admin(view):
+        return "btd6:admin" in {getattr(item, "custom_id", None) for item in view.children}
+
+    def somebody(manager):
+        return SimpleNamespace(guild_permissions=SimpleNamespace(administrator=False, manage_guild=manager))
+
+    assert not has_admin(BTD6PanelView(somebody(False)))
+    assert has_admin(BTD6PanelView(somebody(True)))
+    assert has_admin(BTD6PanelView())  # a restart still answers old messages

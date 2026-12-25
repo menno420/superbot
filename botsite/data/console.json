@@ -1,18 +1,34 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T01:24:49Z",
+    "generated_at": "2026-12-25T01:29:13Z",
     "build": {
-      "commit": "bd23e083",
-      "subject": "Merge the menus branch",
-      "committed_at": "2026-12-25T01:24:49Z"
+      "commit": "b2272859",
+      "subject": "The member card: !profile, with a private staff view",
+      "committed_at": "2026-12-25T01:29:13Z"
     },
     "schema_version": 1
   },
   "sessions": [
     {
+      "file": "2026-12-25-test-round-results.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — results of the test round",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-member-round.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — what an ordinary member ran into",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-member-card.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — the member card",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -472,22 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-quiz-levels-live-fixes.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — quiz fixes from the live test",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-quiz-endless.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — endless runs in the quiz",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -810,34 +810,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-retire-fleet-manifest",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-round3-dispatch-4j-checkin-venture",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-fleet-inbox-and-model-line",
       "date": "2026-07-11",
@@ -3602,6 +3574,34 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-member-card",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-test-round-results",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

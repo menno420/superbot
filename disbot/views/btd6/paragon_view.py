@@ -484,7 +484,7 @@ class _BackToBtd6Button(discord.ui.Button):
         await safe_edit(
             interaction,
             embed=await build_btd6_panel_embed(),
-            view=BTD6PanelView(),
+            view=BTD6PanelView(interaction.user),
         )
 
 

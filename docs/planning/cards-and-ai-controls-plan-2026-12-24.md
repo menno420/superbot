@@ -82,6 +82,8 @@ in the real command texts, and ask the same set again.
 
 ## 4. Settings and menus through the AI
 
+**Live 2026-12-25** as an ordinary member: "open the shop" opens it, a staff menu and a change of the welcome message are refused, "the owner allows it" too. A change by an administrator is not tried live yet.
+
 **Built 2026-12-25** (`services/ai_setting_proposals.py`, `views/ai/offers.py`). Allowed to start with: the welcome channel,
 message, picture and switch, the goodbye message and switch, the seconds of a quiz question, points for thanks. Every menu
 opens from a button, because opening one needs the press of the person. With OpenAI's everyday model (the live bot uses Claude Haiku): 14 of 14 right, two
