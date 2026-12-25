@@ -43,6 +43,7 @@ from services.channel_lifecycle_service import (
     ChannelLifecycleRequest,
     ChannelLifecycleService,
 )
+from services.lifecycle import contracts as lc
 
 logger = logging.getLogger("bot.services.security")
 
@@ -187,15 +188,16 @@ async def _post_alert(
         logger.exception("security: unexpected error posting alert")
 
 
-async def _apply_slowmode(channel: discord.abc.GuildChannel, seconds: int) -> None:
+async def _apply_slowmode(channel: discord.abc.GuildChannel, seconds: int) -> bool:
+    """Slow *channel* down; whether Discord really did it."""
     # Route through the audited ChannelLifecycleService seam (the same one
     # ``!slowmode`` uses) so the raid-lockdown slowmode is audited rather than a
     # bare ``channel.edit()``. Automated raid response → no human actor.
     guild = getattr(channel, "guild", None)
     if guild is None:
-        return
+        return False
     try:
-        await ChannelLifecycleService().apply(
+        result = await ChannelLifecycleService().apply(
             guild,
             ChannelLifecycleRequest(
                 operation="set_slowmode",
@@ -208,6 +210,8 @@ async def _apply_slowmode(channel: discord.abc.GuildChannel, seconds: int) -> No
         )
     except Exception:  # noqa: BLE001 — slowmode is best-effort; never crash the join
         logger.exception("security: failed to set slowmode on channel %s", channel.id)
+        return False
+    return result.outcome == lc.SUCCESS
 
 
 async def _lift_lockdown(
@@ -269,15 +273,23 @@ async def _clear_lock_after(guild_id: int, delay: float) -> None:
 def _raid_alert_embed(
     policy: security_config.SecurityPolicy,
     count: int,
+    slowed: bool,
 ) -> discord.Embed:
     desc = (
         f"**{count} accounts** joined within {policy.raid_window_seconds}s "
         f"(threshold {policy.raid_join_count}/{policy.raid_window_seconds}s)."
     )
-    if policy.applies_raid_slowmode:
+    if slowed:
+        desc += f"\nRaised slowmode to **{policy.raid_slowmode_seconds}s**"
         desc += (
-            f"\nRaised slowmode to **{policy.raid_slowmode_seconds}s** for "
-            f"{policy.raid_lockdown_seconds}s (auto-restored)."
+            f" for {policy.raid_lockdown_seconds}s (auto-restored)."
+            if policy.raid_lockdown_seconds > 0
+            else ". It stays until you change it."
+        )
+    elif policy.applies_raid_slowmode:
+        desc += (
+            "\n⚠️ I could **not** turn on slowmode. Raise it yourself, and check that "
+            "the channel still exists and that I may manage it."
         )
     else:
         desc += "\nSuggested action: enable a slow join-gate / raise slowmode."
@@ -293,12 +305,22 @@ def _age_alert_embed(
     policy: security_config.SecurityPolicy,
     age_days: float,
     kicked: bool,
+    refused: bool = False,
 ) -> discord.Embed:
-    action = (
-        "**Rejected** (kicked)."
-        if kicked
-        else "Watching; no action taken (alert-only)."
-    )
+    if kicked:
+        action = "**Rejected** (kicked)."
+    elif refused:
+        action = (
+            "⚠️ I tried to kick them, but Discord **refused**: they are still here. "
+            "Check that I have Kick Members."
+        )
+    elif policy.age_action == security_config.ACTION_KICK:
+        action = (
+            "⚠️ I tried to kick them, but something went wrong. "
+            "Please check whether they are still here."
+        )
+    else:
+        action = "Watching; no action taken (alert-only)."
     return discord.Embed(
         title="⚠️ Young account joined",
         description=(
@@ -344,7 +366,7 @@ async def _handle_raid(
         return False, count  # already locked — dedupe the alert/slowmode
 
     _locked_guilds.add(guild.id)
-    lock_clear_scheduled = False
+    slowed = False
     if policy.applies_raid_slowmode:
         channel = guild_resources.resolve_channel(
             guild,
@@ -352,8 +374,8 @@ async def _handle_raid(
         )
         if channel is not None:
             prior = getattr(channel, "slowmode_delay", 0) or 0
-            await _apply_slowmode(channel, policy.raid_slowmode_seconds)
-            if policy.raid_lockdown_seconds > 0:
+            slowed = await _apply_slowmode(channel, policy.raid_slowmode_seconds)
+            if slowed and policy.raid_lockdown_seconds > 0:
                 asyncio.ensure_future(
                     _hold_then_lift(
                         guild.id,
@@ -362,23 +384,26 @@ async def _handle_raid(
                         float(policy.raid_lockdown_seconds),
                     ),
                 )
-            else:  # lockdown 0 = apply-and-hold-until-restart; clear the flag now
+            elif (
+                slowed
+            ):  # lockdown 0 = apply-and-hold-until-restart; clear the flag now
                 _locked_guilds.discard(guild.id)
-            lock_clear_scheduled = True
         else:
             logger.warning(
                 "security: raid slowmode channel %s not found in guild %s",
                 policy.raid_slowmode_channel_id,
                 guild.id,
             )
-    if not lock_clear_scheduled:
-        # Alert-only (the default) or slowmode-channel-missing: nothing above will
+    if not slowed:
+        # Alert-only (the default), channel missing or slowmode refused: nothing above will
         # clear the lockdown flag, so expire the dedup after the raid window — else
         # a later, distinct raid is silently suppressed until restart.
         asyncio.ensure_future(
             _clear_lock_after(guild.id, float(policy.raid_window_seconds)),
         )
-    await _post_alert(guild, policy.alert_channel_id, _raid_alert_embed(policy, count))
+    await _post_alert(
+        guild, policy.alert_channel_id, _raid_alert_embed(policy, count, slowed)
+    )
     await _emit(
         EVT_RAID_DETECTED,
         guild_id=guild.id,
@@ -397,7 +422,7 @@ async def _handle_account_age(
     if age is None or age >= policy.age_min_days:
         return False, age, None
 
-    kicked = False
+    kicked = refused = False
     if policy.age_action == security_config.ACTION_KICK:
         from services import moderation_service
 
@@ -411,6 +436,12 @@ async def _handle_account_age(
                 actor_id=None,
             )
             kicked = True
+        except discord.Forbidden:
+            refused = True
+            logger.warning(
+                "security: Discord refused the account-age kick in guild=%s",
+                member.guild.id,
+            )
         except Exception:  # noqa: BLE001 — a kick fault must not crash the join
             logger.exception(
                 "security: account-age kick failed for member=%s in guild=%s",
@@ -421,7 +452,7 @@ async def _handle_account_age(
     await _post_alert(
         member.guild,
         policy.alert_channel_id,
-        _age_alert_embed(member, policy, age, kicked),
+        _age_alert_embed(member, policy, age, kicked, refused),
     )
     await _emit(
         EVT_ACCOUNT_FLAGGED,

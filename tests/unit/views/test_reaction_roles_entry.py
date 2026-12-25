@@ -186,6 +186,6 @@ async def test_transcript_renders_mentions_as_names():
 
             return _gen()
 
-    out = await ticket_service.build_transcript(_Channel())
+    out = (await ticket_service.build_transcript(_Channel())).text
     assert "@Staff new ticket from @menno" in out
     assert "<@&" not in out

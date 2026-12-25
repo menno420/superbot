@@ -4,6 +4,7 @@ Interactive hub for the logging subsystem.  Buttons open the
 existing S7b / S7c flows as ephemeral followups:
 
 * 📝 **Refresh Status** — re-renders the status embed in place.
+* ⚙️ **Change settings** — the logging settings page, with the on/off switch.
 * 🔗 **Set Mod Channel** — opens :class:`LogChannelSelectView` for
   ``logging.mod_channel`` (ephemeral followup; routes through
   :class:`BindingMutationPipeline`).
@@ -31,6 +32,7 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit
 from views.base import HubView
+from views.settings.open_settings import OpenSettingsPageButton
 
 logger = logging.getLogger("bot.cogs.logging.panel")
 
@@ -46,6 +48,29 @@ async def build_panel_embed(guild: discord.Guild | None) -> discord.Embed:
     return await build_logging_status_embed(guild)
 
 
+async def render_test_result(guild: discord.Guild, *, sent: bool) -> str:
+    """What the test did, and what to do when nothing arrived."""
+    from services import server_logging
+
+    if sent:
+        return "✅ I posted a test message in your log channel."
+    if not await server_logging.is_enabled(guild.id):
+        return (
+            "Nothing was sent: logging is off. Press **⚙️ Change settings** in "
+            "`!logging` to turn it on."
+        )
+    channel = await server_logging.resolve_log_channel(guild, "mod")
+    if channel is None:
+        return (
+            "Nothing was sent: I have no moderation log channel I can use. "
+            "Press **Set Mod Channel** in `!logging` to pick one."
+        )
+    return (
+        f"Nothing was sent: I could not post in {channel.mention}. Check that I may "
+        "see it, send messages and embed links there, and that only staff can read it."
+    )
+
+
 class LoggingPanelView(HubView):
     """Logging admin hub — Status + Set + Create + Test."""
 
@@ -53,6 +78,7 @@ class LoggingPanelView(HubView):
 
     def __init__(self, author: discord.Member | discord.User) -> None:
         super().__init__(author)
+        self.add_item(OpenSettingsPageButton("logging", row=0))
 
     @discord.ui.button(
         label="📝 Refresh Status",
@@ -135,7 +161,7 @@ class LoggingPanelView(HubView):
     ) -> None:
         if interaction.guild is None:
             await interaction.response.send_message(
-                "Test requires a guild context.",
+                "This only works in a server.",
                 ephemeral=True,
             )
             return
@@ -148,16 +174,12 @@ class LoggingPanelView(HubView):
             action="warn",
             target_id=interaction.user.id,
             actor_id=interaction.user.id,
-            reason="server_logging test event from LoggingPanelView",
+            reason="Test from the logging menu",
         )
-        if sent:
-            msg = "✅ Test embed delivered to the configured log channel."
-        else:
-            msg = (
-                "ℹ️ No embed sent — refresh status for the cause "
-                "(disabled / missing channel / send error counted)."
-            )
-        await interaction.followup.send(msg, ephemeral=True)
+        await interaction.followup.send(
+            await render_test_result(interaction.guild, sent=sent),
+            ephemeral=True,
+        )
 
     @discord.ui.button(
         label="🗺️ Routes",
@@ -177,12 +199,16 @@ class LoggingPanelView(HubView):
         from cogs.logging.routes_panel import (
             LoggingRoutesView,
             build_routes_embed,
+            offered_kinds,
         )
         from views.navigation import carry_back
 
         if not await safe_defer(interaction):
             return
-        view = LoggingRoutesView(interaction.user)
+        view = LoggingRoutesView(
+            interaction.user,
+            await offered_kinds(interaction.guild),
+        )
         # Carry any externally-attached back (↩ Back to Settings / Help, added
         # by the opener) onto the fresh Routes view so it survives the round
         # trip — without this the panel loses its parent-nav going into Routes.
@@ -216,17 +242,16 @@ async def _open_select(interaction: discord.Interaction, *, kind: str) -> None:
     """Open the existing :class:`LogChannelSelectView` as an ephemeral followup."""
     if interaction.guild is None:
         await interaction.response.send_message(
-            "This action requires a guild context.",
+            "This only works in a server.",
             ephemeral=True,
         )
         return
-    from cogs.logging.select_view import LogChannelSelectView
+    from cogs.logging.select_view import LogChannelSelectView, _label_for
 
     view = LogChannelSelectView(interaction.user, kind)
-    label = "moderation log" if kind == "mod" else "cleanup log"
     await interaction.response.send_message(
-        f"Pick the **{label}** channel.  Writes through "
-        "`BindingMutationPipeline` and records an audit row.",
+        f"Pick the channel for the **{_label_for(kind)}**. Only staff should be able "
+        "to read it.",
         view=view,
         ephemeral=True,
     )
@@ -236,7 +261,7 @@ async def _open_provision(interaction: discord.Interaction, *, kind: str) -> Non
     """Open the existing :class:`LogChannelProvisionView` (with preview)."""
     if interaction.guild is None:
         await interaction.response.send_message(
-            "This action requires a guild context.",
+            "This only works in a server.",
             ephemeral=True,
         )
         return
@@ -244,6 +269,15 @@ async def _open_provision(interaction: discord.Interaction, *, kind: str) -> Non
         LogChannelProvisionView,
         build_preview_embed,
     )
+    from services.server_logging import UNUSED_ROUTES
+
+    if kind in UNUSED_ROUTES:
+        await interaction.response.send_message(
+            "I do not send anything to this log yet, so I will not make a channel "
+            "that stays empty.",
+            ephemeral=True,
+        )
+        return
 
     embed, allowed = await build_preview_embed(interaction.guild, kind)
     view = LogChannelProvisionView(interaction.user, kind, confirm_enabled=allowed)
