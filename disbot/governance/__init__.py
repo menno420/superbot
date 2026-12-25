@@ -57,6 +57,7 @@ from governance.models import (  # noqa: F401
 from governance.resolver import (  # noqa: F401
     _resolve_member_tier,
     get_visible_subsystems,
+    resolve_member_tier,
     resolve_visibility,
 )
 from governance.snapshot import (  # noqa: F401

@@ -309,15 +309,44 @@ def feature_of_command(command: Any) -> str | None:
     return _feature_of(name) if name else None
 
 
-async def command_refusal(command: Any, channel: Any, member: Any) -> str | None:
-    """Why ``command`` may not run in ``channel``, in words; ``None`` when it may."""
-    guild = getattr(channel, "guild", None)
-    feature = feature_of_command(command) if guild is not None else None
+async def command_refusal(
+    command: Any,
+    channel: Any,
+    member: Any,
+    *,
+    everywhere: bool = False,
+) -> str | None:
+    """Why ``command`` may not run in ``channel``, in words; ``None`` when it may.
+
+    ``everywhere``: only a choice for the whole server counts
+    (:mod:`services.command_reach`).
+    """
+    feature = feature_of_command(command)
     if feature is None:
         return None
+    return await feature_refusal(
+        feature,
+        channel,
+        member,
+        cog=_cog_of_command(command),
+        everywhere=everywhere,
+    )
+
+
+async def feature_refusal(
+    feature: str,
+    channel: Any,
+    member: Any,
+    *,
+    cog: str | None = None,
+    everywhere: bool = False,
+) -> str | None:
+    """Why ``feature`` may not be used in ``channel``, in words; ``None`` when it may."""
+    guild = getattr(channel, "guild", None)
+    if guild is None:
+        return None
     rules = await rules_or_empty(guild.id)
-    cog = _cog_of_command(command)
-    channel_id, category_id = place_of(channel)
+    channel_id, category_id = (None, None) if everywhere else place_of(channel)
     off = switched_off(
         rules,
         feature,
@@ -347,8 +376,8 @@ async def command_refusal(command: Any, channel: Any, member: Any) -> str | None
         )
         is None
     ]
-    everywhere = off.scope == "guild" and not open_in
-    where = "in this server" if everywhere else "in this channel"
+    nowhere = off.scope == "guild" and not open_in
+    where = "in this server" if nowhere else "in this channel"
     text = f"🔇 **{label}** is turned off {where}."
     if open_in:
         text += f" Try {', '.join(place.mention for place in open_in[:3])}."
@@ -532,6 +561,7 @@ __all__ = [
     "RoutingMutationResult",
     "SwitchedOff",
     "command_refusal",
+    "feature_refusal",
     "feature_of_command",
     "get_rules",
     "is_cog_enabled",

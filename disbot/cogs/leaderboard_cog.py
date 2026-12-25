@@ -22,7 +22,7 @@ from core.runtime import resources, tasks
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.participation_schema import ParticipationSchema, VisibilityIntent
 from core.runtime.participation_schema import register as register_participation
-from services import level_up_feed, score_service
+from services import command_reach, level_up_feed, score_service
 from services import score_picture_service as pictures
 from services import weekly_winners_service as winners
 from services.participation_mutation import ParticipationMutationPipeline
@@ -677,7 +677,10 @@ class LeaderboardCog(commands.Cog, name="Leaderboard"):  # type: ignore[call-arg
         board: str = "",
         period: str = score_service.ALL_TIME,
     ) -> None:
-        if interaction.guild is None or not await safe_defer(interaction):
+        private = command_reach.answers_privately(interaction)
+        if interaction.guild is None or not await safe_defer(
+            interaction, ephemeral=private
+        ):
             return
         guild, channel, user = interaction.guild, interaction.channel, interaction.user
         provider = get_provider(board) if board else None
@@ -687,6 +690,7 @@ class LeaderboardCog(commands.Cog, name="Leaderboard"):  # type: ignore[call-arg
                 interaction,
                 embed=await _build_overview_embed(guild.id),
                 view=view,
+                ephemeral=private,
             )
             return
         embed, view, card = await build_screen(
@@ -701,6 +705,7 @@ class LeaderboardCog(commands.Cog, name="Leaderboard"):  # type: ignore[call-arg
             embed=embed,
             view=view,
             file=card,
+            ephemeral=private,
         )
 
     async def build_help_menu_view(

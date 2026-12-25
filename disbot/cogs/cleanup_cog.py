@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import datetime as dt
 import logging
 import re
@@ -20,6 +21,7 @@ from core.runtime.permission_checks import (
     perms_or_owner,
 )
 from services import (
+    command_reach,
     governance_service,
     moderation_service,
     prohibited_words_service,
@@ -171,7 +173,12 @@ class Cleanup(commands.Cog):
             await self._load_guild(guild_id)
         return self._strict_cache[guild_id]
 
-    async def _delete_if_command_blocked(self, message, command_name: str) -> bool:
+    async def _delete_if_command_blocked(
+        self,
+        message,
+        command_name: str,
+        reach: str | None = None,
+    ) -> bool:
         """Delete a command-style message when Command Access denies it here.
 
         Opt-in per guild via the ``delete_blocked_commands`` toggle on the
@@ -201,6 +208,7 @@ class Cleanup(commands.Cog):
             message,
             command_name,
             bot=self.bot,
+            reach=reach,
         )
         decision = await command_access.resolve_command_access(ctx)
         if decision.allowed:
@@ -235,10 +243,19 @@ class Cleanup(commands.Cog):
             if message.guild and command_name:
                 # Opt-in per guild: delete commands on sight where Command
                 # Access does not allow them.
-                if await self._delete_if_command_blocked(message, command_name):
+                reach = await command_reach.reach_of(
+                    self.bot.get_command(command_name),
+                    message.author,
+                    slash=False,
+                )
+                if await self._delete_if_command_blocked(message, command_name, reach):
                     return True
                 # Route through governance_service for policy-driven decision
                 gctx = GovernanceContext.from_message(message)
+                if reach is not None:  # staff: only choices for the whole server count
+                    gctx = dataclasses.replace(
+                        gctx, channel_id=None, category_id=None, thread_id=None
+                    )
                 policy = await governance_service.resolve_command_policy(
                     gctx,
                     command_name,

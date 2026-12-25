@@ -25,7 +25,13 @@ from __future__ import annotations
 import discord
 
 from core.runtime import guild_resources as resources
-from services import creature_workflow, game_xp_service, member_menu, score_service
+from services import (
+    command_reach,
+    creature_workflow,
+    game_xp_service,
+    member_menu,
+    score_service,
+)
 from utils import db
 from views.base import HubView
 from views.creature.embeds import (
@@ -293,6 +299,12 @@ class _OpponentSelect(discord.ui.UserSelect):
             await interaction.response.send_message(
                 "That trainer is unavailable for new challenges.", ephemeral=True
             )
+            return
+        refusal = await command_reach.public_refusal(
+            "creature", interaction.channel, challenger
+        )
+        if refusal:
+            await interaction.response.send_message(refusal, ephemeral=True)
             return
         challenge = CreatureBattleChallengeView(challenger, opponent, view.guild_id)
         await interaction.response.send_message(
