@@ -11,7 +11,8 @@ Worker 52de270f. On Chrome, the member received private replies for help,
 myprofile, games, adventure, economy, quiz, karma, pm and btd6menu. Desktop
 showed no member panels. The owner opened setup, setup-status, permission
 explanations and posts privately. Posts clearly warned that delivery is off.
-No settings saved. This covers entry points, not every action or blocked channels.
+Roll, profile and leaderboard appeared on both accounts. The owner got a
+private refusal on the member's My SuperBot button. No settings saved. This covers entry points, not every action or blocked channels.
 
 Race failed twice from Live Events → Leaderboards. Discord rejected duplicate
 option values at 20:51:55 and 20:52:25 UTC. Boss listed events and the direct
