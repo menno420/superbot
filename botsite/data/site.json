@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T02:33:58Z",
+    "generated_at": "2026-12-25T02:43:42Z",
     "build": {
-      "commit": "0d9aee89",
-      "subject": "Merge pull request #2620 from menno420/claude/painted-backgrounds",
-      "committed_at": "2026-12-25T02:33:58Z"
+      "commit": "f79fecec",
+      "subject": "Small member cards on rankings, a picture above Help, painted scenes first",
+      "committed_at": "2026-12-25T02:43:42Z"
     }
   },
   "counts": {

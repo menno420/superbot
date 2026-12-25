@@ -56,6 +56,7 @@ from views.fishing import (
     build_tide_pool_embed,
     prepare_cast,
 )
+from views.games.menu_picture import put_above
 
 logger = logging.getLogger("bot.cogs.fishing")
 
@@ -90,10 +91,9 @@ class FishingCog(commands.Cog):
         energy = await fishing_workflow.get_energy(ctx.author.id, ctx.guild.id)
         profile = await fishing_workflow.get_venue(ctx.author.id, ctx.guild.id)
         view = FishingMenuView(ctx.author, ctx.guild.id)
-        view.message = await ctx.send(
-            embed=build_menu_embed(energy, profile),
-            view=view,
-        )
+        embed = build_menu_embed(energy, profile)
+        await put_above(view, embed, "fishing", ctx)
+        await send_panel(ctx, embed=embed, view=view)
 
     @commands.command(name="forecast", aliases=["fishforecast", "fishingweather"])
     async def forecast(self, ctx):

@@ -18,7 +18,7 @@ import discord
 from core.runtime import resources
 from services.xp_helpers import fetch_avatar_png
 from utils.scenes import DEFAULT, OWN, PLAIN, SCENES
-from utils.score_pictures import PictureRow, render_help_banner, render_ranking
+from utils.score_pictures import PictureRow, render_menu_banner, render_ranking
 
 logger = logging.getLogger("bot.services.pictures")
 
@@ -129,27 +129,43 @@ async def levels(guild_id: int, user_ids: Sequence[int]) -> dict[int, int]:
         return {}
 
 
-#: The picture above the start of Help when the server chose nothing itself.
-_HELP_SCENE = "village"
-_banners: OrderedDict[tuple[str, str], bytes] = OrderedDict()
+_banners: OrderedDict[tuple[str, str, str], bytes] = OrderedDict()
+
+
+async def menu_banner(
+    guild: discord.Guild,
+    channel: object,
+    title: str,
+    line: str,
+    own: str,
+) -> bytes | None:
+    """The picture above a menu, on the server's background or else on ``own``."""
+    if not may_attach(channel, guild):
+        return None
+    scene = scene_for(await load_style(guild.id), own)
+    if scene is None:
+        return None
+    key = (scene, title, line)
+    if key in _banners:
+        _banners.move_to_end(key)
+        return _banners[key]
+    data = await draw(lambda: render_menu_banner(title, line, scene))
+    if data is not None:
+        _banners[key] = data
+        while len(_banners) > 60:
+            _banners.popitem(last=False)
+    return data
 
 
 async def help_banner(guild: discord.Guild, channel: object) -> bytes | None:
-    """The picture above Help, in the style of the server; ``None`` for none."""
-    if not may_attach(channel, guild):
-        return None
-    scene = scene_for(await load_style(guild.id), _HELP_SCENE)
-    if scene is None:
-        return None
-    key = (scene, guild.name)
-    if key not in _banners:
-        data = await draw(lambda: render_help_banner(guild.name, scene))
-        if data is None:
-            return None
-        _banners[key] = data
-        while len(_banners) > 40:
-            _banners.popitem(last=False)
-    return _banners[key]
+    """The picture above Help: the name of the server."""
+    return await menu_banner(
+        guild,
+        channel,
+        guild.name,
+        "What would you like to do?",
+        "village",
+    )
 
 
 async def ranking(
@@ -183,6 +199,7 @@ __all__ = [
     "levels",
     "load_style",
     "may_attach",
+    "menu_banner",
     "may_choose",
     "ranking",
     "scene_for",

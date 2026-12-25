@@ -20,6 +20,7 @@ from services.fights.moves import SPECIAL, SPECIALS
 from utils import db
 from utils.mining import workshop as mining_workshop
 from utils.terminal_guard import SettleOnceMixin
+from views.base import send_panel
 from views.games.fight_screen import (
     MoveButton,
     SpecialPicker,
@@ -27,6 +28,7 @@ from views.games.fight_screen import (
     rules_text,
     side,
 )
+from views.games.menu_picture import put_above
 
 logger = logging.getLogger("bot.cogs.deathmatch")
 
@@ -518,10 +520,9 @@ class Deathmatch(commands.Cog):
         )
 
         view = DeathmatchPanelView(ctx.author)
-        view.message = await ctx.send(
-            embed=build_deathmatch_overview_embed(),
-            view=view,
-        )
+        embed = build_deathmatch_overview_embed()
+        await put_above(view, embed, "deathmatch", ctx)
+        await send_panel(ctx, embed=embed, view=view)
 
     async def update_leaderboard(
         self,

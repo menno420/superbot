@@ -273,6 +273,7 @@ async def open_route(
         _cog_for_subsystem,
         build_cog_embed,
     )
+    from views.games.menu_picture import put_above
 
     if route.kind == "hub":
         if route.target is None:
@@ -300,6 +301,7 @@ async def open_route(
                 exc_info=True,
             )
             return build_not_found_embed(hub.display_name), None
+        await put_above(sub_view, embed, hub.key, opener)
         return embed, sub_view
 
     if route.kind == "subsystem":
@@ -314,6 +316,7 @@ async def open_route(
         if callable(builder):
             try:
                 embed, sub_view = await builder(opener)
+                await put_above(sub_view, embed, route.target, opener)
                 return embed, sub_view
             except Exception as exc:  # noqa: BLE001 — fall back to command list
                 logger.warning(

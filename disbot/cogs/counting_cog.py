@@ -40,6 +40,7 @@ from views.base import send_panel
 # explicit __all__ entry — the import name is preserved as a side
 # effect, which is fine.
 from views.counting import _CountingHubView
+from views.games.menu_picture import put_above
 
 logger = logging.getLogger("bot.cogs.counting")
 
@@ -186,6 +187,7 @@ class CountingCog(commands.Cog):
         """Open the interactive counting game management panel."""
         view = _CountingHubView(ctx, self, is_staff=True)
         embed = await view.build_embed()
+        await put_above(view, embed, "counting", ctx)
         await send_panel(ctx, embed=embed, view=view)
 
     async def build_help_menu_view(

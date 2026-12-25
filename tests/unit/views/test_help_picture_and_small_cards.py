@@ -15,7 +15,7 @@ from PIL import Image
 from cogs import help_cog
 from services import score_picture_service as pictures
 from utils.scenes import SCENES
-from utils.score_pictures import PictureRow, render_help_banner, render_ranking
+from utils.score_pictures import PictureRow, render_menu_banner, render_ranking
 
 _DISBOT = Path(__file__).resolve().parents[3] / "disbot"
 
@@ -27,7 +27,7 @@ def test_the_painted_ones_come_first():
 @pytest.mark.parametrize("scene", list(SCENES))
 @pytest.mark.parametrize("name", ["Test", "The Extremely Long Name Of A Server " * 4, "🎉🎉", ""])
 def test_the_banner_can_be_drawn(scene, name):
-    data = render_help_banner(name, scene)
+    data = render_menu_banner(name, "What would you like to do?", scene)
     assert Image.open(io.BytesIO(data)).size == (860, 220) and len(data) < 200_000
 
 

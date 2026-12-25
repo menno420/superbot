@@ -32,6 +32,8 @@ from services.world_registry import (
 )
 from utils.ui_constants import GAME_COLOR
 from views.base import HubView
+from views.games.menu_picture import put_above
+from views.navigation import help_nav_attachments
 
 logger = logging.getLogger("bot.views.explore")
 
@@ -71,7 +73,13 @@ async def _open_mining_world(
     except Exception:  # noqa: BLE001 — navigation must never crash on a read
         logger.warning("explore: mining overview unavailable; using static hub embed")
         embed = mining_view.build_embed()
-    await safe_edit(interaction, embed=embed, view=mining_view, attachments=[])
+    await put_above(mining_view, embed, "mining", interaction)
+    await safe_edit(
+        interaction,
+        embed=embed,
+        view=mining_view,
+        attachments=help_nav_attachments(mining_view),
+    )
 
 
 async def _open_fishing_world(
@@ -87,14 +95,16 @@ async def _open_fishing_world(
     if guild_id is None:
         return
     menu = FishingMenuView(author, guild_id)
+    embed = build_menu_embed(
+        await fishing_workflow.get_energy(author.id, guild_id),
+        await fishing_workflow.get_venue(author.id, guild_id),
+    )
+    await put_above(menu, embed, "fishing", interaction)
     await safe_edit(
         interaction,
-        embed=build_menu_embed(
-            await fishing_workflow.get_energy(author.id, guild_id),
-            await fishing_workflow.get_venue(author.id, guild_id),
-        ),
+        embed=embed,
         view=menu,
-        attachments=[],
+        attachments=help_nav_attachments(menu),
     )
     menu.message = interaction.message
 

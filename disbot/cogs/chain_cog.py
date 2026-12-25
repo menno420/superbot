@@ -16,6 +16,7 @@ from core.runtime.permission_checks import admin_or_owner
 from services import chain_service, moderation_service
 from utils import db
 from views.base import HubView, interaction_is_admin, member_is_admin, send_panel
+from views.games.menu_picture import put_above
 
 CHAIN_STAGE_NAME = "chain"
 # Auto-mod tier — last within the tier (after cleanup=10, counting=15). See
@@ -209,6 +210,7 @@ class ChainCog(commands.Cog):
         """Open the interactive chain management panel."""
         view = _ChainMenuView(ctx, self)
         embed = await view.build_embed()
+        await put_above(view, embed, "chain", ctx)
         await send_panel(ctx, embed=embed, view=view)
 
     async def build_help_menu_view(

@@ -165,12 +165,16 @@ def render_ranking(
     return canvas.to_jpeg(quality=85)
 
 
-def render_help_banner(server: str, scene: str | Scene) -> bytes | None:
-    """The picture above Help: the server's name on its own background."""
+def render_menu_banner(
+    title: str,
+    line: str,
+    scene: str | Scene,
+) -> bytes | None:
+    """The picture above a menu: a name and one line under it."""
     canvas = open_canvas(scene, 860, 220)
     if canvas is None:
         return None
-    name = image_safe(server).strip() or "Welcome"
+    name = image_safe(title).strip() or "Welcome"
     size = next(
         (
             size
@@ -180,15 +184,17 @@ def render_help_banner(server: str, scene: str | Scene) -> bytes | None:
         34,
     )
     wide = min(700, int(canvas.draw.textlength(name, canvas.font(size, bold=True))))
-    half = max(wide // 2 + 40, 225)
+    under = int(canvas.draw.textlength(line, canvas.font(28)))
+    half = min(400, max(wide, under) // 2 + 40)
     shade(canvas, (430 - half, 48, 430 + half, 172), strength=0.62, radius=24)
     canvas.text((430, 94), name, size=size, bold=True, anchor="mm", max_width=700)
     canvas.text(
         (430, 144),
-        "What would you like to do?",
+        line,
         size=28,
         anchor="mm",
         color=canvas.theme.accent,
+        max_width=720,
     )
     return canvas.to_jpeg(quality=88)
 
@@ -281,6 +287,6 @@ __all__ = [
     "PictureRow",
     "render_quiz_banner",
     "render_quiz_result",
-    "render_help_banner",
+    "render_menu_banner",
     "render_ranking",
 ]

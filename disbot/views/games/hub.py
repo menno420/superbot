@@ -38,6 +38,7 @@ from services import governance_service
 from services.governance_service import GovernanceContext
 from utils.ui_constants import GAME_COLOR
 from views.base import HubView
+from views.games.menu_picture import put_above
 from views.hub_children import HubChildButton, discover_hub_children
 from views.navigation import (
     BackTarget,
@@ -195,6 +196,7 @@ async def build_games_hub_panel(
     ]
     embed = build_games_hub_embed(children)
     view = GamesHubView(author, children=children)
+    await put_above(view, embed, "games", interaction or ctx)
     return embed, view
 
 
