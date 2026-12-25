@@ -1,1 +1,0 @@
-- codex-layout-dec26 · D5 · disbot/views/profile/menu.py and tests/unit/views/test_member_menu.py. Reuse the registered preference without a new setting. · 2026-12-26
