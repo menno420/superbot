@@ -106,7 +106,12 @@ async def get_or_render_panel(
                 exc_info=True,
             )
 
-    msg = await ctx.send(embed=embed, view=view)
+    # A picture the view brings itself, above the text (``views.navigation``).
+    card = getattr(view, "help_nav_card", None)
+    if isinstance(card, discord.File):
+        msg = await ctx.send(embed=embed, view=view, file=card)
+    else:
+        msg = await ctx.send(embed=embed, view=view)
     await message_anchor_manager.upsert(
         user_id,
         guild_id,

@@ -45,6 +45,10 @@ async def send_panel(
     Returns the sent message so callers that still need the reference can
     use it directly.
     """
+    if file is None:
+        # A picture the view brings itself, above the text (``views.navigation``).
+        card = getattr(view, "help_nav_card", None)
+        file = card if isinstance(card, discord.File) else None
     if file is not None and top is not None:
         msg = await ctx.send(embeds=[top, embed], view=view, file=file)
     elif file is not None:

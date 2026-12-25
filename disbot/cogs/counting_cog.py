@@ -39,6 +39,7 @@ from utils.visibility_rules import get_member_visibility_tier, is_tier_sufficien
 # explicit __all__ entry — the import name is preserved as a side
 # effect, which is fine.
 from views.counting import _CountingHubView
+from views.games.menu_picture import put_above
 from views.private_panel import launch_private
 
 logger = logging.getLogger("bot.cogs.counting")
@@ -198,6 +199,7 @@ class CountingCog(commands.Cog):
             is_staff=await self.is_staff_or_owner(ctx),
         )
         embed = await view.build_embed()
+        await put_above(view, embed, "counting", interaction)
         return embed, view
 
     @commands.command(name="start_match", aliases=["sm"])

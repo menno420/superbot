@@ -25,6 +25,8 @@ from views.adventure.painter import Painter
 from views.adventure.presses import handle_press
 from views.adventure.render import ADVENTURE_EMOJI, PREFIX
 from views.base import send_panel
+from views.games.menu_picture import put_above
+from views.navigation import help_nav_attachments, help_nav_send_kwargs
 
 logger = logging.getLogger("bot.cogs.adventure")
 
@@ -105,7 +107,9 @@ class AdventureCog(commands.Cog):
     @commands.command(name="adventure", aliases=["adventures"])
     async def adventure(self, ctx: commands.Context) -> None:
         """Open the adventure menu."""
-        await send_panel(ctx, embed=home_embed(), view=AdventureHomeView(ctx.author))
+        embed, view = home_embed(), AdventureHomeView(ctx.author)
+        await put_above(view, embed, "adventure", ctx)
+        await send_panel(ctx, embed=embed, view=view)
 
     @app_commands.command(
         name="adventure",
@@ -115,12 +119,14 @@ class AdventureCog(commands.Cog):
     async def adventure_slash(self, interaction: discord.Interaction) -> None:
         if not await safe_defer(interaction, ephemeral=True):
             return
-        view = AdventureHomeView(interaction.user)
+        embed, view = home_embed(), AdventureHomeView(interaction.user)
+        await put_above(view, embed, "adventure", interaction)
         view.message = await safe_followup(
             interaction,
-            embed=home_embed(),
+            embed=embed,
             view=view,
             ephemeral=True,
+            **help_nav_send_kwargs(view),
         )
 
 
@@ -130,7 +136,14 @@ def _register_world() -> None:
     async def _open(interaction: discord.Interaction, _view: discord.ui.View) -> None:
         home = AdventureHomeView(interaction.user)
         home.message = interaction.message
-        await safe_edit(interaction, embed=home_embed(), view=home, attachments=[])
+        embed = home_embed()
+        await put_above(home, embed, "adventure", interaction)
+        await safe_edit(
+            interaction,
+            embed=embed,
+            view=home,
+            attachments=help_nav_attachments(home),
+        )
 
     register_world_entry(
         WorldEntry(

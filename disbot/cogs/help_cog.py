@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import logging
 
 import discord
@@ -272,7 +273,28 @@ async def build_help_home(
         projection=projection,
         compact=look == "compact",
     )
-    return embed, HelpCategoryView(projection=projection)
+    view = HelpCategoryView(projection=projection)
+    if look != "compact":
+        view.help_nav_card = await _banner(gctx)
+    return embed, view
+
+
+async def _banner(gctx: GovernanceContext) -> discord.File | None:
+    """The picture above Help. Not named in the embed, so Discord puts it on top."""
+    from services import score_picture_service as pictures
+
+    guild = getattr(gctx.member, "guild", None)
+    if guild is None:
+        return None
+    try:
+        channel = guild.get_channel_or_thread(gctx.thread_id or gctx.channel_id or 0)
+        data = await pictures.help_banner(guild, channel)
+    except Exception:  # noqa: BLE001 — Help comes without its picture
+        logger.warning("help: picture left out", exc_info=True)
+        return None
+    if not isinstance(data, bytes):
+        return None
+    return discord.File(io.BytesIO(data), filename="help.jpg")
 
 
 async def resolve_help_panel_state(
@@ -403,7 +425,9 @@ class HelpCog(commands.Cog):
                 )
             await message_anchor_manager.mark_stale(str(old_anchor["anchor_id"]))
 
-        msg = await ctx.send(embed=embed, view=view)
+        from views.navigation import help_nav_send_kwargs  # noqa: PLC0415
+
+        msg = await ctx.send(embed=embed, view=view, **help_nav_send_kwargs(view))
         await message_anchor_manager.upsert(
             ctx.author.id,
             ctx.guild.id,
@@ -486,10 +510,13 @@ class HelpCog(commands.Cog):
         # ``resolve_help_panel_state`` so the slash path and every
         # navigation Back-to-Help button land on the same builder.
         embed, view = await resolve_help_panel_state(interaction)
+        from views.navigation import help_nav_send_kwargs  # noqa: PLC0415
+
         await interaction.response.send_message(
             embed=embed,
             view=view,
             ephemeral=True,
+            **help_nav_send_kwargs(view),
         )
 
 

@@ -212,6 +212,10 @@ class HubChildButton(discord.ui.Button):
             )
             return
 
+        from views.games.menu_picture import put_above
+
+        await put_above(sub_view, embed, self._subsystem, interaction)
+
         # Attach the hub's Back button to the child view, threading any
         # Back-to-Help grandparent the hub carries so a Help → hub → child → back
         # round-trip keeps Back-to-Help. Skipped when the child already carries

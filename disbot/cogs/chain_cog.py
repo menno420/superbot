@@ -16,6 +16,7 @@ from core.runtime.permission_checks import admin_or_owner
 from services import chain_service, moderation_service
 from utils import db
 from views.base import HubView, interaction_is_admin, member_is_admin
+from views.games.menu_picture import put_above
 from views.private_panel import launch_private
 
 CHAIN_STAGE_NAME = "chain"
@@ -217,6 +218,7 @@ class ChainCog(commands.Cog):
         """Help-menu direct-navigation hook (returns the chain management panel)."""
         view = _ChainMenuView(help_ctx_shim(interaction), self)
         embed = await view.build_embed()
+        await put_above(view, embed, "chain", interaction)
         return embed, view
 
     @chain.command(name="list")  # type: ignore[arg-type]

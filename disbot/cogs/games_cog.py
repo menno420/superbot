@@ -25,6 +25,8 @@ from core.runtime.interaction_helpers import help_ctx_shim
 from views.base import send_panel
 from views.explore.world_hub import ExploreWorldHubView, build_world_hub_embed
 from views.games.hub import build_games_hub_panel
+from views.games.menu_picture import put_above
+from views.navigation import help_nav_send_kwargs
 
 logger = logging.getLogger("bot.cogs.games")
 
@@ -53,6 +55,7 @@ class GamesCog(commands.Cog):
         guild_id = ctx.guild.id if ctx.guild is not None else None
         embed = build_world_hub_embed()
         view = ExploreWorldHubView(ctx.author, guild_id)
+        await put_above(view, embed, "world", ctx)
         await send_panel(ctx, embed=embed, view=view)
 
     @commands.command(name="worldcard", aliases=["mystats"])
@@ -98,6 +101,7 @@ class GamesCog(commands.Cog):
             embed=embed,
             view=view,
             ephemeral=True,
+            **help_nav_send_kwargs(view),
         )
 
 

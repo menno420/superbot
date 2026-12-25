@@ -64,6 +64,8 @@ class HelpCategoryView(PersistentView):
         projection: HelpProjection | None = None,
     ) -> None:
         super().__init__()
+        #: The picture above it; whoever shows this view sends it along.
+        self.help_nav_card: discord.File | None = None
         self._projection = projection or HelpProjection.registry_defaults(
             member_tier or "user",
         )

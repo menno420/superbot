@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T02:10:05Z",
+    "generated_at": "2026-12-25T03:31:29Z",
     "build": {
-      "commit": "a805723e",
+      "commit": "48c5ec55",
       "subject": "Merge main",
-      "committed_at": "2026-12-25T02:10:05Z"
+      "committed_at": "2026-12-25T03:31:29Z"
     },
     "schema_version": 1
   },
@@ -18,9 +18,33 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-small-cards-and-help-picture.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — small member cards on rankings, and a picture above Help",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-resume-private-usage.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 - Resume and privacy verification",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-painted-backgrounds.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — painted backgrounds, and one made by the AI",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-member-usage.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Member journeys and direct usage",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -37,6 +61,14 @@
       "file": "2026-12-25-member-card.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — the member card",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-game-menu-pictures.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — a picture above every game menu",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -69,6 +101,14 @@
       "file": "2026-12-25-ai-knows-the-bot.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — the AI knows its own bot",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-adaptive-setup.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 - Permission-adaptive setup",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -448,46 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-quiz.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — quiz: play alone or together, on any topic",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-quiz-plans.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — quiz: planned quizzes and knockout",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-quiz-pictures.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — backgrounds for quizzes and rankings",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-quiz-pictures-live.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — quiz pictures: what the live test found",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-quiz-names.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — original and English names in the quiz",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -810,76 +810,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-reconcile-band1980",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-fleet-night-review",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "review/verify",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-email-fleet-handoff",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-fleet-overview-codex-prompts",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "review/verify",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-email2-part2-polish",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-fix-codex-final-review-yaml",
       "date": "2026-07-11",
@@ -3602,6 +3532,76 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-small-cards-and-help-picture",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-game-menu-pictures",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-adaptive-setup",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": "unknown",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-member-usage",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-resume-private-usage",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
