@@ -170,7 +170,9 @@ class BTD6Cog(commands.Cog):
     @commands.command(name="btd6menu")
     async def btd6menu(self, ctx: commands.Context) -> None:
         """Open the BTD6 panel (alias for ``!btd6``)."""
-        await ctx.send(embed=await build_btd6_panel_embed(), view=BTD6PanelView())
+        await ctx.send(
+            embed=await build_btd6_panel_embed(), view=BTD6PanelView(ctx.author)
+        )
 
     # ------------------------------------------------------------------
     # App command — the panel opener. A slash group can't be invoked
@@ -186,7 +188,7 @@ class BTD6Cog(commands.Cog):
         await safe_followup(
             interaction,
             embed=embed,
-            view=BTD6PanelView(),
+            view=BTD6PanelView(interaction.user),
             ephemeral=True,
         )
 
@@ -198,7 +200,7 @@ class BTD6Cog(commands.Cog):
         self,
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
-        return await build_btd6_panel_embed(), BTD6PanelView()
+        return await build_btd6_panel_embed(), BTD6PanelView(interaction.user)
 
 
 async def setup(bot: commands.Bot) -> None:

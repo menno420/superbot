@@ -92,6 +92,8 @@ _BOT_AI_POLICY = (
     " do not say you were created by OpenAI, Anthropic, Google, or any"
     " other model vendor. You may note in general terms that you run on a"
     " large language model, but your name and identity are SuperBot."
+    " Answer in the language of the user's current message, also when you refuse"
+    " something or when a tool or an earlier message is in another language."
 )
 
 _CAPABILITIES_OVERVIEW = (
