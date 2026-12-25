@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T17:07:15Z",
+    "generated_at": "2026-12-25T17:35:57Z",
     "build": {
-      "commit": "d7f6118e",
-      "subject": "Leave the laptop's claim file out",
-      "committed_at": "2026-12-25T17:07:15Z"
+      "commit": "ce74042f",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/giveaway-requirements",
+      "committed_at": "2026-12-25T17:35:57Z"
     }
   },
   "counts": {
@@ -5333,6 +5333,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -5379,6 +5383,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -5429,6 +5437,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -5476,6 +5488,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -5522,6 +5538,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -5702,6 +5722,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -5748,6 +5772,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -5796,6 +5824,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -5843,6 +5875,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -5889,6 +5925,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -5939,6 +5979,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -5986,6 +6030,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -6032,6 +6080,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -6082,6 +6134,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -6131,6 +6187,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -6179,6 +6239,10 @@
       ],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -6608,6 +6672,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -6654,6 +6722,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -6702,6 +6774,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -6748,6 +6824,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -6928,6 +7008,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -6974,6 +7058,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -7138,6 +7226,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -7184,6 +7276,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -7232,6 +7328,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -7278,6 +7378,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -7328,6 +7432,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -7375,6 +7483,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -7421,6 +7533,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -7707,6 +7823,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -7753,6 +7873,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -7801,6 +7925,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -7848,6 +7976,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -7895,6 +8027,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -7941,6 +8077,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -7989,6 +8129,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -8035,6 +8179,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -8083,6 +8231,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -8129,6 +8281,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -8177,6 +8333,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -8223,6 +8383,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -8271,6 +8435,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -8318,6 +8486,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -8364,6 +8536,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -8455,6 +8631,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -8502,6 +8682,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -8548,6 +8732,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -8648,6 +8836,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -8694,6 +8886,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -8742,6 +8938,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -8789,6 +8989,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -8835,6 +9039,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -8909,6 +9117,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -8956,6 +9168,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -9002,6 +9218,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -9119,6 +9339,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -9165,6 +9389,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -9285,6 +9513,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -9331,6 +9563,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -9379,6 +9615,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -9426,6 +9666,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -9472,6 +9716,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -9520,6 +9768,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -9567,6 +9819,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -9613,6 +9869,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -9661,6 +9921,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -9708,6 +9972,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -9755,6 +10023,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -9801,6 +10073,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -9941,6 +10217,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -9988,6 +10268,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -10034,6 +10318,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -10247,6 +10535,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -10294,6 +10586,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -10340,6 +10636,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -10415,6 +10715,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -10462,6 +10766,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -10508,6 +10816,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -10647,6 +10959,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -10693,6 +11009,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -10741,6 +11061,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -10788,6 +11112,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -10835,6 +11163,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -10881,6 +11213,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -10929,6 +11265,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -10975,6 +11315,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -11023,6 +11367,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -11070,6 +11418,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -11117,6 +11469,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -11163,6 +11519,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -11233,6 +11593,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -11279,6 +11643,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -11353,6 +11721,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -11399,6 +11771,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -11447,6 +11823,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -11493,6 +11873,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -11541,6 +11925,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -11588,6 +11976,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -11634,6 +12026,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -11682,6 +12078,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -11728,6 +12128,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -11776,6 +12180,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -11822,6 +12230,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -11870,6 +12282,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -11916,6 +12332,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -11964,6 +12384,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -12011,6 +12435,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -12057,6 +12485,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -12174,6 +12606,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -12221,6 +12657,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -12267,6 +12707,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -12341,6 +12785,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -12388,6 +12836,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
         },
@@ -12434,6 +12886,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "\"Compute, don't refuse\" — a capability sweep over the review log",
           "status": "ideas"
@@ -15870,6 +16326,10 @@
       "status": "in-progress",
       "linked_ideas": [
         {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
+        {
           "title": "Idea: leaderboard row avatars (the Arcane-defining visual)",
           "status": "ideas"
         }
@@ -15892,6 +16352,10 @@
       "examples": [],
       "status": "in-progress",
       "linked_ideas": [
+        {
+          "title": "Leaderboard step 2: Bloons numbers within a server",
+          "status": "ideas"
+        },
         {
           "title": "Idea: leaderboard row avatars (the Arcane-defining visual)",
           "status": "ideas"

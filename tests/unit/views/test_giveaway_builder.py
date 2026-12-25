@@ -105,8 +105,12 @@ async def test_two_presses_at_the_same_moment_post_one_giveaway():
     cog = SimpleNamespace(_start_giveaway=AsyncMock(return_value="started"))
     _embed, view = await _main(_interaction(), cog)
     presses = [_interaction(), _interaction()]
+
+    async def slow(**_k):
+        await asyncio.sleep(0.01)
+
     for i in presses:
-        i.response.defer = AsyncMock(side_effect=lambda **_k: asyncio.sleep(0.01))
+        i.response.defer = slow
     await asyncio.gather(*(view.post.callback(i) for i in presses))
     assert cog._start_giveaway.await_count == 1
 
