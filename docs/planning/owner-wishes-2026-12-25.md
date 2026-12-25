@@ -24,7 +24,7 @@ changing a server easier than Discord does, and the panels in Discord must stay 
 ## Where to go on (evening of 2026-12-25)
 
 **Live:** the bug fixes #2649 (games), #2651 (moderation, tickets, log), #2650 (Bloons), #2652 (setup, AI, website), the clock #2653 and
-`/posts` #2654. Check first that the last two really merged and that the bot came back up.
+`/posts` #2654. All merged; the bot came back up after each one.
 
 **Next, in this order:** the website page for posts → Bloons events → profile card (trial first) → ready-made servers → the AI's checkup →
 fewer settings. The [plan](wishes-plan-2026-12-25.md) has the decisions, the [designs](wishes-designs-2026-12-25/) the details:
@@ -33,10 +33,14 @@ fewer settings. The [plan](wishes-plan-2026-12-25.md) has the decisions, the [de
 [settings with counts](wishes-designs-2026-12-25/settings.md).
 
 **Tried live in the test server:** the vault's price, `*` refused as a banned word, a banned word behind `!`, `?` or a command, the logging
-screen, a blackjack sign-up opened from the private menu.
+screen, a blackjack sign-up opened from the private menu, and `/posts` from the time zone to a saved post ("Good morning! This is a
+test post.", daily at 08:00 in #qa-proof: the first one to watch once the switch is on).
 
-**Not tried live:** `/posts`, a post that really goes out and a restart around it, the setup and command access after #2652, two bets at once,
+**Not tried live:** a post that really goes out and a restart around it, the setup and command access after #2652, two bets at once,
 a full inventory, two people closing a ticket, the Bloons screens, pictures and videos for the AI. No new test servers were made.
+
+**Seen on the way, not looked into:** that blackjack sign-up still said "Registration Open" with a Join button almost an hour later; the bot
+had restarted in between.
 
 **Left out of the fixes:** plain words on the AI's Tools and Behavior pages, hiding the bot owner's buttons on the AI panel, raw values such as
 `warn,timeout` in the Discord settings, a staff list to take down published Bloons strategies.
