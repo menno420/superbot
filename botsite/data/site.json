@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T19:59:59Z",
+    "generated_at": "2026-12-25T20:13:50Z",
     "build": {
-      "commit": "74a7ad0b",
-      "subject": "Respect the challenge choice after the other checks; close the session",
-      "committed_at": "2026-12-25T19:59:59Z"
+      "commit": "8ae3c488",
+      "subject": "Merge main",
+      "committed_at": "2026-12-25T20:13:50Z"
     }
   },
   "counts": {
@@ -17433,6 +17433,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Setup, the AI and the control panel stop surprising you",
+      "kind": "fix",
+      "summary": "Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished."
+    },
     {
       "date": "2026-12-25",
       "title": "Safer bets and a full inventory",

@@ -32,6 +32,17 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-25 — Setup, the AI and the control panel stop surprising you (fix)
+
+Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished.
+
+- A new server gets **All steps** as the highlighted setup button. Choosing the kind of server only fills in what you never chose: it no longer switches off a filter you had on.
+- In Command access, **Selected channels** needs a channel first, and the menu shows the channels you already chose.
+- XP and time rewards only offer roles the bot can give.
+- When the AI can't answer, you see a sign under your message: ⚠️ no answer, 🔒 your level is too low, ⏳ too soon. It also says when it can't open a video or file.
+- `!ai forget` really forgets, also when the AI may read older messages. The Behavior page has its menu again.
+- On the website you can put changes to the Help menu back, every field says what it takes, and a channel the bot can't write in is listed under "Needs your attention".
+
 ## 2026-12-25 — Safer bets and a full inventory (fix)
 
 Two blackjack or Rock Paper Scissors bets in the same channel can no longer make coins disappear. The inventory opens again when you own every kind of item, the buttons of a finished game leave your next game alone, and the vault shows what an upgrade costs before you press.

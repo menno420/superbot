@@ -471,3 +471,20 @@ async def test_smoke_warn_threshold_3_to_5_observable(_isolated_state):
     res = await resolve_setting(1, "moderation", "warn_threshold")
     assert res.value == 5
     assert res.provenance == "legacy_kv"
+
+
+def test_a_refused_change_is_one_plain_sentence():
+    from services.settings_mutation import SettingsValidationError
+    from views.settings.labels import failure_text
+
+    def refused(why: str) -> SettingsValidationError:
+        exc = SettingsValidationError("validator rejected value=99 for automod.x")
+        exc.__cause__ = ValueError(why)
+        return exc
+
+    assert failure_text(refused("must be between 2 and 50")) == (
+        "❌ Not saved: must be between 2 and 50."
+    )
+    for exc in (refused("expected int, got 'x'"), RuntimeError("pool is None")):
+        text = failure_text(exc)
+        assert "Not saved" in text and "expected" not in text and "pool" not in text

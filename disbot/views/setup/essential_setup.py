@@ -692,7 +692,9 @@ class ServerTypeStep(_StepView):
 
     def _changes(self, preset: _ServerTypePreset) -> list[tuple[str, str, object]]:
         """What this starter set would write here: only what was never chosen."""
-        changes = [row for row in preset.settings if row[:2] not in self.chosen]
+        changes = [
+            row for row in preset.settings if (row[0], row[1]) not in self.chosen
+        ]
         # The three XP numbers belong together: one own number keeps all three.
         if preset.xp_rate is not None and not any(
             ("xp", name) in self.chosen for name in _XP_NAMES

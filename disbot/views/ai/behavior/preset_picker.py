@@ -35,7 +35,7 @@ def _admin(user: Any) -> bool:
 def preset_name(key: str) -> str:
     """``helpful_channel`` as people read it: "Helpful channel"."""
     words = key.replace("_", " ").replace("btd6", "Bloons TD 6")
-    return words[:1].upper() + words[1:]
+    return words[0].upper() + words[1:]
 
 
 async def build_preset_picker_embed(*, scope_label: str) -> discord.Embed:

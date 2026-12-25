@@ -1,0 +1,1 @@
+- **claude/setup-ai-panel-fixes** — confirmed bugs in setup and settings, the AI chat and the website panel. Files: `disbot/views/setup/{access,essential_setup,template_picker}.py`, `disbot/views/settings/`, `disbot/views/roles/{xp,time}_roles_panel.py`, `disbot/services/ai_{memory,conversation,pictures}*`, `disbot/core/runtime/ai/natural_language_stage.py`, `dashboard/`.

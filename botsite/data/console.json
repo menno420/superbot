@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T19:59:59Z",
+    "generated_at": "2026-12-25T20:13:50Z",
     "build": {
-      "commit": "74a7ad0b",
-      "subject": "Respect the challenge choice after the other checks; close the session",
-      "committed_at": "2026-12-25T19:59:59Z"
+      "commit": "8ae3c488",
+      "subject": "Merge main",
+      "committed_at": "2026-12-25T20:13:50Z"
     },
     "schema_version": 1
   },
@@ -70,6 +70,14 @@
       "date": "2026-12-25",
       "title": "2026-12-25 — The sheep on the wall is a chalk drawing",
       "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-setup-ai-panel-fixes.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Setup, AI and website panel: the confirmed bugs",
+      "status": "in-progress",
       "run_type": "",
       "self_initiated": false
     },
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-coin-board-earned.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the coin board shows coins earned",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Setup, the AI and the control panel stop surprising you",
+      "kind": "fix",
+      "summary": "Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished."
+    },
     {
       "date": "2026-12-25",
       "title": "Safer bets and a full inventory",
