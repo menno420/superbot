@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T19:37:23Z",
+    "generated_at": "2026-12-25T19:59:59Z",
     "build": {
-      "commit": "629b44f5",
-      "subject": "Merge pull request #2647 from menno420/claude/commands-everywhere",
-      "committed_at": "2026-12-25T19:37:23Z"
+      "commit": "74a7ad0b",
+      "subject": "Respect the challenge choice after the other checks; close the session",
+      "committed_at": "2026-12-25T19:59:59Z"
     }
   },
   "counts": {
@@ -1206,8 +1206,8 @@
       "cooldown": null,
       "permissions": "administrator",
       "text": "Makes a new log channel. You see it first and then confirm.",
-      "usage": "Make a new channel for one kind of log.",
-      "description": "Make a new channel for one kind of log.",
+      "usage": "Preview + create a new log channel for any registered route.",
+      "description": "Preview + create a new log channel for any registered route.",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2230,8 +2230,8 @@
       "cooldown": null,
       "permissions": "administrator",
       "text": "Shows which kind of log goes to which channel, with buttons to change it.",
-      "usage": "Show which log goes to which channel, and change it.",
-      "description": "Show which log goes to which channel, and change it.",
+      "usage": "Open the Phase 9b Routes subpage directly.",
+      "description": "Open the Phase 9b Routes subpage directly.",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2430,8 +2430,8 @@
       "cooldown": null,
       "permissions": "administrator",
       "text": "Picks the channel for one kind of log.",
-      "usage": "Pick the channel for one kind of log, such as mod or cleanup.",
-      "description": "Pick the channel for one kind of log, such as mod or cleanup.",
+      "usage": "Open the channel-select view for ``mod`` or ``cleanup`` binding.",
+      "description": "Open the channel-select view for mod or cleanup binding.",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2748,8 +2748,8 @@
       "cooldown": null,
       "permissions": "administrator",
       "text": "Shows what is written down, and where.",
-      "usage": "Show whether logging is on and which channels it uses.",
-      "description": "Show whether logging is on and which channels it uses.",
+      "usage": "Show this guild's server-logging configuration + counters.",
+      "description": "Show this guild's server-logging configuration + counters.",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2930,8 +2930,8 @@
       "cooldown": null,
       "permissions": "administrator",
       "text": "Sends a test message to the log channel.",
-      "usage": "Post a test message in your log channel.",
-      "description": "Post a test message in your log channel.",
+      "usage": "Send a synthetic warn embed to the configured log channel.",
+      "description": "Send a synthetic warn embed to the configured log channel.",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -17435,9 +17435,9 @@
   "bot_changelog": [
     {
       "date": "2026-12-25",
-      "title": "Moderation, tickets and logs you can trust",
+      "title": "Safer bets and a full inventory",
       "kind": "fix",
-      "summary": "A banned word can no longer slip through behind a ! or a command, and adding * as a banned word is refused. The server owner can always moderate, also without a role. SuperBot now only says it deleted, kicked, timed out or slowed something down when that really happened. Pressing twice no longer opens two tickets, long tickets keep their end, and a ticket channel stays when its conversation could not be saved. !logging is written in plain words, has a button to turn logging on, and no longer offers logs that stay empty."
+      "summary": "Two blackjack or Rock Paper Scissors bets in the same channel can no longer make coins disappear. The inventory opens again when you own every kind of item, the buttons of a finished game leave your next game alone, and the vault shows what an upgrade costs before you press."
     },
     {
       "date": "2026-12-25",

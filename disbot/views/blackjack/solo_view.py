@@ -39,6 +39,7 @@ from services.blackjack_state import (
 )
 from utils import db
 from utils.ui_constants import ECONOMY_COLOR, ERROR_COLOR, GAME_COLOR, SUCCESS_COLOR
+from views.base import LeavesNewScreensAlone
 from views.base import handle_view_error as _on_view_error
 from views.blackjack.embeds import _game_embed
 
@@ -331,7 +332,7 @@ class BlackjackView(discord.ui.View):
             )
 
 
-class _BlackjackSoloResultView(discord.ui.View):
+class _BlackjackSoloResultView(LeavesNewScreensAlone, discord.ui.View):
     """Terminal-state view shown after a solo blackjack hand resolves.
 
     Replaces the live ``BlackjackView`` once ``_finish`` settles so that
@@ -400,7 +401,7 @@ class _BlackjackSoloResultView(discord.ui.View):
         return True
 
     async def on_timeout(self) -> None:
-        if self.message is None:
+        if self.message is None or self.lost_message(self.message):
             return
         for item in self.children:
             item.disabled = True  # type: ignore[attr-defined]
