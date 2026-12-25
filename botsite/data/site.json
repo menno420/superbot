@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:40:21Z",
+    "generated_at": "2026-12-25T21:10:20Z",
     "build": {
-      "commit": "7fab37d0",
-      "subject": "Merge main",
-      "committed_at": "2026-12-25T20:40:21Z"
+      "commit": "65e44cf7",
+      "subject": "Look channels, roles and members up through the shared helper",
+      "committed_at": "2026-12-25T21:10:20Z"
     }
   },
   "counts": {

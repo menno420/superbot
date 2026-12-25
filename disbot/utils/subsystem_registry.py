@@ -119,10 +119,11 @@ SUBSYSTEMS: dict[str, dict] = {
         # full routing hub reachable as a child of Admin (and via
         # !servermanagement).
         "parent_hub": "admin",
-        # Routing-only hub: it composes other subsystems' panels and holds no
-        # capability of its own (authority is the administrator floor on the
-        # command + the view's interaction_check).
-        "capabilities": [],
+        # A routing hub: it composes other subsystems' panels (authority is the
+        # administrator floor on the command + the view's interaction_check).
+        # Its one capability is for posts on a schedule, which have no
+        # subsystem of their own.
+        "capabilities": ["server_management.posts.configure"],
     },
     "moderation": {
         "display_name": "Moderation",

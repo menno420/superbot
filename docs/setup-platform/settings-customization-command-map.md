@@ -2426,7 +2426,9 @@ resources, or mutations of its own.
 7. **dedicated_panel_command**: `none`.
 8. **help_menu_direct_navigation_hook**: `none` (the cog hosts the command).
 9. **existing_SettingSpec_declarations**: none — routing-only hub.
-10. **existing_settings_keys**: none.
+10. **existing_settings_keys**: `SERVER_TIME_ZONE` (`disbot/utils/settings_keys/posts.py`):
+    the server's time zone for posts on a schedule, chosen in the posts screens and
+    written by `services.automation_mutation.set_zone`.
 11. **existing_BindingSpec_entries**: none.
 12. **existing_ResourceRequirement_entries**: none.
 13. **current_access_policy_behavior**: `visibility_tier=administrator`; no
