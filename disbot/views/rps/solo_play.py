@@ -162,7 +162,7 @@ class _RpsSoloResultView(discord.ui.View):
         bet: int,
         mode: str = DEFAULT_VARIATION,
     ) -> None:
-        super().__init__(timeout=60)
+        super().__init__(timeout=180)
         self.mode = mode
         self.user = user
         self.guild_id = guild_id

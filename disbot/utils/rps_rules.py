@@ -118,7 +118,7 @@ _BEATS: dict[str, dict[str, str]] = {
     "sponge": {
         "paper": "soaks",
         "water": "soaks up",
-        "air": "is full of",
+        "air": "traps",
         "robot": "drips on",
         "ghost": "wipes up",
         "lightning": "absorbs",
@@ -301,7 +301,7 @@ VARIATIONS: dict[str, Variation] = {
             "jungle",
             "Elephant, Human, Ant",
             "How it is played in Indonesia",
-            ("elephant", "human", "ant"),
+            ("ant", "human", "elephant"),
             {
                 "elephant": {"human": "tramples"},
                 "human": {"ant": "steps on"},

@@ -81,7 +81,11 @@ class EconomyPanelView(PersistentView):
             name="Coins earned", value=f"**+{claim.amount}** 🪙", inline=True
         )
         embed.add_field(name="Balance", value=f"**{claim.balance}** 🪙", inline=True)
-        embed.add_field(name="Streak", value=f"🔥 **{claim.streak}** days", inline=True)
+        embed.add_field(
+            name="Streak",
+            value=f"🔥 **{claim.streak}** day{'' if claim.streak == 1 else 's'}",
+            inline=True,
+        )
         embed.set_footer(text="Click ↩ Overview to return.")
         await safe_edit(interaction, embed=embed, view=self)
 

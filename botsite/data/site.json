@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T11:42:25Z",
+    "generated_at": "2026-12-25T12:25:56Z",
     "build": {
-      "commit": "816d5ae0",
-      "subject": "Merge pull request #2625 from menno420/codex/game-outcomes-privacy",
-      "committed_at": "2026-12-25T11:42:25Z"
+      "commit": "2865dd5a",
+      "subject": "Merge pull request #2627 from menno420/claude/rps-variations",
+      "committed_at": "2026-12-25T12:25:56Z"
     }
   },
   "counts": {

@@ -44,11 +44,14 @@ _BET_PRESETS: tuple[int, ...] = (10, 25, 50, 100)
 
 def build_rps_overview_embed(mode: str = DEFAULT_VARIATION) -> discord.Embed:
     v = variation(mode)
+    # An emoji and its word stay on one line.
+    unbroken = (label(m).replace(" ", "\N{NO-BREAK SPACE}") for m in v.moves)
+    choices = " · ".join(unbroken)
     embed = discord.Embed(
         title="✂️ Rock Paper Scissors",
         description=(
             f"**{v.title}** · {v.about}\n"
-            f"{' · '.join(label(m) for m in v.moves)}\n\n"
+            f"{choices}\n\n"
             "Pick another variation in the list; it counts for every button."
         ),
         color=GAME_COLOR,

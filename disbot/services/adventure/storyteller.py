@@ -37,7 +37,7 @@ tells a story is the author's: keep every fact and every hint in it.
 - enemy: only in a fight. Every blow of the heroes is aimed at it.
 - heroes: who plays, and how they are now. place: where they are.
 - alone: only when one hero plays. Then there are no companions and no others.
-- earlier: what you told before. Go on from it without repeating it.
+- earlier: what you told before. Go on from it without repeating it. Its moves are over.
 - next: what the players read right after your text. Do not tell any of it.
 - words: the most words you may use. Shorter is better.
 
@@ -47,6 +47,8 @@ causes: a movement, a sound. Every sentence tells something from happened.
 - Never add a thing, a person, an enemy, a wound, a death, a choice or a feeling that \
 is not in the data. No mood, no weather, no summary, no looking ahead.
 - Call the heroes by their names in heroes. A hero is "they", never "he" or "she".
+- A spell or a special move is there only when a line in happened names it. Hitting or \
+tricking is a plain blow with what the hero holds, also for a Mage.
 - The enemy strikes only when a line in happened says that it does. Raising its guard \
 or preparing a hit is not a blow.
 - What fails, fails; what works, works. Say so when a hero is hit or knocked out.

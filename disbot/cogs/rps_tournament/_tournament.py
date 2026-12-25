@@ -135,7 +135,7 @@ class RpsTournament(SettleOnceMixin):
         )
         fee = f"**{self.entry_fee}** 🪙" if self.entry_fee else "Free"
         embed.add_field(name="Entry fee", value=fee)
-        embed.add_field(name="Game mode", value=variation(self.mode).title)
+        embed.add_field(name="Variation", value=variation(self.mode).title)
         embed.add_field(name="Matches", value=f"Best of {self.best_of}")
         if self.role is not None:
             embed.add_field(name="Attention", value=self.role.mention, inline=False)
@@ -190,7 +190,7 @@ class RpsTournament(SettleOnceMixin):
                     return False, f"❌ You need **{self.entry_fee}** 🪙 to enter."
             self.players[user.id] = user
         await add_player_to_db(user, self.guild.id)
-        return True, f"✅ Registered! ({len(self.players)} player(s) so far)"
+        return True, f"✅ Registered! (Players so far: {len(self.players)})"
 
     # ------------------------------------------------------------- rounds
 

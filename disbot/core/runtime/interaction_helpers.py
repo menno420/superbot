@@ -35,6 +35,7 @@ from __future__ import annotations
 import itertools
 import logging
 from collections import OrderedDict
+from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Any
 
@@ -345,7 +346,7 @@ async def safe_edit(
     content: str | None = None,
     embed: discord.Embed | None = None,
     view: discord.ui.View | None = None,
-    attachments: list[discord.File] | None = None,
+    attachments: Sequence[discord.File | discord.Attachment] | None = None,
     top: discord.Embed | None = None,
 ) -> bool:
     """Edit the original message regardless of deferred state.

@@ -106,6 +106,22 @@ def help_nav_attachments(view: discord.ui.View | None) -> list[discord.File]:
     return [card] if card is not None else []
 
 
+def _after_back(
+    interaction: discord.Interaction,
+    menu: discord.ui.View,
+) -> list[discord.File] | list[discord.Attachment]:
+    """The files of a page after Back: a menu keeps its own picture.
+
+    A game's menu opens with ``<game>.jpg`` above it (``views.games.menu_picture``).
+    The page behind Back is built anew and doesn't bring that file along.
+    """
+    if help_nav_card(menu) is not None:
+        return help_nav_attachments(menu)
+    picture = f"{getattr(menu, 'SUBSYSTEM', None)}.jpg"
+    shown = getattr(interaction.message, "attachments", None) or ()
+    return [file for file in shown if file.filename == picture]
+
+
 def help_nav_send_kwargs(view: discord.ui.View | None) -> dict[str, discord.File]:
     """``**kwargs`` carrying ``file=`` for a **fresh send** that opens ``view``.
 
@@ -277,7 +293,7 @@ def attach_back_button(
                 interaction,
                 embed=embed,
                 view=parent_view,
-                attachments=help_nav_attachments(parent_view),
+                attachments=_after_back(interaction, parent_view),
             ):
                 observed.outcome = "error"
 
