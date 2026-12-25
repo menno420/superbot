@@ -37,6 +37,7 @@ from cogs.rps_tournament.schemas import resolve_default_entry_fee
 from core.runtime import tasks
 from core.runtime.permission_checks import admin_or_owner
 from services import game_wager_workflow, tournament_state_service
+from views.private_panel import private_report
 from views.rps._helpers import RPS_PVP_ESCROW_SUBSYSTEM
 
 logger = logging.getLogger("bot")
@@ -316,13 +317,15 @@ class RockPaperScissorsCog(
     async def rps_settings(self, ctx, setting: str, value):
         """Updates bot settings."""
         if setting not in DEFAULT_SETTINGS:
-            await ctx.send(
+            await private_report(
+                ctx,
                 f"Invalid setting. Available settings: {', '.join(DEFAULT_SETTINGS)}",
             )
             return
         if setting == "default_mode":
             if value not in GAME_MODES:
-                await ctx.send(
+                await private_report(
+                    ctx,
                     f"Invalid game mode. Available modes: {', '.join(GAME_MODES)}",
                 )
                 return
@@ -332,12 +335,13 @@ class RockPaperScissorsCog(
                 if value % 2 == 0 or value < 1:
                     raise ValueError
             except ValueError:
-                await ctx.send(
+                await private_report(
+                    ctx,
                     "Please provide an odd positive integer for default_best_of.",
                 )
                 return
         self._settings.setdefault(ctx.guild.id, {})[setting] = value
-        await ctx.send(f"Setting `{setting}` updated to `{value}`.")
+        await private_report(ctx, f"Setting `{setting}` updated to `{value}`.")
 
     # ------------------------------------------------------------------
     # Quick-play RPS with coins (button-based, single-player vs bot)

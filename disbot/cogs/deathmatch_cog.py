@@ -8,6 +8,7 @@ import discord
 from discord.ext import commands
 from discord.ext.commands import BucketType, cooldown
 
+from core.runtime import usage
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import (
     character_service,
@@ -244,6 +245,7 @@ class _DuelView(SettleOnceMixin, discord.ui.View):
         winner = next((p for p in self.players if p.id == duel.winner), None)
         notes = await _award_duel_xp(self.guild_id, *self.players, winner=winner)
         notes += await self._settle(winner)
+        usage.committed(self.guild_id, "game.deathmatch.duel")
         text = [*duel.lines, "", *(side(duel, who) for who in duel.duelists), ""]
         if winner is None:
             text.append("🤝 **A draw!** You were exactly as strong.")
@@ -285,6 +287,7 @@ class _DuelView(SettleOnceMixin, discord.ui.View):
         if len(late) == 1:
             winner = next(p for p in self.players if p not in late)
             notes = await self._settle(winner)
+            usage.committed(self.guild_id, "game.deathmatch.forfeit")
             description = (
                 f"{late[0].mention} took too long to choose.\n"
                 f"🏆 {winner.mention} wins by default!"

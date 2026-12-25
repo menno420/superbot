@@ -18,7 +18,7 @@ import logging
 import discord
 from discord.ext import commands
 
-from core.runtime import resources
+from core.runtime import resources, usage
 from services import game_wager_workflow, tournament_state_service
 from services.blackjack_engine import hand_value as _hand_value
 from services.blackjack_engine import is_blackjack as _is_blackjack
@@ -263,6 +263,8 @@ async def _check_tourn_done(tourn: _BjTournament, bot: commands.Bot):
         free_reward=200,
         free_reason="blackjack:tournament_free_reward",
     )
+    if result.paid:
+        usage.committed(tourn.guild_id, "game.blackjack.tournament")
     if result.paid and tourn.entry_fee > 0:
         embed.add_field(
             name="Winner's payout",

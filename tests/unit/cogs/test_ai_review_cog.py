@@ -10,6 +10,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -202,16 +203,17 @@ async def _resolve(monkeypatch, *ids: int) -> str:
         return entry_id in known
 
     monkeypatch.setattr(cog_mod.review, "mark_reviewed", mark)
-    sent: list[str] = []
+    from tests.support.private_reports import opened_report
 
-    async def send(text: str) -> None:
-        sent.append(text)
-
-    ctx = SimpleNamespace(guild=SimpleNamespace(id=1), send=send)
+    ctx = SimpleNamespace(guild=SimpleNamespace(id=1), author=SimpleNamespace(id=42), send=AsyncMock())
     cog = cog_mod.AIReviewCog.__new__(cog_mod.AIReviewCog)
     await cog_mod.AIReviewCog.aireview_resolve.callback(cog, ctx, *ids)
-    assert len(sent) == 1
-    return sent[0]
+    ctx.send.assert_awaited_once()
+    if not ids:
+        return ctx.send.await_args.args[0]
+    assert ctx.send.await_args.kwargs["view"].permission == "manage_guild"
+    return (await opened_report(ctx)).description
+
 
 
 async def test_resolve_takes_one_or_several_entries(monkeypatch) -> None:

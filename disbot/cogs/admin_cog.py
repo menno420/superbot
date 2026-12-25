@@ -18,13 +18,14 @@ from cogs.admin.cog_manager import (  # noqa: F401 — re-exported for back-comp
     _find_module,
     _LogLevelModal,
 )
+from config import is_platform_owner
 from core.runtime import lifecycle, resources
 from core.runtime.interaction_helpers import help_ctx_shim, safe_defer, safe_edit
 from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
 from utils.ui_constants import ADMIN_COLOR, INFO_COLOR, SUCCESS_COLOR  # noqa: F401
 from views.base import HubView
 from views.navigation import attach_back_button, help_nav_attachments
-from views.private_panel import launch_private
+from views.private_panel import launch_private, owner_report, private_report
 
 
 class AdminCog(commands.Cog):
@@ -91,7 +92,7 @@ class AdminCog(commands.Cog):
         embed.add_field(name="Text Channels", value=len(guild.text_channels))
         embed.add_field(name="Voice Channels", value=len(guild.voice_channels))
         embed.add_field(name="Roles", value=len(guild.roles))
-        await ctx.send(embed=embed)
+        await private_report(ctx, embed=embed)
 
     # ------------------------------------------------------------------
     # Cog Management
@@ -108,21 +109,25 @@ class AdminCog(commands.Cog):
         """
         action = action.lower()
         if action not in ("load", "unload", "reload"):
-            await ctx.send(
-                f"❌ Invalid action `{action}`. Use `load`, `unload`, or `reload`.",
+            await owner_report(
+                ctx, f"❌ Invalid action `{action}`. Use `load`, `unload`, or `reload`."
             )
             return
         module = _find_module(cog_name)
         if not module:
-            await ctx.send(f"❌ No cog found matching `{cog_name}`.")
+            await owner_report(ctx, f"❌ No cog found matching `{cog_name}`.")
             return
         actor_id = getattr(ctx.author, "id", None)
         if action == "load":
-            await ctx.send(await _do_load(self.bot, module, actor_id=actor_id))
+            await owner_report(ctx, await _do_load(self.bot, module, actor_id=actor_id))
         elif action == "unload":
-            await ctx.send(await _do_unload(self.bot, module, actor_id=actor_id))
+            await owner_report(
+                ctx, await _do_unload(self.bot, module, actor_id=actor_id)
+            )
         else:  # action == "reload"
-            await ctx.send(await _do_reload(self.bot, module, actor_id=actor_id))
+            await owner_report(
+                ctx, await _do_reload(self.bot, module, actor_id=actor_id)
+            )
 
     @commands.command(name="loadall")
     @commands.is_owner()
@@ -145,7 +150,7 @@ class AdminCog(commands.Cog):
             parts.append(f"⏭️ Already loaded: {', '.join(f'`{n}`' for n in skipped)}")
         if failed:
             parts.append("❌ Failed:\n" + "\n".join(failed))
-        await ctx.send("\n".join(parts) or "✅ Nothing to load.")
+        await owner_report(ctx, "\n".join(parts) or "✅ Nothing to load.")
 
     @commands.command(name="unloadall")
     @commands.is_owner()
@@ -171,7 +176,7 @@ class AdminCog(commands.Cog):
             parts.append(f"⏭️ Skipped: {', '.join(f'`{n}`' for n in skipped)}")
         if failed:
             parts.append("❌ Failed:\n" + "\n".join(failed))
-        await ctx.send("\n".join(parts) or "✅ Nothing to unload.")
+        await owner_report(ctx, "\n".join(parts) or "✅ Nothing to unload.")
 
     @commands.cooldown(rate=2, per=10, type=commands.BucketType.user)
     @commands.command(
@@ -251,7 +256,9 @@ class AdminCog(commands.Cog):
         """
         scope = scope.lower()
         if scope not in ("guild", "global", "clear"):
-            await ctx.send("❌ Invalid scope. Use `guild`, `global`, or `clear`.")
+            await private_report(
+                ctx, "❌ Invalid scope. Use `guild`, `global`, or `clear`."
+            )
             return
 
         if scope == "global":
@@ -259,7 +266,7 @@ class AdminCog(commands.Cog):
                 self.bot,
                 force=modifier.lower() == "force",
             )
-            await ctx.send(message)
+            await private_report(ctx, message)
             return
 
         guild = ctx.guild
@@ -275,11 +282,12 @@ class AdminCog(commands.Cog):
                 self.bot.tree.clear_commands(guild=guild)
                 await self.bot.tree.sync(guild=guild)
             except discord.HTTPException as exc:
-                await ctx.send(
-                    f"⚠️ Clear failed: `{type(exc).__name__}`: {exc}",
+                await private_report(
+                    ctx, f"⚠️ Clear failed: `{type(exc).__name__}`: {exc}"
                 )
                 return
-            await ctx.send(
+            await private_report(
+                ctx,
                 f"✅ Cleared **{guild.name}**'s guild-local command copies. If the "
                 "commands were also synced globally, each now shows once "
                 "(global propagation can take up to an hour to settle).",
@@ -293,11 +301,12 @@ class AdminCog(commands.Cog):
             self.bot.tree.copy_global_to(guild=guild)
             synced = await self.bot.tree.sync(guild=guild)
         except discord.HTTPException as exc:
-            await ctx.send(
-                f"⚠️ Guild sync failed: `{type(exc).__name__}`: {exc}",
+            await private_report(
+                ctx, f"⚠️ Guild sync failed: `{type(exc).__name__}`: {exc}"
             )
             return
-        await ctx.send(
+        await private_report(
+            ctx,
             f"✅ Copied global slash commands and synced **{len(synced)}** commands "
             f"to **{guild.name}**. ⚠️ If you also ran `!syncslash global`, this guild "
             "now shows each command twice — run `!syncslash clear` to drop these "
@@ -330,46 +339,7 @@ class AdminCog(commands.Cog):
         process's state regardless of whether a sync has propagated
         yet.
         """
-        scope = scope.lower()
-        if scope not in ("guild", "global"):
-            await ctx.send("❌ Invalid scope. Use `guild` or `global`.")
-            return
-
-        if scope == "global":
-            commands_list = list(self.bot.tree.get_commands())
-            title = "📋 Global Slash Commands"
-        else:
-            guild = ctx.guild
-            if guild is None:
-                await ctx.send("❌ `guild` scope requires a guild context.")
-                return
-            commands_list = list(self.bot.tree.get_commands(guild=guild))
-            title = f"📋 Guild Slash Commands — {guild.name}"
-
-        if not commands_list:
-            if scope == "guild":
-                await ctx.send(
-                    "_No guild-local slash commands registered._ "
-                    "Most slash commands may be in the global tree. "
-                    "Use `!syncslash guild` to copy global commands into this guild "
-                    "and sync them immediately.",
-                )
-            else:
-                await ctx.send("_No global slash commands registered._")
-            return
-
-        ordered = sorted(commands_list, key=lambda c: c.name)
-        lines = [
-            f"`/{cmd.name}` — {cmd.description or '_no description_'}"
-            for cmd in ordered
-        ]
-        embed = discord.Embed(
-            title=title,
-            description="\n".join(lines),
-            color=INFO_COLOR,
-        )
-        embed.set_footer(text=f"{len(commands_list)} commands.")
-        await ctx.send(embed=embed)
+        await _slash_sync.send_command_list(self.bot, ctx, scope)
 
     # ------------------------------------------------------------------
     # Restart
@@ -413,15 +383,19 @@ class AdminCog(commands.Cog):
     @admin_or_owner()
     async def set_log_level(self, ctx, level: str):
         """Change the bot log level (DEBUG/INFO/WARNING/ERROR/CRITICAL)."""
+        if not is_platform_owner(ctx.author.id):
+            await ctx.send("Only the bot owner can change worker logging.")
+            return
         level_int = getattr(logging, level.upper(), None)
         if not isinstance(level_int, int):
-            await ctx.send(
+            await owner_report(
+                ctx,
                 f"❌ Unknown level `{level}`. Choose from: DEBUG, INFO, WARNING, ERROR, CRITICAL",
             )
             return
         old_level = logging.getLevelName(logging.getLogger().level)
         logging.getLogger().setLevel(level_int)
-        await ctx.send(f"✅ Log level set to `{level.upper()}`.")
+        await owner_report(ctx, f"✅ Log level set to `{level.upper()}`.")
         await _emit_admin_runtime_audit(
             "set_log_level",
             "logging:root",
@@ -591,6 +565,9 @@ class _AdminPanelView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ):
+        if not is_platform_owner(interaction.user.id):
+            await interaction.response.send_message("Owner only.", ephemeral=True)
+            return
         await interaction.response.send_modal(_LogLevelModal(self))
 
     # ------------------------------------------------------------------

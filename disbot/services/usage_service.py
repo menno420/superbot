@@ -71,6 +71,20 @@ class Report:
     failures: int = 0
     timeline: dict[int, Interval] = field(default_factory=dict)
 
+    @property
+    def game_results(self) -> Counter[str]:
+        return Counter({k: n for k, n in self.games.items() if not k.startswith("xp.")})
+
+    @property
+    def awards(self) -> Counter[str]:
+        return Counter(
+            {
+                k.removeprefix("xp."): n
+                for k, n in self.games.items()
+                if k.startswith("xp.")
+            }
+        )
+
     def add(self, row: dict[str, Any]) -> None:
         # Time buckets and detail rows cover the same events. Never add both.
         if row.get("bucket") is not None:

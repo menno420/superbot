@@ -36,7 +36,7 @@ from typing import Any
 
 import discord
 
-from core.runtime import tasks
+from core.runtime import tasks, usage
 from core.runtime.interaction_helpers import is_private, safe_defer, safe_followup
 from utils.cards import Card
 from utils.poker.engine import Action, Player, PokerError, PokerGame
@@ -134,6 +134,7 @@ class PokerTable:
         self.user_by_id: dict[int, discord.abc.User] = {host.id: host}
         self.messages: dict[int, discord.InteractionMessage] = {}
         self.game: PokerGame | None = None
+        self._last_counted_hand: int | None = None
         self.public_message: discord.Message | None = None
         self.started = False
         self.ended = False
@@ -271,6 +272,7 @@ class PokerTable:
             button=0,
         )
         self.game.begin_hand()
+        self._observe_hand()
         self._schedule_turn()
         if self.is_seated(interaction.user.id):
             await self._open_seat(interaction)  # the host never pressed Join
@@ -303,6 +305,7 @@ class PokerTable:
             await safe_defer(interaction)
             await self._teardown("Not enough funded players to continue.")
             return
+        self._observe_hand()
         self._schedule_turn()
         await safe_defer(interaction)
         await self._broadcast()
@@ -333,6 +336,7 @@ class PokerTable:
         except PokerError as exc:
             await interaction.response.send_message(f"⚠️ {exc}", ephemeral=True)
             return
+        self._observe_hand()
         self._cancel_turn()
         await safe_defer(interaction)
         # Refresh this seat's webhook handle from the live interaction so its
@@ -343,15 +347,22 @@ class PokerTable:
             pass
         await self._advance_after_state_change()
 
+    def _observe_hand(self) -> None:
+        # Count a completed hand before yielding to a possible new deal.
+        if self.game is None or not self.game.is_hand_over:
+            return
+        guild = getattr(self.channel, "guild", None)
+        if guild is not None and self.game.hand_number != self._last_counted_hand:
+            self._last_counted_hand = self.game.hand_number
+            usage.committed(guild.id, "game.poker.hand")
+
     async def _advance_after_state_change(self) -> None:
+        self._observe_hand()
         if self.game is not None and self.game.is_hand_over:
             self._cancel_turn()
-            await self._broadcast()
         else:
             self._schedule_turn()
-            await self._broadcast()
-
-    # ----------------------------------------------------------- turn timer
+        await self._broadcast()
 
     def _schedule_turn(self) -> None:
         self._turn_token += 1

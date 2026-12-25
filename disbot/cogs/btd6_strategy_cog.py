@@ -21,6 +21,7 @@ from discord.ext import commands
 from cogs.btd6 import _builders
 from core.runtime.permission_checks import perms_or_owner
 from views.btd6 import strategy_browse
+from views.private_panel import private_report
 
 logger = logging.getLogger("bot.cogs.btd6_strategy")
 
@@ -97,11 +98,13 @@ class BTD6StrategyCog(commands.Cog):
         strategy_id: int,
     ) -> None:
         """Show the per-strategy audit log (PR-F)."""
-        await ctx.send(
+        await private_report(
+            ctx,
             embed=await strategy_browse.build_audit_embed(
                 strategy_id,
                 viewer_guild_id=ctx.guild.id,
             ),
+            permission="manage_guild",
         )
 
     @btd6strat_group.command(name="submit")  # type: ignore[arg-type]
@@ -173,9 +176,9 @@ class BTD6StrategyCog(commands.Cog):
             limit=limit,
         )
         if isinstance(payload, str):
-            await ctx.send(payload)
+            await private_report(ctx, payload, permission="manage_guild")
         else:
-            await ctx.send(embed=payload)
+            await private_report(ctx, embed=payload, permission="manage_guild")
 
 
 async def setup(bot: commands.Bot) -> None:

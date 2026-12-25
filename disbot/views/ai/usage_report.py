@@ -15,7 +15,7 @@ IMAGE_CHECKS = ("moderation.upload · ", "moderation.prompt · ", "moderation.ou
 SECTIONS = {
     "Overview": ("📊", "Activity, provider calls and image budget"),
     "Activity": ("⚡", "Commands, controls, scheduled jobs and AI tasks"),
-    "Games & economy": ("🎮", "Saved quiz results, XP awards and settled transactions"),
+    "Games & economy": ("🎮", "Game outcomes, XP awards and settled transactions"),
     "Providers": ("🌐", "External calls, timeouts and reported tokens"),
     "Images": ("🖼️", "Reservations, safety checks and delivery"),
     "Meter health": ("🩺", "Data coverage, writes and worker resources"),
@@ -194,7 +194,7 @@ def chart_caption(r: Report, detail: str) -> str:
             lines.append("Image reservations unavailable.")
     elif detail == "Games & economy":
         lines.append(
-            f"{r.games.total():,} game results and awards · {r.economy.total():,} transactions · separate from actions"
+            f"{r.game_results.total():,} game outcomes · {r.awards.total():,} XP awards · {r.economy.total():,} transactions · separate from actions"
         )
     elif detail == "Images":
         lines.append(_image_summary(r, True))
@@ -263,11 +263,15 @@ def build_usage_embed(r: Report, detail: str = "Overview") -> discord.Embed:
     if r.meter_available and detail == "Games & economy":
         add(
             "How to read this",
-            "Counts are separate from actions. A quiz can produce one result and several XP awards. Transactions count operations, not coins.",
+            "A cast and a catch are separate outcomes. One match can grant several XP awards. Transactions count operations. These totals overlap.",
         )
         add(
-            f"Game results and awards · {r.games.total():,}",
-            _ranked(r.games, 15) or "No recorded game results or awards.",
+            f"Game outcomes · {r.game_results.total():,}",
+            _ranked(r.game_results, 30) or "No recorded game outcomes.",
+        )
+        add(
+            f"XP awards · {r.awards.total():,}",
+            _ranked(r.awards, 20) or "No recorded XP awards.",
         )
         add(
             f"Completed transactions · {r.economy.total():,}",

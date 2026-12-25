@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING
 import discord
 from discord.ext import commands
 
+from config import is_platform_owner
 from utils.ui_constants import INFO_COLOR, SUCCESS_COLOR
 from views.base import HubView
 from views.paginated_select import attach_windowed_select
@@ -508,6 +509,9 @@ class _LogLevelModal(discord.ui.Modal, title="Set Log Level"):  # type: ignore[c
         self.panel = panel
 
     async def on_submit(self, interaction: discord.Interaction):
+        if not is_platform_owner(interaction.user.id):
+            await interaction.response.send_message("Owner only.", ephemeral=True)
+            return
         level_int = getattr(logging, self.level.value.upper(), None)
         if not isinstance(level_int, int):
             await interaction.response.send_message(

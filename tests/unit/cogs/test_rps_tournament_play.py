@@ -138,7 +138,9 @@ async def test_the_clock_gives_the_fee_back_with_one_player(world, monkeypatch):
     assert world.over == [tournament]
 
 
-async def test_two_players_to_the_prize(world):
+async def test_two_players_to_the_prize(world, monkeypatch):
+    meter = MagicMock()
+    monkeypatch.setattr(module.usage, "committed", meter)
     tournament = await world.opened(2, entry_fee=25, best_of=3)
     await tournament.begin()
     room = world.rooms[0]
@@ -146,6 +148,8 @@ async def test_two_players_to_the_prize(world):
     assert world.paid == []
     await _wins(tournament, room)
     assert world.paid == [room.pair[0].id]
+    await tournament._win(room.pair[0])
+    meter.assert_called_once_with(9, "game.rps.tournament")
     assert tournament.stage == OVER
     assert "Prize: **50**" in world.said()
 

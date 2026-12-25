@@ -183,11 +183,13 @@ async def test_roll_is_gated_by_the_players_current_fishing_level():
 @pytest.mark.asyncio
 async def test_empty_catalog_writes_nothing():
     with (
+        patch.object(wf.usage, "committed") as observed,
         patch.object(wf, "roll_catch", fake_roll_catch(None)),
         patch.object(wf.db, "get_game_xp", AsyncMock(return_value={})),
         patch.object(wf.db, "record_catch", AsyncMock()) as record,
     ):
         result = await wf.fish(99, 1)
+    observed.assert_not_called()
 
     assert result.catch is None
     record.assert_not_awaited()
@@ -228,6 +230,7 @@ async def test_commit_catch_writes_the_held_cast():
 
     cast = wf.Cast(catch=_CATCH, level_before=1)
     with (
+        patch.object(wf.usage, "committed") as observed,
         patch.object(wf.db, "transaction", _ctx),
         patch.object(wf, "roll_pearl_drop", lambda *a, **k: False),
         patch.object(wf.db, "record_catch", AsyncMock()) as record,
@@ -240,6 +243,7 @@ async def test_commit_catch_writes_the_held_cast():
         patch.object(wf.game_xp_service, "emit_award_events", AsyncMock()) as emit,
     ):
         result = await wf.commit_catch(99, 1, cast)
+    observed.assert_called_once_with(1, "game.fishing.catch")
 
     record.assert_awaited_once()
     grant.assert_awaited_once()

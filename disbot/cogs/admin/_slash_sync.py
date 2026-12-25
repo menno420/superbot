@@ -15,8 +15,11 @@ changes the conservative path-diff deliberately misses.
 from __future__ import annotations
 
 import discord
+from discord.ext import commands
 
 from services import command_tree_sync
+from utils.ui_constants import INFO_COLOR
+from views.private_panel import private_report
 
 
 def format_sync_diff(
@@ -72,3 +75,50 @@ async def run_global_sync(bot: object, *, force: bool) -> str:
     return (
         f"✅ Synced global slash commands ({diff}). Propagation may take up to an hour."
     )
+
+
+async def send_command_list(
+    bot: commands.Bot, ctx: commands.Context, scope: str
+) -> None:
+    """Render the local command tree privately, including context menus."""
+    scope = scope.lower()
+    if scope not in ("guild", "global"):
+        await private_report(ctx, "❌ Invalid scope. Use `guild` or `global`.")
+        return
+
+    if scope == "global":
+        commands_list = list(bot.tree.get_commands())
+        title = "📋 Global Slash Commands"
+    else:
+        guild = ctx.guild
+        if guild is None:
+            await private_report(ctx, "❌ `guild` scope requires a guild context.")
+            return
+        commands_list = list(bot.tree.get_commands(guild=guild))
+        title = f"📋 Guild Slash Commands — {guild.name}"
+
+    if not commands_list:
+        if scope == "guild":
+            await private_report(
+                ctx,
+                "_No guild-local slash commands registered._ "
+                "Most slash commands may be in the global tree. "
+                "Use `!syncslash guild` to copy global commands into this guild "
+                "and sync them immediately.",
+            )
+        else:
+            await private_report(ctx, "_No global slash commands registered._")
+        return
+
+    ordered = sorted(commands_list, key=lambda c: c.name)
+    lines = [
+        f"`/{cmd.name}` — {getattr(cmd, 'description', None) or '_no description_'}"
+        for cmd in ordered
+    ]
+    embed = discord.Embed(
+        title=title,
+        description="\n".join(lines),
+        color=INFO_COLOR,
+    )
+    embed.set_footer(text=f"{len(commands_list)} commands.")
+    await private_report(ctx, embed=embed)

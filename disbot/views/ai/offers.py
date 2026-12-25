@@ -15,6 +15,7 @@ from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followu
 from services.ai_setting_proposals import OFFERED, Offered, spec_of
 from utils.ui_constants import INFO_COLOR, SUCCESS_COLOR
 from views.base import BaseView
+from views.private_panel import PrivateLauncher
 from views.settings.labels import plain_value
 
 logger = logging.getLogger("bot.views.ai.offers")
@@ -189,7 +190,34 @@ async def on_offer_requested(
     if reply is None:
         return
     try:
-        made = await (_setting if kind == "setting" else _menu)(message, wanted)
+        if kind == "setting":
+
+            async def build(
+                interaction: discord.Interaction,
+            ) -> tuple[discord.Embed, discord.ui.View | None]:
+                from governance.capability import actor_holds_capability
+
+                spec = spec_of(OFFERED[wanted["key"]])
+                if (
+                    spec is None
+                    or interaction.guild is None
+                    or not (
+                        await actor_holds_capability(
+                            interaction.user,
+                            interaction.guild,
+                            spec.capability_required,
+                        )
+                    ).allowed
+                ):
+                    return discord.Embed(
+                        description="You cannot change this setting."
+                    ), None
+                return await _setting(message, wanted)
+
+            launcher = PrivateLauncher(message, build, permission=None)
+            launcher.message = await reply.edit(view=launcher)
+            return
+        made = await _menu(message, wanted)
         if made is None:
             await reply.edit(
                 content="That is only for the staff of this server. `!help` shows "

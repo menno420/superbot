@@ -219,3 +219,27 @@ async def test_undo_and_cancel_leave_no_old_words_or_buttons(monkeypatch):
     assert shown.await_count == 2
     for call in shown.await_args_list:
         assert call.kwargs["content"] == "" and call.kwargs["view"].children == []
+
+
+async def test_setting_preview_is_private_and_access_is_checked_before_read(monkeypatch):
+    message = MagicMock()
+    message.guild.id = 1
+    message.author.id = 2
+    reply = SimpleNamespace(edit=AsyncMock())
+    check = AsyncMock(side_effect=[SimpleNamespace(allowed=False), SimpleNamespace(allowed=True)])
+    resolve = AsyncMock(return_value=SimpleNamespace(value=20))
+    monkeypatch.setattr("governance.capability.actor_holds_capability", check)
+    monkeypatch.setattr("services.settings_resolution.resolve_setting", resolve)
+    await offers.on_offer_requested(
+        message=message, reply=reply, kind="setting", wanted={"key": "quiz_seconds", "value": 30}
+    )
+    assert set(reply.edit.await_args.kwargs) == {"view"}
+    launcher = reply.edit.await_args.kwargs["view"]
+    interaction = SimpleNamespace(user=message.author, guild=message.guild)
+    denied, controls = await launcher.build(interaction)
+    assert controls is None and not denied.fields
+    resolve.assert_not_awaited()
+    preview, controls = await launcher.build(interaction)
+    assert isinstance(controls, offers.SettingProposalView)
+    assert "20" in preview.fields[0].value and "30" in preview.fields[1].value
+    reply.edit.assert_awaited_once()

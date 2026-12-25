@@ -33,7 +33,9 @@ from core.runtime.message_pipeline import MessagePipelineContext, StageResult
 from core.runtime.permission_checks import perms_or_owner
 from services import ai_preset_service as presets
 from services import ai_review_log_service as review
+from services.setup_capabilities import private_channel
 from utils.settings_keys import ai as ai_keys
+from views.private_panel import PrivateExport, launch_private, private_report
 
 logger = logging.getLogger("bot.cogs.ai_review")
 
@@ -95,6 +97,13 @@ class AICorrectionStage:
             model=answer.model,
         )
         return StageResult()
+
+
+def _review_destination(guild: discord.Guild, channel: discord.TextChannel) -> bool:
+    """Require the same authority as the private review commands on every post."""
+    return private_channel(
+        guild, channel, (role for role in guild.roles if role.permissions.manage_guild)
+    )
 
 
 class AIReviewCog(commands.Cog):
@@ -161,6 +170,8 @@ class AIReviewCog(commands.Cog):
             channel = await resolve_settings_channel(guild, ai_keys.AI_REVIEW_CHANNEL)
             if not isinstance(channel, discord.TextChannel):
                 return
+            if not _review_destination(guild, channel):
+                return
             await channel.send(
                 embed=_build_entry_embed(payload),
                 allowed_mentions=discord.AllowedMentions.none(),
@@ -179,7 +190,11 @@ class AIReviewCog(commands.Cog):
             await ctx.send("This command needs a server context.")
             return
         chan = await resolve_settings_channel(guild, ai_keys.AI_REVIEW_CHANNEL)
-        where = chan.mention if isinstance(chan, discord.TextChannel) else "*(not set)*"
+        where = "*(not set)*"
+        if isinstance(chan, discord.TextChannel):
+            where = chan.mention
+            if not _review_destination(guild, chan):
+                where += " (posting paused until access is limited to server managers)"
         unknown_n = await review.count_unreviewed(guild.id, kind=review.KIND_UNKNOWN)
         corr_n = await review.count_unreviewed(guild.id, kind=review.KIND_CORRECTION)
         embed = discord.Embed(
@@ -196,7 +211,7 @@ class AIReviewCog(commands.Cog):
                 "!aireview export · !aireview resolve <id> · !aireview off"
             ),
         )
-        await ctx.send(embed=embed)
+        await private_report(ctx, embed=embed, permission="manage_guild")
 
     @aireview_group.command(name="channel")  # type: ignore[arg-type]
     @perms_or_owner(manage_guild=True)
@@ -215,10 +230,17 @@ class AIReviewCog(commands.Cog):
                 "Usage: `!aireview channel #channel` (or `!aireview off` to clear).",
             )
             return
+        if not _review_destination(guild, channel):
+            await ctx.send(
+                "Choose a private channel visible only to server managers and the bot. Use !aireview list to review privately."
+            )
+            return
         await review.set_review_channel(guild.id, channel.id)
-        await ctx.send(
+        await private_report(
+            ctx,
             f"✅ AI didn't-know answers + user corrections will post to "
             f"{channel.mention}. Clear with `!aireview off`.",
+            permission="manage_guild",
         )
 
     @aireview_group.command(name="off")  # type: ignore[arg-type]
@@ -230,9 +252,11 @@ class AIReviewCog(commands.Cog):
             await ctx.send("This command needs a server context.")
             return
         await review.set_review_channel(guild.id, None)
-        await ctx.send(
+        await private_report(
+            ctx,
             "✅ Review channel cleared — entries are still recorded; query them "
             "with `!aireview list`.",
+            permission="manage_guild",
         )
 
     @aireview_group.command(name="list")  # type: ignore[arg-type]
@@ -261,7 +285,9 @@ class AIReviewCog(commands.Cog):
             limit=max(1, min(25, limit)),
         )
         if not rows:
-            await ctx.send("No AI review entries recorded yet.")
+            await private_report(
+                ctx, "No AI review entries recorded yet.", permission="manage_guild"
+            )
             return
         embed = discord.Embed(title="🔎 AI review log — recent", color=_REVIEW_COLOR)
         for row in rows[:10]:
@@ -271,7 +297,7 @@ class AIReviewCog(commands.Cog):
                 inline=False,
             )
         embed.set_footer(text="Mark one done with !aireview resolve <id>")
-        await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+        await private_report(ctx, embed=embed, permission="manage_guild")
 
     @aireview_group.command(name="export")  # type: ignore[arg-type]
     @perms_or_owner(manage_guild=True)
@@ -293,42 +319,47 @@ class AIReviewCog(commands.Cog):
         if guild is None:
             await ctx.send("This command needs a server context.")
             return
-        filter_kind, include_reviewed = _parse_export_flags(flags)
-        entries = await review.export(
-            guild.id,
-            kind=filter_kind,
-            include_reviewed=include_reviewed,
-        )
-        if not entries:
-            scope = "any" if include_reviewed else "unreviewed"
-            await ctx.send(f"No {scope} AI review entries to export.")
-            return
-        import io
-        import json
 
-        payload = {
-            "schema": "ai_review_export",
-            "version": 1,
-            "guild_id": guild.id,
-            "kind": filter_kind or "all",
-            "include_reviewed": include_reviewed,
-            "count": len(entries),
-            "entries": entries,
-        }
-        blob = json.dumps(payload, indent=2, ensure_ascii=False)
-        data = io.BytesIO(blob.encode("utf-8"))
-        await ctx.send(
-            content=(
-                f"📤 Exported **{len(entries)}** AI review "
-                f"{'entry' if len(entries) == 1 else 'entries'} "
-                f"({'all' if include_reviewed else 'unreviewed'}"
-                f"{', ' + filter_kind if filter_kind else ''}). "
-                "Paste this file's contents back to work the backlog, or run "
-                "`scripts/ai_review_triage.py` on it."
-            ),
-            file=discord.File(data, filename=f"ai_review_export_{guild.id}.json"),
-            allowed_mentions=discord.AllowedMentions.none(),
-        )
+        async def build(
+            _: discord.Interaction,
+        ) -> PrivateExport | tuple[discord.Embed, None]:
+            filter_kind, include_reviewed = _parse_export_flags(flags)
+            entries = await review.export(
+                guild.id,
+                kind=filter_kind,
+                include_reviewed=include_reviewed,
+            )
+            if not entries:
+                scope = "any" if include_reviewed else "unreviewed"
+                return discord.Embed(
+                    description=f"No {scope} AI review entries to export."
+                ), None
+            import json
+
+            payload = {
+                "schema": "ai_review_export",
+                "version": 1,
+                "guild_id": guild.id,
+                "kind": filter_kind or "all",
+                "include_reviewed": include_reviewed,
+                "count": len(entries),
+                "entries": entries,
+            }
+            blob = json.dumps(payload, indent=2, ensure_ascii=False)
+            return PrivateExport(
+                content=(
+                    f"📤 Exported **{len(entries)}** AI review "
+                    f"{'entry' if len(entries) == 1 else 'entries'} "
+                    f"({'all' if include_reviewed else 'unreviewed'}"
+                    f"{', ' + filter_kind if filter_kind else ''}). "
+                    "Paste this file's contents back to work the backlog, or run "
+                    "`scripts/ai_review_triage.py` on it."
+                ),
+                filename=f"ai_review_export_{guild.id}.json",
+                data=blob.encode("utf-8"),
+            )
+
+        await launch_private(ctx, build, permission="manage_guild")
 
     @aireview_group.command(name="resolve")  # type: ignore[arg-type]
     @perms_or_owner(manage_guild=True)
@@ -355,7 +386,7 @@ class AIReviewCog(commands.Cog):
             lines.append(f"⚠️ No {word} {', '.join(missing)} in this server.")
         if len(entry_ids) > _MAX_RESOLVE:
             lines.append(f"Only the first {_MAX_RESOLVE} were read.")
-        await ctx.send("\n".join(lines))
+        await private_report(ctx, "\n".join(lines), permission="manage_guild")
 
     # ------------------------------------------------------- preset subgroup
 
@@ -405,12 +436,18 @@ class AIReviewCog(commands.Cog):
             return
         entry = await review.get_entry(guild.id, entry_id)
         if entry is None:
-            await ctx.send(f"⚠️ No review entry `#{entry_id}` in this server.")
+            await private_report(
+                ctx,
+                f"⚠️ No review entry `#{entry_id}` in this server.",
+                permission="manage_guild",
+            )
             return
         question = (entry.get("question") or "").strip()
         if not question:
-            await ctx.send(
+            await private_report(
+                ctx,
                 f"⚠️ Entry `#{entry_id}` has no captured question text to key a preset on.",
+                permission="manage_guild",
             )
             return
         await self._store_preset(
@@ -443,13 +480,16 @@ class AIReviewCog(commands.Cog):
                 actor_id=ctx.author.id,
             )
         except ValueError as exc:
-            await ctx.send(f"⚠️ Couldn't store that preset: {exc}.")
+            await private_report(
+                ctx, f"⚠️ Couldn't store that preset: {exc}.", permission="manage_guild"
+            )
             return
-        await ctx.send(
+        await private_report(
+            ctx,
             f"✅ Preset `#{preset_id}` stored — the bot will answer "
             f"“{_clip(question, 120)}” with your vetted text (no AI call). "
             f"Remove it with `!aireview preset remove {preset_id}`.",
-            allowed_mentions=discord.AllowedMentions.none(),
+            permission="manage_guild",
         )
 
     @aireview_preset.command(name="list")  # type: ignore[arg-type]
@@ -466,9 +506,11 @@ class AIReviewCog(commands.Cog):
             return
         rows = await presets.list_presets(guild.id, limit=max(1, min(25, limit)))
         if not rows:
-            await ctx.send(
+            await private_report(
+                ctx,
                 "No vetted presets yet. Add one with "
                 '`!aireview preset add "<question>" <answer>`.',
+                permission="manage_guild",
             )
             return
         embed = discord.Embed(
@@ -486,7 +528,7 @@ class AIReviewCog(commands.Cog):
                 inline=False,
             )
         embed.set_footer(text="Remove one with !aireview preset remove <id>")
-        await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+        await private_report(ctx, embed=embed, permission="manage_guild")
 
     @aireview_preset.command(name="remove")  # type: ignore[arg-type]
     @perms_or_owner(manage_guild=True)
@@ -501,12 +543,14 @@ class AIReviewCog(commands.Cog):
             await ctx.send("This command needs a server context.")
             return
         ok = await presets.remove_preset(guild.id, preset_id, actor_id=ctx.author.id)
-        await ctx.send(
+        await private_report(
+            ctx,
             (
                 f"✅ Preset `#{preset_id}` removed."
                 if ok
                 else f"⚠️ No preset `#{preset_id}` in this server."
             ),
+            permission="manage_guild",
         )
 
 

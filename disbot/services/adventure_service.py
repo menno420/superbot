@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any
 
+from core.runtime import usage
 from services import character_service, game_xp_service
 from services.adventure import library, rules
 from services.adventure.config import (
@@ -198,6 +199,7 @@ async def _change(adventure_id: int) -> AsyncIterator[tuple[Game, asyncpg.Connec
         if row is None:
             raise AdventureError("I can't find this adventure any more.")
         game = await _game(row, await db.players(adventure_id, conn=conn))
+        previous = game.status
         try:
             yield game, conn
         except RuleError as exc:
@@ -211,6 +213,8 @@ async def _change(adventure_id: int) -> AsyncIterator[tuple[Game, asyncpg.Connec
             deadline=game.deadline if game.is_open else None,
             conn=conn,
         )
+    if game.status == FINISHED and previous != FINISHED:
+        usage.committed(game.guild_id, "game.adventure.finish", receipt=adventure_id)
     for award in game.awards:  # after the commit, never inside it
         await game_xp_service.emit_award_events(award)
 

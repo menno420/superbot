@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from core.events import bus
+from core.runtime import usage
 from services import economy_service, game_xp_service, score_service
 from utils import db, skill_trees
 from utils.fishing import (
@@ -268,6 +269,7 @@ async def commit_catch(
             action="fish",
             conn=conn,
         )
+    usage.committed(guild_id, "game.fishing.catch")
     if award is not None:
         await game_xp_service.emit_award_events(award)
         level_after = fishing_level_from_xp(award.game_total)
@@ -514,6 +516,7 @@ async def begin_cast(user_id: int, guild_id: int) -> CastStart:
         else:
             await db.set_active_bait(user_id, guild_id, bait.key, charges_left)
 
+    usage.committed(guild_id, "game.fishing.cast")
     return CastStart(
         ok=True,
         cast=cast,
@@ -653,6 +656,7 @@ async def buy_rod(user_id: int, guild_id: int) -> RodPurchaseResult:
             current_tier,
         )
 
+    usage.committed(guild_id, "economy.fishing.rod")
     await bus.emit(
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,
@@ -733,6 +737,7 @@ async def buy_bait(
             f"you only have **{balance}** 🪙.",
         )
 
+    usage.committed(guild_id, "economy.fishing.bait")
     await bus.emit(
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,
@@ -878,6 +883,7 @@ async def craft_bait(
         await db.apply_inventory_deltas(str(user_id), guild_id, deltas, conn=conn)
         await db.set_active_bait(user_id, guild_id, bait.key, new_charges, conn=conn)
 
+    usage.committed(guild_id, "game.fishing.craft_bait")
     used = ", ".join(f"{qty}× {name}" for name, qty in spend.items())
     verb = "Topped up" if stacking else "Crafted"
     return BaitCraftResult(
@@ -943,6 +949,7 @@ async def craft_pearl_bait(
         )
         await db.set_active_bait(user_id, guild_id, bait.key, new_charges, conn=conn)
 
+    usage.committed(guild_id, "game.fishing.craft_pearl_bait")
     verb = "Topped up" if stacking else "Crafted"
     return BaitCraftResult(
         True,
@@ -1021,6 +1028,7 @@ async def craft_curio(
             conn=conn,
         )
 
+    usage.committed(guild_id, "game.fishing.craft_curio")
     owned, total = curios_mod.collection_progress(
         {**inventory, curio.item: inventory.get(curio.item, 0) + 1},
     )
@@ -1088,6 +1096,7 @@ async def craft_charm(
     async with db.transaction() as conn:
         await db.apply_inventory_deltas(str(user_id), guild_id, deltas, conn=conn)
 
+    usage.committed(guild_id, "game.fishing.craft_charm")
     used = ", ".join(f"{qty}× {name}" for name, qty in spend.items())
     return CharmCraftResult(
         True,
@@ -1162,6 +1171,7 @@ async def craft_rod(user_id: int, guild_id: int) -> RodCraftResult:
         await db.apply_inventory_deltas(str(user_id), guild_id, deltas, conn=conn)
         await db.set_rod_tier(user_id, guild_id, nxt.tier, conn=conn)
 
+    usage.committed(guild_id, "game.fishing.craft_rod")
     used = ", ".join(f"{qty}× {name}" for name, qty in spend.items())
     return RodCraftResult(
         True,

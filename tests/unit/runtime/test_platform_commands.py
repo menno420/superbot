@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from tests.support.private_reports import opened_report
 from utils.subsystem_registry import SUBSYSTEMS
 
 
@@ -55,7 +56,7 @@ async def test_platform_anchors_renders_stats_and_db_counts():
         await cog.platform_anchors.callback(cog, ctx)
 
     ctx.send.assert_awaited_once()
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     # At least one field; subsystem rows appear (in name or value).
     assert embed.fields, "platform anchors embed must have fields"
     body = "\n".join(f"{f.name}\n{f.value}" for f in embed.fields)
@@ -85,7 +86,7 @@ async def test_platform_identity_renders_findings():
         await cog.platform_identity.callback(cog, ctx)
 
     ctx.send.assert_awaited_once()
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     # 2 findings → orange embed; only non-empty buckets render as fields.
     field_names = {f.name for f in embed.fields}
     assert any("entry_point_missing_command" in n for n in field_names)
@@ -115,7 +116,7 @@ async def test_platform_identity_clean_state():
     ):
         await cog.platform_identity.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     assert "All four identity surfaces agree" in embed.description
     assert embed.fields == []
 
@@ -152,7 +153,7 @@ async def test_platform_finding_resolve_reports_transition():
         "resolved",
         actor_id=7,
     )
-    msg = ctx.send.call_args.args[0]
+    msg = (await opened_report(ctx)).description
     assert "✅" in msg and "resolved" in msg
 
 
@@ -171,7 +172,7 @@ async def test_platform_finding_unknown_action_does_not_call_service():
         await cog.platform_finding.callback(cog, ctx, "frobnicate", fingerprint="x")
 
     set_status.assert_not_awaited()
-    assert "Unknown action" in ctx.send.call_args.args[0]
+    assert "Unknown action" in (await opened_report(ctx)).description
 
 
 @pytest.mark.asyncio
@@ -191,7 +192,7 @@ async def test_platform_finding_not_found_reports_warning():
     ):
         await cog.platform_finding.callback(cog, ctx, "ignore", fingerprint="ghost")
 
-    assert "No finding" in ctx.send.call_args.args[0]
+    assert "No finding" in (await opened_report(ctx)).description
 
 
 # ---------------------------------------------------------------------------

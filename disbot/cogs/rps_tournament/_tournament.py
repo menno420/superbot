@@ -26,7 +26,7 @@ from cogs.rps_tournament._persistence import (
     RPS_TOURNAMENT_VERSION,
 )
 from cogs.rps_tournament.rules import GAME_MODES, determine_winner, normalize_move
-from core.runtime import resources, tasks
+from core.runtime import resources, tasks, usage
 from services import economy_service, game_wager_workflow, tournament_state_service
 from utils.channels import delete_later
 from utils.terminal_guard import SettleOnceMixin
@@ -366,6 +366,8 @@ class RpsTournament(SettleOnceMixin):
             await self.cancel("The prize could not be paid.")
             return
         lines = [f"🏆 **{winner.display_name}** has won the RPS Tournament! 🏆"]
+        if result.paid:
+            usage.committed(self.guild.id, "game.rps.tournament")
         if result.paid and self.entry_fee > 0:
             lines.append(f"💰 Prize: **{result.amount}** 🪙")
         elif result.paid:

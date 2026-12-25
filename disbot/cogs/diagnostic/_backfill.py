@@ -28,6 +28,7 @@ from cogs.diagnostic._platform_embeds import (
     build_backfill_apply_embed,
     build_backfill_dryrun_embed,
 )
+from views.private_panel import private_report
 
 logger = logging.getLogger("bot.cogs.diagnostic.backfill")
 
@@ -113,9 +114,9 @@ async def _handle_all_servers(ctx: Any, *, apply: bool) -> None:
         for page in paginator.pages:
             await ctx.author.send(page, allowed_mentions=discord.AllowedMentions.none())
     except discord.Forbidden:
-        await ctx.send(f"{head}\nI can't DM you the list of servers.")
+        await ctx.send("I cannot DM you the report. Check your DMs before retrying.")
         return
-    await ctx.send(f"{head}\nThe list of servers is in your DMs.")
+    await ctx.send("The report is in your DMs.")
 
 
 async def handle_platform_backfill(ctx: Any, action: str, scope: str = "") -> None:
@@ -149,8 +150,8 @@ async def handle_platform_backfill(ctx: Any, action: str, scope: str = "") -> No
                 delete_after=15,
             )
             return
-        await ctx.send(embed=build_backfill_apply_embed(result))
+        await private_report(ctx, embed=build_backfill_apply_embed(result))
         return
 
     summary = await binding_backfill.dry_run(ctx.guild)
-    await ctx.send(embed=build_backfill_dryrun_embed(summary))
+    await private_report(ctx, embed=build_backfill_dryrun_embed(summary))

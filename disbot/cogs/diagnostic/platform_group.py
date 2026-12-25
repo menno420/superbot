@@ -55,7 +55,7 @@ from cogs.diagnostic._platform_embeds import (
 )
 from core.runtime.permission_checks import admin_or_owner
 from views.diagnostic import _PlatformHubView, build_platform_hub_embed
-from views.private_panel import launch_private
+from views.private_panel import launch_private, private_report
 
 
 def _private_pages(
@@ -124,7 +124,7 @@ class PlatformCommandsMixin(_MixinBase):
     @admin_or_owner()
     async def platform_status(self, ctx):
         """High-level platform status: uptime, cogs, governance, scheduler."""
-        await ctx.send(embed=build_status_embed(self.bot))
+        await private_report(ctx, embed=build_status_embed(self.bot))
 
     @platform_grp.command(name="setup-readiness", aliases=["readiness", "ready"])  # type: ignore[arg-type]
     @admin_or_owner()
@@ -143,13 +143,13 @@ class PlatformCommandsMixin(_MixinBase):
         from cogs.diagnostic._platform_embeds import build_setup_readiness_embed
 
         embed = await build_setup_readiness_embed(ctx.guild.id, guild=ctx.guild)
-        await ctx.send(embed=embed)
+        await private_report(ctx, embed=embed)
 
     @platform_grp.command(name="anchors")  # type: ignore[arg-type]
     @admin_or_owner()
     async def platform_anchors(self, ctx):
         """Show last restoration outcome and active anchor counts per subsystem."""
-        await ctx.send(embed=await build_anchors_embed())
+        await private_report(ctx, embed=await build_anchors_embed())
 
     @platform_grp.command(name="identity")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -162,7 +162,7 @@ class PlatformCommandsMixin(_MixinBase):
                                         findings (fatal-tier are never
                                         auto-fixed; cog reload required).
         """
-        await ctx.send(embed=await build_identity_embed(self.bot, mode))
+        await private_report(ctx, embed=await build_identity_embed(self.bot, mode))
 
     # ────────────────────────────────────────────────────────────────
     # !platform — Phase S2.5 / O-1: diagnostics_service-backed commands
@@ -172,7 +172,11 @@ class PlatformCommandsMixin(_MixinBase):
     @admin_or_owner()
     async def platform_runtime(self, ctx):
         """High-level runtime snapshot: every registered diagnostic provider."""
-        await ctx.send(embed=build_runtime_embed())
+
+        async def build(_: discord.Interaction) -> tuple[discord.Embed, None]:
+            return build_runtime_embed(), None
+
+        await launch_private(ctx, build, permission="platform_owner")
 
     @platform_grp.command(name="health")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -194,7 +198,7 @@ class PlatformCommandsMixin(_MixinBase):
             guild_id=ctx.guild.id if ctx.guild is not None else None,
         )
         snapshot = await health_snapshot_service.collect_snapshot(request, bot=self.bot)
-        await ctx.send(embed=build_health_embed(snapshot))
+        await private_report(ctx, embed=build_health_embed(snapshot))
 
     @platform_grp.command(name="startup")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -221,7 +225,7 @@ class PlatformCommandsMixin(_MixinBase):
                 ),
                 bot=self.bot,
             )
-        await ctx.send(embed=build_startup_health_embed(snapshot))
+        await private_report(ctx, embed=build_startup_health_embed(snapshot))
 
     @platform_grp.command(name="findings")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -288,7 +292,8 @@ class PlatformCommandsMixin(_MixinBase):
         }
         target_status = action_to_status.get(action.lower().strip())
         if target_status is None:
-            await ctx.send(
+            await private_report(
+                ctx,
                 "❓ Unknown action. Use `resolve`, `ignore`, or `reopen` "
                 "followed by the finding fingerprint.",
             )
@@ -301,27 +306,30 @@ class PlatformCommandsMixin(_MixinBase):
             actor_id=ctx.author.id,
         )
         if result.outcome == "not_found":
-            await ctx.send(
+            await private_report(
+                ctx,
                 f"⚠️ No finding with fingerprint `{fp}` (see `!platform findings all`).",
             )
         elif result.outcome == "unchanged":
-            await ctx.send(f"ℹ️ `{fp}` is already `{target_status}` — no change.")
+            await private_report(
+                ctx, f"ℹ️ `{fp}` is already `{target_status}` — no change."
+            )
         else:
-            await ctx.send(
-                f"✅ `{fp}`: `{result.previous_status}` → `{target_status}`.",
+            await private_report(
+                ctx, f"✅ `{fp}`: `{result.previous_status}` → `{target_status}`."
             )
 
     @platform_grp.command(name="lifecycle")  # type: ignore[arg-type]
     @admin_or_owner()
     async def platform_lifecycle(self, ctx):
         """Lifecycle state: phase, pending request, recent events."""
-        await ctx.send(embed=build_lifecycle_embed())
+        await private_report(ctx, embed=build_lifecycle_embed())
 
     @platform_grp.command(name="caches")  # type: ignore[arg-type]
     @admin_or_owner()
     async def platform_caches(self, ctx):
         """Cache state: F-1 guild_config + governance.cache."""
-        await ctx.send(embed=build_caches_embed())
+        await private_report(ctx, embed=build_caches_embed())
 
     @platform_grp.command(name="media")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -334,7 +342,7 @@ class PlatformCommandsMixin(_MixinBase):
         """
         from cogs.diagnostic._platform_embeds import build_media_embed
 
-        await ctx.send(embed=await build_media_embed())
+        await private_report(ctx, embed=await build_media_embed())
 
     @platform_grp.command(name="economy", aliases=["coinflow"])  # type: ignore[arg-type]
     @admin_or_owner()
@@ -345,7 +353,9 @@ class PlatformCommandsMixin(_MixinBase):
         """
         from cogs.diagnostic._platform_embeds import build_economy_flow_embed
 
-        await ctx.send(embed=await build_economy_flow_embed(ctx.guild.id, days=days))
+        await private_report(
+            ctx, embed=await build_economy_flow_embed(ctx.guild.id, days=days)
+        )
 
     @platform_grp.command(name="economytrend", aliases=["coinflowtrend"])  # type: ignore[arg-type]
     @admin_or_owner()
@@ -357,31 +367,33 @@ class PlatformCommandsMixin(_MixinBase):
         """
         from cogs.diagnostic._platform_embeds import build_economy_trend_embed
 
-        await ctx.send(embed=await build_economy_trend_embed(ctx.guild.id, days=days))
+        await private_report(
+            ctx, embed=await build_economy_trend_embed(ctx.guild.id, days=days)
+        )
 
     @platform_grp.command(name="locks")  # type: ignore[arg-type]
     @admin_or_owner()
     async def platform_locks(self, ctx, prefix: str = ""):
         """scope_locks snapshot; pass a prefix to filter (e.g. `counting`)."""
-        await ctx.send(embed=build_locks_embed(prefix))
+        await private_report(ctx, embed=build_locks_embed(prefix))
 
     @platform_grp.command(name="tasks")  # type: ignore[arg-type]
     @admin_or_owner()
     async def platform_tasks(self, ctx):
         """Managed background-task snapshot (core.runtime.tasks)."""
-        await ctx.send(embed=build_tasks_embed())
+        await private_report(ctx, embed=build_tasks_embed())
 
     @platform_grp.command(name="views")  # type: ignore[arg-type]
     @admin_or_owner()
     async def platform_views(self, ctx):
         """Registered PersistentView classes (by subsystem)."""
-        await ctx.send(embed=build_views_embed())
+        await private_report(ctx, embed=build_views_embed())
 
     @platform_grp.command(name="slow")  # type: ignore[arg-type]
     @admin_or_owner()
     async def platform_slow(self, ctx, limit: int = 10):
         """Show the most recent slow-path entries (S3.2 ring buffer)."""
-        await ctx.send(embed=build_slow_embed(limit))
+        await private_report(ctx, embed=build_slow_embed(limit))
 
     @platform_grp.command(name="automation")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -403,9 +415,9 @@ class PlatformCommandsMixin(_MixinBase):
         """Active session counts (DB-backed); optionally filtered by subsystem."""
         embed, error = await build_sessions_embed(subsystem)
         if error is not None:
-            await ctx.send(error, delete_after=15)
+            await private_report(ctx, error)
             return
-        await ctx.send(embed=embed)
+        await private_report(ctx, embed=embed)
 
     # ────────────────────────────────────────────────────────────────
     # !platform — Phase 1: schema / participation / resource registries
@@ -415,13 +427,13 @@ class PlatformCommandsMixin(_MixinBase):
     @admin_or_owner()
     async def platform_schemas(self, ctx):
         """Registered SubsystemSchema instances (Phase 1a)."""
-        await ctx.send(embed=build_schemas_embed())
+        await private_report(ctx, embed=build_schemas_embed())
 
     @platform_grp.command(name="settings-registry")  # type: ignore[arg-type]
     @admin_or_owner()
     async def platform_settings_registry(self, ctx):
         """Declared SettingSpec catalogue + this guild's current values (S1)."""
-        await ctx.send(embed=await build_settings_registry_embed(ctx.guild))
+        await private_report(ctx, embed=await build_settings_registry_embed(ctx.guild))
 
     @platform_grp.command(name="setting")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -433,51 +445,51 @@ class PlatformCommandsMixin(_MixinBase):
         resolver diagnostics — the "why is this value?" answer that
         feature flags already have via ``!platform flag``.
         """
-        await ctx.send(
-            embed=await build_setting_detail_embed(ctx.guild, subsystem, name),
+        await private_report(
+            ctx, embed=await build_setting_detail_embed(ctx.guild, subsystem, name)
         )
 
     @platform_grp.command(name="customization")  # type: ignore[arg-type]
     @admin_or_owner()
     async def platform_customization(self, ctx):
         """Customization catalogue across subsystems (S2)."""
-        await ctx.send(embed=build_customization_embed())
+        await private_report(ctx, embed=build_customization_embed())
 
     @platform_grp.command(name="provisioning")  # type: ignore[arg-type]
     @admin_or_owner()
     async def platform_provisioning(self, ctx):
         """Cross-linked ResourceRequirement × BindingSpec catalogue (S2.5)."""
-        await ctx.send(embed=build_provisioning_embed())
+        await private_report(ctx, embed=build_provisioning_embed())
 
     @platform_grp.command(name="participation-schemas")  # type: ignore[arg-type]
     @admin_or_owner()
     async def platform_participation_schemas(self, ctx):
         """Registered ParticipationSchema instances (Phase 1b)."""
-        await ctx.send(embed=build_participation_schemas_embed())
+        await private_report(ctx, embed=build_participation_schemas_embed())
 
     @platform_grp.command(name="resource-requirements")  # type: ignore[arg-type]
     @admin_or_owner()
     async def platform_resource_requirements(self, ctx):
         """Declared ResourceRequirement entries across subsystems (Phase 1c)."""
-        await ctx.send(embed=build_resource_requirements_embed())
+        await private_report(ctx, embed=build_resource_requirements_embed())
 
     @platform_grp.command(name="bindings")  # type: ignore[arg-type]
     @admin_or_owner()
     async def platform_bindings(self, ctx):
         """Subsystem bindings (Phase 2b) — taxonomy + per-guild histograms."""
-        await ctx.send(embed=await build_bindings_embed(ctx.guild))
+        await private_report(ctx, embed=await build_bindings_embed(ctx.guild))
 
     @platform_grp.command(name="resources")  # type: ignore[arg-type]
     @admin_or_owner()
     async def platform_resources(self, ctx):
         """Resource runtime (Phase 2a) — taxonomy + cached status histogram."""
-        await ctx.send(embed=await build_resources_embed(ctx.guild))
+        await private_report(ctx, embed=await build_resources_embed(ctx.guild))
 
     @platform_grp.command(name="flags")  # type: ignore[arg-type]
     @admin_or_owner()
     async def platform_flags(self, ctx):
         """Feature flags: declarations + Phase 2d evaluator state per flag."""
-        await ctx.send(embed=await build_flags_embed(ctx.guild))
+        await private_report(ctx, embed=await build_flags_embed(ctx.guild))
 
     @platform_grp.command(name="flag")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -507,7 +519,7 @@ class PlatformCommandsMixin(_MixinBase):
     @admin_or_owner()
     async def platform_migrations(self, ctx):
         """Platform migration checkpoints (Phase 2 PR-5) — status + summary."""
-        await ctx.send(embed=await build_migrations_embed(ctx.guild))
+        await private_report(ctx, embed=await build_migrations_embed(ctx.guild))
 
     @platform_grp.command(name="consistency")  # type: ignore[arg-type]
     @admin_or_owner()
@@ -559,7 +571,7 @@ class PlatformCommandsMixin(_MixinBase):
             ctx=ctx,
             target_channel=target,
         )
-        await ctx.send(embed=embed)
+        await private_report(ctx, embed=embed)
 
     @platform_grp.command(name="access", aliases=["whyhere"])  # type: ignore[arg-type]
     @admin_or_owner()
@@ -583,7 +595,9 @@ class PlatformCommandsMixin(_MixinBase):
         where = target or ctx.channel
         gctx = governance_context_for(ctx, where)
         snapshot = await build_governance_snapshot(gctx)
-        await ctx.send(embed=build_access_explainer_embed(where.mention, snapshot))
+        await private_report(
+            ctx, embed=build_access_explainer_embed(where.mention, snapshot)
+        )
 
     @platform_grp.command(  # type: ignore[arg-type]
         name="cleanup-preview",
@@ -610,7 +624,8 @@ class PlatformCommandsMixin(_MixinBase):
         where = target or ctx.channel
         gctx = governance_context_for(ctx, where)
         policy = await resolve_cleanup_policy(gctx)
-        await ctx.send(
+        await private_report(
+            ctx,
             embed=build_cleanup_preview_embed(
                 where.mention,
                 policy,
@@ -635,7 +650,8 @@ class PlatformCommandsMixin(_MixinBase):
         )
 
         guild_id = ctx.guild.id
-        await ctx.send(
+        await private_report(
+            ctx,
             embed=build_counting_health_embed(
                 guild_id,
                 read_counting_save_outcomes(guild_id),

@@ -216,3 +216,111 @@ async def test_pending_drafts_use_private_followups_only_after_authorization(
     assert it.followup.send.await_args.kwargs["embed"].title == "second"
     assert it.followup.send.await_args.kwargs["ephemeral"]
     ctx.send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_private_export_reauthorizes_before_query_and_sends_only_to_clicker(
+    monkeypatch,
+):
+    from cogs import ai_review_cog as ai
+
+    it = click()
+    ctx = SimpleNamespace(guild=it.guild, author=it.user, send=AsyncMock())
+    query = AsyncMock(return_value=[{"question": "private sample"}])
+    monkeypatch.setattr(ai.review, "export", query)
+    await ai.AIReviewCog.aireview_export.callback(None, ctx)
+    launch = ctx.send.await_args.kwargs["view"]
+    assert set(ctx.send.await_args.kwargs) == {"view"}
+    for denied in (click(actor=24), click(allowed=False), click(guild=10)):
+        await launch.open_panel.callback(denied)
+    query.assert_not_awaited()
+    await launch.open_panel.callback(it)
+    it.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+    file = it.edit_original_response.await_args.kwargs["attachments"][0]
+    assert b"private sample" in file.fp.read()
+    assert "private sample" not in repr(ctx.send.await_args)
+    ctx.send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_review_poster_rechecks_overrides_before_each_post(monkeypatch):
+    from cogs import ai_review_cog as ai
+
+    guild = SimpleNamespace(
+        id=42, me=SimpleNamespace(id=4), owner_id=2, roles=[], default_role=object()
+    )
+    channel = MagicMock(spec=discord.TextChannel)
+    channel.guild = guild
+    channel.send = AsyncMock()
+    channel.permissions_for.return_value.view_channel = False
+    channel.overwrites_for.return_value.view_channel = False
+    channel.overwrites = {}
+    monkeypatch.setattr(ai, "resolve_settings_channel", AsyncMock(return_value=channel))
+    monkeypatch.setattr(
+        ai, "_build_entry_embed", lambda payload: discord.Embed(title="sensitive")
+    )
+    cog = SimpleNamespace(bot=SimpleNamespace(get_guild=lambda i: guild))
+    post = ai.AIReviewCog._on_review_logged
+    await post(cog, guild_id=42)
+    channel.send.assert_awaited_once()
+    channel.permissions_for.return_value.view_channel = True
+    await post(cog, guild_id=42)
+    channel.permissions_for.return_value.view_channel = False
+    channel.overwrites = {
+        MagicMock(id=9): discord.PermissionOverwrite(view_channel=True)
+    }
+    await post(cog, guild_id=42)
+    channel.send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_modlogs_requires_current_capability_before_read(monkeypatch):
+    from cogs import moderation_cog as mod
+
+    it = click()
+    ctx = SimpleNamespace(guild=it.guild, author=it.user, send=AsyncMock())
+    logs = AsyncMock(
+        return_value=[
+            dict(
+                action="warn",
+                timestamp="today",
+                moderator_id=12,
+                reason="private sample",
+            )
+        ]
+    )
+    monkeypatch.setattr(mod.db, "get_mod_logs", logs)
+    monkeypatch.setattr(mod, "can_execute", AsyncMock(side_effect=[False, True]))
+    await mod.ModerationCog.modlogs.callback(
+        None, ctx, SimpleNamespace(id=17, display_name="example")
+    )
+    launcher = ctx.send.await_args.kwargs["view"]
+    await launcher.open_panel.callback(click())
+    logs.assert_not_awaited()
+    await launcher.open_panel.callback(it)
+    logs.assert_awaited_once_with(17, 42, limit=10)
+    assert (
+        "private sample"
+        in it.edit_original_response.await_args.kwargs["embed"].fields[0].value
+    )
+    assert "private sample" not in repr(ctx.send.await_args)
+    ctx.send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_worker_logging_cannot_be_changed_by_server_admin(monkeypatch):
+    from cogs import admin_cog
+    from cogs.admin import cog_manager
+
+    it = click()
+    it.user.guild_permissions.administrator = True
+    ctx = SimpleNamespace(author=it.user, send=AsyncMock())
+    for module in (admin_cog, cog_manager):
+        monkeypatch.setattr(module, "is_platform_owner", lambda uid: False)
+    logger = MagicMock()
+    monkeypatch.setattr(admin_cog, "logging", SimpleNamespace(DEBUG=10, getLogger=lambda: logger))
+    await admin_cog.AdminCog.set_log_level.callback(None, ctx, "DEBUG")
+    assert "owner" in ctx.send.await_args.args[0]
+    await cog_manager._LogLevelModal(None).on_submit(it)
+    assert it.response.send_message.await_args.kwargs["ephemeral"]
+    logger.setLevel.assert_not_called()
