@@ -207,7 +207,6 @@ class EconomyCog(commands.Cog):
         embed.add_field(
             name="Coins earned", value=f"**+{claim.amount}** 🪙", inline=True
         )
-        embed.add_field(name="Balance", value=f"**{claim.balance}** 🪙", inline=True)
         embed.add_field(
             name="Streak",
             value=f"🔥 **{claim.streak}** day{'' if claim.streak == 1 else 's'}",
@@ -253,7 +252,6 @@ class EconomyCog(commands.Cog):
             )
             return
 
-        xp_row = await db.get_xp(uid, gid)
         embed = discord.Embed(
             title="💼 Job Center",
             description=(
@@ -262,8 +260,6 @@ class EconomyCog(commands.Cog):
             ),
             color=INFO_COLOR,
         )
-        embed.add_field(name="Level", value=str(xp_row["level"]), inline=True)
-        embed.add_field(name="Coins", value=f"{xp_row.get('coins', 0)} 🪙", inline=True)
         embed.set_footer(text="Pick a job from the dropdown.")
 
         view = _WorkView(ctx.author, ctx.guild.id, available)
@@ -284,17 +280,30 @@ class EconomyCog(commands.Cog):
     @commands.command(name="balance", aliases=["bal", "wallet"])
     async def balance(self, ctx: commands.Context, member: discord.Member = None):
         """Show your (or another user's) current coin balance."""
+        from services.member_menu import shares_wallet
+        from views.private_panel import launch_private
+
         target = member or ctx.author
-        coins = await db.get_coins(target.id, ctx.guild.id)
-        xp_row = await db.get_xp(target.id, ctx.guild.id)
-        embed = discord.Embed(
-            title=f"💰 {target.display_name}'s Wallet",
-            color=ECONOMY_COLOR,
-        )
-        embed.set_thumbnail(url=target.display_avatar.url)
-        embed.add_field(name="🪙 Coins", value=f"**{coins:,}**", inline=True)
-        embed.add_field(name="🏆 Level", value=str(xp_row["level"]), inline=True)
-        await ctx.send(embed=embed)
+
+        async def wallet(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, None]:
+            guild_id = interaction.guild_id or 0
+            if target.id != interaction.user.id and not await shares_wallet(
+                target.id, guild_id
+            ):
+                return discord.Embed(description="This wallet is private."), None
+            coins = await db.get_coins(target.id, guild_id)
+            embed = discord.Embed(
+                title=f"💰 {target.display_name}'s Wallet", color=ECONOMY_COLOR
+            )
+            embed.add_field(name="🪙 Coins", value=f"**{coins:,}**", inline=True)
+            embed.set_footer(
+                text="Manage wallet lookups under My SuperBot → Privacy & Data."
+            )
+            return embed, None
+
+        await launch_private(ctx, wallet, permission="member")
 
     # ------------------------------------------------------------------ !pay
 
@@ -321,7 +330,7 @@ class EconomyCog(commands.Cog):
             return
         gid = ctx.guild.id
         try:
-            new_from, new_to = await economy_service.transfer(
+            await economy_service.transfer(
                 gid,
                 ctx.author.id,
                 member.id,
@@ -330,10 +339,8 @@ class EconomyCog(commands.Cog):
                 actor_id=ctx.author.id,
             )
         except economy_service.InsufficientFundsError:
-            coins = await db.get_coins(ctx.author.id, gid)
             await ctx.send(
-                f"❌ Not enough coins — you have **{coins:,}** 🪙, "
-                f"tried to send **{amount:,}** 🪙.",
+                "Not enough coins. Check your wallet privately with !balance.",
                 delete_after=10,
             )
             return
@@ -348,12 +355,6 @@ class EconomyCog(commands.Cog):
             icon_url=ctx.author.display_avatar.url,
         )
         embed.add_field(name="Amount", value=f"**{amount:,}** 🪙", inline=True)
-        embed.add_field(name="Your balance", value=f"**{new_from:,}** 🪙", inline=True)
-        embed.add_field(
-            name=f"{member.display_name}'s balance",
-            value=f"**{new_to:,}** 🪙",
-            inline=True,
-        )
         await ctx.send(embed=embed)
 
         log_embed = discord.Embed(

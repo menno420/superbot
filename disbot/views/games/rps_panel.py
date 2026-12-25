@@ -334,7 +334,7 @@ class _RpsChallengeSelectView(HubView):
 class _RpsOpponentSelect(discord.ui.UserSelect):
     def __init__(self, mode: str = DEFAULT_VARIATION) -> None:
         super().__init__(
-            placeholder="Choose an opponent…",
+            placeholder="Choose a player to challenge publicly (free)…",
             min_values=1,
             max_values=1,
             custom_id="rps_panel:opponent_select",
@@ -362,6 +362,13 @@ class _RpsOpponentSelect(discord.ui.UserSelect):
                 ephemeral=True,
             )
             return
+        from services.member_menu import allows_challenges
+
+        if not await allows_challenges(opponent.id, interaction.guild_id or 0):
+            await interaction.response.send_message(
+                "This player isn't available for challenges.", ephemeral=True
+            )
+            return
         challenger = interaction.user
         bet = 0  # PvP bet picker deferred to a future PR
         challenge_view = _RpsPvpChallengeView(
@@ -371,6 +378,15 @@ class _RpsOpponentSelect(discord.ui.UserSelect):
             bet,
             self._mode,
         )
+        if interaction.message and interaction.message.flags.ephemeral:
+            await interaction.response.send_message(
+                content=f"{interaction.user.mention} started a free challenge.",
+                embed=build_rps_challenge_embed(opponent, bet, self._mode),
+                view=challenge_view,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+            challenge_view.message = await interaction.original_response()
+            return
         await interaction.response.edit_message(
             embed=build_rps_challenge_embed(opponent, bet, self._mode),
             view=challenge_view,

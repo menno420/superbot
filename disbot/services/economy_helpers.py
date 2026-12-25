@@ -227,16 +227,12 @@ async def _build_economy_embed(
     """Build the economy overview embed for *user* (stateless, no ctx)."""
     uid = user.id
     row = await db.ensure_and_get_economy(uid, guild_id)
-    xp_row = await db.get_xp(uid, guild_id)
-    coins = await db.get_coins(uid, guild_id)
-
     on_cd_work, secs_work = check_cooldown(row["last_worked"], _WORK_COOLDOWN)
     on_cd_daily, secs_daily = check_cooldown(row["last_daily"], _DAILY_COOLDOWN)
 
     embed = discord.Embed(title="💰 Economy Panel", color=ECONOMY_COLOR)
     embed.set_author(name=user.display_name, icon_url=user.display_avatar.url)
-    embed.add_field(name="🪙 Coins", value=f"{coins:,}", inline=True)
-    embed.add_field(name="🏆 Level", value=str(xp_row["level"]), inline=True)
+    embed.add_field(name="Wallet", value="Use Balance to check privately.", inline=True)
     embed.add_field(
         name="🔥 Daily Streak",
         value=str(row.get("daily_streak", 0)),

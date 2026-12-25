@@ -95,6 +95,12 @@ async def _guarded(
     except ParticipationMutationError as exc:
         await interaction.response.send_message(f"❌ {exc}", ephemeral=True)
         return
+    except Exception:
+        await interaction.response.send_message(
+            "I could not confirm this change. Check /myprofile before trying again.",
+            ephemeral=True,
+        )
+        return
     refreshed = await ProfileSubsystemEditorView.create(
         view._author,
         view._guild_id,
@@ -483,6 +489,12 @@ class _PreferenceSelect(discord.ui.Select):
             return
 
         key = preference_key(view._subsystem, spec.name)
+
+        if spec.value_type is PreferenceValueType.MENU:
+            from views.profile.menu import show_menu
+
+            await show_menu(interaction, editing=True)
+            return
 
         if spec.value_type is PreferenceValueType.BOOL:
             result = await get_preference(

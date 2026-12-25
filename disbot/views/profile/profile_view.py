@@ -122,6 +122,16 @@ async def _subsystem_section(
             default=spec.default,
         )
         value = result.value if result.found else spec.default
+        if spec.value_type is participation_schema.PreferenceValueType.MENU:
+            from services.member_menu import Choices
+
+            saved = Choices.parse(value)
+            lines.append(
+                f"Menus · {len(saved.pins)} pinned · {len(saved.hidden)} hidden"
+            )
+            continue
+        if isinstance(value, bool):
+            value = _on_off(value)
         if spec.value_labels and value in spec.allowed_values:
             value = spec.value_labels[spec.allowed_values.index(value)]
         suffix = "" if result.found else "  *(default)*"
@@ -159,10 +169,10 @@ async def _gather_profile(
     run once.
     """
     embed = discord.Embed(
-        title=f"👤 {user.display_name} — your profile",
+        title=f"👤 My SuperBot · {user.display_name}",
         description=(
-            "Your per-server participation, subscriptions, preferences, and "
-            "visibility. Only you can see this card."
+            "Only you can see this card. Your choices apply in this server. "
+            "Your public member card is /profile. BTD6 connections apply across servers."
         ),
         color=INFO_COLOR,
     )
@@ -222,26 +232,21 @@ async def build_profile_card(
     """The embed plus a rendered hero-card image attachment (or ``None``).
 
     The image-as-screen upgrade: the same schema-driven embed gains a designed
-    hero card (avatar disc + name, feature/opt-in stat panels, an engagement
-    progress bar) on the themeable card engine. When Pillow is unavailable the
+    hero card with a private settings label. Opting in is never a goal or
+    progress metric. When Pillow is unavailable the
     renderer returns ``None`` and we keep the embed exactly as before — the
     card is strictly additive, never a regression.
     """
     embed, summary = await _gather_profile(user, guild_id)
 
-    progress = (
-        ("Profile engagement", summary.opted_in / summary.features)
-        if summary.features
-        else None
-    )
     png = render_profile_card(
         display_name=user.display_name,
-        subtitle="Your server profile",
+        subtitle="My SuperBot",
         stats=[
             ("Features", str(summary.features)),
-            ("Opted in", f"{summary.opted_in}/{summary.features}"),
+            ("Settings", "Private"),
         ],
-        progress=progress,
+        progress=None,
         footer="SuperBot · /myprofile",
     )
     if png is None:
@@ -275,7 +280,69 @@ class ProfileHomeView(BaseView):
         """Embed + hero-card image attachment (``None`` file = render fallback)."""
         return await build_profile_card(self._author, self._guild_id)
 
-    @discord.ui.button(label="🔄 Refresh", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="My menu", style=discord.ButtonStyle.primary, row=0)
+    async def menu(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        from views.profile.menu import show_menu
+
+        await show_menu(interaction)
+
+    @discord.ui.button(label="Customize", row=0)
+    async def customize(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        from views.profile.menu import show_menu
+
+        await show_menu(interaction, editing=True)
+
+    @discord.ui.button(label="Privacy & Data", row=0)
+    async def privacy(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        from views.profile.menu import PrivacyPage
+
+        embed = discord.Embed(
+            title="Privacy & Data · this server",
+            description=(
+                "**Public** · Your member card can show your name, join time, account year, title, level and rank. "
+                "Hide on Leaderboard to omit your title, level and rank from public cards. "
+                "Wallet lookups are private unless you allow others to check your total. Old posts, rankings and other game results may still show amounts.\n\n"
+                "**Your choices** · Hiding a menu only changes shortcuts. Visibility controls who sees scores. "
+                "Participation and subscriptions affect individual features. Changes are recorded for audit.\n\n"
+                "**Records** · The bot keeps progress, transactions and settings by server. Leaving or opting out "
+                "does not guarantee deletion. Ask server staff about access or removal. Moderation records and backups may remain.\n\n"
+                "**External services** · AI requests may include recent messages. Keep private details out of chat. "
+                "Manage your cross-server game key under BTD6 account."
+            ),
+        )
+        await interaction.response.edit_message(
+            embed=embed, view=PrivacyPage(interaction.user), attachments=[]
+        )
+
+    @discord.ui.button(label="BTD6 account", row=1)
+    async def account(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        from views.profile.menu import Connections
+
+        embed = discord.Embed(
+            title="Connected accounts · BTD6",
+            description=(
+                "An Open Access Key lets SuperBot request your game stats from Ninja Kiwi. "
+                "In BTD6 open **Settings → Account → Open Data API** and generate a key.\n\n"
+                "Enter it only in the private form. Choose **Remember my key** on the result to store it "
+                "in the bot database for your Discord account across servers. Remembering another key replaces it. "
+                "Disconnect removes the saved copy, not backups or the key at Ninja Kiwi.\n\n"
+                "Shared it by mistake? Remove the post and replace the key in BTD6. "
+                "Use BTD6 → My Stats to look up a saved account."
+            ),
+        )
+        await interaction.response.edit_message(
+            embed=embed, view=Connections(interaction.user), attachments=[]
+        )
+
+    @discord.ui.button(label="🔄 Refresh", style=discord.ButtonStyle.secondary, row=1)
     async def refresh(
         self,
         interaction: discord.Interaction,
@@ -291,7 +358,9 @@ class ProfileHomeView(BaseView):
             attachments=[file] if file is not None else [],
         )
 
-    @discord.ui.button(label="⚙️ Manage settings", style=discord.ButtonStyle.primary)
+    @discord.ui.button(
+        label="⚙️ Manage settings", style=discord.ButtonStyle.primary, row=1
+    )
     async def manage(
         self,
         interaction: discord.Interaction,

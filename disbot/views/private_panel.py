@@ -33,7 +33,12 @@ Builder = Callable[
     [discord.Interaction], Awaitable[Panel | list[Panel] | PrivateExport]
 ]
 Permission = Literal[
-    "administrator", "manage_guild", "manage_roles", "manage_channels", "platform_owner"
+    "member",
+    "administrator",
+    "manage_guild",
+    "manage_roles",
+    "manage_channels",
+    "platform_owner",
 ]
 
 
@@ -64,6 +69,8 @@ class PrivateLauncher(BaseView):
         self.permission = permission
 
     def _authorized(self, interaction: discord.Interaction) -> bool:
+        if self.permission == "member":
+            return True
         if self.permission == "platform_owner":
             return is_platform_owner(interaction.user.id)
         return self.permission is None or member_has_perms_or_owner(
@@ -74,7 +81,10 @@ class PrivateLauncher(BaseView):
     async def open_panel(
         self, interaction: discord.Interaction, _: discord.ui.Button
     ) -> None:
-        with usage.direct(interaction, "admin.open") as observed:
+        with usage.direct(
+            interaction,
+            "member.lookup" if self.permission == "member" else "admin.open",
+        ) as observed:
             if (
                 not self.guild_id
                 or interaction.guild_id != self.guild_id
@@ -85,6 +95,8 @@ class PrivateLauncher(BaseView):
                 await interaction.response.send_message(
                     "Only the bot owner can open this report."
                     if self.permission == "platform_owner"
+                    else "Open your own panel with the command."
+                    if self.permission == "member"
                     else "You cannot open this panel. Run the command again with the required server permission.",
                     ephemeral=True,
                 )

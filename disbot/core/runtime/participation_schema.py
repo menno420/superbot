@@ -59,6 +59,7 @@ class PreferenceValueType(Enum):
     """Coercion target for a :class:`PreferenceSpec` value."""
 
     STRING = "str"
+    MENU = "menu"
     INT = "int"
     BOOL = "bool"
     FLOAT = "float"

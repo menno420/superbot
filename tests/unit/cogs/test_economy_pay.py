@@ -77,8 +77,7 @@ async def test_pay_happy_path_transfers_and_logs():
     )
     embed = ctx.send.call_args.kwargs["embed"]
     field_values = [f.value for f in embed.fields]
-    assert "**90**" in field_values[1]  # payer balance
-    assert "**110**" in field_values[2]  # payee balance
+    assert field_values == ["**10** 🪙"]  # receipt shows only the transfer
     log.assert_awaited_once()
 
 
@@ -138,7 +137,7 @@ async def test_pay_insufficient_funds_is_friendly():
 
     message = ctx.send.call_args.args[0]
     assert "Not enough coins" in message
-    assert "**3**" in message
+    assert "**3**" not in message
     log.assert_not_awaited()
 
 
@@ -148,3 +147,22 @@ def test_pay_never_uses_the_banned_give_token():
     names = {EconomyCog.pay.name, *EconomyCog.pay.aliases}
     assert "give" not in names
     assert names == {"pay", "transfer"}
+
+
+async def test_wallet_rechecks_target_consent_at_private_open(monkeypatch):
+    ctx, member = _ctx(), _member()
+    coins = AsyncMock(return_value=1234)
+    share = AsyncMock(return_value=False)
+    monkeypatch.setattr("cogs.economy_cog.db.get_coins", coins)
+    monkeypatch.setattr("services.member_menu.shares_wallet", share)
+    await EconomyCog.balance.callback(_cog(), ctx, member)
+    launcher = ctx.send.await_args.kwargs["view"]
+    assert "embed" not in ctx.send.await_args.kwargs
+    click = MagicMock(user=ctx.author, guild_id=ctx.guild.id)
+    denied, _ = await launcher.build(click)
+    assert "private" in denied.description
+    coins.assert_not_awaited()
+    share.return_value = True
+    allowed, _ = await launcher.build(click)
+    assert "1,234" in allowed.fields[0].value
+    coins.assert_awaited_once_with(member.id,ctx.guild.id)

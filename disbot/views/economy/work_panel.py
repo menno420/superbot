@@ -103,7 +103,6 @@ class _JobSelect(discord.ui.Select):
         )
         embed.add_field(name="Earned", value=f"**+{done.pay}** 🪙", inline=True)
         embed.add_field(name="XP gained", value=f"**+{done.xp}** XP", inline=True)
-        embed.add_field(name="Balance", value=f"**{done.balance}** 🪙", inline=True)
         embed.add_field(
             name="Job mastery",
             value=f"{done.times}× worked (+{bonus_pct}% pay)",

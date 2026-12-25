@@ -80,7 +80,6 @@ class EconomyPanelView(PersistentView):
         embed.add_field(
             name="Coins earned", value=f"**+{claim.amount}** 🪙", inline=True
         )
-        embed.add_field(name="Balance", value=f"**{claim.balance}** 🪙", inline=True)
         embed.add_field(
             name="Streak",
             value=f"🔥 **{claim.streak}** day{'' if claim.streak == 1 else 's'}",
@@ -132,7 +131,6 @@ class EconomyPanelView(PersistentView):
             )
             return
 
-        xp_row = await db.get_xp(uid, gid)
         embed = discord.Embed(
             title="💼 Job Center",
             description=(
@@ -141,8 +139,6 @@ class EconomyPanelView(PersistentView):
             ),
             color=INFO_COLOR,
         )
-        embed.add_field(name="Level", value=str(xp_row["level"]), inline=True)
-        embed.add_field(name="Coins", value=f"{xp_row.get('coins', 0)} 🪙", inline=True)
         embed.set_footer(text="Pick a job from the dropdown, or click ↩ Back.")
 
         work_view = _WorkSubView(
@@ -178,7 +174,7 @@ class EconomyPanelView(PersistentView):
         row=1,
     )
     async def balance_btn(self, interaction: discord.Interaction, _: discord.ui.Button):
-        if not await safe_defer(interaction):
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
             return
         uid, gid = interaction.user.id, interaction.guild_id
         coins = await db.get_coins(uid, gid)
@@ -190,8 +186,8 @@ class EconomyPanelView(PersistentView):
         embed.set_thumbnail(url=interaction.user.display_avatar.url)
         embed.add_field(name="🪙 Coins", value=f"**{coins:,}**", inline=True)
         embed.add_field(name="🏆 Level", value=str(xp_row["level"]), inline=True)
-        embed.set_footer(text="Click ↩ Overview to return.")
-        await safe_edit(interaction, embed=embed, view=self)
+        embed.set_footer(text="Only you can see this wallet.")
+        await safe_followup(interaction, embed=embed, ephemeral=True)
 
     @discord.ui.button(
         label="🎒 Inventory",
