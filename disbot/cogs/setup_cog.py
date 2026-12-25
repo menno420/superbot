@@ -133,7 +133,10 @@ class SetupCog(commands.Cog):
         *,
         description: str = "",
     ) -> None:
-        """Point to the private slash command for a suggested setup plan."""
+        """Describe your server in words; propose how to wire it to the bot.
+
+        Use /setup-describe to submit the description and review the plan privately.
+        """
         from cogs.setup._describe_entry import open_describe_from_prefix
 
         await open_describe_from_prefix(ctx, description)
@@ -566,7 +569,10 @@ class SetupCog(commands.Cog):
     @admin_or_owner()
     @commands.guild_only()
     async def setup_status_prefix(self, ctx: commands.Context) -> None:
-        """Keep status, channel links and delegated member names private."""
+        """Quick at-a-glance setup state — prefix twin of ``/setup-status``.
+
+        The alias ``!setup-status`` directs you to /setup-status for private details.
+        """
         if isinstance(ctx.author, discord.Member):
             await ctx.send("Use `/setup-status` for a private setup report.")
 
