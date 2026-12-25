@@ -8,6 +8,10 @@ two helpers so an owner reads "Total channel — not set", never the storage for
 
 from __future__ import annotations
 
+import logging
+
+logger = logging.getLogger("bot.views.settings.labels")
+
 _ABBREVIATIONS = {"ai": "AI", "dm": "DM", "xp": "XP"}
 
 
@@ -43,4 +47,24 @@ def plain_value(value: object, hint: str | None = None) -> str:
     return str(value)
 
 
-__all__ = ["plain_value", "setting_label"]
+def failure_text(exc: Exception) -> str:
+    """A change that was refused, in one sentence without programmer words.
+
+    A setting's own check says what is wrong with the value (it is the cause of
+    the validation error). Everything else names internals, so it is logged.
+    """
+    # By name, as control_api does: this file only words things, it changes nothing.
+    kind = type(exc).__name__
+    why = str(exc.__cause__ or "")
+    if kind == "SettingsValidationError" and why:
+        if not why.startswith("expected"):
+            return f"❌ Not saved: {why}."
+    if kind in ("SettingsCoercionError", "SettingsValidationError"):
+        return "❌ Not saved: that value does not fit this setting."
+    if kind == "UnauthorizedSettingsMutationError":
+        return "❌ Not saved: you are not allowed to change this setting."
+    logger.warning("setting not saved", exc_info=exc)
+    return "❌ Not saved: something went wrong on my side. Try again in a minute."
+
+
+__all__ = ["failure_text", "plain_value", "setting_label"]

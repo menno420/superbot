@@ -319,6 +319,46 @@ def test_approve_idempotent_when_already_moderated(
     app_module._MODERATION_LIMITER.reset()
 
 
+async def test_two_quick_approvals_make_one_issue(monkeypatch, app_module):
+    """A double press made two GitHub issues of one report."""
+    import asyncio
+
+    report = {"id": 7}
+    monkeypatch.setattr(
+        app_module.submissions_db, "list_pending", AsyncMock(return_value=[report])
+    )
+    monkeypatch.setattr(app_module.submissions_db, "attach_issue_url", AsyncMock())
+    monkeypatch.setattr(app_module.submissions_db, "set_status", AsyncMock())
+    monkeypatch.setattr(app_module.submissions_db, "is_configured", lambda: True)
+    monkeypatch.setattr(app_module.github_mirror, "is_configured", lambda: True)
+    monkeypatch.setattr(app_module, "_is_bot_owner", lambda _session: True)
+    monkeypatch.setattr(
+        app_module.websession,
+        "read",
+        lambda _request: {"user": {"id": "42"}, "csrf": _TEST_CSRF},
+    )
+
+    async def slow(_row):
+        await asyncio.sleep(0.01)
+        return "https://example.test/1"
+
+    create = AsyncMock(side_effect=slow)
+    monkeypatch.setattr(app_module.github_mirror, "create_issue", create)
+    app_module._MODERATION_LIMITER.reset()
+
+    def press():
+        return app_module._moderate(
+            None, 7, app_module.submissions_db.STATUS_APPROVED, _TEST_CSRF
+        )
+
+    await asyncio.gather(press(), press())
+    assert create.await_count == 1
+    create.side_effect = RuntimeError("away")
+    await press()  # a failure lets go again
+    assert app_module._APPROVING == set()
+    app_module._MODERATION_LIMITER.reset()
+
+
 def test_approve_disabled_when_mirror_dormant(client, monkeypatch, as_owner, app_module):
     monkeypatch.setattr(app_module.submissions_db, "is_configured", lambda: True)
     monkeypatch.setattr(app_module.github_mirror, "is_configured", lambda: False)

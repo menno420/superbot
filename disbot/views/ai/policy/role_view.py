@@ -75,7 +75,7 @@ class RolePolicyModal(discord.ui.Modal):
         # category modals — Discord may hand us either ``discord.Role``
         # or ``app_commands.AppCommandRole``; the modal uses ``.id``,
         # ``.name``, and ``.mention`` only.
-        super().__init__(title=f"AI policy · @{role.name}", timeout=180)
+        super().__init__(title=f"AI policy · @{role.name}"[:45], timeout=180)
         self.role = role
         # The saved rule: a blank field clears, so the form opens on what is set.
         stored = stored or {}

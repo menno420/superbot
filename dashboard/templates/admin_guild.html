@@ -3,6 +3,7 @@
 {% block title %}{{ guild.name }} — SuperBot control panel{% endblock %}
 {% set field = "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm" %}
 {% set save = "rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-medium hover:bg-sky-500" %}
+{% set quiet = "rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium hover:bg-slate-800" %}
 {% set names = {} %}
 {% for c in catalogue %}{% set _ = names.update({c.key: (c.emoji or '') ~ ' ' ~ (c.display_name or c.key)}) %}{% endfor %}
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}" />{% endmacro %}
@@ -33,7 +34,7 @@
 <div class="when-idle">
   {% set left = steps|rejectattr('done')|list|length %}
   {% if steps %}
-  <a href="{{ '/demo' if demo else '/admin/' ~ guild.id }}/setup" class="mb-3 flex items-center gap-3 rounded-xl border px-4 py-3.5 {{ 'border-sky-700 bg-sky-950 hover:border-sky-600' if left else 'border-slate-800 bg-slate-900/70 hover:border-sky-600' }}">
+  <a id="setup-card" href="{{ '/demo' if demo else '/admin/' ~ guild.id }}/setup" class="mb-3 flex items-center gap-3 rounded-xl border px-4 py-3.5 {{ 'border-sky-700 bg-sky-950 hover:border-sky-600' if left else 'border-slate-800 bg-slate-900/70 hover:border-sky-600' }}">
     <span class="min-w-0 flex-1"><span class="block font-semibold">{{ 'Set up your server' if left else 'Go through the setup again' }}</span>
       <span class="block text-sm text-slate-300">{% if left %}{{ steps|length - left }} of {{ steps|length }} steps done. Welcome, staff, spam and a log, one at a time.{% else %}All {{ steps|length }} steps are done.{% endif %}</span></span>
     <span class="text-slate-400" aria-hidden="true">›</span>
@@ -87,7 +88,8 @@
               <div class="font-medium">{{ s.label }}</div>
               {% if s.help %}<div class="text-sm text-slate-400">{{ s.help }}</div>{% endif %}
               {% if not s.valid|default(true) %}<div class="text-sm text-amber-300">The saved value can not be used. The usual one is used.</div>{% endif %}
-              {% if s.kind == 'number' and s.default is not none and s.default != '' %}<div class="text-sm text-slate-400">Usually {{ s.default }}</div>{% endif %}
+              {% set usual = 'Usually ' ~ s.default ~ '.' if s.kind == 'number' and s.default is not none and s.default != '' else '' %}
+              {% if s.limit or usual %}<div class="text-sm text-slate-400">{{ s.limit }} {{ usual }}</div>{% endif %}
               <div class="said text-sm" role="status"></div>
             </div>
             {% if s.kind == 'switch' %}
@@ -143,14 +145,34 @@
   <details class="rounded-xl border border-slate-800 bg-slate-900/70">
   <summary class="cursor-pointer px-4 py-3.5 font-medium">Rename or hide parts of <code>!help</code></summary>
   <div class="border-t border-slate-800 p-4">
-  <p class="mb-4 text-sm text-slate-400">What you leave empty stays as it is.</p>
+  <div id="help-changes">
   {% if overlay.get('rows') %}
-    <ul class="mb-4 space-y-1 rounded-xl border border-slate-800 bg-slate-950/50 p-3 text-sm text-slate-300">
+    <h3 class="mb-2 font-semibold">What you changed</h3>
+    <ul class="mb-3 divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950/50 px-3 text-sm text-slate-300">
       {% for r in overlay.rows %}
-        <li>{{ names.get(r.entity_key, r.entity_key) }}{% if r.display_hidden %} · hidden{% endif %}{% if r.display_name %} · called “{{ r.display_name }}”{% endif %}{% if r.description %} · own description{% endif %}</li>
+        <li><form method="post" action="/admin/{{ guild.id }}/help/overlay" class="flex flex-wrap items-center gap-3 py-2">
+          {{ csrf() }}
+          <input type="hidden" name="entity" value="{{ r.entity_kind }}:{{ r.entity_key }}" />
+          <input type="hidden" name="undo" value="1" />
+          <span class="min-w-0 flex-1 basis-56">{{ names.get(r.entity_key, r.entity_key) }}{% if r.display_hidden %} · hidden{% endif %}{% if r.display_name %} · called “{{ r.display_name }}”{% endif %}{% if r.description %} · own description{% endif %} <span class="said text-sm" role="status"></span></span>
+          <button type="submit" class="{{ quiet }}" aria-label="Put {{ names.get(r.entity_key, r.entity_key) }} back to normal">Put back</button>
+        </form></li>
       {% endfor %}
     </ul>
+    {% if overlay.rows|length > 1 %}
+    <details class="mb-6 text-sm">
+      <summary class="cursor-pointer py-2 text-slate-300 underline">Put everything back</summary>
+      <form method="post" action="/admin/{{ guild.id }}/help/reset" class="flex flex-wrap items-center gap-3 py-2">
+        {{ csrf() }}
+        <span class="min-w-0 flex-1 basis-56 text-slate-300">All names, descriptions and hidden parts go back to normal, and so does the first page. <span class="said text-sm" role="status"></span></span>
+        <button type="submit" class="{{ quiet }}">Yes, put everything back</button>
+      </form>
+    </details>
+    {% endif %}
   {% endif %}
+  </div>
+  <h3 class="mb-1 font-semibold">Change a part</h3>
+  <p class="mb-3 text-sm text-slate-400">What you leave empty stays as it is.</p>
   <form method="post" action="/admin/{{ guild.id }}/help/overlay" class="mb-6 grid gap-3 sm:grid-cols-2">
     {{ csrf() }}
     <label class="text-sm text-slate-300">Part of the menu
@@ -166,7 +188,8 @@
     <label class="text-sm text-slate-300">New description<input name="description" class="{{ field }} mt-1 text-slate-100" /></label>
     <div><button type="submit" class="{{ save }}">Save</button> <span class="said text-sm" role="status"></span></div>
   </form>
-  <h3 class="mb-2 border-t border-slate-800 pt-4 font-semibold">First page of the Help menu</h3>
+  <h3 class="mb-1 border-t border-slate-800 pt-4 font-semibold">First page of the Help menu</h3>
+  <p class="mb-3 text-sm text-slate-400">Empty a field to get the usual text back.</p>
   <form method="post" action="/admin/{{ guild.id }}/help/home" class="grid gap-3">
     {{ csrf() }}
     <label class="text-sm text-slate-300">Title<input name="title" value="{{ home.get('title') or '' }}" class="{{ field }} mt-1 text-slate-100" /></label>
@@ -208,6 +231,11 @@
       if (!list || turn !== asked) return; // no answer from the bot, or a newer question
       document.getElementById("attention").replaceChildren(...list.children);
       document.getElementById("all-good").hidden = fresh.getElementById("all-good").hidden;
+      // The steps done, and what was changed in the Help menu.
+      for (const id of ["setup-card", "help-changes"]) {
+        const mine = document.getElementById(id), next = fresh.getElementById(id);
+        if (mine && next && mine.innerHTML !== next.innerHTML) mine.replaceWith(next);
+      }
       const key = (f) => f.elements.cog_name.value;
       const state = (f) => {
         const sw = f.querySelector("[role=switch]"), why = f.querySelector(".text-amber-300");
