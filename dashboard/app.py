@@ -1255,9 +1255,9 @@ async def _admin_page(request: Request, guild_id: str, template: str) -> Respons
             "message": "That server is not in your list. If you became an "
             "administrator just now, sign out and in again.",
         }
-        resp = RedirectResponse("/admin", status_code=302)
-        websession.write(resp, session)
-        return resp
+        away = RedirectResponse("/admin", status_code=302)
+        websession.write(away, session)
+        return away
     authority = None
     current: dict[str, Any] = _blank_current()
     if control_client.is_configured():
