@@ -6,6 +6,8 @@
 What matters most to him: everything that exists works without bugs and looks clear. The website should make setting up and
 changing a server easier than Discord does, and the panels in Discord must stay easy too.
 
+**The plan, with what is cut and what only he decides: [`wishes-plan-2026-12-25.md`](wishes-plan-2026-12-25.md).**
+
 | # | Wish | Where it stands |
 |---|---|---|
 | 1 | A guided setup on the website, and choosing where the log and announcements go | live since #2646. Only seen in the demo: signing in to the panel is not switched on yet |
