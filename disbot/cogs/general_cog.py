@@ -10,6 +10,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from core.runtime.interaction_helpers import safe_defer, safe_followup
+from services import command_reach
 from services.quiz import topics
 from services.quiz_service import QuizError
 from utils import dice
@@ -235,7 +236,9 @@ class General(commands.Cog):
         except dice.DiceError as exc:
             await interaction.response.send_message(f"❌ {exc}", ephemeral=True)
             return
-        await interaction.response.send_message(line)
+        await interaction.response.send_message(
+            line, ephemeral=command_reach.answers_privately(interaction)
+        )
 
     @commands.command(name="flip", aliases=["coinflip"])
     async def flip(self, ctx: commands.Context) -> None:
