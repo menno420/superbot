@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:32:01Z",
+    "generated_at": "2026-12-25T20:44:18Z",
     "build": {
-      "commit": "ebb6cf26",
-      "subject": "Merge main",
-      "committed_at": "2026-12-25T20:32:01Z"
+      "commit": "419c470e",
+      "subject": "Merge main into the clock for planned posts",
+      "committed_at": "2026-12-25T20:44:18Z"
     }
   },
   "counts": {

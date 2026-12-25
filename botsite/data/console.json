@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:32:01Z",
+    "generated_at": "2026-12-25T20:44:18Z",
     "build": {
-      "commit": "ebb6cf26",
-      "subject": "Merge main",
-      "committed_at": "2026-12-25T20:32:01Z"
+      "commit": "419c470e",
+      "subject": "Merge main into the clock for planned posts",
+      "committed_at": "2026-12-25T20:44:18Z"
     },
     "schema_version": 1
   },
@@ -109,6 +109,14 @@
       "file": "2026-12-25-private-member-entry.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Private member entry and shared results",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-posts-clock.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Posts on a schedule, part 1a: a clock that never sends twice",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -479,14 +487,6 @@
       "title": "2026-12-24 — Exploration games: simpler, and good on a phone",
       "status": "complete",
       "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-dual-image-generation.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — dual Cloudflare image generation",
-      "status": "complete",
-      "run_type": "manual",
       "self_initiated": false
     }
   ],

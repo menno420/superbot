@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:39:21Z",
+    "generated_at": "2026-12-25T20:44:18Z",
     "build": {
-      "commit": "e35d3c86",
+      "commit": "419c470e",
       "subject": "Merge main into the clock for planned posts",
-      "committed_at": "2026-12-25T20:39:21Z"
+      "committed_at": "2026-12-25T20:44:18Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3794,7 +3794,7 @@
       "file": "2026-12-25-posts-clock.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Posts on a schedule, part 1a: a clock that never sends twice",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },

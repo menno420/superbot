@@ -1,6 +1,6 @@
 # 2026-12-25 — Posts on a schedule, part 1a: a clock that never sends twice
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed
 
 - **📊 Model:** claude · opus-5.6 · medium · feature build
