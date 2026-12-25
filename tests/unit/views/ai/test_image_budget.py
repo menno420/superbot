@@ -40,9 +40,17 @@ async def test_owner_sees_today_and_this_month_in_fallback(report, monkeypatch):
     fields = {f.name: f.value for f in asked.edit_original_response.await_args.kwargs["embed"].fields}
     assert "**7,800** left\n1,200 of 9,000 · 15 requests" in fields["Today"]
     assert "**244,433** left\n34,567 of 279,000 · 400 requests" in fields["This month"]
-    assert "**3,000** neurons" in fields["Daily limits"]
+    assert "**3,000** neurons for members and **1,500** for adventures" in fields["Daily limits"]
     assert "**10** requests across all servers" in fields["Daily limits"]
     assert "⚠️ Settings not used" not in fields
+
+
+async def test_the_text_above_the_chart_names_what_one_server_may_use(report):
+    """Seen live: adventures stood at 49%, and one server got no more pictures."""
+    asked = event(OWNER)
+    await page.open_image_budget(asked)
+    said = asked.edit_original_response.await_args.kwargs["content"]
+    assert "3,000 for members and 1,500 for adventures" in said
 
 
 @pytest.mark.parametrize(("used", "limit", "reading"), [

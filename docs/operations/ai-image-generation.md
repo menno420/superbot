@@ -162,8 +162,9 @@ adds its own scenes to that, from the same Adventure budget.
 - No picture for one scene: look for `no adventure picture for <story>/<scene>` in the worker's log. `blocked` with a
   text that passes means that the finished picture was refused. The flooded passage had that with its skeleton; the
   `picture` line now leaves it out and the story keeps it. A refused scene is tried again after a restart.
-  A `picture` line with a child in it gives no picture: "a child's drawing" and "children toast marshmallows" had none
-  on 2026-12-25. A test keeps such words out.
+- First look at **Image budget** in the AI panel. One server gets 14 new scene pictures a day (1,500 neurons of 104
+  each); after that a new scene has none until midnight UTC, and a kept picture still shows. Seen live on 2026-12-25
+  at 1,459, and first mistaken for a refused text.
 
 ## What the safety check refuses
 
@@ -208,6 +209,6 @@ you make pictures?"; the Image budget page; adventure pictures in both looks (4 
 stories), one that stays during a fight, a kept one for a second group and after a restart; a knight fighting a dragon
 gets a picture, a warrior covered in blood does not.
 
-**Not seen, tests only:** a member reaching 10 in a day, a server reaching its half, the daily and monthly ceilings,
-and a changed budget variable. No limit was reached and no budget number was changed. Also not seen: the other 19
+**Not seen, tests only:** a member reaching 10 in a day, the daily and monthly ceilings,
+and a changed budget variable. A server reached its share for adventures on 2026-12-25; no budget number was changed. Also not seen: the other 19
 scenes, a picture for a member who is not the owner, and an adventure fight through the new check.

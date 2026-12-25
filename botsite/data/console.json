@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T14:07:28Z",
+    "generated_at": "2026-12-25T14:37:32Z",
     "build": {
-      "commit": "a6fd5c8a",
-      "subject": "Two scene pictures without a child in the text; live results of the new pictures",
-      "committed_at": "2026-12-25T14:07:28Z"
+      "commit": "94d41e53",
+      "subject": "The budget page names what one server may use for adventures; the missing pictures were that limit",
+      "committed_at": "2026-12-25T14:37:32Z"
     },
     "schema_version": 1
   },
@@ -85,6 +85,14 @@
       "file": "2026-12-25-private-member-entry.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Private member entry and shared results",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-picture-limit.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — The missing pictures were the daily limit, not the text",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-engine.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — adventure engine: the plan and the first story",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -810,20 +810,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-next-round-founding-prompts",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "review/verify",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-session-handoff-fleet-mgmt",
       "date": "2026-07-11",
@@ -3598,6 +3584,20 @@
     },
     {
       "session": "2026-12-25-sheep-drawing",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-picture-limit",
       "date": "2026-12-25",
       "model": "opus-5.6",
       "effort": "low",
