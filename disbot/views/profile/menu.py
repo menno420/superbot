@@ -122,7 +122,7 @@ class MenuPage(PersonalPage):
         if editing:
             self.title = "Customize · this server"
             self.text = "Hide removes a shortcut and its pin. Progress, participation and direct commands stay the same. Restore here anytime."
-            self.remove_item(self.customize)
+            self.customize.label = "Help layout"
             keys = list(names)[page * 25 : (page + 1) * 25]
             for row, (action, label, subset) in enumerate(
                 (
@@ -170,7 +170,21 @@ class MenuPage(PersonalPage):
     async def customize(
         self, interaction: discord.Interaction, _: discord.ui.Button
     ) -> None:
-        await show_menu(interaction, editing=True)
+        if not self.editing:
+            await show_menu(interaction, editing=True)
+            return
+
+        from views.private_panel import private_response
+        from views.settings.destinations import DestinationError, open_destination
+
+        if not await safe_defer(interaction):
+            return
+        try:
+            embed, view = await open_destination(interaction, "member:help.home_look")
+        except DestinationError as exc:
+            await safe_followup(interaction, str(exc), ephemeral=True)
+            return
+        await private_response(interaction, embed, view)
 
     @discord.ui.button(label="All features", row=4)
     async def all_features(

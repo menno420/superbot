@@ -118,3 +118,29 @@ async def test_failed_save_has_no_success_event(monkeypatch):
     commit.assert_not_called()
     assert reply.await_args.kwargs["ephemeral"]
     assert "private" not in reply.await_args.args[1]
+
+
+async def test_customize_links_to_layout_without_an_extra_row_or_write(rows, monkeypatch):
+    from views import private_panel
+    from views.settings import destinations
+
+    member = MagicMock(id=42)
+    names = {f"game:{i}": str(i) for i in range(54)}
+    saved = menus.Choices.parse({"pins": ["game:1"], "hidden": ["game:2"]})
+    normal = menu.MenuPage(member, names, saved)
+    page = menu.MenuPage(member, names, saved, editing=True)
+    assert normal.customize.label == "Customize"
+    assert page.customize.label == "Help layout"
+    assert len(page.to_components()) == 5
+    assert page.next_page in page.children and page.reset in page.children
+    interaction = MagicMock(user=member, guild_id=1)
+    panel = (discord.Embed(), discord.ui.View())
+    opener = AsyncMock(return_value=panel)
+    deliver = AsyncMock()
+    monkeypatch.setattr(menu, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(destinations, "open_destination", opener)
+    monkeypatch.setattr(private_panel, "private_response", deliver)
+    await page.customize.callback(interaction)
+    opener.assert_awaited_once_with(interaction, "member:help.home_look")
+    deliver.assert_awaited_once_with(interaction, *panel)
+    assert not rows
