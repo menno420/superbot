@@ -23,7 +23,7 @@ only — never a value**; the values live in Railway service variables
 | `CLOUDFLARE_API_TOKEN` | core | `disbot/core/runtime/ai/providers/cloudflare_image.py:88` *(default)*<br>`disbot/core/runtime/ai/providers/cloudflare_image.py:97` |
 | `DATABASE_URL` | utils | `disbot/utils/db/pool.py:41` |
 | `DISCORD_BOT_TOKEN_PRODUCTION` | config | `disbot/config.py:19` |
-| `YOUTUBE_API_KEY` | services | `disbot/services/diagnostic_embeds.py:1417`<br>`disbot/services/youtube_fetch_service.py:23` |
+| `YOUTUBE_API_KEY` | services | `disbot/services/diagnostic_embeds.py:1419`<br>`disbot/services/youtube_fetch_service.py:23` |
 
 ## Optional (a default is always supplied)
 
