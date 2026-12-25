@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from utils.card_render import RGB, CardCanvas, initials
-from utils.scenes import open_canvas, shade
+from utils.scenes import Scene, open_canvas, shade
 
 WIDTH = 760
 BANNER_HEIGHT = 190
@@ -51,7 +51,7 @@ def _disc(
 def render_ranking(
     title: str,
     rows: Sequence[PictureRow],
-    scene: str,
+    scene: str | Scene,
 ) -> bytes | None:
     """The first three on a podium, the others in a list below it."""
     if not rows:
@@ -63,6 +63,10 @@ def render_ranking(
         return None
     theme = canvas.theme
     shade(canvas, (0, 0, WIDTH, height), strength=0.3, radius=0)
+    # A strip as wide as the title: white on a light picture cannot be read.
+    half = min(350, int(canvas.draw.textlength(title, canvas.font(31, bold=True))) // 2)
+    middle = WIDTH // 2
+    shade(canvas, (middle - half - 24, 12, middle + half + 24, 64), strength=0.6)
     canvas.text((WIDTH // 2, 38), title, size=31, bold=True, anchor="mm", max_width=700)
     for row, (x, tall, radius) in zip(rows[:3], _BLOCKS, strict=False):
         top = _PODIUM_FLOOR - tall
@@ -133,7 +137,7 @@ def render_quiz_banner(
     topic: str,
     progress: str,
     score: str,
-    scene: str,
+    scene: str | Scene,
     *,
     marks: Sequence[bool | None] = (),
     total: int = 0,
@@ -167,7 +171,7 @@ def render_quiz_result(
     name: str,
     headline: str,
     details: str,
-    scene: str,
+    scene: str | Scene,
     *,
     avatar: bytes | None = None,
     marks: Sequence[bool | None] = (),

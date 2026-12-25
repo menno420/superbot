@@ -205,3 +205,17 @@ def test_a_bloons_section_with_one_thing_opens_that_thing():
     from views.btd6.hub_panels import _CATEGORIES
 
     assert [k for k, v in _CATEGORIES.items() if len(v[3]) == 1] == ["strategy", "profile", "status"]
+
+
+async def test_undo_and_cancel_leave_no_old_words_or_buttons(monkeypatch):
+    # safe_edit reads None as "leave it", so the old line and Undo stayed (seen live).
+    shown = AsyncMock()
+    monkeypatch.setattr("services.settings_mutation.SettingsMutationPipeline.set_value", AsyncMock(return_value=SimpleNamespace(old_value=30, new_value=20)))
+    monkeypatch.setattr(offers, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(offers, "safe_edit", shown)
+    interaction = _interaction()
+    await offers.SettingProposalView(interaction.user, "quiz_seconds", 20, undo=True).change.callback(interaction)
+    await offers.SettingProposalView(interaction.user, "quiz_seconds", 20).cancel.callback(interaction)
+    assert shown.await_count == 2
+    for call in shown.await_args_list:
+        assert call.kwargs["content"] == "" and call.kwargs["view"].children == []

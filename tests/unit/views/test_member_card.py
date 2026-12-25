@@ -110,7 +110,7 @@ async def test_staff_facts(monkeypatch):
     monkeypatch.setattr("utils.db.get_warnings", AsyncMock(return_value=1))
     monkeypatch.setattr("utils.db.tickets.ticket_count_open_for_user", AsyncMock(return_value=0))
     got = dict(await cards.staff_facts(_member()))
-    assert got["User ID"] == "`5`" and got["Warnings"] == "1" and got["Last staff actions"] == "warn: no reason"
+    assert got["User ID"] == "`5`" and got["Warnings"] == "1" and got["Last actions"] == "Warned: no reason"
     assert all(got.values())
 
 
