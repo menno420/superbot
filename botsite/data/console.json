@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T17:34:15Z",
+    "generated_at": "2026-12-25T17:08:15Z",
     "build": {
-      "commit": "dd4b7af1",
-      "subject": "Merge branch 'claude/channels-page' of https://github.com/menno420/superbot into claude/channels-page",
-      "committed_at": "2026-12-25T17:34:15Z"
+      "commit": "52f289b0",
+      "subject": "Merge main into the Channels page; show parts with a choice of their own",
+      "committed_at": "2026-12-25T17:08:15Z"
     },
     "schema_version": 1
   },

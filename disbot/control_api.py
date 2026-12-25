@@ -223,25 +223,31 @@ class _ControlError(Exception):
         self.message = message
 
 
-# Seam exception class-name → HTTP status. Mapping by name keeps imports
-# function-local (the services' cycle discipline) and is robust: 4xx for caller
-# error, 403 for authority, 503 for an operator kill-switch.
-_SEAM_ERROR_STATUS: dict[str, int] = {
+# Seam exception class-name → HTTP status and the words for the website. The
+# exception's own text can name internals, so only the log gets it. Mapping by name keeps
+# imports function-local (the services' cycle discipline) and is robust. A caller's
+# mistake is 400, missing authority 403, an operator kill-switch 503.
+_NOT_ALLOWED = "you are not allowed to change this here"
+_NOT_A_SETTING = "this setting can not be changed here"
+_SEAM_ERRORS: dict[str, tuple[int, str]] = {
     # settings_mutation
-    "UnauthorizedSettingsMutationError": 403,
-    "SettingsMutationDisabledError": 503,
-    "UnknownSubsystemError": 400,
-    "UndeclaredSettingError": 400,
-    "UnmigrateableSettingError": 400,
-    "SettingsCoercionError": 400,
-    "SettingsValidationError": 400,
-    "InvalidActorTypeError": 400,
+    "UnauthorizedSettingsMutationError": (403, _NOT_ALLOWED),
+    "SettingsMutationDisabledError": (503, "changing settings is switched off"),
+    "UnknownSubsystemError": (400, _NOT_A_SETTING),
+    "UndeclaredSettingError": (400, _NOT_A_SETTING),
+    "UnmigrateableSettingError": (400, _NOT_A_SETTING),
+    "SettingsCoercionError": (400, "that value does not fit this setting"),
+    "SettingsValidationError": (400, "that value is not allowed for this setting"),
+    "InvalidActorTypeError": (400, _NOT_A_SETTING),
     # help_overlay_mutation
-    "UnauthorizedHelpOverlayMutationError": 403,
-    "InvalidHelpOverlayValueError": 400,
+    "UnauthorizedHelpOverlayMutationError": (403, _NOT_ALLOWED),
+    "InvalidHelpOverlayValueError": (
+        400,
+        "that text is empty, too long or not allowed",
+    ),
     # ai_policy_mutation
-    "UnauthorizedAIPolicyMutationError": 403,
-    "InvalidAIPolicyValueError": 400,
+    "UnauthorizedAIPolicyMutationError": (403, _NOT_ALLOWED),
+    "InvalidAIPolicyValueError": (400, "that is not a choice for the AI"),
 }
 
 
@@ -284,13 +290,12 @@ async def _authed_write_context(
 
 
 def _seam_error_or_500(exc: Exception, context: str) -> web.Response:
-    """Map a known seam exception to its HTTP status, else log + 500."""
-    status = _SEAM_ERROR_STATUS.get(type(exc).__name__)
-    if status is not None:
-        return _json_response(
-            {"error": str(exc), "kind": type(exc).__name__},
-            status=status,
-        )
+    """Map a known seam exception to its status and words, else log + 500."""
+    kind = type(exc).__name__
+    if kind in _SEAM_ERRORS:
+        status, words = _SEAM_ERRORS[kind]
+        logger.info("control_api: %s refused (%s)", context, kind, exc_info=True)
+        return _json_response({"error": words, "kind": kind}, status=status)
     logger.exception("control_api: unexpected error in %s mutation", context)
     return _json_response({"error": "internal error"}, status=500)
 

@@ -524,6 +524,8 @@ async def test_settings_maps_unauthorized_to_403(monkeypatch):
     )
     assert resp.status == 403
     assert json.loads(resp.text)["kind"] == "UnauthorizedSettingsMutationError"
+    # The exception's own words can name internals: they go to the log only.
+    assert "missing capability" not in resp.text
 
 
 @pytest.mark.asyncio

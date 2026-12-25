@@ -15,6 +15,8 @@
 - Protection can not be switched off for one channel or category through the control API.
 - After the review, in a cloud session: the page now says so when one part of a feature (one cog, such as `BTD6OpsCog`)
   has a choice of its own, which the bot puts before the feature's.
+- When the bot refuses a change, the website gets plain fixed words; the exception's own text stays in the log (found by
+  the security scan, which holds the merge while it has a warning).
 
 **Decisions made alone:** Mining stays off in Arena and Adventures, so `!character` works in the Mine only. A type leaves
 levels, points, tickets, giveaways and sign-ups alone. The way back is kept in the browser, not in the bot. The demo has AI on.
