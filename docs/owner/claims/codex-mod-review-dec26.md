@@ -1,1 +1,0 @@
-- codex-mod-review-dec26 · Acceptance moderator follow-up. Scope covers views/moderation/main_panel.py, modals.py and focused action tests. Keep the existing authority and readiness services. · 2026-12-26
