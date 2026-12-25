@@ -1,14 +1,22 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:13:50Z",
+    "generated_at": "2026-12-25T20:26:18Z",
     "build": {
-      "commit": "8ae3c488",
-      "subject": "Merge main",
-      "committed_at": "2026-12-25T20:13:50Z"
+      "commit": "65cdbd0d",
+      "subject": "Take in the update of the branch",
+      "committed_at": "2026-12-25T20:26:18Z"
     },
     "schema_version": 1
   },
   "sessions": [
+    {
+      "file": "2026-12-25-wishes-plan.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Audit and plan for the owner's wishes",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
     {
       "file": "2026-12-25-two-player-games.md",
       "date": "2026-12-25",
@@ -77,7 +85,7 @@
       "file": "2026-12-25-setup-ai-panel-fixes.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Setup, AI and website panel: the confirmed bugs",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-daily-chart-spacing.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 - Daily chart spacing",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -846,20 +846,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-12-owner-live-part2-mineverse-signin",
-      "date": "2026-07-12",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-12-fleet-rearm-pack",
       "date": "2026-07-12",
@@ -3624,6 +3610,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-wishes-plan",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "planning",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

@@ -1,6 +1,6 @@
 # 2026-12-25 — Setup, AI and website panel: the confirmed bugs
 
-> **Status:** `in-progress`
+> **Status:** `complete`
 > **Run type:** owner-directed
 
 - **📊 Model:** claude · opus-5.6 · low · bug fixes
