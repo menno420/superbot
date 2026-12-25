@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -104,6 +105,17 @@ def test_the_prompt_has_the_look_and_the_picture_line_instead_of_the_text():
     assert prompt.startswith(LOOKS["dark"]) and prompt.endswith("Tall trees in mist")
     assert "woodland" not in prompt
     assert art._prompt(FOREST).startswith(LOOKS["storybook"])
+
+
+def test_no_scene_asks_for_a_picture_with_a_child_in_it():
+    """Seen live: "a child's drawing" and "children toast marshmallows" got no picture."""
+    told = [
+        f"{tale.key}/{scene.key}"
+        for tale in story.stories().values()
+        for scene in tale.scenes.values()
+        if re.search(r"\b(child|children|kids?|boys?|girls?)\b", art._prompt(scene), re.I)
+    ]
+    assert told == []
 
 
 def test_a_scene_takes_the_look_of_its_story_unless_it_names_one():
