@@ -2468,7 +2468,7 @@ const COMMANDS = [
     "status": "in-progress",
     "summary": "Shows everything you own.",
     "description": "Shows everything you own.",
-    "words": "Show your (or another user's) unified inventory hub.",
+    "words": "Open your inventory privately.",
     "usage": "!inventory",
     "aliases": [
       "inv"
