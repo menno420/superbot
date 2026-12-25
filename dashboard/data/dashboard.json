@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:47:56Z",
+    "generated_at": "2026-12-25T21:02:10Z",
     "build": {
-      "commit": "6bd1fde0",
-      "subject": "Close the session (review)",
-      "committed_at": "2026-12-25T20:47:56Z"
+      "commit": "0e8f2ec5",
+      "subject": "Merge main",
+      "committed_at": "2026-12-25T21:02:10Z"
     },
     "schema_version": 1,
     "counts": {
@@ -16,8 +16,8 @@
       "updates": 60,
       "env_vars": 49,
       "cogs": 60,
-      "commands": 547,
-      "setting_keys": 144,
+      "commands": 545,
+      "setting_keys": 145,
       "setting_domains": 24,
       "typed_settings": 123,
       "visible_subsystems": 48,
@@ -3759,6 +3759,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-setup-ai-panel-fixes.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Setup, AI and website panel: the confirmed bugs",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-rps-variations.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Rock Paper Scissors in ten variations",
@@ -3787,14 +3795,6 @@
       "date": "2026-12-25",
       "title": "2026-12-25 — Private member entry and shared results",
       "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-posts-screens.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Posts on a schedule: the screens in Discord",
-      "status": "in-progress",
       "run_type": "",
       "self_initiated": false
     },
@@ -4170,9 +4170,9 @@
   "bot_changelog": [
     {
       "date": "2026-12-25",
-      "title": "Plan your posts with /posts",
-      "kind": "feature",
-      "summary": "Administrators can prepare messages that SuperBot sends at a time they choose: every day, on chosen days, once on a date, or every few hours. Posts do not go out yet; the page says so until this is switched on for SuperBot."
+      "title": "Setup, the AI and the control panel stop surprising you",
+      "kind": "fix",
+      "summary": "Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished."
     },
     {
       "date": "2026-12-25",
@@ -4500,34 +4500,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-13-hub-upkeep-codex-p2",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-13-mineverse-flag-1",
-      "date": "2026-07-13",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "runtime-feature",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-13-multi-repo-orientation-review",
       "date": "2026-07-13",
@@ -7299,6 +7271,34 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-25-setup-ai-panel-fixes",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-posts-clock",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -7600,7 +7600,7 @@
       "usages": [
         {
           "file": "disbot/services/automation_scheduler.py",
-          "line": 561,
+          "line": 569,
           "layer": "services",
           "has_default": true
         }
@@ -14416,30 +14416,6 @@
       "is_cog": true,
       "commands": [
         {
-          "name": "posts",
-          "type": "prefix",
-          "is_group": false,
-          "parent": null,
-          "access": "administrator",
-          "aliases": [],
-          "brief": "Plan messages that SuperBot sends at the time you choose.",
-          "classification": "",
-          "has_panel": false,
-          "button_backed": false
-        },
-        {
-          "name": "posts",
-          "type": "slash",
-          "is_group": false,
-          "parent": null,
-          "access": "administrator",
-          "aliases": [],
-          "brief": "Plan messages that SuperBot sends at the time you choose.",
-          "classification": "",
-          "has_panel": false,
-          "button_backed": false
-        },
-        {
           "name": "server-management",
           "type": "slash",
           "is_group": false,
@@ -15660,6 +15636,10 @@
           "hint": "When ON, the bot may scan recent channel history via Discord's API to backfill its memory cache when the in-process buffer holds fewer messages than the configured window requires. OFF means memory is limited to messages the bot observed since process start.",
           "allowed_values": [],
           "default": false
+        },
+        {
+          "constant": "AI_MEMORY_FORGOTTEN",
+          "key": "ai_memory_forgotten"
         },
         {
           "constant": "AI_REVIEW_CHANNEL",

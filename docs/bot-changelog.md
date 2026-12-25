@@ -36,6 +36,17 @@ kind, and the first description line; everything else is for humans.
 
 Administrators can prepare messages that SuperBot sends at a time they choose: every day, on chosen days, once on a date, or every few hours. Posts do not go out yet; the page says so until this is switched on for SuperBot.
 
+## 2026-12-25 — Setup, the AI and the control panel stop surprising you (fix)
+
+Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished.
+
+- A new server gets **All steps** as the highlighted setup button. Choosing the kind of server only fills in what you never chose: it no longer switches off a filter you had on.
+- In Command access, **Selected channels** needs a channel first, and the menu shows the channels you already chose.
+- XP and time rewards only offer roles the bot can give.
+- When the AI can't answer, you see a sign under your message: ⚠️ no answer, 🔒 your level is too low, ⏳ too soon. It also says when it can't open a video or file.
+- `!ai forget` really forgets, also when the AI may read older messages. The Behavior page has its menu again.
+- On the website you can put changes to the Help menu back, every field says what it takes, and a channel the bot can't write in is listed under "Needs your attention".
+
 ## 2026-12-25 — Bloons: clearer answers, readable leaderboards (fix)
 
 Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works.

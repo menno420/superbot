@@ -12,7 +12,7 @@
       </a>
     {% endfor %}
   </div>
-  <p class="mt-4 text-sm text-slate-400">Is SuperBot not in one of them yet? The page tells you when you open it.</p>
+  <p class="mt-4 text-sm text-slate-400">Is SuperBot not in one of them yet? The page tells you when you open it.<br />A server missing here? <a href="/auth/logout" class="underline hover:text-sky-300">Sign out</a> and in again to read your list anew.</p>
 {% else %}
-  <p class="text-slate-300">You are not an administrator of any server.</p>
+  <p class="text-slate-300">You are not an administrator of any server. Did that change just now? <a href="/auth/logout" class="underline hover:text-sky-300">Sign out</a> and in again.</p>
 {% endif %}

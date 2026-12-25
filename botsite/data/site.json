@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:47:56Z",
+    "generated_at": "2026-12-25T21:02:10Z",
     "build": {
-      "commit": "6bd1fde0",
-      "subject": "Close the session (review)",
-      "committed_at": "2026-12-25T20:47:56Z"
+      "commit": "0e8f2ec5",
+      "subject": "Merge main",
+      "committed_at": "2026-12-25T21:02:10Z"
     }
   },
   "counts": {
-    "commands": 547,
+    "commands": 545,
     "features": 48,
     "games": 12
   },
@@ -1823,42 +1823,6 @@
           "status": "ideas"
         }
       ],
-      "notes": null
-    },
-    {
-      "name": "posts",
-      "parent": "",
-      "type": "prefix",
-      "feature": "server_management",
-      "aliases": [],
-      "category": "admin",
-      "cooldown": null,
-      "permissions": "administrator",
-      "text": "Plan messages that SuperBot sends at the time you choose, such as every morning.",
-      "usage": "Plan messages that SuperBot sends at the time you choose.",
-      "description": null,
-      "use_cases": null,
-      "examples": [],
-      "status": "finished",
-      "linked_ideas": [],
-      "notes": null
-    },
-    {
-      "name": "posts",
-      "parent": "",
-      "type": "slash",
-      "feature": "server_management",
-      "aliases": [],
-      "category": "admin",
-      "cooldown": null,
-      "permissions": "administrator",
-      "text": "Plan messages that SuperBot sends at the time you choose, such as every morning.",
-      "usage": "Plan messages that SuperBot sends at the time you choose.",
-      "description": null,
-      "use_cases": null,
-      "examples": [],
-      "status": "finished",
-      "linked_ideas": [],
       "notes": null
     },
     {
@@ -17471,9 +17435,9 @@
   "bot_changelog": [
     {
       "date": "2026-12-25",
-      "title": "Plan your posts with /posts",
-      "kind": "feature",
-      "summary": "Administrators can prepare messages that SuperBot sends at a time they choose: every day, on chosen days, once on a date, or every few hours. Posts do not go out yet; the page says so until this is switched on for SuperBot."
+      "title": "Setup, the AI and the control panel stop surprising you",
+      "kind": "fix",
+      "summary": "Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished."
     },
     {
       "date": "2026-12-25",

@@ -430,16 +430,17 @@ class AICog(commands.Cog):
         if not ctx.guild:
             await ctx.send("This command requires a guild context.")
             return
-        from services import ai_conversation_service
+        from services import ai_memory_service
 
         # ``ctx.channel`` types as a union that includes DM / Group
         # channels (which lack ``.mention``); use the explicit
         # ``<#id>`` form so mypy on py3.10 is happy and the output
         # matches the slash twin's format.
         channel_id = ctx.channel.id
-        dropped = ai_conversation_service.forget_channel(
+        dropped = await ai_memory_service.forget_channel(
             ctx.guild.id,
             channel_id,
+            at=ctx.message.created_at,
         )
         if dropped:
             await ctx.send(f"✅ Cleared chat memory for <#{channel_id}>.")
@@ -626,11 +627,12 @@ class AICog(commands.Cog):
                 ephemeral=True,
             )
             return
-        from services import ai_conversation_service
+        from services import ai_memory_service
 
-        dropped = ai_conversation_service.forget_channel(
+        dropped = await ai_memory_service.forget_channel(
             interaction.guild.id,
             interaction.channel.id,
+            at=interaction.created_at,
         )
         if dropped:
             await interaction.response.send_message(

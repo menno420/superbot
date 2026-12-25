@@ -476,16 +476,18 @@ async def skip_queued(
     guild_id: int,
     *,
     conn: asyncpg.Connection,
-) -> None:
-    """Drop what was claimed for this rule and is not being sent."""
-    await conn.execute(
+) -> bool:
+    """Drop what was claimed for this rule and is not being sent; whether there was any."""
+    dropped = await conn.fetch(
         """
         UPDATE automation_runs SET status = 'skipped', finished_at = NOW()
          WHERE rule_id = $1 AND guild_id = $2 AND status = 'queued'
+        RETURNING id
         """,
         rule_id,
         guild_id,
     )
+    return bool(dropped)
 
 
 async def queued_runs(

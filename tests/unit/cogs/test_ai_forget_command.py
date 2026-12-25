@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
 from cogs.ai_cog import AICog
-from services import ai_conversation_service
+from services import ai_conversation_service, ai_memory_service
+
+
+@pytest.fixture(autouse=True)
+def _no_database(monkeypatch):
+    monkeypatch.setattr(ai_memory_service, "get_setting", AsyncMock(return_value=""))
+    monkeypatch.setattr(ai_memory_service, "set_setting", AsyncMock())
 
 
 @pytest.fixture(autouse=True)
@@ -23,6 +30,7 @@ def _ctx(guild_id: int | None = 1, channel_id: int = 100):
     ctx.guild = SimpleNamespace(id=guild_id) if guild_id else None
     ctx.channel = SimpleNamespace(id=channel_id, mention=f"<#{channel_id}>")
     ctx.author = SimpleNamespace(id=42)
+    ctx.message.created_at = datetime.now(timezone.utc)
     ctx.send = AsyncMock()
     return ctx
 

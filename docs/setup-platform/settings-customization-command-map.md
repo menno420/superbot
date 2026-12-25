@@ -1956,7 +1956,8 @@ deliberately absent — no external calls, no PII stored.
     `AI_DEFAULT_PROVIDER`, `AI_DEFAULT_MODEL`,
     `AI_MINIMUM_LEVEL_DEFAULT`, `AI_COOLDOWN_SECONDS`,
     `AI_FRESH_USER_MENTION_ALLOWANCE`, `AI_GUILD_INSTRUCTION_PROFILE`,
-    `AI_MEMORY_WINDOW_MINUTES`, `AI_MEMORY_CHANNEL_SCAN_ENABLED`
+    `AI_MEMORY_WINDOW_MINUTES`, `AI_MEMORY_CHANNEL_SCAN_ENABLED`,
+    `AI_MEMORY_FORGOTTEN` (written by `!ai forget`, not a setting to choose)
     (all in `disbot/utils/settings_keys/ai.py`).
 11. **existing_BindingSpec_entries**: `audit_log_channel` (channel,
     optional, capability `ai.settings.configure`) — routed through

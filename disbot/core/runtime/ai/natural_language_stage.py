@@ -227,6 +227,18 @@ def _strip_bot_mention(text: str, *, bot_user_id: int | None) -> str:
     return re.sub(rf"[ \t]*<@!?{bot_user_id}>[ \t]*", " ", text).strip()
 
 
+#: Signs for somebody who asked the bot directly and gets no words back.
+TOO_SOON = "⏳"
+LOCKED = "🔒"  # their level is below what this server asks
+NO_ANSWER = "⚠️"  # the AI service failed or said nothing
+
+
+async def _react(message: discord.Message, sign: str) -> None:
+    """Best effort: a missing permission must not turn into a second fault."""
+    with contextlib.suppress(discord.HTTPException):
+        await message.add_reaction(sign)
+
+
 def _record_user_turn_if_visible(
     message: discord.Message,
     text: str,
@@ -299,10 +311,10 @@ class AINaturalLanguageStage:
             # A picture without words is only for the bot when it is a reply to it.
             if not (
                 _is_direct_bot_mention(message, ctx.bot.user)
-                and ai_pictures.any_in(message)
+                and (ai_pictures.any_in(message) or ai_pictures.file_in(message))
             ):
                 return StageResult()
-            raw_text = "[picture]"
+            raw_text = "[picture]" if ai_pictures.any_in(message) else "[file]"
 
         # Earlier stages may already have handled this message.
         if ctx.metadata.get("handled_by"):
@@ -439,6 +451,11 @@ class AINaturalLanguageStage:
                 policy_snapshot_hash=decision.policy_snapshot_hash,
                 instruction_profile_ids=list(decision.instruction_profile_ids) or None,
             )
+            if (
+                is_mention
+                and decision.reason_code is PolicyDenialReason.BELOW_MIN_LEVEL
+            ):
+                await _react(message, LOCKED)
             return StageResult()
 
         # Support tickets are private conversations with staff — the chat AI
@@ -478,8 +495,7 @@ class AINaturalLanguageStage:
             # A member who asked the bot directly must see it was too soon;
             # silence reads as a broken bot (live test 2026-12-23).
             if is_mention:
-                with contextlib.suppress(discord.HTTPException):
-                    await message.add_reaction("⏳")
+                await _react(message, TOO_SOON)
             return StageResult()
 
         # Only a picture, or a mention with one: that is the question.
@@ -489,7 +505,7 @@ class AINaturalLanguageStage:
             and ai_pictures.any_in(message)
         ):
             user_text = "What do you see in this picture?"
-        elif user_text == "[picture]":
+        elif user_text in ("[picture]", "[file]"):
             user_text = ""
 
         # Bare-mention guard: a message like "<@BOT_ID>" collapses to
@@ -519,6 +535,16 @@ class AINaturalLanguageStage:
                 policy_snapshot_hash=decision.policy_snapshot_hash,
                 instruction_profile_ids=list(decision.instruction_profile_ids) or None,
             )
+            answer = ai_pictures.cannot_look(message) if is_mention else ""
+            if answer:
+                # Counts for the cooldown, or this could be repeated without end.
+                ai_permission_service.mark_reply_sent(guild_id, user_id)
+                with contextlib.suppress(discord.HTTPException):
+                    await message.channel.send(
+                        answer,
+                        allowed_mentions=discord.AllowedMentions.none(),
+                        reference=message.to_reference(fail_if_not_exists=False),
+                    )
             return StageResult()
 
         # Vetted answer preset (operator-authored) — the cheapest possible
@@ -731,6 +757,7 @@ class AINaturalLanguageStage:
                     channel_id=channel_id,
                     channel=getattr(message, "channel", None),
                     bot_user_id=bot_user_id,
+                    message_id=message.id,
                 )
             except Exception:  # noqa: BLE001 — defensive
                 # Warning, not debug: the reply still proceeds without
@@ -861,6 +888,8 @@ class AINaturalLanguageStage:
                 question=raw_text,
                 answer=None,
             )
+            if is_mention:
+                await _react(message, NO_ANSWER)
             return StageResult()
 
         wanted_picture = _wanted_picture(tool_events)
@@ -923,6 +952,8 @@ class AINaturalLanguageStage:
             if sent_refusal:
                 ctx.metadata["handled_by"] = STAGE_NAME
                 return StageResult(short_circuit=True)
+            if is_mention:
+                await _react(message, NO_ANSWER)
             return StageResult()
 
         # Outbound redaction: scrub Discord snowflakes and other
