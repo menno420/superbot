@@ -685,3 +685,95 @@ def test_a_background_made_for_the_server_is_shown_as_chosen(app_module):
     assert [p["value"] for p in picks if p["chosen"]] == ["own:9"]
     picks = app_module.plain._picks({"allowed_values": ["auto", "sky"], "value": "sky"}, "choice", {}, {})
     assert [p["value"] for p in picks] == ["auto", "sky"]
+
+
+# ---------------------------------------------------------------------------
+# The first setup, and the channels a feature posts in
+# ---------------------------------------------------------------------------
+
+
+def test_the_setup_shows_every_step_and_opens_in_the_demo(client):
+    page = client.get("/demo/setup")
+    assert page.status_code == 200
+    for title in ("Greet new members", "Your staff", "Stop spam", "Keep a log for staff"):
+        assert title in page.text
+    assert 'data-name="mod_channel" data-slot' in page.text
+    assert "/demo/setup" in client.get("/demo").text
+
+
+def test_setup_steps_know_what_is_done(app_module, demo):
+    steps = {
+        s["key"]: s
+        for s in app_module.plain.setup_steps(app_module.plain.setting_groups(demo))
+    }
+    assert [k for k, s in steps.items() if s["done"]] == ["welcome", "spam"]
+    ticked = {f["id"] for f in steps["log"]["fields"] if f["suggested"]}
+    # Reading deleted messages is a privacy choice, so nobody gets it by default.
+    assert "logging-messages_enabled" not in ticked
+    assert "logging-members_enabled" in ticked
+    # What an owner switched off stays off when they come back.
+    assert not any(f["suggested"] for f in steps["spam"]["fields"])
+    assert app_module.plain.setup_steps([]) == []
+
+
+def test_every_setup_step_names_settings_that_exist(app_module, demo):
+    ids = {r["id"] for g in app_module.plain.setting_groups(demo) for r in g["rows"]}
+    for step in app_module.plain._SETUP:
+        named = {*step["fields"], *step["needs"], *step["suggest"], *step["turn_on"]}
+        assert named <= ids, step["key"]
+
+
+def test_a_log_without_a_channel_needs_attention(app_module):
+    log = [
+        {"name": "enabled", "value": True, "valid": True, "provenance": "legacy_kv"},
+        {"name": "mod_channel", "value": "", "valid": True, "input_hint": "channel"},
+    ]
+    found = app_module.plain.attention({"settings": {"logging": log}})
+    assert [a["id"] for a in found] == ["logging-mod_channel"]
+    log[1]["value"] = "104"
+    assert app_module.plain.attention({"settings": {"logging": log}}) == []
+    # Who joined goes to a channel of its own, never to the one for punishments.
+    log.append({"name": "members_enabled", "value": True, "valid": True})
+    log.append({"name": "events_channel", "value": "", "valid": True})
+    found = app_module.plain.attention({"settings": {"logging": log}})
+    assert [a["id"] for a in found] == ["logging-events_channel"]
+
+
+def test_a_channel_the_bot_can_not_write_in_says_so(app_module):
+    item = {"name": "channel", "value": "", "input_hint": "channel", "value_type": "str"}
+    current = {
+        "settings": {"welcome": [item]},
+        "channels": [{"id": "1", "name": "news", "kind": "text", "posts": False}],
+    }
+    (row,) = app_module.plain.setting_groups(current)[0]["rows"]
+    assert row["picks"][0]["label"] == "# news (SuperBot can not post here)"
+
+
+@pytest.mark.parametrize(
+    ("slot", "asked"),
+    [("&slot=1", "/control/channel"), ("", "/control/settings")],
+)
+def test_a_channel_slot_goes_to_its_own_address(client, monkeypatch, demo, slot, asked):
+    posted = []
+    _live(monkeypatch, demo, posted)
+    token, cookies = _csrf_of(client)
+    client.post(
+        "/admin/111/settings",
+        content=f"csrf_token={token}&subsystem=logging&name=mod_channel&value=104{slot}",
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Accept": "application/json",
+        },
+        cookies=cookies,
+    )
+    ((path, payload),) = posted
+    assert path == asked
+    assert (payload["name"], payload["value"]) == ("mod_channel", "104")
+
+
+def test_the_setup_of_a_real_server_needs_a_login(client, monkeypatch, demo):
+    away = client.get("/admin/111/setup", follow_redirects=False)
+    assert away.headers["location"] == "/admin"
+    _live(monkeypatch, demo, [])
+    page = client.get("/admin/111/setup", cookies=_login_cookie())
+    assert 'data-save="/admin/111/settings"' in page.text

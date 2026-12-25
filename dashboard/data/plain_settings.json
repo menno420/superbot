@@ -55,7 +55,9 @@
   "daily_cap": ["Thanks one member can give per day", ""],
   "reaction_emoji": ["Emoji that says thanks", "Reacting with it gives a point. Leave empty to switch this off."]}},
  "logging": {"title": "🗒️ Log of what happens", "words": "deleted edited messages who history record audit joined left banned", "settings": {
-  "enabled": ["Log what the bot does", "Warnings, bans and clean-ups go to your log channel. Choose the channel in Discord with !logging."],
+  "enabled": ["Log what the bot does", "Warnings, bans and clean-ups go to the channel below."],
+  "mod_channel": ["Log channel for staff", "Warnings, timeouts, kicks and bans. Only a channel that members can not see."],
+  "events_channel": ["Log channel for everything else", "Joining, leaving, edited messages and more. May be the same channel. Without one these are not kept."],
   "auto_create_channels": ["Make a log channel when it is missing", ""],
   "messages_enabled": ["Log edited and deleted messages", "Your staff can then read what members removed."],
   "members_enabled": ["Log who joins and leaves", ""],
@@ -65,6 +67,10 @@
   "server_enabled": ["Log server changes", "Server settings, roles, emojis and invites. The bot needs the View Audit Log permission."],
   "voice_enabled": ["Log who joins and leaves voice", ""],
   "event_routing": ["Where the log goes", "", {"combined": "Everything in one channel", "per_category": "Messages, members and roles apart"}],
+  "message_channel": ["Channel for edited and deleted messages", "Only used when the log is split up."],
+  "member_channel": ["Channel for joining and leaving", "Only used when the log is split up."],
+  "role_channel": ["Channel for role changes", "Only used when the log is split up."],
+  "cleanup_channel": ["Channel for clean-ups", "Messages the bot removed. Leave empty to use the log channel for staff."],
   "ignored_channels": ["Channels left out of the log", ""],
   "ignored_users": ["Members left out of the log", "Their Discord ID numbers, with commas between them."]}},
  "moderation": {"title": "🔨 Warnings and punishments", "words": "warn rules ban kick timeout mute strikes staff moderators", "settings": {
@@ -86,9 +92,11 @@
  "proof_channel": {"title": "🎉 Giveaways and prizes", "words": "raffle win winner contest draw", "settings": {
   "giveaways_enabled": ["Giveaways on", "Staff start one with /giveaway start."],
   "giveaway_grant_proof": ["Open the prize channel for winners", "Winners can write there to claim their prize."],
-  "giveaway_proof_minutes": ["Minutes winners can use the prize channel", "0 means until staff closes it."]}},
+  "giveaway_proof_minutes": ["Minutes winners can use the prize channel", "0 means until staff closes it."],
+  "proof_channel": ["Prize channel", "Winners claim their prize here. Leave empty to use a channel named proof."]}},
  "leaderboard": {"title": "🏆 Leaderboards", "words": "ranking style background picture podium scores look", "settings": {
-  "picture_style": ["How rankings and quizzes look", "Examples: press Style under !leaderboard.", {"auto": "Automatic: each its own background", "village": "Storybook village", "library": "Old library", "harbour": "Harbour", "blossom": "Blossom valley", "dragon": "Dragon hoard", "ruins": "Moonlit ruins", "swamp": "Witch swamp", "castle": "Storm castle", "sky": "Night sky", "aurora": "Northern lights", "balloons": "Balloons", "city": "Night city", "questions": "Question marks", "cave": "Crystal cave", "sea": "Under the sea", "forest": "Forest", "fields": "Farm fields", "forge": "Forge", "plain": "Plain background", "bars": "Plain bars", "none": "No pictures"}]}},
+  "picture_style": ["How rankings and quizzes look", "Examples: press Style under !leaderboard.", {"auto": "Automatic: each its own background", "village": "Storybook village", "library": "Old library", "harbour": "Harbour", "blossom": "Blossom valley", "dragon": "Dragon hoard", "ruins": "Moonlit ruins", "swamp": "Witch swamp", "castle": "Storm castle", "sky": "Night sky", "aurora": "Northern lights", "balloons": "Balloons", "city": "Night city", "questions": "Question marks", "cave": "Crystal cave", "sea": "Under the sea", "forest": "Forest", "fields": "Farm fields", "forge": "Forge", "plain": "Plain background", "bars": "Plain bars", "none": "No pictures"}],
+  "winners_channel": ["Channel for the winners of the week", "Posted every Monday. Leave empty for no post."]}},
  "adventure": {"title": "🏰 Adventures", "words": "story rpg dungeon dice play together ai storyteller", "settings": {
   "members_can_start": ["Every member may start an adventure", "Off: only staff. Everybody can still join one."],
   "ai_storyteller": ["The AI tells the story in its own words, and players can type what they do or have a new story written", "The dice and the rules stay the same. Needs AI to be on in this server. The story and what players type go to the AI provider, without names."]}},
@@ -142,5 +150,8 @@
  "xp": {"title": "⭐ Levels", "words": "xp experience points rank faster slower", "settings": {
   "xp_min": ["Fewest points for a message", ""],
   "xp_max": ["Most points for a message", "The bot picks a number between the two."],
-  "xp_cooldown": ["Seconds before the next message counts", "Stops people from chatting only for points."]}}
+  "xp_cooldown": ["Seconds before the next message counts", "Stops people from chatting only for points."],
+  "announce_channel": ["Channel for level-ups", "Leave empty to use the coins channel, or else the channel where the member was talking."]}},
+ "economy": {"title": "💰 Economy", "words": "coins money work daily shop pay channel", "settings": {
+  "log_channel": ["Channel for coins", "Shows who earned, spent or gave coins. Leave empty to show nothing."]}}
 }

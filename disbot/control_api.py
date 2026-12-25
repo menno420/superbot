@@ -30,6 +30,7 @@ Endpoints:
 * ``GET  /control/authority``            — the identity→authority bridge (read).
 * ``GET  /control/manifest``             — the typed command + panel manifests (token-only).
 * ``POST /control/settings``             — front ``settings_mutation`` (capability-gated).
+* ``POST /control/channel``              — front ``channel_slots`` (capability-gated).
 * ``POST /control/help/overlay``         — front ``help_overlay_mutation.set_overlay_fields``.
 * ``POST /control/help/home``            — front ``help_overlay_mutation.set_home_message``.
 * ``POST /control/help/reset``           — front ``help_overlay_mutation.reset_guild_overlay``.
@@ -239,6 +240,9 @@ _SEAM_ERRORS: dict[str, tuple[int, str]] = {
     "SettingsCoercionError": (400, "that value does not fit this setting"),
     "SettingsValidationError": (400, "that value is not allowed for this setting"),
     "InvalidActorTypeError": (400, _NOT_A_SETTING),
+    # binding_mutation
+    "UnauthorizedBindingMutationError": (403, _NOT_ALLOWED),
+    "UndeclaredBindingError": (400, _NOT_A_SETTING),
     # help_overlay_mutation
     "UnauthorizedHelpOverlayMutationError": (403, _NOT_ALLOWED),
     "InvalidHelpOverlayValueError": (
@@ -385,6 +389,40 @@ async def _settings_set_handler(request: web.Request) -> web.Response:
             "new_value": result.new_value,
         },
     )
+
+
+async def _channel_set_handler(request: web.Request) -> web.Response:
+    """``POST /control/channel`` → ``channel_slots.choose``.
+
+    Body: ``{guild_id, user_id, subsystem, name, value}``; ``value`` is a channel's id,
+    or empty for none. The binding pipeline capability-gates the acting member.
+    """
+    from services import channel_slots
+
+    try:
+        guild, member, body = await _authed_write_context(request)
+        feature, slot = body.get("subsystem"), body.get("name")
+        if not isinstance(feature, str) or not isinstance(slot, str):
+            raise _ControlError(400, "subsystem and name are required strings")
+        chosen = str(body.get("value") or "")
+        if chosen and not (chosen.isascii() and chosen.isdigit()):
+            raise _ControlError(400, "choose a channel from the list")
+    except _ControlError as err:
+        return _json_response({"error": err.message}, status=err.status)
+
+    try:
+        await channel_slots.choose(
+            guild,
+            feature,
+            slot,
+            int(chosen) if chosen else None,
+            member,
+        )
+    except channel_slots.ChannelSlotError as refused:
+        return _json_response({"error": refused.words}, status=400)
+    except Exception as exc:  # noqa: BLE001 - mapped to a status by _seam_error_or_500
+        return _seam_error_or_500(exc, "channel")
+    return _json_response({"ok": True})
 
 
 async def _help_overlay_handler(request: web.Request) -> web.Response:
@@ -745,6 +783,15 @@ async def _resolve_guild_settings(guild_id: int) -> dict[str, list[dict[str, Any
     return grouped
 
 
+def _can_post(guild: Any, channel: Any) -> bool:
+    """Whether the bot can write there now; yes when that can not be known."""
+    me = getattr(guild, "me", None)
+    if me is None:
+        return True
+    may = channel.permissions_for(me)
+    return bool(may.view_channel and may.send_messages)
+
+
 def _guild_choices(guild: Any) -> dict[str, list[dict[str, str]]]:
     """The channels and roles an administrator can pick, in Discord's own order.
 
@@ -752,7 +799,12 @@ def _guild_choices(guild: Any) -> dict[str, list[dict[str, str]]]:
     """
     kinds = {"text": "text", "news": "text", "voice": "voice", "stage_voice": "voice"}
     channels = [
-        {"id": str(c.id), "name": c.name, "kind": kinds[str(c.type)]}
+        {
+            "id": str(c.id),
+            "name": c.name,
+            "kind": kinds[str(c.type)],
+            "posts": _can_post(guild, c),
+        }
         for _category, members in guild.by_category()
         for c in members
         if str(c.type) in kinds
@@ -770,6 +822,7 @@ async def _settings_current_handler(request: web.Request) -> web.Response:
 
     Administrator-gated (the editor surface). Returns every subsystem's resolved
     current scalar settings so the editor shows current-vs-default, not a blank box,
+    the channels its features post in (marked ``slot``, saved through ``/control/channel``),
     and the server's channels and roles so it can offer them by name.
     """
     try:
@@ -781,9 +834,13 @@ async def _settings_current_handler(request: web.Request) -> web.Response:
             {"error": "reading server settings requires administrator"},
             status=403,
         )
+    from services import channel_slots
+
     guild_id = int(request.query["guild_id"])
     try:
         subsystems = await _resolve_guild_settings(guild_id)
+        for feature, slots in (await channel_slots.current(guild_id)).items():
+            subsystems.setdefault(feature, []).extend(slots)
     except Exception as exc:  # noqa: BLE001 - never 500 the whole read on one bad spec
         return _seam_error_or_500(exc, "settings_current")
     return _json_response(
@@ -1128,6 +1185,7 @@ def register_control_routes(app: web.Application, bot: Any) -> bool:
     # Manifest spine PR3 — the typed command/panel manifests (global, token-only).
     app.router.add_get("/control/manifest", _manifest_handler)
     app.router.add_post("/control/settings", _settings_set_handler)
+    app.router.add_post("/control/channel", _channel_set_handler)
     app.router.add_post("/control/help/overlay", _help_overlay_handler)
     app.router.add_post("/control/help/home", _help_home_handler)
     app.router.add_post("/control/help/reset", _help_reset_handler)
@@ -1137,7 +1195,7 @@ def register_control_routes(app: web.Application, bot: Any) -> bool:
     logger.info(
         "control_api: enabled — ping, authority, manifest + reads "
         "(settings/current, help/overlay, help/catalogue, routing, places) + writes "
-        "(settings, help/overlay, help/home, help/reset, routing, places; "
+        "(settings, channel, help/overlay, help/home, help/reset, routing, places; "
         "auth + per-request authority)",
     )
     return True

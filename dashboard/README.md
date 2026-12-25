@@ -11,6 +11,7 @@ no secrets, so their addresses still open). Its first design:
 |---|---|
 | `/` | Front door: sign in, or look around in the demo |
 | `/admin`, `/admin/{server}` | Your servers, and everything you can change in one |
+| `/admin/{server}/setup`, `/demo/setup` | The first setup, one step at a time: welcome, staff, spam, a log ([below](#the-first-setup)) |
 | `/admin/{server}/channels` | What works in each channel, and choosing it ([below](#the-channels-page)) |
 | `/demo`, `/demo/channels` | The same pages for a made-up server (`data/demo.json`, from `scripts/export_site_preview.py`). No login; the page keeps changes to itself. |
 | `/functions` | Bot-function catalogue (from the subsystem registry) |
@@ -52,6 +53,16 @@ and never decides permissions — the browser's identity claim is re-checked by 
 each setting the name, the explanation and the search words a server owner uses, and `plain.py` joins the
 two. A test fails when the bot has a setting without them. Channels and roles are picked by name. "Needs
 your attention" lists what is switched on but can not work (raid protection without a staff channel).
+
+### The first setup
+
+The same steps as `!setup` in Discord, as far as the website can save them (`plain.py`, `_SETUP`). A step saves only what
+changed, one setting at a time and its main switch last, so a refusal halfway never leaves something on without its channel.
+The help desk is not here: the bot makes private channels for that, in Discord.
+
+Where a feature posts (the log, level-ups, prizes) is not a setting in the bot but a binding. `disbot/services/channel_slots.py`
+says which ones an owner may choose, and refuses a log channel that members can read. The page gets them between the
+settings, marked `slot`, and they are saved through `/control/channel`.
 
 ### The Channels page
 
