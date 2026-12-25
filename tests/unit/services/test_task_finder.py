@@ -48,6 +48,12 @@ def _first(query: str) -> str:
         ("play a game", "panel:games"),
         ("ask for support", "panel:ticket"),
         ("change my preferences", "member:preferences"),
+        ("Ik wil mijn gevangen vissen bekijken", "panel:fishing"),
+        ("I want to see the fish I caught", "panel:fishing"),
+        ("fishdex", "panel:fishing"),
+        ("show my fishing log", "panel:fishing"),
+        ("fishing", "panel:fishing"),
+        ("change help layout", "member:help.home_look"),
         # Other words for the same things
         ("ban swear words", "config:blocked_words"),
         ("autorole", "settings:welcome"),
@@ -129,3 +135,12 @@ def test_task_titles_are_plain():
 ])
 def test_the_word_menu_or_settings_does_not_decide_what_is_meant(words, destination):
     assert tf.find(words)[0].destination == destination
+
+
+@pytest.mark.parametrize("query", ["play a game", "block a word", "sell fish", "fish bait"])
+def test_other_requests_are_not_rewritten_as_history(query):
+    assert tf.search_terms(query) == tf.tokens(query)
+
+
+def test_fishing_unavailable_does_not_offer_a_cast_or_game():
+    assert tf.find("fish I caught", allowed=lambda e: e.subsystem != "fishing") == []

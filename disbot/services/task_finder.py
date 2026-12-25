@@ -229,10 +229,18 @@ TASKS: tuple[Entry, ...] = (
         "🏆",
     ),
     _task(
+        "Fishing",
+        "panel:fishing",
+        "fishing",
+        "fishlog fishdex vissen vangsten",
+        "Open Fishdex to see your catches privately. No cast needed.",
+        "🎣",
+    ),
+    _task(
         "Play a game",
         "panel:games",
         "games",
-        "play games something fun bored minigame blackjack fishing mining rps duel",
+        "play games something fun bored minigame blackjack mining rps duel",
         "",
         "🎮",
     ),
@@ -273,7 +281,7 @@ TASKS: tuple[Entry, ...] = (
         "Make Help shorter for me",
         "member:help.home_look",
         "help",
-        "help compact short simple look long smaller style my help",
+        "help layout guided compact short simple look long smaller style my help",
         "Only changes what you see.",
         "👤",
     ),
@@ -548,6 +556,19 @@ def _tokens(text: str) -> list[str]:
     )
 
 
+def search_terms(text: str) -> list[str]:
+    """Normalize a request for a collection without rewriting other fish questions."""
+    words = _tokens(text)
+    terms = set(words) - {"ik", "wil", "mijn", "bekijken", "zien", "heb", "welke"}
+    fish = {"fish", "vissen", "vis"}
+    history = {"caught", "gevangen", "log", "collection", "history"}
+    if terms & fish and terms & history and terms <= fish | history:
+        return ["fishlog"]
+    if terms in ({"fishdex"}, {"vangsten"}, {"catch", "history"}, {_fold("catches")}):
+        return ["fishlog"]
+    return words
+
+
 def tokens(text: str) -> list[str]:
     """The same folding of words, for other plain-words searches."""
     return _tokens(text)
@@ -674,7 +695,7 @@ def find(
     raw = _raw_tokens(query[:200])
     subject = [w for w in raw if w not in _KIND]
     about = bool(subject) and not all(w in _STOP for w in subject)
-    asked = _tokens(" ".join(subject) if about else query[:200])
+    asked = search_terms(" ".join(subject) if about else query[:200])
     if not asked:
         return []
     wants_settings = about and not _SETTINGS.isdisjoint(raw)
@@ -682,7 +703,15 @@ def find(
     rare = max(weight.values(), default=1.0)
     total = sum(weight.get(w, rare) for w in asked)
     scored: list[tuple[float, int, Entry]] = []
+    # A complete curated match should not fall back to a game sharing one
+    # noun when the intended task is unavailable in this channel.
+    terms = set(asked)
+    complete = len(terms) > 1 and any(
+        row.curated and terms <= row.title | row.words for row in rows
+    )
     for order, row in enumerate(rows):
+        if complete and not terms <= row.title | row.words:
+            continue
         hit = matched = 0.0
         for word in asked:
             value = weight.get(word, rare)
@@ -712,4 +741,12 @@ def find(
     return list(found.values())
 
 
-__all__ = ["MAX_RESULTS", "TASKS", "Entry", "find", "only_filler", "tokens"]
+__all__ = [
+    "MAX_RESULTS",
+    "TASKS",
+    "Entry",
+    "find",
+    "only_filler",
+    "search_terms",
+    "tokens",
+]

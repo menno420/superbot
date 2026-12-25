@@ -67,8 +67,8 @@ def build_results_embed(query: str, results: list[Entry]) -> discord.Embed:
         return discord.Embed(
             title="🔎 Nothing found",
             description=(
-                f"I found nothing for “{asked}”. Try one or two simple words, "
-                "like **welcome**, **ticket** or **game**. `/help` shows everything."
+                f"No matching option is available to you here for “{asked}”. "
+                "Try **Search again** with fewer words or open `/help` to browse."
             ),
             color=INFO_COLOR,
         )

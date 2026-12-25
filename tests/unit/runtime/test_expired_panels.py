@@ -120,3 +120,11 @@ async def test_the_library_still_keeps_its_views_where_we_look():
     view.stop()
     assert not expired_panels._listening(press, "abc")
     assert isinstance(store._dynamic_items, dict)
+
+
+async def test_expired_search_names_a_private_way_back():
+    press = _press(custom_id="finder:again")
+    await interaction_router.dispatch(press)
+    press.response.edit_message.assert_awaited_once_with(view=None)
+    assert "/help" in press.followup.send.await_args.args[0]
+    assert press.followup.send.await_args.kwargs["ephemeral"]

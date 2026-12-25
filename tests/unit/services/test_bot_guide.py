@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+from dataclasses import replace
 from types import SimpleNamespace
 
 import discord
@@ -177,3 +178,22 @@ def test_a_command_of_the_bot_owner_stays_hidden_from_a_server_owner(monkeypatch
     monkeypatch.setattr(descriptions, "get_cached_catalog", lambda: built)
     found = [e.qualified_name for e in bot_guide.search("blocked word", "server_owner")]
     assert found == ["word add"]
+
+
+@pytest.mark.parametrize(
+    "query",
+    ["Ik wil mijn gevangen vissen bekijken", "I want to see the fish I caught", "fishdex"],
+)
+async def test_catch_history_tool_only_suggests_the_log(catalog, monkeypatch, query):
+    tool = ai_tools._make_find_bot_command(None)
+    assert (await tool({"what": query}))["commands"] == []
+    current = descriptions.get_cached_catalog()
+    assert current is not None
+    log = _entry("fishlog", "Shows the fish you caught.", subsystem="fishing")
+    monkeypatch.setattr(
+        descriptions,
+        "get_cached_catalog",
+        lambda: replace(current, entries=(*current.entries, log)),
+    )
+    found = await tool({"what": query})
+    assert [row["command"] for row in found["commands"]] == ["!fishlog"]
