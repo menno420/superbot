@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T13:00:29Z",
+    "generated_at": "2026-12-25T13:34:20Z",
     "build": {
-      "commit": "3b325bab",
-      "subject": "Merge pull request #2628 from menno420/claude/test-round-close",
-      "committed_at": "2026-12-25T13:00:29Z"
+      "commit": "b1abccff",
+      "subject": "Three scene pictures get a sharper description; result for B8",
+      "committed_at": "2026-12-25T13:34:20Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3682,6 +3682,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-three-scene-pictures.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Three scene pictures that told something else",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-test-round-results.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — results of the test round",
@@ -4136,14 +4144,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-trivia-duel-runs.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — trivia for the channel, endless duels",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4431,20 +4431,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-dispatch-kit-gen3-lessons",
-      "date": "2026-07-11",
-      "model": "opus-4.8",
-      "effort": "low",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-fleet-strategy-synthesis",
       "date": "2026-07-11",
@@ -7219,6 +7205,20 @@
     },
     {
       "session": "2026-12-25-monitor-names-the-check",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-three-scene-pictures",
       "date": "2026-12-25",
       "model": "opus-5.6",
       "effort": "low",

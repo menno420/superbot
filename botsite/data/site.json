@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T13:00:29Z",
+    "generated_at": "2026-12-25T13:34:20Z",
     "build": {
-      "commit": "3b325bab",
-      "subject": "Merge pull request #2628 from menno420/claude/test-round-close",
-      "committed_at": "2026-12-25T13:00:29Z"
+      "commit": "b1abccff",
+      "subject": "Three scene pictures get a sharper description; result for B8",
+      "committed_at": "2026-12-25T13:34:20Z"
     }
   },
   "counts": {
