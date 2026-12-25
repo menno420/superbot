@@ -863,6 +863,12 @@ async def test_settings_current_happy_path(monkeypatch):
         "_resolve_guild_settings",
         AsyncMock(return_value=grouped),
     )
+    from services import channel_slots
+
+    slot = {"name": "mod_channel", "slot": True, "value": "9"}
+    monkeypatch.setattr(
+        channel_slots, "current", AsyncMock(return_value={"logging": [slot]})
+    )
     resp = await control_api._settings_current_handler(
         _request(headers=_auth(), query={"guild_id": "111", "user_id": "222"}, bot=bot),
     )
@@ -871,6 +877,7 @@ async def test_settings_current_happy_path(monkeypatch):
     assert body["ok"] is True
     assert body["guild_id"] == 111
     assert body["subsystems"]["moderation"][0]["value"] == 3
+    assert body["subsystems"]["logging"] == [slot]
 
 
 @pytest.mark.asyncio
