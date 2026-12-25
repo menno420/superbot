@@ -78,7 +78,7 @@ btd6_app = app_commands.Group(
 @commands.group(name="btd6", invoke_without_command=True)
 async def btd6_prefix(ctx: commands.Context) -> None:
     """BTD6 Assistant — open the panel, or run a subcommand (income/round/…)."""
-    await ctx.send(embed=await build_btd6_panel_embed(), view=BTD6PanelView())
+    await ctx.send(embed=await build_btd6_panel_embed(), view=BTD6PanelView(ctx.author))
 
 
 # ===========================================================================
