@@ -131,9 +131,15 @@ async def add_winners(
     *,
     conn: asyncpg.Connection | None = None,
 ) -> None:
-    """Append drawn members to the giveaway's winners."""
+    """Append drawn members to the giveaway's winners, with the moment."""
     await pool.execute(
-        "UPDATE giveaways SET winner_ids = winner_ids || $2::bigint[] WHERE id=$1",
+        """
+        WITH won AS (
+            UPDATE giveaway_entries SET won_at = NOW()
+             WHERE giveaway_id=$1 AND user_id = ANY($2::bigint[])
+        )
+        UPDATE giveaways SET winner_ids = winner_ids || $2::bigint[] WHERE id=$1
+        """,
         (giveaway_id, winner_ids),
         conn=conn,
     )
@@ -220,19 +226,20 @@ async def history(
     """``{user_id: (entries since the last win, when that win was)}``.
 
     Read from this server's earlier giveaways that ended with a draw; a
-    cancelled one counts for nothing. Members without any are left out.
+    cancelled one counts for nothing. A reroll counts as won on its own day. Members without any are left out.
     """
     rows = await pool.fetchall(
         """
         WITH past AS (
-            SELECT e.user_id, g.ended_at, e.user_id = ANY(g.winner_ids) AS won
+            SELECT e.user_id, g.ended_at,
+                   CASE WHEN e.user_id = ANY(g.winner_ids)
+                        THEN COALESCE(e.won_at, g.ended_at) END AS won_at
               FROM giveaway_entries e
               JOIN giveaways g ON g.id = e.giveaway_id
              WHERE g.guild_id=$1 AND g.status='ended' AND g.id <> $3
                AND e.user_id = ANY($2::bigint[])
         ), last_win AS (
-            SELECT user_id, MAX(ended_at) FILTER (WHERE won) AS won_at
-              FROM past GROUP BY user_id
+            SELECT user_id, MAX(won_at) AS won_at FROM past GROUP BY user_id
         )
         SELECT w.user_id, w.won_at,
                COUNT(*) FILTER (

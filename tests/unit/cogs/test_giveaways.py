@@ -187,9 +187,30 @@ def test_running_embed_shows_the_essentials():
     embed = running_embed(_giveaway(rules=GiveawayRules(roles=(55,)), winners_count=3), 12)
     assert "Discord Nitro" in embed.description
     assert "Winners: **3**" in embed.description
-    assert "<@&55>" in embed.fields[0].value
+    assert "<@&55>" in embed.description
     assert "Entries: **12**" in embed.description
     assert embed.footer.text == "Giveaway #7"
+
+
+def test_the_longest_rules_still_fit_a_discord_message():
+    from services.giveaway_rules import MAX_SCORE, ScoreNeed
+    from views.giveaways import chances_embed
+
+    ids = [10**18 + n for n in range(30)]
+    rules = GiveawayRules(
+        roles=tuple(ids[:10]), all_roles=True, excluded_roles=tuple(ids[10:20]),
+        bypass_roles=tuple(ids[20:]), min_level=500, min_xp=10**8,
+        min_member_days=3650, min_account_days=3650,
+        scores=tuple(ScoreNeed(b, MAX_SCORE, 365) for b in ("battles", "coins", "farm")),
+        role_tickets=tuple((r, 50) for r in ids[:5]), per_level=50, per_month=50,
+        per_loss=50, win_keep=50,
+    )
+    giveaway = _giveaway(prize="x" * 200, rules=rules)
+    facts = MemberFacts(scores=(1, 2, 3))
+    for embed in (running_embed(giveaway, 9), chances_embed(giveaway, facts, entered=True)):
+        assert len(embed.description) <= 4096 and len(embed) <= 6000
+        assert all(len(f.value) <= 1024 for f in embed.fields)
+        assert "<@&1000000000000000009>" in embed.description
 
 
 def test_ended_embed_names_winners_or_nobody():
@@ -981,6 +1002,26 @@ async def _finished(entrants, winners) -> None:
         await giveaway_service.enter(g, uid)
     await giveaway_service.finish(g.id, actor_id=None)
     await giveaway_service.record_winners(g, winners, actor_id=None)
+
+
+@pytest.mark.asyncio
+async def test_a_reroll_counts_as_won_on_the_day_of_the_reroll(gw_db):
+    from utils.db import pool
+
+    old = await _new_running()
+    await giveaway_service.enter(old, 10)
+    await giveaway_service.finish(old.id, actor_id=None)
+    await pool.execute(
+        "UPDATE giveaways SET ended_at = NOW() - INTERVAL '40 days' WHERE id=$1", (old.id,)
+    )
+    await _finished([10], [])  # lost after that, before the reroll
+    await giveaway_service.record_winners(old, [10], actor_id=2, reroll=True)
+    now = await giveaway_service.create(
+        guild_id=_GUILD, channel_id=1, host_id=2, prize="x", winners=1,
+        duration_seconds=60, rules=GiveawayRules(per_loss=1, win_keep=50),
+    )
+    facts = (await giveaway_service.load_facts(now, {10: _anybody(10)}))[10]
+    assert (facts.losses, facts.days_since_win) == (0, 0)
 
 
 @pytest.mark.asyncio

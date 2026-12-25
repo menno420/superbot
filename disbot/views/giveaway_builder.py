@@ -434,9 +434,12 @@ class BuilderView(_Page):
     async def post(
         self, interaction: discord.Interaction, _button: discord.ui.Button
     ) -> None:
-        if self.posting or not await safe_defer(interaction):
+        if self.posting:
             return
-        self.posting = True  # a double press must not post two
+        self.posting = True  # before any wait: a double press must not post two
+        if not await safe_defer(interaction):
+            self.posting = False
+            return
         try:
             _prize, winners, _seconds = self.draft.check()
             text = await self.cog._start_giveaway(

@@ -8,12 +8,17 @@
 --
 -- A member's earlier entries and wins are read from the finished giveaways and
 -- their entries, which were kept all along; the index makes that quick. There
--- is no second counter that could disagree.
+-- is no second counter that could disagree. `won_at` is when this entry was
+-- drawn: a reroll can be weeks after the end. It is empty for older wins, and
+-- those count from the end of their giveaway.
 --
--- Rollback: drop the column and the index after deploying code without them.
+-- Rollback: drop the columns and the index after deploying code without them.
 
 ALTER TABLE giveaways
     ADD COLUMN IF NOT EXISTS rules JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+ALTER TABLE giveaway_entries
+    ADD COLUMN IF NOT EXISTS won_at TIMESTAMPTZ;
 
 CREATE INDEX IF NOT EXISTS idx_giveaway_entries_user
     ON giveaway_entries (user_id);

@@ -55,17 +55,18 @@ def running_embed(giveaway: giveaway_service.Giveaway, entries: int) -> discord.
         f"Hosted by <@{giveaway.host_id}>",
     ]
     lines.append(f"Entries: **{entries:,}**")
+    # In the description, not in fields: those hold too little for many roles.
+    for title, rules in (
+        ("Who can enter", requirement_lines(giveaway.rules, giveaway.created_at)),
+        ("Tickets", chance_lines(giveaway.rules)),
+    ):
+        if rules:
+            lines += ["", f"**{title}**", _bullets(rules)]
     embed = discord.Embed(
         title=f"{GIVEAWAY_EMOJI} Giveaway",
         description="\n".join(lines),
         color=GIVEAWAY_COLOR,
     )
-    who = requirement_lines(giveaway.rules, giveaway.created_at)
-    if who:
-        embed.add_field(name="Who can enter", value=_bullets(who), inline=False)
-    chances = chance_lines(giveaway.rules)
-    if chances:
-        embed.add_field(name="Tickets", value=_bullets(chances), inline=False)
     embed.set_footer(text=f"Giveaway #{giveaway.id}")
     return embed
 
@@ -146,11 +147,7 @@ def chances_embed(
     """The private answer to **My chances**: requirements, tickets, entered."""
     rules, started = giveaway.rules, giveaway.created_at
     lacking = missing(rules, facts, started)
-    embed = discord.Embed(
-        title=f"{CHANCES_EMOJI} Your chances",
-        description=f"**{giveaway.prize}**",
-        color=GIVEAWAY_COLOR,
-    )
+    lines = [f"**{giveaway.prize}**"]
     if rules.has_requirements:
         rows = [
             f"{'✅' if c.ok else '❌'} {_check_text(c)}"
@@ -158,15 +155,16 @@ def chances_embed(
         ]
         if is_bypassed(rules, facts):
             rows = ["✅ You have a role that can enter without the requirements"]
-        embed.add_field(name="Can you enter?", value="\n".join(rows), inline=False)
-    embed.add_field(
-        name="Your tickets",
-        value=(
-            "None until everything above is ✅."
-            if lacking
-            else tickets_text(rules, facts)
-        ),
-        inline=False,
+        lines += ["", "**Can you enter?**", *rows]
+    lines += [
+        "",
+        "**Your tickets**",
+        "None until everything above is ✅." if lacking else tickets_text(rules, facts),
+    ]
+    embed = discord.Embed(
+        title=f"{CHANCES_EMOJI} Your chances",
+        description="\n".join(lines),
+        color=GIVEAWAY_COLOR,
     )
     if entered and lacking:
         status = (

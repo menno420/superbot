@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
@@ -96,6 +97,17 @@ async def test_post_sends_the_rules_through_the_one_start_path():
         "content": "started", "embed": None, "view": None,
     }
     await view.post.callback(i)  # a second press posts no second giveaway
+    assert cog._start_giveaway.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_two_presses_at_the_same_moment_post_one_giveaway():
+    cog = SimpleNamespace(_start_giveaway=AsyncMock(return_value="started"))
+    _embed, view = await _main(_interaction(), cog)
+    presses = [_interaction(), _interaction()]
+    for i in presses:
+        i.response.defer = AsyncMock(side_effect=lambda **_k: asyncio.sleep(0.01))
+    await asyncio.gather(*(view.post.callback(i) for i in presses))
     assert cog._start_giveaway.await_count == 1
 
 
