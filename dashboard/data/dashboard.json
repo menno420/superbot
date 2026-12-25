@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T17:35:57Z",
+    "generated_at": "2026-12-25T17:08:15Z",
     "build": {
-      "commit": "ce74042f",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/giveaway-requirements",
-      "committed_at": "2026-12-25T17:35:57Z"
+      "commit": "52f289b0",
+      "subject": "Merge main into the Channels page; show parts with a choice of their own",
+      "committed_at": "2026-12-25T17:08:15Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 123,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 48
+      "bot_changelog": 49
     }
   },
   "catalogue": [
@@ -3893,6 +3893,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-channels-page.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — A Channels page in the control panel",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-card-backgrounds.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — your own background on the member card",
@@ -4155,17 +4163,15 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-storyteller-tells.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the AI storyteller, step 1: it tells",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Give every channel its own purpose",
+      "kind": "feature",
+      "summary": "Server administrators can choose on the website what works in each channel, with ready-made types such as Mine, Arena and Chat only."
+    },
     {
       "date": "2026-12-25",
       "title": "Giveaways with requirements and tickets",
@@ -4456,20 +4462,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-12-email-finalization-staged",
-      "date": "2026-07-12",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-12-fleet-drive-and-websites",
       "date": "2026-07-12",
@@ -7255,6 +7247,20 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-25-channels-page",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -7844,7 +7850,7 @@
       "usages": [
         {
           "file": "disbot/control_api.py",
-          "line": 111,
+          "line": 114,
           "layer": "control_api",
           "has_default": true
         }

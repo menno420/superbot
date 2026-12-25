@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T17:35:57Z",
+    "generated_at": "2026-12-25T17:08:15Z",
     "build": {
-      "commit": "ce74042f",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/giveaway-requirements",
-      "committed_at": "2026-12-25T17:35:57Z"
+      "commit": "52f289b0",
+      "subject": "Merge main into the Channels page; show parts with a choice of their own",
+      "committed_at": "2026-12-25T17:08:15Z"
     },
     "schema_version": 1
   },
@@ -213,6 +213,14 @@
       "file": "2026-12-25-creature-invitations.md",
       "date": "2026-12-25",
       "title": "2026-12-25 - Creature invitations and adventure recovery",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-channels-page.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — A Channels page in the control panel",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-adventure-storyteller-tells.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the AI storyteller, step 1: it tells",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Give every channel its own purpose",
+      "kind": "feature",
+      "summary": "Server administrators can choose on the website what works in each channel, with ready-made types such as Mine, Arena and Chat only."
+    },
     {
       "date": "2026-12-25",
       "title": "Giveaways with requirements and tickets",
@@ -816,20 +822,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-12-email-finalization-staged",
-      "date": "2026-07-12",
-      "model": "opus-4.8",
-      "effort": "medium",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-12-fleet-drive-and-websites",
       "date": "2026-07-12",
@@ -3608,6 +3600,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-channels-page",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

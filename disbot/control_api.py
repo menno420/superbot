@@ -33,6 +33,9 @@ Endpoints:
 * ``POST /control/help/overlay``         — front ``help_overlay_mutation.set_overlay_fields``.
 * ``POST /control/help/home``            — front ``help_overlay_mutation.set_home_message``.
 * ``POST /control/help/reset``           — front ``help_overlay_mutation.reset_guild_overlay``.
+* ``GET  /control/routing/places``       — every channel with its choices, and the ready-made types.
+* ``POST /control/routing/place``        — front ``command_routing.set_place`` (admin-gated here).
+* ``POST /control/ai/place``             — front ``ai_policy_mutation.set_channel_policy`` / ``set_category_policy``.
 * ``POST /control/routing``              — front ``command_routing.set_policy`` (admin-gated here,
   since that seam does not self-authorize — its in-bot caller does).
 
@@ -220,22 +223,31 @@ class _ControlError(Exception):
         self.message = message
 
 
-# Seam exception class-name → HTTP status. Mapping by name keeps imports
-# function-local (the services' cycle discipline) and is robust: 4xx for caller
-# error, 403 for authority, 503 for an operator kill-switch.
-_SEAM_ERROR_STATUS: dict[str, int] = {
+# Seam exception class-name → HTTP status and the words for the website. The
+# exception's own text can name internals, so only the log gets it. Mapping by name keeps
+# imports function-local (the services' cycle discipline) and is robust. A caller's
+# mistake is 400, missing authority 403, an operator kill-switch 503.
+_NOT_ALLOWED = "you are not allowed to change this here"
+_NOT_A_SETTING = "this setting can not be changed here"
+_SEAM_ERRORS: dict[str, tuple[int, str]] = {
     # settings_mutation
-    "UnauthorizedSettingsMutationError": 403,
-    "SettingsMutationDisabledError": 503,
-    "UnknownSubsystemError": 400,
-    "UndeclaredSettingError": 400,
-    "UnmigrateableSettingError": 400,
-    "SettingsCoercionError": 400,
-    "SettingsValidationError": 400,
-    "InvalidActorTypeError": 400,
+    "UnauthorizedSettingsMutationError": (403, _NOT_ALLOWED),
+    "SettingsMutationDisabledError": (503, "changing settings is switched off"),
+    "UnknownSubsystemError": (400, _NOT_A_SETTING),
+    "UndeclaredSettingError": (400, _NOT_A_SETTING),
+    "UnmigrateableSettingError": (400, _NOT_A_SETTING),
+    "SettingsCoercionError": (400, "that value does not fit this setting"),
+    "SettingsValidationError": (400, "that value is not allowed for this setting"),
+    "InvalidActorTypeError": (400, _NOT_A_SETTING),
     # help_overlay_mutation
-    "UnauthorizedHelpOverlayMutationError": 403,
-    "InvalidHelpOverlayValueError": 400,
+    "UnauthorizedHelpOverlayMutationError": (403, _NOT_ALLOWED),
+    "InvalidHelpOverlayValueError": (
+        400,
+        "that text is empty, too long or not allowed",
+    ),
+    # ai_policy_mutation
+    "UnauthorizedAIPolicyMutationError": (403, _NOT_ALLOWED),
+    "InvalidAIPolicyValueError": (400, "that is not a choice for the AI"),
 }
 
 
@@ -278,13 +290,12 @@ async def _authed_write_context(
 
 
 def _seam_error_or_500(exc: Exception, context: str) -> web.Response:
-    """Map a known seam exception to its HTTP status, else log + 500."""
-    status = _SEAM_ERROR_STATUS.get(type(exc).__name__)
-    if status is not None:
-        return _json_response(
-            {"error": str(exc), "kind": type(exc).__name__},
-            status=status,
-        )
+    """Map a known seam exception to its status and words, else log + 500."""
+    kind = type(exc).__name__
+    if kind in _SEAM_ERRORS:
+        status, words = _SEAM_ERRORS[kind]
+        logger.info("control_api: %s refused (%s)", context, kind, exc_info=True)
+        return _json_response({"error": words, "kind": kind}, status=status)
     logger.exception("control_api: unexpected error in %s mutation", context)
     return _json_response({"error": "internal error"}, status=500)
 
@@ -516,9 +527,11 @@ async def _routing_set_handler(request: web.Request) -> web.Response:
             status=400,
         )
 
-    from services.command_routing import set_policy, stays_on
+    from services.command_routing import is_protection, set_policy, stays_on
 
-    if not enabled and stays_on(cog_name):
+    if not enabled and (
+        stays_on(cog_name) or (scope_type != "guild" and is_protection(cog_name))
+    ):
         return _json_response(
             {"error": f"{cog_name} always stays on"},
             status=400,
@@ -547,6 +560,102 @@ async def _routing_set_handler(request: web.Request) -> web.Response:
             "new_enabled": result.new_enabled,
         },
     )
+
+
+def _place_of_body(guild: Any, body: dict[str, Any]) -> tuple[str, int]:
+    """The channel or category a request is about; it must be in this server."""
+    scope_type = body.get("scope_type")
+    try:
+        scope_id = int(body.get("scope_id") or 0)
+    except (TypeError, ValueError):
+        scope_id = 0
+    place = guild.get_channel(scope_id) if scope_id else None
+    if scope_type not in ("category", "channel") or place is None:
+        raise _ControlError(400, "that channel is no longer there")
+    if (str(place.type) == "category") != (scope_type == "category"):
+        raise _ControlError(400, "that is not the right kind of place")
+    return scope_type, scope_id
+
+
+async def _routing_place_handler(request: web.Request) -> web.Response:
+    """``POST /control/routing/place`` → ``command_routing.set_place``.
+
+    Body: ``{guild_id, user_id, scope_type, scope_id, choices}`` with ``choices`` as
+    ``{feature: true | false | null}``; ``null`` removes the choice. Answers with
+    ``before``, which is the body that puts it back.
+    """
+    from services import command_routing
+
+    try:
+        guild, member, body = await _authed_write_context(request)
+        if not _is_admin(member):
+            raise _ControlError(403, "choosing features requires administrator")
+        scope_type, scope_id = _place_of_body(guild, body)
+        choices = body.get("choices")
+        if not isinstance(choices, dict) or not choices:
+            raise _ControlError(400, "choices is required")
+        can_choose = set(command_routing.place_features())
+        rules = await command_routing.rules_or_empty(guild.id)
+        here = rules.get((scope_type, scope_id), {})
+        for key, on in choices.items():
+            if on is not None and not isinstance(on, bool):
+                raise _ControlError(400, "a choice is true, false or null")
+            if command_routing.is_protection(key):
+                # Only an "off" that was chosen in Discord can be taken away here:
+                # an "on" may be what keeps moderation working in a staff channel.
+                if on is not None or here.get(key) is not False:
+                    raise _ControlError(400, f"{key} always stays on")
+            elif key not in can_choose and on is not None:
+                raise _ControlError(400, f"{key} can not be chosen per channel")
+    except _ControlError as err:
+        return _json_response({"error": err.message}, status=err.status)
+
+    try:
+        result = await command_routing.set_place(
+            guild_id=guild.id,
+            scope_type=scope_type,
+            scope_id=scope_id,
+            choices=choices,
+            actor_id=member.id,
+        )
+    except Exception as exc:  # noqa: BLE001 - unexpected routing failure → 500
+        return _seam_error_or_500(exc, "routing_place")
+    return _json_response(
+        {"ok": True, "mutation_id": result.mutation_id, "before": result.before},
+    )
+
+
+async def _ai_place_handler(request: web.Request) -> web.Response:
+    """``POST /control/ai/place`` → where the AI answers, for one place.
+
+    Body: ``{guild_id, user_id, scope_type, scope_id, mode}``. Only the mode changes;
+    a level, waiting time or answer style of that place stays.
+    """
+    from services import ai_policy_mutation
+
+    try:
+        guild, member, body = await _authed_write_context(request)
+        if not _is_admin(member):
+            raise _ControlError(
+                403, "choosing where the AI answers needs administrator"
+            )
+        scope_type, scope_id = _place_of_body(guild, body)
+        mode = body.get("mode")
+        if not isinstance(mode, str):
+            raise _ControlError(400, "mode is required")
+    except _ControlError as err:
+        return _json_response({"error": err.message}, status=err.status)
+
+    save = (
+        ai_policy_mutation.set_category_policy
+        if scope_type == "category"
+        else ai_policy_mutation.set_channel_policy
+    )
+    try:
+        result = await save(guild.id, scope_id, mode=mode, actor=member)
+    except Exception as exc:  # noqa: BLE001 - mapped by _seam_error_or_500
+        return _seam_error_or_500(exc, "ai_place")
+    return _json_response({"ok": True, "mutation_id": result.mutation_id})
 
 
 # ---------------------------------------------------------------------------
@@ -869,6 +978,130 @@ async def _routing_get_handler(request: web.Request) -> web.Response:
     )
 
 
+def _guild_places(guild: Any, access: Any) -> list[dict[str, Any]]:
+    """Categories with their channels, in Discord's order; ids as strings.
+
+    ``quiet`` is why nothing works in a channel whatever is chosen: the bot can not
+    write there (``"permissions"``), or commands are not allowed there by the
+    command access setting (``"commands"``).
+    """
+    from core.runtime.command_access import AccessMode
+
+    kinds = {
+        "text": "text",
+        "news": "text",
+        "forum": "forum",
+        "voice": "voice",
+        "stage_voice": "voice",
+    }
+
+    def quiet(channel: Any, kind: str) -> str | None:
+        may = channel.permissions_for(guild.me)
+        writes = may.send_messages_in_threads if kind == "forum" else may.send_messages
+        if not (may.view_channel and writes):
+            return "permissions"
+        if access.mode == AccessMode.DISABLED_EXCEPT_BOOTSTRAP.value or (
+            access.mode == AccessMode.SELECTED_CHANNELS.value
+            and channel.id not in access.allowed_channels
+        ):
+            return "commands"
+        return None
+
+    return [
+        {
+            "id": str(category.id) if category is not None else None,
+            "name": category.name if category is not None else None,
+            "channels": [
+                {
+                    "id": str(c.id),
+                    "name": c.name,
+                    "kind": kinds[str(c.type)],
+                    "quiet": quiet(c, kinds[str(c.type)]),
+                }
+                for c in channels
+                if str(c.type) in kinds
+            ],
+        }
+        for category, channels in guild.by_category()
+    ]
+
+
+async def _routing_places_handler(request: web.Request) -> web.Response:
+    """``GET /control/routing/places?guild_id=&user_id=`` → the Channels page.
+
+    Administrator-gated. The channels, every choice made for a channel, a category
+    or the server, what a choice can be about, the ready-made types and where the
+    AI answers.
+    """
+    try:
+        guild, member = await _authed_read_context(request)
+    except _ControlError as err:
+        return _json_response({"error": err.message}, status=err.status)
+    if not _is_admin(member):
+        return _json_response(
+            {"error": "reading the channels requires administrator"},
+            status=403,
+        )
+
+    from services import ai_natural_language_policy, command_routing
+    from services.channel_types import TYPES
+    from utils.guild_config_accessors import get_command_access_policy
+    from utils.subsystem_registry import SUBSYSTEMS
+
+    try:
+        rules = await command_routing.get_rules(guild.id)
+        access = await get_command_access_policy(guild.id)
+        ai = await ai_natural_language_policy.place_modes(guild.id)
+        places = _guild_places(guild, access)
+    except Exception as exc:  # noqa: BLE001
+        return _seam_error_or_500(exc, "routing_places")
+
+    can_choose = set(command_routing.place_features())
+    return _json_response(
+        {
+            "ok": True,
+            "places": places,
+            "choices": [
+                {
+                    "scope": scope,
+                    "id": str(place) if place is not None else None,
+                    "features": chosen,
+                }
+                for (scope, place), chosen in rules.items()
+            ],
+            "features": [
+                {
+                    "key": key,
+                    "name": meta["display_name"],
+                    "emoji": meta.get("emoji") or "",
+                    "group": meta.get("parent_hub"),
+                    "needs": list(meta.get("dependencies") or ()),
+                    "choose": key in can_choose,
+                }
+                for key, meta in SUBSYSTEMS.items()
+            ],
+            "parts": command_routing.parts_with_a_choice(rules),
+            "always_on": sorted(command_routing.ALWAYS_ON),
+            "groups": sorted(command_routing.GROUPS),
+            "types": [
+                {
+                    "slug": t.slug,
+                    "emoji": t.emoji,
+                    "name": t.name,
+                    "about": t.about,
+                    "choices": t.choices(),
+                }
+                for t in TYPES
+            ],
+            "ai": {
+                **ai,
+                "category": {str(k): v for k, v in ai["category"].items()},
+                "channel": {str(k): v for k, v in ai["channel"].items()},
+            },
+        },
+    )
+
+
 # ---------------------------------------------------------------------------
 # Registration
 # ---------------------------------------------------------------------------
@@ -891,6 +1124,7 @@ def register_control_routes(app: web.Application, bot: Any) -> bool:
     app.router.add_get("/control/help/overlay", _help_overlay_get_handler)
     app.router.add_get("/control/help/catalogue", _help_catalogue_handler)
     app.router.add_get("/control/routing", _routing_get_handler)
+    app.router.add_get("/control/routing/places", _routing_places_handler)
     # Manifest spine PR3 — the typed command/panel manifests (global, token-only).
     app.router.add_get("/control/manifest", _manifest_handler)
     app.router.add_post("/control/settings", _settings_set_handler)
@@ -898,10 +1132,12 @@ def register_control_routes(app: web.Application, bot: Any) -> bool:
     app.router.add_post("/control/help/home", _help_home_handler)
     app.router.add_post("/control/help/reset", _help_reset_handler)
     app.router.add_post("/control/routing", _routing_set_handler)
+    app.router.add_post("/control/routing/place", _routing_place_handler)
+    app.router.add_post("/control/ai/place", _ai_place_handler)
     logger.info(
         "control_api: enabled — ping, authority, manifest + reads "
-        "(settings/current, help/overlay, help/catalogue, routing) + writes "
-        "(settings, help/overlay, help/home, help/reset, routing; "
+        "(settings/current, help/overlay, help/catalogue, routing, places) + writes "
+        "(settings, help/overlay, help/home, help/reset, routing, places; "
         "auth + per-request authority)",
     )
     return True

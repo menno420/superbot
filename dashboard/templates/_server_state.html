@@ -1,0 +1,15 @@
+{# Why a server page can not be used right now; "readable" is whether the bot answered. #}
+{% if not control_configured %}
+  {% include "_not_connected.html" %}
+{% elif not authority %}
+  <div class="mb-6 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">The bot does not answer right now. It may be restarting; try again in a minute.</div>
+{% elif not authority.member_found %}
+  <div class="mb-6 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
+    {% if authority.guild_found %}The bot can't find you in this server.{% else %}SuperBot is not in this server yet.
+    {% if site_url %}<a class="underline" href="{{ site_url }}/#/start">Add it first</a>, then come back.{% else %}Add it first, then come back.{% endif %}{% endif %}
+  </div>
+{% elif not authority.is_admin %}
+  <div class="mb-6 rounded-xl border border-amber-900/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">Only administrators of this server can change things here.</div>
+{% elif not readable %}
+  <div class="mb-6 rounded-xl border border-rose-900/60 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">The current settings could not be loaded. Try again in a minute.</div>
+{% endif %}

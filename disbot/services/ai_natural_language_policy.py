@@ -189,6 +189,33 @@ async def _load_bundle(guild_id: int) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+def _server_mode(
+    policy: dict[str, Any],
+) -> Literal["always_reply", "mention_only", "disabled"]:
+    """What applies where no channel or category has its own choice."""
+    if not policy.get("natural_language_enabled"):
+        return "disabled"
+    return "mention_only" if policy.get("mention_only") else "always_reply"
+
+
+async def place_modes(guild_id: int) -> dict[str, Any]:
+    """Where the AI answers: the server's choice and every place with its own."""
+    bundle = await _load_bundle(guild_id)
+    policy = bundle["policy"]
+    return {
+        "on": bool(policy.get("enabled")),
+        "server": _server_mode(policy),
+        **{
+            scope: {
+                place: row["mode"]
+                for place, row in bundle[scope].items()
+                if row.get("mode") not in (None, "inherit")
+            }
+            for scope in ("category", "channel")
+        },
+    }
+
+
 async def resolve(
     ctx: MessageContext,
     *,
@@ -289,9 +316,7 @@ async def resolve(
 
     # ---- Phase B: select effective policy (most-specific-wins for mode) ----
     nl_enabled = bool(policy.get("natural_language_enabled"))
-    baseline_mode: Literal["always_reply", "mention_only", "disabled"] = "disabled"
-    if nl_enabled:
-        baseline_mode = "mention_only" if policy.get("mention_only") else "always_reply"
+    baseline_mode = _server_mode(policy)
     if trace is not None:
         trace.append(
             f"guild_baseline: natural_language_enabled={nl_enabled} → "

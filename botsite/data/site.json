@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T17:35:57Z",
+    "generated_at": "2026-12-25T17:08:15Z",
     "build": {
-      "commit": "ce74042f",
-      "subject": "Merge remote-tracking branch 'origin/main' into claude/giveaway-requirements",
-      "committed_at": "2026-12-25T17:35:57Z"
+      "commit": "52f289b0",
+      "subject": "Merge main into the Channels page; show parts with a choice of their own",
+      "committed_at": "2026-12-25T17:08:15Z"
     }
   },
   "counts": {
@@ -17433,6 +17433,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Give every channel its own purpose",
+      "kind": "feature",
+      "summary": "Server administrators can choose on the website what works in each channel, with ready-made types such as Mine, Arena and Chat only."
+    },
     {
       "date": "2026-12-25",
       "title": "Giveaways with requirements and tickets",

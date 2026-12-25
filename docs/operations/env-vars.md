@@ -58,7 +58,7 @@ only — never a value**; the values live in Railway service variables
 | `CLAUDE_ROUTINE_FIRE_URL` | cogs | `disbot/cogs/hermes_cog.py:50` *(default)* |
 | `CLAUDE_ROUTINE_TOKEN` | cogs | `disbot/cogs/hermes_cog.py:51` *(default)* |
 | `CLAUDE_ROUTINE_VERSION` | cogs | `disbot/cogs/hermes_cog.py:53` *(default)* |
-| `CONTROL_API_TOKEN` | control_api | `disbot/control_api.py:111` *(default)* |
+| `CONTROL_API_TOKEN` | control_api | `disbot/control_api.py:114` *(default)* |
 | `DISCORD_WEBHOOK_URL` | config | `disbot/config.py:186` *(default)* |
 | `EXTRA_OWNER_USER_IDS` | config | `disbot/config.py:70` *(default)* |
 | `HEALTH_GROUPED_FINDINGS` | services | `disbot/services/health_snapshot_service.py:268` *(default)* |

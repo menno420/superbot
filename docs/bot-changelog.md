@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-25 — Give every channel its own purpose (feature)
+
+Server administrators can choose on the website what works in each channel, with ready-made types such as Mine, Arena and Chat only.
+
 ## 2026-12-25 — Giveaways with requirements and tickets (feature)
 
 Staff can now choose who may enter a giveaway (roles, level, days in the server, a score such as creature battles won) and give loyal members more tickets. **Start a giveaway** in `!giveaway` shows a preview first. Members press **My chances** to see what they still need, how many tickets they have and why. Without changes, everybody has the same chance, as before.
