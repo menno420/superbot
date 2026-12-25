@@ -17,8 +17,8 @@ from services import proof_session
 from services.giveaway_config import MAX_PROOF_MINUTES
 from services.proof_session import ProofSessionError
 from utils.ui_constants import SUCCESS_COLOR
-from views.base import send_panel
 from views.giveaways import GiveawayEntryView
+from views.private_panel import launch_private
 from views.proof_channel import PrizeManagerView, format_overwrites
 
 logger = logging.getLogger("bot.cogs.proof_channel")
@@ -525,25 +525,27 @@ class ProofChannelCog(GiveawayCommandsMixin, commands.Cog):
     @perms_or_owner(manage_channels=True)
     async def prize_status(self, ctx):
         """Show current #proof channel permissions."""
-        ch = await self.get_proof_channel(ctx.guild)
-        if not ch:
-            await ctx.send("Channel '#proof' not found.", delete_after=10)
-            return
-        formatted = format_overwrites(ch.overwrites)
-        embed = discord.Embed(
-            title=f"Proof Channel Status — #{ch.name}",
-            description=formatted,
-            color=SUCCESS_COLOR,
-        )
-        await ctx.send(embed=embed, delete_after=60)
+
+        async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
+            ch = await self.get_proof_channel(interaction.guild)
+            if not ch:
+                return discord.Embed(description="Proof channel not found."), None
+            return discord.Embed(
+                title=f"Proof Channel Status — #{ch.name}",
+                description=format_overwrites(ch.overwrites),
+                color=SUCCESS_COLOR,
+            ), None
+
+        await launch_private(ctx, build, permission="manage_channels")
 
     @commands.cooldown(rate=2, per=10, type=commands.BucketType.user)
     @commands.command(name="prizemenu")
     @perms_or_owner(manage_channels=True)
     async def prize_menu(self, ctx):
         """Open the interactive prize channel management panel."""
-        view = PrizeManagerView(ctx, self)
-        await send_panel(ctx, embed=await view.build_embed(), view=view)
+        await launch_private(
+            ctx, self.build_help_menu_view, permission="manage_channels"
+        )
 
     async def build_help_menu_view(
         self,

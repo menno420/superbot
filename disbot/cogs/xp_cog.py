@@ -21,6 +21,7 @@ from utils import xp_migration as xpm
 from utils.rank_render import render_rank_card
 from utils.ui_constants import ECONOMY_COLOR, UTILITY_COLOR
 from views.base import send_panel
+from views.private_panel import launch_private
 from views.xp.config_panel import XpConfigView
 from views.xp.import_panel import XpImportView
 from views.xp.main_panel import _XpHubView
@@ -224,9 +225,14 @@ class XpCog(commands.Cog):
     @admin_or_owner()
     async def xpconfig(self, ctx: commands.Context):
         """Open the XP configuration panel (admin only)."""
-        view = XpConfigView(ctx)
-        msg = await ctx.send(embed=await view.build_embed(), view=view)
-        view.message = msg
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            view = XpConfigView(ctx)
+            return await view.build_embed(), view
+
+        await launch_private(ctx, build, permission="administrator")
 
     @commands.command(name="xpimport")
     @admin_or_owner()
@@ -274,40 +280,29 @@ class XpCog(commands.Cog):
         assert fmt is not None  # noqa: S101 — DEFAULT_FORMAT is always a valid key
         target: discord.TextChannel = channel or ctx.channel  # type: ignore[assignment]
 
-        status = await ctx.send(
-            embed=discord.Embed(
-                title="📥 Scanning…",
-                description=f"Reading {target.mention} for **{fmt.label}** level-ups…",
-                color=UTILITY_COLOR,
-            ),
-        )
-
-        plan = await xp_migration.scan_channel(ctx.guild, target, fmt, limit)
-        if plan is None:
-            await status.edit(
-                embed=em.error(
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View | None]:
+            plan = await xp_migration.scan_channel(ctx.guild, target, fmt, limit)
+            if plan is None:
+                return em.error(
                     f"I can't read message history in {target.mention}. "
                     "Grant me **Read Message History** there and try again.",
-                ),
-            )
-            return
-        if not plan.records:
-            await status.edit(
-                embed=discord.Embed(
+                ), None
+            if not plan.records:
+                return discord.Embed(
                     title="Nothing to import",
                     description=(
                         f"Scanned **{plan.scanned_messages}** message(s) in "
                         f"{target.mention} but found no **{fmt.label}** level-up "
-                        "announcements. Try a different `source` or `#channel` — "
-                        "`!xpimport help` lists the formats."
+                        "announcements. Try another source or channel. See `!xpimport help`."
                     ),
                     color=UTILITY_COLOR,
-                ),
-            )
-            return
+                ), None
+            view = XpImportView(ctx, plan)
+            return view.build_embed(), view
 
-        view = XpImportView(ctx, plan)
-        view.message = await status.edit(embed=view.build_embed(), view=view)
+        await launch_private(ctx, build)
 
     @staticmethod
     def _formats_embed() -> discord.Embed:

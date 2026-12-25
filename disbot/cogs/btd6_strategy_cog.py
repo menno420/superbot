@@ -128,16 +128,7 @@ class BTD6StrategyCog(commands.Cog):
         if not ctx.guild:
             await ctx.send("This command requires a guild context.")
             return
-
-        payload = await _builders.build_pending_review_payload(
-            ctx.guild.id,
-            limit=limit,
-        )
-        if isinstance(payload, str):
-            await ctx.send(payload)
-            return
-        for embed, view in payload:
-            await ctx.send(embed=embed, view=view)
+        await _builders.launch_pending_review(ctx, limit)
 
     @btd6strat_group.command(name="strategies")  # type: ignore[arg-type]
     async def btd6_strategies(self, ctx: commands.Context) -> None:

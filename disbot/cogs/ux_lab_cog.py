@@ -20,7 +20,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from core.runtime.permission_checks import admin_or_owner, app_admin_or_owner
-from views.base import send_panel
+from views.private_panel import launch_private
 from views.ux_lab import UxLabHomeView, build_home_embed
 
 logger = logging.getLogger("bot.uxlab")
@@ -56,7 +56,7 @@ class UxLabCog(commands.Cog, name="UX Lab"):  # type: ignore[call-arg]
     @commands.command(name="uxlab", aliases=["interfacelab"])
     async def uxlab(self, ctx: commands.Context) -> None:
         """Open the UX Lab — the interface gallery + limit probe bench."""
-        await send_panel(ctx, embed=build_home_embed(), view=UxLabHomeView(ctx.author))
+        await launch_private(ctx, self.build_help_menu_view, permission="administrator")
 
     @app_commands.command(
         name="uxlab",

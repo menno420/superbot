@@ -17,10 +17,11 @@ from utils.subsystem_registry import SUBSYSTEMS
 from views.base import BaseView
 from views.navigation import help_nav_attachments, help_nav_send_kwargs
 
-Builder = Callable[
-    [discord.Interaction], Awaitable[tuple[discord.Embed, discord.ui.View | None]]
+Panel = tuple[discord.Embed, discord.ui.View | None]
+Builder = Callable[[discord.Interaction], Awaitable[Panel | list[Panel]]]
+Permission = Literal[
+    "administrator", "manage_guild", "manage_roles", "manage_channels", "platform_owner"
 ]
-Permission = Literal["administrator", "manage_guild", "manage_roles", "platform_owner"]
 
 
 def privileged(target: str | None) -> bool:
@@ -80,7 +81,9 @@ class PrivateLauncher(BaseView):
                 observed.outcome = "unavailable"
                 return
             try:
-                embed, view = await self.build(interaction)
+                result = await self.build(interaction)
+                panels = result if isinstance(result, list) else [result]
+                embed, view = panels[0]
             except Exception:
                 # The standard error handler logs the failure, but cannot reply
                 # after defer. Resolve the private thinking state before re-raising.
@@ -94,6 +97,16 @@ class PrivateLauncher(BaseView):
             )
             if view is not None and hasattr(view, "message"):
                 view.message = message  # type: ignore[attr-defined]
+            for extra, controls in panels[1:]:
+                followup = await interaction.followup.send(
+                    embed=extra,
+                    view=controls,
+                    ephemeral=True,
+                    wait=True,
+                    **(help_nav_send_kwargs(controls) if controls else {}),
+                )
+                if controls is not None and hasattr(controls, "message"):
+                    controls.message = followup  # type: ignore[attr-defined]
 
 
 async def launch_private(
@@ -102,7 +115,7 @@ async def launch_private(
     *,
     permission: Permission | None = "administrator",
 ) -> None:
-    """None is reserved for Help, which re-resolves its own governance projection."""
+    """None is reserved for builders that re-evaluate their own access projection."""
     view = PrivateLauncher(ctx, build, permission)
     view.message = await ctx.send(
         "Only the person who ran the command can open this panel.",

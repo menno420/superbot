@@ -121,14 +121,15 @@ async def test_stat_switch_clears_attachment_on_embed_only_fallback():
 
 
 @pytest.mark.asyncio
-async def test_config_button_clears_the_rank_card_attachment():
-    # Opening the (image-less) config panel must drop the rank card, not strand
-    # it under the panel — Discord keeps the prior attachment when ``attachments``
-    # is omitted on an edit. See bug book BUG-0025 (the profile-editor sibling).
+async def test_config_button_opens_privately_without_replacing_the_rank_card():
     view = _XpHubView(_ctx(admin=True))
     interaction = MagicMock()
     interaction.user.guild_permissions = MagicMock(administrator=True)
     interaction.response.edit_message = AsyncMock()
+
+    interaction.response.is_done.return_value = False
+    interaction.response.send_message = AsyncMock()
+    interaction.original_response = AsyncMock()
 
     with patch(
         "views.xp.config_panel.XpConfigView.build_embed",
@@ -136,9 +137,11 @@ async def test_config_button_clears_the_rank_card_attachment():
     ):
         await view.btn_config.callback(interaction)
 
-    interaction.response.edit_message.assert_awaited_once()
-    kwargs = interaction.response.edit_message.await_args.kwargs
-    assert kwargs["attachments"] == []
+    interaction.response.edit_message.assert_not_awaited()
+    kwargs = interaction.response.send_message.await_args.kwargs
+    assert kwargs["ephemeral"]
+    assert kwargs["view"].message == interaction.original_response.return_value
+    assert "files" not in kwargs
 
 
 @pytest.mark.asyncio

@@ -32,7 +32,6 @@ from core.runtime.interaction_helpers import help_ctx_shim
 from services import score_service
 from utils import db
 from utils.visibility_rules import get_member_visibility_tier, is_tier_sufficient
-from views.base import send_panel
 
 # _CountingHubView is instantiated below by the !countingmenu command
 # and the help-menu hook.  It also stays importable from this module
@@ -40,6 +39,7 @@ from views.base import send_panel
 # explicit __all__ entry — the import name is preserved as a side
 # effect, which is fine.
 from views.counting import _CountingHubView
+from views.private_panel import launch_private
 
 logger = logging.getLogger("bot.cogs.counting")
 
@@ -184,9 +184,7 @@ class CountingCog(commands.Cog):
     @staff_or_owner()
     async def counting_menu(self, ctx):
         """Open the interactive counting game management panel."""
-        view = _CountingHubView(ctx, self, is_staff=True)
-        embed = await view.build_embed()
-        await send_panel(ctx, embed=embed, view=view)
+        await launch_private(ctx, self.build_help_menu_view, permission=None)
 
     async def build_help_menu_view(
         self,

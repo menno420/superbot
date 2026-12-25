@@ -577,12 +577,7 @@ async def strat_pending_prefix(ctx: commands.Context, limit: int = 5) -> None:
     if not ctx.guild:
         await ctx.send("This command requires a guild context.")
         return
-    payload = await _builders.build_pending_review_payload(ctx.guild.id, limit=limit)
-    if isinstance(payload, str):
-        await ctx.send(payload)
-        return
-    for embed, view in payload:
-        await ctx.send(embed=embed, view=view)
+    await _builders.launch_pending_review(ctx, limit)
 
 
 @strat_app.command(

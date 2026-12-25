@@ -192,3 +192,27 @@ async def test_worker_buffer_is_owner_only_on_all_entry_paths(monkeypatch):
                 for c in it.response.defer.await_args_list
             )
             assert it.edit_original_response.await_count == 3
+
+
+async def test_pending_drafts_use_private_followups_only_after_authorization(
+    monkeypatch,
+):
+    from cogs.btd6 import _builders
+
+    it = click()
+    ctx = SimpleNamespace(guild=it.guild, author=it.user, send=AsyncMock())
+    panels = [
+        (discord.Embed(title=name), discord.ui.View()) for name in ("first", "second")
+    ]
+    builder = AsyncMock(return_value=panels)
+    monkeypatch.setattr(_builders, "build_pending_review_payload", builder)
+    await _builders.launch_pending_review(ctx, 5)
+    launch = ctx.send.await_args.kwargs["view"]
+    await launch.open_panel.callback(click(allowed=False))
+    builder.assert_not_awaited()
+    it.followup.send = AsyncMock()
+    await launch.open_panel.callback(it)
+    assert it.edit_original_response.await_args.kwargs["embed"].title == "first"
+    assert it.followup.send.await_args.kwargs["embed"].title == "second"
+    assert it.followup.send.await_args.kwargs["ephemeral"]
+    ctx.send.assert_awaited_once()
