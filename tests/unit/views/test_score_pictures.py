@@ -19,6 +19,7 @@ from services.quiz import topics
 from services.quiz.match import MODES, Match
 from services.quiz.questions import Question, RoundQuestion
 from services.rank_providers import Standing, get_provider, provider_names
+from utils.card_render import CardCanvas
 from utils.scenes import SCENES, open_canvas
 from utils.score_pictures import (
     PictureRow,
@@ -77,6 +78,26 @@ def test_odd_input_never_breaks_a_picture():
     assert render_ranking("x" * 300, [one], "no-such-scene")
     assert render_quiz_result("n", "h", "d", "sky", marks=[True, False] * 40)
     assert render_quiz_banner("t", "p", "s", "sky", marks=[None], total=20)
+
+
+@pytest.mark.parametrize("level", [None, 12])
+def test_no_score_is_cut_off_on_any_board(monkeypatch, level):
+    """A name may be shortened, a score never: not on the podium, not below it."""
+    cut = []
+    fit = CardCanvas.fit
+
+    def look(self, text, font, room):
+        short = fit(self, text, font, room)
+        if short != text:
+            cut.append(text)
+        return short
+
+    monkeypatch.setattr(CardCanvas, "fit", look)
+    values = [get_provider(name).amount(234_567) for name in provider_names()]
+    for value in [*values, "Lv 48 · 234,567 XP"]:
+        rows = [PictureRow(n, "N", value, level=level) for n in range(1, 5)]
+        assert render_ranking("T", rows, "sky")
+    assert cut == []
 
 
 def test_a_painted_scene_is_copied_not_shared():
