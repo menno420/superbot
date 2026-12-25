@@ -21,7 +21,7 @@ it, add to it, and fix what turns up. Claude and ChatGPT do much of the testing 
 | Owner monitoring: usage, charts, health, a daily report, notices when the bot is down | #2589, #2596, #2598, #2601, #2603, #2605 | a real outage and seven complete UTC days |
 | Library updates, all 13 waiting ones | #2592, #2593, #2594 | nothing |
 
-The last column comes from the pull requests and session cards. Item 1 has them all in one list.
+The last column comes from the pull requests and session cards. Item 3 has them all in one list.
 
 **Usage** records commands and routed buttons since #2589. Compare seven UTC days with existing diagnostics before
 drawing conclusions. See [coverage and follow-up](operations/usage-meter.md#next-coverage-work).
@@ -30,15 +30,16 @@ Size: **S** is part of a session, **M** one session, **L** several.
 
 | # | Task | Size | Why it is here |
 |---|---|---|---|
-| 1 | **Use the bot as an ordinary member, then in a brand-new server**, and fix what is wrong. Everything to try is in the [test round](planning/test-round-plan-2026-12-24.md). Project Moon and the limited-access server were exercised. Verify #2618 private onboarding, existing resources, a configured ticket, access loss and recovery on the isolated server. | M | New servers are coming, and nearly everything was only seen as the owner. The first half found counting open to every member |
-| 2 | **Verify command and button counts** per server and per day, then cover direct views | S | Verify #2612 direct Shop, Inventory, Treasury and preview counts. Continue with Back and deeper screens. Exclude Dec 24 UTC and compare Dec 25-31 once complete |
-| 3 | **More settings through the AI**: picture style, AI in a channel, announcement channels. Opening menus and eight harmless settings are live since 2026-12-25 ([plan](planning/cards-and-ai-controls-plan-2026-12-24.md), part 4). | S | The owner asked for it (Q-0283) |
-| 4 | **Play with three or more people**: a tournament of several rounds, side pots in poker, an adventure with three or four heroes. Two accounts have played all of it. Then adjust the balance. | S | Two accounts cannot show these parts |
-| 5 | **Deepen adventures and characters**: staffs, bows and robes ([plan](planning/characters-and-skills-plan-2026-12-24.md)), then a prepared picture for each character and enemy (scenes have theirs) | M | The last open parts of what was built this week |
-| 6 | **Make the work itself faster and safer**: split the tests over several machines (they already use every core of one), then cut the 1,030-line function every AI message passes through into steps. The 6,052-line Bloons file after that | M, then L | Every merge waits 6 to 7 minutes on the tests. That function changed 16 times in eight days |
-| 7 | **Leaderboard step 2**: Bloons numbers within a server, each member says yes first ([plan](subsystems/leaderboard.md)). Steps 3 and 4 compare servers and wait until more servers use the bot | M | Bloons is what members ask about most after chat |
-| 8 | **One small new feature**: away messages (AFK), first in the earlier ranking. Birthdays and automatic replies after it | M | New things belong in the mix, after the testing |
-| 9 | **Moderation menu**: it has no buttons for its five parts (Automod, Cleanup, Security, Logging, Giveaways). Cleanup and Logging are in Admin; the others open by command, Find something or Settings | S | Found on 2026-12-25 by the test that checks every back button. The layout is the owner's choice |
+| 1 | **The start for new members of SuperBot's own server**: a button, choosing a character, the Adventurer role, and channels that open after it ([plan](planning/superbot-server-plan-2026-12-25.md)). Try it in SuperBot Test. The plan's next steps follow it: quests, roles for games, the mining refresh | M | The owner chose it on 2026-12-25 (Q-0284). A server built around the games gives them players |
+| 2 | **A Channels page in the control panel**: see all channels, click one, choose what the bot does there. Ready-made types (mine, arena, Bloons) fill it in with one click ([plan](planning/superbot-server-plan-2026-12-25.md#the-channels-page)) | M | The new server needs it. The bot already accepts a choice per channel; the website only offers the whole server |
+| 3 | **Use the bot as an ordinary member, then in a brand-new server**, and fix what is wrong. Everything to try is in the [test round](planning/test-round-plan-2026-12-24.md). Project Moon and the limited-access server were exercised. Verify #2618 private onboarding, existing resources, a configured ticket, access loss and recovery on the isolated server. | M | New servers are coming, and nearly everything was only seen as the owner. The first half found counting open to every member |
+| 4 | **Verify command and button counts** per server and per day, then cover direct views | S | Verify #2612 direct Shop, Inventory, Treasury and preview counts. Continue with Back and deeper screens. Exclude Dec 24 UTC and compare Dec 25-31 once complete |
+| 5 | **More settings through the AI**: picture style, AI in a channel, announcement channels. Opening menus and eight harmless settings are live since 2026-12-25 ([plan](planning/cards-and-ai-controls-plan-2026-12-24.md), part 4). | S | The owner asked for it (Q-0283) |
+| 6 | **Play with three or more people**: a tournament of several rounds, side pots in poker, an adventure with three or four heroes. Two accounts have played all of it. Then adjust the balance. | S | Two accounts cannot show these parts |
+| 7 | **Deepen adventures and characters**: staffs, bows and robes ([plan](planning/characters-and-skills-plan-2026-12-24.md)), then a prepared picture for each character and enemy (scenes have theirs) | M | The last open parts of what was built this week |
+| 8 | **Make the work itself faster and safer**: split the tests over several machines (they already use every core of one), then cut the 1,030-line function every AI message passes through into steps. The 6,052-line Bloons file after that | M, then L | Every merge waits 6 to 7 minutes on the tests. That function changed 16 times in eight days |
+| 9 | **One small new feature**: away messages (AFK), first in the earlier ranking. Birthdays and automatic replies after it | M | New things belong in the mix, after the testing |
+| 10 | **Moderation menu**: it has no buttons for its five parts (Automod, Cleanup, Security, Logging, Giveaways). Cleanup and Logging are in Admin; the others open by command, Find something or Settings | S | Found on 2026-12-25 by the test that checks every back button. The layout is the owner's choice |
 
 **How to use this list.** Take the highest item nobody has claimed ([`owner/claims/`](owner/claims/README.md)).
 A bug found on the way goes first. A new wish of the owner goes where he says. When an item is done, remove it;
@@ -58,6 +59,8 @@ In the estate's [owner queue](https://github.com/menno420/fleet-manager/blob/mai
 ## Not on the list, on purpose
 
 - Moving servers over from other bots, a public listing, server against server: not needed for 10 to 20 servers.
+- Leaderboard step 2 (Bloons numbers): off the list on 2026-12-25 for the Channels page; saved as
+  [an idea](ideas/leaderboard-bloons-step-2-2026-12-25.md).
 - Image moderation: off at the owner's request. More Project Moon: two people used it.
 - The plans under "Parked" in [`planning/README.md`](planning/README.md).
 

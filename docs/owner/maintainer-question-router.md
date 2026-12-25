@@ -10089,3 +10089,25 @@ staff; backgrounds a member or a server can choose, and that a server owner can 
 know the bot, open menus, and change some settings for somebody who may do that themselves.
 
 **Added by the agent:** a setting changes only after a press on a button by the person who asked, as with tickets (Q-0201).
+
+### Q-0284 — SuperBot's own server: one RPG world, and how a new member starts (2026-12-25)
+
+**Status:** Answered (owner, in chat), in a brainstorm about the next steps.
+
+- **What:** a new server, "something like an in discord RPG world where people can grow and compete with each other",
+  with channels for games and topics, role rewards and giveaways. "I just want to make this server something special
+  that shows what the bot is capable of."
+- **For whom:** "The server is intended to be open for everyone".
+- **At the door:** "One RPG world", not a choice of interests.
+- **What a newcomer sees:** "Only the start": rules, tavern chat and the start button. The rest opens after choosing a
+  character.
+- **Order:** "Write it, start first".
+- **Websites:** "I also think we should update the dashboard website". A Channels page in the control panel comes at
+  number 2 of the list, and Leaderboard step 2 goes off it: "Yes, swap them".
+- **Giveaways:** requirements of many kinds, better chances for members with much XP, long membership or many entries
+  without a win, lower chances after a win, remembered per server, "very customizable all throughout". Built in its
+  own session.
+
+**What it means here.** The plan is `docs/planning/superbot-server-plan-2026-12-25.md`, and the start is item 1 of
+`docs/NEXT-TASKS.md`. Ideas not chosen: `docs/ideas/superbot-server-ideas-2026-12-25.md`. Q-0282 still holds: this is
+one of his own servers, and the bot itself gets no public listing.
