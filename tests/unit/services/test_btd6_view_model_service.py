@@ -296,6 +296,30 @@ async def test_staff_diagnostics_context_guild_id(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["race", "boss"])
+async def test_leaderboard_options_use_latest_unique_events(monkeypatch, kind) -> None:
+    from services.btd6_view_model_service import build_leaderboard_list_view_model
+    from utils.db import btd6_sources as btd6_db
+
+    # search_facts returns newest first. Discord rejects the entire edit
+    # when two options have the same value, even with different labels.
+    rows = [
+        {"entity_key": "A", "body_json": {"name": "Latest"}},
+        {"entity_key": "A", "body_json": {"name": "Older"}},
+        {"entity_key": "B", "body_json": {"name": "Latest"}},
+        {"entity_key": "C", "body_json": {"name": "Third"}},
+    ]
+    monkeypatch.setattr(btd6_db, "search_facts", AsyncMock(return_value=rows))
+
+    vm = await build_leaderboard_list_view_model(kind, max_items=2)
+    assert [(item.event_id, item.event_name) for item in vm.items] == [
+        ("A", "Latest"),
+        ("B", "Latest"),
+    ]
+    assert vm.total_count == 3
+
+
+@pytest.mark.asyncio
 async def test_event_list_view_model_caps_at_25(monkeypatch) -> None:
     """The browser select cap is enforced at the VM layer."""
     from services.btd6_view_model_service import build_event_list_view_model

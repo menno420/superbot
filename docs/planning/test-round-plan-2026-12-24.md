@@ -133,3 +133,9 @@ My adventures. No game started. On cd67cfef the Toolkit persisted privately.
 Remaining live checks include an actual level transition, rematch refusal,
 a paused game with permission loss, phone layouts and a naturally due weekly
 post. Check the missing reply preview on invitations from private pickers.
+
+### Fresh QA follow-up, 2026-12-25
+
+A2 — Race menu failed twice with duplicate event IDs. Boss listed events.
+Direct race lookup worked. [Evidence and remaining checks](../../.sessions/2026-12-25-fresh-race-menu.md).
+Retest Race → event → Back and switch to Boss after deployment.
