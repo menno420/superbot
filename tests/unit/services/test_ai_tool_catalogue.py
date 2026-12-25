@@ -125,6 +125,7 @@ def test_known_toolsets_are_the_declared_families():
         "support_ticket",
         "chance",
         "pictures",
+        "offers",
     }
 
 

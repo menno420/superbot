@@ -120,3 +120,12 @@ def test_task_titles_are_plain():
         shown = f"{task.title} {task.detail}"
         assert "_" not in shown and "subsystem" not in shown.lower(), task
         assert len(task.title) <= 80  # a button label
+
+
+@pytest.mark.parametrize("words,destination", [
+    ("welcome settings", "settings:welcome"), ("games menu", "panel:games"),
+    ("quiz settings", "settings:quiz"), ("moderation settings", "settings:moderation"),
+    ("shop menu", "panel:economy"), ("bloons", "panel:btd6"), ("settings", "hub:settings"),
+])
+def test_the_word_menu_or_settings_does_not_decide_what_is_meant(words, destination):
+    assert tf.find(words)[0].destination == destination

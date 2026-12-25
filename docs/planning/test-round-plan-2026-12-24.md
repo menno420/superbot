@@ -24,7 +24,7 @@ each *kind* of bug becomes a test over the whole bot. Look at every screen on ph
 |---|---|---|
 | B1 | Two or more players, storyteller on: play The Sleeping Mountain with different characters | every hero is told right, nobody's name is changed, tasks for two work |
 | B2 | Two players use **Say what you do** at the same time | each gets a private "You mean: … ?"; only a yes counts, one choice each |
-| B3 | Reach the limits: **Invent a story** a fourth time on one day; in one adventure **Say what you do** and **No** about 60 times | "The AI writes at most 3 stories a day"; the story goes on with the written text and the buttons. **Known, read in the source:** the text box then says it does not see which choice is meant, and a refused story still uses one of the three tries |
+| B3 | Reach the limits: **Invent a story** a fourth time on one day; in one adventure **Say what you do** and **No** about 60 times | "The AI writes at most 3 stories a day"; the story goes on with the written text and the buttons. **Known, read in the source:** the text box then says it does not see which choice is meant, and a refused story still uses one of the three tries. **Result, 2026-12-25:** fixed. The box says that the AI has read as much as it can and points to the buttons; a refused story says that it counts. Tested in code |
 | B4 | Turn the storyteller off during a story (`!settings`, Adventures), play two turns, turn it on again | written text, nothing hangs, **Say what you do** is gone from the next turn. A real failure of the AI: automatic tests or a test bot only |
 | B5 | Staff remove "The Bread That Ran Away" (New adventure → choose it → **Remove this story**); also try it while somebody plays | gone from the list; refused while it is played; an ordinary member has no such button |
 | B6 | A second server with AI on, nothing else changed: play one turn | **Invent a story** is there and the AI's text comes within seconds. With AI off, neither |
@@ -35,9 +35,9 @@ each *kind* of bug becomes a test over the whole bot. Look at every screen on ph
 
 | # | Do | Expected |
 |---|---|---|
-| C1 | An ordinary member uses `/imagine quick` and asks the AI in Dutch and in English | a picture with that member's name, no ping |
-| C2 | Ask for something that is refused | a refusal. **Known:** it does not say why; make it say so. **Result, 2026-12-25:** built. It says whether the description, a fight that is not make-believe or the finished picture was refused, and that it counts. Still to try live |
-| C3 | The question set of the [cards and AI plan](cards-and-ai-controls-plan-2026-12-24.md), part 3 | write down right, wrong and invented answers before changing anything. **Result, 2026-12-25:** 7 of 32 right and 3 made-up commands before; 32 of 32 and none after ([all answers](../ai/self-knowledge-answers-2026-12-25.md)). Still to ask live, in a real channel |
+| C1 | An ordinary member uses `/imagine quick` and asks the AI in Dutch and in English | a picture with that member's name, no ping. **Live, 2026-12-25:** asked in Dutch by an ordinary member, made in 3 seconds, right name, no ping ✓ |
+| C2 | Ask for something that is refused | a refusal. **Known:** it does not say why; make it say so. **Result, 2026-12-25:** built. It says whether the description, a fight that is not make-believe or the finished picture was refused, and that it counts. **Live, 2026-12-25:** two modern soldiers were refused with the reason and an example that is allowed ✓ |
+| C3 | The question set of the [cards and AI plan](cards-and-ai-controls-plan-2026-12-24.md), part 3 | write down right, wrong and invented answers before changing anything. **Result, 2026-12-25:** 7 of 32 right and 3 made-up commands before; 32 of 32 and none after ([all answers](../ai/self-knowledge-answers-2026-12-25.md)). Those were asked of OpenAI's everyday model; the live bot answers with Claude Haiku. **Live, 2026-12-25:** the chicken farm in Dutch and the picture limit in English, both right ✓ |
 
 ## D. Owner monitoring (ChatGPT, #2589 to #2605)
 
@@ -48,7 +48,7 @@ Reviewed in the source on 2026-12-24: nothing found that must be fixed. To see l
 | D1 | The day after: look in the monitor channel | one daily report for the day before, chart readable, price clear of the time line |
 | D2 | Watch the channel during two or three deployments | no false "missed three readiness checks". It needs three misses, about three minutes |
 | D3 | Do known actions, compare with `/ai usage` | the count goes up by that number. Buttons outside the router are not counted yet |
-| D4 | Bloons sources after a restart | the log says how many sources resumed. Then find out why some downloads time out |
+| D4 | Bloons sources after a restart | the log says how many sources resumed. Then find out why some downloads time out. **Result, 2026-12-25:** 88 failed batches in a week, always one or a few pages that hang for 15 seconds while the rest come in a tenth of a second: lost connections. Now it gives up after 5 seconds and asks once more. Count again after a week |
 
 ## E. Older gaps
 

@@ -163,8 +163,13 @@ def command_words(bot) -> set[str]:
     return words
 
 
-async def ask(question: Question) -> str:
-    """One answer, the way ``AINaturalLanguageStage.process`` makes it."""
+async def ask(
+    question: Question, *, guild=None, events: list[str] | None = None
+) -> str:
+    """One answer, the way ``AINaturalLanguageStage.process`` makes it.
+
+    With a ``guild`` the AI can also offer menus and settings; ``events`` gets them.
+    """
     from core.runtime.ai import natural_language_stage as nls
     from core.runtime.ai.contracts import AIScope
     from core.runtime.ai.redaction import redact_text
@@ -205,13 +210,14 @@ async def ask(question: Question) -> str:
         correlation_id=uuid.uuid4().hex,
         scope=AIScope.ADMIN if question.admin else AIScope.USER,
     )
-    message = SimpleNamespace(guild=None, author=member, channel=None)
+    channel = MagicMock(id=1) if guild is not None else None
+    message = SimpleNamespace(guild=guild, author=member, channel=channel)
     reply = await nls._invoke_gateway(
         stack,
         built,
         SimpleNamespace(message=message, bot=None),
         ledger=[],
-        tool_events=[],
+        tool_events=[] if events is None else events,
     )
     text = redact_text((reply.text or "").strip()).value
     return bot_guide.only_real_commands(text, question.text)

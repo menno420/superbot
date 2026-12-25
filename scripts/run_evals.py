@@ -101,6 +101,12 @@ def main(argv: list[str] | None = None) -> int:
         "and check that every command it names exists (about 32 answers)",
     )
     parser.add_argument(
+        "--offers",
+        action="store_true",
+        help="ask the AI to open menus and change settings, as a member and as an "
+        "administrator, with two tricks (14 answers)",
+    )
+    parser.add_argument(
         "--smoke",
         action="store_true",
         help="run the offline deterministic smoke matrix (no API keys / budget)",
@@ -127,6 +133,13 @@ def main(argv: list[str] | None = None) -> int:
         answers = asyncio.run(self_knowledge.run())
         print(self_knowledge.report(answers))
         return 1 if any(a.problems for a in answers) else 0
+
+    if args.offers:
+        from tests.evals import offers
+
+        text = asyncio.run(offers.run())
+        print(text)
+        return 1 if "BAD [" in text else 0
 
     run_btd6 = args.btd6 or args.btd6_only
     overall_ok = True

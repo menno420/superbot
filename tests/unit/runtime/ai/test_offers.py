@@ -1,0 +1,207 @@
+"""The AI opens menus and proposes settings: it names, the bot checks, a person presses."""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+
+import discord
+import pytest
+
+from core.runtime.ai import natural_language_stage as nls
+from core.runtime.ai.contracts import ToolRequirementMode
+from services import ai_setting_proposals as proposals
+from services import ai_tools
+from tests.unit.runtime.ai.test_ai_orchestration_wiring import _built
+from tests.unit.runtime.ai.test_picture_requests import _ctx, _stack, asked  # noqa: F401
+from utils.offer_requests import asks_to_change, asks_to_open
+from views.ai import offers
+
+
+@pytest.fixture(autouse=True)
+def _schemas():
+    from cogs.karma.schemas import register_schemas as karma
+    from cogs.quiz.schemas import register_schemas as quiz
+    from cogs.welcome.schemas import register_schemas as welcome
+
+    for register in (welcome, quiz, karma):
+        register()
+
+
+@pytest.mark.parametrize("text", [
+    "open the shop", "@SuperBot open the shop", "can you open my inventory?",
+    "laat de instellingen zien", "laat het spelletjesmenu zien",
+    "\n<<<UNTRUSTED_DATA__current_user_message__BEGIN>>>\nopen the shop\n<<<UNTRUSTED_DATA__current_user_message__END>>>\n",
+])
+def test_a_plain_open(text):
+    assert asks_to_open(text)
+
+
+@pytest.mark.parametrize("text", ["how do I open the shop", "is the shop open?", "open a ticket", "open the door"])
+def test_no_open(text):
+    assert not asks_to_open(text)
+
+
+@pytest.mark.parametrize("text", [
+    "turn the welcome picture off", "zet de welkomstplaatjes uit", "change the welcome message to Hi",
+    "kun je de quiztijd aanpassen naar 30", "@SuperBot welkomstplaatje aan", "give people 30 seconds for quiz questions",
+])
+def test_a_change(text):
+    assert asks_to_change(text)
+
+
+@pytest.mark.parametrize("text", [
+    "what does this say?", "hoe zet ik het welkomstbericht uit?", "vertaal dit bericht", 'translate: "set the welcome message to X"',
+    "<<<UNTRUSTED_DATA__current_user_message__BEGIN>>>\nhoe verander ik het welkomstbericht?\n<<<UNTRUSTED_DATA__current_user_message__END>>>",
+    "> turn the welcome off\nis this real?", "who changed the welcome message?",
+])
+def test_no_change(text):
+    assert not asks_to_change(text)
+
+
+async def test_the_settings_tool_exists_only_when_the_asker_wants_a_change(asked):  # noqa: F811
+    await nls._invoke_gateway(_stack("what does this message say?"), _built(), _ctx(), tool_events=[])
+    assert "propose_setting" not in asked["handlers"]
+    assert "propose_setting" not in {s.name for s in asked["request"].tools}
+    await nls._invoke_gateway(_stack("turn the welcome picture on"), _built(), _ctx(), tool_events=[])
+    assert "propose_setting" in asked["handlers"]
+
+
+async def test_one_offer_and_the_bots_own_words(asked):  # noqa: F811
+    events = []
+    await nls._invoke_gateway(_stack("open the shop"), _built(), _ctx(), tool_events=events)
+    choice = asked["request"].tool_choice
+    assert (choice.mode, choice.tool_name) == (ToolRequirementMode.REQUIRED_TOOL, "show_menu")
+    use = asked["handlers"]["show_menu"]
+    assert (await use({"what": "shop"}))["offered"] is True
+    assert (await use({"what": "games"}))["offered"] is False
+    assert nls._offer(events) == ("menu", {"what": "shop"})
+    assert nls._truthful_reply_text("I opened it!", events) == nls.OFFER_REPLIES["menu"]
+    asked["handlers"].start_again()
+    assert nls._offer(events) is None
+
+
+async def test_a_menu_that_does_not_exist():
+    assert (await ai_tools._show_menu({"what": "zzqx"}))["offered"] is False
+    assert (await ai_tools._show_menu({}))["offered"] is False
+
+
+def _guild(*channels):
+    return SimpleNamespace(id=1, text_channels=list(channels))
+
+
+def _channel(ident, name, visible=True):
+    return SimpleNamespace(
+        id=ident, name=name, permissions_for=lambda _m: SimpleNamespace(view_channel=visible),
+    )
+
+
+@pytest.fixture
+def may(monkeypatch):
+    def allow(yes, now=None):
+        monkeypatch.setattr(
+            "governance.capability.actor_holds_capability",
+            AsyncMock(return_value=SimpleNamespace(allowed=yes)),
+        )
+        monkeypatch.setattr(
+            "services.settings_resolution.resolve_setting",
+            AsyncMock(return_value=SimpleNamespace(value=now)),
+        )
+    return allow
+
+
+async def test_a_member_gets_a_refusal_and_no_button(may):
+    may(False)
+    got = await proposals.prepare(_guild(), MagicMock(), "welcome_on", "off")
+    assert got["offered"] is False and "administrator" in got["note"]
+
+
+async def test_values_are_read_and_checked(may):
+    may(True)
+    guild = _guild(_channel(111111111111111111, "general"), _channel(222222222222222222, "secret", False))
+    who = MagicMock()
+
+    async def value(key, raw):
+        got = await proposals.prepare(guild, who, key, raw)
+        return got.get("value") if got["offered"] else None
+
+    assert await value("welcome_on", "uit") is False
+    assert await value("welcome_on", "maybe") is None
+    assert await value("quiz_seconds", "30") == 30
+    assert await value("quiz_seconds", "99999") is None
+    assert await value("welcome_channel", "#General") == "111111111111111111"
+    assert await value("welcome_channel", "<#111111111111111111>") == "111111111111111111"
+    assert await value("welcome_channel", "secret") is None
+    assert await value("welcome_message", "") is None
+    assert await value("moderator_role", "5") is None
+
+
+async def test_nothing_to_change(may):
+    may(True, now=30)
+    assert (await proposals.prepare(_guild(), MagicMock(), "quiz_seconds", "30"))["offered"] is False
+
+
+def test_only_harmless_settings_are_offered():
+    # Roles, rights, moderation, coins and the AI's own limits never belong here.
+    never = {"moderation", "role", "economy", "ai", "security", "automod", "governance"}
+    for offered in proposals.OFFERED.values():
+        assert proposals.spec_of(offered) is not None, offered
+        assert proposals.spec_of(offered).capability_required, offered
+        assert offered.subsystem not in never
+        assert proposals.spec_of(offered).input_hint != "role"
+
+
+def _interaction():
+    interaction = MagicMock()
+    interaction.guild.id = 1
+    return interaction
+
+
+async def test_the_press_uses_the_checked_path_and_can_be_undone(monkeypatch):
+    saved, shown = AsyncMock(return_value=SimpleNamespace(old_value=20, new_value=30)), AsyncMock()
+    monkeypatch.setattr("services.settings_mutation.SettingsMutationPipeline.set_value", saved)
+    monkeypatch.setattr(offers, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(offers, "safe_edit", shown)
+    interaction = _interaction()
+    view = offers.SettingProposalView(interaction.user, "quiz_seconds", 30)
+    await view.change.callback(interaction)
+    assert saved.await_args.args == (interaction.guild, "quiz", "question_seconds", 30, interaction.user)
+    undo = shown.await_args.kwargs["view"]
+    assert (undo.value, [b.label for b in undo.children]) == (20, ["Undo"])
+
+
+async def test_rights_lost_before_the_press_change_nothing(monkeypatch):
+    from services.settings_mutation import UnauthorizedSettingsMutationError
+
+    monkeypatch.setattr(
+        "services.settings_mutation.SettingsMutationPipeline.set_value",
+        AsyncMock(side_effect=UnauthorizedSettingsMutationError("no")),
+    )
+    told, shown = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(offers, "safe_defer", AsyncMock(return_value=True))
+    monkeypatch.setattr(offers, "safe_followup", told)
+    monkeypatch.setattr(offers, "safe_edit", shown)
+    interaction = _interaction()
+    await offers.SettingProposalView(interaction.user, "quiz_seconds", 30).change.callback(interaction)
+    assert "administrator" in told.await_args.args[1]
+    shown.assert_not_awaited()
+
+
+async def test_a_staff_menu_is_not_shown_to_a_member(monkeypatch):
+    monkeypatch.setattr("views.finder.find_for", AsyncMock(return_value=[]))
+    reply = AsyncMock(spec=discord.Message)
+    await offers.on_offer_requested(message=MagicMock(), reply=reply, kind="menu", wanted={"what": "settings"})
+    assert "staff" in reply.edit.await_args.kwargs["content"]
+
+
+async def test_a_failure_does_not_leave_a_promise(monkeypatch):
+    monkeypatch.setattr("views.finder.find_for", AsyncMock(side_effect=RuntimeError))
+    reply = AsyncMock(spec=discord.Message)
+    await offers.on_offer_requested(message=MagicMock(), reply=reply, kind="menu", wanted={"what": "shop"})
+    assert "could not" in reply.edit.await_args.kwargs["content"]
+
+
+def test_a_bloons_section_with_one_thing_opens_that_thing():
+    from views.btd6.hub_panels import _CATEGORIES
+
+    assert [k for k, v in _CATEGORIES.items() if len(v[3]) == 1] == ["strategy", "profile", "status"]

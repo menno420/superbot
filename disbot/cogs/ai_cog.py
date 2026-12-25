@@ -255,9 +255,12 @@ class AICog(commands.Cog):
 
         from core.events import bus
         from views.ai.image_generation import on_picture_requested
+        from views.ai.offers import on_offer_requested
 
         bus.off("ai.picture_requested", on_picture_requested)  # a reload adds no second
         bus.on("ai.picture_requested", on_picture_requested)
+        bus.off("ai.offer_requested", on_offer_requested)
+        bus.on("ai.offer_requested", on_offer_requested)
 
     async def cog_unload(self) -> None:
         from core.runtime import message_pipeline
@@ -267,8 +270,10 @@ class AICog(commands.Cog):
 
         from core.events import bus
         from views.ai.image_generation import on_picture_requested
+        from views.ai.offers import on_offer_requested
 
         bus.off("ai.picture_requested", on_picture_requested)
+        bus.off("ai.offer_requested", on_offer_requested)
 
         # interaction_router exposes no unregister() API — the module-level
         # _handlers dict holds registrations for the lifetime of the

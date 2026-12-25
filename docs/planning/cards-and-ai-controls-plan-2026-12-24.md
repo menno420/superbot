@@ -82,6 +82,12 @@ in the real command texts, and ask the same set again.
 
 ## 4. Settings and menus through the AI
 
+**Built 2026-12-25** (`services/ai_setting_proposals.py`, `views/ai/offers.py`). Allowed to start with: the welcome channel,
+message, picture and switch, the goodbye message and switch, the seconds of a quiz question, points for thanks. Every menu
+opens from a button, because opening one needs the press of the person. With OpenAI's everyday model (the live bot uses Claude Haiku): 14 of 14 right, two
+tricks and three askers without the right included (`RUN_EVALS=1 python scripts/run_evals.py --offers`). Not in it yet:
+picture style, AI in a channel, announcement channels; they are stored in another way.
+
 - **Opening a menu** ("open the shop", "show the moderation settings"): the AI names a menu from the registry, the
   code checks that this person may open it and posts it. No confirmation needed. Private menus open from a button.
 - **Changing a setting:** the AI only fills in a proposal. The code shows the setting, the old and the new value, with
