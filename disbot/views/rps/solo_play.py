@@ -99,7 +99,7 @@ class _RpsView(discord.ui.View):
         # directly. Positive coin_delta = win (credit), negative = loss (debit
         # with overdraft to preserve the original floor-at-zero behaviour).
         if coin_delta > 0:
-            new_bal = await economy_service.credit(
+            await economy_service.credit(
                 self.guild_id,
                 self.user.id,
                 coin_delta,
@@ -107,7 +107,7 @@ class _RpsView(discord.ui.View):
                 actor_id=self.user.id,
             )
         elif coin_delta < 0:
-            new_bal = await economy_service.debit(
+            await economy_service.debit(
                 self.guild_id,
                 self.user.id,
                 -coin_delta,
@@ -115,15 +115,12 @@ class _RpsView(discord.ui.View):
                 actor_id=self.user.id,
                 allow_overdraft=True,
             )
-        else:
-            new_bal = await global_db.get_coins(self.user.id, self.guild_id)
         embed = discord.Embed(
             title=f"✂️ Rock Paper Scissors: {variation(self.mode).name}",
             description=(
                 f"You: **{label(player_move)}**  vs  Bot: **{label(bot_move)}**\n"
                 f"{tell(player_move, bot_move, self.mode)}.\n\n"
-                f"{result}\n"
-                f"Balance: **{new_bal}** 🪙"
+                f"{result}"
             ),
             color=color,
         )

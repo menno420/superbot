@@ -168,11 +168,13 @@ async def _seed_from_history(
     # reverse so the buffer ends up oldest->newest like live appends.
     recent_messages = [msg async for msg in history_fn(limit=_SCAN_LIMIT)]
     recent_messages.reverse()
+    from utils.player_privacy import REDACTED_KEY, redact_player_keys
+
     appended = 0
     for msg in recent_messages:
         author_id = getattr(getattr(msg, "author", None), "id", None)
         body = getattr(msg, "content", "") or ""
-        if not body or author_id is None:
+        if not body or author_id is None or REDACTED_KEY in redact_player_keys(body):
             continue
         # Discard messages that look like commands so the cache doesn't
         # treat operator prefixes as conversation context.

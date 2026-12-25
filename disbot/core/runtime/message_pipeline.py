@@ -304,9 +304,14 @@ async def dispatch(bot: commands.Bot, message: discord.Message) -> None:
     if message.guild is None:
         return
 
+    from utils.player_privacy import REDACTED_KEY
+
+    sensitive = REDACTED_KEY in (getattr(message, "content", "") or "")
     ctx = MessagePipelineContext(bot=bot, message=message)
     resting = await _stages_turned_off(message)
     for stage in _STAGES:
+        if sensitive and stage.name in {"ai_natural_language", "btd6_assistant"}:
+            continue
         if stage.name in resting:
             continue
         t0 = time.perf_counter()

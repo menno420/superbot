@@ -102,13 +102,17 @@ def how_long(since: datetime, now: datetime | None = None) -> str:
 async def facts(
     member: discord.Member,
     viewer: discord.abc.User,
+    *,
+    private: bool = False,
 ) -> tuple[MemberFacts, bool]:
     """The card of ``member`` as ``viewer`` may see it, and whether a part is hidden."""
     from services import score_service, title_service
     from services.xp_helpers import build_rank_card_data
 
     guild = member.guild
-    hidden = member.id != viewer.id and member.id in await score_service.hidden_members(
+    hidden = (
+        not private or member.id != viewer.id
+    ) and member.id in await score_service.hidden_members(
         guild.id,
         "xp",
     )

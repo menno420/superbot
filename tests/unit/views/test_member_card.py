@@ -66,6 +66,8 @@ async def test_a_hidden_member_shows_no_level_rank_or_title_to_others(data):
     assert hidden and about.level is None and about.title is None
     assert [label for label, _ in about.facts] == ["Here for", "Discord since"]
     about, hidden = await cards.facts(_member(), _member())
+    assert hidden and about.level is None
+    about, hidden = await cards.facts(_member(), _member(), private=True)
     assert not hidden and about.level == 4 and about.facts[0] == ("Server rank", "#2")
 
 
@@ -84,7 +86,7 @@ async def _labels(monkeypatch, viewer, staff):
 
 
 async def test_buttons_fit_who_looks(data, monkeypatch):
-    assert await _labels(monkeypatch, _member(), False) == ["My character"]  # no pictures here, so no background either
+    assert await _labels(monkeypatch, _member(), False) == ["My SuperBot", "My character"]  # no pictures here, so no background either
     assert await _labels(monkeypatch, _member(6), False) == []
     assert await _labels(monkeypatch, _member(6), True) == ["Staff view"]
 
