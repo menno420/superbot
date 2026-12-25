@@ -8,8 +8,8 @@ configured log channel.  Two channel slots:
 * ``logging.cleanup_channel`` — ``auto_delete:*`` rule-based actions.
   Falls back to the mod channel if unset.
 
-If ``logging.auto_create_channels`` is enabled and the configured
-channel id is missing or invalid, the service calls
+If ``logging.auto_create_channels`` is enabled and no destination has
+been configured, the service calls
 ``core.runtime.guild_resources.ensure_channel`` to create a default
 channel (``bot-mod-log`` / ``bot-cleanup-log``).  Auto-creation is
 **OFF** by default so a fresh install does not surprise an admin with
@@ -259,10 +259,9 @@ async def resolve_log_channel(
        legacy scalars (``LOGGING_MOD_CHANNEL`` /
        ``LOGGING_CLEANUP_CHANNEL``). Severity / audit routes are new
        in Phase 9a and never had a legacy scalar.
-    3. Source-tier fallback — every non-``"mod"`` route ultimately
-       falls back to ``"mod"`` (via this function called recursively),
-       so a guild that has only configured the mod channel still
-       receives every event somewhere.
+    3. A genuinely unset route may use its configured parent (mod or
+       events). A stale destination or a failed read blocks fallback and
+       creation. Each staff send also checks the destination's privacy.
 
     Returns ``None`` if no source resolves to a current TextChannel
     and the fallback chain is exhausted.
@@ -271,22 +270,30 @@ async def resolve_log_channel(
     callers can pass new tokens through without raising, but no
     channel will be returned until the route table is extended.
     """
-    # core.runtime imports stay function-local to avoid re-entering
-    # partially-loaded core.runtime during startup.
+    channel, _ = await resolve_log_route(guild, kind)
+    return channel
+
+
+async def resolve_log_route(
+    guild: discord.Guild,
+    kind: str,
+) -> tuple[discord.TextChannel | None, bool]:
+    """Return the configured channel and whether creation is safe.
+
+    Fall through only when a route is genuinely unset. A saved destination
+    missing from cache, an invalid value or a read failure terminates lookup.
+    Keep the selection visible to admins even if delivery is blocked.
+    """
     from core.runtime.bindings import get_binding
-    from core.runtime.guild_resources import resolve_settings_channel
+    from core.runtime.guild_resources import resolve_channel
     from core.runtime.subsystem_schema import BindingKind
 
+    if getattr(guild, "unavailable", False) is True:
+        return None, False
     binding_name = _ROUTE_TO_BINDING.get(kind)
     if binding_name is None:
-        logger.warning(
-            "resolve_log_channel: unknown kind %r — returning None. "
-            "Add it to _ROUTE_TO_BINDING to enable lookup.",
-            kind,
-        )
-        return None
-
-    # 1. Try the route's own binding.
+        logger.warning("resolve_log_channel: unknown route %r", kind)
+        return None, False
     try:
         binding = await get_binding(
             guild.id,
@@ -294,40 +301,47 @@ async def resolve_log_channel(
             binding_name,
             expected_kind=BindingKind.CHANNEL,
         )
-    except Exception as exc:  # noqa: BLE001 — read must never crash logging
-        logger.warning(
-            "resolve_log_channel: get_binding(%r) failed: %s",
-            binding_name,
-            exc,
-        )
-        binding = None  # fall through to legacy / fallback
-    if binding is not None and binding.target_id is not None:
-        ch = guild.get_channel(binding.target_id)
-        if isinstance(ch, discord.TextChannel):
-            return ch
+        if binding.target_id is not None:
+            ch = guild.get_channel(binding.target_id)
+            return (ch if isinstance(ch, discord.TextChannel) else None), False
 
-    # 2. Legacy scalar (mod/cleanup only — severity/audit are new in
-    # Phase 9a and have no pre-existing scalar).
-    if kind == "mod":
-        legacy = await resolve_settings_channel(guild, _log_keys.LOGGING_MOD_CHANNEL)
-        if isinstance(legacy, discord.TextChannel):
-            return legacy
-    elif kind == "cleanup":
-        legacy = await resolve_settings_channel(
-            guild,
-            _log_keys.LOGGING_CLEANUP_CHANNEL,
-        )
-        if isinstance(legacy, discord.TextChannel):
-            return legacy
+        legacy_key = {
+            "mod": _log_keys.LOGGING_MOD_CHANNEL,
+            "cleanup": _log_keys.LOGGING_CLEANUP_CHANNEL,
+        }.get(kind)
+        if legacy_key and binding.last_updated_at is None:
+            # Distinguish an absent scalar from a stale ID. A cleared
+            # canonical slot must never resurrect a legacy destination.
+            raw = await db.get_setting(guild.id, legacy_key, "")
+            if raw:
+                ch = resolve_channel(guild, channel_id=raw)
+                return (ch if isinstance(ch, discord.TextChannel) else None), False
+    except Exception:
+        logger.debug("Could not verify the saved log destination", exc_info=True)
+        return None, False
 
-    # 3. Source-tier fallback. ``_ROUTE_FALLBACK`` is acyclic and
-    # terminates at ``"mod"`` (fallback=None), so a single recursive
-    # call is bounded.
     fallback = _ROUTE_FALLBACK.get(kind)
     if fallback is not None and fallback != kind:
-        return await resolve_log_channel(guild, fallback)
+        channel, can_create = await resolve_log_route(guild, fallback)
+        return channel, can_create and binding.last_updated_at is None
+    return None, binding.last_updated_at is None
 
-    return None
+
+async def _can_deliver(guild: discord.Guild, channel: discord.TextChannel) -> bool:
+    """Fail closed before each staff send, including reuse of a channel by name."""
+    from services.setup_capabilities import Action, Status, assess
+
+    check = assess(Action.PRIVATE_LOG, guild, channel=channel)
+    if check.status is Status.RESTRICTED:
+        # Only a role grant can make this second check necessary.
+        roles = await log_staff_roles(guild)
+        if roles and guild.get_channel(channel.id) is channel:
+            check = assess(
+                Action.PRIVATE_LOG, guild, channel=channel, staff_roles=roles
+            )
+    if not check.available:
+        _bump("permission_error")
+    return check.available
 
 
 async def log_staff_roles(guild: discord.Guild) -> list[discord.Role]:
@@ -378,19 +392,30 @@ async def ensure_log_channel(
     """
     from core.runtime.guild_resources import ensure_channel
 
-    existing = await resolve_log_channel(guild, kind)
-    if existing is not None:
+    existing, can_create = await resolve_log_route(guild, kind)
+    if existing is not None or not can_create:
         return existing
     fallback_name = _KIND_DEFAULT_CHANNEL_NAME.get(
         kind,
         _log_keys.DEFAULT_MOD_CHANNEL_NAME,
     )
     try:
+        from core.runtime.guild_resources import resolve_channel
+        from services.setup_capabilities import Action, assess
+
+        # A previous auto-create may already exist. Never widen its access.
+        candidate = resolve_channel(guild, name=fallback_name)
+        if isinstance(candidate, discord.TextChannel):
+            return candidate
+        overwrites = await log_channel_overwrites(guild)
+        if not assess(Action.CREATE_LOG, guild).available:
+            _bump("permission_error")
+            return None
         created = await ensure_channel(
             guild,
             fallback_name,
             kind="text",
-            overwrites=await log_channel_overwrites(guild),
+            overwrites=overwrites,
         )
     except discord.Forbidden:
         _bump("permission_error")
@@ -654,6 +679,8 @@ async def log_event(
         extras=extras,
         subject=_resolve_subject_user(guild, target_id),
     )
+    if not await _can_deliver(guild, channel):
+        return False
     try:
         await channel.send(embed=embed)
     except discord.Forbidden:
@@ -802,6 +829,8 @@ async def log_audit_event(
         occurred_at=occurred_at,
         subject=_resolve_subject_user(guild, actor_id),
     )
+    if not await _can_deliver(guild, channel):
+        return False
     try:
         await channel.send(embed=embed)
     except discord.Forbidden:
@@ -1313,7 +1342,7 @@ async def _post_event_embed(
     """
     channel = await resolve_event_channel(guild, category, per_category=per_category)
     if channel is None and await auto_create_enabled(guild.id):
-        kind = _CATEGORY_TO_ROUTE[category] if per_category else "events"
+        kind = _CATEGORY_TO_ROUTE.get(category, "events") if per_category else "events"
         channel = await ensure_log_channel(guild, kind)
     if channel is None:
         _bump("event_missing_channel")
@@ -1321,6 +1350,8 @@ async def _post_event_embed(
     if embed_for is not None:
         embed = embed_for(channel)
     if embed is None:
+        return False
+    if not await _can_deliver(guild, channel):
         return False
     try:
         await channel.send(embed=embed)
@@ -2090,5 +2121,6 @@ __all__ = [
     "maybe_log_public",
     "resolve_event_channel",
     "resolve_log_channel",
+    "resolve_log_route",
     "setup",
 ]

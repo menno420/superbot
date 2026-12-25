@@ -16,7 +16,7 @@ each *kind* of bug becomes a test over the whole bot. Look at every screen on ph
 | A2 | As an ordinary member: Shop, Inventory, Treasury, a ticket, Poll, Remind Me, deeper Bloons screens | works, or a clear refusal; no staff controls. **Result, 2026-12-25:** Shop, Inventory, Treasury and the ticket menu work. Wrong and fixed: a member could let the bot ping everybody (`!remind 1 @everyone`), a poll with ten answers hung, every update lost all reminders, `!utility` and three other menus "did not exist" with an exclamation mark. Live after the fix: the ten-answer poll, `!utility` and a reminder work. A whole ticket, from opening to closing, and the deeper Bloons screens work; a member can close the own ticket and not claim it. The Bloons menu no longer shows a member the staff button |
 | A3 | As an ordinary member: `/ai usage`, `/platform`, `!settings`, `!ai` | refused; `/imagine usage` shows only the own numbers. **Result, 2026-12-25:** all as expected, live |
 | A4 | Ten pictures in one day with `/imagine quick`, then one more | the eleventh gets a private message about the limit; refused ones count too. **Result, 2026-12-25:** as expected, live |
-| A5 | A brand-new server (the owner adds the bot), set up by somebody who does not know it | finished without help |
+| A5 | A brand-new server (the owner adds the bot), set up by somebody who does not know it | Prior limited-access install worked for a member using economy, a poll and a reminder. Setup was incomplete. Owner reproduced the Manage Channels blocker and public prefix fallback. After #2618 is released, verify private review, read-only admin, manual bindings, override removal, restoration and resume. Leave the low-access server in place. |
 
 ## B. Adventures
 
@@ -45,12 +45,25 @@ Reviewed in the source on 2026-12-24: nothing found that must be fixed. To see l
 
 | # | Do | Expected |
 |---|---|---|
-| D1 | The day after: look in the monitor channel | one daily report for the day before, chart readable, price clear of the time line |
+| D1 | The day after: look in the monitor channel | Observed the Dec 24 UTC archive at 01:08 Amsterdam on Dec 25. Partial day only, 19:52-23:58 UTC. Preview labels cleared the cost footer. |
 | D2 | Watch the channel during two or three deployments | no false "missed three readiness checks". It needs three misses, about three minutes |
-| D3 | Do known actions, compare with `/ai usage` | the count goes up by that number. Buttons outside the router are not counted yet |
+| D3 | Do known actions, compare with `/ai usage` | the count goes up by that number. The owner command counted once, while text mode and Refresh did not increment the deployed total. Recheck direct callbacks against the [coverage matrix](../operations/usage-meter.md) |
 | D4 | Bloons sources after a restart | the log says how many sources resumed. Then find out why some downloads time out. **Result, 2026-12-25:** 88 failed batches in a week, always one or a few pages that hang for 15 seconds while the rest come in a tenth of a second: lost connections. Now it gives up after 5 seconds and asks once more. Count again after a week |
 
 ## E. Older gaps
 
 Poker, a tournament and a duel with several accounts; buying skill points back; changing character with learned
 skills; the second and third ring; a server where the bot may not make threads.
+
+## 2026-12-25 follow-up
+
+- A2. Member opened Shop, Inventory and Treasury on both servers. Back worked from Shop and Inventory. Zero coins gave a private refusal and Refresh worked. Tickets help offered the staff route. Poll and Remind named their missing arguments and pointed to help. Bloons Maps and Project Moon Sinners opened. A two-option poll accepted a vote and its removal. A one-minute reminder arrived. An unconfigured ticket was refused and My open tickets gave an empty state. A configured ticket remains open.
+- A3. Member could not select the two owner slash commands. Typed AI usage and platform checks returned staff denials without statistics. Settings and AI also denied access. The personal image allowance reply was private and showed only the caller’s limit, use and reset.
+- A5. A new server with no Administrator grant produced a private denial for member setup. The owner saw the missing Manage Channels permission and the suggested typed fallback opened the wizard. No preset applied.
+- D1/D3. Preview time labels clear the footer. Dashboard refreshed. First UTC archive verified, covering a partial day. The [session](../../.sessions/2026-12-25-member-usage.md) records the provisional comparison. D2 and D4 remain open.
+
+## Resume and usage regression checks (2026-12-25)
+
+- In a restricted guild choose **Use existing only** with the default selection. Reopen setup, resume from a different review and confirm the same single step with no Back button. Skip without saving settings. Repeat across a worker restart on a session written by migration 132 or later.
+- Check that the ticket opener can use their room but cannot claim it or see private staff logs. Close only the dummy ticket. Check delivery on the owner account and ensure the room disappears for the member.
+- When measuring D3, allow the writer to flush and include scope, mode and refresh clicks in the following reading. Count Shop and Inventory returns separately.

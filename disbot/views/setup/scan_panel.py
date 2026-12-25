@@ -96,30 +96,29 @@ def missing_permissions(snapshot: GuildSnapshot) -> tuple[MissingPermission, ...
     """
     findings: list[MissingPermission] = []
 
-    # No category is manageable — manage_channels is missing or every
-    # category sits above the bot's role.
-    if snapshot.categories and not any(c.bot_can_manage for c in snapshot.categories):
+    # Old snapshots only contain per-object checks. Never infer that
+    # binding an existing resource requires permission to create it.
+    if snapshot.can_create_channels is False or (
+        snapshot.can_create_channels is None
+        and snapshot.categories
+        and not any(c.bot_can_manage for c in snapshot.categories)
+    ):
         findings.append(
             MissingPermission(
                 name="manage_channels",
-                why=(
-                    "No category is manageable by the bot.  Channel/category "
-                    "create + bind ops would fail at apply."
-                ),
-            ),
+                why="Channel creation is unavailable or unverified. Choose an existing accessible channel.",
+            )
         )
-
-    # No role is manageable — manage_roles is missing or the bot's
-    # highest role sits below every role in the guild.
-    if snapshot.roles and not any(r.bot_can_manage for r in snapshot.roles):
+    if snapshot.can_create_roles is False or (
+        snapshot.can_create_roles is None
+        and snapshot.roles
+        and not any(r.bot_can_manage for r in snapshot.roles)
+    ):
         findings.append(
             MissingPermission(
                 name="manage_roles",
-                why=(
-                    "No role is manageable by the bot.  Role create + bind "
-                    "ops would fail at apply."
-                ),
-            ),
+                why="Role creation is unavailable or unverified. Select an existing staff role. Automatic assignments also need a lower role.",
+            )
         )
 
     # Bot can't send in any text channel — message-based features and

@@ -36,7 +36,7 @@ async def get(guild_id: int) -> dict[str, Any] | None:
                setup_channel_id, setup_message_id, last_readiness_score,
                current_step, delegated_admins, skipped_sections,
                acknowledged_sections, depth, purpose,
-               essential_message_id, essential_step,
+               essential_message_id, essential_step, essential_progress,
                created_at, updated_at
         FROM setup_session
         WHERE guild_id = $1
@@ -327,6 +327,7 @@ async def set_essential_anchor(
     guild_id: int,
     message_id: int | None,
     step: int | None,
+    progress: dict[str, Any] | None = None,
 ) -> None:
     """Record (or clear) the Essential Setup flow's message id + step.
 
@@ -345,17 +346,21 @@ async def set_essential_anchor(
         UPDATE setup_session
            SET essential_message_id = $2,
                essential_step       = $3,
+               essential_progress   = $4,
                updated_at           = NOW()
          WHERE guild_id = $1
         """,
         guild_id,
         message_id,
         step,
+        progress,
     )
 
 
-async def set_essential_step(guild_id: int, step: int | None) -> None:
-    """Update only the Essential Setup flow's step index.
+async def set_essential_step(
+    guild_id: int, step: int | None, progress: dict[str, Any] | None = None
+) -> None:
+    """Update the workspace cursor and scope together.
 
     Called as the operator moves through the flow so a restart resumes at the
     right step.  Leaves ``essential_message_id`` untouched.
@@ -364,11 +369,13 @@ async def set_essential_step(guild_id: int, step: int | None) -> None:
         """
         UPDATE setup_session
            SET essential_step = $2,
+               essential_progress = $3,
                updated_at     = NOW()
          WHERE guild_id = $1
         """,
         guild_id,
         step,
+        progress,
     )
 
 
@@ -383,6 +390,7 @@ async def clear_essential_anchor(guild_id: int) -> None:
         UPDATE setup_session
            SET essential_message_id = NULL,
                essential_step        = NULL,
+               essential_progress    = NULL,
                updated_at            = NOW()
          WHERE guild_id = $1
         """,

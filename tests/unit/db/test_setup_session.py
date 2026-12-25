@@ -169,7 +169,7 @@ async def test_set_essential_anchor_updates_both_columns(_mock_pool):
     assert "UPDATE setup_session" in sql
     assert "essential_message_id" in sql
     assert "essential_step" in sql
-    assert args == [1, 555, 3]
+    assert args == [1, 555, 3, None]
 
 
 @pytest.mark.asyncio
@@ -179,7 +179,7 @@ async def test_set_essential_step_updates_step_only(_mock_pool):
     assert "essential_step" in sql
     # Only the step is touched — the message-id anchor is left intact.
     assert "essential_message_id" not in sql
-    assert args == [1, 4]
+    assert args == [1, 4, None]
 
 
 @pytest.mark.asyncio

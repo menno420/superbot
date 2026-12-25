@@ -49,10 +49,19 @@ def _make_guild(
     g = MagicMock(spec=discord.Guild)
     g.id = guild_id
     g.name = "Test"
+    g.owner_id = 99
+    g.text_channels = []
 
     if me_present:
         me = MagicMock()
-        me.guild_permissions = SimpleNamespace(manage_channels=can_manage_channels)
+        me.id = 777
+        me.guild_permissions = discord.Permissions(
+            manage_channels=can_manage_channels,
+            view_channel=True,
+            send_messages=True,
+            embed_links=True,
+            read_message_history=True,
+        )
         g.me = me
     else:
         g.me = None
@@ -64,7 +73,7 @@ def _make_guild(
         g.owner = None
 
     default_role = MagicMock()
-    default_role.id = 0
+    default_role.id = guild_id
     g.default_role = default_role
     g.roles = roles if roles is not None else [default_role]
     g.get_channel = MagicMock(
@@ -98,6 +107,16 @@ def _make_text_channel(channel_id: int = 7000):
     ch = MagicMock(spec=discord.TextChannel)
     ch.id = channel_id
     ch.name = SETUP_CHANNEL_NAME
+    ch.guild.id = 1
+    ch.overwrites_for.return_value = discord.PermissionOverwrite(view_channel=False)
+    ch.overwrites = {}
+    ch.permissions_for.side_effect = lambda who: discord.Permissions(
+        view_channel=who.id == 777,
+        manage_channels=True,
+        send_messages=True,
+        embed_links=True,
+        manage_roles=True,
+    )
     return ch
 
 
@@ -235,6 +254,7 @@ async def test_ensure_setup_channel_passes_private_overwrites():
     assert default_overwrite.view_channel is False
     # Bot must be granted access
     assert guild.me in overwrites
+    assert overwrites[guild.me].manage_messages is None
     # Owner must be granted access when present
     assert guild.owner in overwrites
 
@@ -251,7 +271,9 @@ async def test_ensure_setup_channel_denies_administrator_roles_explicitly():
     """
     admin_role = _make_role(role_id=100, administrator=True, name="Admin")
     non_admin_role = _make_role(role_id=200, administrator=False, name="Member")
-    guild = _make_guild(roles=[_make_role(role_id=0, administrator=False), admin_role, non_admin_role])
+    guild = _make_guild(
+        roles=[_make_role(role_id=0, administrator=False), admin_role, non_admin_role]
+    )
     # default_role id must match the one we passed
     guild.default_role = guild.roles[0]
     created = _make_text_channel(7000)
@@ -316,64 +338,77 @@ async def test_ensure_setup_channel_skips_delegated_admins_who_left_guild():
 
 
 @pytest.mark.asyncio
-async def test_ensure_setup_channel_recomputes_overwrites_on_cached_reuse():
-    """When the cached channel id resolves, overwrites are still
-    re-applied so admin-role denials and delegate grants follow the
-    latest membership snapshot.  Pre-Phase 1 this was a silent
-    no-op.
-    """
-    delegate = _make_member(42)
-    cached = _make_text_channel(7000)
-    cached.edit = AsyncMock()
-    guild = _make_guild(cached_channel=cached, delegated_members={42: delegate})
-    session = _session(delegated_admins=(42,))
-
-    with patch(
-        "services.setup_channel.ensure_channel",
-        new_callable=AsyncMock,
-    ) as ensure_mock:
-        channel, was_created = await ensure_setup_channel(
-            guild,
-            existing_channel_id=7000,
-            session=session,
+async def test_ensure_setup_reuses_without_repairing_even_without_management():
+    cached = _make_text_channel()
+    guild = _make_guild(cached_channel=cached, can_manage_channels=False)
+    for _ in range(3):
+        assert await ensure_setup_channel(guild, existing_channel_id=cached.id) == (
+            cached,
+            False,
         )
-
-    # The create path is not invoked because the channel was cached.
-    ensure_mock.assert_not_called()
-    assert channel is cached
-    assert was_created is False
-    # But edit() WAS called to recompute overwrites.
-    cached.edit.assert_awaited_once()
-    edit_kwargs = cached.edit.await_args.kwargs
-    overwrites = edit_kwargs["overwrites"]
-    assert delegate in overwrites
-    assert overwrites[delegate].view_channel is True
+    cached.edit.assert_not_awaited()
 
 
 @pytest.mark.asyncio
-async def test_ensure_setup_channel_recompute_on_reuse_is_idempotent():
-    """Recompute on reuse can run repeatedly without error or duplicate
-    side effects beyond a single edit per call.
-    """
-    delegate = _make_member(42)
-    cached = _make_text_channel(7000)
-    cached.edit = AsyncMock()
-    guild = _make_guild(cached_channel=cached, delegated_members={42: delegate})
-    session = _session(delegated_admins=(42,))
+async def test_ensure_setup_refuses_public_channel_and_recovers_after_overrides_change():
+    channel = _make_text_channel()
+    guild = _make_guild(cached_channel=channel)
+    session = _session(delegated_admins=(42,), setup_channel_id=channel.id)
+    delegate, outsider = _make_member(42), _make_member(43)
+    grant = discord.PermissionOverwrite(view_channel=True)
+    channel.overwrites = {delegate: grant}
+    channel.overwrites_for.return_value = discord.PermissionOverwrite(view_channel=True)
 
+    async def open_workspace():
+        return await ensure_setup_channel(
+            guild, existing_channel_id=channel.id, session=session
+        )
+
+    assert await open_workspace() == (None, False)
+    channel.overwrites_for.return_value = discord.PermissionOverwrite(
+        view_channel=False
+    )
+    channel.overwrites[outsider] = grant
+    assert await open_workspace() == (None, False)
+    del channel.overwrites[outsider]
+    assert await open_workspace() == (channel, False)
+    channel.guild.id = 987
+    assert await open_workspace() == (None, False)
+    channel.edit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_setup_never_adopts_an_untracked_namesake():
+    channel = _make_text_channel()
+    guild = _make_guild()
+    guild.text_channels = [channel]
     with patch(
-        "services.setup_channel.ensure_channel",
-        new_callable=AsyncMock,
-    ):
-        for _ in range(3):
-            await ensure_setup_channel(
-                guild,
-                existing_channel_id=7000,
-                session=session,
-            )
+        "services.setup_channel.ensure_channel", new_callable=AsyncMock
+    ) as ensure:
+        assert await ensure_setup_channel(guild) == (None, False)
+        ensure.assert_not_awaited()
+    channel.edit.assert_not_awaited()
 
-    # One edit per call — no batching, no skipping.
-    assert cached.edit.await_count == 3
+
+@pytest.mark.asyncio
+async def test_delegate_change_cannot_rewrite_public_launcher_or_inaccessible_channel():
+    from services.setup_channel import recompute_setup_channel_overwrites
+
+    channel = _make_text_channel()
+    guild = _make_guild(cached_channel=channel)
+    session = _session(setup_channel_id=channel.id)
+    channel.name = "general"
+    assert not await recompute_setup_channel_overwrites(guild, session)
+    channel.name = SETUP_CHANNEL_NAME
+    channel.overwrites_for.return_value = discord.PermissionOverwrite()
+    assert not await recompute_setup_channel_overwrites(guild, session)
+    channel.overwrites_for.return_value = discord.PermissionOverwrite(
+        view_channel=False
+    )
+    channel.permissions_for.side_effect = None
+    channel.permissions_for.return_value = discord.Permissions(manage_roles=False)
+    assert not await recompute_setup_channel_overwrites(guild, session)
+    channel.edit.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -480,14 +515,13 @@ async def test_delete_setup_channel_refuses_renamed_channel():
 
 
 @pytest.mark.asyncio
-async def test_delete_setup_channel_returns_true_when_already_gone():
-    """A channel that has already been deleted (cache miss) is
-    treated as success so the caller can move on."""
+async def test_delete_setup_channel_refuses_cache_miss():
+    """A cache miss is not proof of deletion."""
     from services.setup_channel import delete_setup_channel
 
     guild = _make_guild(cached_channel=None)
     ok = await delete_setup_channel(guild, 9999)
-    assert ok is True
+    assert ok is False
 
 
 @pytest.mark.asyncio
@@ -549,7 +583,7 @@ def _complete_session(
 def _owner_member(user_id: int = 99) -> MagicMock:
     m = MagicMock(spec=discord.Member)
     m.id = user_id
-    m.guild = SimpleNamespace(owner_id=user_id)
+    m.guild = SimpleNamespace(id=1, owner_id=user_id)
     m.guild_permissions = SimpleNamespace(administrator=False)
     return m
 
@@ -557,7 +591,7 @@ def _owner_member(user_id: int = 99) -> MagicMock:
 def _random_member(user_id: int = 42) -> MagicMock:
     m = MagicMock(spec=discord.Member)
     m.id = user_id
-    m.guild = SimpleNamespace(owner_id=99)
+    m.guild = SimpleNamespace(id=1, owner_id=99)
     m.guild_permissions = SimpleNamespace(administrator=False)
     return m
 
@@ -667,9 +701,7 @@ async def test_cleanup_refuses_when_unauthorized():
 
 @pytest.mark.asyncio
 async def test_cleanup_refuses_when_channel_missing_from_cache():
-    """Channel cached as None (already deleted out-of-band) returns the
-    channel_missing reason and nulls the session pointer for cleanliness.
-    """
+    """An unavailable channel must retain its stored pointer."""
     from services.setup_channel import cleanup_setup_channel_after_completion
 
     guild = _make_guild(cached_channel=None)
@@ -691,7 +723,7 @@ async def test_cleanup_refuses_when_channel_missing_from_cache():
             actor=_owner_member(),
         )
     assert result.reason == "channel_missing"
-    null_mock.assert_awaited_once_with(1, None)
+    null_mock.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -868,3 +900,20 @@ async def test_ensure_setup_channel_reuses_correct_name():
     assert channel is correct_channel
     assert was_created is False
     ensure_mock.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_cleanup_refuses_public_launcher_even_if_renamed_to_workspace():
+    from services.setup_channel import cleanup_setup_channel_after_completion
+
+    channel = _make_text_channel()
+    channel.overwrites_for.return_value = discord.PermissionOverwrite(view_channel=True)
+    guild = _make_guild(cached_channel=channel)
+    with patch("services.setup_draft.count", AsyncMock(return_value=0)):
+        result = await cleanup_setup_channel_after_completion(
+            guild,
+            _complete_session(),
+            actor=_owner_member(),
+        )
+    assert result.reason == "delete_failed"
+    channel.delete.assert_not_awaited()

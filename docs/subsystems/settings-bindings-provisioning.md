@@ -3,6 +3,69 @@
 > **Status:** `living-ledger` (area index). Source + binding contracts win.
 > **Last updated:** 2026-06-10 (Phase 2 #654 + Help-overlay shipped-state corrections).
 
+## Private setup and permission checks
+
+In the adaptive setup change (#2618), start with **/setup**. The public welcome and
+**!setup** are generic launchers. Press **Start Setup** for a private review.
+An ordinary member gets a private denial. Administrators can inspect the review.
+The server owner, an explicitly delegated setup admin or the platform owner can
+save changes. A bot permission never grants its caller permission to use a feature.
+
+Choose features first. **Review permissions** explains the purpose, exposure,
+scope and alternative for each permission. **Check again** reads the latest
+Discord cache and the relevant services. **Use as is** and **Cancel** make no
+changes. **Set up privately** opens the matching Essential Setup steps.
+**Use existing only** avoids automatic resource creation. **All steps** opens the
+longer wizard and skips unavailable operations. Only request a separate workspace
+if the server wants a shared private setup channel. Saving applies one displayed
+step at a time. Skipping leaves its settings alone. The advanced wizard retains
+its separate staged review and confirmation.
+
+| Access shown | What to do |
+|---|---|
+| Limited communication | Try another channel. If Discord delivers the interaction, continue privately. A fully inaccessible installation may require the owner to restore access in Discord. |
+| Basic setup | Use existing channels. Check the individual results for cards, reminders, pictures and reaction polls. |
+| Assisted setup | Pick an existing welcome channel, a private log channel or an existing staff role. |
+| Automated where allowed | Confirm only the resource creation offered. Channel and role creation are independent. |
+| Full for selected checks | Current checks passed for those choices. Quotas, command access, individual targets and feature settings still apply. |
+
+### Choosing access
+
+- Give **View Channel** and **Send Messages** in the intended channel. **Embed Links**
+  supports cards and **Attach Files** supports uploads. Use text where available.
+  **Read Message History** and **Add Reactions** support starting poll reactions.
+  Buttons can work independently. Threads have separate send, creation and management rights.
+- Keep **Manage Channels** off for private interaction setup and existing logs.
+  A new workspace needs it plus view, send, embeds and history. New log and ticket
+  channels also use attachment access in their initial overwrites. Each future ticket
+  opens a private channel, so keep tickets off if creation is unavailable. Use an
+  existing staff role. No bot role management is needed just to reference that role.
+- For automatic role assignment, grant **Manage Roles** and put the bot above the
+  chosen ordinary role. Otherwise assign it by hand. **Manage Messages** is for cleanup.
+  **Manage Webhooks** is for optional webhook features. **View Audit Log** supports
+  attribution. Staff can do these jobs directly. Timeout, kick and ban each have their
+  own permission and target checks. Leave **Manage Server**, **Manage Expressions**
+  and **Administrator** off for setup. Application intents are separate developer settings.
+- For an existing private log or transcript destination, explicitly deny View Channel
+  to everyone and grant access only to the intended staff and the bot. Remove other
+  viewer grants. Staff delivery pauses if privacy or posting access cannot be proved.
+  Check the configured destination and press **Check again** after a repair.
+  Future eligible deliveries can resume. There is no replay of missed actions.
+  See [logging](../server-logging.md) for the separate public moderation route.
+
+The evaluator in `disbot/services/setup_capabilities.py` checks guild creation
+permissions separately from a channel's effective permissions and target hierarchy.
+`setup_review.py` combines these with feature settings and command policy. The labels
+describe choices and never authorize mutations. Use-time checks and resource health
+read current state on demand. This needs no polling loop. Migration 132 adds a nullable JSONB field to the existing
+setup session. It holds ordered step indices, explicit skips and existing-only mode.
+A single write saves this alongside the migration 099 cursor. It excludes permission
+snapshots, free text and draft selections. **Resume setup** rechecks current access
+and keeps automatic resource creation off. Older rows continue from the stored
+index with the original eligible steps. Restart setup to choose a narrower scope.
+A fresh private flow detaches any workspace message. Finishing clears quick
+progress while preserving the advanced wizard draft.
+
 ## What & where
 
 This area has three distinct mutation lanes: scalar/enum **settings**, Discord

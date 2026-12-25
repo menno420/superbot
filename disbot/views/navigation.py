@@ -232,33 +232,44 @@ def attach_back_button(
     )
 
     async def _back_callback(interaction: discord.Interaction) -> None:
+        from core.runtime import usage
         from core.runtime.interaction_helpers import safe_defer, safe_edit
 
-        if not await safe_defer(interaction):
-            return
-        try:
-            embed, parent_view = await parent_builder(interaction)
-        except Exception as exc:  # noqa: BLE001 — navigation must not crash
-            logger.warning(
-                "navigation back-button: parent_builder failed (custom_id=%r): %s",
-                custom_id,
-                exc,
-                exc_info=True,
-            )
+        # The callback owns this event even when Back is reattached to a
+        # rebuilt view. Never emit a custom ID (it can include user data).
+        feature = {
+            "economy:back": "economy.back",
+            "economy:shop:back": "shop.back",
+        }.get(custom_id, "navigation.back")
+        with usage.direct(interaction, feature) as observed:
+            if not await safe_defer(interaction):
+                observed.outcome = "error"
+                return
             try:
-                await interaction.followup.send(error_message, ephemeral=True)
-            except Exception as send_exc:  # noqa: BLE001 — log + swallow
+                embed, parent_view = await parent_builder(interaction)
+            except Exception as exc:  # noqa: BLE001 — navigation must not crash
                 logger.warning(
-                    "navigation back-button: ephemeral fallback also failed: %s",
-                    send_exc,
+                    "navigation back-button: parent_builder failed (custom_id=%r): %s",
+                    custom_id,
+                    exc,
+                    exc_info=True,
                 )
-            return
-        await safe_edit(
-            interaction,
-            embed=embed,
-            view=parent_view,
-            attachments=help_nav_attachments(parent_view),
-        )
+                try:
+                    await interaction.followup.send(error_message, ephemeral=True)
+                except Exception as send_exc:  # noqa: BLE001 — log + swallow
+                    logger.warning(
+                        "navigation back-button: ephemeral fallback also failed: %s",
+                        send_exc,
+                    )
+                observed.outcome = "error"
+                return
+            if not await safe_edit(
+                interaction,
+                embed=embed,
+                view=parent_view,
+                attachments=help_nav_attachments(parent_view),
+            ):
+                observed.outcome = "error"
 
     btn.callback = _back_callback  # type: ignore[method-assign]
     try:

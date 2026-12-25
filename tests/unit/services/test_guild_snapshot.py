@@ -195,6 +195,8 @@ def test_documented_fields_match_expected():
         "settings_snapshot",
         "bindings_snapshot",
         "readiness_findings",
+        "can_create_channels",
+        "can_create_roles",
     }
 
 

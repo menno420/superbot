@@ -238,8 +238,7 @@ async def toggle_delegate(
     4. Recompute setup-channel overwrites so the new delegate gains
        explicit channel access (or the revoked one loses it).  This
        step is best-effort — a failure does not roll back the
-       delegation; the next ``ensure_setup_channel`` will repair the
-       overwrites.
+       delegation. Tell the owner if manual changes may be needed.
     5. Reply ephemerally with the privacy disclaimer.
     """
     guild = interaction.guild
@@ -317,23 +316,29 @@ async def toggle_delegate(
         )
         return
 
+    updated = False
     try:
         refreshed = await setup_session.resume_session(guild.id)
+        if refreshed is not None:
+            updated = await setup_channel.recompute_setup_channel_overwrites(
+                guild,
+                refreshed,
+            )
     except Exception:
-        logger.exception("toggle_delegate: refresh failed")
-        refreshed = session
-
-    try:
-        await setup_channel.recompute_setup_channel_overwrites(
-            guild,
-            refreshed,
-        )
-    except Exception:
-        logger.exception("toggle_delegate: recompute_overwrites failed")
+        # Never reinstate a revoked grant from the pre-change session.
+        logger.exception("toggle_delegate: could not refresh workspace access")
 
     verb = "delegated" if grant else "un-delegated"
+    note = (
+        ""
+        if updated
+        else (
+            " If you have a setup channel, check that member’s View Channel access manually. "
+            "I could not confirm the change there."
+        )
+    )
     await interaction.response.send_message(
-        f"✅ {member.mention} {verb}. {setup_channel.PRIVACY_NOTE}",
+        f"✅ {member.mention} {verb}.{note} {setup_channel.PRIVACY_NOTE}",
         ephemeral=True,
     )
 

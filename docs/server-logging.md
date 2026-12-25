@@ -72,9 +72,9 @@ individually and counted:
 | `sent_total` | Embed delivered successfully. |
 | `skipped_disabled` | `logging.enabled` is OFF for the guild. |
 | `skipped_no_guild` | Bot not connected, or `guild_id` not in cache. |
-| `missing_channel` | Configured channel unresolvable + auto-create OFF. |
+| `missing_channel` | No usable destination after routing. |
 | `created_channel` | `ensure_channel` created the fallback channel. |
-| `permission_error` | `discord.Forbidden` on send or create. |
+| `permission_error` | Unsafe destination, missing access or `discord.Forbidden` on send or create. |
 | `send_error` | `discord.HTTPException` (or unexpected) on send. |
 | `auto_create_error` | `discord.HTTPException` (or unexpected) on create. |
 | `subscriber_errors` | The bus subscriber itself raised. |
@@ -161,40 +161,42 @@ Failure paths share the existing counters in the table above
 
 1. Set `logging.enabled` to `true`.
 2. Set `logging.audit_channel` to your preferred audit destination
-   (typically a staff-only channel). If unset, audit embeds fall
+   (a private staff channel). If unset, audit embeds fall
    back to `logging.mod_channel`.
-3. Optionally set `logging.auto_create_channels` to `true` so the
-   service can create `bot-audit-log` on demand.
-4. Verify with `!platform diagnostics server_logging` — every
-   accepted mutation should bump `audit_sent`.
+3. To separate audit events from moderation, choose a dedicated private channel.
+4. Verify with `!platform diagnostics server_logging`. A successful delivery increments `audit_sent`.
 
 ## Channel provisioning
 
-When auto-create is enabled and the configured channel id is
-missing/invalid, the service calls
-`core.runtime.guild_resources.ensure_channel(guild, name, kind="text")`
-to create one of:
+An owner can supply a private text channel without granting Manage Channels.
+Deny **View Channel** to @everyone explicitly. Allow SuperBot to view the channel,
+send messages and embed links. Limit other access grants to the owner, administrators
+and the configured moderator role. Check the recipient list when adding a role.
+A private channel shared with other roles or named non-staff members will pause staff
+log delivery until the extra grants are removed or a suitable channel is chosen.
 
-* `bot-mod-log` for the mod slot.
-* `bot-cleanup-log` for the cleanup slot.
+Moderation, cleanup, audit and activity logs check the actual destination before
+sending each card. This includes channels found by name. A permission change,
+unavailable server or unresolved overwrite can suspend delivery. Existing bindings
+are kept. Restoring safe access resumes delivery on the next event without replay.
+The separately enabled public moderation log has its own redaction policy.
 
-The service does NOT depend on `ChannelCog` — channel provisioning
-goes through the shared `guild_resources.ensure_channel` primitive
-that lives at the runtime layer, so the service and the cog both
-call the same code path.  No Cog→Cog dependency.
+A route that has never been configured can fall back to its parent, then to optional
+auto-creation. A cleared slot can use its normal parent but cannot resurrect its old
+legacy channel or trigger automatic creation. A saved destination missing from cache
+or a failed lookup stops the route entirely. Recover access first, then check whether
+a replacement is needed.
 
 ## Operator workflow
 
-1. Decide which channel(s) you want logs posted to.
-2. Set `logging.mod_channel` (and optionally `logging.cleanup_channel`)
-   via your settings tool of choice (`!set`, future settings wizard,
-   or a direct `guild_settings` row insert).
-3. Set `logging.enabled` to `true`.
-4. Optionally set `logging.auto_create_channels` to `true` so the
-   service falls back to creating `bot-mod-log` / `bot-cleanup-log`
-   if your configured ids ever become invalid.
-5. Verify with `!logging status`.  Run `!logging test` to fire a
-   synthetic warn embed to the configured channel.
+1. Open `!logging` and select the staff channels. A saved channel may still be blocked.
+2. Enable logging for the server and select the events to receive.
+3. For automatic creation of unconfigured destinations, turn on
+   `logging.auto_create_channels`. The current staff-only template uses
+   Manage Channels, View Channel, Send Messages, Embed Links, Attach Files
+   and Read Message History at creation.
+4. Use `!logging status` and `!logging test` to check a synthetic warning.
+   If a card is missing, check the selected channel and the permission counter.
 
 ## Admin commands
 
@@ -203,7 +205,7 @@ call the same code path.  No Cog→Cog dependency.
 | `!logging status` | Shows enabled state, channel resolution, and counters. |
 | `!logging test`   | Sends a synthetic warn embed to the configured log channel. |
 
-Both require Administrator permission.
+Both require a server administrator or the platform owner. The bot itself can operate with granular permissions.
 
 ## Optional public moderation log (server-management PR10)
 

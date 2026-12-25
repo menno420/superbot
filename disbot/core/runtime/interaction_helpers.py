@@ -324,10 +324,10 @@ async def safe_edit(
 
     ``top`` is an extra embed above ``embed`` (a picture, for example).
 
-    If the interaction has been deferred (no response sent yet) this
-    uses ``followup.edit_original_response``; otherwise it uses
-    ``response.edit_message`` (which only works on component
-    interactions before the first response).
+    Before acknowledgement use ``response.edit_message``. An ephemeral
+    component deferred as an update must edit ``@original`` with the current
+    interaction token. A thinking defer creates a separate response, so in
+    that case keep targeting the source message by ID.
 
     ``attachments`` controls the message's files **in place**, so a panel
     that swaps screens on one anchor message can carry an image (e.g. a PIL
@@ -360,13 +360,21 @@ async def safe_edit(
 
     try:
         if interaction.response.is_done():
-            if interaction.message is not None:
+            if interaction.message is None or (
+                getattr(interaction, "type", None) is discord.InteractionType.component
+                and getattr(interaction.response, "type", None)
+                is discord.InteractionResponseType.deferred_message_update
+                and getattr(
+                    getattr(interaction.message, "flags", None), "ephemeral", False
+                )
+                is True
+            ):
+                await interaction.edit_original_response(**kwargs)
+            else:
                 await interaction.followup.edit_message(
                     message_id=interaction.message.id,
                     **kwargs,
                 )
-            else:
-                await interaction.edit_original_response(**kwargs)
         else:
             await interaction.response.edit_message(**kwargs)
         if view is not None and interaction.message is not None:

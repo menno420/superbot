@@ -280,3 +280,46 @@ async def test_push_setup_notice_swallows_http_failure():
         ok = await push_setup_notice(guild, embed=discord.Embed(title="x"))
 
     assert ok is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("render", [push_setup_notice, render_setup_state])
+async def test_renderers_cannot_create_workspaces_from_public_launchers(render):
+    guild = _guild()
+    public = _channel()
+    public.name = "general"
+    guild.get_channel.return_value = public
+    session = _session()
+    session.guild_id = guild.id
+    with (
+        patch("services.setup_session.resume_session", AsyncMock(return_value=session)),
+        patch(
+            "services.setup_channel.ensure_channel", new_callable=AsyncMock
+        ) as create,
+    ):
+        assert not await render(guild, embed=discord.Embed(title="Private"))
+    create.assert_not_awaited()
+    public.send.assert_not_awaited()
+    public.edit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_forbidden_does_not_replace_or_clear_an_existing_anchor():
+    guild = _guild()
+    channel = _channel()
+    channel.fetch_message.side_effect = discord.Forbidden(MagicMock(), "lost access")
+    with (
+        patch(
+            "services.setup_session.resume_session", AsyncMock(return_value=_session())
+        ),
+        patch(
+            "services.setup_channel.ensure_setup_channel",
+            AsyncMock(return_value=(channel, False)),
+        ),
+        patch(
+            "services.setup_session.set_setup_message_id", new_callable=AsyncMock
+        ) as persist,
+    ):
+        assert not await render_setup_state(guild, embed=discord.Embed(title="Private"))
+    channel.send.assert_not_awaited()
+    persist.assert_not_awaited()

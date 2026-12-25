@@ -35,8 +35,10 @@ def _reset_counters():
 def _make_guild(guild_id: int = 99999) -> MagicMock:
     guild = MagicMock(spec=discord.Guild)
     guild.id = guild_id
+    guild.default_role.id = guild_id
+    guild.me.id = 23
+    guild.me.guild_permissions = discord.Permissions.none()
     guild.name = f"guild-{guild_id}"
-    guild.me = MagicMock()
     return guild
 
 
@@ -46,6 +48,12 @@ def _make_text_channel(channel_id: int = 12345, name: str = "logs") -> MagicMock
     channel.name = name
     channel.mention = f"<#{channel_id}>"
     channel.send = AsyncMock()
+    channel.guild.id = 99999
+    channel.permissions_for.side_effect = lambda who: (
+        discord.Permissions.none() if who.id == 99999 else discord.Permissions.all()
+    )
+    channel.overwrites_for.return_value = discord.PermissionOverwrite(view_channel=False)
+    channel.overwrites = {}
     return channel
 
 
@@ -337,6 +345,7 @@ def _unbound_binding() -> MagicMock:
     """Helper: a get_binding return value with no target set."""
     b = MagicMock()
     b.target_id = None
+    b.last_updated_at = None
     return b
 
 
@@ -344,14 +353,15 @@ def _unbound_binding() -> MagicMock:
 async def test_resolve_log_channel_mod_returns_text_channel():
     guild = _make_guild()
     channel = _make_text_channel(name="mod-log")
+    guild.get_channel.return_value = channel
     with patch(
         "core.runtime.bindings.get_binding",
         new_callable=AsyncMock,
         return_value=_unbound_binding(),
     ), patch(
-        "core.runtime.guild_resources.resolve_settings_channel",
+        "services.server_logging.db.get_setting",
         new_callable=AsyncMock,
-        return_value=channel,
+        return_value=str(channel.id),
     ):
         result = await resolve_log_channel(guild, "mod")
     assert result is channel
@@ -361,14 +371,15 @@ async def test_resolve_log_channel_mod_returns_text_channel():
 async def test_resolve_log_channel_cleanup_falls_back_to_mod():
     guild = _make_guild()
     mod_channel = _make_text_channel(name="mod-log")
+    guild.get_channel.return_value = mod_channel
     calls: list[str] = []
 
-    async def fake_resolve(_guild, key: str):
+    async def fake_resolve(_guild, key: str, _default):
         calls.append(key)
         if key == "logging_cleanup_channel":
             return None
         if key == "logging_mod_channel":
-            return mod_channel
+            return str(mod_channel.id)
         return None
 
     with patch(
@@ -376,7 +387,7 @@ async def test_resolve_log_channel_cleanup_falls_back_to_mod():
         new_callable=AsyncMock,
         return_value=_unbound_binding(),
     ), patch(
-        "core.runtime.guild_resources.resolve_settings_channel",
+        "services.server_logging.db.get_setting",
         side_effect=fake_resolve,
     ):
         result = await resolve_log_channel(guild, "cleanup")
@@ -394,7 +405,7 @@ async def test_resolve_log_channel_returns_none_when_setting_unset():
         new_callable=AsyncMock,
         return_value=_unbound_binding(),
     ), patch(
-        "core.runtime.guild_resources.resolve_settings_channel",
+        "services.server_logging.db.get_setting",
         new_callable=AsyncMock,
         return_value=None,
     ):
@@ -405,14 +416,15 @@ async def test_resolve_log_channel_returns_none_when_setting_unset():
 async def test_resolve_log_channel_skips_non_text_channel():
     guild = _make_guild()
     voice = MagicMock(spec=discord.VoiceChannel)
+    guild.get_channel.return_value = voice
     with patch(
         "core.runtime.bindings.get_binding",
         new_callable=AsyncMock,
         return_value=_unbound_binding(),
     ), patch(
-        "core.runtime.guild_resources.resolve_settings_channel",
+        "services.server_logging.db.get_setting",
         new_callable=AsyncMock,
-        return_value=voice,
+        return_value="76",
     ):
         assert await resolve_log_channel(guild, "mod") is None
 
@@ -461,7 +473,7 @@ async def test_resolve_log_channel_severity_route_returns_own_binding(
         "core.runtime.bindings.get_binding",
         side_effect=fake_get_binding,
     ), patch(
-        "core.runtime.guild_resources.resolve_settings_channel",
+        "services.server_logging.db.get_setting",
         new_callable=AsyncMock,
         return_value=None,
     ):
@@ -495,7 +507,7 @@ async def test_resolve_log_channel_severity_route_falls_back_to_mod(kind: str):
         "core.runtime.bindings.get_binding",
         side_effect=fake_get_binding,
     ), patch(
-        "core.runtime.guild_resources.resolve_settings_channel",
+        "services.server_logging.db.get_setting",
         new_callable=AsyncMock,
         return_value=None,
     ):
@@ -523,7 +535,7 @@ async def test_resolve_log_channel_severity_route_returns_none_when_all_unset(
         new_callable=AsyncMock,
         return_value=_unbound_binding(),
     ), patch(
-        "core.runtime.guild_resources.resolve_settings_channel",
+        "services.server_logging.db.get_setting",
         new_callable=AsyncMock,
         return_value=None,
     ):
@@ -539,7 +551,7 @@ async def test_resolve_log_channel_unknown_kind_returns_none():
         new_callable=AsyncMock,
         return_value=_unbound_binding(),
     ), patch(
-        "core.runtime.guild_resources.resolve_settings_channel",
+        "services.server_logging.db.get_setting",
         new_callable=AsyncMock,
         return_value=None,
     ):
@@ -600,11 +612,12 @@ def test_phase_9a_route_table_is_complete_and_acyclic():
 @pytest.mark.asyncio
 async def test_ensure_log_channel_returns_existing_when_resolved():
     guild = _make_guild()
+    guild.me.guild_permissions = discord.Permissions.all()
     channel = _make_text_channel()
     with patch(
-        "services.server_logging.resolve_log_channel",
+        "services.server_logging.resolve_log_route",
         new_callable=AsyncMock,
-        return_value=channel,
+        return_value=(channel, False),
     ), patch(
         "core.runtime.guild_resources.ensure_channel",
         new_callable=AsyncMock,
@@ -617,11 +630,12 @@ async def test_ensure_log_channel_returns_existing_when_resolved():
 @pytest.mark.asyncio
 async def test_ensure_log_channel_creates_when_resolve_fails():
     guild = _make_guild()
+    guild.me.guild_permissions = discord.Permissions.all()
     created = _make_text_channel(name="bot-mod-log")
     with patch(
-        "services.server_logging.resolve_log_channel",
+        "services.server_logging.resolve_log_route",
         new_callable=AsyncMock,
-        return_value=None,
+        return_value=(None, True),
     ), patch(
         "core.runtime.guild_resources.ensure_channel",
         new_callable=AsyncMock,
@@ -635,10 +649,11 @@ async def test_ensure_log_channel_creates_when_resolve_fails():
 @pytest.mark.asyncio
 async def test_ensure_log_channel_counts_permission_error_on_forbidden():
     guild = _make_guild()
+    guild.me.guild_permissions = discord.Permissions.all()
     with patch(
-        "services.server_logging.resolve_log_channel",
+        "services.server_logging.resolve_log_route",
         new_callable=AsyncMock,
-        return_value=None,
+        return_value=(None, True),
     ), patch(
         "core.runtime.guild_resources.ensure_channel",
         new_callable=AsyncMock,
@@ -652,10 +667,11 @@ async def test_ensure_log_channel_counts_permission_error_on_forbidden():
 @pytest.mark.asyncio
 async def test_ensure_log_channel_counts_auto_create_error_on_http():
     guild = _make_guild()
+    guild.me.guild_permissions = discord.Permissions.all()
     with patch(
-        "services.server_logging.resolve_log_channel",
+        "services.server_logging.resolve_log_route",
         new_callable=AsyncMock,
-        return_value=None,
+        return_value=(None, True),
     ), patch(
         "core.runtime.guild_resources.ensure_channel",
         new_callable=AsyncMock,
@@ -1203,3 +1219,88 @@ async def test_public_subscriber_skips_non_disciplinary_without_config_read():
                 guild_id=1, target_id=2, action=action, reason="x", actor_id=3,
             )
     load_policy.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", ["storage", "deleted", "legacy", "cleared"])
+async def test_no_log_replacement_for_unavailable_or_cleared_destination(failure):
+    guild = _make_guild()
+    guild.me.guild_permissions = discord.Permissions.all()
+    guild.get_channel.return_value = None
+    binding = _unbound_binding()
+    if failure == "deleted":
+        binding.target_id = 99
+    if failure == "cleared":
+        binding.last_updated_at = object()
+    lookup = AsyncMock(return_value=binding)
+    if failure == "storage":
+        lookup.side_effect = RuntimeError("unavailable")
+    with (
+        patch("core.runtime.bindings.get_binding", lookup),
+        patch("utils.db.get_setting", AsyncMock(return_value="99")),
+        patch("core.runtime.guild_resources.ensure_channel", AsyncMock()) as create,
+        patch.object(server_logging, "is_enabled", AsyncMock(return_value=True)),
+        patch.object(server_logging, "auto_create_enabled", AsyncMock(return_value=True)),
+    ):
+        assert not await log_event(guild, action="warn", target_id=2, actor_id=3, reason="x")
+    create.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_staff_log_delivery_rechecks_privacy_and_recovers_without_replay():
+    guild = _make_guild()
+    channel = _make_text_channel()
+    guild.get_channel.return_value = channel
+    lookup = AsyncMock(return_value=_bound_binding(channel.id))
+    staff = MagicMock(spec=discord.Role)
+    staff.guild = guild
+    staff.id = 50
+    staff.permissions = discord.Permissions.none()
+    outsider = MagicMock(spec=discord.Role)
+    outsider.guild = guild
+    outsider.id = 51
+    outsider.permissions = discord.Permissions.none()
+    allowed = discord.PermissionOverwrite(view_channel=True)
+
+    async def deliver() -> bool:
+        return await log_event(guild, action="warn", target_id=2, actor_id=3, reason="x")
+
+    with (
+        patch("core.runtime.bindings.get_binding", lookup),
+        patch.object(server_logging, "is_enabled", AsyncMock(return_value=True)),
+        patch.object(server_logging, "log_staff_roles", AsyncMock(return_value=[staff])),
+        patch.object(server_logging, "ensure_log_channel", AsyncMock()) as ensure,
+    ):
+        channel.overwrites = {staff: allowed}
+        assert await deliver()
+        channel.overwrites = {staff: allowed, outsider: allowed}
+        assert not await deliver()
+        channel.overwrites = {staff: allowed}
+        channel.overwrites_for.return_value = discord.PermissionOverwrite(view_channel=True)
+        assert not await deliver()
+        channel.overwrites_for.return_value = discord.PermissionOverwrite(view_channel=False)
+        guild.me = None
+        assert not await deliver()
+        guild.me = MagicMock(id=23, guild_permissions=discord.Permissions.none())
+        assert await deliver()
+        assert channel.send.await_count == 2
+        ensure.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_auto_create_never_delivers_private_logs_to_public_name_collision():
+    guild = _make_guild()
+    channel = _make_text_channel(name=server_logging._KIND_DEFAULT_CHANNEL_NAME["mod"])
+    guild.text_channels = [channel]
+    channel.permissions_for.side_effect = None
+    channel.permissions_for.return_value = discord.Permissions.all()
+    with (
+        patch("core.runtime.bindings.get_binding", AsyncMock(return_value=_unbound_binding())),
+        patch("utils.db.get_setting", AsyncMock(return_value="")),
+        patch.object(server_logging, "is_enabled", AsyncMock(return_value=True)),
+        patch.object(server_logging, "auto_create_enabled", AsyncMock(return_value=True)),
+        patch("core.runtime.guild_resources.ensure_channel", AsyncMock()) as create,
+    ):
+        assert not await log_event(guild, action="warn", target_id=2, actor_id=3, reason="x")
+    create.assert_not_awaited()
+    channel.send.assert_not_awaited()

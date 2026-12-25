@@ -31,6 +31,44 @@ logger = logging.getLogger("bot.services.setup_session")
 
 
 @dataclass(frozen=True)
+class EssentialProgress:
+    """Migration 099 indices, before filtering against current Discord access."""
+
+    steps: tuple[int, ...]
+    skipped: tuple[int, ...]
+    manual: bool
+
+    def payload(self) -> dict[str, Any]:
+        return {
+            "version": 1,
+            "steps": list(self.steps),
+            "skipped": list(self.skipped),
+            "manual": self.manual,
+        }
+
+    @classmethod
+    def parse(cls, raw: object) -> EssentialProgress | None:
+        if raw is None:
+            return None  # pre-132, only the cursor was saved
+        if isinstance(raw, dict) and raw.get("version") == 1:
+            steps, skipped, manual = (
+                raw.get("steps"),
+                raw.get("skipped"),
+                raw.get("manual"),
+            )
+            if (
+                isinstance(steps, list)
+                and isinstance(skipped, list)
+                and isinstance(manual, bool)
+                and all(type(i) is int and i >= 0 for i in steps + skipped)
+                and set(skipped) <= set(steps)
+            ):
+                return cls(tuple(steps), tuple(skipped), manual)
+        # An unknown format must never silently become an all-steps wizard.
+        return cls((), (), True)
+
+
+@dataclass(frozen=True)
 class SetupSession:
     """Snapshot of one row of ``setup_session``."""
 
@@ -52,6 +90,7 @@ class SetupSession:
     # None when no Essential Setup flow is in flight.
     essential_message_id: int | None = None
     essential_step: int | None = None
+    essential_progress: EssentialProgress | None = None
 
     @classmethod
     def from_row(cls, row: dict[str, Any]) -> SetupSession:
@@ -73,6 +112,7 @@ class SetupSession:
             purpose=row.get("purpose"),
             essential_message_id=row.get("essential_message_id"),
             essential_step=row.get("essential_step"),
+            essential_progress=EssentialProgress.parse(row.get("essential_progress")),
         )
 
 
@@ -128,6 +168,13 @@ async def mark_in_progress(guild_id: int, *, step: str | None = None) -> None:
     await db.set_status(guild_id, "in_progress")
     if step is not None:
         await db.set_step(guild_id, step)
+
+
+async def finish_essential(guild_id: int) -> None:
+    """Finish only the quick flow. Never discard an advanced wizard draft."""
+    session = await resume_session(guild_id)
+    if session and not session.current_step:
+        await db.set_status(guild_id, "complete")
 
 
 async def mark_complete(guild_id: int) -> None:
@@ -267,6 +314,7 @@ async def set_essential_anchor(
     guild_id: int,
     message_id: int | None,
     step: int | None,
+    progress: EssentialProgress | None = None,
 ) -> None:
     """Record (or clear) the Essential Setup flow's message id + step.
 
@@ -276,16 +324,22 @@ async def set_essential_anchor(
     config mutation — Essential Setup is direct-apply, so every actual
     configuration change is already audited by its own service.
     """
-    await db.set_essential_anchor(guild_id, message_id, step)
+    await db.set_essential_anchor(
+        guild_id, message_id, step, progress.payload() if progress else None
+    )
 
 
-async def set_essential_step(guild_id: int, step: int | None) -> None:
+async def set_essential_step(
+    guild_id: int, step: int | None, progress: EssentialProgress | None = None
+) -> None:
     """Persist the Essential Setup flow's current step index.
 
     Called as the operator advances/goes back/skips so a restart resumes at
     the right step.  Leaves the message-id anchor untouched.
     """
-    await db.set_essential_step(guild_id, step)
+    await db.set_essential_step(
+        guild_id, step, progress.payload() if progress else None
+    )
 
 
 async def clear_essential_anchor(guild_id: int) -> None:
@@ -508,12 +562,14 @@ def detect_drift(
 
 __all__ = [
     "DriftReport",
+    "EssentialProgress",
     "SetupSession",
     "ack_section",
     "add_delegated_admin",
     "clear_essential_anchor",
     "detect_drift",
     "dismiss",
+    "finish_essential",
     "mark_complete",
     "mark_in_progress",
     "mark_section_skipped",

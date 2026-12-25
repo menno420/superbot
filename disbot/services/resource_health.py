@@ -30,9 +30,8 @@ Status codes:
 * ``hierarchy_blocked``  — role exists but sits at or above the
                            bot's top role, so the bot cannot manage
                            it.
-* ``unknown``            — escape hatch for an unhandled
-                           :class:`BindingKind` so a future enum
-                           expansion doesn't crash this service.
+* ``unknown``            - binding storage, cache or permission data
+                           is unavailable, or the kind is unsupported.
 
 Severity tiers:
 
@@ -53,6 +52,7 @@ import discord
 
 from core.runtime.guild_resources import resolve_member, resolve_role
 from core.runtime.subsystem_schema import BindingKind, BindingSpec, all_schemas
+from services.setup_capabilities import Action, Capability, Status, assess
 from utils.db import bindings as bindings_db
 
 logger = logging.getLogger("bot.services.resource_health")
@@ -117,13 +117,32 @@ async def inspect(guild: discord.Guild) -> tuple[ResourceHealthFinding, ...]:
         return ()
 
     rows_by_key = await _load_binding_rows(guild.id)
-    bot_member = guild.me
+    staff_roles: list[discord.Role] = []
+    if rows_by_key and any(
+        is_staff_log(subsystem, name) and row.get("target_id") is not None
+        for (subsystem, name), row in rows_by_key.items()
+    ):
+        from services.server_logging import log_staff_roles
+
+        staff_roles = await log_staff_roles(guild)
 
     findings: list[ResourceHealthFinding] = []
     for subsystem, schema in sorted(schemas.items()):
         for spec in schema.bindings:
+            if rows_by_key is None:
+                findings.append(
+                    ResourceHealthFinding(
+                        subsystem,
+                        spec.name,
+                        spec.kind,
+                        UNKNOWN,
+                        SEV_WARN,
+                        "Could not read the saved configuration. Check again later.",
+                    ),
+                )
+                continue
             row = rows_by_key.get((subsystem, spec.name))
-            findings.append(_inspect_one(guild, bot_member, subsystem, spec, row))
+            findings.append(_inspect_one(guild, subsystem, spec, row, staff_roles))
     return tuple(findings)
 
 
@@ -132,7 +151,9 @@ async def inspect(guild: discord.Guild) -> tuple[ResourceHealthFinding, ...]:
 # ---------------------------------------------------------------------------
 
 
-async def _load_binding_rows(guild_id: int) -> dict[tuple[str, str], dict[str, Any]]:
+async def _load_binding_rows(
+    guild_id: int,
+) -> dict[tuple[str, str], dict[str, Any]] | None:
     """One DB read; key by ``(subsystem, binding_name)``."""
     try:
         rows = await bindings_db.list_for_guild(guild_id)
@@ -142,16 +163,16 @@ async def _load_binding_rows(guild_id: int) -> dict[tuple[str, str], dict[str, A
             "every finding will be marked as unknown.",
             guild_id,
         )
-        return {}
+        return None
     return {(r["subsystem"], r["binding_name"]): r for r in rows}
 
 
 def _inspect_one(
     guild: discord.Guild,
-    bot_member: discord.Member | None,
     subsystem: str,
     spec: BindingSpec,
     row: dict[str, Any] | None,
+    staff_roles: Iterable[discord.Role],
 ) -> ResourceHealthFinding:
     """Produce a :class:`ResourceHealthFinding` for one declared slot."""
     # 1. No row → missing (if required) / not_configured (if optional).
@@ -195,13 +216,25 @@ def _inspect_one(
             target_id=None,
         )
 
+    # A missing cache during startup is not evidence that a resource was deleted.
+    if getattr(guild, "unavailable", False) is True:
+        return ResourceHealthFinding(
+            subsystem,
+            spec.name,
+            spec.kind,
+            UNKNOWN,
+            SEV_WARN,
+            "Server details are unavailable. Check again after reconnecting.",
+            target_id,
+        )
+
     # 3. Resolve the live resource by kind. Per-kind branch.
     if spec.kind is BindingKind.CHANNEL:
-        return _inspect_channel(subsystem, spec, target_id, guild, bot_member)
+        return _inspect_channel(subsystem, spec, target_id, guild, staff_roles)
     if spec.kind is BindingKind.CATEGORY:
-        return _inspect_category(subsystem, spec, target_id, guild, bot_member)
+        return _inspect_category(subsystem, spec, target_id, guild)
     if spec.kind is BindingKind.ROLE:
-        return _inspect_role(subsystem, spec, target_id, guild, bot_member)
+        return _inspect_role(subsystem, spec, target_id, guild)
     if spec.kind is BindingKind.THREAD:
         return _inspect_thread(subsystem, spec, target_id, guild)
     if spec.kind is BindingKind.MEMBER:
@@ -226,49 +259,66 @@ def _inspect_one(
 # ---------------------------------------------------------------------------
 
 
+def is_staff_log(subsystem: str, name: str) -> bool:
+    """The staff log slots use a private overwrite template even for reuse."""
+    return subsystem == "logging" or (subsystem, name) in {
+        ("economy", "log_channel"),
+        ("moderation", "mod_channel"),
+    }
+
+
+def _checked(
+    subsystem: str,
+    spec: BindingSpec,
+    target_id: int,
+    display: str,
+    check: Capability,
+) -> ResourceHealthFinding:
+    if check.available:
+        return _ok(subsystem, spec, target_id, display)
+    status = {
+        Status.UNKNOWN: UNKNOWN,
+        Status.HIERARCHY: HIERARCHY_BLOCKED,
+    }.get(check.status, PERMISSION_BLOCKED)
+    missing = ", ".join(p.replace("_", " ").title() for p in check.missing)
+    return ResourceHealthFinding(
+        subsystem,
+        spec.name,
+        spec.kind,
+        status,
+        SEV_WARN if status == UNKNOWN else SEV_ERROR,
+        f"Missing {missing}. {check.reason}" if missing else check.reason,
+        target_id,
+    )
+
+
 def _inspect_channel(
     subsystem: str,
     spec: BindingSpec,
     target_id: int,
     guild: discord.Guild,
-    bot_member: discord.Member | None,
+    staff_roles: Iterable[discord.Role],
 ) -> ResourceHealthFinding:
     channel = guild.get_channel(target_id)
     if channel is None:
         return _stale(subsystem, spec, target_id)
-    if not isinstance(
-        channel,
-        (discord.TextChannel, discord.VoiceChannel, discord.StageChannel),
-    ):
+    if isinstance(channel, discord.TextChannel):
+        action = (
+            Action.PRIVATE_LOG if is_staff_log(subsystem, spec.name) else Action.EMBED
+        )
+    elif isinstance(
+        channel, (discord.VoiceChannel, discord.StageChannel)
+    ) and not is_staff_log(subsystem, spec.name):
+        action = Action.VOICE
+    else:
         return _wrong_type(subsystem, spec, target_id, channel)
-    if bot_member is None:
-        return ResourceHealthFinding(
-            subsystem=subsystem,
-            binding_name=spec.name,
-            kind=spec.kind,
-            status=OK,
-            severity=SEV_INFO,
-            message=(
-                f"channel {subsystem}.{spec.name} resolves; bot member not "
-                "in cache so permission probe was skipped."
-            ),
-            target_id=target_id,
-        )
-    perms = channel.permissions_for(bot_member)
-    missing = _missing_channel_perms(channel, perms)
-    if missing:
-        return ResourceHealthFinding(
-            subsystem=subsystem,
-            binding_name=spec.name,
-            kind=spec.kind,
-            status=PERMISSION_BLOCKED,
-            severity=SEV_ERROR,
-            message=(
-                f"channel #{channel.name} is bound but bot lacks: {', '.join(missing)}."
-            ),
-            target_id=target_id,
-        )
-    return _ok(subsystem, spec, target_id, f"#{channel.name}")
+    return _checked(
+        subsystem,
+        spec,
+        target_id,
+        f"#{channel.name}",
+        assess(action, guild, channel=channel, staff_roles=staff_roles),
+    )
 
 
 def _inspect_category(
@@ -276,27 +326,19 @@ def _inspect_category(
     spec: BindingSpec,
     target_id: int,
     guild: discord.Guild,
-    bot_member: discord.Member | None,
 ) -> ResourceHealthFinding:
     category = guild.get_channel(target_id)
     if category is None:
         return _stale(subsystem, spec, target_id)
     if not isinstance(category, discord.CategoryChannel):
         return _wrong_type(subsystem, spec, target_id, category)
-    if bot_member is None:
-        return _ok(subsystem, spec, target_id, category.name)
-    perms = category.permissions_for(bot_member)
-    if not perms.view_channel:
-        return ResourceHealthFinding(
-            subsystem=subsystem,
-            binding_name=spec.name,
-            kind=spec.kind,
-            status=PERMISSION_BLOCKED,
-            severity=SEV_ERROR,
-            message=(f"category {category.name!r} is bound but bot lacks view."),
-            target_id=target_id,
-        )
-    return _ok(subsystem, spec, target_id, category.name)
+    return _checked(
+        subsystem,
+        spec,
+        target_id,
+        category.name,
+        assess(Action.VIEW, guild, channel=category),
+    )
 
 
 def _inspect_role(
@@ -304,37 +346,17 @@ def _inspect_role(
     spec: BindingSpec,
     target_id: int,
     guild: discord.Guild,
-    bot_member: discord.Member | None,
 ) -> ResourceHealthFinding:
     role = resolve_role(guild, role_id=target_id)
     if role is None:
         return _stale(subsystem, spec, target_id)
-    if bot_member is None:
-        return _ok(subsystem, spec, target_id, f"@{role.name}")
-    if not bot_member.guild_permissions.manage_roles:
-        return ResourceHealthFinding(
-            subsystem=subsystem,
-            binding_name=spec.name,
-            kind=spec.kind,
-            status=PERMISSION_BLOCKED,
-            severity=SEV_ERROR,
-            message=(f"role @{role.name} is bound but bot lacks Manage Roles."),
-            target_id=target_id,
-        )
-    if role >= bot_member.top_role:
-        return ResourceHealthFinding(
-            subsystem=subsystem,
-            binding_name=spec.name,
-            kind=spec.kind,
-            status=HIERARCHY_BLOCKED,
-            severity=SEV_ERROR,
-            message=(
-                f"role @{role.name} sits at or above the bot's top role "
-                f"(@{bot_member.top_role.name}); cannot be managed."
-            ),
-            target_id=target_id,
-        )
-    return _ok(subsystem, spec, target_id, f"@{role.name}")
+    return _checked(
+        subsystem,
+        spec,
+        target_id,
+        f"@{role.name}",
+        assess(Action.MANAGE_ROLE, guild, role=role),
+    )
 
 
 def _inspect_thread(
@@ -346,7 +368,13 @@ def _inspect_thread(
     thread = guild.get_thread(target_id)
     if thread is None:
         return _stale(subsystem, spec, target_id)
-    return _ok(subsystem, spec, target_id, f"#{thread.name}")
+    return _checked(
+        subsystem,
+        spec,
+        target_id,
+        f"#{thread.name}",
+        assess(Action.POST, guild, channel=thread),
+    )
 
 
 def _inspect_member(
@@ -366,28 +394,6 @@ def _inspect_member(
 # ---------------------------------------------------------------------------
 
 
-def _missing_channel_perms(
-    channel: discord.abc.GuildChannel,
-    perms: discord.Permissions,
-) -> list[str]:
-    """Return the subset of channel permissions the bot is missing."""
-    needed: Iterable[tuple[str, bool]]
-    if isinstance(channel, discord.TextChannel):
-        needed = (
-            ("view_channel", perms.view_channel),
-            ("send_messages", perms.send_messages),
-            ("embed_links", perms.embed_links),
-        )
-    elif isinstance(channel, (discord.VoiceChannel, discord.StageChannel)):
-        needed = (
-            ("view_channel", perms.view_channel),
-            ("connect", perms.connect),
-        )
-    else:
-        needed = (("view_channel", perms.view_channel),)
-    return [name for name, ok in needed if not ok]
-
-
 def _stale(subsystem: str, spec: BindingSpec, target_id: int) -> ResourceHealthFinding:
     return ResourceHealthFinding(
         subsystem=subsystem,
@@ -396,9 +402,8 @@ def _stale(subsystem: str, spec: BindingSpec, target_id: int) -> ResourceHealthF
         status=STALE_BINDING,
         severity=SEV_ERROR,
         message=(
-            f"binding {subsystem}.{spec.name} points at {spec.kind.value}="
-            f"{target_id} which is not in the guild — clear the binding "
-            "or re-bind to a live resource."
+            f"Cannot see the saved {spec.kind.value} for {subsystem}.{spec.name}. "
+            "Recheck access and the server cache before replacing it."
         ),
         target_id=target_id,
     )
@@ -458,4 +463,5 @@ __all__ = [
     "UNKNOWN",
     "WRONG_TYPE",
     "inspect",
+    "is_staff_log",
 ]

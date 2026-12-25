@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 import discord
 
 import config
+from core.runtime import usage
 from core.runtime.interaction_helpers import safe_defer
 from services import admin_monitor as monitor
 from services.health_contracts import SnapshotStatus
@@ -340,49 +341,58 @@ class MonitorDetails(discord.ui.Button):
         self.history = history
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        from services import usage_service
-        from views.ai.usage_delivery import deliver
+        with usage.direct(
+            interaction, "monitor.history" if self.history else "monitor.preview"
+        ) as observed:
+            from services import usage_service
+            from views.ai.usage_delivery import deliver
 
-        if not await safe_defer(interaction, ephemeral=True, thinking=True):
-            return
-        channel = interaction.channel
-        owner = interaction.user.id
-        if (
-            not isinstance(channel, discord.TextChannel)
-            or owner != channel.guild.owner_id
-            or not monitor.private(channel)
-        ):
-            await interaction.edit_original_response(
-                content="This report requires a private owner monitor channel."
-            )
-            return
-        if self.history:
-            rows = await monitor.recent_changes(interaction.client, owner)
-            text = (
-                "History unavailable"
-                if rows is None
-                else "\n".join(rows) or "No audited changes recorded"
-            )
-            embed = discord.Embed(
-                title="Recent setting changes", description=text, colour=0x9E89FF
-            )
-            embed.set_footer(
-                text="Latest 12 audited settings · values and member identities omitted"
-            )
-            await interaction.edit_original_response(
-                embed=embed, allowed_mentions=discord.AllowedMentions.none()
-            )
-        else:
-            report = await usage_service.overview(owner)
-            if not report.meter_available:
-                await interaction.edit_original_response(
-                    content="Meter unavailable. Try again shortly."
-                )
+            if not await safe_defer(interaction, ephemeral=True, thinking=True):
+                observed.outcome = "error"
                 return
-            preview = daily_embed(report)
-            await deliver(
-                interaction,
-                chart=lambda: daily_card(report, cost_label(report)),
-                caption=f"**Today so far · preview**\n{preview.description}\n{preview.fields[0].value}",
-                embed=preview,
-            )
+            channel = interaction.channel
+            owner = interaction.user.id
+            if (
+                not isinstance(channel, discord.TextChannel)
+                or owner != channel.guild.owner_id
+                or not config.is_platform_owner(owner)
+                or not monitor.private(channel)
+            ):
+                await interaction.edit_original_response(
+                    content="This report requires a private owner monitor channel."
+                )
+                observed.outcome = "denied"
+                return
+            if self.history:
+                rows = await monitor.recent_changes(interaction.client, owner)
+                if rows is None:
+                    observed.outcome = "unavailable"
+                text = (
+                    "History unavailable"
+                    if rows is None
+                    else "\n".join(rows) or "No audited changes recorded"
+                )
+                embed = discord.Embed(
+                    title="Recent setting changes", description=text, colour=0x9E89FF
+                )
+                embed.set_footer(
+                    text="Latest 12 audited settings · values and member identities omitted"
+                )
+                await interaction.edit_original_response(
+                    embed=embed, allowed_mentions=discord.AllowedMentions.none()
+                )
+            else:
+                report = await usage_service.overview(owner)
+                if not report.meter_available:
+                    await interaction.edit_original_response(
+                        content="Meter unavailable. Try again shortly."
+                    )
+                    observed.outcome = "unavailable"
+                    return
+                preview = daily_embed(report)
+                await deliver(
+                    interaction,
+                    chart=lambda: daily_card(report, cost_label(report)),
+                    caption=f"**Today so far · preview**\n{preview.description}\n{preview.fields[0].value}",
+                    embed=preview,
+                )
