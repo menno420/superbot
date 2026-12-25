@@ -17,7 +17,7 @@ import discord
 
 from core.runtime import resources
 from services.xp_helpers import fetch_avatar_png
-from utils.scenes import DEFAULT, PLAIN, SCENES
+from utils.scenes import DEFAULT, OWN, PLAIN, SCENES
 from utils.score_pictures import PictureRow, render_ranking
 
 logger = logging.getLogger("bot.services.pictures")
@@ -41,7 +41,18 @@ async def load_style(guild_id: int) -> str:
     from services.settings_resolution import resolve_value
 
     value = str(await resolve_value(guild_id, SUBSYSTEM, SETTING, AUTO))
-    return value if value in STYLES else AUTO
+    if value in STYLES:
+        return value
+    from services import server_background_service
+
+    return value if await server_background_service.load(guild_id, value) else AUTO
+
+
+def is_style(value: object) -> bool:
+    """Whether ``value`` can be saved: a style of the bot or a server's own."""
+    from services import server_background_service
+
+    return value in STYLES or server_background_service.is_key(value)
 
 
 async def may_choose(user: object, guild: discord.Guild | None) -> bool:
@@ -60,7 +71,7 @@ def scene_for(style: str, own: str = DEFAULT) -> str | None:
         return None
     if style == BARS:
         return PLAIN
-    return style if style in SCENES else own
+    return style if style in SCENES or style in OWN else own
 
 
 def may_attach(channel: object, guild: discord.Guild | None) -> bool:
@@ -130,6 +141,7 @@ __all__ = [
     "SUBSYSTEM",
     "avatar",
     "draw",
+    "is_style",
     "load_style",
     "may_attach",
     "may_choose",

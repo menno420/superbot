@@ -111,7 +111,13 @@ class SettingProposalView(BaseView):
             ),
             color=SUCCESS_COLOR,
         )
-        await safe_edit(interaction, content=None, embed=embed, view=after)
+        # "None" leaves the old line and buttons where they are.
+        await safe_edit(
+            interaction,
+            content="",
+            embed=embed,
+            view=after or discord.ui.View(),
+        )
 
     @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary)
     async def cancel(
@@ -122,12 +128,8 @@ class SettingProposalView(BaseView):
         if not await safe_defer(interaction):
             return
         self.stop()
-        await safe_edit(
-            interaction,
-            content="Nothing has changed.",
-            embed=None,
-            view=None,
-        )
+        embed = discord.Embed(description="Nothing has changed.", color=INFO_COLOR)
+        await safe_edit(interaction, content="", embed=embed, view=discord.ui.View())
 
 
 async def _setting(

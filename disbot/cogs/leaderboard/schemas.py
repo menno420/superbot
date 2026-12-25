@@ -8,13 +8,19 @@ from core.runtime.subsystem_schema import (
     SettingSpec,
     SubsystemSchema,
 )
-from services.score_picture_service import AUTO, CAPABILITY, SETTING, STYLES
+from services.score_picture_service import (
+    AUTO,
+    CAPABILITY,
+    SETTING,
+    STYLES,
+    is_style,
+)
 from services.weekly_winners_service import BINDING as WINNERS_CHANNEL
 from utils.settings_keys import LEADERBOARD_PICTURE_STYLE
 
 
 def _validate_style(value: object) -> None:
-    if value not in STYLES:
+    if not is_style(value):
         raise ValueError(f"choose from {', '.join(STYLES)}")
 
 

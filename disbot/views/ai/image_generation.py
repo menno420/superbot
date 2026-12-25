@@ -63,7 +63,8 @@ def _resets() -> str:
     return f"It starts again <t:{int(midnight.timestamp())}:R>."
 
 
-def _denial(result: ai_gateway.ImageResult) -> str:
+def denial(result: ai_gateway.ImageResult) -> str:
+    """Why there is no picture, in words for the person who asked."""
     status = result.status
     if status == "blocked" and result.refused in _WHY_REFUSED:
         return _WHY_REFUSED[result.refused] + _COUNTS_TOO
@@ -152,7 +153,7 @@ async def submit_image(
         ),
     )
     if result.image is None or result.status != "success":
-        await interaction.edit_original_response(content=_denial(result))
+        await interaction.edit_original_response(content=denial(result))
         return
     with usage.bind(usage.discord_scope(interaction.id, interaction.guild_id)):
         posted = await _publish(channel, interaction.user, profile, result)
@@ -257,7 +258,7 @@ async def deliver_requested(
                 ),
             )
         if result.image is None or result.status != "success":
-            await explain(_denial(result))
+            await explain(denial(result))
         else:
             with usage.bind(usage.discord_scope(message.id, guild.id)):
                 if not await _publish(channel, member, profile, result):
