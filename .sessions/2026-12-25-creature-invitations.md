@@ -28,8 +28,20 @@ data only. No schema change. Reverting would stop honoring new opt-outs.
 
 | Metric | Value |
 |---|---|
-| PRs merged this session | 1 at submission |
+| PRs merged this session | 3 before documentation closeout |
 | CI-red rounds | 1 inherited and 1 telemetry omission |
 | Repo-rule trips | 1 |
 | New ideas contributed | 1 |
 | Ideas groomed | 0 |
+
+## Release evidence
+
+- #2637 → 5e584b2b, #2639 → 1c7dd4ae, #2640 → cd67cfef. Railway worker SUCCESS
+  on each. GitHub Code Quality passed with 17383, 17388 and 17385 tests respectively.
+  The PRs ran against different bases. Counts are per run, not cumulative.
+- #2640 refreshes the weekly post on retry. One synthetic timeout after hiding
+  the only winner suppressed the second send. No live scheduled send was forced.
+- Final worker answered !leaderboard with Community as Back and !inventory with
+  private contents in Chrome. Desktop saw just the launcher.
+- During navigation Chrome briefly selected economy-log. Returned to qa-proof
+  without testing or posting there. Keep the two QA environments intact.

@@ -115,7 +115,9 @@ My adventures uses the parent channel for a lobby and the play thread for a game
 Long histories retain active links first, then as many whole lines as fit.
 XP & Levels → Change a preference controls public level-up notices. Quiet leaves
 earning and standings alone. Weekly winners use filtered provider standings without
-a self exception. Their retry reuses rendered data. Recheck visibility before retries.
+a self exception. After #2640 a retry checks
+the channel binding and permissions again, rebuilds text and image, and keeps
+the same claim and nonce. A send already accepted by Discord cannot be recalled.
 
 Synthetic OAK design check on 25 December used disposable in-memory .NET AES-GCM
 with a 12-byte nonce and 16-byte tag. A test message round-tripped. A different
