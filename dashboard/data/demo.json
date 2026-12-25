@@ -3,52 +3,62 @@
   {
    "id": "100",
    "kind": "text",
-   "name": "rules"
+   "name": "rules",
+   "posts": true
   },
   {
    "id": "101",
    "kind": "text",
-   "name": "general"
+   "name": "general",
+   "posts": true
   },
   {
    "id": "102",
    "kind": "text",
-   "name": "welcome"
+   "name": "welcome",
+   "posts": true
   },
   {
    "id": "103",
    "kind": "text",
-   "name": "memes"
+   "name": "memes",
+   "posts": true
   },
   {
    "id": "104",
    "kind": "text",
-   "name": "staff-room"
+   "name": "staff-room",
+   "posts": true
   },
   {
    "id": "105",
    "kind": "voice",
-   "name": "Member count"
+   "name": "Member count",
+   "posts": true
   },
   {
    "id": "106",
    "kind": "text",
-   "name": "the-mine"
+   "name": "the-mine",
+   "posts": true
   },
   {
    "id": "107",
    "kind": "text",
-   "name": "the-wilds"
+   "name": "the-wilds",
+   "posts": true
   },
   {
    "id": "108",
    "kind": "text",
-   "name": "the-arena"
+   "name": "the-arena",
+   "posts": true
   },
   {
    "id": "109",
    "kind": "text",
-   "name": "bloons"
+   "name": "bloons",
+   "posts": true
   }
  ],
  "guild": {
@@ -1835,6 +1845,21 @@
     "value_type": "int"
    }
   ],
+  "economy": [
+   {
+    "allowed_values": [],
+    "capability_required": "economy.settings.configure",
+    "default": "",
+    "hint": "Channel where economy mutations (work, daily, shop, transfer) are logged.  Leave unbound to suppress logging.",
+    "input_hint": "channel",
+    "name": "log_channel",
+    "provenance": "default",
+    "slot": true,
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   }
+  ],
   "image_moderation": [
    {
     "allowed_values": [],
@@ -2031,6 +2056,19 @@
     "valid": true,
     "value": "auto",
     "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "leaderboard.settings.configure",
+    "default": "",
+    "hint": "Where I post the winners of the week, every Monday. Not set: off. With an example: press Weekly winners under a leaderboard.",
+    "input_hint": "channel",
+    "name": "winners_channel",
+    "provenance": "default",
+    "slot": true,
+    "valid": true,
+    "value": "",
+    "value_type": "str"
    }
   ],
   "logging": [
@@ -2189,6 +2227,84 @@
     "name": "ignored_users",
     "provenance": "default",
     "settings_key": "logging_ignored_users",
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": "",
+    "hint": "Channel where non-cleanup moderation events (warn, timeout, kick, ban) are posted.  Nothing is posted when this is not set.",
+    "input_hint": "channel",
+    "name": "mod_channel",
+    "provenance": "default",
+    "slot": true,
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": "",
+    "hint": "Combined channel for all server events (edits/deletes, joins/leaves, role changes) when every event goes to one channel, and the per-category fallback when events go to separate channels.",
+    "input_hint": "channel",
+    "name": "events_channel",
+    "provenance": "default",
+    "slot": true,
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": "",
+    "hint": "Channel where cleanup auto-delete events are posted.  Falls back to the Mod channel when this is not set.",
+    "input_hint": "channel",
+    "name": "cleanup_channel",
+    "provenance": "default",
+    "slot": true,
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": "",
+    "hint": "Channel for message edits/deletions when events go to separate channels.  Falls back to the Events channel when this is not set.",
+    "input_hint": "channel",
+    "name": "message_channel",
+    "provenance": "default",
+    "slot": true,
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": "",
+    "hint": "Channel for member joins/leaves when events go to separate channels.  Falls back to the Events channel when this is not set.",
+    "input_hint": "channel",
+    "name": "member_channel",
+    "provenance": "default",
+    "slot": true,
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "logging.settings.configure",
+    "default": "",
+    "hint": "Channel for role grants/revocations when events go to separate channels.  Falls back to the Events channel when this is not set.",
+    "input_hint": "channel",
+    "name": "role_channel",
+    "provenance": "default",
+    "slot": true,
     "valid": true,
     "value": "",
     "value_type": "str"
@@ -2445,6 +2561,19 @@
     "valid": true,
     "value": 60,
     "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "proof_channel.settings.configure",
+    "default": "",
+    "hint": "Channel used for prize-claim sessions (`+prize` / `timedprize` lock it to the winner). When bound it takes precedence over the legacy lookup of a channel literally named `proof`.",
+    "input_hint": "channel",
+    "name": "proof_channel",
+    "provenance": "default",
+    "slot": true,
+    "valid": true,
+    "value": "",
+    "value_type": "str"
    }
   ],
   "quiz": [
@@ -3031,6 +3160,19 @@
     "valid": true,
     "value": 60,
     "value_type": "int"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "xp.settings.configure",
+    "default": "",
+    "hint": "Channel where level-up messages post.  Leave it unset to post them in the economy log channel (or, if that isn't set either, in the channel where the member was talking).",
+    "input_hint": "channel",
+    "name": "announce_channel",
+    "provenance": "default",
+    "slot": true,
+    "valid": true,
+    "value": "",
+    "value_type": "str"
    }
   ]
  }

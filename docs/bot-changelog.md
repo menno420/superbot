@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-25 — Set up your server on the website (feature)
+
+The control panel now walks you through welcome, staff, spam and a log, one step at a time. You can also choose there where the log, level-ups and prizes go.
+
 ## 2026-12-25 — Give every channel its own purpose (feature)
 
 Server administrators can choose on the website what works in each channel, with ready-made types such as Mine, Arena and Chat only.

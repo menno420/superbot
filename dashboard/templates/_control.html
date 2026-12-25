@@ -1,0 +1,22 @@
+{# The control that fits one setting; a switch is drawn by the page itself. #}
+{% macro control(s, field) %}
+{% set choices = s.kind in ('channels', 'roles') and s.picks %}
+{% if choices %}
+  <input type="hidden" name="picked" value="" />
+  <details class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950">
+    <summary class="picked-names cursor-pointer px-3 py-2.5 text-sm" aria-label="{{ s.label }}">{{ s.picks|selectattr('chosen')|map(attribute='label')|join(', ') or 'None chosen' }}</summary>
+    <div class="max-h-64 overflow-y-auto border-t border-slate-800 p-1">
+      {% for p in s.picks %}<label class="flex cursor-pointer items-center gap-3 rounded px-2 py-2 text-sm hover:bg-slate-800"><input type="checkbox" name="picked" value="{{ p.value }}" data-label="{{ p.label }}" {{ 'checked' if p.chosen }} /> {{ p.label }}</label>{% endfor %}
+    </div>
+  </details>
+{% elif s.kind == 'choice' or (s.kind in ('channel', 'role') and s.picks) %}
+  <select name="value" aria-label="{{ s.label }}" class="{{ field }} min-w-0 flex-1">
+    {% if s.kind != 'choice' %}<option value="">None</option>{% endif %}
+    {% for p in s.picks %}<option value="{{ p.value }}" {{ 'selected' if p.chosen }}>{{ p.label }}</option>{% endfor %}
+  </select>
+{% elif s.kind == 'long' %}
+  <textarea name="value" rows="3" aria-label="{{ s.label }}" class="{{ field }}">{{ s.value if s.value is not none else '' }}</textarea>
+{% else %}
+  <input name="value" aria-label="{{ s.label }}" value="{{ s.value if s.value is not none else '' }}" {% if s.kind == 'number' %}inputmode="numeric"{% endif %} class="{{ field }} min-w-0 flex-1" />
+{% endif %}
+{% endmacro %}

@@ -990,6 +990,7 @@ def _guild_page(
     guild: dict[str, Any],
     authority: dict[str, Any] | None,
     current: dict[str, Any],
+    template: str = "admin_guild.html",
     **extra: Any,
 ) -> Response:
     """The server page, the same for a real server and for the demo one."""
@@ -997,7 +998,7 @@ def _guild_page(
     groups = plain.setting_groups(current)
     return templates.TemplateResponse(
         request,
-        "admin_guild.html",
+        template,
         {
             "data": data,
             "page": "admin",
@@ -1008,15 +1009,27 @@ def _guild_page(
             "groups": groups,
             "popular": plain.popular(groups),
             "attention": plain.attention(current),
+            "steps": plain.setup_steps(groups),
             "current": current,
             **extra,
         },
     )
 
 
+@app.get("/demo/setup", response_class=HTMLResponse)
+def demo_setup(request: Request):
+    """The first setup of the made-up server; the page keeps changes to itself."""
+    return demo_server(request, template="setup.html")
+
+
 @app.get("/demo", response_class=HTMLResponse)
-def demo_server(request: Request):
-    """A made-up server to look around in, without signing in.
+def demo_page(request: Request):
+    """A made-up server to look around in, without signing in."""
+    return demo_server(request)
+
+
+def demo_server(request: Request, template: str = "admin_guild.html") -> Response:
+    """One page of the made-up server.
 
     The same page an owner gets, filled from ``data/demo.json`` (what the bot's own
     control API answers for a pretend server). The page keeps changes to itself:
@@ -1033,6 +1046,7 @@ def demo_server(request: Request):
         flash=None,
         demo=True,
         page="demo",
+        template=template,
     )
 
 
@@ -1188,6 +1202,17 @@ async def post_channel(request: Request, guild_id: str):
 @app.get("/admin/{guild_id}", response_class=HTMLResponse)
 async def admin_guild(request: Request, guild_id: str):
     """The per-guild editor — settings, help appearance, and cog routing."""
+    return await _admin_page(request, guild_id, "admin_guild.html")
+
+
+@app.get("/admin/{guild_id}/setup", response_class=HTMLResponse)
+async def admin_setup(request: Request, guild_id: str):
+    """The first setup, one step at a time. It saves through the same addresses."""
+    return await _admin_page(request, guild_id, "setup.html")
+
+
+async def _admin_page(request: Request, guild_id: str, template: str) -> Response:
+    """One page about one server, with what the bot says about it now."""
     session = websession.read(request)
     user = session.get("user")
     if user is None:
@@ -1212,6 +1237,7 @@ async def admin_guild(request: Request, guild_id: str):
         control_configured=control_client.is_configured(),
         csrf_token=_ensure_csrf(session),
         flash=flash,
+        template=template,
     )
     # Always persist: the CSRF token (minted above) must survive to the POST, and
     # any popped flash is consumed here.
@@ -1276,7 +1302,10 @@ def _actor_id(request: Request) -> int | None:
 
 @app.post("/admin/{guild_id}/settings")
 async def post_setting(request: Request, guild_id: str):
-    """Edit one setting → POST /control/settings (the bot capability-gates it)."""
+    """Edit one setting → POST /control/settings (the bot capability-gates it).
+
+    A channel that a feature posts in is kept elsewhere in the bot: ``slot`` says so.
+    """
     form = await _form(request)
     payload = {
         "guild_id": int(guild_id),
@@ -1288,7 +1317,7 @@ async def post_setting(request: Request, guild_id: str):
     return await _edit(
         request,
         guild_id,
-        "/control/settings",
+        "/control/channel" if form.get("slot") else "/control/settings",
         payload,
         form.get("csrf_token"),
         "settings",
