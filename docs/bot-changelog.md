@@ -43,6 +43,14 @@ Pressing a setup button twice no longer makes channels or roles twice, and a set
 - `!ai forget` really forgets, also when the AI may read older messages. The Behavior page has its menu again.
 - On the website you can put changes to the Help menu back, every field says what it takes, and a channel the bot can't write in is listed under "Needs your attention".
 
+## 2026-12-25 — Bloons: clearer answers, readable leaderboards (fix)
+
+Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works.
+
+## 2026-12-25 — Moderation, tickets and logs you can trust (fix)
+
+A banned word can no longer slip through behind a `!` or a command, and adding `*` as a banned word is refused. The server owner can always moderate, also without a role. SuperBot now only says it deleted, kicked, timed out or slowed something down when that really happened. Pressing twice no longer opens two tickets, long tickets keep their end, and a ticket channel stays when its conversation could not be saved. `!logging` is written in plain words, has a button to turn logging on, and no longer offers logs that stay empty.
+
 ## 2026-12-25 — Safer bets and a full inventory (fix)
 
 Two blackjack or Rock Paper Scissors bets in the same channel can no longer make coins disappear. The inventory opens again when you own every kind of item, the buttons of a finished game leave your next game alone, and the vault shows what an upgrade costs before you press.

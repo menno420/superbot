@@ -212,7 +212,7 @@ async def test_status_embed_live_facts_use_consolidated_emoji(monkeypatch) -> No
     embed = await build_status_embed()
     # Live facts field should render the bucket emoji from the
     # consolidated _freshness_render.BUCKET_EMOJI mapping.
-    live_field = next(f for f in embed.fields if "Live facts" in (f.name or ""))
+    live_field = next(f for f in embed.fields if "Live event data" in (f.name or ""))
     assert "🟢" in (live_field.value or "")
 
 

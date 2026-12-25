@@ -100,12 +100,12 @@ async def test_build_transcript_renders_messages():
 
         def history(self, *, limit, oldest_first):  # noqa: ARG002
             async def _gen():
-                for m in (_Msg("bob", "hello"), _Msg("staff", "hi there")):
+                for m in (_Msg("staff", "hi there"), _Msg("bob", "hello")):  # newest first
                     yield m
 
             return _gen()
 
-    out = await ts.build_transcript(_Channel())
+    out = (await ts.build_transcript(_Channel())).text
     assert "bob: hello" in out
     assert "staff: hi there" in out
     assert "2 message(s)" in out

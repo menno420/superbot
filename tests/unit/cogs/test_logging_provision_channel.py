@@ -77,11 +77,8 @@ async def test_preview_allowed_returns_green_embed_and_allowed_true():
     assert embed.color == discord.Color.green()
     fake_pipeline.preview.assert_awaited_once()
     field_names = [f.name for f in embed.fields]
-    assert "Action" in field_names
-    assert "Target name" in field_names
-    assert "Allowed" in field_names
-    # No "Warnings" field when warnings is empty.
-    assert "Warnings" not in field_names
+    # Only the name: nothing to note when warnings is empty.
+    assert field_names == ["Channel name"]
 
 
 @pytest.mark.asyncio
@@ -108,7 +105,7 @@ async def test_preview_blocked_shows_warnings_and_orange_color():
         embed, allowed = await build_preview_embed(guild, "cleanup")
     assert allowed is False
     assert embed.color == discord.Color.orange()
-    warnings_field = next(f for f in embed.fields if f.name == "Warnings")
+    warnings_field = next(f for f in embed.fields if f.name == "Please note")
     assert "manage_channels permission" in warnings_field.value
     assert "slot already bound" in warnings_field.value
 
@@ -227,7 +224,7 @@ async def test_commit_provision_rejects_dm_invocation():
 
     interaction.response.send_message.assert_awaited_once()
     msg = interaction.response.send_message.await_args.args[0]
-    assert "guild context" in msg
+    assert "in a server" in msg
 
 
 @pytest.mark.asyncio
@@ -254,8 +251,8 @@ async def test_commit_provision_surfaces_pipeline_error_ephemerally():
     sent = interaction.response.send_message.await_args
     assert sent.kwargs.get("ephemeral") is True
     msg = sent.args[0]
-    assert "ResourceProvisioningError" in msg
-    assert "manage_channels" in msg
+    assert "could not make the channel" in msg
+    assert "Manage Channels" in msg
 
 
 # ---------------------------------------------------------------------------

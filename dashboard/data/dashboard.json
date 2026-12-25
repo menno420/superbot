@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:26:18Z",
+    "generated_at": "2026-12-25T20:32:01Z",
     "build": {
-      "commit": "65cdbd0d",
-      "subject": "Take in the update of the branch",
-      "committed_at": "2026-12-25T20:26:18Z"
+      "commit": "ebb6cf26",
+      "subject": "Merge main",
+      "committed_at": "2026-12-25T20:32:01Z"
     },
     "schema_version": 1,
     "counts": {
@@ -17,12 +17,12 @@
       "env_vars": 49,
       "cogs": 60,
       "commands": 545,
-      "setting_keys": 144,
+      "setting_keys": 143,
       "setting_domains": 23,
       "typed_settings": 123,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 53
+      "bot_changelog": 54
     }
   },
   "catalogue": [
@@ -3757,14 +3757,6 @@
       "self_initiated": false
     },
     {
-      "file": "2026-12-25-setup-ai-panel-fixes.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Setup, AI and website panel: the confirmed bugs",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
       "file": "2026-12-25-rps-variations.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Rock Paper Scissors in ten variations",
@@ -3840,6 +3832,14 @@
       "file": "2026-12-25-monitor-names-the-check.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — The monitor says which check failed",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-moderation-fixes.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Repairs in moderation, tickets and logging",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -3936,6 +3936,14 @@
       "file": "2026-12-25-card-backgrounds.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — your own background on the member card",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-bloons-fixes.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Bloons: texts that work, answers you can read",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -4155,22 +4163,20 @@
       "status": "complete",
       "run_type": "manual",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-day-close-out.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — closing the day: one test list and two new wishes",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
     {
       "date": "2026-12-25",
-      "title": "Setup, the AI and the control panel stop surprising you",
+      "title": "Bloons: clearer answers, readable leaderboards",
       "kind": "fix",
-      "summary": "Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished."
+      "summary": "Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works."
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Moderation, tickets and logs you can trust",
+      "kind": "fix",
+      "summary": "A banned word can no longer slip through behind a ! or a command, and adding * as a banned word is refused. The server owner can always moderate, also without a role. SuperBot now only says it deleted, kicked, timed out or slowed something down when that really happened. Pressing twice no longer opens two tickets, long tickets keep their end, and a ticket channel stays when its conversation could not be saved. !logging is written in plain words, has a button to turn logging on, and no longer offers logs that stay empty."
     },
     {
       "date": "2026-12-25",
@@ -4486,34 +4492,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-12-fleet-rearm-pack",
-      "date": "2026-07-12",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-12-hub-upkeep",
-      "date": "2026-07-12",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-13-hub-upkeep-codex-p2",
       "date": "2026-07-13",
@@ -7285,6 +7263,34 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-25-moderation-fixes",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-bloons-fixes",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -9008,7 +9014,7 @@
           "parent": "strat",
           "access": "",
           "aliases": [],
-          "brief": "List strategy memory entries available in this guild.",
+          "brief": "List the strategies of this server.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -12570,7 +12576,7 @@
           "parent": "logging",
           "access": "administrator",
           "aliases": [],
-          "brief": "Preview + create a new log channel for any registered route.",
+          "brief": "Make a new channel for one kind of log.",
           "classification": "",
           "has_panel": true,
           "button_backed": true
@@ -12582,7 +12588,7 @@
           "parent": "logging",
           "access": "administrator",
           "aliases": [],
-          "brief": "Open the Phase 9b Routes subpage directly.",
+          "brief": "Show which log goes to which channel, and change it.",
           "classification": "",
           "has_panel": true,
           "button_backed": true
@@ -12594,7 +12600,7 @@
           "parent": "logging",
           "access": "administrator",
           "aliases": [],
-          "brief": "Open the channel-select view for ``mod`` or ``cleanup`` binding.",
+          "brief": "Pick the channel for one kind of log, such as mod or cleanup.",
           "classification": "",
           "has_panel": true,
           "button_backed": true
@@ -12606,7 +12612,7 @@
           "parent": "logging",
           "access": "administrator",
           "aliases": [],
-          "brief": "Show this guild's server-logging configuration + counters.",
+          "brief": "Show whether logging is on and which channels it uses.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -12618,7 +12624,7 @@
           "parent": "logging",
           "access": "administrator",
           "aliases": [],
-          "brief": "Send a synthetic warn embed to the configured log channel.",
+          "brief": "Post a test message in your log channel.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -15622,10 +15628,6 @@
           "hint": "When ON, the bot may scan recent channel history via Discord's API to backfill its memory cache when the in-process buffer holds fewer messages than the configured window requires. OFF means memory is limited to messages the bot observed since process start.",
           "allowed_values": [],
           "default": false
-        },
-        {
-          "constant": "AI_MEMORY_FORGOTTEN",
-          "key": "ai_memory_forgotten"
         },
         {
           "constant": "AI_REVIEW_CHANNEL",

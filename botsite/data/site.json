@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T20:26:18Z",
+    "generated_at": "2026-12-25T20:32:01Z",
     "build": {
-      "commit": "65cdbd0d",
-      "subject": "Take in the update of the branch",
-      "committed_at": "2026-12-25T20:26:18Z"
+      "commit": "ebb6cf26",
+      "subject": "Merge main",
+      "committed_at": "2026-12-25T20:32:01Z"
     }
   },
   "counts": {
@@ -1206,8 +1206,8 @@
       "cooldown": null,
       "permissions": "administrator",
       "text": "Makes a new log channel. You see it first and then confirm.",
-      "usage": "Preview + create a new log channel for any registered route.",
-      "description": "Preview + create a new log channel for any registered route.",
+      "usage": "Make a new channel for one kind of log.",
+      "description": "Make a new channel for one kind of log.",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2230,8 +2230,8 @@
       "cooldown": null,
       "permissions": "administrator",
       "text": "Shows which kind of log goes to which channel, with buttons to change it.",
-      "usage": "Open the Phase 9b Routes subpage directly.",
-      "description": "Open the Phase 9b Routes subpage directly.",
+      "usage": "Show which log goes to which channel, and change it.",
+      "description": "Show which log goes to which channel, and change it.",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2430,8 +2430,8 @@
       "cooldown": null,
       "permissions": "administrator",
       "text": "Picks the channel for one kind of log.",
-      "usage": "Open the channel-select view for ``mod`` or ``cleanup`` binding.",
-      "description": "Open the channel-select view for mod or cleanup binding.",
+      "usage": "Pick the channel for one kind of log, such as mod or cleanup.",
+      "description": "Pick the channel for one kind of log, such as mod or cleanup.",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2748,8 +2748,8 @@
       "cooldown": null,
       "permissions": "administrator",
       "text": "Shows what is written down, and where.",
-      "usage": "Show this guild's server-logging configuration + counters.",
-      "description": "Show this guild's server-logging configuration + counters.",
+      "usage": "Show whether logging is on and which channels it uses.",
+      "description": "Show whether logging is on and which channels it uses.",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -2930,8 +2930,8 @@
       "cooldown": null,
       "permissions": "administrator",
       "text": "Sends a test message to the log channel.",
-      "usage": "Send a synthetic warn embed to the configured log channel.",
-      "description": "Send a synthetic warn embed to the configured log channel.",
+      "usage": "Post a test message in your log channel.",
+      "description": "Post a test message in your log channel.",
       "use_cases": null,
       "examples": [],
       "status": "in-progress",
@@ -11816,7 +11816,7 @@
       "cooldown": null,
       "permissions": "user",
       "text": "Lists the strategies in this server.",
-      "usage": "List strategy memory entries available in this guild.",
+      "usage": "List the strategies of this server.",
       "description": null,
       "use_cases": null,
       "examples": [],
@@ -17435,9 +17435,15 @@
   "bot_changelog": [
     {
       "date": "2026-12-25",
-      "title": "Setup, the AI and the control panel stop surprising you",
+      "title": "Bloons: clearer answers, readable leaderboards",
       "kind": "fix",
-      "summary": "Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished."
+      "summary": "Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works."
+    },
+    {
+      "date": "2026-12-25",
+      "title": "Moderation, tickets and logs you can trust",
+      "kind": "fix",
+      "summary": "A banned word can no longer slip through behind a ! or a command, and adding * as a banned word is refused. The server owner can always moderate, also without a role. SuperBot now only says it deleted, kicked, timed out or slowed something down when that really happened. Pressing twice no longer opens two tickets, long tickets keep their end, and a ticket channel stays when its conversation could not be saved. !logging is written in plain words, has a button to turn logging on, and no longer offers logs that stay empty."
     },
     {
       "date": "2026-12-25",
