@@ -139,6 +139,17 @@ class TestSafeFollowup:
 
 class TestSafeEdit:
     @pytest.mark.asyncio
+    async def test_deferred_prefix_button_updates_original_without_webhook(self):
+        i = _make_interaction(responded=True)
+        i.type = discord.InteractionType.component
+        i.response.type = discord.InteractionResponseType.deferred_message_update
+        i.message.flags = discord.MessageFlags(ephemeral=False)
+        i.message.webhook_id = None
+        assert await ih.safe_edit(i, content="Caught")
+        i.edit_original_response.assert_awaited_once_with(content="Caught")
+        i.followup.edit_message.assert_not_awaited()
+
+    @pytest.mark.asyncio
     async def test_deferred_ephemeral_component_updates_the_original(self):
         i = _make_interaction(responded=True)
         i.type = discord.InteractionType.component
