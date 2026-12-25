@@ -143,38 +143,49 @@ async def post_last_week(guild: discord.Guild, now: datetime) -> bool:
     channel = guild.get_channel(channel_id) if channel_id else None
     if channel is None or missing_rights(guild, channel):
         return False
-    post = await build_post(
-        guild,
-        channel,
-        score_service.LAST_WEEK,
-        "🏆 Winners of the week",
-        f"This was the week of {week_text(winners.last_week(now))}. Well played!",
-    )
+
+    async def render() -> tuple[discord.Embed, discord.File | None] | None:
+        return await build_post(
+            guild,
+            channel,
+            score_service.LAST_WEEK,
+            "🏆 Winners of the week",
+            f"This was the week of {week_text(winners.last_week(now))}. Well played!",
+        )
+
+    post = await render()
     if not await winners.claim(guild.id, now) or post is None:
         return False
-    embed, file = post
-    data = file.fp.read() if file is not None else None
     nonce = secrets.randbits(64)  # the same on every try: never posted twice
 
-    async def _send() -> None:
-        fields = (
-            {"file": discord.File(io.BytesIO(data), filename=_FILENAME)}
-            if data is not None
-            else {}
-        )
+    async def _send() -> bool:
+        nonlocal post
+        # A retry may be seconds later. Rebuild both the text and the picture
+        # from current standings, without claiming the week a second time.
+        if post is None:
+            if await winners.load_channel_id(guild.id) != channel_id or missing_rights(
+                guild, channel
+            ):
+                return False
+            post = await render()
+            if post is None:
+                return False
+        embed, file = post
+        post = None
+        fields = {"file": file} if file is not None else {}
         await channel.send(  # type: ignore[union-attr]
             embed=embed,
             allowed_mentions=discord.AllowedMentions.none(),
             nonce=nonce,
             **fields,
         )
+        return True
 
     try:
-        await retry_connection(_send)
+        return await retry_connection(_send)
     except DISCORD_ERRORS as exc:
         logger.warning("weekly winners: not posted in guild %s: %s", guild.id, exc)
         return False
-    return True
 
 
 # ------------------------------------------------------------------- the page

@@ -46,8 +46,8 @@ def _guild(channel=None) -> MagicMock:
     guild = MagicMock(spec=discord.Guild, id=GUILD)
     guild.chunked = False
     guild.unavailable = False
-    guild.get_member = lambda uid: None
-    guild.get_channel = lambda cid: channel
+    guild.get_member = lambda _uid: None
+    guild.get_channel = lambda _cid: channel
     return guild
 
 
@@ -364,3 +364,28 @@ def test_the_slash_command_offers_every_board():
     options = LeaderboardCog.leaderboard_slash._params["board"].choices
     assert 10 < len(options) <= 25
     assert "messages" in {choice.value for choice in options}
+
+
+@pytest.mark.asyncio
+async def test_retry_drops_a_newly_hidden_winner_and_their_picture(scorebook):
+    scorebook.rows = [(1, 9)]
+    channel = _channel()
+
+    async def disconnect(**fields):
+        assert "file" in fields
+        scorebook.hidden = {1}
+        raise TimeoutError
+
+    channel.send = AsyncMock(side_effect=disconnect)
+    load, claim, style = _ready(style="auto")
+    with (
+        load,
+        claim as taken,
+        style,
+        patch.object(pictures, "ranking", AsyncMock(return_value=b"jpeg")),
+        patch("utils.discord_retry.RETRY_SECONDS", (0,)),
+        patch("utils.discord_retry.CONNECTION_ERRORS", (TimeoutError,)),
+    ):
+        assert not await page.post_last_week(_guild(channel), MONDAY)
+    channel.send.assert_awaited_once()
+    taken.assert_awaited_once()
