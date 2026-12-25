@@ -157,3 +157,38 @@ async def test_public_ai_anchor_cannot_edit_via_live_view_or_restart_router():
     await handle_ai_interaction(it, "settings", None, "qa")
     assert it.response.send_message.await_args.kwargs["ephemeral"]
     it.response.edit_message.assert_not_awaited()
+
+
+async def test_worker_buffer_is_owner_only_on_all_entry_paths(monkeypatch):
+    from cogs import diagnostic_cog
+    from views import private_panel
+    from views.diagnostic import hub_panel
+
+    raw = AsyncMock(return_value=discord.Embed(title="restricted"))
+    for module in (hub_panel, diagnostic_cog):
+        monkeypatch.setattr(module, "build_query_logs_embed", raw)
+    for module in (hub_panel, private_panel):
+        monkeypatch.setattr(module, "is_platform_owner", lambda actor: actor == 99)
+    cog = diagnostic_cog.DiagnosticCog(MagicMock())
+    for actor in [23, 99]:
+        it = click(actor=actor)
+        it.user.guild_permissions.administrator = True
+        ctx = SimpleNamespace(guild=it.guild, author=it.user, send=AsyncMock())
+        for cmd in (cog.query_logs, cog.recent_errors):
+            await cmd.callback(cog, ctx)
+            assert "embed" not in ctx.send.await_args.kwargs
+            launch = ctx.send.await_args.kwargs["view"]
+            await launch.open_panel.callback(it)
+        await hub_panel._DiagnosticsHubView(it.user).btn_errors.callback(it)
+        it.response.edit_message.assert_not_awaited()
+        if actor == 23:
+            raw.assert_not_awaited()
+            assert it.response.send_message.await_args.kwargs["ephemeral"]
+        else:
+            assert raw.await_count == 3
+            assert it.response.defer.await_count == 3
+            assert all(
+                c.kwargs == dict(ephemeral=True, thinking=True)
+                for c in it.response.defer.await_args_list
+            )
+            assert it.edit_original_response.await_count == 3

@@ -8,6 +8,7 @@ from typing import Literal
 import discord
 from discord.ext import commands
 
+from config import is_platform_owner
 from core.runtime import usage
 from core.runtime.interaction_helpers import safe_defer
 from core.runtime.permission_checks import member_has_perms_or_owner
@@ -19,7 +20,7 @@ from views.navigation import help_nav_attachments, help_nav_send_kwargs
 Builder = Callable[
     [discord.Interaction], Awaitable[tuple[discord.Embed, discord.ui.View | None]]
 ]
-Permission = Literal["administrator", "manage_guild", "manage_roles"]
+Permission = Literal["administrator", "manage_guild", "manage_roles", "platform_owner"]
 
 
 def privileged(target: str | None) -> bool:
@@ -45,6 +46,13 @@ class PrivateLauncher(BaseView):
         self.build = build
         self.permission = permission
 
+    def _authorized(self, interaction: discord.Interaction) -> bool:
+        if self.permission == "platform_owner":
+            return is_platform_owner(interaction.user.id)
+        return self.permission is None or member_has_perms_or_owner(
+            interaction.user, **{self.permission: True}
+        )
+
     @discord.ui.button(label="Open privately", style=discord.ButtonStyle.primary)
     async def open_panel(
         self, interaction: discord.Interaction, _: discord.ui.Button
@@ -54,16 +62,13 @@ class PrivateLauncher(BaseView):
                 not self.guild_id
                 or interaction.guild_id != self.guild_id
                 or interaction.user.id != self.actor_id
-                or (
-                    self.permission
-                    and not member_has_perms_or_owner(
-                        interaction.user, **{self.permission: True}
-                    )
-                )
+                or not self._authorized(interaction)
             ):
                 observed.outcome = "denied"
                 await interaction.response.send_message(
-                    "You cannot open this panel. Run the command again with the required server permission.",
+                    "Only the bot owner can read worker logs."
+                    if self.permission == "platform_owner"
+                    else "You cannot open this panel. Run the command again with the required server permission.",
                     ephemeral=True,
                 )
                 return

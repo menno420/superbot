@@ -7,9 +7,7 @@
 Canonical panel pattern: each button uses ``safe_defer`` then
 ``safe_edit(interaction, embed=..., view=self)`` to update THIS panel
 in place — exactly like ``views/economy/main_panel.EconomyPanelView``
-and ``views/moderation/main_panel.ModPanelView``.  The hub never
-delegates to text commands and never sends new messages from button
-callbacks.
+and ``views/moderation/main_panel.ModPanelView``.  Worker logs are a separate private response restricted to the platform owner.
 
 Pre-stabilization (S4.4.5 initial extraction) this view delegated to
 ``self.ctx.invoke(self.cog.<command>)`` which (a) broke under
@@ -22,6 +20,7 @@ from __future__ import annotations
 
 import discord
 
+from config import is_platform_owner
 from core.runtime.interaction_helpers import safe_defer, safe_edit
 from services.diagnostic_helpers import (
     build_bot_status_embed,
@@ -129,10 +128,17 @@ class _DiagnosticsHubView(HubView):
         row=2,
     )
     async def btn_errors(self, interaction: discord.Interaction, _: discord.ui.Button):
-        if not await safe_defer(interaction):
+        if not is_platform_owner(interaction.user.id):
+            await interaction.response.send_message(
+                "Only the bot owner can read worker logs.", ephemeral=True
+            )
+            return
+        if interaction.response.is_done() or not await safe_defer(
+            interaction, ephemeral=True, thinking=True
+        ):
             return
         embed = await build_query_logs_embed(event_type="ERROR", limit=10)
-        await safe_edit(interaction, embed=embed, view=self)
+        await interaction.edit_original_response(embed=embed)
 
     @discord.ui.button(
         label="🔔 Test Notify",

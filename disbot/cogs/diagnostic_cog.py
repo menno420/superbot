@@ -157,12 +157,16 @@ class DiagnosticCog(PlatformCommandsMixin, commands.Cog):
     @admin_or_owner()
     async def list_commands_detailed(self, ctx):
         """List all registered commands with details, paginated by cog."""
-        pages = build_command_list_pages(self.bot)
-        if not pages:
-            await ctx.send("No cogs with commands found.", delete_after=10)
-            return
-        view = _PaginatorView(pages, ctx.author)
-        view.message = await ctx.send(embed=pages[0], view=view)
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View | None]:
+            pages = build_command_list_pages(self.bot)
+            if not pages:
+                return discord.Embed(description="No cogs with commands found."), None
+            return pages[0], _PaginatorView(pages, interaction.user)
+
+        await launch_private(ctx, build)
 
     @commands.command(name="find_command", aliases=["findcmd"])
     @admin_or_owner()
@@ -247,19 +251,26 @@ class DiagnosticCog(PlatformCommandsMixin, commands.Cog):
     # Log queries (PostgreSQL logs table)
     # ------------------------------------------------------------------
 
+    @staticmethod
+    async def _open_logs(ctx: commands.Context, level: str | None, limit: int) -> None:
+        # The worker buffer spans all guilds. Server administration alone
+        # must never confer access, even if delivery is ephemeral.
+        async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
+            return await build_query_logs_embed(event_type=level, limit=limit), None
+
+        await launch_private(ctx, build, permission="platform_owner")
+
     @commands.command(name="query_logs", aliases=["querylogs"])
     @admin_or_owner()
     async def query_logs(self, ctx, event_type: str = None, limit: int = 10):
-        """Query recent logs from the logs table.  !query_logs [INFO|ERROR|...] [limit]"""
-        embed = await build_query_logs_embed(event_type=event_type, limit=limit)
-        await ctx.send(embed=embed)
+        """Bot owner only. Open recent worker logs privately.  !query_logs [INFO|ERROR|...] [limit]"""
+        await self._open_logs(ctx, event_type, limit)
 
     @commands.command(name="recent_errors", aliases=["errors"])
     @admin_or_owner()
     async def recent_errors(self, ctx, limit: int = 10):
-        """Retrieve the most recent ERROR-level log entries."""
-        embed = await build_query_logs_embed(event_type="ERROR", limit=limit)
-        await ctx.send(embed=embed)
+        """Bot owner only. Open recent worker errors privately."""
+        await self._open_logs(ctx, "ERROR", limit)
 
     @commands.command(name="test_notification", aliases=["testnotify"])
     @admin_or_owner()

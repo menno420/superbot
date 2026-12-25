@@ -19,6 +19,13 @@ message. The launcher's permission check does not replace checks on edits.
 Old posts remain visible until a server operator removes them. Inspect old
 policy summaries separately. Avoid entering sensitive arguments into chat.
 
+The raw worker log buffer spans servers. Only the configured platform owner
+can use **!query_logs**, **!recent_errors** or the **Recent Errors** button
+to read it. Those responses are private. A server administrator cannot grant
+this access. Use **!wordmenu** to edit the prohibited list without putting the
+words in a public command. Channel inventories and overwrite details, AI policy
+reports, and platform management panels also open privately.
+
 For regression testing, compare the caller's view with an ordinary member's
 view in the same channel, including Back, refresh and timeout. Verify a
 different member cannot reuse a launcher and a revoked permission blocks a

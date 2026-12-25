@@ -420,21 +420,25 @@ class ChannelCog(commands.Cog):
         into pages and each field value is truncated to 1024 characters
         (Discord's per-field cap).
         """
-        pages = _build_channel_list_pages(ctx.guild)
-        if not pages:
-            await ctx.send(
-                embed=discord.Embed(
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View | None]:
+            pages = _build_channel_list_pages(interaction.guild)
+            if not pages:
+                return discord.Embed(
                     title="Categories and Channels",
                     description="No channels found.",
                     color=INFO_COLOR,
-                ),
+                ), None
+            view = (
+                _ChannelListPaginatorView(interaction.user, pages)
+                if len(pages) > 1
+                else None
             )
-            return
-        if len(pages) == 1:
-            await ctx.send(embed=pages[0])
-            return
-        view = _ChannelListPaginatorView(ctx.author, pages)
-        view.message = await ctx.send(embed=pages[0], view=view)
+            return pages[0], view
+
+        await launch_private(ctx, build)
 
     @commands.command(
         name="clone",
@@ -536,38 +540,42 @@ class ChannelCog(commands.Cog):
     )
     @is_admin_or_owner()
     async def channel_info(self, ctx, channel_name: str):
-        channel = self._resolve_channel(ctx.guild, channel_name)
-        if channel:
-            embed = discord.Embed(
-                title=f"Channel Info — {channel.name}",
-                color=WARNING_COLOR,
-            )
-            embed.add_field(name="Type", value=str(channel.type), inline=True)
-            embed.add_field(
-                name="Category",
-                value=channel.category.name if channel.category else "None",
-                inline=True,
-            )
-            embed.add_field(name="Position", value=str(channel.position), inline=True)
-            embed.add_field(
-                name="Topic",
-                value=getattr(channel, "topic", None) or "No topic set.",
-                inline=False,
-            )
-            embed.add_field(
-                name="Created",
-                value=channel.created_at.strftime("%Y-%m-%d %H:%M:%S"),
-                inline=True,
-            )
-            embed.add_field(name="ID", value=str(channel.id), inline=True)
-            embed.add_field(
-                name="Overwrites",
-                value=self.format_overwrites(channel.overwrites),
-                inline=False,
-            )
-            await ctx.send(embed=embed)
-        else:
-            await ctx.send(f'"{channel_name}" not found.')
+        async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
+            channel = self._resolve_channel(interaction.guild, channel_name)
+            if channel:
+                embed = discord.Embed(
+                    title=f"Channel Info — {channel.name}",
+                    color=WARNING_COLOR,
+                )
+                embed.add_field(name="Type", value=str(channel.type), inline=True)
+                embed.add_field(
+                    name="Category",
+                    value=channel.category.name if channel.category else "None",
+                    inline=True,
+                )
+                embed.add_field(
+                    name="Position", value=str(channel.position), inline=True
+                )
+                embed.add_field(
+                    name="Topic",
+                    value=getattr(channel, "topic", None) or "No topic set.",
+                    inline=False,
+                )
+                embed.add_field(
+                    name="Created",
+                    value=channel.created_at.strftime("%Y-%m-%d %H:%M:%S"),
+                    inline=True,
+                )
+                embed.add_field(name="ID", value=str(channel.id), inline=True)
+                embed.add_field(
+                    name="Overwrites",
+                    value=self.format_overwrites(channel.overwrites),
+                    inline=False,
+                )
+                return embed, None
+            return discord.Embed(description="Channel not found."), None
+
+        await launch_private(ctx, build)
 
     @commands.command(
         name="rename",
