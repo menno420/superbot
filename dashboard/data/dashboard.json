@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T18:29:00Z",
+    "generated_at": "2026-12-25T18:18:42Z",
     "build": {
-      "commit": "7a02d4db",
-      "subject": "Merge pull request #2645 from menno420/claude/channels-page",
-      "committed_at": "2026-12-25T18:29:00Z"
+      "commit": "ce17e738",
+      "subject": "Staff commands and private answers work where commands are off",
+      "committed_at": "2026-12-25T18:18:42Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3896,7 +3896,7 @@
       "file": "2026-12-25-commands-everywhere.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Staff commands and private answers in every channel",
-      "status": "in-progress",
+      "status": "complete",
       "run_type": "",
       "self_initiated": false
     },
