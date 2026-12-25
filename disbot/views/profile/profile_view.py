@@ -312,7 +312,7 @@ class ProfileHomeView(BaseView):
                 description=(
                     "**Find a game**\nOpen My menu, then Games. Use Customize to pin up to five favorites or restore hidden items.\n\n"
                     "**Come back later**\nUse My adventures to find your game and its original message. Opening the list never takes a turn.\n\n"
-                    "**Choose what to share**\nPrivacy & Data has ranks, wallet sharing, RPS and duel invites, and layout. Manage settings has XP and participation options. "
+                    "**Choose what to share**\nPrivacy & Data has ranks, wallet sharing, game invitations and layout. Under XP & Levels, choose Change a preference to silence level-ups. "
                     "Enter a player key only in the BTD6 account form.\n\n"
                     "Return with /myprofile anytime. This tour changes nothing."
                 ),

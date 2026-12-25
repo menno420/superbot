@@ -20,6 +20,7 @@ import logging
 
 import discord
 
+from services import member_menu
 from views.base import BaseView
 
 logger = logging.getLogger("bot.creature_battle.rematch")
@@ -64,6 +65,13 @@ class CreatureRematchView(BaseView):
         )
         opponent = self.player_b if challenger.id == self.player_a.id else self.player_a
 
+        if not await member_menu.allows_challenges(
+            opponent.id, self.guild_id, game=member_menu.CREATURE_INVITES
+        ):
+            await interaction.response.send_message(
+                "That trainer is unavailable for new challenges.", ephemeral=True
+            )
+            return
         button.disabled = True
         await interaction.response.edit_message(view=self)
         self.stop()
@@ -77,5 +85,6 @@ class CreatureRematchView(BaseView):
             f"{opponent.mention} — {challenger.mention} wants a rematch! "
             "Teams are level-normalized; your collection and type matchups decide it.",
             view=view,
+            allowed_mentions=discord.AllowedMentions(users=[opponent]),
             wait=True,
         )

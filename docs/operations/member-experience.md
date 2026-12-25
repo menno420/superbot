@@ -104,4 +104,22 @@ catches again. Hidden opponents' records are checked again on every open.
 
 Choosing a Deathmatch opponent or a creature trainer sends a channel invitation so the
 opponent can respond. The selector says where it goes. The creature result leaves out
-lifetime records and XP progress. Creature invitations have no personal switch yet.
+lifetime records and XP progress. Creature invitations use help.creature_invites
+per server. Privacy & Data → Wallet, challenges & layout → Change a preference.
+Refusal or unreadable preferences block the command, selector and rematch.
+Existing invitations are unchanged. Direct commands can themselves mention a user.
+
+## Recovery and alerts
+
+My adventures uses the parent channel for a lobby and the play thread for a game.
+Long histories retain active links first, then as many whole lines as fit.
+XP & Levels → Change a preference controls public level-up notices. Quiet leaves
+earning and standings alone. Weekly winners use filtered provider standings without
+a self exception. Their retry reuses rendered data. Recheck visibility before retries.
+
+Synthetic OAK design check on 25 December used disposable in-memory .NET AES-GCM
+with a 12-byte nonce and 16-byte tag. A test message round-tripped. A different
+account, purpose, version or modified ciphertext failed authentication. This tests
+the design only. Before a migration, specify canonical associated-data encoding,
+a key identifier distinct from format version and an atomic replacement condition.
+Still rehearse concurrent forget, interrupted batches and backup restoration.

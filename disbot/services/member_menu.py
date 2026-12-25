@@ -43,6 +43,14 @@ DUELS = PreferenceSpec(
     allowed_values=("allow", "stop"),
     value_labels=("Accept invitations", "Stop new invitations"),
 )
+CREATURE_INVITES = PreferenceSpec(
+    name="creature_invites",
+    description="Allow creature battle challenges and rematches",
+    value_type=PreferenceValueType.ENUM,
+    default="allow",
+    allowed_values=("allow", "stop"),
+    value_labels=("Accept invitations", "Stop new invitations"),
+)
 _LOCKS = tuple(asyncio.Lock() for _ in range(64))
 
 
@@ -115,9 +123,9 @@ async def allows_challenges(
         row = await storage.get_preference(
             member, guild, preference_key("help", game.name)
         )
+        return row is None or row["value"] == "allow"
     except Exception:
         return False
-    return row is None or row["value"] == "allow"
 
 
 async def change(

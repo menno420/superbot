@@ -25,7 +25,7 @@ from __future__ import annotations
 import discord
 
 from core.runtime import guild_resources as resources
-from services import creature_workflow, game_xp_service, score_service
+from services import creature_workflow, game_xp_service, member_menu, score_service
 from utils import db
 from views.base import HubView
 from views.creature.embeds import (
@@ -249,7 +249,7 @@ class CreatureChallengeSelectView(HubView):
 class _OpponentSelect(discord.ui.UserSelect):
     def __init__(self) -> None:
         super().__init__(
-            placeholder="Choose a trainer to battle…",
+            placeholder="Invite a trainer in this channel…",
             min_values=1,
             max_values=1,
             row=0,
@@ -285,6 +285,13 @@ class _OpponentSelect(discord.ui.UserSelect):
             await interaction.response.send_message(
                 "🪞 You can't battle yourself — pick someone else!",
                 ephemeral=True,
+            )
+            return
+        if not await member_menu.allows_challenges(
+            opponent.id, view.guild_id, game=member_menu.CREATURE_INVITES
+        ):
+            await interaction.response.send_message(
+                "That trainer is unavailable for new challenges.", ephemeral=True
             )
             return
         challenge = CreatureBattleChallengeView(challenger, opponent, view.guild_id)

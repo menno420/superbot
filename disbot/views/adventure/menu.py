@@ -481,10 +481,13 @@ class MineView(BaseView):
 
 def _link(game: Game) -> str:
     place = game.thread_id or game.channel_id
-    message = game.message_id or game.lobby_id
+    message = game.message_id
+    if message is None and game.lobby_id is not None:
+        place, message = game.channel_id, game.lobby_id
     if message is None:
         return f"<#{place}>"
-    return f"https://discord.com/channels/{game.guild_id}/{place}/{message}"
+    label = "Open game" if game.message_id is not None else "Open lobby"
+    return f"[{label}](https://discord.com/channels/{game.guild_id}/{place}/{message})"
 
 
 def mine_embed(
@@ -492,7 +495,7 @@ def mine_embed(
     found: dict[str, dict[str, int]],
     invented: Sequence[Story] = (),
 ) -> discord.Embed:
-    lines = ["**Going on**"]
+    lines = ["**In progress**"]
     for game in games:
         title = game.story.title if game.story else "A story that is gone"
         state = {service.LOBBY: "gathering players", service.PAUSED: "paused"}.get(
@@ -501,7 +504,7 @@ def mine_embed(
         )
         lines.append(f"{game.level.emoji} {title} · {state} · {_link(game)}")
     if not games:
-        lines.append("Nothing now.")
+        lines.append("No active games here. Choose Adventures below to start one.")
     # Of the AI's stories only the ones this member finished, or it is a long list.
     told = [story for story in invented if story.key in found]
     for story in (*stories().values(), *told):
@@ -516,9 +519,13 @@ def mine_embed(
             + (f" · {got[key]} times" if got[key] > 1 else "")
             for key, ending in known.items()
         ]
+    body = "\n".join(lines)
+    if len(body) > 4096:
+        note = "\n\nSome entries are omitted because this list is long."
+        body = body[: 4096 - len(note) + 1].rsplit("\n", 1)[0] + note
     return discord.Embed(
         title="📖 My adventures",
-        description="\n".join(lines),
+        description=body,
         color=ADVENTURE_COLOR,
     )
 
