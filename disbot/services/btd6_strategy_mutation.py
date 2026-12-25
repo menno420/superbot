@@ -205,7 +205,7 @@ async def staff_approve_guild(
         strategy_id,
         actor_kind="staff",
         actor_id=actor_id,
-        action="staff_approved_guild",
+        action="staff_approved",  # the name the audit table accepts
         detail=detail,
     )
     return StrategyMutationResult(
@@ -316,6 +316,7 @@ async def reject(
     await db.update_strategy_state(
         strategy_id,
         approval_status="rejected",
+        visibility="guild",  # also takes a published one out of every server
         bump_version=True,
         current_guild_id=None,
     )
@@ -359,6 +360,7 @@ async def staff_reject(
     await db.update_strategy_state(
         strategy_id,
         approval_status="rejected",
+        visibility="guild",  # also takes a published one out of every server
         bump_version=True,
         current_guild_id=None,
     )

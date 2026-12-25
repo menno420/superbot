@@ -58,10 +58,10 @@ async def test_status_embed_empty_db_renders_placeholder(monkeypatch):
         _empty,
     )
 
-    embed = await build_status_embed()
+    embed = await build_status_embed(staff=True)
     live_field = next(f for f in embed.fields if "📊" in (f.name or ""))
     value = live_field.value or ""
-    assert "No facts ingested yet" in value
+    assert "Nothing yet" in value
     assert "refresh-source" in value
 
 
@@ -147,7 +147,7 @@ async def test_status_embed_uses_newest_fact_wording_not_source_health(monkeypat
     embed = await build_status_embed()
     live_field = next(f for f in embed.fields if "📊" in (f.name or ""))
     value = (live_field.value or "").lower()
-    assert "newest fact" in value, "expected 'newest fact X ago' wording"
+    assert "newest" in value, "expected 'newest X ago' wording"
     assert "source-health" not in value
     assert "source health" not in value
 

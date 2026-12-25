@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T18:27:33Z",
+    "generated_at": "2026-12-25T19:37:23Z",
     "build": {
-      "commit": "84dcff0c",
-      "subject": "List the owner's wishes in the plan index",
-      "committed_at": "2026-12-25T18:27:33Z"
+      "commit": "629b44f5",
+      "subject": "Merge pull request #2647 from menno420/claude/commands-everywhere",
+      "committed_at": "2026-12-25T19:37:23Z"
     },
     "schema_version": 1
   },
@@ -250,6 +250,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-bloons-fixes.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — Bloons: texts that work, answers you can read",
+      "status": "in-progress",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-back-to-the-right-menu.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — Back to the right menu",
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-close-out-plan.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 — the plan after a full day",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-25",
+      "title": "Bloons: clearer answers, readable leaderboards",
+      "kind": "fix",
+      "summary": "Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works."
+    },
     {
       "date": "2026-12-25",
       "title": "Check your stats anywhere, moderate anywhere",

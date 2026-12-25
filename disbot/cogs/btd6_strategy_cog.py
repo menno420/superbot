@@ -83,6 +83,7 @@ class BTD6StrategyCog(commands.Cog):
         payload = await strategy_browse.build_detail_embed(
             strategy_id,
             viewer_guild_id=viewer_guild,
+            viewer=ctx.author,
         )
         if isinstance(payload, str):
             await ctx.send(payload)
@@ -115,7 +116,7 @@ class BTD6StrategyCog(commands.Cog):
         friendly message redirecting to /btd6 strat submit.
         """
         await ctx.send(
-            "Strategy submission opens a Discord modal — use `/btd6 strat submit` "
+            "Sending in a strategy opens a form — use `/btd6 strat submit` "
             "to fill it in.",
         )
 
@@ -148,7 +149,9 @@ class BTD6StrategyCog(commands.Cog):
             await ctx.send("This command requires a guild context.")
             return
 
-        await ctx.send(await _builders.build_strategies_payload(ctx.guild.id))
+        await ctx.send(
+            await _builders.build_strategies_payload(ctx.guild.id, ctx.author.id)
+        )
 
     @btd6strat_group.command(name="why-no-response")  # type: ignore[arg-type]
     @perms_or_owner(manage_guild=True)

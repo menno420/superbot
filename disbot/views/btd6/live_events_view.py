@@ -145,7 +145,8 @@ def build_event_list_embed(vm: EventListViewModel) -> discord.Embed:
             name="No events",
             value=(
                 f"No `{vm.kind}` events stored yet. "
-                f"Try `!btd6 refresh-source {vm.freshness.source_key}`."
+                "Staff can fetch them with "
+                f"`!btd6 events refresh-source {vm.freshness.source_key}`."
             ),
             inline=False,
         )
