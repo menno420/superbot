@@ -68,6 +68,7 @@ class _FakePerms:
         connect: bool = True,
         manage_roles: bool = True,
     ):
+        self.administrator = False
         self.view_channel = view_channel
         self.send_messages = send_messages
         self.embed_links = embed_links
@@ -121,6 +122,8 @@ class _FakeGuild:
         self._threads = threads or {}
         self._members = members or {}
         self.me = me
+        for item in (*self._channels.values(), *self._roles.values()):
+            item.guild = self
 
     def get_channel(self, cid):
         return self._channels.get(cid)
@@ -330,7 +333,7 @@ async def test_channel_permission_blocked_when_send_missing(_isolate_schemas):
         findings = await inspect(guild)
     assert findings[0].status == PERMISSION_BLOCKED
     assert findings[0].severity == SEV_ERROR
-    assert "send_messages" in findings[0].message
+    assert "Send Messages" in findings[0].message
 
 
 @pytest.mark.asyncio
@@ -527,10 +530,9 @@ async def test_inspect_returns_findings_sorted_by_subsystem_then_name(_isolate_s
 
 
 @pytest.mark.asyncio
-async def test_db_failure_yields_findings_using_no_rows(_isolate_schemas):
-    """If the DB read fails the inspector still returns findings for
-    every declared binding — they look like ``missing`` /
-    ``not_configured`` since no rows are available."""
+async def test_db_failure_preserves_unknown_instead_of_suggesting_repair(_isolate_schemas):
+    """Do not encourage clearing or replacing a binding during a storage outage."""
+    from services.readiness_repair import build_previews
     schema = SubsystemSchema(
         subsystem="xp",
         bindings=(_spec("announce", BindingKind.CHANNEL),),
@@ -542,7 +544,34 @@ async def test_db_failure_yields_findings_using_no_rows(_isolate_schemas):
     ):
         findings = await inspect(_FakeGuild())
     assert len(findings) == 1
-    assert findings[0].status == MISSING  # required spec + no row available
+    assert findings[0].status == UNKNOWN
+    assert build_previews(findings) == ()
+
+
+@pytest.mark.asyncio
+async def test_health_rescans_after_cache_and_permission_loss(_isolate_schemas):
+    schema = SubsystemSchema(subsystem="xp", bindings=(_spec("announce", BindingKind.CHANNEL),))
+    channel = _FakeTextChannel(channel_id=100, name="announcements", perms=_FakePerms())
+    guild = _FakeGuild(channels={100: channel})
+    me = _FakeBotMember(_FakeRole(999, "Bot", 10), _FakePerms())
+    with _isolate_schemas({"xp": schema}), patch(
+        "services.resource_health.bindings_db.list_for_guild",
+        new_callable=AsyncMock, return_value=[_row("xp", "announce")],
+    ):
+        for member, unavailable, send, status in (
+            (None, False, True, UNKNOWN),
+            (me, True, True, UNKNOWN),
+            (me, False, True, OK),
+            (me, False, False, PERMISSION_BLOCKED),
+            (me, False, True, OK),
+        ):
+            guild.me = member
+            guild.unavailable = unavailable
+            channel._perms.send_messages = send
+            finding, = await inspect(guild)
+            assert finding.status == status
+            assert finding.target_id == 100
+            assert await inspect(guild) == (finding,)
 
 
 # ---------------------------------------------------------------------------

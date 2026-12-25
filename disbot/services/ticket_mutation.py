@@ -14,10 +14,9 @@ blacklist.  Each write follows the platform mutation contract
 
 Channel *creation* is delegated to
 :class:`services.channel_lifecycle_service.ChannelLifecycleService` — the one
-sanctioned manual channel creator (P0-4 / Q-0100).  The private permission
-overwrites and the eventual teardown are applied directly on the resolved
-channel (the no-direct-channel-mutation invariant fences only the channel cog
-and ``views/channels/``, not this service).
+sanctioned manual channel creator (P0-4 / Q-0100).  Both the ticket and its transcript channel are
+private at creation. Re-check the actual channel before use, even on an
+otherwise successful lifecycle result.
 
 A service must not import views, so this module never posts the welcome embed
 or the Claim/Close control panel itself — it emits ``ticket.opened`` and
@@ -42,7 +41,9 @@ from services import ticket_service
 from services.audit_events import emit_audit_action
 from services.channel_lifecycle_service import ChannelLifecycleService
 from services.lifecycle import contracts as lc
+from services.setup_capabilities import Action, assess
 from utils import db
+from utils.channel_privacy import staff_only_overwrites
 
 logger = logging.getLogger("bot.services.ticket_mutation")
 
@@ -123,7 +124,22 @@ async def open_ticket(
             reason=ticket_service.REASON_NOT_CONFIGURED,
         )
 
-    # 1. Create the channel through the audited lifecycle seam.
+    staff = ticket_service.ticket_staff_role(guild, cfg.staff_role_id)
+    if (
+        cfg.guild_id != guild.id
+        or not cfg.is_set_up
+        or opener.guild.id != guild.id
+        or staff is None
+        or not assess(Action.TICKET, guild).available
+    ):
+        return TicketOpenResult(
+            False,
+            message="Private tickets are unavailable. Please ask staff to check ticket setup.",
+            reason="privacy_failed",
+        )
+
+    # Deny public access in Discord's create request, even under a public category.
+    # No later permission edit or temporary public channel is needed.
     channel_name = f"ticket-{_slug(opener.display_name)}"
     result = await ChannelLifecycleService().create_channels(
         guild,
@@ -132,6 +148,7 @@ async def open_ticket(
         category_id=cfg.category_id,
         category_name=cfg.category_name if cfg.category_id is None else None,
         kind="text",
+        overwrites=_ticket_overwrites(guild, opener, staff),
         reason=f"Support ticket opened by {opener} ({source})",
         actor_type=actor_type,
     )
@@ -159,18 +176,10 @@ async def open_ticket(
         except Exception:  # noqa: BLE001 — unresolvable → fail closed below
             logger.warning("ticket open: created channel %s not found", channel_id)
 
-    # 2. Lock the channel down to opener + staff + bot — FAIL CLOSED.  The
-    #    channel is created first (inheriting its category's permissions), so if
-    #    the lock-down doesn't apply the ticket would stay readable by everyone
-    #    who can see the category.  Tear it down rather than open a public
-    #    "private" ticket.
-    private = isinstance(
-        channel, discord.TextChannel
-    ) and await _apply_private_overwrites(
-        guild,
-        channel,
-        opener,
-        cfg,
+    private = (
+        isinstance(channel, discord.TextChannel)
+        and channel.id == channel_id
+        and ticket_service.private_ticket_ready(guild, channel, cfg, opener.id)
     )
     if not private:
         logger.warning(
@@ -178,7 +187,11 @@ async def open_ticket(
             channel_id,
             guild.id,
         )
-        if channel is not None:
+        if (
+            isinstance(channel, discord.TextChannel)
+            and channel.id == channel_id
+            and channel.guild.id == guild.id
+        ):
             try:
                 await channel.delete(reason="Ticket could not be made private")
             except Exception:  # pragma: no cover — best-effort cleanup
@@ -186,9 +199,7 @@ async def open_ticket(
         return TicketOpenResult(
             False,
             message=(
-                "I couldn't make the ticket channel private, so I removed it. "
-                "An admin needs to give me **Manage Channels** and **Manage Roles** "
-                "(also on the tickets category)."
+                "I couldn't verify a private ticket channel. Please ask staff to check ticket setup."
             ),
             reason="privacy_failed",
         )
@@ -252,55 +263,22 @@ async def open_ticket(
     )
 
 
-async def _apply_private_overwrites(
+def _ticket_overwrites(
     guild: discord.Guild,
-    channel: discord.TextChannel,
     opener: discord.Member,
-    cfg: ticket_service.TicketConfig,
-) -> bool:
-    """Make ``channel`` visible only to the opener, staff, and the bot.
-
-    Returns ``False`` when Discord refused the change (the caller fails closed).
-    """
-    overwrites: dict[Any, discord.PermissionOverwrite] = {
-        guild.default_role: discord.PermissionOverwrite(view_channel=False),
-        opener: discord.PermissionOverwrite(
+    staff: discord.Role,
+) -> dict[Any, discord.PermissionOverwrite]:
+    """Only participants may see and reply. No new moderation powers are needed."""
+    overwrites = staff_only_overwrites(guild, [staff])
+    for participant in (opener, staff):
+        overwrites[participant] = discord.PermissionOverwrite(
             view_channel=True,
             send_messages=True,
             attach_files=True,
             embed_links=True,
             read_message_history=True,
-        ),
-    }
-    me = guild.me
-    if me is not None:
-        overwrites[me] = discord.PermissionOverwrite(
-            view_channel=True,
-            send_messages=True,
-            manage_channels=True,
-            manage_messages=True,
-            read_message_history=True,
         )
-    if cfg.staff_role_id is not None:
-        staff_role = guild_resources.resolve_role(guild, role_id=cfg.staff_role_id)
-        if staff_role is not None:
-            overwrites[staff_role] = discord.PermissionOverwrite(
-                view_channel=True,
-                send_messages=True,
-                attach_files=True,
-                embed_links=True,
-                read_message_history=True,
-                manage_messages=True,
-            )
-    try:
-        await channel.edit(overwrites=overwrites, reason="Ticket privacy")
-    except Exception:
-        logger.exception(
-            "ticket open: overwrite apply failed for channel=%s",
-            channel.id,
-        )
-        return False
-    return True
+    return overwrites
 
 
 # --------------------------------------------------------------------------- #
@@ -417,9 +395,19 @@ async def _deliver_transcript(
     if reason:
         embed.add_field(name="Reason", value=reason[:1024], inline=False)
 
-    if cfg is not None and cfg.log_channel_id is not None:
-        log_channel = guild.get_channel(cfg.log_channel_id)
-        if isinstance(log_channel, discord.TextChannel):
+    if cfg is not None and cfg.guild_id == guild.id and cfg.log_channel_id is not None:
+        # A previous choice is not proof of today's audience. Never fall back to
+        # another channel or clear the setting when access changes.
+        log_channel = ticket_service.transcript_destination(
+            guild,
+            cfg.staff_role_id,
+            cfg.log_channel_id,
+        )
+        if log_channel is None:
+            logger.warning(
+                "ticket close: transcript channel unavailable or not private"
+            )
+        else:
             try:
                 await log_channel.send(embed=embed, file=_file())
             except Exception:  # pragma: no cover — best-effort
@@ -528,20 +516,23 @@ async def create_log_channel(
 ) -> TicketChannelResult:
     """Auto-create a private ``#ticket-transcripts`` channel + set it as the log.
 
-    Lets an operator wire up transcript logging with one button instead of
-    pre-creating a channel and selecting it (the "no typing, no wrong names"
-    setup goal). Created through the audited ``ChannelLifecycleService`` seam
-    (the same one the ticket-open path uses — never a raw ``guild.create_*``),
-    then locked down staff-only: hidden from ``@everyone``, visible to the bot
-    and the staff role. A creation failure (e.g. missing **Manage Channels**)
-    becomes a clear operator message, never a crash. A channel that could not
-    be made private is **not** set as the log: transcripts are private tickets.
+    Use the lifecycle seam with private overwrites from the start. Only bind
+    a channel whose actual audience and permissions have been verified.
     """
+    staff = ticket_service.ticket_staff_role(guild, staff_role_id)
+    if staff is None:
+        return TicketChannelResult(False, "Pick an existing staff role first.")
+    if not assess(Action.CREATE_LOG, guild).available:
+        return TicketChannelResult(
+            False,
+            "I can't create a private log. Pick an existing private staff channel or skip transcripts.",
+        )
     result = await ChannelLifecycleService().create_channels(
         guild,
         [_LOG_CHANNEL_NAME],
         actor_id,
         kind="text",
+        overwrites=staff_only_overwrites(guild, [staff]),
         reason="Ticket transcript log (auto-created via setup)",
     )
     if result.outcome != lc.SUCCESS or not result.applied:
@@ -557,50 +548,18 @@ async def create_log_channel(
         )
 
     channel_id = result.applied[0].target_id
-    channel = guild.get_channel(channel_id)
-    private = False
-    if isinstance(channel, discord.TextChannel):
-        overwrites: dict[Any, discord.PermissionOverwrite] = {
-            guild.default_role: discord.PermissionOverwrite(view_channel=False),
-        }
-        me = guild.me
-        if me is not None:
-            overwrites[me] = discord.PermissionOverwrite(
-                view_channel=True,
-                send_messages=True,
-                embed_links=True,
-                attach_files=True,
-                read_message_history=True,
-            )
-        if staff_role_id is not None:
-            staff_role = guild_resources.resolve_role(guild, role_id=staff_role_id)
-            if staff_role is not None:
-                overwrites[staff_role] = discord.PermissionOverwrite(
-                    view_channel=True,
-                    read_message_history=True,
-                )
-        try:
-            await channel.edit(overwrites=overwrites, reason="Ticket log privacy")
-            private = True
-        except Exception:
-            logger.exception(
-                "ticket setup: log channel overwrite apply failed for %s",
-                channel_id,
-            )
-
-    if not private:
+    channel = ticket_service.transcript_destination(guild, staff_role_id, channel_id)
+    if channel is None:
         return TicketChannelResult(
             False,
-            f"I created <#{channel_id}> but couldn't make it private, so I didn't "
-            "set it as the transcript log. Give me **Manage Roles**, or make it "
-            "staff-only yourself and then pick it from the menu.",
+            "I couldn't verify the new private log, so I didn't save it. "
+            "Check channel access and pick a private staff channel.",
         )
 
     await update_config(guild.id, actor_id, log_channel_id=channel_id)
-    mention = channel.mention if isinstance(channel, discord.TextChannel) else "the log"
     return TicketChannelResult(
         True,
-        f"✅ Created {mention} for ticket transcripts.",
+        f"✅ Created {channel.mention} for ticket transcripts.",
         channel_id=channel_id,
     )
 
@@ -615,6 +574,8 @@ async def update_config(
     A field left at ``None`` keeps its stored value; pass
     ``clear_log_channel=True`` to stop saving transcripts to a channel.
     """
+    if fields.get("staff_role_id") == guild_id:
+        return TicketActionResult(False, "Choose a specific staff role.")
     async with db.transaction() as conn:
         await db.ticket_upsert_config(
             guild_id,

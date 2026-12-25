@@ -290,16 +290,6 @@ class ResourceProvisioningPipeline:
 
         warnings: list[str] = []
 
-        # Bot permission check.
-        ok, perm_msg = self._bot_can_provision(guild, option.kind, request.mode)
-        if not ok:
-            return ProvisioningPreview(
-                allowed=False,
-                action="blocked",
-                target_name=option.suggested_name,
-                warnings=(perm_msg,),
-            )
-
         target_name = request.custom_name or option.suggested_name
 
         if request.mode == "use_existing":
@@ -321,6 +311,9 @@ class ResourceProvisioningPipeline:
                         f"{option.kind} on this guild",
                     ),
                 )
+            block = await self._target_block(guild, option.kind, request, resolved)
+            if block:
+                return ProvisioningPreview(False, "blocked", target_name, (block,))
             return ProvisioningPreview(
                 allowed=True,
                 action="reuse_existing",
@@ -336,6 +329,10 @@ class ResourceProvisioningPipeline:
                 target_name="",
                 warnings=("no target name supplied and option has no suggested_name",),
             )
+        block = self._creation_block(guild, option.kind, request, target_name)
+        if block:
+            return ProvisioningPreview(False, "blocked", target_name, (block,))
+
         # Surface a soft warning if a same-named resource already exists.
         if self._existing_by_name(guild, option.kind, target_name) is not None:
             warnings.append(
@@ -418,8 +415,9 @@ class ResourceProvisioningPipeline:
         target_name = request.custom_name or option.suggested_name
 
         # Step 3: bot permission check.
-        bot_ok, bot_msg = self._bot_can_provision(guild, option.kind, request.mode)
-        if not bot_ok:
+        if request.mode == "create" and (
+            bot_msg := self._creation_block(guild, option.kind, request, target_name)
+        ):
             await self._write_audit(
                 mutation_id=mutation_id,
                 guild_id=guild.id,
@@ -518,6 +516,24 @@ class ResourceProvisioningPipeline:
             raise DiscordProvisioningFailedError(
                 f"created {option.kind!r} has no .id attribute",
             )
+
+        # Apply never trusts a preview. The selected resource or the result
+        # of ensure_* must still be safe to use before writing any binding.
+        block = await self._target_block(guild, option.kind, request, resource)
+        if block:
+            await self._write_audit(
+                mutation_id=mutation_id,
+                guild_id=guild.id,
+                option=option,
+                request=request,
+                outcome="permission_blocked",
+                created=created,
+                resource_id=resource_id,
+                actor_id=actor_id,
+                actor_type=actor_type,
+                error_message=block,
+            )
+            raise UnauthorizedProvisioningError(block)
 
         # Step 8: bind through BindingMutationPipeline (compose, don't replace).
         binding_written = False
@@ -698,34 +714,78 @@ class ResourceProvisioningPipeline:
                 f"{feature_flags.RESOURCE_PROVISIONING_PRIMARY.name!r} OFF)",
             )
 
-    def _bot_can_provision(
+    def _creation_block(
         self,
         guild: Any,
         kind: str,
-        mode: str,
-    ) -> tuple[bool, str]:
-        """Check the bot's Discord-side permissions for the requested kind.
+        request: ProvisioningRequest,
+        target_name: str,
+    ) -> str | None:
+        """Creation is separate from selecting a resource the owner supplied."""
+        from services.resource_health import is_staff_log
+        from services.setup_capabilities import Action, assess
 
-        Returns ``(ok, reason)``.  ``reason`` is empty on success.
-        ``mode='use_existing'`` does not need create permissions —
-        only the bind step needs guild visibility, which is implicit
-        in being a guild member.
-        """
-        if mode == "use_existing":
-            return True, ""
-        me = getattr(guild, "me", None)
-        if me is None:
-            return False, "bot has no member representation on this guild"
-        perms = getattr(me, "guild_permissions", None)
-        if perms is None:
-            return False, "bot guild_permissions unavailable"
-        if kind in ("channel", "category", "thread"):
-            if not getattr(perms, "manage_channels", False):
-                return False, f"bot lacks manage_channels for {kind!r} create"
-        elif kind == "role":
-            if not getattr(perms, "manage_roles", False):
-                return False, "bot lacks manage_roles for role create"
-        return True, ""
+        if not target_name or kind not in {"role", "channel", "category"}:
+            return "This resource cannot be created here. Choose an existing resource."
+        if (
+            request.category_id is not None
+            and self._resolve_existing(guild, "category", request.category_id) is None
+        ):
+            return (
+                "The selected category is unavailable. Check access or choose another."
+            )
+        action = Action.CREATE_ROLE if kind == "role" else Action.CREATE_CHANNEL
+        if kind == "channel" and is_staff_log(request.subsystem, request.binding_name):
+            if self._existing_by_name(guild, kind, target_name) is not None:
+                return "A channel with this name already exists. Select it explicitly or choose another name."
+            action = Action.CREATE_LOG
+        check = assess(action, guild)
+        if check.available:
+            return None
+        missing = ", ".join(p.replace("_", " ").title() for p in check.missing)
+        return (
+            f"Missing {missing}. Choose an existing resource instead."
+            if missing
+            else check.reason
+        )
+
+    async def _target_block(
+        self,
+        guild: Any,
+        kind: str,
+        request: ProvisioningRequest,
+        resource: Any,
+    ) -> str | None:
+        from services.resource_health import is_staff_log
+        from services.setup_capabilities import Action, assess
+
+        if kind == "role":
+            check = assess(Action.MANAGE_ROLE, guild, role=resource)
+        elif kind == "channel" and is_staff_log(
+            request.subsystem, request.binding_name
+        ):
+            from services.server_logging import log_staff_roles
+
+            staff = await log_staff_roles(guild)
+            if resource.type.value not in (0, 5):
+                return "Select a private text channel for staff logs."
+            if (
+                request.mode == "use_existing"
+                and guild.get_channel(resource.id) is not resource
+            ):
+                return "Channel details changed. Check again."
+            check = assess(
+                Action.PRIVATE_LOG, guild, channel=resource, staff_roles=staff
+            )
+        else:
+            action = {"category": Action.VIEW, "thread": Action.POST}.get(
+                kind, Action.EMBED
+            )
+            check = assess(action, guild, channel=resource)
+        if check.available:
+            return None
+        missing = ", ".join(p.replace("_", " ").title() for p in check.missing)
+        return f"Missing {missing}. {check.reason}" if missing else check.reason
 
     def _resolve_existing(self, guild: Any, kind: str, existing_id: int) -> Any:
         """Re-resolve ``existing_id`` on ``guild`` and verify kind matches."""
@@ -767,19 +827,28 @@ class ResourceProvisioningPipeline:
 
         try:
             if kind == "channel":
+                from services.resource_health import is_staff_log
+
+                overwrites = None
+                if is_staff_log(request.subsystem, request.binding_name):
+                    # Log channels carry member names, reasons and message
+                    # content — never create one readable by @everyone.
+                    from services.server_logging import log_channel_overwrites
+
+                    overwrites = await log_channel_overwrites(guild)
+                    # The settings read can yield while a channel/role changes.
+                    if block := self._creation_block(guild, kind, request, target_name):
+                        raise DiscordProvisioningFailedError(block)
                 category = None
                 if request.category_id is not None:
                     category = guild_resources.resolve_category(
                         guild,
                         category_id=request.category_id,
                     )
-                overwrites = None
-                if request.subsystem == "logging":
-                    # Log channels carry member names, reasons and message
-                    # content — never create one readable by @everyone.
-                    from services.server_logging import log_channel_overwrites
-
-                    overwrites = await log_channel_overwrites(guild)
+                    if category is None:
+                        raise DiscordProvisioningFailedError(
+                            "The chosen category is unavailable."
+                        )
                 return await guild_resources.ensure_channel(
                     guild,
                     target_name,

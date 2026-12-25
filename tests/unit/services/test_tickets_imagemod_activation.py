@@ -32,6 +32,7 @@ from services import ticket_mutation as tm
 from services import ticket_service as ts
 from services.image_moderation_config import ImageModerationPolicy
 from services.lifecycle import contracts as lc
+from tests.unit.services._ticket_fakes import private_text, ticket_guild
 
 # --------------------------------------------------------------------------- #
 # Tickets
@@ -83,54 +84,34 @@ def _wire_open(monkeypatch, guild):
     monkeypatch.setattr(tm.db, "ticket_create", create_row)
     monkeypatch.setattr(tm, "emit_audit_action", AsyncMock(return_value=True))
     monkeypatch.setattr(tm.bus, "emit", AsyncMock())
-    monkeypatch.setattr(tm.guild_resources, "resolve_role", lambda *_a, **_k: None)
     return create_row
-
-
-def _guild(channel):
-    g = MagicMock()
-    g.id = 1
-    g.default_role = MagicMock(name="everyone")
-    g.me = MagicMock(name="me")
-    g.get_channel.return_value = channel
-    g.fetch_channel = AsyncMock(side_effect=discord.NotFound(MagicMock(status=404), "x"))
-    return g
 
 
 def _opener():
     m = MagicMock()
     m.id = 2
+    m.guild.id = 1
     m.display_name = "bob"
     return m
 
 
-def _text_channel(*, edit_fails: bool):
-    ch = MagicMock(spec=discord.TextChannel)
-    ch.id = 555
-    ch.edit = AsyncMock(
-        side_effect=discord.Forbidden(MagicMock(status=403), "Missing Permissions")
-        if edit_fails
-        else None,
-    )
-    ch.delete = AsyncMock()
-    return ch
-
-
 @pytest.mark.asyncio
 async def test_open_fails_closed_when_privacy_cannot_be_applied(monkeypatch):
-    channel = _text_channel(edit_fails=True)
-    create_row = _wire_open(monkeypatch, _guild(channel))
-    result = await tm.open_ticket(_guild(channel), _opener(), "help")
+    guild = ticket_guild(9)
+    channel = private_text(guild, 555, 9, opener_id=2, public=True)
+    guild.get_channel.return_value = channel
+    create_row = _wire_open(monkeypatch, guild)
+    result = await tm.open_ticket(guild, _opener(), "help")
     assert not result.success
     assert result.reason == "privacy_failed"
-    assert "Manage Roles" in result.message
+    assert "Manage Roles" not in result.message
     channel.delete.assert_awaited_once()
     create_row.assert_not_awaited()
 
 
 @pytest.mark.asyncio
 async def test_open_fails_closed_when_channel_cannot_be_resolved(monkeypatch):
-    guild = _guild(None)
+    guild = ticket_guild(9)
     create_row = _wire_open(monkeypatch, guild)
     result = await tm.open_ticket(guild, _opener(), "help")
     assert not result.success
@@ -140,12 +121,13 @@ async def test_open_fails_closed_when_channel_cannot_be_resolved(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_open_succeeds_when_privacy_applies(monkeypatch):
-    channel = _text_channel(edit_fails=False)
-    guild = _guild(channel)
+    guild = ticket_guild(9)
+    channel = private_text(guild, 555, 9, opener_id=2)
+    guild.get_channel.return_value = channel
     create_row = _wire_open(monkeypatch, guild)
     result = await tm.open_ticket(guild, _opener(), "help")
     assert result.success
-    overwrites = channel.edit.await_args.kwargs["overwrites"]
+    overwrites = tm.ChannelLifecycleService.return_value.create_channels.await_args.kwargs["overwrites"]
     assert overwrites[guild.default_role].view_channel is False
     channel.delete.assert_not_awaited()
     create_row.assert_awaited_once()

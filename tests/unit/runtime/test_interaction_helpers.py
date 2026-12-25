@@ -26,6 +26,7 @@ def _make_interaction(*, responded: bool = False) -> MagicMock:
     interaction = MagicMock()
     interaction.user = MagicMock()
     interaction.user.id = 12345
+    interaction.edit_original_response = AsyncMock()
     interaction.response = MagicMock()
     interaction.response.is_done = MagicMock(return_value=responded)
     interaction.response.defer = AsyncMock()
@@ -137,6 +138,55 @@ class TestSafeFollowup:
 
 
 class TestSafeEdit:
+    @pytest.mark.asyncio
+    async def test_deferred_ephemeral_component_updates_the_original(self):
+        i = _make_interaction(responded=True)
+        i.type = discord.InteractionType.component
+        i.response.type = discord.InteractionResponseType.deferred_message_update
+        i.message.flags = discord.MessageFlags(ephemeral=True)
+        view = MagicMock(spec=discord.ui.View)
+        assert await ih.safe_edit(i, content="Private", view=view, attachments=[])
+        i.edit_original_response.assert_awaited_once_with(
+            content="Private", view=view, attachments=[]
+        )
+        i.followup.edit_message.assert_not_awaited()
+        i.response.edit_message.assert_not_awaited()
+
+    @pytest.mark.parametrize(
+        ("kind", "response_type", "ephemeral"),
+        [
+            ("component", "deferred_message_update", False),
+            ("component", "deferred_message_update", MagicMock()),
+            ("component", "deferred_channel_message", True),
+            ("component", "channel_message", True),
+            ("modal_submit", "deferred_message_update", True),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_other_sources_keep_their_message_target(
+        self, kind, response_type, ephemeral
+    ):
+        i = _make_interaction(responded=True)
+        i.type = getattr(discord.InteractionType, kind)
+        i.response.type = getattr(discord.InteractionResponseType, response_type)
+        i.message.flags.ephemeral = ephemeral
+        assert await ih.safe_edit(i, content="Updated")
+        i.followup.edit_message.assert_awaited_once_with(
+            message_id=i.message.id, content="Updated"
+        )
+        i.edit_original_response.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_expired_private_update_does_not_try_another_destination(self):
+        i = _make_interaction(responded=True)
+        i.type = discord.InteractionType.component
+        i.response.type = discord.InteractionResponseType.deferred_message_update
+        i.message.flags = discord.MessageFlags(ephemeral=True)
+        i.edit_original_response.side_effect = discord.NotFound(MagicMock(), "expired")
+        assert not await ih.safe_edit(i, content="Private")
+        i.followup.edit_message.assert_not_awaited()
+        i.followup.send.assert_not_awaited()
+
     @pytest.mark.asyncio
     async def test_uses_response_edit_when_not_responded(self):
         i = _make_interaction(responded=False)

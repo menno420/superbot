@@ -1,11 +1,8 @@
 """Auto-managed private setup channel.
 
-When SuperBot joins a guild and has Manage Channels permission, it
-creates a private ``#superbot-setup`` channel visible only to the bot
-itself, the guild owner, and any delegated setup admins recorded on
-the :class:`SetupSession`.  The launcher cog posts the setup launcher
-in that channel and @mentions the owner so they discover the wizard
-immediately.
+An explicit workspace request can create a private ``#superbot-setup``.
+Opening setup or joining a server does not rewrite existing overwrites.
+Only an explicitly delegated member change should update workspace access.
 
 This module owns the idempotent "ensure" operation.  The actual
 Discord channel creation routes through
@@ -54,8 +51,9 @@ from typing import TYPE_CHECKING, Literal
 
 import discord
 
-from core.runtime.guild_resources import ensure_channel, resolve_member
+from core.runtime.guild_resources import ensure_channel, resolve_channel, resolve_member
 from services import setup_access
+from services.setup_capabilities import Action, assess, private_channel
 
 if TYPE_CHECKING:
     from services.setup_session import SetupSession
@@ -89,13 +87,12 @@ def _allow_overwrite() -> discord.PermissionOverwrite:
 
 
 def _bot_overwrite() -> discord.PermissionOverwrite:
-    """Standard bot overwrite (includes manage_messages for clean-up)."""
+    """Only the permissions needed to post and resume the wizard."""
     return discord.PermissionOverwrite(
         view_channel=True,
         send_messages=True,
         embed_links=True,
         read_message_history=True,
-        manage_messages=True,
     )
 
 
@@ -159,71 +156,68 @@ def _private_overwrites(
     return overwrites
 
 
-def _bot_can_manage_channels(guild: discord.Guild) -> bool:
-    """True iff the bot member holds Manage Channels in this guild."""
+def workspace_is_private(
+    guild: discord.Guild,
+    channel: object,
+    session: SetupSession | None,
+) -> bool:
+    """Check current overwrites and posting access. Never repair on read.
+
+    The stored id can also belong to a public launcher. A name match or
+    an everyone denial alone cannot rule out member or role overrides.
+    Administrators always bypass Discord channel overwrites.
+    """
     me = guild.me
-    if me is None:
+    if (
+        me is None
+        or not isinstance(channel, discord.TextChannel)
+        or channel.guild.id != guild.id
+        or channel.name != SETUP_CHANNEL_NAME
+        or (session is not None and session.guild_id != guild.id)
+        or not assess(Action.EMBED, guild, channel=channel).available
+    ):
         return False
-    return bool(getattr(me.guild_permissions, "manage_channels", False))
+
+    return private_channel(
+        guild,
+        channel,
+        allowed_members=session.delegated_admins if session else (),
+    )
 
 
 async def ensure_setup_channel(
     guild: discord.Guild,
     *,
     existing_channel_id: int | None = None,
+    allow_create: bool = True,
     session: SetupSession | None = None,
 ) -> tuple[discord.TextChannel | None, bool]:
-    """Return the private setup channel for ``guild``, creating if absent.
+    """Reuse only an authorized workspace or create one on explicit request.
 
-    Idempotent.  Tries, in order:
-
-    1. If ``existing_channel_id`` is given and the channel is still in
-       the guild cache, return it after recomputing overwrites so the
-       reused channel reflects the current session's delegated-admin
-       set (and any newly-added admin roles get denied).
-    2. Otherwise create the channel with the private overwrite set
-       via :func:`core.runtime.guild_resources.ensure_channel`.
-
-    ``session`` is the resolved :class:`SetupSession` snapshot
-    (``None`` is accepted for legacy call sites that don't yet pass
-    it).  When provided, the channel's overwrite set is built from
-    its ``delegated_admins`` list; when ``None``, the layout falls
-    back to owner-and-bot-only.
-
-    Returns:
-        ``(channel, was_just_created)`` where ``channel`` is ``None``
-        when the bot lacks permission or Discord refused the create.
-        Callers should fall back to the existing ``post_launcher``
-        path in that case so setup still gets a launcher somewhere.
+    Never adopt or change an unrelated channel, including a public one
+    called #superbot-setup. Refuse an unavailable workspace without
+    clearing the stored pointer or publishing a replacement wizard.
     """
+    if session is not None and session.guild_id != guild.id:
+        return None, False
     if existing_channel_id is not None:
         existing = guild.get_channel(existing_channel_id)
-        if isinstance(existing, discord.TextChannel):
-            if existing.name == SETUP_CHANNEL_NAME:
-                # Reuse the channel, but repair its overwrites from the
-                # current session snapshot — admin roles created since
-                # last run get denied, newly-delegated admins gain
-                # access, and revoked admins lose theirs.  Best-effort:
-                # a failure is logged and the channel is still returned.
-                await _apply_overwrites(existing, guild, session=session)
+        if (
+            isinstance(existing, discord.TextChannel)
+            and existing.name == SETUP_CHANNEL_NAME
+        ):
+            if workspace_is_private(guild, existing, session):
                 return existing, False
-            # setup_channel_id points to a channel with the wrong name
-            # (e.g. #general from a stale or incorrect pointer).  Fall
-            # through to the normal ensure path, which reuses or creates
-            # #superbot-setup by name — no duplicate is created when the
-            # correct channel already exists.
-            logger.warning(
-                "setup_channel: setup_channel_id %d points to #%s, not #%s — ignoring stale pointer",
-                existing_channel_id,
-                existing.name,
-                SETUP_CHANNEL_NAME,
-            )
+            return None, False
 
-    if not _bot_can_manage_channels(guild):
-        logger.info(
-            "setup_channel: bot lacks Manage Channels in guild %d; falling back",
-            guild.id,
-        )
+    if not allow_create:
+        return None, False
+
+    # ensure_channel returns an existing namesake unchanged. A name
+    # alone is no proof of ownership for eventual channel cleanup.
+    if resolve_channel(guild, name=SETUP_CHANNEL_NAME) is not None:
+        return None, False
+    if not assess(Action.WORKSPACE, guild).available:
         return None, False
 
     try:
@@ -251,9 +245,11 @@ async def ensure_setup_channel(
         )
         return None, False
 
-    if not isinstance(channel, discord.TextChannel):
+    if not isinstance(channel, discord.TextChannel) or not workspace_is_private(
+        guild, channel, session
+    ):
         logger.warning(
-            "setup_channel: guild_resources returned non-text channel for guild %d",
+            "setup_channel: cannot verify workspace privacy or access for guild %d",
             guild.id,
         )
         return None, False
@@ -270,10 +266,8 @@ async def recompute_setup_channel_overwrites(
     """Rebuild and apply the setup channel's permission overwrites.
 
     Called from the delegate / undelegate flows so the channel's
-    overwrites stay in sync with ``session.delegated_admins``, and
-    from :func:`ensure_setup_channel` when reusing a cached channel
-    so admin-role denials and delegate grants follow the latest
-    membership snapshot.
+    overwrites stay in sync with ``session.delegated_admins``.
+    Never touch a public launcher or a renamed channel.
 
     ``channel`` may be passed explicitly; otherwise the helper looks
     it up via ``session.setup_channel_id``.  When the channel cannot
@@ -290,6 +284,18 @@ async def recompute_setup_channel_overwrites(
             "setup_channel: recompute skipped — no channel resolved (guild=%d)",
             guild.id,
         )
+        return False
+    # A revoked delegate may still have a member grant, so validate
+    # the base denial here before replacing that grant. Never change
+    # visibility in a public launcher channel such as #general.
+    if (
+        target.guild.id != guild.id
+        or target.name != SETUP_CHANNEL_NAME
+        or (session is not None and session.guild_id != guild.id)
+        or target.overwrites_for(guild.default_role).view_channel is not False
+        or guild.me is None
+        or target.permissions_for(guild.me).manage_roles is not True
+    ):
         return False
     return await _apply_overwrites(target, guild, session=session)
 
@@ -344,34 +350,26 @@ async def delete_setup_channel(
     guild: discord.Guild,
     channel_id: int,
     *,
-    reason: str = "Setup complete — operator confirmed auto-cleanup",
+    reason: str = "Setup complete - operator confirmed auto-cleanup",
+    session: SetupSession | None = None,
 ) -> bool:
-    """Delete the bot-managed setup channel.
-
-    Returns ``True`` when the channel was deleted (or was already
-    gone), ``False`` when the deletion attempt failed. The channel
-    name is verified to equal ``SETUP_CHANNEL_NAME`` before deletion
-    so an operator-renamed channel is never deleted by this helper.
-
-    Operates idempotently: a missing channel id, a channel whose
-    name no longer matches the bot's naming convention, or a
-    Discord HTTP failure all return cleanly. The session row is
-    updated by the caller.
-    """
+    """Refuse an unverified, renamed, public or inaccessible workspace."""
     channel = guild.get_channel(channel_id)
-    if not isinstance(channel, discord.TextChannel):
-        # Channel already gone from the cache — treat as success so
-        # the caller can clear the session ids.
-        return True
-    if channel.name != SETUP_CHANNEL_NAME:
-        # Operator renamed the channel; we treat it as no longer
-        # ours and refuse to delete it.
-        logger.info(
-            "setup_channel: refusing to delete renamed channel %d (name=%r)",
-            channel_id,
-            channel.name,
+    if (
+        not isinstance(channel, discord.TextChannel)
+        or channel.id != channel_id
+        or channel.name != SETUP_CHANNEL_NAME
+        or guild.me is None
+        or (session is not None and session.guild_id != guild.id)
+        or not private_channel(
+            guild,
+            channel,
+            allowed_members=session.delegated_admins if session else (),
         )
+        or channel.permissions_for(guild.me).manage_channels is not True
+    ):
         return False
+
     try:
         await channel.delete(reason=reason)
     except discord.NotFound:
@@ -429,41 +427,9 @@ async def cleanup_setup_channel_after_completion(
 ) -> CleanupResult:
     """Delete ``#superbot-setup`` after a successful Final Review apply.
 
-    Phase 8 of the setup-wizard plan.  Mandatory guards, checked in
-    order — any failure short-circuits with an operator-facing
-    explanation rather than proceeding to the delete:
-
-    1. ``session.setup_status == "complete"`` — the wizard must have
-       finished a Final Review apply.  Without this, the operator
-       hasn't actually applied their staged ops yet.
-    2. ``setup_draft.count(guild_id) == 0`` — partial-recovery state
-       always preserves the draft; an empty draft is the proxy for
-       "no recovery in progress".  Cleaning up mid-recovery would
-       strand the operator without an anchor message.
-    3. ``session.setup_channel_id`` matches the channel id we're
-       about to delete.  Belt-and-braces protection: callers pass
-       the channel id implicitly via the session, but a future
-       caller passing the wrong session would otherwise delete the
-       wrong channel.
-    4. The channel name is still ``#superbot-setup``.  An operator
-       who renamed the channel signaled "this is mine now"; we
-       refuse to delete a renamed channel even if the id still
-       matches (mirrors :func:`delete_setup_channel`'s own guard).
-    5. ``setup_access.can_apply_setup(actor, session)`` — only the
-       server owner or a delegated setup admin can trigger the
-       delete.
-
-    Only if every guard passes:
-
-    * Call :func:`delete_setup_channel` to perform the Discord-side
-      delete (which has its own name guard, kept as defence in
-      depth).
-    * Null both ``setup_channel_id`` and ``setup_message_id`` on the
-      session row so the next ``/setup`` re-creates a fresh channel.
-
-    Returns a typed :class:`CleanupResult`.  The caller (typically
-    the Final Review completion view) surfaces ``detail`` in an
-    ephemeral reply.
+    Verify current authority, an empty draft and an intact workspace.
+    An unavailable channel is not evidence that it was deleted. Keep
+    both session pointers unless Discord confirms the deletion.
     """
     if session is None or session.setup_status != "complete":
         return CleanupResult(
@@ -471,6 +437,19 @@ async def cleanup_setup_channel_after_completion(
             detail=(
                 "Setup isn't complete yet — finish a Final Review apply "
                 "before deleting the setup channel."
+            ),
+        )
+
+    if (
+        session.guild_id != guild.id
+        or actor.guild.id != guild.id
+        or not setup_access.can_apply_setup(actor, session)
+    ):
+        return CleanupResult(
+            reason="unauthorized",
+            detail=(
+                "Only the server owner or a delegated setup admin can "
+                "delete the setup channel."
             ),
         )
 
@@ -509,21 +488,9 @@ async def cleanup_setup_channel_after_completion(
 
     channel = guild.get_channel(session.setup_channel_id)
     if not isinstance(channel, discord.TextChannel):
-        # The channel may have already been deleted out-of-band; null
-        # the pointer for consistency and return a non-error reason.
-        try:
-            await set_session_channel_id(guild.id, None)
-        except Exception:
-            logger.exception(
-                "cleanup_setup_channel: nulling channel id failed (guild=%d)",
-                guild.id,
-            )
         return CleanupResult(
             reason="channel_missing",
-            detail=(
-                "The setup channel is already gone — cleared the "
-                "session pointer for you."
-            ),
+            detail="I couldn't verify the setup channel. I kept its saved reference.",
         )
 
     if channel.id != session.setup_channel_id:
@@ -544,22 +511,13 @@ async def cleanup_setup_channel_after_completion(
             ),
         )
 
-    if not setup_access.can_apply_setup(actor, session):
-        return CleanupResult(
-            reason="unauthorized",
-            detail=(
-                "Only the server owner or a delegated setup admin can "
-                "delete the setup channel."
-            ),
-        )
-
-    deleted = await delete_setup_channel(guild, channel.id)
+    deleted = await delete_setup_channel(guild, channel.id, session=session)
     if not deleted:
         return CleanupResult(
             reason="delete_failed",
             detail=(
-                "Discord refused the delete — check the bot's Manage "
-                "Channels permission and see logs."
+                "I could not delete the channel. Check its privacy and "
+                "my Manage Channels permission."
             ),
         )
 
@@ -578,7 +536,7 @@ async def cleanup_setup_channel_after_completion(
 
     return CleanupResult(
         reason="ok",
-        detail="Setup channel deleted.  Re-run `/setup` later to recreate it.",
+        detail="Setup channel deleted. Use `/setup` to review access again.",
     )
 
 
@@ -610,4 +568,5 @@ __all__ = [
     "delete_setup_channel",
     "ensure_setup_channel",
     "recompute_setup_channel_overwrites",
+    "workspace_is_private",
 ]

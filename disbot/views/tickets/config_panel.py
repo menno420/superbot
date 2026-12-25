@@ -22,13 +22,11 @@ import logging
 import discord
 
 from core.runtime import guild_resources as resources
+from core.runtime.interaction_helpers import safe_defer, safe_followup
+from core.runtime.permission_checks import member_has_perms_or_owner
 from services import ticket_mutation, ticket_service
 from utils.channel_privacy import public_transcript_warning
 from views.base import BaseView
-from views.tickets.transcript_privacy import (
-    PublicTranscriptConfirmView,
-    build_public_transcript_embed,
-)
 
 logger = logging.getLogger("bot.views.tickets.config_panel")
 
@@ -55,7 +53,7 @@ def build_ticket_config_embed(
             "only they and your staff can see. They open one with `!ticket new`, "
             "a button panel, or by asking the AI.\n\n"
             "**1.** Pick a **staff role** below (required).\n"
-            "**2.** Pick a **transcript log** channel, tap **Auto-create** to "
+            "**2.** Pick a private **transcript log** channel, tap **Auto-create** to "
             "make one, or tap **No transcript log**.\n"
             f"**3.** Tap **{_save_label(enabled)}** — then **Post panel** so "
             "members get a button.\n\n"
@@ -140,7 +138,60 @@ class _LogChannelSelect(discord.ui.ChannelSelect):
         await interaction.response.edit_message(embed=view.render(), view=view)
 
 
-class TicketConfigPanelView(BaseView):
+class _TicketManagerView(BaseView):
+    """The original manager must still have access in the same guild."""
+
+    _guild: discord.Guild | None
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if not await super().interaction_check(interaction):
+            return False
+        if (
+            self._guild is not None
+            and interaction.guild is not None
+            and interaction.guild.id == self._guild.id
+            and member_has_perms_or_owner(interaction.user, manage_guild=True)
+        ):
+            return True
+        await interaction.response.send_message(
+            "You need Manage Server here to configure tickets.",
+            ephemeral=True,
+        )
+        return False
+
+
+class TicketConfigLauncher(_TicketManagerView):
+    """Public prefix commands expose only this button, never stored settings."""
+
+    STANDARD_NAV = False
+
+    def __init__(
+        self, author: discord.Member | discord.User, *, guild: discord.Guild
+    ) -> None:
+        super().__init__(author)
+        self._guild = guild
+
+    @discord.ui.button(label="Open ticket settings", style=discord.ButtonStyle.primary)
+    async def open_settings(
+        self,
+        interaction: discord.Interaction,
+        button: discord.ui.Button,  # type: ignore[type-arg]
+    ) -> None:
+        if interaction.guild is None:
+            return
+        # Acknowledge privately before reading settings. An edit of the button's
+        # source message would expose the settings on the public launcher.
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
+        embed, view = await open_ticket_config_panel(
+            interaction.user, guild=interaction.guild
+        )
+        view.message = await safe_followup(
+            interaction, embed=embed, view=view, ephemeral=True
+        )
+
+
+class TicketConfigPanelView(_TicketManagerView):
     """Dropdowns + Auto-create + Enable + Post-panel — the no-typing setup UI."""
 
     # A transient config flow, not a navigable hub panel.
@@ -251,32 +302,11 @@ class TicketConfigPanelView(BaseView):
                 ephemeral=True,
             )
             return
-        warning = (
-            public_transcript_warning(guild.get_channel(self.log_channel_id))
-            if self.log_channel_id
-            else None
+        issue = ticket_service.setup_issue(
+            guild, self.staff_role_id, self.log_channel_id
         )
-        if warning:
-            confirm = PublicTranscriptConfirmView(
-                self._author,
-                on_confirm=self._save,
-                on_back=self._show,
-            )
-            confirm.message = interaction.message
-            await interaction.response.edit_message(
-                embed=build_public_transcript_embed(warning),
-                view=confirm,
-            )
-            return
-        await self._save(interaction)
-
-    async def _show(self, interaction: discord.Interaction) -> None:
-        """Back to the panel from the public-transcript question."""
-        await interaction.response.edit_message(embed=self.render(), view=self)
-
-    async def _save(self, interaction: discord.Interaction) -> None:
-        guild = interaction.guild
-        if guild is None:  # pragma: no cover — ``enable`` already checked
+        if issue:
+            await interaction.response.send_message(issue, ephemeral=True)
             return
         await ticket_mutation.update_config(
             guild.id,
@@ -343,8 +373,8 @@ async def open_ticket_config_panel(
 ) -> tuple[discord.Embed, TicketConfigPanelView]:
     """Build the embed + view seeded from the guild's current ticket config.
 
-    Returns ``(embed, view)`` for the caller to send (ephemeral from the wizard,
-    or as a normal reply from ``!ticketsetup``). Best-effort config read.
+    Returns ``(embed, view)`` for the caller to send (ephemeral from the wizard
+    or the ``!ticketsetup`` launcher). Best-effort config read.
     """
     cfg = None
     try:
@@ -363,6 +393,7 @@ async def open_ticket_config_panel(
 
 
 __all__ = [
+    "TicketConfigLauncher",
     "TicketConfigPanelView",
     "build_ticket_config_embed",
     "open_ticket_config_panel",

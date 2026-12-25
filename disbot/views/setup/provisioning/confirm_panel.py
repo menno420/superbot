@@ -193,7 +193,13 @@ class ConfirmPanelView(BaseView):
                 self.request.subsystem,
                 self.request.binding_name,
             )
-            self.error = f"{type(exc).__name__}: {exc}"
+            from services.resource_provisioning import UnauthorizedProvisioningError
+
+            self.error = (
+                "Check your access and the bot's permissions, then review the selection again."
+                if isinstance(exc, UnauthorizedProvisioningError)
+                else "Could not finish setup. Check the saved destination before trying again."
+            )
             embed = build_confirm_embed(
                 self.request,
                 status="errored",

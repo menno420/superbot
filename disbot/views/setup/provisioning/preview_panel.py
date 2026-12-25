@@ -71,8 +71,9 @@ def build_preview_embed(
         )
     embed.set_footer(
         text=(
-            "Apply confirms via the pipeline (audit + cache + event emit "
-            "preserved). Cancel closes without side effects."
+            "Apply saves this change. Cancel leaves your settings unchanged."
+            if preview.allowed
+            else "No changes made. Cancel and choose an existing resource or recheck access."
         ),
     )
     return embed
@@ -132,7 +133,12 @@ class PreviewPanelView(BaseView):
         button: discord.ui.Button,
     ) -> None:
         del button  # disable-on-press handled by transition
-        self.confirmed = True
+        if self.confirmed or self.cancelled or not self.preview.allowed:
+            await interaction.response.send_message(
+                "This preview cannot be applied. Review the current access again.",
+                ephemeral=True,
+            )
+            return
         # Lazy import keeps this module importable without discord
         # being fully resolved in some test setups.
         from views.navigation import transition_to
@@ -149,6 +155,8 @@ class PreviewPanelView(BaseView):
             )
             return
 
+        # Claim before the first await so fast duplicate presses cannot apply twice.
+        self.confirmed = True
         # Resolve the pipeline now (the test path passes one in;
         # production code instantiates lazily).
         pipeline = self.pipeline
@@ -181,6 +189,11 @@ class PreviewPanelView(BaseView):
         button: discord.ui.Button,
     ) -> None:
         del button
+        if self.confirmed or self.cancelled:
+            await interaction.response.send_message(
+                "This preview is closed.", ephemeral=True
+            )
+            return
         self.cancelled = True
         for child in self.children:
             child.disabled = True  # type: ignore[attr-defined]

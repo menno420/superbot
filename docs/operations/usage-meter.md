@@ -83,6 +83,7 @@ prices change. Archived Discord reports retain the estimate shown when sent.
 |---|---|---|---|
 | Prefix, slash, hybrid and context command callbacks | One command terminal per message or interaction, including access denial and error | Registered name, guild when known, member actor. `bot1`, bootstrap access and Discord own execution | Yes. Hybrid success goes through app completion, hybrid failure through command error. Tree rejection is observed directly. Excludes autocomplete, unknown tokens and callbacks never dispatched |
 | Registered components and modals | One router terminal per interaction, plus direct image modal submissions | Guild and registered prefix, never custom IDs. Governance remains in the router | Yes for these paths. A concurrent persistent callback can handle a press before the router. Route success describes dispatch only. Other direct ephemeral views remain gaps |
+| Private setup review (#2618) | One terminal per dispatched review control via the existing scoped observer. Includes refresh, navigation, manual selection and blocked attempts | Fixed setup action names and interaction identity for deduplication. No selected values, channel names or permission lists | Commands and persistent launchers keep their existing owners. No events per capability probe. Wizard subviews outside the review still need separate coverage. |
 | Message pipeline | Deleted, short-circuit or moderation decisions and stage errors grouped by UTC minute, guild, stage, outcome | System, registered stage, existing metrics retain stage timing | Partial. No ordinary message rows, action content or passive stage calls |
 | Scheduler and media maintenance | Execution after a claimed automation run and purge result per run | Guild/system or worker/system, scheduler claim and YouTube diagnostics | Yes. Excludes idle ticks, claim collisions, quiet skips, other periodic jobs and bookkeeping |
 | AI gateway | One task with terminal degradation or success. Text calls per OpenAI or Anthropic SDK invocation | Task registry, bounded model, guild/actor when known. Existing routing, token logs and AI diagnostics unchanged | Yes. Reported tokens and cache fields preserved separately. Offline providers have no paid attempt. Tool internals and hidden retries incomplete |
@@ -132,6 +133,14 @@ findings store can delay its own alert. Check logs and the budget independently.
    history in place. Keep migration 125 and all reservations. Remove no data on rollback.
 
 ## Next coverage work
+
+The Dec 24 launch archive covered only 19:52-23:58 UTC. Exclude it.
+Compare Dec 25-31 UTC from Jan 1 onward, subject to complete data.
+Account for the measuring commands, background jobs, restarts, provider
+retries and unrelated activity in the same scope. Check #2612 separately
+before adopting its direct callback helper. Back buttons, deeper inventory,
+usage filters, chart controls and scheduled work still need reconciliation.
+
 
 1. Compare a week of observed usage with existing command, media and gateway diagnostics.
    Count unhandled versus direct view actions at the actual callback owner, with one terminal

@@ -35,7 +35,8 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.persistent_views import PersistentView
-from services import setup_essentials
+from services import setup_access, setup_essentials, setup_session
+from services.setup_capabilities import Action, assess
 from views.base import BaseView
 
 if TYPE_CHECKING:
@@ -65,6 +66,10 @@ class EssentialFlow:
         self.author = author
         self.guild = guild
         self.index = 0
+        self.manual = False
+        self.resuming = False
+        self.unavailable: list[str] = []
+        self.workspace = False
         self.applied: list[str] = []
         self.skipped: list[str] = []
         # The moderator role saved in step 3, offered again in the help-desk
@@ -91,6 +96,51 @@ class EssentialFlow:
             CommandChannelsStep,
         ]
 
+    def configure(
+        self, selected: frozenset[str], *, manual: bool, resume: int | None
+    ) -> None:
+        """Filter by purpose without changing the indexes migration 099 stores."""
+        self.resuming = resume is not None
+        self.manual = manual or self.resuming
+        wanted: dict[Callable[[EssentialFlow], _StepView], set[str]] = {
+            GreetMembersStep: {"welcome"},
+            ModeratorsStep: {"timeout", "kick", "ban", "staff"},
+            LogChannelStep: {"logging"},
+            BlockSpamStep: {"automod"},
+            RewardActivityStep: {"roles", "xp"},
+            HelpDeskStep: {"ticket"},
+            CommandChannelsStep: {"chat", "ai", "reminders", "polls", "files"},
+        }
+        if resume is not None:
+            self.index = max(0, min(resume, self.total - 1))
+        elif selected:
+            self.covered = {
+                step for step in self._steps if not wanted.get(step, set()) & selected
+            }
+        # Never suggest an impossible operation or create a ticket in manual mode.
+        if (manual and resume is None) or not assess(
+            Action.TICKET, self.guild
+        ).available:
+            if HelpDeskStep not in self.covered:
+                self.unavailable.append(
+                    "Help desk needs automatic private channel creation."
+                )
+            self.covered.add(HelpDeskStep)
+        if not any(
+            assess(Action.CLEANUP, self.guild, channel=c).available
+            for c in self.guild.text_channels
+        ):
+            if BlockSpamStep not in self.covered or ServerTypeStep not in self.covered:
+                self.unavailable.append(
+                    "Spam cleanup and starter sets need Manage Messages in a text channel."
+                )
+            self.covered.update((BlockSpamStep, ServerTypeStep))
+        while not self.done and self._steps[self.index] in self.covered:
+            self.index += 1
+
+    def can_create(self, action: Action) -> bool:
+        return not self.manual and assess(action, self.guild).available
+
     @property
     def total(self) -> int:
         return len(self._steps)
@@ -115,6 +165,8 @@ class EssentialFlow:
             try:
                 await view.load_saved()
             except Exception:  # noqa: BLE001 — prefill is a convenience
+                if isinstance(view, LogChannelStep):
+                    view.unresolved.update(("mod", "activity"))
                 logger.warning(
                     "essential setup: could not read the saved settings for %s "
                     "(guild=%s)",
@@ -136,9 +188,10 @@ class EssentialFlow:
 
     def back(self) -> None:
         target = self.index - 1
-        while target > 0 and self._steps[target] in self.covered:
+        while target >= 0 and self._steps[target] in self.covered:
             target -= 1
-        self.index = max(0, target)
+        if target >= 0:
+            self.index = target
 
     def record_applied(self, line: str) -> None:
         self.applied.append(line)
@@ -156,12 +209,13 @@ class EssentialFlow:
         revive a done flow.  Essential Setup is direct-apply, so only the *UI
         position* is stored here; the configuration is already saved.
         """
-        from services import setup_session
-
         try:
             if self.done:
                 await setup_session.clear_essential_anchor(self.guild.id)
-                await setup_session.mark_complete(self.guild.id)
+                # mark_complete belongs to Final Review. It discards the
+                # advanced wizard's staged changes, including unreviewed work.
+                if not self.unavailable and not self.skipped and not self.covered:
+                    await setup_session.finish_essential(self.guild.id)
             else:
                 await setup_session.set_essential_step(self.guild.id, self.index)
         except Exception:
@@ -183,6 +237,18 @@ class _BackButton(discord.ui.Button):  # type: ignore[type-arg]
     async def callback(self, interaction: discord.Interaction) -> None:
         view: _StepView = self.view  # type: ignore[assignment]
         await view.go_back(interaction)
+
+
+class _AccessButton(discord.ui.Button):  # type: ignore[type-arg]
+    def __init__(self, row: int) -> None:
+        super().__init__(
+            label="Review access", style=discord.ButtonStyle.secondary, row=row
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        from views.setup.access import open_access
+
+        await open_access(interaction, interaction.client)
 
 
 class _SkipButton(discord.ui.Button):  # type: ignore[type-arg]
@@ -212,9 +278,54 @@ class _StepView(BaseView):
         # Nav sits on the bottom row (4); each step's primary button uses row 3,
         # so "Save & continue" lands in the same place on every step regardless
         # of how many dropdowns the step has (the log step fills rows 0-2).
-        if flow.index > 0:
+        if any(step not in flow.covered for step in flow._steps[: flow.index]):
             self.add_item(_BackButton(row=4))
         self.add_item(_SkipButton(row=4, label=self.skip_label))
+        self.add_item(_AccessButton(row=4))
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if not await super().interaction_check(interaction):
+            return False
+        member, guild = interaction.user, interaction.guild
+        if (
+            isinstance(member, discord.Member)
+            and guild is self.flow.guild
+            and member.guild is guild
+        ):
+            try:
+                session = await setup_session.resume_session(guild.id)
+                allowed = setup_access.can_apply_setup(member, session)
+                if self.flow.workspace:
+                    from services.setup_channel import workspace_is_private
+
+                    allowed = allowed and workspace_is_private(
+                        guild, interaction.channel, session
+                    )
+                if allowed:
+                    self.flow.author = member
+                    return True
+            except Exception:  # noqa: BLE001 - a stale delegation cannot authorize writing
+                logger.warning("Setup access recheck failed", exc_info=True)
+        await safe_followup(
+            interaction,
+            "Setup access changed. Reopen /setup privately.",
+            ephemeral=True,
+        )
+        return False
+
+    async def cleanup_available(self, interaction: discord.Interaction) -> bool:
+        guild = self.flow.guild
+        if any(
+            assess(Action.CLEANUP, guild, channel=c).available
+            for c in guild.text_channels
+        ):
+            return True
+        await safe_followup(
+            interaction,
+            "Cleanup needs Manage Messages in a text channel. Skip this step or restore access.",
+            ephemeral=True,
+        )
+        return False
 
     # --- subclass hooks ---
     def build_items(self) -> None:  # pragma: no cover - trivial in subclasses
@@ -237,7 +348,8 @@ class _StepView(BaseView):
             return
         view = await self.flow.prepared_view()
         embed = view.render() if hasattr(view, "render") else None
-        await safe_edit(interaction, embed=embed, view=view)
+        if not await safe_edit(interaction, embed=embed, view=view):
+            return
         # Persist the new position so a bot restart can revive this message in
         # place at the right step (migration 099). Best-effort; never blocks nav.
         await self.flow.persist_progress()
@@ -464,6 +576,17 @@ class ServerTypeStep(_StepView):
         if self.server_type:
             preset = _server_type(self.server_type)
             if preset is not None:
+                details = ", ".join(
+                    f"{name.replace('_enabled', '').replace('_', ' ')} {'on' if value else 'off'}"
+                    for _, name, value in preset.settings
+                )
+                if preset.xp_rate is not None:
+                    details += f", XP rate {preset.xp_rate}"
+                embed.add_field(
+                    name="Changes on Save",
+                    value=details,
+                    inline=False,
+                )
                 embed.add_field(
                     name="Starter set",
                     value=f"{preset.emoji} **{preset.label}** — {preset.blurb}",
@@ -502,6 +625,8 @@ class ServerTypeStep(_StepView):
             )
             return
         if not await safe_defer(interaction):
+            return
+        if not await self.cleanup_available(interaction):
             return
         try:
             for subsystem, name, value in preset.settings:
@@ -605,11 +730,11 @@ class GreetMembersStep(_StepView):
         self.add_item(
             _WelcomeChannelSelect(_picked_channel(self.flow.guild, self.channel_id))
         )
-        self.add_item(_EntryRoleSelect(self.entry_role_id))
+        if assess(Action.CREATE_ROLE, self.flow.guild).available:
+            self.add_item(_EntryRoleSelect(self.entry_role_id))
         self.add_item(_GreetSaveButton())
 
     async def load_saved(self) -> None:
-        from core.runtime import resources
         from services.welcome_config import load_policy
 
         guild = self.flow.guild
@@ -622,7 +747,7 @@ class GreetMembersStep(_StepView):
         )
         self.says_goodbye = policy.leave_enabled
         self.saved_role_id = policy.entry_role_id
-        if resources.resolve_role(guild, role_id=policy.entry_role_id):
+        if policy.entry_role_id:
             self.entry_role_id = policy.entry_role_id
         self.refresh_items()
 
@@ -665,6 +790,31 @@ class GreetMembersStep(_StepView):
         if not await safe_defer(interaction):
             return
         try:
+            from core.runtime.guild_resources import resolve_role
+
+            guild = self.flow.guild
+            if not assess(
+                Action.POST, guild, channel=guild.get_channel(self.channel_id)
+            ).available:
+                await safe_followup(
+                    interaction,
+                    "Choose a welcome channel where I can view and send messages.",
+                    ephemeral=True,
+                )
+                return
+            if self.entry_role_id is not None:
+                check = assess(
+                    Action.MANAGE_ROLE,
+                    guild,
+                    role=resolve_role(guild, role_id=self.entry_role_id),
+                )
+                if not check.available:
+                    await safe_followup(
+                        interaction,
+                        "Cannot assign the newcomer role. " + check.reason,
+                        ephemeral=True,
+                    )
+                    return
             await self._set("welcome", "enabled", True)
             await self._set("welcome", "join_enabled", True)
             await self._set("welcome", "channel", str(self.channel_id))
@@ -711,6 +861,13 @@ async def _ensure_staff_role(
             role, "managed", False
         ):
             return role.id
+    if not flow.can_create(Action.CREATE_ROLE):
+        await safe_followup(
+            interaction,
+            "Create a role in Server Settings and select it here.",
+            ephemeral=True,
+        )
+        return None
     from services.role_lifecycle_service import (
         RoleLifecycleRequest,
         RoleLifecycleService,
@@ -835,7 +992,8 @@ class ModeratorsStep(_StepView):
                 self.remove_item(child)
         self.add_item(_ModRoleSelect(self.mod_role_id))
         self.add_item(_DmToggleButton(self.dm_on))
-        self.add_item(_CreateStaffRoleButton())
+        if self.flow.can_create(Action.CREATE_ROLE):
+            self.add_item(_CreateStaffRoleButton())
         self.add_item(_ModSaveButton())
 
     async def load_saved(self) -> None:
@@ -888,6 +1046,18 @@ class ModeratorsStep(_StepView):
         if not await safe_defer(interaction):
             return
         try:
+            from core.runtime.guild_resources import resolve_role
+
+            if (
+                self.mod_role_id == self.flow.guild.id
+                or resolve_role(self.flow.guild, role_id=self.mod_role_id) is None
+            ):
+                await safe_followup(
+                    interaction,
+                    "Choose an existing staff role other than @everyone.",
+                    ephemeral=True,
+                )
+                return
             await self._set("moderation", "moderator_role", str(self.mod_role_id))
             await self._set("moderation", "dm_on_action", self.dm_on)
         except Exception:
@@ -1008,6 +1178,8 @@ class BlockSpamStep(_StepView):
 
     async def apply(self, interaction: discord.Interaction) -> None:
         if not await safe_defer(interaction):
+            return
+        if not await self.cleanup_available(interaction):
             return
         try:
             await self._set("automod", "enabled", True)
@@ -1222,6 +1394,7 @@ class LogChannelStep(_StepView):
         self.activity_channel_id: int | None = None
         self.activity: set[str] = set(_DEFAULT_ACTIVITY)
         # Optional custom names for channels we auto-create (None = default).
+        self.unresolved: set[str] = set()
         self.mod_channel_name: str | None = None
         self.activity_channel_name: str | None = None
         self.already_on = False
@@ -1235,8 +1408,14 @@ class LogChannelStep(_StepView):
         from services.server_logging_config import load_policy
 
         guild = self.flow.guild
-        mod = await server_logging.resolve_log_channel(guild, "mod")
-        activity = await server_logging.resolve_log_channel(guild, "events")
+        mod, can_add_mod = await server_logging.resolve_log_route(guild, "mod")
+        activity, can_add_activity = await server_logging.resolve_log_route(
+            guild, "events"
+        )
+        if mod is None and not can_add_mod:
+            self.unresolved.add("mod")
+        if activity is None and not can_add_activity:
+            self.unresolved.add("activity")
         policy = await load_policy(guild.id)
         self.mod_channel_id = mod.id if mod else None
         self.activity_channel_id = activity.id if activity else None
@@ -1284,7 +1463,8 @@ class LogChannelStep(_StepView):
         )
         # Save first, so it sits where it does on every other step.
         self.add_item(_LogSaveButton())
-        self.add_item(_NameChannelsButton())
+        if self.flow.can_create(Action.CREATE_LOG):
+            self.add_item(_NameChannelsButton())
 
     def render(self) -> discord.Embed:
         embed = discord.Embed(
@@ -1306,6 +1486,12 @@ class LogChannelStep(_StepView):
             ),
             color=discord.Color.blurple(),
         )
+        if self.unresolved or not self.flow.can_create(Action.CREATE_LOG):
+            embed.description = (
+                "Choose existing private staff channels. Deny View Channel to @everyone and "
+                "allow only staff and SuperBot. Allow SuperBot to view, post and embed links. "
+                "You can use one channel for both logs or skip this step."
+            )
         embed.add_field(
             name="Moderation log",
             value=self._where(
@@ -1336,10 +1522,11 @@ class LogChannelStep(_StepView):
         embed.set_footer(text=self.flow.step_counter())
         return embed
 
-    @staticmethod
-    def _where(channel_id: int | None, default_name: str) -> str:
+    def _where(self, channel_id: int | None, default_name: str) -> str:
         if channel_id:
             return f"<#{channel_id}>"
+        if self.unresolved or not self.flow.can_create(Action.CREATE_LOG):
+            return "Pick an existing staff channel"
         return f"a new **#{default_name}** channel"
 
     async def apply(self, interaction: discord.Interaction) -> None:
@@ -1352,6 +1539,46 @@ class LogChannelStep(_StepView):
         # channels and says the step failed" bug).
         if not await safe_defer(interaction):
             return
+        from services.server_logging import log_staff_roles
+
+        guild = self.flow.guild
+        roles = await log_staff_roles(guild)
+        if (self.mod_channel_id is None and "mod" in self.unresolved) or (
+            self.activity
+            and self.activity_channel_id is None
+            and "activity" in self.unresolved
+        ):
+            await safe_followup(
+                interaction,
+                "A saved destination is unavailable. Restore access or explicitly select a replacement. No channels were created.",
+                ephemeral=True,
+            )
+            return
+        targets = [self.mod_channel_id]
+        if self.activity:
+            targets.append(self.activity_channel_id)
+        for target in targets:
+            if target is None:
+                if self.flow.can_create(Action.CREATE_LOG):
+                    continue
+                await safe_followup(
+                    interaction,
+                    "Pick an existing private channel for each enabled log or skip logging.",
+                    ephemeral=True,
+                )
+                return
+            if not assess(
+                Action.PRIVATE_LOG,
+                guild,
+                channel=guild.get_channel(target),
+                staff_roles=roles,
+            ).available:
+                await safe_followup(
+                    interaction,
+                    "Choose private staff channels with View Channel, Send Messages and Embed Links for SuperBot.",
+                    ephemeral=True,
+                )
+                return
         created: list[str] = []
         mod_name = self.mod_channel_name or _NEW_MOD_CHANNEL_NAME
         activity_name = self.activity_channel_name or _NEW_ACTIVITY_CHANNEL_NAME
@@ -1361,6 +1588,7 @@ class LogChannelStep(_StepView):
             mod_id = await self._create_channel(interaction, mod_name)
             if mod_id is None:
                 return  # creation failed; error already surfaced
+            self.mod_channel_id = mod_id
             created.append(mod_name)
         # Activity log only when at least one activity category is ticked.
         activity_id: int | None = None
@@ -1370,14 +1598,15 @@ class LogChannelStep(_StepView):
                 activity_id = await self._create_channel(interaction, activity_name)
                 if activity_id is None:
                     return
+                self.activity_channel_id = activity_id
                 created.append(activity_name)
         try:
-            await self._set("logging", "enabled", True)
             await self._bind("mod_channel", mod_id)
             for flag, _, _ in _ACTIVITY_TYPES:
                 await self._set("logging", flag, flag in self.activity)
             if activity_id is not None:
                 await self._bind("events_channel", activity_id)
+            await self._set("logging", "enabled", True)
         except Exception:
             logger.exception("essential setup: log-channel step apply failed")
             await safe_followup(
@@ -1443,6 +1672,14 @@ class LogChannelStep(_StepView):
         """
         from services.channel_lifecycle_service import ChannelLifecycleService
         from services.server_logging import log_channel_overwrites
+
+        if not self.flow.can_create(Action.CREATE_LOG):
+            await safe_followup(
+                interaction,
+                "Access changed. Choose an existing private staff channel.",
+                ephemeral=True,
+            )
+            return None
 
         # Logs carry member names, moderation reasons and message content, so
         # a channel created here is staff-only from the first second.
@@ -1739,10 +1976,14 @@ class RewardActivityStep(_StepView):
                 self.remove_item(child)
         if self.phase == "config":
             self.add_item(_XpRateSelect(self.xp_rate))
-            self.add_item(_RewardTypeSelect(self.rewards))
+            if assess(Action.CREATE_ROLE, self.flow.guild).available:
+                self.add_item(_RewardTypeSelect(self.rewards))
             self.add_item(_RewardNextButton(bool(self.rewards)))
         else:
-            self.add_item(_RoleSourceSelect(self.role_source))
+            if self.flow.manual:
+                self.role_source = "existing"
+            else:
+                self.add_item(_RoleSourceSelect(self.role_source))
             if self.role_source == "create":
                 self.add_item(_RoleNameSelect(self.new_role_name))
                 self.add_item(_TypeRoleNameButton())
@@ -1931,7 +2172,29 @@ class RewardActivityStep(_StepView):
                     ephemeral=True,
                 )
                 return None, None, False
+            from core.runtime.guild_resources import resolve_role
+
+            guild = self.flow.guild
+            check = assess(
+                Action.MANAGE_ROLE,
+                guild,
+                role=resolve_role(guild, role_id=self.existing_role_id),
+            )
+            if not check.available:
+                await safe_followup(
+                    interaction,
+                    "Cannot assign that reward. " + check.reason,
+                    ephemeral=True,
+                )
+                return None, None, False
             return self.existing_role_id, self.existing_role_name, False
+        if not self.flow.can_create(Action.CREATE_ROLE):
+            await safe_followup(
+                interaction,
+                "Pick a manageable existing role or go back and skip role rewards.",
+                ephemeral=True,
+            )
+            return None, None, False
         name = (
             self.new_role_name
             if self.role_source == "create" and self.new_role_name
@@ -2127,7 +2390,8 @@ class HelpDeskStep(_StepView):
                 _picked_channel(self.flow.guild, self.log_channel_id)
             )
         )
-        self.add_item(_CreateStaffRoleButton())
+        if self.flow.can_create(Action.CREATE_ROLE):
+            self.add_item(_CreateStaffRoleButton())
         if self.log_channel_id:
             self.add_item(_NoTranscriptButton())
         self.add_item(_HelpDeskSaveButton())
@@ -2154,7 +2418,7 @@ class HelpDeskStep(_StepView):
                 else "Your earlier choices are filled in. Press **Save & "
                 "continue** to turn the help desk on."
             )
-        if config.log_channel_id and guild.get_channel(config.log_channel_id):
+        if config.log_channel_id:
             self.log_channel_id = config.log_channel_id
         self.refresh_items()
 
@@ -2171,6 +2435,8 @@ class HelpDeskStep(_StepView):
                 "choose another only if a different team answers requests. "
                 "Then press **Save & continue**."
             )
+        if not self.flow.can_create(Action.CREATE_ROLE):
+            return "Pick an existing staff role. Create one in Server Settings first if needed."
         return (
             "No staff role yet? Press **Create a Staff role for me**. "
             "Then press **Save & continue**."
@@ -2181,7 +2447,7 @@ class HelpDeskStep(_StepView):
             title=f"🎫 {self.title}",
             description=(
                 "Let members open a private request that only your staff can "
-                "see. Pick who should answer them; we set up the rest.\n\n"
+                "see. Save turns on private channel creation for each new request.\n\n"
                 f"{self._hint()}"
             ),
             color=discord.Color.blurple(),
@@ -2190,6 +2456,8 @@ class HelpDeskStep(_StepView):
             f"<@&{self.staff_role_id}>" if self.staff_role_id else "_not chosen yet_"
         )
         log = f"<#{self.log_channel_id}>" if self.log_channel_id else "_none_"
+        if self.log_channel_id and not self.flow.guild.get_channel(self.log_channel_id):
+            log = "Saved channel unavailable. Choose a private channel or turn off chat logs."
         embed.add_field(name="Who answers requests", value=staff, inline=False)
         embed.add_field(name="Save chat logs to", value=log, inline=False)
         embed.set_footer(text=self.flow.step_counter())
@@ -2202,39 +2470,18 @@ class HelpDeskStep(_StepView):
                 ephemeral=True,
             )
             return
-        warning = self._transcript_warning()
-        if warning:
-            from views.tickets import (
-                PublicTranscriptConfirmView,
-                build_public_transcript_embed,
-            )
+        from services.ticket_service import setup_issue
 
-            confirm = PublicTranscriptConfirmView(
-                self.flow.author,
-                on_confirm=self._save,
-                on_back=self._show_again,
-            )
-            confirm.message = interaction.message
-            await interaction.response.edit_message(
-                embed=build_public_transcript_embed(warning),
-                view=confirm,
+        issue = setup_issue(self.flow.guild, self.staff_role_id, self.log_channel_id)
+        if issue or (self.flow.manual and not self.flow.resuming):
+            await safe_followup(
+                interaction,
+                issue
+                or "Tickets need automatic channel creation. You can skip this step.",
+                ephemeral=True,
             )
             return
         await self._save(interaction)
-
-    def _transcript_warning(self) -> str | None:
-        """Warn when the picked transcript channel is public."""
-        from utils.channel_privacy import public_transcript_warning
-
-        if not self.log_channel_id:
-            return None
-        return public_transcript_warning(
-            self.flow.guild.get_channel(self.log_channel_id),
-        )
-
-    async def _show_again(self, interaction: discord.Interaction) -> None:
-        """Back to this step, keeping what was picked."""
-        await interaction.response.edit_message(embed=self.render(), view=self)
 
     async def _save(self, interaction: discord.Interaction) -> None:
         if not await safe_defer(interaction):
@@ -2260,8 +2507,6 @@ class HelpDeskStep(_StepView):
             return
         self.flow.help_desk_on = True
         summary = f"Help desk on, answered by <@&{self.staff_role_id}>"
-        if self._transcript_warning():
-            summary += " · ⚠️ chat logs readable by everyone"
         await self.complete(interaction, summary)
 
 
@@ -2801,6 +3046,39 @@ class _HelpButtonChannelSelect(discord.ui.ChannelSelect):  # type: ignore[type-a
         if not isinstance(channel, discord.TextChannel):
             await safe_edit(interaction, content="I can't see that channel.")
             return
+        from services import ticket_service
+
+        try:
+            user = interaction.user
+            allowed = (
+                guild is not None
+                and isinstance(user, discord.Member)
+                and user.guild is guild
+                and setup_access.can_apply_setup(
+                    user, await setup_session.resume_session(guild.id)
+                )
+                and assess(Action.EMBED, guild, channel=channel).available
+            )
+            cfg = await ticket_service.get_config(channel.guild.id) if allowed else None
+            ready = (
+                cfg is not None
+                and cfg.enabled
+                and not ticket_service.setup_issue(
+                    channel.guild, cfg.staff_role_id, cfg.log_channel_id
+                )
+                and (
+                    not cfg.category_id
+                    or channel.guild.get_channel(cfg.category_id) is not None
+                )
+            )
+        except Exception:  # noqa: BLE001 - never post after a failed access check
+            ready = False
+        if not ready:
+            await safe_edit(
+                interaction,
+                content="Check setup access, the help desk settings and this channel before posting.",
+            )
+            return
         try:
             await post_launcher(channel)
         except discord.HTTPException:
@@ -2863,6 +3141,15 @@ class EssentialSummaryView(BaseView):
             description="Here's what you switched on. You can change any of it later.",
             color=discord.Color.green(),
         )
+        if self.flow.unavailable or self.flow.skipped or self.flow.covered:
+            embed.title = "Setup summary"
+            embed.color = discord.Color.blurple()
+        if self.flow.unavailable:
+            embed.add_field(
+                name="Unavailable this time",
+                value="\n".join(self.flow.unavailable),
+                inline=False,
+            )
         if self.flow.applied:
             embed.add_field(
                 name="Turned on",
@@ -2956,30 +3243,31 @@ class EssentialSetupResumeView(PersistentView):
             await interaction.response.send_message(_NOT_IN_SERVER, ephemeral=True)
             return
 
-        from services import setup_access, setup_session
-
         try:
             session = await setup_session.resume_session(guild.id)
         except Exception:
             logger.exception("essential_setup resume: resume_session failed")
             session = None
-        if not setup_access.is_setup_admin(member, session):
+        if not setup_access.can_apply_setup(member, session):
             await interaction.response.send_message(
-                "Only the server owner, an administrator, or a delegated setup "
-                "admin can resume setup.",
+                "Only the server owner or a delegated setup admin can resume setup.",
                 ephemeral=True,
             )
             return
 
-        # Rebuild the in-memory flow at the saved step and hand the message back
-        # to the live wizard. Clamp defensively in case the step count changed.
+        # The old message may now be visible to others. Never edit it with
+        # saved settings. Resume on a new private response.
+        if session is None or session.essential_step is None:
+            await safe_followup(
+                interaction, "No active step. Reopen /setup.", ephemeral=True
+            )
+            return
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
         flow = EssentialFlow(member, guild)
-        step = session.essential_step if session is not None else None
-        if step is not None:
-            flow.index = max(0, min(step, flow.total))
+        flow.configure(frozenset(), manual=True, resume=session.essential_step)
         view = await flow.prepared_view()
-        embed = view.render() if hasattr(view, "render") else None
-        await safe_edit(interaction, embed=embed, view=view)
+        await safe_followup(interaction, embed=view.render(), view=view, ephemeral=True)  # type: ignore[attr-defined]
 
 
 def build_resume_message(
@@ -3035,8 +3323,6 @@ async def revive_one_essential_flow(guild: discord.Guild) -> bool:
     in-flight flow, the ids are missing, or the message can't be fetched.  A
     vanished message clears the anchor so the sweep stops retrying it.
     """
-    from services import setup_session
-
     session = await setup_session.resume_session(guild.id)
     if session is None:
         return False
@@ -3044,7 +3330,11 @@ async def revive_one_essential_flow(guild: discord.Guild) -> bool:
         return False
 
     channel = guild.get_channel(session.setup_channel_id)
-    if not isinstance(channel, (discord.TextChannel, discord.Thread)):
+    from services.setup_channel import workspace_is_private
+
+    if not isinstance(channel, discord.TextChannel) or not workspace_is_private(
+        guild, channel, session
+    ):
         return False
 
     try:
@@ -3092,17 +3382,6 @@ async def revive_one_essential_flow(guild: discord.Guild) -> bool:
 _NOT_IN_SERVER = "This can only be used in a server."
 _NOT_ADMIN = "Only a server admin can run setup."
 
-#: Shown when the bot can't make a private setup channel (no Manage Channels)
-#: and Essential Setup falls back to the invoking channel.
-_NO_CHANNEL_HINT = (
-    "ℹ️ I couldn't make a private setup channel (I need the **Manage Channels** "
-    "permission), so I've opened setup right here instead."
-)
-
-
-def _first_embed(flow: EssentialFlow) -> discord.Embed:
-    return flow.current_view().render()  # type: ignore[attr-defined,no-any-return]
-
 
 async def open_essential_setup_in_setup_channel(
     guild: discord.Guild,
@@ -3127,14 +3406,15 @@ async def open_essential_setup_in_setup_channel(
     call body (consistent with ``_StepView._set`` and the no-top-level-pipeline
     invariant), and it lets tests patch ``ensure_setup_channel`` at its source.
     """
-    from services import setup_session
     from services.setup_channel import ensure_setup_channel
 
     try:
         session = await setup_session.resume_session(guild.id)
     except Exception:
         logger.exception("essential_setup: resume_session failed (guild=%d)", guild.id)
-        session = None
+        return None, None, "no_channel"
+    if member.guild.id != guild.id or not setup_access.can_apply_setup(member, session):
+        return None, None, "no_channel"
 
     channel, _was_created = await ensure_setup_channel(
         guild,
@@ -3145,8 +3425,16 @@ async def open_essential_setup_in_setup_channel(
         return None, None, "no_channel"
 
     flow = EssentialFlow(member, guild)
+    flow.workspace = True
+    flow.configure(frozenset(), manual=False, resume=None)
     try:
-        message = await channel.send(embed=_first_embed(flow), view=flow.current_view())
+        await setup_session.set_setup_channel_id(guild.id, channel.id)
+    except Exception:  # noqa: BLE001 - never post an untracked wizard
+        logger.warning("Setup channel pointer unavailable", exc_info=True)
+        return channel, None, "post_failed"
+    try:
+        view = await flow.prepared_view()
+        message = await channel.send(embed=view.render(), view=view)  # type: ignore[attr-defined]
     except discord.HTTPException as exc:
         logger.warning(
             "essential_setup: failed to post flow in #%s (guild=%d): %s",
@@ -3162,7 +3450,7 @@ async def open_essential_setup_in_setup_channel(
     # cross-restart resume depends on it. The channel is the persisted
     # ``setup_channel_id``, so the sweep re-fetches the message from there.
     try:
-        await setup_session.set_essential_anchor(guild.id, message.id, 0)
+        await setup_session.set_essential_anchor(guild.id, message.id, flow.index)
         await setup_session.mark_in_progress(guild.id)
     except Exception:
         logger.exception(
@@ -3173,60 +3461,24 @@ async def open_essential_setup_in_setup_channel(
 
 
 async def open_essential_setup(interaction: discord.Interaction) -> None:
-    """Open the Essential Setup flow from a slash command. Admin-gated.
-
-    Posts the flow into the private ``#superbot-setup`` channel and replies with
-    an ephemeral pointer; falls back to opening it in the invoking channel when
-    the bot can't make the private channel (no Manage Channels).
-    """
+    """Open the private access review before requesting any workspace."""
     guild = interaction.guild
     member = interaction.user
     if guild is None or not isinstance(member, discord.Member):
         await interaction.response.send_message(_NOT_IN_SERVER, ephemeral=True)
         return
     from views.base import member_is_admin
+    from views.setup.access import open_access
 
     if not member_is_admin(member):
         await interaction.response.send_message(_NOT_ADMIN, ephemeral=True)
         return
 
-    # Making the channel and posting there takes longer than Discord waits.
-    if not await safe_defer(interaction, ephemeral=True, thinking=True):
-        return
-    channel, message, reason = await open_essential_setup_in_setup_channel(
-        guild,
-        member,
-    )
-    if reason == "ok" and channel is not None and message is not None:
-        await safe_followup(
-            interaction,
-            f"✅ Setup is ready in {channel.mention} — [open it]({message.jump_url}).",
-            ephemeral=True,
-        )
-        return
-
-    # Fall back to the invoking channel so setup still works without the
-    # Manage Channels permission.
-    flow = EssentialFlow(member, guild)
-    await safe_followup(
-        interaction,
-        _NO_CHANNEL_HINT if reason == "no_channel" else None,
-        embed=_first_embed(flow),
-        view=flow.current_view(),
-        ephemeral=True,
-    )
+    await open_access(interaction, interaction.client)
 
 
 async def open_essential_setup_prefix(ctx: object) -> None:
-    """Open the Essential Setup flow from a prefix command. Admin-gated.
-
-    Posts the flow into the private ``#superbot-setup`` channel and replies in
-    the invoking channel with a pointer; falls back to opening it inline when
-    the bot can't make the private channel.
-
-    ``ctx`` is a ``commands.Context`` (typed loosely so this view module does
-    not import the ``commands`` extension).
-    """
+    """Prefix replies are public. Only post a button to the private flow."""
     guild = getattr(ctx, "guild", None)
     member = getattr(ctx, "author", None)
     send = ctx.send  # type: ignore[attr-defined]
@@ -3234,22 +3486,13 @@ async def open_essential_setup_prefix(ctx: object) -> None:
         await send(_NOT_IN_SERVER)
         return
     from views.base import member_is_admin
+    from views.setup.launcher import SetupLauncherView
 
     if not member_is_admin(member):
         await send(_NOT_ADMIN)
         return
 
-    channel, message, reason = await open_essential_setup_in_setup_channel(
-        guild,
-        member,
+    await send(
+        "Press **Start Setup** for a private review, or use `/setup`.",
+        view=SetupLauncherView(shown=frozenset({"setup:start"})),
     )
-    if reason == "ok" and channel is not None and message is not None:
-        await send(
-            f"✅ Setup is ready in {channel.mention} — {message.jump_url}",
-        )
-        return
-
-    flow = EssentialFlow(member, guild)
-    if reason == "no_channel":
-        await send(_NO_CHANNEL_HINT)
-    await send(embed=_first_embed(flow), view=flow.current_view())

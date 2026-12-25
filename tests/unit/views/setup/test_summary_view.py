@@ -31,6 +31,7 @@ def _author():
 
     m = MagicMock(spec=discord.Member)
     m.id = 99
+    m.guild = SimpleNamespace(id=1, owner_id=99)
     return m
 
 
@@ -39,6 +40,13 @@ def _interaction():
     interaction.user = _author()
     interaction.response = MagicMock()
     interaction.response.edit_message = AsyncMock()
+    interaction.response.is_done.return_value = False
+    interaction.response.defer = AsyncMock(
+        side_effect=lambda **_: setattr(
+            interaction.response.is_done, "return_value", True
+        )
+    )
+    interaction.followup.send = AsyncMock()
     return interaction
 
 
@@ -99,7 +107,8 @@ def test_summary_embed_applied_and_clean_renders_applied_section():
     )
     embed = build_summary_embed(snap)
     applied_field = next(
-        (f for f in embed.fields if f.name == "Applied"), None,
+        (f for f in embed.fields if f.name == "Applied"),
+        None,
     )
     assert applied_field is not None
     rendered = applied_field.value or ""
@@ -314,43 +323,37 @@ async def test_delete_button_opens_confirmation_view():
 
 
 @pytest.mark.asyncio
-async def test_confirm_calls_delete_setup_channel():
-    """Confirming the delete dispatches the service helper and edits
-    the prompt to a success message.
-    """
+@pytest.mark.parametrize("reason", ["ok", "unauthorized", "delete_failed"])
+async def test_confirm_defers_then_checks_authority_and_draft(reason):
+    from services.setup_channel import CleanupResult
     from views.setup.summary import _DeleteSetupChannelConfirmView
 
-    confirm_view = _DeleteSetupChannelConfirmView(_author())
+    confirm_view = _DeleteSetupChannelConfirmView(_author(), channel_id=7000)
     interaction = _interaction()
     interaction.guild = MagicMock(id=1, name="Test")
     interaction.guild_id = 1
-    interaction.response.edit_message = AsyncMock()
-
+    session = _session_with_channel()
     with (
+        patch("services.setup_session.resume_session", AsyncMock(return_value=session)),
         patch(
-            "services.setup_session.resume_session",
-            new_callable=AsyncMock,
-            return_value=_session_with_channel(),
-        ),
-        patch(
-            "services.setup_channel.delete_setup_channel",
-            new_callable=AsyncMock,
-            return_value=True,
-        ) as delete_mock,
+            "services.setup_channel.cleanup_setup_channel_after_completion",
+            AsyncMock(return_value=CleanupResult(reason=reason, detail=reason)),
+        ) as cleanup,
     ):
         await confirm_view._confirm.callback(interaction)
 
-    delete_mock.assert_awaited_once()
-    interaction.response.edit_message.assert_awaited_once()
-    content = interaction.response.edit_message.await_args.kwargs.get("content", "")
-    assert "deleted" in content.lower()
+    interaction.response.defer.assert_awaited_once()
+    cleanup.assert_awaited_once_with(interaction.guild, session, actor=interaction.user)
+    interaction.followup.send.assert_awaited_once()
+    assert interaction.followup.send.await_args.kwargs["content"] == reason
+    assert interaction.followup.send.await_args.kwargs["ephemeral"] is True
 
 
 @pytest.mark.asyncio
 async def test_cancel_keeps_channel_unchanged():
     from views.setup.summary import _DeleteSetupChannelConfirmView
 
-    confirm_view = _DeleteSetupChannelConfirmView(_author())
+    confirm_view = _DeleteSetupChannelConfirmView(_author(), channel_id=7000)
     interaction = _interaction()
     interaction.response.edit_message = AsyncMock()
 
@@ -362,29 +365,36 @@ async def test_cancel_keeps_channel_unchanged():
 
 
 @pytest.mark.asyncio
-async def test_confirm_surfaces_failure_message():
+async def test_confirm_does_not_remove_a_different_workspace():
     from views.setup.summary import _DeleteSetupChannelConfirmView
 
-    confirm_view = _DeleteSetupChannelConfirmView(_author())
+    confirm_view = _DeleteSetupChannelConfirmView(_author(), channel_id=1234)
     interaction = _interaction()
     interaction.guild = MagicMock(id=1, name="Test")
     interaction.guild_id = 1
-    interaction.response.edit_message = AsyncMock()
-
     with (
         patch(
             "services.setup_session.resume_session",
-            new_callable=AsyncMock,
-            return_value=_session_with_channel(),
+            AsyncMock(return_value=_session_with_channel()),
         ),
         patch(
-            "services.setup_channel.delete_setup_channel",
+            "services.setup_channel.cleanup_setup_channel_after_completion",
             new_callable=AsyncMock,
-            return_value=False,
-        ),
+        ) as cleanup,
     ):
         await confirm_view._confirm.callback(interaction)
+    cleanup.assert_not_awaited()
+    assert (
+        "Nothing was deleted" in interaction.followup.send.await_args.kwargs["content"]
+    )
 
-    interaction.response.edit_message.assert_awaited_once()
-    content = interaction.response.edit_message.await_args.kwargs.get("content", "")
-    assert "could not" in content.lower() or "renamed" in content.lower()
+
+def test_read_only_admin_cannot_delete_a_workspace():
+    member = _author()
+    member.id = 17
+    member.guild_permissions.administrator = True
+    view = SummaryView(
+        member, snapshot=SummarySnapshot(), session=_session_with_channel()
+    )
+    labels = {getattr(c, "label", None) for c in view.children}
+    assert "Delete setup channel" not in labels

@@ -129,7 +129,7 @@ def test_typed_spelling_exists(module, attr, alias):
 
 
 @pytest.mark.asyncio
-async def test_prefix_setup_status_sends_the_same_answer_as_the_slash():
+async def test_prefix_setup_status_keeps_status_and_channel_links_private():
     from cogs.setup_cog import SetupCog
 
     cog = SetupCog(MagicMock())
@@ -142,5 +142,8 @@ async def test_prefix_setup_status_sends_the_same_answer_as_the_slash():
         new=AsyncMock(return_value=("📋 Setup status posted in <#1>.", None)),
     ) as reply:
         await cog.setup_status_prefix.callback(cog, ctx)
-    reply.assert_awaited_once_with(ctx.guild, ctx.author)
-    ctx.send.assert_awaited_once_with("📋 Setup status posted in <#1>.")
+    reply.assert_not_awaited()
+    ctx.send.assert_awaited_once()
+    assert "/setup-status" in ctx.send.await_args.args[0]
+    assert "<#" not in ctx.send.await_args.args[0]
+    assert "embed" not in ctx.send.await_args.kwargs

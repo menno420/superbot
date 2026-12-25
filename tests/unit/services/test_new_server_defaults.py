@@ -33,10 +33,10 @@ async def test_only_a_server_we_never_met_gets_the_set(known: bool, calls: int) 
     from cogs.setup_cog import SetupCog
 
     cog = SetupCog(MagicMock())
-    cog._post_launcher_in_setup_channel = AsyncMock(return_value=(1, 2))
     guild = MagicMock(id=7, owner_id=8)
-    session = SimpleNamespace() if known else None
+    session = SimpleNamespace(setup_channel_id=1, setup_message_id=2) if known else None
     with (
+        patch("cogs.setup_cog.post_launcher", AsyncMock(return_value=(None, None))),
         patch(
             "cogs.setup_cog.setup_session.resume_session",
             AsyncMock(return_value=session),

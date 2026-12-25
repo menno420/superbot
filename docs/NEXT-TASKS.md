@@ -15,7 +15,7 @@ it, add to it, and fix what turns up. Claude and ChatGPT do much of the testing 
 |---|---|---|
 | Pictures: ask in ordinary words, a picture per adventure scene, fantasy fights without gore. 10 per member per day | #2585, #2587, #2588, #2590, #2595, #2600 | 19 of the 23 scene pictures; a reached limit |
 | AI storyteller in adventures, on where a server has AI on | #2591, #2597, #2599, #2602, #2604 | a group of real players |
-| Owner monitoring: usage, charts, health, a daily report, notices when the bot is down | #2589, #2596, #2598, #2601, #2603, #2605 | the daily card after its last fix; a real outage; a day change |
+| Owner monitoring: usage, charts, health, a daily report, notices when the bot is down | #2589, #2596, #2598, #2601, #2603, #2605 | a real outage and seven complete UTC days |
 | Library updates, all 13 waiting ones | #2592, #2593, #2594 | nothing |
 
 The last column comes from the pull requests and session cards. Item 1 has them all in one list.
@@ -27,8 +27,8 @@ Size: **S** is part of a session, **M** one session, **L** several.
 
 | # | Task | Size | Why it is here |
 |---|---|---|---|
-| 1 | **Use the bot as an ordinary member, then in a brand-new server**, and fix what is wrong. Everything to try is in the [test round](planning/test-round-plan-2026-12-24.md). Left as a member: Project Moon. The new server is not started; the owner adds the bot there. Each kind of bug found becomes a test over the whole bot | M | New servers are coming, and nearly everything was only seen as the owner. The first half found counting open to every member |
-| 2 | **Verify command and button counts** per server and per day, then cover direct views | S | Some private controls bypass the router. Use ordinary member tests to find gaps |
+| 1 | **Use the bot as an ordinary member, then in a brand-new server**, and fix what is wrong. Everything to try is in the [test round](planning/test-round-plan-2026-12-24.md). Project Moon and the limited-access server were exercised. Review #2618 and verify private onboarding, existing resources, access loss and recovery on the isolated server after an authorized release. | M | New servers are coming, and nearly everything was only seen as the owner. The first half found counting open to every member |
+| 2 | **Verify command and button counts** per server and per day, then cover direct views | S | Coordinate #2612 and direct callbacks. Exclude Dec 24 UTC and compare Dec 25-31 once complete |
 | 3 | **More settings through the AI**: picture style, AI in a channel, announcement channels. Opening menus and eight harmless settings are live since 2026-12-25 ([plan](planning/cards-and-ai-controls-plan-2026-12-24.md), part 4). | S | The owner asked for it (Q-0283) |
 | 4 | **Member cards and own backgrounds** (the card `!profile` with a staff view is there since 2026-12-25; so are nineteen backgrounds and one made by the AI; left: the small card in leaderboards, and a banner above menus): one general card, also small in leaderboards, more for staff only; backgrounds to choose or have made by the AI ([plan](planning/cards-and-ai-controls-plan-2026-12-24.md), parts 1 and 2) | M | The owner asked for it (Q-0283). Five commands show a member now, each in its own way |
 | 5 | **Tidy the menus.** Into a bigger one: Diagnostics (Administration), Spotlight (Leaderboard), Inventory (character and mining bag), Treasury (Economy), Blackjack and Casino (one card menu), 420 and General (Utility). Hidden: UX Lab, Project Moon, Image moderation. Every command keeps working | M | The owner said yes. Fewer places to look, nothing deleted |
