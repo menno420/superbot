@@ -55,7 +55,7 @@ def _that_fits(
     room: int,
     sizes: Sequence[int],
 ) -> int:
-    """The largest of ``sizes`` at which a score is not cut off."""
+    """The largest of ``sizes`` at which a name or score is not cut off."""
     for size in sizes:
         if canvas.draw.textlength(text, canvas.font(size, bold=True)) <= room:
             return size
@@ -86,13 +86,14 @@ def _small_card(
     _disc(canvas, (left + 104, middle), 21, row.name, row.avatar, theme.accent)
     levelled = row.level is not None
     room = 170 if levelled else 195
+    name_room = 235 if levelled else 330
     canvas.text(
         (left + 142, middle),
         row.name,
-        size=26,
+        size=_that_fits(canvas, row.name, name_room, (26, 23, 20)),
         bold=row.own,
         anchor="lm",
-        max_width=235 if levelled else 330,
+        max_width=name_room,
     )
     if levelled:
         canvas.text(
@@ -142,7 +143,7 @@ def render_ranking(
         canvas.text(
             (x, top + 28),
             row.name,
-            size=24,
+            size=_that_fits(canvas, row.name, 184, (24, 21, 18)),
             bold=True,
             anchor="mm",
             max_width=184,

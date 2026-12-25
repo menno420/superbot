@@ -91,3 +91,14 @@ def test_everybody_who_opens_help_sends_its_picture_along():
         text = path.read_text(encoding="utf-8")
         for call in re.finditer(r"= await resolve_help_panel_state\(interaction\)", text):
             assert "help_nav_" in text[call.end() : call.end() + 420], path
+
+
+def test_an_ordinary_name_is_not_cut_off_on_the_podium():
+    # "MennoTest420" became "MennoTest…" when the letters grew (seen live).
+    from utils.scenes import open_canvas
+    from utils.score_pictures import _that_fits
+
+    canvas = open_canvas("sky", 760, 400)
+    size = _that_fits(canvas, "MennoTest420", 184, (24, 21, 18))
+    assert canvas.draw.textlength("MennoTest420", canvas.font(size, bold=True)) <= 184
+    assert _that_fits(canvas, "Sam", 184, (24, 21, 18)) == 24

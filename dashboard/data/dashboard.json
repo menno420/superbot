@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T03:31:29Z",
+    "generated_at": "2026-12-25T09:52:57Z",
     "build": {
-      "commit": "48c5ec55",
-      "subject": "Merge main",
-      "committed_at": "2026-12-25T03:31:29Z"
+      "commit": "66239506",
+      "subject": "Merge pull request #2623 from menno420/codex/private-panels-activity",
+      "committed_at": "2026-12-25T09:52:57Z"
     },
     "schema_version": 1,
     "counts": {
@@ -3690,9 +3690,25 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-25-private-panels-activity.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 - Private panels and activity",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-25-painted-backgrounds.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — painted backgrounds, and one made by the AI",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-25-names-fit.md",
+      "date": "2026-12-25",
+      "title": "2026-12-25 — names fit on the rankings",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -4128,22 +4144,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-scorebook.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — one scorebook for every leaderboard",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-23-scorebook-live-fixes.md",
-      "date": "2026-12-23",
-      "title": "2026-12-23 — leaderboards: what the live test found",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
@@ -4431,34 +4431,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-11-fix-codex-final-review-yaml",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "ci-fix",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-07-11-email2-sidebar-correction",
-      "date": "2026-07-11",
-      "model": "fable-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-11-email2-idle-observability",
       "date": "2026-07-11",
@@ -7230,6 +7202,34 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-25-private-panels-activity",
+      "date": "2026-12-25",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-25-names-fit",
+      "date": "2026-12-25",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -8943,8 +8943,8 @@
           "aliases": [],
           "brief": "List pending strategy submissions with review buttons (staff-only).",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "strategies",
@@ -9115,8 +9115,8 @@
           "aliases": [],
           "brief": "Open the AI Platform panel.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "aimenu",
@@ -9127,8 +9127,8 @@
           "aliases": [],
           "brief": "Open the AI Platform panel (alias for ``!ai``).",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "aimenu",
@@ -9307,8 +9307,8 @@
           "aliases": [],
           "brief": "Open the AI Platform settings panel directly.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "settings",
@@ -9601,8 +9601,8 @@
           ],
           "brief": "Open the interactive admin control panel.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "cog",
@@ -9771,8 +9771,8 @@
           "aliases": [],
           "brief": "Show the current automod policy for this server.",
           "classification": "primary_entrypoint",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     },
@@ -10171,8 +10171,8 @@
           "aliases": [],
           "brief": "List pending strategy submissions with review buttons.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "strategies",
@@ -10359,8 +10359,8 @@
           ],
           "brief": "Open the interactive chain management panel.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "create",
@@ -10475,8 +10475,8 @@
           "aliases": [],
           "brief": "Open the interactive channel management panel.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "clone",
@@ -10655,8 +10655,8 @@
           "aliases": [],
           "brief": "Open the Cleanup hub panel — overview + routing to subviews.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "cleanuphistory",
@@ -10691,8 +10691,8 @@
           "aliases": [],
           "brief": "Open the interactive prohibited words management panel.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "add",
@@ -10813,8 +10813,8 @@
           "aliases": [],
           "brief": "Show the current server-counter channels for this server.",
           "classification": "primary_entrypoint",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "counters",
@@ -10891,8 +10891,8 @@
           ],
           "brief": "Open the interactive counting game management panel.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "counttop",
@@ -11194,8 +11194,8 @@
           ],
           "brief": "Open the interactive diagnostics hub panel.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "find_command",
@@ -11272,7 +11272,7 @@
           "aliases": [
             "querylogs"
           ],
-          "brief": "Query recent logs from the logs table. !query_logs [INFO|ERROR|...] [limit]",
+          "brief": "Bot owner only. Open recent worker logs privately. !query_logs [INFO|ERROR|...] [limit]",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -11286,7 +11286,7 @@
           "aliases": [
             "errors"
           ],
-          "brief": "Retrieve the most recent ERROR-level log entries.",
+          "brief": "Bot owner only. Open recent worker errors privately.",
           "classification": "",
           "has_panel": false,
           "button_backed": false
@@ -12360,8 +12360,8 @@
           "aliases": [],
           "brief": "Show the current image-moderation policy for this server.",
           "classification": "primary_entrypoint",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     },
@@ -12505,8 +12505,8 @@
           "aliases": [],
           "brief": "Open the logging admin panel (S7d).",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "create",
@@ -13235,8 +13235,8 @@
           "aliases": [],
           "brief": "Open the automation management + diagnostics panel.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "backfill",
@@ -13877,8 +13877,8 @@
           "aliases": [],
           "brief": "Open the interactive prize channel management panel.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "prizestatus",
@@ -13980,8 +13980,8 @@
           "aliases": [],
           "brief": "Start, plan or stop a quiz for everybody, and choose the topics.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "quizadmin",
@@ -14335,8 +14335,8 @@
           "aliases": [],
           "brief": "Show the current server-security policy (raid + account-age).",
           "classification": "primary_entrypoint",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     },
@@ -14371,8 +14371,8 @@
           ],
           "brief": "Open the unified Server Management hub.",
           "classification": "power_user_shortcut",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     },
@@ -14391,8 +14391,8 @@
           "aliases": [],
           "brief": "Open the Settings Manager hub (browse + edit/reset scalars).",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "settings",
@@ -14642,8 +14642,8 @@
           "aliases": [],
           "brief": "Open the interactive starboard config panel.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "selfstar",
@@ -15339,8 +15339,8 @@
           ],
           "brief": "Open the UX Lab — the interface gallery + limit probe bench.",
           "classification": "",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         },
         {
           "name": "uxlab",
@@ -15371,8 +15371,8 @@
           "aliases": [],
           "brief": "Show the current welcome (greeting) policy for this server.",
           "classification": "primary_entrypoint",
-          "has_panel": true,
-          "button_backed": true
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     },
