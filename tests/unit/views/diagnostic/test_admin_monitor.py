@@ -8,7 +8,13 @@ import pytest
 
 import config
 from services import admin_monitor as service
-from services.health_contracts import HealthSnapshot, SnapshotStatus, SubsystemHealth
+from services.health_contracts import (
+    FindingSeverity,
+    HealthSnapshot,
+    OperationalHealthFinding,
+    SnapshotStatus,
+    SubsystemHealth,
+)
 from services.usage_service import Report
 from views.diagnostic import monitor
 
@@ -44,6 +50,27 @@ def reading(status=SnapshotStatus.HEALTHY):
     usage.activity["ok"] = 42
     usage.features["private details"] = 42
     return service.Reading(health, usage, "AI on")
+
+
+async def test_a_failed_consistency_check_is_named_without_its_details():
+    now = discord.utils.utcnow()
+    finding = OperationalHealthFinding(
+        "consistency.blocking:config_arbitration",
+        FindingSeverity.WARNING,
+        "consistency.blocking_section",
+        "private details",
+    )
+    for status, expected in (
+        (SnapshotStatus.DEGRADED, "Consistency (config arbitration)"),
+        (SnapshotStatus.HEALTHY, "Consistency"),
+    ):
+        section = SubsystemHealth(
+            "consistency", status, "private details", now, (finding,)
+        )
+        health = HealthSnapshot("id", now, "summary", status, "x", (section,), ())
+        checks = monitor.dashboard(service.Reading(health, None, "AI on")).fields[0]
+        assert checks.value.endswith(expected)
+        assert "private details" not in checks.value
 
 
 async def test_only_explicit_owner_can_create(channel):

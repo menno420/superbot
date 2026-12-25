@@ -27,7 +27,7 @@ each *kind* of bug becomes a test over the whole bot. Look at every screen on ph
 | B3 | Reach the limits: **Invent a story** a fourth time on one day; in one adventure **Say what you do** and **No** about 60 times | "The AI writes at most 3 stories a day"; the story goes on with the written text and the buttons. **Known, read in the source:** the text box then says it does not see which choice is meant, and a refused story still uses one of the three tries. **Result, 2026-12-25:** fixed. The box says that the AI has read as much as it can and points to the buttons; a refused story says that it counts. Tested in code |
 | B4 | Turn the storyteller off during a story (`!settings`, Adventures), play two turns, turn it on again | written text, nothing hangs, **Say what you do** is gone from the next turn. A real failure of the AI: automatic tests or a test bot only **Result, 2026-12-25:** as expected. The settings page kept showing the old value and could not switch back: fixed, see section F |
 | B5 | Staff remove "The Bread That Ran Away" (New adventure → choose it → **Remove this story**); also try it while somebody plays | gone from the list; refused while it is played; an ordinary member has no such button **Result, 2026-12-25, two accounts:** as expected. An ordinary member has no such button. The final removal waits for the owner's yes: it is permanent |
-| B6 | A second server with AI on, nothing else changed: play one turn | **Invent a story** is there and the AI's text comes within seconds. With AI off, neither |
+| B6 | A second server with AI on, nothing else changed: play one turn | **Invent a story** is there and the AI's text comes within seconds. With AI off, neither **Result, 2026-12-25:** as expected on two other servers, one with AI and one without. The AI's text came within nine seconds |
 | B7 | Legend, and lasting effects such as poison; an enemy that hits back and opens (#2583) | as described on the page **Result, 2026-12-25:** Legend is as hard as described: the big hit took 18 of 25, the hero was knocked out and the story went on. The giant opens after a trick, is hit harder while open, and Defend stops the big hit. Poison comes from a skill of the second ring (stat level 10), weeks of play away: automatic tests only |
 | B8 | Look at the 19 scene pictures nobody has seen | no wrong or ugly one. A refused scene has none until the bot restarts |
 
@@ -46,7 +46,7 @@ Reviewed in the source on 2026-12-24: nothing found that must be fixed. To see l
 | # | Do | Expected |
 |---|---|---|
 | D1 | The day after: look in the monitor channel | Observed the Dec 24 UTC archive at 01:08 Amsterdam on Dec 25. Partial day only, 19:52-23:58 UTC. Preview labels cleared the cost footer. |
-| D2 | Watch the channel during two or three deployments | no false "missed three readiness checks". It needs three misses, about three minutes |
+| D2 | Watch the channel during two or three deployments | no false "missed three readiness checks". It needs three misses, about three minutes **Result, 2026-12-25:** no false message around the deployments of that day, from 02:44 to 13:00. The monitor did switch between Healthy and Degraded because of its consistency check, without saying what failed. It names the check now; look again after a day |
 | D3 | Do known actions, compare with `/ai usage` | the count goes up by that number. The owner command counted once, while text mode and Refresh did not increment the deployed total. Recheck direct callbacks against the [coverage matrix](../operations/usage-meter.md) **Result, 2026-12-25 (ChatGPT, #2622 and #2623):** the meter went up by exactly the commands and presses done |
 | D4 | Bloons sources after a restart | the log says how many sources resumed. Then find out why some downloads time out. **Result, 2026-12-25:** 88 failed batches in a week, always one or a few pages that hang for 15 seconds while the rest come in a tenth of a second: lost connections. Now it gives up after 5 seconds and asks once more. Count again after a week |
 
@@ -59,6 +59,7 @@ skills; the second and third ring; a server where the bot may not make threads.
 two accounts: fees, prizes and the end are right, see F. Buying points back works: 100 coins for one tree. Changing
 character with learned skills works: 500 coins, and skills the old head start paid for give their points back; the page
 promised they would stay, fixed. The second and third ring open at level 10 and 20 and were only seen locked.
+Without the right to make threads the adventure runs in the channel itself.
 **Three or more players are really needed for:** a tournament of several rounds, side pots in poker, and an adventure
 with three or four heroes.
 
