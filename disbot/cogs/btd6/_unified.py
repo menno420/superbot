@@ -61,6 +61,7 @@ from views.btd6 import strategy_browse
 from views.btd6.hub_panels import build_category
 from views.btd6.panel import BTD6PanelView, build_btd6_panel_embed
 from views.btd6.profile_view import show_remembered_stats
+from views.private_panel import private_report
 
 logger = logging.getLogger("bot.cogs.btd6")
 
@@ -511,11 +512,13 @@ async def strat_audit_slash(
 @perms_or_owner(manage_guild=True)
 async def strat_audit_prefix(ctx: commands.Context, strategy_id: int) -> None:
     """Show the per-strategy audit log."""
-    await ctx.send(
+    await private_report(
+        ctx,
         embed=await strategy_browse.build_audit_embed(
             strategy_id,
             viewer_guild_id=ctx.guild.id,
         ),
+        permission="manage_guild",
     )
 
 
@@ -639,9 +642,9 @@ async def strat_why_no_response_prefix(
         return
     payload = await _builders.build_why_no_response_payload(ctx.guild.id, limit=limit)
     if isinstance(payload, str):
-        await ctx.send(payload)
+        await private_report(ctx, payload, permission="manage_guild")
     else:
-        await ctx.send(embed=payload)
+        await private_report(ctx, embed=payload, permission="manage_guild")
 
 
 # ===========================================================================

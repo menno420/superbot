@@ -22,6 +22,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from cogs.btd6_strategy_cog import BTD6StrategyCog
+from tests.support.private_reports import opened_report
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -61,7 +62,8 @@ def _row(*, decision: str, task: str, reason: str = "below_min_level"):
 
 def test_btd6_cog_has_no_passive_stage_attribute():
     """The cog should no longer carry the retired ``_passive_stage``
-    attribute. If this fails, the surgical cleanup regressed."""
+    attribute. If this fails, the surgical cleanup regressed.
+    """
     cog = BTD6StrategyCog(bot=MagicMock())
     assert not hasattr(cog, "_passive_stage")
 
@@ -92,7 +94,7 @@ async def test_btd6_why_no_response_reads_audit_table(monkeypatch):
 
     assert captured == [{"guild_id": 42, "limit": 10}]
     ctx.send.assert_awaited_once()
-    embed = ctx.send.await_args.kwargs.get("embed")
+    embed = await opened_report(ctx)
     assert embed is not None
     field_text = "\n".join(f"{f.name}\n{f.value}" for f in embed.fields)
     assert "denied" in field_text
@@ -108,7 +110,8 @@ async def test_btd6_why_no_response_reads_audit_table(monkeypatch):
 @pytest.mark.asyncio
 async def test_btd6_why_no_response_filters_to_btd6_task(monkeypatch):
     """Audit rows from other tasks (general.nl_answer, etc.) must be
-    filtered out so the BTD6 diagnostic only surfaces BTD6 decisions."""
+    filtered out so the BTD6 diagnostic only surfaces BTD6 decisions.
+    """
     from services import ai_decision_audit_service
 
     async def _query(_guild_id, **_kw):
@@ -124,7 +127,7 @@ async def test_btd6_why_no_response_filters_to_btd6_task(monkeypatch):
     ctx = _ctx(guild_id=42)
     await cog.btd6_why_no_response.callback(cog, ctx)
 
-    embed = ctx.send.await_args.kwargs.get("embed")
+    embed = await opened_report(ctx)
     assert embed is not None
     field_text = "\n".join(f"{f.name}\n{f.value}" for f in embed.fields)
     assert "below_min_level" in field_text
@@ -146,7 +149,7 @@ async def test_btd6_why_no_response_no_rows_message(monkeypatch):
     ctx = _ctx(guild_id=42)
     await cog.btd6_why_no_response.callback(cog, ctx)
 
-    msg = ctx.send.await_args.args[0]
+    msg = (await opened_report(ctx)).description
     assert "No recent BTD6" in msg
 
 
@@ -163,7 +166,8 @@ async def test_btd6_why_no_response_requires_guild_context():
 @pytest.mark.asyncio
 async def test_btd6_why_no_response_clamps_limit(monkeypatch):
     """The ``limit`` argument must be clamped to [1, 50] to keep the
-    query bounded regardless of operator input."""
+    query bounded regardless of operator input.
+    """
     from services import ai_decision_audit_service
 
     seen_limits: list[int] = []

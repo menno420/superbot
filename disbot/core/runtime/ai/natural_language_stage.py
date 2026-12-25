@@ -1746,7 +1746,7 @@ TOOL_EVENT_OFFER = "offer:"
 #: The one reply to each: only the buttons do something, whatever the model says.
 OFFER_REPLIES = {
     "menu": "Press a button to open it.",
-    "setting": "This is the change. Nothing happens until you press **Change it**.",
+    "setting": "Review the change privately. Nothing happens until you press **Change it**.",
 }
 
 #: Tools that do something once per answer; a second try at the words has none.

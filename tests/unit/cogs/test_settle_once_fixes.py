@@ -22,6 +22,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import discord
 import pytest
+
 from tests.support.acks import one_answer
 
 _DISBOT = Path(__file__).parents[3] / "disbot"
@@ -169,7 +170,12 @@ async def test_rps_final_payout_fires_once_across_racing_checkers():
     settle = SimpleNamespace(paid=True, amount=100, new_winner_balance=100)
 
     payout_p, clear_p, delete_p = _rps_patches(rps_tournament_cog, settle)
-    with payout_p as payout, clear_p, delete_p:
+    with (
+        payout_p as payout,
+        clear_p,
+        delete_p,
+        patch.object(rps_tournament_cog.usage, "committed") as meter,
+    ):
         await cog.check_tournament_progress(guild, channel)
         # The second racing resolver enters the winner branch while the first
         # is still mid-flight (both saw self.matches empty — each awaits
@@ -179,6 +185,7 @@ async def test_rps_final_payout_fires_once_across_racing_checkers():
         cog.current_round = [_player(7, "Winner")]
         await cog.check_tournament_progress(guild, channel)
 
+    meter.assert_called_once_with(99, "game.rps.tournament")
     payout.assert_awaited_once()
 
 

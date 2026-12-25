@@ -228,7 +228,20 @@ async def test_dispatch_status_uses_status_builder():
 
 
 @pytest.mark.asyncio
-async def test_dispatch_runtime_uses_runtime_builder():
+async def test_runtime_does_not_read_global_providers_for_a_server_admin():
+    interaction = _fake_interaction()
+    with (
+        patch("views.diagnostic.platform_panel.is_platform_owner", return_value=False),
+        patch("views.diagnostic.platform_panel.build_runtime_embed") as build,
+    ):
+        embed = await _dispatch("runtime", interaction)
+    build.assert_not_called()
+    assert "bot owner" in embed.description
+
+
+@pytest.mark.asyncio
+@patch("views.diagnostic.platform_panel.is_platform_owner", return_value=True)
+async def test_dispatch_runtime_uses_runtime_builder(_owner):
     interaction = _fake_interaction()
     with patch(
         "views.diagnostic.platform_panel.build_runtime_embed",

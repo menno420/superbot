@@ -26,6 +26,7 @@ from services.binding_backfill import (
     DryRunSummary,
     WriteResult,
 )
+from tests.support.private_reports import opened_report
 
 _NOW = datetime.datetime(2026, 6, 14, tzinfo=datetime.timezone.utc)
 
@@ -112,7 +113,7 @@ async def test_backfill_default_is_dry_run():
         await cog.platform_backfill.callback(cog, ctx, "")
     dr.assert_awaited_once()
     ap.assert_not_awaited()  # default must never mutate
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     assert "dry run" in (embed.title or "").lower()
 
 
@@ -128,7 +129,7 @@ async def test_backfill_apply_writes_with_actor_id():
         await cog.platform_backfill.callback(cog, ctx, "apply")
     ap.assert_awaited_once()
     assert ap.call_args.kwargs["actor_id"] == 4242
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     assert "applied" in (embed.title or "").lower()
 
 
@@ -209,7 +210,8 @@ async def test_all_servers_apply_writes_only_where_needed():
     ):
         await cog.platform_backfill.callback(cog, ctx, "apply", "all")
     ap.assert_awaited_once_with(ctx.bot.guilds[0], actor_id=4242)
-    assert "**1** setting(s) moved" in ctx.send.await_args.args[0]
+    assert "**1** setting(s) moved" in ctx.author.send.await_args.args[0]
+    assert "setting(s) moved" not in ctx.send.await_args.args[0]
     assert "announce_channel`: moved" in ctx.author.send.await_args.args[0]
 
 

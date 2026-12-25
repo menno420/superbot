@@ -14,6 +14,7 @@ import logging
 
 import discord
 
+from core.runtime import usage
 from services import game_state_service, game_wager_workflow
 from utils.terminal_guard import SettleOnceMixin
 from utils.ui_constants import GAME_COLOR, SUCCESS_COLOR
@@ -216,16 +217,18 @@ class _RpsPvpPlayView(SettleOnceMixin, discord.ui.View):
                 "p2_id": self.p2.id,
             }
             if winner_id:
-                await game_wager_workflow.settle_pvp(
+                settlement = await game_wager_workflow.settle_pvp(
                     **kwargs,
                     winner_id=winner_id,
                     reason="rps:pvp_win",
                 )
             else:
-                await game_wager_workflow.refund_pvp(
+                settlement = await game_wager_workflow.refund_pvp(
                     **kwargs,
                     reason="rps:pvp_refund",
                 )
+        if (not self.bet or settlement.paid) and not (m1 == m2 == "forfeit"):
+            usage.committed(self.guild_id, "game.rps.pvp")
 
         embed = discord.Embed(
             title="✂️ RPS PvP Result",

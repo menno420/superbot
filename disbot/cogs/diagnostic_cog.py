@@ -32,7 +32,7 @@ from views.diagnostic import (
     build_platform_hub_embed,
 )
 from views.diagnostic.monitor import MonitorButton, MonitorDetails, clock
-from views.private_panel import launch_private
+from views.private_panel import launch_private, private_report
 
 logger = logging.getLogger("bot")
 
@@ -76,7 +76,7 @@ class DiagnosticCog(PlatformCommandsMixin, commands.Cog):
         remember the ``platform`` prefix during an incident.  Mirrors
         the existing ``!diag`` → ``!diagnostics`` shortcut pattern.
         """
-        await ctx.send(embed=build_lifecycle_embed())
+        await private_report(ctx, embed=build_lifecycle_embed())
 
     async def build_help_menu_view(
         self,
@@ -197,7 +197,7 @@ class DiagnosticCog(PlatformCommandsMixin, commands.Cog):
                     )
         if not found:
             embed.description = "No commands found matching the keyword."
-        await ctx.send(embed=embed)
+        await private_report(ctx, embed=embed)
 
     # ------------------------------------------------------------------
     # Data integrity
@@ -208,14 +208,14 @@ class DiagnosticCog(PlatformCommandsMixin, commands.Cog):
     async def validate_json_files(self, ctx):
         """Validate the structure of all JSON files in the data directory."""
         embed = build_validate_json_embed()
-        await ctx.send(embed=embed)
+        await private_report(ctx, embed=embed)
 
     @commands.command(name="check_database", aliases=["checkdb"])
     @admin_or_owner()
     async def check_database(self, ctx):
         """Verify that all expected PostgreSQL tables exist."""
         embed = await build_check_database_embed()
-        await ctx.send(embed=embed)
+        await private_report(ctx, embed=embed)
 
     # ------------------------------------------------------------------
     # Health & performance
@@ -226,7 +226,7 @@ class DiagnosticCog(PlatformCommandsMixin, commands.Cog):
     async def diagnostic_bot_status(self, ctx):
         """Display bot health and performance metrics."""
         embed = build_bot_status_embed(self.bot)
-        await ctx.send(embed=embed)
+        await private_report(ctx, embed=embed)
 
     @commands.command(name="latency")
     @admin_or_owner()
@@ -238,14 +238,14 @@ class DiagnosticCog(PlatformCommandsMixin, commands.Cog):
         ordinary members have a ping (registry capability ``utility.tool.ping``).
         """
         embed = build_latency_embed(self.bot)
-        await ctx.send(embed=embed)
+        await private_report(ctx, embed=embed)
 
     @commands.command(name="system_info", aliases=["sysinfo"])
     @admin_or_owner()
     async def system_info(self, ctx):
         """Display system-level stats."""
         embed = build_system_info_embed()
-        await ctx.send(embed=embed)
+        await private_report(ctx, embed=embed)
 
     # ------------------------------------------------------------------
     # Log queries (PostgreSQL logs table)
@@ -277,7 +277,7 @@ class DiagnosticCog(PlatformCommandsMixin, commands.Cog):
     async def test_notification(self, ctx):
         """Send a test notification via the webhook reporter."""
         embed = await build_test_notification_embed(self.bot)
-        await ctx.send(embed=embed)
+        await private_report(ctx, embed=embed)
 
 
 async def setup(bot):

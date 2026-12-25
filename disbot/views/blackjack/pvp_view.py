@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import discord
 
+from core.runtime import usage
 from core.runtime.interaction_helpers import safe_edit
 from services import economy_service, game_wager_workflow
 from services.blackjack_engine import is_blackjack as _is_blackjack
@@ -241,16 +242,18 @@ async def _resolve_pvp(state: _PvPState, channel: discord.TextChannel):
             "p2_id": state.p2,
         }
         if winner_id:
-            await game_wager_workflow.settle_pvp(
+            settlement = await game_wager_workflow.settle_pvp(
                 **kwargs,
                 winner_id=winner_id,
                 reason="blackjack:pvp_win",
             )
         else:
-            await game_wager_workflow.refund_pvp(
+            settlement = await game_wager_workflow.refund_pvp(
                 **kwargs,
                 reason="blackjack:pvp_refund",
             )
+    if not state.bet or settlement.paid:
+        usage.committed(state.guild_id, "game.blackjack.pvp")
 
     embed = discord.Embed(
         title="🃏 Blackjack PvP Result",

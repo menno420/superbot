@@ -24,6 +24,7 @@ from utils.ui_constants import MOD_COLOR
 # so the persistent-view registry is populated before on_ready runs
 # restore_anchors.  See docs/architecture.md §"PersistentView placement".
 from views.moderation import ModPanelView  # noqa: F401 — re-exported
+from views.private_panel import launch_private
 
 
 def _require_mod(capability: str, perm_attr: str):
@@ -73,6 +74,23 @@ def _require_mod_slash(capability: str, perm_attr: str):
         raise app_commands.MissingPermissions([perm_attr])
 
     return app_commands.check(predicate)
+
+
+async def _receipt(
+    ctx: commands.Context, capability: str, permission: str, text: str
+) -> None:
+    """Checking a moderation receipt must never perform the action again."""
+
+    async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
+        if not member_has_perms_or_owner(
+            interaction.user, **{permission: True}
+        ) and not await can_execute(interaction, capability):
+            return discord.Embed(
+                description="Your moderation access has changed."
+            ), None
+        return discord.Embed(description=text[:4096]), None
+
+    await launch_private(ctx, build, permission=None)
 
 
 class ModerationCog(commands.Cog):
@@ -171,8 +189,12 @@ class ModerationCog(commands.Cog):
         except ReasonRequiredError as exc:
             await ctx.send(f"❌ {exc}")
             return
-        for line in render_warn_outcome_lines(member.mention, reason, outcome):
-            await ctx.send(line)
+        await _receipt(
+            ctx,
+            "moderation.warn.apply",
+            "manage_roles",
+            "\n".join(render_warn_outcome_lines(member.mention, reason, outcome)),
+        )
 
     @commands.command(
         name="timeout",
@@ -194,11 +216,18 @@ class ModerationCog(commands.Cog):
                 reason=f"{duration} minutes",
                 actor_id=ctx.author.id,
             )
-            await ctx.send(f"⏳ {member.mention} timed out for {duration} minute(s).")
+            await _receipt(
+                ctx,
+                "moderation.timeout.apply",
+                "moderate_members",
+                f"⏳ {member.mention} timed out for {duration} minute(s).",
+            )
         except discord.Forbidden:
             await ctx.send("❌ I don't have permission to timeout that user.")
-        except discord.HTTPException as e:
-            await ctx.send(f"❌ Failed to timeout: {e}")
+        except discord.HTTPException:
+            await ctx.send(
+                "❌ Failed to timeout. Check the bot’s access and try again."
+            )
 
     @commands.command(
         name="kick",
@@ -219,18 +248,20 @@ class ModerationCog(commands.Cog):
                 actor_id=ctx.author.id,
                 channel=_sweepable_channel(ctx.channel),
             )
-            await ctx.send(
-                f"👢 {member.mention} kicked. Reason: {reason or 'No reason provided'}",
-            )
+            text = f"{member.mention} kicked. Reason: {reason or 'No reason provided'}"
             cleanup_line = render_cleanup_outcome_line(member.mention, outcome)
-            if cleanup_line:
-                await ctx.send(cleanup_line)
+            await _receipt(
+                ctx,
+                "moderation.kick.apply",
+                "kick_members",
+                text + ("\n" + cleanup_line if cleanup_line else ""),
+            )
         except ReasonRequiredError as exc:
             await ctx.send(f"❌ {exc}")
         except discord.Forbidden:
             await ctx.send("❌ I don't have permission to kick that user.")
-        except discord.HTTPException as e:
-            await ctx.send(f"❌ Failed to kick: {e}")
+        except discord.HTTPException:
+            await ctx.send("❌ Failed to kick. Check the bot’s access and try again.")
 
     @commands.command(
         name="ban",
@@ -252,18 +283,20 @@ class ModerationCog(commands.Cog):
                 actor_id=ctx.author.id,
                 channel=_sweepable_channel(ctx.channel),
             )
-            await ctx.send(
-                f"🚫 {member.mention} banned. Reason: {reason or 'No reason provided'}",
-            )
+            text = f"{member.mention} banned. Reason: {reason or 'No reason provided'}"
             cleanup_line = render_cleanup_outcome_line(member.mention, outcome)
-            if cleanup_line:
-                await ctx.send(cleanup_line)
+            await _receipt(
+                ctx,
+                "moderation.ban.apply",
+                "ban_members",
+                text + ("\n" + cleanup_line if cleanup_line else ""),
+            )
         except ReasonRequiredError as exc:
             await ctx.send(f"❌ {exc}")
         except discord.Forbidden:
             await ctx.send("❌ I don't have permission to ban that user.")
-        except discord.HTTPException as e:
-            await ctx.send(f"❌ Failed to ban: {e}")
+        except discord.HTTPException:
+            await ctx.send("❌ Failed to ban. Check the bot’s access and try again.")
 
     @commands.command(
         name="unban",
@@ -278,8 +311,10 @@ class ModerationCog(commands.Cog):
         except discord.NotFound:
             await ctx.send(f"❌ No user found with ID `{user_id}`.")
             return
-        except discord.HTTPException as e:
-            await ctx.send(f"❌ Failed to fetch user: {e}")
+        except discord.HTTPException:
+            await ctx.send(
+                "❌ Failed to fetch user. Check the bot’s access and try again."
+            )
             return
         try:
             await moderation_service.unban(
@@ -288,13 +323,18 @@ class ModerationCog(commands.Cog):
                 reason="No reason provided",
                 actor_id=ctx.author.id,
             )
-            await ctx.send(f"✅ {user.mention} unbanned.")
+            await _receipt(
+                ctx,
+                "moderation.ban.remove",
+                "ban_members",
+                f"✅ {user.mention} unbanned.",
+            )
         except discord.NotFound:
             await ctx.send(f"❌ User `{user_id}` is not banned.")
         except discord.Forbidden:
             await ctx.send("❌ I don't have permission to unban.")
-        except discord.HTTPException as e:
-            await ctx.send(f"❌ Failed to unban: {e}")
+        except discord.HTTPException:
+            await ctx.send("❌ Failed to unban. Check the bot’s access and try again.")
 
     @commands.command(
         name="clearwarnings",
@@ -309,7 +349,12 @@ class ModerationCog(commands.Cog):
             member.id,
             actor_id=ctx.author.id,
         )
-        await ctx.send(f"✅ Warnings cleared for {member.mention}.")
+        await _receipt(
+            ctx,
+            "moderation.warn.apply",
+            "manage_roles",
+            f"✅ Warnings cleared for {member.mention}.",
+        )
 
     @commands.command(
         name="modlogs",
@@ -319,21 +364,31 @@ class ModerationCog(commands.Cog):
     @_require_mod("moderation.log.view", "manage_roles")
     async def modlogs(self, ctx, member: Member):
         """Show moderation log history for a member."""
-        logs = await db.get_mod_logs(member.id, ctx.guild.id, limit=10)
-        embed = discord.Embed(
-            title=f"📋 Mod Logs — {member.display_name}",
-            color=MOD_COLOR,
-        )
-        if not logs:
-            embed.description = "No moderation history found."
-        else:
-            for entry in logs:
-                embed.add_field(
-                    name=f"{entry['action'].upper()} — {entry['timestamp']}",
-                    value=f"By <@{entry['moderator_id']}> | {entry['reason']}",
-                    inline=False,
-                )
-        await ctx.send(embed=embed)
+
+        async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
+            if not member_has_perms_or_owner(
+                interaction.user, manage_roles=True
+            ) and not await can_execute(interaction, "moderation.log.view"):
+                return discord.Embed(
+                    description="You no longer have permission to read moderation history."
+                ), None
+            logs = await db.get_mod_logs(member.id, ctx.guild.id, limit=10)
+            embed = discord.Embed(
+                title=f"📋 Mod Logs — {member.display_name}",
+                color=MOD_COLOR,
+            )
+            if not logs:
+                embed.description = "No moderation history found."
+            else:
+                for entry in logs:
+                    embed.add_field(
+                        name=f"{entry['action'].upper()} — {entry['timestamp']}",
+                        value=f"By <@{entry['moderator_id']}> | {entry['reason']}",
+                        inline=False,
+                    )
+            return embed, None
+
+        await launch_private(ctx, build, permission=None)
 
 
 async def setup(bot):

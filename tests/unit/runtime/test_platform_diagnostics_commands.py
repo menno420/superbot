@@ -14,6 +14,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from tests.support.private_reports import opened_report
+
 
 def _make_ctx() -> MagicMock:
     ctx = MagicMock()
@@ -46,9 +48,9 @@ async def test_platform_runtime_renders_one_field_per_provider():
         return_value=fake_snap,
     ):
         await cog.platform_runtime.callback(cog, ctx)
+        embed = await opened_report(ctx)
 
     ctx.send.assert_awaited_once()
-    embed = ctx.send.call_args.kwargs["embed"]
     field_names = {f.name for f in embed.fields}
     assert field_names == {"guild_config", "scope_locks"}
 
@@ -75,7 +77,7 @@ async def test_platform_caches_shows_both_cache_providers():
     ):
         await cog.platform_caches.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     field_names = {f.name for f in embed.fields}
     assert "guild_config" in field_names
     assert "governance_cache" in field_names
@@ -97,7 +99,7 @@ async def test_platform_caches_handles_missing_provider_gracefully():
     ):
         await cog.platform_caches.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     # Missing provider surfaces as "_error" key in its field value.
     governance_field = next(f for f in embed.fields if f.name == "governance_cache")
     assert "not registered" in governance_field.value
@@ -123,7 +125,7 @@ async def test_platform_locks_renders_full_snapshot_when_no_prefix():
     ):
         await cog.platform_locks.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     assert "total: **5**" in embed.description
     assert "held: **2**" in embed.description
     by_prefix_field = next(f for f in embed.fields if f.name == "By prefix")
@@ -146,7 +148,7 @@ async def test_platform_locks_filter_excludes_other_prefixes():
     ):
         await cog.platform_locks.callback(cog, ctx, "counting")
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     assert "filter: `counting`" in embed.description
     by_prefix_field = next(f for f in embed.fields if f.name == "By prefix")
     assert "counting" in by_prefix_field.value
@@ -164,7 +166,7 @@ async def test_platform_locks_empty_state_renders_none():
     ):
         await cog.platform_locks.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     by_prefix_field = next(f for f in embed.fields if f.name == "By prefix")
     assert "none" in by_prefix_field.value
 
@@ -188,7 +190,7 @@ async def test_platform_tasks_renders_active_count_and_names():
     ):
         await cog.platform_tasks.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     assert "2 active" in embed.description
     names_field = next(f for f in embed.fields if f.name == "Names")
     assert "counting:save:1" in names_field.value
@@ -214,7 +216,7 @@ async def test_platform_views_renders_registered_subsystems():
     ):
         await cog.platform_views.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     assert "3 registered" in embed.description
     subsystems_field = next(f for f in embed.fields if f.name == "Subsystems")
     for name in ("economy", "mining", "role"):
@@ -243,7 +245,7 @@ async def test_platform_sessions_renders_all_subsystems_when_no_filter():
         await cog.platform_sessions.callback(cog, ctx)
 
     count.assert_awaited_once_with(None)  # unfiltered read model
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     assert "all subsystems" in embed.description
     by_sub = next(f for f in embed.fields if f.name == "By subsystem")
     assert "economy" in by_sub.value
@@ -263,7 +265,7 @@ async def test_platform_sessions_filter_passes_to_read_model():
         await cog.platform_sessions.callback(cog, ctx, "economy")
 
     count.assert_awaited_once_with("economy")
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     assert "filter: `economy`" in embed.description
 
 
@@ -280,7 +282,7 @@ async def test_platform_sessions_db_failure_surfaces_to_user():
         await cog.platform_sessions.callback(cog, ctx)
 
     ctx.send.assert_awaited_once()
-    msg = ctx.send.call_args.args[0]
+    msg = (await opened_report(ctx)).description
     assert "DB query failed" in msg
     assert "connection refused" in msg
 
@@ -300,7 +302,7 @@ async def test_platform_slow_shows_empty_state_when_no_entries():
 
     await cog.platform_slow.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     assert "No slow paths recorded" in (embed.fields[0].name if embed.fields else "")
 
 
@@ -317,7 +319,7 @@ async def test_platform_slow_shows_recent_entries_most_recent_first():
     ctx = _make_ctx()
     await cog.platform_slow.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     # Most recent first: q2, q1, q0
     field_names = [f.name for f in embed.fields]
     assert field_names == ["db_query: q2", "db_query: q1", "db_query: q0"]
@@ -336,7 +338,7 @@ async def test_platform_slow_limit_argument_caps_field_count():
     ctx = _make_ctx()
     await cog.platform_slow.callback(cog, ctx, 3)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     assert len(embed.fields) == 3  # capped at limit=3
 
 
@@ -367,7 +369,7 @@ async def test_platform_lifecycle_renders_running_phase_with_no_pending():
     with patch("services.diagnostics_service.snapshot", return_value=snap):
         await cog.platform_lifecycle.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     assert "RUNNING" in (embed.description or "")
     field_names = {f.name for f in embed.fields}
     assert field_names == {"Pending request", "Recent events"}
@@ -382,7 +384,8 @@ async def test_platform_lifecycle_renders_running_phase_with_no_pending():
 async def test_platform_lifecycle_renders_pending_shutdown_with_grace():
     """DRAINING phase with grace-remaining displays the grace value so
     operators can see how much time the request has left before the
-    close-driver will fire."""
+    close-driver will fire.
+    """
     cog = _make_cog()
     ctx = _make_ctx()
 
@@ -401,7 +404,7 @@ async def test_platform_lifecycle_renders_pending_shutdown_with_grace():
     with patch("services.diagnostics_service.snapshot", return_value=snap):
         await cog.platform_lifecycle.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     pending_field = next(f for f in embed.fields if f.name == "Pending request")
     assert "shutdown" in pending_field.value
     assert "sigterm" in pending_field.value
@@ -414,7 +417,8 @@ async def test_platform_lifecycle_renders_close_executing_event_newest_first():
     """The close-driver records ``close_executing`` events; they must
     surface in this embed so an operator can confirm the executor ran
     after intent was recorded.  Recent events are oldest-last in the
-    snapshot but should be displayed newest-first."""
+    snapshot but should be displayed newest-first.
+    """
     cog = _make_cog()
     ctx = _make_ctx()
 
@@ -451,7 +455,7 @@ async def test_platform_lifecycle_renders_close_executing_event_newest_first():
     with patch("services.diagnostics_service.snapshot", return_value=snap):
         await cog.platform_lifecycle.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     events_field = next(f for f in embed.fields if f.name.startswith("Recent events"))
     body = events_field.value
     # All three event names should be present.
@@ -467,7 +471,8 @@ async def test_platform_lifecycle_renders_close_executing_event_newest_first():
 async def test_platform_lifecycle_degrades_gracefully_when_provider_unregistered():
     """Mirror build_caches_embed's KeyError fallback — render an
     informative embed instead of letting the exception escape into
-    ctx.send."""
+    ctx.send.
+    """
     cog = _make_cog()
     ctx = _make_ctx()
 
@@ -477,7 +482,7 @@ async def test_platform_lifecycle_degrades_gracefully_when_provider_unregistered
     ):
         await cog.platform_lifecycle.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     assert "not registered" in (embed.description or "")
 
 
@@ -486,7 +491,8 @@ async def test_lifecycle_shortcut_command_reuses_build_lifecycle_embed():
     """``!lifecycle`` (alias ``!lc``) is a top-level shortcut for
     ``!platform lifecycle``.  Operators don't need to remember the
     ``platform`` prefix during an incident.  Verifies the command
-    produces the same lifecycle embed as the platform subcommand."""
+    produces the same lifecycle embed as the platform subcommand.
+    """
     cog = _make_cog()
     ctx = _make_ctx()
 
@@ -501,13 +507,14 @@ async def test_lifecycle_shortcut_command_reuses_build_lifecycle_embed():
         await cog.lifecycle_shortcut.callback(cog, ctx)
 
     ctx.send.assert_awaited_once()
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     assert "RUNNING" in (embed.description or "")
 
 
 def test_lifecycle_shortcut_exposes_lc_alias():
     """The ``lc`` alias is the expected operator shorthand — assert it
-    explicitly so a future refactor cannot drop it without notice."""
+    explicitly so a future refactor cannot drop it without notice.
+    """
     from cogs.diagnostic_cog import DiagnosticCog
 
     cmd = DiagnosticCog.lifecycle_shortcut
@@ -530,7 +537,8 @@ async def test_platform_lifecycle_renders_close_completed_duration_metadata():
     """A ``close_completed`` event with ``duration_seconds`` metadata
     must surface the duration in the Recent events field so the embed
     is self-contained — no Prometheus lookup required for normal
-    shutdown / restart sequences."""
+    shutdown / restart sequences.
+    """
     cog = _make_cog()
     ctx = _make_ctx()
 
@@ -567,7 +575,7 @@ async def test_platform_lifecycle_renders_close_completed_duration_metadata():
     with patch("services.diagnostics_service.snapshot", return_value=snap):
         await cog.platform_lifecycle.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     events_field = next(f for f in embed.fields if f.name.startswith("Recent events"))
     body = events_field.value
     assert "close_completed" in body
@@ -579,7 +587,8 @@ async def test_platform_lifecycle_renders_close_completed_duration_metadata():
 async def test_platform_lifecycle_renders_close_timeout_metadata():
     """A ``close_timeout`` event surfaces ``timeout_seconds`` so
     operators see what budget the driver actually used — useful when
-    the constant has been tuned away from the default 20 s."""
+    the constant has been tuned away from the default 20 s.
+    """
     cog = _make_cog()
     ctx = _make_ctx()
 
@@ -609,7 +618,7 @@ async def test_platform_lifecycle_renders_close_timeout_metadata():
     with patch("services.diagnostics_service.snapshot", return_value=snap):
         await cog.platform_lifecycle.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     events_field = next(f for f in embed.fields if f.name.startswith("Recent events"))
     body = events_field.value
     assert "close_timeout" in body
@@ -621,7 +630,8 @@ async def test_platform_lifecycle_renders_close_timeout_metadata():
 async def test_platform_lifecycle_renders_startup_observed_flag():
     """The embed description surfaces the one-shot
     ``startup_duration_observed`` flag so operators can confirm
-    cold-boot timing was captured without scrolling to Prometheus."""
+    cold-boot timing was captured without scrolling to Prometheus.
+    """
     cog = _make_cog()
     ctx = _make_ctx()
 
@@ -636,7 +646,7 @@ async def test_platform_lifecycle_renders_startup_observed_flag():
     with patch("services.diagnostics_service.snapshot", return_value=snap):
         await cog.platform_lifecycle.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     description = embed.description or ""
     assert "Startup observed" in description
     assert "yes" in description
@@ -646,7 +656,8 @@ async def test_platform_lifecycle_renders_startup_observed_flag():
 async def test_platform_lifecycle_events_field_stays_under_discord_limit():
     """Discord caps embed field values at 1024 chars.  The lifecycle
     embed must respect that limit even when every event carries
-    metadata (which can balloon the rendered line length)."""
+    metadata (which can balloon the rendered line length).
+    """
     cog = _make_cog()
     ctx = _make_ctx()
 
@@ -674,6 +685,6 @@ async def test_platform_lifecycle_events_field_stays_under_discord_limit():
     with patch("services.diagnostics_service.snapshot", return_value=snap):
         await cog.platform_lifecycle.callback(cog, ctx)
 
-    embed = ctx.send.call_args.kwargs["embed"]
+    embed = await opened_report(ctx)
     events_field = next(f for f in embed.fields if f.name.startswith("Recent events"))
     assert len(events_field.value) <= 1024

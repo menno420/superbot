@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from core.events import bus
+from core.runtime import usage
 from services import (
     character_service,
     economy_service,
@@ -281,6 +282,7 @@ async def repair(user_id: int, guild_id: int, item: str) -> TradeResult:
             f"Repairing **{item}** costs **{cost}** 🪙 — you only have "
             f"**{balance}** 🪙.",
         )
+    usage.committed(guild_id, "economy.mining.repair")
     await bus.emit(
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,
@@ -385,6 +387,7 @@ async def craft(user_id: int, guild_id: int, item: str) -> TradeResult:
             action="craft",
             conn=conn,
         )
+    usage.committed(guild_id, "game.mining.craft")
     message = f"Crafted **{item}**!"
     if xp is not None:
         await game_xp_service.emit_award_events(xp)
@@ -437,6 +440,7 @@ async def quick_craft(user_id: int, guild_id: int) -> TradeResult:
             action="quick_craft",
             conn=conn,
         )
+    usage.committed(guild_id, "game.mining.quick_craft")
     if xp is not None:
         await game_xp_service.emit_award_events(xp)
         if xp.leveled_up:
@@ -477,6 +481,7 @@ async def sell(user_id: int, guild_id: int, item: str, qty: int) -> TradeResult:
             reason=market.SELL_REASON,
             actor_id=user_id,
         )
+    usage.committed(guild_id, "economy.mining.sell")
     await _emit_balance(guild_id, user_id, coins, new_balance, market.SELL_REASON)
     return TradeResult(
         True,
@@ -506,6 +511,7 @@ async def sell_all(user_id: int, guild_id: int) -> TradeResult:
             reason=market.SELL_REASON,
             actor_id=user_id,
         )
+    usage.committed(guild_id, "economy.mining.sell_all")
     await _emit_balance(guild_id, user_id, total, new_balance, market.SELL_REASON)
     sold = ", ".join(f"{qty}× {name}" for name, qty, _ in sellables)
     return TradeResult(
@@ -543,6 +549,7 @@ async def buy(user_id: int, guild_id: int, item: str) -> TradeResult:
             False,
             f"**{item}** costs **{price}** 🪙 — you only have **{balance}** 🪙.",
         )
+    usage.committed(guild_id, "economy.mining.buy")
     await _emit_balance(guild_id, user_id, -price, new_balance, market.BUY_REASON)
     return TradeResult(
         True,
@@ -691,6 +698,7 @@ async def vault_upgrade(user_id: int, guild_id: int) -> TradeResult:
             False,
             f"A vault upgrade costs **{cost}** 🪙 — you only have **{balance}** 🪙.",
         )
+    usage.committed(guild_id, "economy.mining.vault")
     await _emit_balance(
         guild_id,
         user_id,
@@ -807,6 +815,7 @@ async def build_structure(
             f"Building the {display} costs **{cost.coins}** 🪙 — you only have "
             f"**{balance}** 🪙.",
         )
+    usage.committed(guild_id, "economy.mining.build")
     await _emit_balance(guild_id, user_id, -cost.coins, new_balance, reason)
     new_name = structures.level_name(structure, level + 1)
     suffix = _build_success_suffix(structure, level + 1)
@@ -890,6 +899,7 @@ async def mine(user_id: int, guild_id: int) -> MineResult:
             depth=depth,
             conn=conn,
         )
+    usage.committed(guild_id, "game.mining.mine")
     if xp is not None:
         await game_xp_service.emit_award_events(xp)
     return MineResult(
@@ -919,6 +929,7 @@ async def harvest(user_id: int, guild_id: int) -> HarvestResult:
             action="harvest",
             conn=conn,
         )
+    usage.committed(guild_id, "game.mining.harvest")
     if xp is not None:
         await game_xp_service.emit_award_events(xp)
     return HarvestResult(
@@ -963,6 +974,7 @@ async def explore(user_id: int, guild_id: int) -> ExploreActionResult:
             depth=depth,
             conn=conn,
         )
+    usage.committed(guild_id, "game.mining.explore")
     if xp is not None:
         await game_xp_service.emit_award_events(xp)
     return ExploreActionResult(
@@ -1072,6 +1084,7 @@ async def cook(user_id: int, guild_id: int, fish: str, qty: int = 1) -> TradeRes
         await db.update_mining_item(suid, guild_id, fish, -qty, conn=conn)
         await db.update_mining_item(suid, guild_id, COOKED_FISH, qty, conn=conn)
 
+    usage.committed(guild_id, "game.mining.cook")
     gain = energy.RESTORE_VALUES.get(COOKED_FISH, 0)
     return TradeResult(
         True,
@@ -1251,6 +1264,7 @@ async def descend(user_id: int, guild_id: int) -> DescentResult:
                 action="depth_record",
                 conn=conn,
             )
+    usage.committed(guild_id, "game.mining.descend")
     if xp is not None:
         await game_xp_service.emit_award_events(xp)
     return DescentResult(
@@ -1269,6 +1283,7 @@ async def ascend(user_id: int, guild_id: int) -> DescentResult:
     if new_depth == depth:
         return DescentResult(moved=False, depth=depth)
     await db.set_depth(suid, guild_id, new_depth)
+    usage.committed(guild_id, "game.mining.ascend")
     return DescentResult(moved=True, depth=new_depth)
 
 
@@ -1441,6 +1456,7 @@ async def dig(user_id: int, guild_id: int, direction: str) -> DigResult:
         )
         if mined is not None:
             awards.append(mined)
+    usage.committed(guild_id, "game.mining.dig")
     for award in awards:
         await game_xp_service.emit_award_events(award)
     xp_note = next((a.note for a in awards if a.leveled_up), None)

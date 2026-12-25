@@ -17,7 +17,7 @@ from utils import db
 from utils.guild_config_accessors import invalidate_xp_threshold_roles
 from utils.helpers import normalize_name
 from utils.ui_constants import ROLE_COLOR
-from views.private_panel import launch_private
+from views.private_panel import launch_private, private_report
 from views.roles._helpers import _find_role_normalized, _parse_color
 from views.roles.hub_panel import (  # noqa: F401 — re-exported for callers/tests
     RoleHubPanelView,
@@ -336,7 +336,7 @@ class RoleCog(commands.Cog):
     async def debug_roles(self, ctx: commands.Context) -> None:
         """Print all role names for verification."""
         names = [r.name for r in ctx.guild.roles]
-        await ctx.send(f"Roles: {', '.join(names)}")
+        await private_report(ctx, f"Roles: {', '.join(names)}")
 
     @commands.command(
         name="refreshmembers",
@@ -478,7 +478,9 @@ class RoleCog(commands.Cog):
         """List all active reaction roles in this server."""
         rows = await reaction_role_service.list_bindings(ctx.guild.id)
         if not rows:
-            await ctx.send("No reaction roles configured.", delete_after=8)
+            await private_report(
+                ctx, "No reaction roles configured.", permission="manage_roles"
+            )
             return
         lines = []
         for r in rows:
@@ -490,7 +492,7 @@ class RoleCog(commands.Cog):
             description="\n".join(lines),
             color=ROLE_COLOR,
         )
-        await ctx.send(embed=embed)
+        await private_report(ctx, embed=embed, permission="manage_roles")
 
     # ------------------------------------------------------------------ on_member_join
 

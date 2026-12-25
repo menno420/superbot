@@ -61,7 +61,7 @@ from cogs.rps_tournament.rules import (
     determine_winner,
     normalize_move,
 )
-from core.runtime import tasks
+from core.runtime import tasks, usage
 from core.runtime.permission_checks import admin_or_owner
 from services import (  # noqa: F401 — game_state_service kept for back-compat patch sites
     economy_service,
@@ -71,6 +71,7 @@ from services import (  # noqa: F401 — game_state_service kept for back-compat
 )
 from utils.terminal_guard import SettleOnceMixin
 from utils.ui_constants import INFO_COLOR
+from views.private_panel import private_report
 from views.rps import _RpsRegistrationView
 from views.rps._helpers import RPS_PVP_ESCROW_SUBSYSTEM
 
@@ -691,6 +692,8 @@ class RockPaperScissorsCog(
                 free_reason="rps:tournament_free_reward",
             )
             msg_lines = [f"🏆 **{winner.display_name}** has won the RPS Tournament! 🏆"]
+            if result.paid:
+                usage.committed(guild.id, "game.rps.tournament")
             if result.paid and self.entry_fee > 0:
                 msg_lines.append(
                     f"💰 Payout: **{result.amount}** 🪙 "
@@ -737,13 +740,15 @@ class RockPaperScissorsCog(
     async def rps_settings(self, ctx, setting: str, value):
         """Updates bot settings."""
         if setting not in self.settings:
-            await ctx.send(
+            await private_report(
+                ctx,
                 f"Invalid setting. Available settings: {', '.join(self.settings.keys())}",
             )
             return
         if setting == "default_mode":
             if value not in self.game_modes:
-                await ctx.send(
+                await private_report(
+                    ctx,
                     f"Invalid game mode. Available modes: {', '.join(self.game_modes.keys())}",
                 )
                 return
@@ -753,12 +758,12 @@ class RockPaperScissorsCog(
                 if value % 2 == 0 or value < 1:
                     raise ValueError
             except ValueError:
-                await ctx.send(
-                    "Please provide an odd positive integer for default_best_of.",
+                await private_report(
+                    ctx, "Please provide an odd positive integer for default_best_of."
                 )
                 return
         self.settings[setting] = value
-        await ctx.send(f"Setting `{setting}` updated to `{value}`.")
+        await private_report(ctx, f"Setting `{setting}` updated to `{value}`.")
 
     # ------------------------------------------------------------------
     # Quick-play RPS with coins (button-based, single-player vs bot)

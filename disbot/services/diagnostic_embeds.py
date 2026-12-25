@@ -1187,6 +1187,8 @@ def build_runtime_embed() -> discord.Embed:
     from services import diagnostics_service
 
     snap = diagnostics_service.snapshot_all()
+    # Raw logs have their own bounded, owner-only reader.
+    snap.pop("recent_errors", None)
     embed = discord.Embed(
         title="🛰 Runtime snapshot",
         description=f"{len(snap)} provider(s) registered.",

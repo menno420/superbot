@@ -35,6 +35,7 @@ import logging
 
 import discord
 
+from core.runtime import usage
 from core.runtime.interaction_helpers import safe_defer
 from utils.cards import Card
 from utils.poker.engine import Action, Player, PokerError, PokerGame
@@ -129,6 +130,7 @@ class PokerTable:
         self.user_by_id: dict[int, discord.abc.User] = {host.id: host}
         self.messages: dict[int, discord.InteractionMessage] = {}
         self.game: PokerGame | None = None
+        self._last_counted_hand: int | None = None
         self.public_message: discord.Message | None = None
         self.started = False
         self.ended = False
@@ -237,8 +239,7 @@ class PokerTable:
             button=0,
         )
         self.game.begin_hand()
-        self._schedule_turn()
-        await self._broadcast()
+        await self._advance_after_state_change()
 
     async def deal_next_hand(self, interaction: discord.Interaction) -> None:
         if interaction.user.id != self.host.id:
@@ -267,8 +268,7 @@ class PokerTable:
         except PokerError:
             await self._teardown("Not enough funded players to continue.")
             return
-        self._schedule_turn()
-        await self._broadcast()
+        await self._advance_after_state_change()
 
     async def handle_action(
         self,
@@ -307,10 +307,15 @@ class PokerTable:
     async def _advance_after_state_change(self) -> None:
         if self.game is not None and self.game.is_hand_over:
             self._cancel_turn()
-            await self._broadcast()
+            # A deal can end immediately on forced all-ins. Count one table
+            # result before any network I/O, including on a timeout fold.
+            guild = getattr(self.channel, "guild", None)
+            if guild is not None and self.game.hand_number != self._last_counted_hand:
+                self._last_counted_hand = self.game.hand_number
+                usage.committed(guild.id, "game.poker.hand")
         else:
             self._schedule_turn()
-            await self._broadcast()
+        await self._broadcast()
 
     # ----------------------------------------------------------- turn timer
 

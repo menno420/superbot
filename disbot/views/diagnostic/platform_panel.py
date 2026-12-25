@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import discord
 
+from config import is_platform_owner
 from core.runtime.interaction_helpers import safe_defer, safe_edit
 from services.diagnostic_embeds import (
     build_anchors_embed,
@@ -226,6 +227,10 @@ async def _dispatch(name: str, interaction: discord.Interaction) -> discord.Embe
     if name == "status":
         return build_status_embed(bot)  # type: ignore[arg-type]
     if name == "runtime":
+        if not is_platform_owner(interaction.user.id):
+            return discord.Embed(
+                description="Only the bot owner can read raw worker diagnostics. Choose Health for a server report."
+            )
         return build_runtime_embed()
     if name == "lifecycle":
         return build_lifecycle_embed()

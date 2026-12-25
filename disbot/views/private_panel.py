@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import io
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Literal
 
 import discord
@@ -18,7 +20,18 @@ from views.base import BaseView
 from views.navigation import help_nav_attachments, help_nav_send_kwargs
 
 Panel = tuple[discord.Embed, discord.ui.View | None]
-Builder = Callable[[discord.Interaction], Awaitable[Panel | list[Panel]]]
+
+
+@dataclass(frozen=True)
+class PrivateExport:
+    content: str
+    filename: str
+    data: bytes
+
+
+Builder = Callable[
+    [discord.Interaction], Awaitable[Panel | list[Panel] | PrivateExport]
+]
 Permission = Literal[
     "administrator", "manage_guild", "manage_roles", "manage_channels", "platform_owner"
 ]
@@ -39,7 +52,10 @@ class PrivateLauncher(BaseView):
     """The channel sees just a short-lived button bound to the invoking member."""
 
     def __init__(
-        self, ctx: commands.Context, build: Builder, permission: Permission | None
+        self,
+        ctx: commands.Context | discord.Message,
+        build: Builder,
+        permission: Permission | None,
     ) -> None:
         super().__init__(ctx.author)
         self.actor_id = ctx.author.id
@@ -67,7 +83,7 @@ class PrivateLauncher(BaseView):
             ):
                 observed.outcome = "denied"
                 await interaction.response.send_message(
-                    "Only the bot owner can read worker logs."
+                    "Only the bot owner can open this report."
                     if self.permission == "platform_owner"
                     else "You cannot open this panel. Run the command again with the required server permission.",
                     ephemeral=True,
@@ -82,6 +98,18 @@ class PrivateLauncher(BaseView):
                 return
             try:
                 result = await self.build(interaction)
+                if isinstance(result, PrivateExport):
+                    # Every click gets its own file handle. Never reuse a closed upload.
+                    await interaction.edit_original_response(
+                        content=result.content,
+                        attachments=[
+                            discord.File(
+                                io.BytesIO(result.data), filename=result.filename
+                            )
+                        ],
+                        allowed_mentions=discord.AllowedMentions.none(),
+                    )
+                    return
                 panels = result if isinstance(result, list) else [result]
                 embed, view = panels[0]
             except Exception:
@@ -121,6 +149,34 @@ async def launch_private(
         "Only the person who ran the command can open this panel.",
         view=view,
     )
+
+
+async def owner_report(ctx: commands.Context, content: str) -> None:
+    """Recheck platform ownership when the result of a worker operation opens."""
+    await private_report(ctx, content, permission="platform_owner")
+
+
+async def private_report(
+    ctx: commands.Context,
+    content: str | None = None,
+    *,
+    embed: discord.Embed | None = None,
+    permission: Permission = "administrator",
+) -> None:
+    """Deliver an already computed result without repeating an operator action."""
+    if ctx.guild is None:
+        # Owner commands can be invoked in a DM, already a private conversation.
+        await ctx.send(
+            content, embed=embed, allowed_mentions=discord.AllowedMentions.none()
+        )
+        return
+
+    async def build(_: discord.Interaction) -> tuple[discord.Embed, None]:
+        return (
+            embed if embed is not None else discord.Embed(description=content)
+        ), None
+
+    await launch_private(ctx, build, permission=permission)
 
 
 async def private_response(

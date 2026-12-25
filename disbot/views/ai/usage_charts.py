@@ -299,27 +299,13 @@ def report_card(r: Report, detail: str) -> Card:
             "transactions",
             "Separate from actions",
             (
-                Reading(
-                    "Quiz results",
-                    str(
-                        sum(
-                            n for name, n in r.games.items() if name.startswith("quiz.")
-                        )
-                    ),
-                    BLUE,
-                ),
-                Reading(
-                    "XP awards",
-                    str(
-                        sum(n for name, n in r.games.items() if name.startswith("xp."))
-                    ),
-                    MINT,
-                ),
+                Reading("Game outcomes", f"{r.game_results.total():,}", BLUE),
+                Reading("XP awards", f"{r.awards.total():,}", MINT),
             ),
         )
-        top = _ranked("Games", r.games)
+        top = _ranked("Game outcomes", r.game_results)
         bottom = _ranked("Economy", r.economy)
-        note = "One game can award XP to several players"
+        note = "See text report for XP and more results"
     elif detail == "Providers":
         top = _trend(r, "calls")
         bottom = _ranked("Calls by provider", r.providers)

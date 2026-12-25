@@ -26,6 +26,7 @@ from discord.ext import commands
 
 from cogs.admin_cog import AdminCog
 from services.command_tree_sync import SyncOutcome
+from tests.support.private_reports import opened_report
 
 
 def _ctx(*, guild: bool = True) -> MagicMock:
@@ -96,8 +97,7 @@ async def test_syncslash_default_scope_is_guild():
     cog.bot.tree.copy_global_to.assert_called_once_with(guild=ctx.guild)
     cog.bot.tree.sync.assert_awaited_once_with(guild=ctx.guild)
     ctx.send.assert_awaited_once()
-    args, kwargs = ctx.send.call_args
-    msg = args[0] if args else kwargs.get("content", "")
+    msg = (await opened_report(ctx)).description
     assert "synced" in msg.lower()
     assert "**2**" in msg
     assert "TestGuild" in msg
@@ -122,7 +122,8 @@ async def test_syncslash_explicit_guild_scope():
 @pytest.mark.asyncio
 async def test_syncslash_global_default_goes_through_gated_helper():
     """Plain ``global`` routes through the diff-gated helper, not an
-    unconditional ``tree.sync()``."""
+    unconditional ``tree.sync()``.
+    """
     cog = _admin_cog()
     ctx = _ctx()
     outcome = SyncOutcome(
@@ -140,8 +141,7 @@ async def test_syncslash_global_default_goes_through_gated_helper():
 
     helper.assert_awaited_once_with(cog.bot, enabled=True)
     cog.bot.tree.copy_global_to.assert_not_called()
-    args, kwargs = ctx.send.call_args
-    msg = args[0] if args else kwargs.get("content", "")
+    msg = (await opened_report(ctx)).description
     assert "Synced global" in msg
     assert "+1 added" in msg and "-1 removed" in msg
     assert "`btd6 round`" in msg
@@ -160,8 +160,7 @@ async def test_syncslash_global_unchanged_skips_with_message():
     ):
         await cog.sync_slash_commands.callback(cog, ctx, "global")
 
-    args, kwargs = ctx.send.call_args
-    msg = args[0] if args else kwargs.get("content", "")
+    msg = (await opened_report(ctx)).description
     assert "already in sync" in msg
     assert "force" in msg.lower()
 
@@ -178,8 +177,7 @@ async def test_syncslash_global_fetch_failed_surfaces_message():
     ):
         await cog.sync_slash_commands.callback(cog, ctx, "global")
 
-    args, kwargs = ctx.send.call_args
-    msg = args[0] if args else kwargs.get("content", "")
+    msg = (await opened_report(ctx)).description
     assert "Couldn't fetch" in msg
     assert "force" in msg.lower()
 
@@ -201,8 +199,7 @@ async def test_syncslash_global_sync_failed_reports_diff_and_failure():
     ):
         await cog.sync_slash_commands.callback(cog, ctx, "global")
 
-    args, kwargs = ctx.send.call_args
-    msg = args[0] if args else kwargs.get("content", "")
+    msg = (await opened_report(ctx)).description
     assert "failed" in msg.lower()
     assert "+1 added" in msg
 
@@ -223,8 +220,7 @@ async def test_syncslash_global_force_does_unconditional_sync():
     helper.assert_not_awaited()
     cog.bot.tree.sync.assert_awaited_once_with()
     cog.bot.tree.copy_global_to.assert_not_called()
-    args, kwargs = ctx.send.call_args
-    msg = args[0] if args else kwargs.get("content", "")
+    msg = (await opened_report(ctx)).description
     assert "Force-synced" in msg
     assert "**1**" in msg
     assert "Propagation" in msg
@@ -241,8 +237,7 @@ async def test_syncslash_global_force_handles_http_failure():
 
     await cog.sync_slash_commands.callback(cog, ctx, "global", "force")
 
-    args, kwargs = ctx.send.call_args
-    msg = args[0] if args else kwargs.get("content", "")
+    msg = (await opened_report(ctx)).description
     assert "Global sync failed" in msg
     assert "HTTPException" in msg
 
@@ -263,8 +258,7 @@ async def test_syncslash_clear_scope_clears_guild_copies():
     cog.bot.tree.sync.assert_awaited_once_with(guild=ctx.guild)
     # clear must NOT re-copy the global commands (that would re-create the dupes).
     cog.bot.tree.copy_global_to.assert_not_called()
-    args, kwargs = ctx.send.call_args
-    msg = args[0] if args else kwargs.get("content", "")
+    msg = (await opened_report(ctx)).description
     assert "Cleared" in msg
     assert "TestGuild" in msg
 
@@ -294,8 +288,7 @@ async def test_syncslash_clear_handles_http_failure():
 
     await cog.sync_slash_commands.callback(cog, ctx, "clear")
 
-    args, kwargs = ctx.send.call_args
-    msg = args[0] if args else kwargs.get("content", "")
+    msg = (await opened_report(ctx)).description
     assert "Clear failed" in msg
 
 
@@ -307,8 +300,7 @@ async def test_syncslash_guild_message_points_to_clear_for_duplicates():
 
     await cog.sync_slash_commands.callback(cog, ctx, "guild")
 
-    args, kwargs = ctx.send.call_args
-    msg = args[0] if args else kwargs.get("content", "")
+    msg = (await opened_report(ctx)).description
     assert "clear" in msg.lower()
 
 
@@ -325,8 +317,7 @@ async def test_syncslash_rejects_unknown_scope():
     await cog.sync_slash_commands.callback(cog, ctx, "everywhere")
 
     cog.bot.tree.sync.assert_not_called()
-    args, kwargs = ctx.send.call_args
-    msg = args[0] if args else kwargs.get("content", "")
+    msg = (await opened_report(ctx)).description
     assert "Invalid scope" in msg
 
 
@@ -371,8 +362,7 @@ async def test_slashes_lists_guild_commands_by_default():
 
     cog.bot.tree.get_commands.assert_called_once_with(guild=ctx.guild)
     ctx.send.assert_awaited_once()
-    _args, kwargs = ctx.send.call_args
-    embed = kwargs["embed"]
+    embed = await opened_report(ctx)
     assert "Guild" in (embed.title or "")
     assert "`/games`" in (embed.description or "")
     assert "`/help`" in (embed.description or "")
@@ -387,8 +377,7 @@ async def test_slashes_global_scope_lists_without_guild():
     await cog.list_slash_commands.callback(cog, ctx, "global")
 
     cog.bot.tree.get_commands.assert_called_once_with()
-    _args, kwargs = ctx.send.call_args
-    embed = kwargs["embed"]
+    embed = await opened_report(ctx)
     assert "Global" in (embed.title or "")
 
 
@@ -400,8 +389,7 @@ async def test_slashes_empty_tree_surfaces_message():
 
     await cog.list_slash_commands.callback(cog, ctx)
 
-    args, kwargs = ctx.send.call_args
-    msg = args[0] if args else kwargs.get("content", "")
+    msg = (await opened_report(ctx)).description
     assert "No guild-local slash commands registered" in msg
     assert "!syncslash guild" in msg
 
@@ -418,8 +406,7 @@ async def test_slashes_lists_commands_sorted_by_name():
 
     await cog.list_slash_commands.callback(cog, ctx)
 
-    _args, kwargs = ctx.send.call_args
-    description = kwargs["embed"].description or ""
+    description = (await opened_report(ctx)).description or ""
     # Order in the rendered description must be alphabetical.
     admin_pos = description.find("/admin")
     games_pos = description.find("/games")

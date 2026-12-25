@@ -180,3 +180,109 @@ async def test_lost_stake_counts_once_even_without_payout(events, monkeypatch):
         )
         assert not result.paid
     assert [e.feature for e in events] == ["economy.wager.loss"]
+
+
+async def test_mining_after_commit_and_no_result_on_rollback(events, monkeypatch):
+    from services import mining_workflow as mine
+
+    @asynccontextmanager
+    async def failing():
+        yield object()
+        assert not events
+        raise RuntimeError("rolled back")
+
+    monkeypatch.setattr(mine.db, "get_mining_inventory", AsyncMock(return_value={}))
+    monkeypatch.setattr(mine.db, "update_mining_item", AsyncMock())
+    monkeypatch.setattr(mine.character_service, "perks_of", AsyncMock(return_value={}))
+    monkeypatch.setattr(mine.game_xp_service, "award", AsyncMock(return_value=None))
+    monkeypatch.setattr(mine.db, "transaction", failing)
+    with pytest.raises(RuntimeError, match="rolled back"):
+        await mine.harvest(8, 7)
+    assert not events
+    monkeypatch.setattr(mine.db, "transaction", transaction)
+    await mine.harvest(8, 7)
+    assert [e.feature for e in events] == ["game.mining.harvest"]
+
+
+async def test_farm_reports_one_collection_and_one_transaction(events, monkeypatch):
+    from services import farm_workflow as farm
+
+    monkeypatch.setattr(
+        farm, "_read_farm", AsyncMock(side_effect=[(1, 0, 0, 0), (1, 3, 0, 0)])
+    )
+    monkeypatch.setattr(farm.character_service, "perks_of", AsyncMock(return_value={}))
+    monkeypatch.setattr(farm.db, "transaction", transaction)
+    monkeypatch.setattr(farm.db, "set_chicken_farm", AsyncMock())
+    monkeypatch.setattr(
+        farm.economy_service, "credit_in_txn", AsyncMock(return_value=6)
+    )
+    monkeypatch.setattr(farm.score_service, "add", AsyncMock())
+    monkeypatch.setattr(farm.game_xp_service, "award", AsyncMock(return_value=None))
+    monkeypatch.setattr(farm.bus, "emit", AsyncMock())
+    await farm.collect(8, 7)
+    assert not events
+    await farm.collect(8, 7)
+    assert [e.feature for e in events] == ["game.farm.collect", "economy.farm.collect"]
+
+
+async def test_adventure_terminal_transition_only(events, monkeypatch):
+    from services import adventure_service as adv
+
+    game = SimpleNamespace(
+        status=adv.ACTIVE,
+        guild_id=7,
+        state=None,
+        ending=None,
+        note="",
+        is_open=False,
+        awards=[],
+    )
+    monkeypatch.setattr(adv.pool, "transaction", transaction)
+    for name in ("get", "players", "save"):
+        monkeypatch.setattr(adv.db, name, AsyncMock())
+    monkeypatch.setattr(adv, "_game", AsyncMock(return_value=game))
+    for status in (adv.ACTIVE, adv.FINISHED, adv.FINISHED):
+        async with adv._change(456) as (row, _conn):
+            row.status = status
+    assert [e.feature for e in events] == ["game.adventure.finish"]
+    usage.committed(7, "game.adventure.finish", receipt=456)
+    assert events[0].event_id == events[1].event_id
+
+
+def test_game_breakdown_does_not_sum_overlapping_counts():
+    r = usage_service.Report(1, datetime.now(timezone.utc), True)
+    r.games.update(
+        {
+            "mining.dig": 3,
+            "xp.mining": 5,
+            "fishing.cast": 2,
+            "farm.collect": 1,
+            "rps.pvp": 1,
+        }
+    )
+    r.economy.update({"farm.collect": 1})
+    assert r.game_results.total() == 7 and r.awards.total() == 5 and not r.activity
+    assert r.economy.total() == 1
+    embed = build_usage_embed(r, "Games & economy")
+    names = [f.name for f in embed.fields]
+    assert "Game outcomes · 7" in names and "XP awards · 5" in names
+    assert "Completed transactions · 1" in names
+    card = report_card(r, "Games & economy")
+    assert "Game outcomes" in str(card) and "XP awards" in str(card)
+
+
+async def test_poker_counts_hands_instead_of_seats_or_refreshes(events):
+    from views.casino.poker_table import PokerTable
+
+    channel = SimpleNamespace(guild=SimpleNamespace(id=7))
+    table = PokerTable(None, channel, 88, SimpleNamespace(id=9))
+    table._broadcast = AsyncMock()
+    table.game = SimpleNamespace(is_hand_over=False, hand_number=1, current_player=None)
+    await table._advance_after_state_change()
+    assert not events
+    table.game.is_hand_over = True
+    for hand in (1, 1, 2, 2):
+        table.game.hand_number = hand
+        await table._advance_after_state_change()
+    assert [e.feature for e in events] == ["game.poker.hand"] * 2
+    assert events[0].event_id != events[1].event_id

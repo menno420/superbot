@@ -31,6 +31,7 @@ async def test_resolve_pvp_settles_once_no_double_payout_or_post():
     channel.send = AsyncMock()
 
     with (
+        patch("views.blackjack.pvp_view.usage.committed") as meter,
         patch(
             "views.blackjack.pvp_view._clear_pvp_match",
             new_callable=AsyncMock,
@@ -50,6 +51,7 @@ async def test_resolve_pvp_settles_once_no_double_payout_or_post():
         await _resolve_pvp(state, channel)
 
     mock_settle.assert_awaited_once()
+    meter.assert_called_once_with(111, "game.blackjack.pvp")
     channel.send.assert_awaited_once()
     mock_clear.assert_awaited_once()
 
@@ -65,6 +67,7 @@ async def test_resolve_pvp_tie_refunds_once():
     channel.send = AsyncMock()
 
     with (
+        patch("views.blackjack.pvp_view.usage.committed") as meter,
         patch(
             "views.blackjack.pvp_view._clear_pvp_match",
             new_callable=AsyncMock,
@@ -83,4 +86,5 @@ async def test_resolve_pvp_tie_refunds_once():
 
     mock_refund.assert_awaited_once()
     mock_settle.assert_not_called()
+    meter.assert_called_once_with(111, "game.blackjack.pvp")
     channel.send.assert_awaited_once()

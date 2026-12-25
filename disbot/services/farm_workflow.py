@@ -24,6 +24,7 @@ import time
 from dataclasses import dataclass
 
 from core.events import bus
+from core.runtime import usage
 from services import (
     character_service,
     economy_service,
@@ -207,6 +208,8 @@ async def collect(user_id: int, guild_id: int) -> CollectResult:
             conn=conn,
         )
 
+    usage.committed(guild_id, "game.farm.collect")
+    usage.committed(guild_id, "economy.farm.collect")
     await bus.emit(
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,
@@ -290,6 +293,8 @@ async def buy_chicken(user_id: int, guild_id: int) -> PurchaseResult:
             f"🐔 A new hen costs **{price}** 🪙 — you only have **{balance}** 🪙.",
         )
 
+    usage.committed(guild_id, "game.farm.chicken")
+    usage.committed(guild_id, "economy.farm.chicken")
     await bus.emit(
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,
@@ -352,6 +357,8 @@ async def upgrade_coop(user_id: int, guild_id: int) -> PurchaseResult:
             f"**{balance}** 🪙.",
         )
 
+    usage.committed(guild_id, "game.farm.coop")
+    usage.committed(guild_id, "economy.farm.coop")
     await bus.emit(
         economy_service.EVT_BALANCE_CHANGED,
         guild_id=guild_id,
