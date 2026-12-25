@@ -43,7 +43,7 @@ while you are away
 counting and word chain channels
 - Coins: !daily every day, !work once an hour, !farm, games. !balance shows them, \
 !shop spends them, !pay gives some away
-- Your level and XP: !rank. Who is on top: !leaderboard (the button \
+- Member card: !profile, or !profile @member. Level and XP: !rank. Who is on top: !leaderboard (the button \
 "Hide me" under it takes you off). Your own preferences: !myprofile
 - Private talk with staff: !ticket
 - Reminder: they type !remind <minutes> <text> themselves, you cannot set one for \
@@ -64,8 +64,8 @@ _ADMINS = """\
 For administrators:
 - First set-up, in a few steps: !setup. All settings: !settings
 - AI on or off, per channel or for the whole server: !ai, then "Turn on or off"
-- You can propose a change of the welcome and goodbye messages, the time of quiz \
-questions and points for thanks: they just ask you, and press the button you show
+- You can propose changes of the welcome and goodbye messages, quiz time and points \
+for thanks: they ask you and press your button
 - Welcome message: !welcome, then the button to its settings
 - Spam filter !automod, blocked words !wordmenu, logs such as deleted messages !logging, roles !roles, \
 channels !channelmenu, tickets !ticketsetup"""

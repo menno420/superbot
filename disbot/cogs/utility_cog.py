@@ -10,11 +10,11 @@ from discord import app_commands
 from discord.ext import commands
 from discord.ext import tasks as loops
 
-from core.runtime.interaction_helpers import help_ctx_shim, safe_defer
+from core.runtime.interaction_helpers import help_ctx_shim, safe_defer, safe_followup
 from core.runtime.permission_checks import perms_or_owner
 from services import reminder_service
 from utils import embeds as em
-from utils.ui_constants import INFO_COLOR, SUCCESS_COLOR, UTILITY_COLOR
+from utils.ui_constants import INFO_COLOR, UTILITY_COLOR
 from views.base import HubView, send_panel
 from views.hub_children import HubChildButton, discover_hub_children
 from views.navigation import (
@@ -51,6 +51,42 @@ def _format_child_label(subsystem: str, meta: dict) -> str:
     emoji = meta.get("emoji") or ""
     display = meta.get("display_name") or subsystem
     return f"{emoji} {display}".strip()[:80]
+
+
+async def _send_card(ctx: commands.Context, member: discord.Member) -> None:
+    """The member card as an answer to a typed command."""
+    from views.members.card import build_card
+
+    embed, file, view = await build_card(member, ctx.author, ctx.channel)
+    message = await ctx.send(
+        embed=embed,
+        file=file,
+        view=view,
+        allowed_mentions=discord.AllowedMentions.none(),
+    )
+    if view is not None:
+        view.message = message
+
+
+async def _follow_with_card(
+    interaction: discord.Interaction,
+    member: discord.Member | discord.User,
+    *,
+    ephemeral: bool = False,
+) -> None:
+    """The member card after a press or a slash command."""
+    from views.members.card import build_card
+
+    if not isinstance(member, discord.Member):
+        await safe_followup(interaction, "This only works in a server.", ephemeral=True)
+        return
+    embed, file, view = await build_card(member, interaction.user, interaction.channel)
+    more: dict = {"view": view} if view is not None else {}
+    if file is not None:
+        more["file"] = file
+    message = await safe_followup(interaction, embed=embed, ephemeral=ephemeral, **more)
+    if view is not None:
+        view.message = message
 
 
 #: One reaction for each answer of a poll. Ten has an emoji of its own.
@@ -218,57 +254,59 @@ class UtilityCog(commands.Cog):
     async def info(self, ctx, target: str = "server", member: discord.Member = None):
         """Show server or user info.  !info [server|user] [@mention]"""
         if target.lower() in ("user", "u") or member:
-            member = member or ctx.author
-            embed = discord.Embed(
-                title=f"User Info — {member}",
-                color=SUCCESS_COLOR,
-            )
-            embed.set_thumbnail(url=member.display_avatar.url)
-            embed.add_field(name="Username", value=member.name, inline=True)
-            embed.add_field(name="User ID", value=str(member.id), inline=True)
-            embed.add_field(
-                name="Joined Server",
-                value=member.joined_at.strftime("%Y-%m-%d"),
-                inline=True,
-            )
-            embed.add_field(
-                name="Joined Discord",
-                value=member.created_at.strftime("%Y-%m-%d"),
-                inline=True,
-            )
-            embed.set_footer(text=f"Requested by {ctx.author}")
-        else:
-            guild = ctx.guild
-            embed = discord.Embed(
-                title=f"{guild.name}",
-                description="Server Information",
-                color=INFO_COLOR,
-            )
-            embed.add_field(name="Owner", value=guild.owner.mention, inline=True)
-            embed.add_field(name="Members", value=str(guild.member_count), inline=True)
-            embed.add_field(
-                name="Boost Level",
-                value=str(guild.premium_tier),
-                inline=True,
-            )
-            embed.add_field(
-                name="Created",
-                value=guild.created_at.strftime("%Y-%m-%d"),
-                inline=True,
-            )
-            embed.add_field(
-                name="Text Channels",
-                value=str(len(guild.text_channels)),
-                inline=True,
-            )
-            embed.add_field(
-                name="Voice Channels",
-                value=str(len(guild.voice_channels)),
-                inline=True,
-            )
-            if guild.icon:
-                embed.set_thumbnail(url=guild.icon.url)
+            await _send_card(ctx, member or ctx.author)
+            return
+        guild = ctx.guild
+        embed = discord.Embed(
+            title=f"{guild.name}",
+            description="Server Information",
+            color=INFO_COLOR,
+        )
+        embed.add_field(name="Owner", value=guild.owner.mention, inline=True)
+        embed.add_field(name="Members", value=str(guild.member_count), inline=True)
+        embed.add_field(
+            name="Boost Level",
+            value=str(guild.premium_tier),
+            inline=True,
+        )
+        embed.add_field(
+            name="Created",
+            value=guild.created_at.strftime("%Y-%m-%d"),
+            inline=True,
+        )
+        embed.add_field(
+            name="Text Channels",
+            value=str(len(guild.text_channels)),
+            inline=True,
+        )
+        embed.add_field(
+            name="Voice Channels",
+            value=str(len(guild.voice_channels)),
+            inline=True,
+        )
+        if guild.icon:
+            embed.set_thumbnail(url=guild.icon.url)
         await ctx.send(embed=embed)
+
+    @commands.command(name="profile")
+    @commands.guild_only()
+    async def profile(self, ctx, member: discord.Member = None):
+        """Show your member card, or that of another member."""
+        await _send_card(ctx, member or ctx.author)
+
+    @app_commands.command(
+        name="profile",
+        description="Show your member card, or that of another member.",
+    )
+    @app_commands.describe(member="Whose card to show (you, if you leave it out).")
+    @app_commands.guild_only()
+    async def profile_slash(
+        self,
+        interaction: discord.Interaction,
+        member: discord.Member | None = None,
+    ) -> None:
+        if await safe_defer(interaction):
+            await _follow_with_card(interaction, member or interaction.user)
 
     @commands.command(
         name="serverinfo",
@@ -580,26 +618,8 @@ class _UtilityPanelView(HubView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ):
-        member = interaction.user
-        embed = discord.Embed(
-            title=f"User Info — {member}",
-            color=SUCCESS_COLOR,
-        )
-        embed.set_thumbnail(url=member.display_avatar.url)
-        embed.add_field(name="Username", value=member.name, inline=True)
-        embed.add_field(name="User ID", value=str(member.id), inline=True)
-        embed.add_field(
-            name="Joined Server",
-            value=member.joined_at.strftime("%Y-%m-%d"),  # type: ignore[union-attr]
-            inline=True,
-        )
-        embed.add_field(
-            name="Joined Discord",
-            value=member.created_at.strftime("%Y-%m-%d"),
-            inline=True,
-        )
-        embed.set_footer(text="Click ↩ Overview to return.")
-        await interaction.response.edit_message(embed=embed, view=self)
+        if await safe_defer(interaction, ephemeral=True, thinking=True):
+            await _follow_with_card(interaction, interaction.user, ephemeral=True)
 
     @discord.ui.button(label="🖼️ Avatar", style=discord.ButtonStyle.blurple, row=0)
     async def avatar_btn(self, interaction: discord.Interaction, _: discord.ui.Button):

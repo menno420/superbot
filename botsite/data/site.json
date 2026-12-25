@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T01:16:00Z",
+    "generated_at": "2026-12-25T01:24:49Z",
     "build": {
-      "commit": "ece03f48",
-      "subject": "Merge the member fixes",
-      "committed_at": "2026-12-25T01:16:00Z"
+      "commit": "bd23e083",
+      "subject": "Merge the menus branch",
+      "committed_at": "2026-12-25T01:24:49Z"
     }
   },
   "counts": {
-    "commands": 543,
+    "commands": 545,
     "features": 48,
     "games": 12
   },
@@ -3953,7 +3953,6 @@
       "type": "prefix",
       "feature": "mining",
       "aliases": [
-        "profile",
         "char"
       ],
       "category": "economy",
@@ -16475,6 +16474,42 @@
       "text": "Starts a poll with 2 to 10 answers. Members vote by reacting.",
       "usage": "Create a simple reaction poll.",
       "description": "Create a simple reaction poll.",
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "profile",
+      "parent": "",
+      "type": "prefix",
+      "feature": "utility",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Shows your member card: level, server rank and how long you are here. Add a name for someone else.",
+      "usage": "Show your member card, or that of another member.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "profile",
+      "parent": "",
+      "type": "slash",
+      "feature": "utility",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Shows your member card: level, server rank and how long you are here. Add a name for someone else.",
+      "usage": "Show your member card, or that of another member.",
+      "description": null,
       "use_cases": null,
       "examples": [],
       "status": "finished",

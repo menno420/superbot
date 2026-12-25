@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T01:16:00Z",
+    "generated_at": "2026-12-25T01:24:49Z",
     "build": {
-      "commit": "ece03f48",
-      "subject": "Merge the member fixes",
-      "committed_at": "2026-12-25T01:16:00Z"
+      "commit": "bd23e083",
+      "subject": "Merge the menus branch",
+      "committed_at": "2026-12-25T01:24:49Z"
     },
     "schema_version": 1
   },

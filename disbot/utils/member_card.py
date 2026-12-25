@@ -61,7 +61,8 @@ def render_member_card(
         canvas.initials_disc(middle, radius, initials(member.name))
 
     name = image_safe(member.name).strip() or "Member"
-    top = 62 if member.title else 82
+    # A name alone stands beside the middle of the picture.
+    top = 62 if member.title else 82 if member.level is not None else 124
     size = _name_size(canvas, name)
     canvas.text(
         (_LEFT, top + 34),
@@ -84,7 +85,11 @@ def render_member_card(
         line += 56
     if member.level is not None:
         canvas.text(
-            (_LEFT, line), f"Level {member.level:,}", size=36, bold=True, anchor="lm",
+            (_LEFT, line),
+            f"Level {member.level:,}",
+            size=36,
+            bold=True,
+            anchor="lm",
         )
         needed = max(1, member.xp_needed)
         canvas.text(

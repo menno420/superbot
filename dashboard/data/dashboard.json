@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T01:16:00Z",
+    "generated_at": "2026-12-25T01:24:49Z",
     "build": {
-      "commit": "ece03f48",
-      "subject": "Merge the member fixes",
-      "committed_at": "2026-12-25T01:16:00Z"
+      "commit": "bd23e083",
+      "subject": "Merge the menus branch",
+      "committed_at": "2026-12-25T01:24:49Z"
     },
     "schema_version": 1,
     "counts": {
@@ -16,12 +16,12 @@
       "updates": 60,
       "env_vars": 49,
       "cogs": 60,
-      "commands": 543,
+      "commands": 545,
       "setting_keys": 143,
       "setting_domains": 23,
       "typed_settings": 123,
       "visible_subsystems": 48,
-      "synonyms": 87,
+      "synonyms": 90,
       "bot_changelog": 47
     }
   },
@@ -12645,7 +12645,6 @@
           "parent": null,
           "access": "",
           "aliases": [
-            "profile",
             "char"
           ],
           "brief": "Show your full mining character — the paper-doll, location, stats, wealth.",
@@ -15081,6 +15080,30 @@
           "button_backed": false
         },
         {
+          "name": "profile",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [],
+          "brief": "Show your member card, or that of another member.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "profile",
+          "type": "slash",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [],
+          "brief": "Show your member card, or that of another member.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
           "name": "remind",
           "type": "prefix",
           "is_group": false,
@@ -17037,6 +17060,14 @@
         "vote",
         "abstimmung",
         "umfrage"
+      ]
+    },
+    {
+      "canonical": "profile",
+      "synonyms": [
+        "card",
+        "membercard",
+        "profiel"
       ]
     },
     {

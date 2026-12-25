@@ -1077,6 +1077,7 @@ EXPECTED_SLASH_SURFACE: dict[str, str | None] = {
     "signup": None,  # event sign-ups (bloons/event/close/list), 2026-12-23
     "adventure": None,  # stories to play together, 2026-12-24
     "roll": None,  # fair dice, 2026-12-24
+    "profile": None,
     "quiz": None,  # play alone, or challenge someone, 2026-12-23
     "quizadmin": None,  # start or stop a channel quiz, topics, 2026-12-23
     "leaderboard": None,  # who is on top, per board and period, 2026-12-23
