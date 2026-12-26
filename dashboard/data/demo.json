@@ -2905,6 +2905,19 @@
     "valid": true,
     "value": "off",
     "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "utility.news.configure",
+    "default": "",
+    "hint": "Where I post what is new in SuperBot, at most once a day.",
+    "input_hint": "channel",
+    "name": "news_channel",
+    "provenance": "default",
+    "slot": true,
+    "valid": true,
+    "value": "",
+    "value_type": "str"
    }
   ],
   "uwulock": [

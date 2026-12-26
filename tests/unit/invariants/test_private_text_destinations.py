@@ -34,6 +34,7 @@ NOT_STAFF_ONLY: dict[str, str] = {
     "moderation.public_log_channel": "public on purpose; its help text says what it shows",
     "proof_channel.proof_channel": "locked to the winner by the feature itself",
     "security.raid_slowmode_channel": "nothing is posted; only its slowmode changes",
+    "utility.news_channel": "news about SuperBot itself, nothing about the server",
     "welcome.channel": "greetings",
     "xp.announce_channel": "level-ups",
 }
