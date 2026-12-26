@@ -13,6 +13,8 @@ from cogs.help.route import HUB_PANEL_BUILDERS as _HUB_PANEL_BUILDERS
 from cogs.help.route import (
     HelpOpener,
     HelpRoute,
+    reply_restriction,
+    restricted_description,
 )
 from cogs.help.route import discovery_label as _discovery_label
 from cogs.help.route import open_route as _open_route
@@ -94,6 +96,7 @@ def build_cog_embed(
     subsystem_name: str | None = None,
     *,
     projection: HelpProjection | None = None,
+    restriction: str | None = None,
 ) -> discord.Embed:
     """Build a detail embed for one cog/subsystem.
 
@@ -117,8 +120,15 @@ def build_cog_embed(
 
     _FIELD_CAP = 24  # Discord limit is 25; reserve 1 for overflow note
     embed = discord.Embed(title=f"{emoji} {display}", color=color)
+    if restriction:
+        embed.description = restriction
     cmds = _get_visible_commands(cog)
     for cmd in cmds[:_FIELD_CAP]:
+        if restriction:
+            embed.add_field(
+                name=cmd.name, value=restricted_description(cmd), inline=False
+            )
+            continue
         aliases = f"  *(aliases: {', '.join(cmd.aliases)})*" if cmd.aliases else ""
         sig = f" {cmd.signature}".rstrip() if cmd.signature else ""
         label = _discovery_label(cmd)
@@ -132,7 +142,9 @@ def build_cog_embed(
         overflow = len(cmds) - _FIELD_CAP
         embed.add_field(
             name=f"… {overflow} more command(s)",
-            value=f"Use `{prefix}help {display.lower()}` for the full list.",
+            value="Use `/help` → **Find something**."
+            if restriction
+            else f"Use `{prefix}help {display.lower()}` for the full list.",
             inline=False,
         )
     if not embed.fields:
@@ -267,20 +279,15 @@ def _can_reply_here(
     gctx: GovernanceContext, app_permissions: discord.Permissions | None = None
 ) -> bool:
     """Hide shortcuts on a Discord interaction or cached channel denial."""
-    flag = "send_messages_in_threads" if gctx.thread_id else "send_messages"
-    if gctx.guild_id and getattr(app_permissions, flag, None) is False:
-        return False
     guild = getattr(gctx.member, "guild", None)
-    if not guild or not guild.me:
-        return True
+    if guild is None:
+        flag = "send_messages_in_threads" if gctx.thread_id else "send_messages"
+        return not gctx.guild_id or getattr(app_permissions, flag, None) is not False
     channel = guild.get_channel_or_thread(gctx.thread_id or gctx.channel_id or 0)
-    if channel is None:
-        return True
-    try:
-        permissions = channel.permissions_for(guild.me)
-    except discord.ClientException:  # Thread parent missing from cache.
-        return True
-    return getattr(permissions, flag, None) is not False
+    return (
+        reply_restriction(guild, channel, app_permissions, thread=bool(gctx.thread_id))
+        is None
+    )
 
 
 async def build_help_home(
@@ -305,7 +312,10 @@ async def build_help_home(
         show_prefix=_can_reply_here(gctx, app_permissions),
     )
     view = HelpCategoryView(projection=projection)
-    if look != "compact":
+    if (
+        look != "compact"
+        and getattr(app_permissions, "attach_files", None) is not False
+    ):
         view.help_nav_card = await _banner(gctx)
     return embed, view
 
