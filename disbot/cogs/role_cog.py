@@ -137,8 +137,8 @@ class RoleCog(commands.Cog):
     @commands.command(name="roles")
     async def roles_hub(self, ctx: commands.Context) -> None:
         """Open the role management hub."""
-        view = RoleHubPanelView()
-        embed = _build_role_hub_embed()
+        view = RoleHubPanelView.for_actor(ctx.author)
+        embed = view.build_embed()
         msg = await panel_manager.get_or_render_panel(ctx, "role", embed, view)
         view.message = msg
 
@@ -147,7 +147,8 @@ class RoleCog(commands.Cog):
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
         """Help-menu direct-navigation hook (returns the role management hub)."""
-        return _build_role_hub_embed(), RoleHubPanelView()
+        view = RoleHubPanelView.for_actor(interaction.user)
+        return view.build_embed(), view
 
     @commands.command(name="rolesettings")
     @admin_or_owner()
