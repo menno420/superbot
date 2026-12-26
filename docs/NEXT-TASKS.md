@@ -4,6 +4,8 @@
 Read-only owner check · [Compare channel reports and verify private delivery](audits/discovery-2026-12-26.md#cloud-follow-up--report-identity-and-delivery) before considering any overwrite changes.
 
 
+**Proposed next · 26 December.** Make SuperBot show what it does: the [plan with mock-ups](planning/visual-experience-plan-2026-12-26.md) (Q-0285). Its first row repairs BUG-0037 and BUG-0038 in the advanced setup, and bugs go first. The rest follows his choices.
+
 Member QA follow-up (legacy paths, notifications, OAK recovery rehearsal) · [My SuperBot, privacy boundaries and cases to retest](operations/member-experience.md).
 Check wallet and inventory disclosures across games, expired panels, mobile layouts and non-RPS invitations.
 

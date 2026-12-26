@@ -23,6 +23,31 @@
 > later empty-fire dispatch run can pick them up instead of them sitting un-promoted (the
 > trap BUG-0018 hit). Advisory by default; `--strict` exits 1 on a non-empty backlog.
 
+## BUG-0038 — trying a setup draft again repeats what already worked
+
+- **Reported:** 2026-12-26 (code review with a mocked run, not seen live)
+- **Surface:** advanced setup · Final Review · Retry
+- **Symptom:** after a partly failed apply, Retry runs every operation again. The footer says it re-runs only the
+  failed or skipped ones. Opening Final Review again does the same, since the draft keeps the finished rows.
+- **Root cause:** `PartialApplyRecoveryView._retry` gets the full list, and nothing records which rows succeeded.
+  Settings, bindings and named channels survive a second run. `create_managed_role` and `add_automation_rule` have no
+  check for an existing one, so a second role or rule follows from the code.
+- **Fix needed:** drop each row from the draft when it succeeds and retry only the rest
+  ([plan](../planning/visual-experience-plan-2026-12-26.md), row 1).
+- **Status:** OPEN
+
+## BUG-0037 — a setup change added after opening Final Review disappears without a word
+
+- **Reported:** 2026-12-26 (code review with a mocked run, not seen live)
+- **Surface:** advanced setup · Final Review · Apply
+- **Symptom:** the owner opens Final Review, a second setup admin or another panel stages one more change, and the
+  owner applies. The new change is not applied, is gone from the draft, and the screen says "Setup complete".
+- **Root cause:** the view applies the list it was opened with, then `setup_draft.clear` and
+  `setup_session.mark_complete` delete every row of the server.
+- **Fix needed:** apply and clear by row ID; keep and mention rows that were not on the screen
+  ([plan](../planning/visual-experience-plan-2026-12-26.md), row 1).
+- **Status:** OPEN
+
 ## BUG-0036 — one maths message in a counting channel could freeze the whole bot — FIXED (root)
 
 - **Symptom (found by inspection, never seen live):** the parser capped the exponent and the factorial, but
