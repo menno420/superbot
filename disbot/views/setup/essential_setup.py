@@ -1317,7 +1317,7 @@ class BlockSpamStep(_StepView):
             description=(
                 "Cleanup requires View Channel and Manage Messages in each channel. "
                 + (
-                    "Automod is enabled. These are your current rules."
+                    "Automod is already on. These are your current rules."
                     if self.already_on
                     else "Everything is on by default — untick anything you want to "
                     "allow, then press **Save & continue**."
