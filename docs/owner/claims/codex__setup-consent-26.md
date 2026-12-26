@@ -1,0 +1,1 @@
+- `codex/setup-consent-26` — **Setup advice consent after #2715** - transport and preview only · `disbot/services/setup_advisor_payload.py` `disbot/services/setup_ai_advisor.py` `disbot/views/setup/ai_review/preview.py` · 2026-12-26 · in progress
