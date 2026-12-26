@@ -22,6 +22,7 @@ from views.settings.destinations import (
     DestinationError,
     needs_admin,
     open_destination,
+    open_task_action,
 )
 
 if TYPE_CHECKING:
@@ -52,12 +53,25 @@ async def find_for(
         projection = await project_help(gctx)
     admin = member_is_admin(member)
 
+    # Rank first. Only resolve matching actions, once per gate per request.
+    gates: dict[tuple[str, str], bool] = {}
+
     def allowed(entry: Entry) -> bool:
+        if entry.panel_permission:
+            return gates.setdefault((entry.subsystem, entry.panel_permission), False)
         if needs_admin(entry.destination):
             return admin
         return projection.is_subsystem_advertised(entry.subsystem)
 
-    return find(query, allowed=allowed)
+    results = find(query, allowed=allowed)
+    if gates:
+        from services.help_projection import advertises_action
+
+        for key in gates:
+            gates[key] = await advertises_action(source, *key)
+        if any(gates.values()):
+            results = find(query, allowed=allowed)
+    return results
 
 
 def build_results_embed(query: str, results: list[Entry]) -> discord.Embed:
@@ -97,7 +111,12 @@ class _ResultButton(discord.ui.Button):  # type: ignore[type-arg]
         if not await safe_defer(interaction):
             return
         try:
-            embed, panel = await open_destination(interaction, self.entry.destination)
+            if self.entry.panel_permission:
+                embed, panel = await open_task_action(interaction, self.entry)
+            else:
+                embed, panel = await open_destination(
+                    interaction, self.entry.destination
+                )
         except DestinationError as exc:
             await safe_followup(interaction, str(exc), ephemeral=True)
             return

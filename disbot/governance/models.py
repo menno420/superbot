@@ -143,8 +143,14 @@ class GovernanceContext:
         )
 
     @classmethod
-    def from_interaction(cls, interaction: discord.Interaction) -> GovernanceContext:
-        channel = None if _nobody_else_sees(interaction) else interaction.channel
+    def from_interaction(
+        cls, interaction: discord.Interaction, *, respect_channel: bool = False
+    ) -> GovernanceContext:
+        channel = (
+            None
+            if not respect_channel and _nobody_else_sees(interaction)
+            else interaction.channel
+        )
         thread_id = None
         if isinstance(channel, discord.Thread):
             thread_id = channel.id
