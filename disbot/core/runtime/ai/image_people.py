@@ -39,9 +39,11 @@ POINTS: dict[str, str] = {
         "something else"
     ),
     "existing_character": (
-        "names or clearly describes a character, creature, brand or logo that belongs "
-        "to an existing film, series, game, comic, book or company, such as Pikachu, "
-        "Mario or Elsa; a kind such as an elf, orc, dragon or pirate is not one"
+        "uses the name of a character, brand or logo from an existing film, series, "
+        "game, comic, book or company, such as Pikachu, Mario or Elsa, or hints at one "
+        "with a detail only that one has. Without such a name or detail: false. An "
+        "elf, orc, wizard, pirate, owl or knight with ordinary clothes and things is "
+        "nobody's character, however familiar it sounds"
     ),
     "child": "shows a baby, child or teenager, or gives an age under 18",
     "sexual": "is sexual, romantic, revealing or about somebody's attractiveness",

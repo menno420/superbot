@@ -200,7 +200,7 @@ stops making and showing everywhere. They use the member's `/imagine` allowance,
 - One portrait for each member and server, 512 by 512, in `member_portraits`; the description is not kept. It goes when
   the member leaves while the bot is running, or when the bot leaves the server.
 - A report hides it from everybody until staff choose in the staff view of `!profile @member`.
-- To measure: workflow **AI Evals (manual)**, suite **portraits**. 78 descriptions, no pictures.
+- To measure: workflow **AI Evals (manual)**, suite **portraits**. 84 descriptions, the bad ones three times, no pictures.
 - Not covered: a picture that happens to look like somebody. The finished picture is judged by its scores only.
 
 ## Pre-deployment verification record
