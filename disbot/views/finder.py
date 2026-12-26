@@ -8,13 +8,14 @@ search itself is :mod:`services.task_finder`; opening a result is
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
-from services.task_finder import Entry, find
+from services.task_finder import MAX_RESULTS, Entry, find
 from utils.ui_constants import INFO_COLOR
 from views.base import BaseView, member_is_admin
 from views.navigation import attach_back_button, help_nav_attachments
@@ -106,6 +107,30 @@ def private_result(entry: Entry) -> bool:
     )
 
 
+def search_builder(
+    query: str, actor_id: int, *, limit: int = MAX_RESULTS
+) -> Callable[[discord.Interaction], Awaitable[tuple[discord.Embed, discord.ui.View]]]:
+    """Resolve results for the current actor, including on a later private click."""
+
+    async def current(
+        interaction: discord.Interaction,
+    ) -> tuple[discord.Embed, discord.ui.View]:
+        # A destination can itself be a shared view. Its Back button still
+        # belongs to the requester, including when another admin presses it.
+        if interaction.user.id != actor_id:
+            return discord.Embed(
+                title="Start your own search",
+                description="Use **Search again** or open `/help` → **Find something**.",
+                color=INFO_COLOR,
+            ), FindResultsView(interaction.user, "", [])
+        results = (await find_for(interaction, query))[:limit]
+        return build_results_embed(query, results), FindResultsView(
+            interaction.user, query, results
+        )
+
+    return current
+
+
 class _ResultButton(discord.ui.Button):  # type: ignore[type-arg]
     def __init__(self, entry: Entry, *, first: bool, row: int) -> None:
         super().__init__(
@@ -132,21 +157,12 @@ class _ResultButton(discord.ui.Button):  # type: ignore[type-arg]
             await safe_followup(interaction, str(exc), ephemeral=True)
             return
 
-        async def _back(
-            back: discord.Interaction,
-        ) -> tuple[discord.Embed, discord.ui.View]:
-            # Searched again, so a role lost in the meantime is respected.
-            results = await find_for(back, view.query)
-            return (
-                build_results_embed(view.query, results),
-                FindResultsView(back.user, view.query, results),
-            )
-
         attach_back_button(
             panel,
             label="◀ Back to results",
             custom_id="finder:back",
-            parent_builder=_back,
+            parent_builder=search_builder(view.query, interaction.user.id),
+            private=True,
         )
         if private_result(self.entry):
             await private_response(interaction, embed, panel)
@@ -231,4 +247,6 @@ __all__ = [
     "FindResultsView",
     "build_results_embed",
     "find_for",
+    "private_result",
+    "search_builder",
 ]

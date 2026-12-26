@@ -132,3 +132,14 @@ All five phrases above failed through the slash callback before the change. With
 Recheck all five on both accounts and on a separately approved temporary grant. Revoke with both a result and nested Edit open. Verify private refusals before bot diagnostics and repeat Search again after a normal release.
 
 The same mismatch reproduced for Manage Channels alone. “Run a giveaway” now reaches Start a giveaway and “See who is joining an event” reaches Another event using the same projected gate. Both tests revoke before reopening and refreshing. Verify privately without posting an event or starting a giveaway. Moderation is different. Its configured moderator grants and per-action policy need separate coverage before changing that task.
+
+## Cloud regression evidence · access, recovery and privacy
+
+No Discord account or server was used. These checks complement the historical acceptance observations above.
+
+- #2678 rechecks role forms, temporary grants and administrator-only automation. Losing permission after opening a form must prevent a write. Railway reported success for worker d0df3c01. Retest with a temporary delegation only if approved.
+- #2676 adds read-only channel sync and effective permission diagnosis, plus private recovery for expired marked searches. An unmarked form from an older release may need a fresh /help. AI menu fixtures use no provider. Unmatched text no longer implies a staff-only menu.
+- #2679 covers private command details and aliases under channel and thread reply restrictions. Check both Help layouts and denied attachments separately. The four changes together passed 18,005 tests locally, with 230 skipped and two expected failures.
+- #2680 reproduced public personal or staff result labels and query exposure on Back. For a sensitive or mixed result set, check the prefix reply shows a generic launcher and refuses a different account. Revoke before opening and expect fresh results. Open a public activity and return to results privately. Typed prefix requests themselves remain visible in the channel. Use /help for a private question.
+
+Still open for separate testing are persistent controls across real releases, interrupted activities, quiet XP and invitation preferences, weekly winner retries under preference changes, and recovery of older server configurations. Do not exercise recovery with real OAK material. No overwrite mutation, AI enablement or migration was added.
