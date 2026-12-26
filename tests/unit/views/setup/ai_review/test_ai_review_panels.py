@@ -151,15 +151,15 @@ def test_build_ai_review_embed_groups_by_subsystem():
     assert "logging" in field_names
 
 
-def test_build_ai_review_embed_shows_dropped_diagnostics():
+def test_build_ai_review_embed_keeps_raw_diagnostics_private():
     draft = SetupPlanDraft(
         recommendations=(),
-        dropped=("openai: invalid",) * 7,
+        dropped=("general.main_channel: not registered",) * 7,
     )
     embed = build_ai_review_embed(draft)
-    dropped = next(f for f in embed.fields if f.name == "Dropped")
-    assert "openai" in (dropped.value or "")
-    assert "2 more" in (dropped.value or "")
+    dropped = next(f for f in embed.fields if f.name == "Not included")
+    assert "general.main_channel" not in str(embed.to_dict())
+    assert "7 suggestions" in (dropped.value or "")
 
 
 # ---------------------------------------------------------------------------
