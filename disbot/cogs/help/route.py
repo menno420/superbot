@@ -115,7 +115,7 @@ def reply_restriction(
     if (
         not denied
         and channel is not None
-        and guild.me
+        and getattr(guild, "me", None)
         and hasattr(channel, "permissions_for")
     ):
         try:
