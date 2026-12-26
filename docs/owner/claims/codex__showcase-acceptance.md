@@ -1,0 +1,1 @@
+- `codex/showcase-acceptance` · **docs** — acceptance report, session and telemetry · `docs/audits/showcase-2026-12-26.md` · 2026-12-26 · in progress
