@@ -324,3 +324,56 @@ async def test_worker_logging_cannot_be_changed_by_server_admin(monkeypatch):
     await cog_manager._LogLevelModal(None).on_submit(it)
     assert it.response.send_message.await_args.kwargs["ephemeral"]
     logger.setLevel.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["panel", "export", "removed"])
+async def test_report_access_lost_while_loading(kind):
+    from views.private_panel import PrivateExport
+
+    it = click()
+    ctx = SimpleNamespace(guild=it.guild, author=it.user, send=AsyncMock())
+    current = {23: it.user}
+    it.guild.get_member = current.get
+    it.followup.send = AsyncMock()
+
+    async def build(_):
+        if kind == "removed":
+            current.clear()
+        else:
+            current[23] = click(allowed=False).user
+        if kind == "export":
+            return PrivateExport("secret", "private.txt", b"secret")
+        return discord.Embed(title="secret"), None
+
+    await PrivateLauncher(ctx, build, "manage_guild").open_panel.callback(it)
+    it.edit_original_response.assert_awaited_once()
+    assert set(it.edit_original_response.await_args.kwargs) == {"content"}
+    assert "secret" not in repr(it.edit_original_response.await_args)
+    it.followup.send.assert_not_awaited()
+    ctx.send.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_permission_lost_after_first_private_page_stops_remaining_pages():
+    it = click()
+    ctx = SimpleNamespace(guild=it.guild, author=it.user, send=AsyncMock())
+    current = {23: it.user}
+    it.guild.get_member = current.get
+    it.followup.send = AsyncMock()
+
+    async def first_page(**kwargs):
+        assert kwargs["embed"].title == "first"
+        current[23] = click(allowed=False).user
+
+    it.edit_original_response.side_effect = first_page
+    build = AsyncMock(return_value=[
+        (discord.Embed(title="first"), None),
+        (discord.Embed(title="secret"), None),
+    ])
+    await PrivateLauncher(ctx, build, "manage_guild").open_panel.callback(it)
+    it.edit_original_response.assert_awaited_once()
+    assert "secret" not in repr(it.followup.send.await_args_list)
+    it.followup.send.assert_awaited_once()
+    assert it.followup.send.await_args.kwargs["ephemeral"]
+    ctx.send.assert_not_awaited()
