@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T16:23:01Z",
+    "generated_at": "2026-12-26T17:08:54Z",
     "build": {
-      "commit": "ccc7c6ac",
-      "subject": "Merge pull request #2706 from menno420/claude/portrait-trial",
-      "committed_at": "2026-12-26T16:23:01Z"
+      "commit": "6f9211f9",
+      "subject": "Merge pull request #2709 from menno420/claude/portrait-report-card",
+      "committed_at": "2026-12-26T17:08:54Z"
     }
   },
   "counts": {
@@ -17546,6 +17546,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "A portrait for your card, from level 5",
+      "kind": "feature",
+      "summary": "From level 5 the AI can draw a character you made up for your SuperBot card. Press Portrait under your own /profile, describe someone, and only you see it until you use it. No real people and no characters from films or games. It is a trial, works where the server has the AI on, and server admins can switch it off."
+    },
     {
       "date": "2026-12-26",
       "title": "My SuperBot is about you",

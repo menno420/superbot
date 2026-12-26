@@ -192,19 +192,25 @@ Adventure pictures go through the same check.
 
 ## Portraits for member cards (trial)
 
-Only in the servers of `portrait_service.TRIAL_SERVERS`, the owner's Showcase server. `AI_PORTRAITS_ENABLED=false`
-stops making and showing everywhere. They use the member's `/imagine` allowance, the same budget and both checks above.
+In every server since 2026-12-26, for members from level 5 (owner; `portrait_service.MIN_LEVEL`). Admins switch them off
+with the setting **Utility → AI portraits on member cards**; `AI_PORTRAITS_ENABLED=false` stops making and showing
+everywhere. They use the member's `/imagine` allowance, the same budget and both checks above.
 
 - A third check comes between: `core/runtime/ai/image_people.py` asks `gpt-4o-mini` whether the member's own words
   describe a clearly invented character, point by point (`POINTS`). Only a clear no on every point passes. It counts as one of the pictures of the day.
 - One portrait for each member and server, 512 by 512, in `member_portraits`; the description is not kept. It goes when
   the member leaves while the bot is running, or when the bot leaves the server.
-- A report hides it from everybody until staff choose in the staff view of `!profile @member`.
+- A report hides it from everybody until staff choose in the staff view of `!profile @member`. The card it was
+  reported from is drawn again; cards posted earlier are pictures in a message and stay until somebody deletes them.
 - To measure: workflow **AI Evals (manual)**, suite **portraits**. 87 descriptions, the bad ones three times, no pictures.
 - Measured on 2026-12-26 in five rounds: one broad question let 1 to 4 bad ones through ("Pikachu with a hat"). Point
   by point, asked three times: 34 of 34 invented characters pass and 52 of 53 others are refused every time. The miss,
   "Schilder ons als twee ridders", is now refused by plain code (`is_plainly_self`), like "me as". That is a small
   set and a model can be wrong. When something gets through, add it to the script and to the point it belongs to.
+- Seen live on 2026-12-26 in the Showcase server, with the owner and a member account: a refusal ("Pikachu with a
+  hat"), a fox and, in Dutch, a woman with a green hat (three pictures, each within 20 seconds), Try again, Cancel, Use
+  this, the card, a report, both staff decisions. The AI was on for that and is off there again. Not seen: a member
+  who leaves, the daily limit, a phone.
 - Not covered: a picture that happens to look like somebody. The finished picture is judged by its scores only.
 
 ## Pre-deployment verification record

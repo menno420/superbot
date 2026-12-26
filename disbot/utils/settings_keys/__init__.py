@@ -136,6 +136,7 @@ from utils.settings_keys.moderation import (
     WARN_THRESHOLD,
     WARN_TIMEOUT_MINS,
 )
+from utils.settings_keys.portraits import PORTRAITS_ENABLED
 from utils.settings_keys.posts import SERVER_TIME_ZONE
 from utils.settings_keys.proof_channel import (
     GIVEAWAY_GRANT_PROOF,
@@ -326,6 +327,7 @@ __all__ = [
     "SECURITY_RAID_WINDOW_SECONDS",
     "SERVER_TIME_ZONE",
     "WHATS_NEW_FOR",
+    "PORTRAITS_ENABLED",
     "REACTION_ROLES_ENABLED",
     "SKIP_ROLES",
     "TIME_ROLES_STACK",

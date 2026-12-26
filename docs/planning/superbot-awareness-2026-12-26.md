@@ -22,7 +22,7 @@
 
 ## Evidence and limits
 
-Fleet Manager routes to the production SuperBot repository. Its dated entry is an estate map. GitHub main checked at [0eb93674](https://github.com/menno420/superbot/commit/0eb936747de0538b5f1a2c779bfec29caaa0cba0) included #2707. The isolated test archive was [ccc7c6ac](https://github.com/menno420/superbot/commit/ccc7c6ac), immediately before the portrait availability follow-up. Claude's claimed directory was read only. The only open PR seen was [#2644](https://github.com/menno420/superbot/pull/2644), an opt-in start message, character choice and Adventurer role. Recheck before implementation. No production data was queried. No provider request, deployment, Discord mutation or draft action was made. This is source evidence and offline testing, not live certification.
+Fleet Manager routes to the production SuperBot repository. Its dated entry is an estate map. GitHub main checked at [0eb93674](https://github.com/menno420/superbot/commit/0eb936747de0538b5f1a2c779bfec29caaa0cba0) included #2707. The isolated test archive was [ccc7c6ac](https://github.com/menno420/superbot/commit/ccc7c6ac), immediately before the portrait availability follow-up. Claude's claimed directory was read only. At the initial review the only open PR seen was [#2644](https://github.com/menno420/superbot/pull/2644), an opt-in start message, character choice and Adventurer role. Recheck before implementation. No production data was queried. No provider request, deployment, Discord mutation or draft action was made. This is source evidence and offline testing, not live certification.
 
 **516 focused tests passed** in three groups of 192, 118 and 206. These covered advisor selection, name matching, creation, descriptions, snapshots, Help, Guides, routing, reach, Access Map, moderation, command admission, drafts, delegated setup, review panels, exact-row application and setup operations. Pytest warned about an unset future asyncio fixture scope. The tests used the existing local virtual environment with addopts cleared. This was a targeted run. No full CI, mobile, Discord, live DB or provider test was performed.
 
@@ -45,7 +45,7 @@ The local probe followed tests/unit/invariants/test_guides_are_true.py, disabled
 | #2698–#2700 | Visual plan, exact reviewed rows, old and new values, explanations and progress. A draft row can keep its ID while changing sequence. Compare the reviewed version, not just the ID. |
 | #2701–#2702 | Health and permission cards, explanations before opening a repair. Expand the actionable findings behind these cards. Keep accessible text equivalents. |
 | #2703–#2705 | Opt-in announcements, private guides and handy commands, personalized dashboard. Resolve live examples when rendered. Retain curated learning order, favorites, hidden games and private delivery. |
-| #2706–#2707 | Limited portrait trial and early AI-off explanation. Apply the same early availability check before asking for a setup description. Keep the trial scoped. |
+| #2706–#2707 | Limited portrait trial and early AI-off explanation. Apply the same early availability check before asking for a setup description. Update at b5004989 during review — #2709 redraws reported cards and #2710 opens the trial across servers from level 5. Recheck eligibility just before use. |
 | #2644 open | Add contextual guide entry to the existing start flow only when present and authorized. No competing onboarding state or automatic role grant. |
 
 ## Architecture and ownership

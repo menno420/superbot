@@ -28,7 +28,7 @@ Use one contextual explanation button that carries an action ID and screen revis
 
 ## 📤 Run report
 
-- **Did:** Read the current routing, source and recent cards, ran 516 focused tests on ccc7c6ac and separate synthetic probes, checked main through #2707.
+- **Did:** Read the current routing, source and recent cards, ran 516 focused tests on ccc7c6ac and separate synthetic probes, checked main through #2707 and reconciled portrait changes through #2710.
 - **Shipped:** #2708 documents the owner-selected sequence and provider boundary.
 - **Run type:** manual
 - **⚑ Owner decisions needed:** later moderation delivery and additional action adapters.

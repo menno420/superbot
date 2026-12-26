@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T16:23:01Z",
+    "generated_at": "2026-12-26T17:08:54Z",
     "build": {
-      "commit": "ccc7c6ac",
-      "subject": "Merge pull request #2706 from menno420/claude/portrait-trial",
-      "committed_at": "2026-12-26T16:23:01Z"
+      "commit": "6f9211f9",
+      "subject": "Merge pull request #2709 from menno420/claude/portrait-report-card",
+      "committed_at": "2026-12-26T17:08:54Z"
     },
     "schema_version": 1,
     "counts": {
@@ -17,12 +17,12 @@
       "env_vars": 49,
       "cogs": 60,
       "commands": 551,
-      "setting_keys": 146,
-      "setting_domains": 25,
-      "typed_settings": 124,
+      "setting_keys": 147,
+      "setting_domains": 26,
+      "typed_settings": 125,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 62
+      "bot_changelog": 63
     }
   },
   "catalogue": [
@@ -1315,7 +1315,8 @@
         "utility.info.server",
         "utility.info.user",
         "utility.tool.ping",
-        "utility.news.configure"
+        "utility.news.configure",
+        "utility.portraits.configure"
       ]
     }
   ],
@@ -3819,9 +3820,25 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-26-portraits-everywhere.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Portraits everywhere, from level 5",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": true
+    },
+    {
       "file": "2026-12-26-portrait-trial.md",
       "date": "2026-12-26",
       "title": "2026-12-26 — Portrait trial",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-portrait-live-test.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Portrait trial, seen live",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -4169,25 +4186,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-community-ux.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Community experience and discovery",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-12-25-commands-everywhere.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Staff commands and private answers in every channel",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "A portrait for your card, from level 5",
+      "kind": "feature",
+      "summary": "From level 5 the AI can draw a character you made up for your SuperBot card. Press Portrait under your own /profile, describe someone, and only you see it until you use it. No real people and no characters from films or games. It is a trial, works where the server has the AI on, and server admins can switch it off."
+    },
     {
       "date": "2026-12-26",
       "title": "My SuperBot is about you",
@@ -4562,34 +4569,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-08-03-reconcile",
-      "date": "2026-08-03",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-08-05-reconcile",
-      "date": "2026-08-05",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": 2344,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-08-10-reconcile",
       "date": "2026-08-10",
@@ -7354,6 +7333,34 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-portrait-live-test",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-portraits-everywhere",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -16407,6 +16414,20 @@
           "hint": "Which actions are announced in the public moderation log: 'none' (default, off), 'bans', 'removals' (kick + ban), or 'all' (warn + timeout + kick + ban).  The acting moderator is never shown publicly.  Requires public_log_channel to be set.",
           "allowed_values": [],
           "default": "none"
+        }
+      ]
+    },
+    {
+      "domain": "portraits",
+      "purpose": "Settings key owned by AI portraits (services.portrait_service).",
+      "keys": [
+        {
+          "constant": "PORTRAITS_ENABLED",
+          "key": "portraits_enabled",
+          "type": "bool",
+          "hint": "",
+          "allowed_values": [],
+          "default": true
         }
       ]
     },
