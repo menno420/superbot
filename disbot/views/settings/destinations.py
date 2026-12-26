@@ -24,6 +24,7 @@ import logging
 import discord
 
 from core.runtime import participation_schema
+from services.task_finder import TASKS, Entry
 from views.base import interaction_is_admin
 from views.private_panel import privileged
 from views.scope_panel import ScopeError, open_scope
@@ -161,12 +162,28 @@ async def _open_member(
     raise DestinationError("That panel no longer exists.")
 
 
+async def open_task_action(
+    interaction: discord.Interaction, entry: Entry
+) -> tuple[discord.Embed, discord.ui.View]:
+    from services.help_projection import advertises_action
+
+    if (
+        entry not in TASKS
+        or entry.destination != f"panel:{entry.subsystem}"
+        or not await advertises_action(
+            interaction, entry.subsystem, entry.panel_permission
+        )
+    ):
+        raise DestinationError(
+            "That action is no longer available here. Open `/help` for current options."
+        )
+    return await _build_panel(interaction, entry.subsystem)
+
+
 async def _open_panel(
     interaction: discord.Interaction,
     subsystem: str,
 ) -> tuple[discord.Embed, discord.ui.View]:
-    from views.settings.subsystem_view import _resolve_cog_for_subsystem
-
     if privileged(subsystem):
         from services import governance_service
         from services.governance_service import GovernanceContext
@@ -176,6 +193,14 @@ async def _open_panel(
         )
         if subsystem not in visibility.visible_subsystems:
             raise DestinationError("That panel is not available to you here.")
+    return await _build_panel(interaction, subsystem)
+
+
+async def _build_panel(
+    interaction: discord.Interaction, subsystem: str
+) -> tuple[discord.Embed, discord.ui.View]:
+    from views.settings.subsystem_view import _resolve_cog_for_subsystem
+
     cog = _resolve_cog_for_subsystem(interaction.client, subsystem)
     hook = getattr(cog, "build_help_menu_view", None) if cog else None
     if not callable(hook):

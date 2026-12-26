@@ -578,6 +578,8 @@ class SignupPanelView(HubView):
         interaction: discord.Interaction,
         _button: discord.ui.Button,
     ) -> None:
+        if not await reject_non_staff(interaction):
+            return
         if not await safe_defer(interaction) or interaction.guild is None:
             return
         signups = await event_signup_service.open_for_guild(interaction.guild.id)

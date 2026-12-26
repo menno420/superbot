@@ -9,6 +9,7 @@ search itself is :mod:`services.task_finder`; opening a result is
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from uuid import uuid4
 
 import discord
 
@@ -22,6 +23,7 @@ from views.settings.destinations import (
     DestinationError,
     needs_admin,
     open_destination,
+    open_task_action,
 )
 
 if TYPE_CHECKING:
@@ -52,12 +54,25 @@ async def find_for(
         projection = await project_help(gctx)
     admin = member_is_admin(member)
 
+    # Rank first. Only resolve matching actions, once per gate per request.
+    gates: dict[tuple[str, str], bool] = {}
+
     def allowed(entry: Entry) -> bool:
+        if entry.panel_permission:
+            return gates.setdefault((entry.subsystem, entry.panel_permission), False)
         if needs_admin(entry.destination):
             return admin
         return projection.is_subsystem_advertised(entry.subsystem)
 
-    return find(query, allowed=allowed)
+    results = find(query, allowed=allowed)
+    if gates:
+        from services.help_projection import advertises_action
+
+        for key in gates:
+            gates[key] = await advertises_action(source, *key)
+        if any(gates.values()):
+            results = find(query, allowed=allowed)
+    return results
 
 
 def build_results_embed(query: str, results: list[Entry]) -> discord.Embed:
@@ -81,6 +96,16 @@ def build_results_embed(query: str, results: list[Entry]) -> discord.Embed:
     return embed
 
 
+def private_result(entry: Entry) -> bool:
+    """Apply the same privacy boundary to an offered list and its buttons."""
+    kind, _, target = entry.destination.partition(":")
+    return (
+        needs_admin(entry.destination)
+        or kind == "member"
+        or (kind == "panel" and privileged(target))
+    )
+
+
 class _ResultButton(discord.ui.Button):  # type: ignore[type-arg]
     def __init__(self, entry: Entry, *, first: bool, row: int) -> None:
         super().__init__(
@@ -97,7 +122,12 @@ class _ResultButton(discord.ui.Button):  # type: ignore[type-arg]
         if not await safe_defer(interaction):
             return
         try:
-            embed, panel = await open_destination(interaction, self.entry.destination)
+            if self.entry.panel_permission:
+                embed, panel = await open_task_action(interaction, self.entry)
+            else:
+                embed, panel = await open_destination(
+                    interaction, self.entry.destination
+                )
         except DestinationError as exc:
             await safe_followup(interaction, str(exc), ephemeral=True)
             return
@@ -118,12 +148,7 @@ class _ResultButton(discord.ui.Button):  # type: ignore[type-arg]
             custom_id="finder:back",
             parent_builder=_back,
         )
-        kind, _, target = self.entry.destination.partition(":")
-        if (
-            needs_admin(self.entry.destination)
-            or kind == "member"
-            or (kind == "panel" and privileged(target))
-        ):
+        if private_result(self.entry):
             await private_response(interaction, embed, panel)
             return
         await safe_edit(
@@ -160,6 +185,9 @@ class FindModal(discord.ui.Modal, title="Find something"):  # type: ignore[call-
         placeholder="block a word, see my level, open a ticket…",
         max_length=100,
     )
+
+    def __init__(self) -> None:
+        super().__init__(custom_id=f"finder:search:{uuid4().hex}", timeout=300)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         if not await safe_defer(interaction, ephemeral=True, thinking=True):
