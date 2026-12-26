@@ -1,4 +1,4 @@
-"""Where a server wants news about SuperBot."""
+"""Where a server wants news about SuperBot, and whether it has AI portraits."""
 
 from __future__ import annotations
 
@@ -8,7 +8,8 @@ from core.runtime.subsystem_schema import (
     SettingSpec,
     SubsystemSchema,
 )
-from utils.settings_keys import WHATS_NEW_FOR
+from services.portrait_service import DEFAULT_ON, MIN_LEVEL
+from utils.settings_keys import PORTRAITS_ENABLED, WHATS_NEW_FOR
 
 CAPABILITY = "utility.news.configure"
 #: Nobody is told anything until staff choose it.
@@ -41,8 +42,21 @@ UTILITY_CONFIG_SCHEMA = SubsystemSchema(
             allowed_values=AUDIENCES,
             label="News about SuperBot is for",
         ),
+        SettingSpec(
+            name="portraits",
+            value_type=bool,
+            default=DEFAULT_ON,
+            settings_key=PORTRAITS_ENABLED,
+            capability_required="utility.portraits.configure",
+            hint=(
+                f"Whether members from level {MIN_LEVEL} can have the AI draw a "
+                "made-up character for their SuperBot card. A trial; it needs the AI "
+                "to be on. Off hides the portraits that were made."
+            ),
+            label="AI portraits on member cards",
+        ),
     ),
-    version=1,
+    version=2,
 )
 
 

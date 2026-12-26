@@ -35,6 +35,12 @@ Right under the heading, say who can use it: `> For everyone` or `> For staff`. 
 
 ---
 
+## 2026-12-26 — A portrait for your card, from level 5 (feature)
+
+> For everyone
+
+From level 5 the AI can draw a character you made up for your SuperBot card. Press Portrait under your own /profile, describe someone, and only you see it until you use it. No real people and no characters from films or games. It is a trial, works where the server has the AI on, and server admins can switch it off.
+
 ## 2026-12-26 — My SuperBot is about you (improvement)
 
 > For everyone

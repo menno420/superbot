@@ -190,9 +190,10 @@
   "announce_channel": ["Channel for level-ups", "Leave empty to use the coins channel, or else the channel where the member was talking."]}},
  "economy": {"title": "💰 Economy", "words": "coins money work daily shop pay channel", "settings": {
   "log_channel": ["Channel for coins", "Shows who earned, spent or gave coins. Leave empty to show nothing."]}},
- "utility": {"title": "🆕 News about SuperBot", "words": "what is new whats new changelog updates announcements",
+ "utility": {"title": "🆕 News and portraits", "words": "what is new whats new changelog updates announcements portrait avatar ai picture member card",
   "settings": {
    "news_for": ["Who the news is for", "Also choose a channel below. At most one post a day, without pings.", {"off": "Nobody: nothing is posted", "staff": "Staff: also setup and moderation", "everyone": "Everyone: only what members can use"}],
-   "news_channel": ["Channel for the news", "In Discord, /whatsnew shows it any time."]
+   "news_channel": ["Channel for the news", "In Discord, /whatsnew shows it any time."],
+   "portraits": ["AI portraits on member cards", "Members from level 5 can have the AI draw a made-up character. Needs the AI. Off hides them all."]
   }}
 }

@@ -1,4 +1,4 @@
-"""A portrait by the AI for a member's own SuperBot card. A trial in one server.
+"""A portrait by the AI for a member's own SuperBot card. A trial.
 
 It never touches the Discord profile picture: a bot cannot change that. The member
 describes an invented character, sees the picture alone and decides. One is kept for
@@ -23,9 +23,9 @@ from utils.db import member_portraits as db
 
 logger = logging.getLogger("bot.services.portraits")
 
-#: SuperBot Community Showcase, the owner's test server. Nowhere else during the trial;
-#: the owner decides whether it opens up.
-TRIAL_SERVERS = frozenset({1586312931606269964})
+#: Everywhere as a trial since 2026-12-26 (owner), for members who are not brand new.
+MIN_LEVEL = 5
+DEFAULT_ON = True
 
 MAX_DESCRIPTION = 200
 _SIDE = 512
@@ -47,9 +47,24 @@ class Portrait:
 _known: OrderedDict[tuple[int, int], Portrait | None] = OrderedDict()
 
 
-def is_on(guild_id: int) -> bool:
-    """Whether members here may make and show portraits."""
-    return guild_id in TRIAL_SERVERS and portrait_generation_enabled()
+async def is_on(guild_id: int) -> bool:
+    """Whether this server has portraits; admins can switch them off. Unsure is no."""
+    if not portrait_generation_enabled():
+        return False
+    try:
+        from services.settings_resolution import resolve_value
+
+        return bool(await resolve_value(guild_id, "utility", "portraits"))
+    except Exception as exc:  # noqa: BLE001 - the card has the Discord picture
+        logger.warning("portrait setting not read: %s", type(exc).__name__)
+        return False
+
+
+async def level_of(guild_id: int, user_id: int) -> int:
+    from utils import db as bot_db
+
+    row = await bot_db.get_xp(user_id, guild_id)
+    return int(bot_db.level_progress(row["xp"])[0])
 
 
 async def ai_is_on(guild_id: int) -> bool:
@@ -83,8 +98,10 @@ async def make(
     *, request_id: int, guild_id: int, user_id: int, description: str
 ) -> ai_gateway.ImageResult | bytes:
     """The picture, or why there is none. Nothing is kept."""
-    if not is_on(guild_id):
+    if not await is_on(guild_id):
         return ai_gateway.ImageResult("guild_restricted")
+    if await level_of(guild_id, user_id) < MIN_LEVEL:
+        return ai_gateway.ImageResult("low_level")
     character = clean(description)
     if not character:
         return ai_gateway.ImageResult("invalid_prompt")
@@ -120,7 +137,7 @@ async def _load(guild_id: int, user_id: int) -> Portrait | None:
 
 async def of(guild_id: int, user_id: int) -> Portrait | None:
     """The kept portrait, reported or not; ``None`` when off or unreadable."""
-    if not is_on(guild_id):
+    if not await is_on(guild_id):
         return None
     try:
         return await _load(guild_id, user_id)
@@ -137,7 +154,7 @@ async def for_card(guild_id: int, user_id: int) -> bytes | None:
 
 async def keep(guild_id: int, user_id: int, image: bytes) -> bool:
     """``False`` when it is off, or the last one waits for staff."""
-    if not is_on(guild_id):
+    if not await is_on(guild_id):
         return False
     try:
         return await db.put(guild_id, user_id, image)
@@ -175,8 +192,9 @@ async def forget_guild(guild_id: int) -> int:
 
 
 __all__ = [
+    "DEFAULT_ON",
     "MAX_DESCRIPTION",
-    "TRIAL_SERVERS",
+    "MIN_LEVEL",
     "Portrait",
     "ai_is_on",
     "approve",
@@ -185,6 +203,7 @@ __all__ = [
     "forget_guild",
     "is_on",
     "keep",
+    "level_of",
     "make",
     "of",
     "remove",

@@ -2,6 +2,13 @@
   "news": [
     {
       "date": "2026-12-26",
+      "title": "A portrait for your card, from level 5",
+      "kind": "feature",
+      "summary": "From level 5 the AI can draw a character you made up for your SuperBot card. Press Portrait under your own /profile, describe someone, and only you see it until you use it. No real people and no characters from films or games. It is a trial, works where the server has the AI on, and server admins can switch it off.",
+      "audience": "everyone"
+    },
+    {
+      "date": "2026-12-26",
       "title": "My SuperBot is about you",
       "kind": "improvement",
       "summary": "/myprofile now opens with your level, the adventures you can continue, coins that are ready, your fish and creatures, and your favorites. Your settings are one press further, under My choices. Only you see this page, and what you hide from your menus stays away here too.",
@@ -412,13 +419,6 @@
       "kind": "fix",
       "summary": "Start Setup answers right away, asks each thing once and no longer makes a channel you did not ask for.",
       "audience": "everyone"
-    },
-    {
-      "date": "2026-06-19",
-      "title": "New public bot website",
-      "kind": "improvement",
-      "summary": "A brand-new public website for the bot is taking shape — a marketing + reference site (features, command reference, changelog, status) separate from the developer dashboard, plus a public form to send in bugs and suggestions. More to come as it rolls out.",
-      "audience": "staff"
     }
   ]
 }
