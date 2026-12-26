@@ -237,11 +237,14 @@ class OpenAISetupAdvisor:
             max_output_tokens=4096,
         )
 
+        def consent(candidate: AIRequest) -> bool:
+            return candidate is request and approved.consume()
+
         gateway = _ai_gateway_service.get_default_gateway()
         response = await gateway.execute(
             request,
             provider_override=provider_override,
-            setup_consent=approved.consume,
+            setup_consent=consent,
         )
 
         if response.fallback_reason in (GUILD_AI_OFF, "setup_consent"):

@@ -23,8 +23,6 @@ from discord.ext import commands
 logger = logging.getLogger("bot.cogs.setup.describe_entry")
 
 
-# Keep the free-form description bounded so an accidental paste can't bloat the
-# prompt payload; the wedge only needs a sentence or two of intent.
 async def open_describe_from_slash(
     interaction: discord.Interaction,
     description: str,

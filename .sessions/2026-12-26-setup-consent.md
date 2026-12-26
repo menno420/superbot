@@ -12,7 +12,7 @@ Three red fake-client cases on #2715. English and Dutch descriptions reached the
 
 ## Evidence
 
-298 focused tests passed including setup, read-only review, both providers, gateway and #2716 panels. Mypy passed 1,140 files. Strict architecture 0 errors, 35 known warnings. Initial session gate failed as intended. Local full quality was not green on the reconstructed workspace (including unrelated consistency and docs findings). Check final GitHub jobs on #2717. No live Discord, paid provider, credentials, deployment or merge.
+314 focused tests passed including setup, read-only review, both providers, gateway and #2716 panels. Registered-schema cases cover welcome/welkom, mixed valid and unoffered labels, timeout, policy-off, revocation during policy read and six draft write spies. Mypy passed 1,140 files. Strict architecture 0 errors, 35 known warnings. Initial session gate failed as intended. Local full quality was not green on the reconstructed workspace (167 failed, 17,543 passed, 154 skipped, 2 xfailed and 10 errors in a mixed local snapshot with stale tests and missing modules, plus docs, artifact and consistency findings). Check final GitHub jobs on #2717. No live Discord, paid provider, credentials, deployment or merge.
 
 ## Context delta
 

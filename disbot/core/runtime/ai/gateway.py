@@ -284,7 +284,7 @@ class AIGateway:
         provider_override: Provider | None = None,
         tool_handlers: Mapping[str, ToolHandler] | None = None,
         model_override: str | None = None,
-        setup_consent: Callable[[], bool] | None = None,
+        setup_consent: Callable[[AIRequest], bool] | None = None,
     ) -> AIResponse:
         """Run a request through the pipeline; never raises.
 
@@ -330,8 +330,9 @@ class AIGateway:
                         and task_enabled(ctx.task)
                         and bool(ctx.guild_id and ctx.actor_id)
                         and not request.tools
+                        and not request.images
                         and setup_consent is not None
-                        and setup_consent() is True
+                        and setup_consent(request) is True
                     )
                 except Exception:
                     allowed = False

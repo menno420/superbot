@@ -1,13 +1,7 @@
-"""Setup advice from an administrator's own description of the server.
+"""Optional setup advice on selected public names only.
 
-:func:`can_ask` tells whether an outside AI would answer for this server at all, so
-nobody types or approves something for nothing. :func:`suggest_from_approved` asks it,
-with the text the person saw (:mod:`services.setup_advisor_payload`). Without an AI, or
-without an answer, the built-in name rules suggest instead: they stay in the bot and
-can not use a description.
-
-This module imports only sibling services; the screens are in ``cogs/setup`` and
-``views/setup/ai_review``.
+An unavailable provider or an unusable answer falls back to local name rules.
+The legacy description never enters this service.
 """
 
 from __future__ import annotations
