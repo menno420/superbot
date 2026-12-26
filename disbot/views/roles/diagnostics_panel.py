@@ -11,6 +11,7 @@ from utils.db import role_menus
 from utils.ui_constants import WARNING_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button, back_to
+from views.roles._helpers import RoleAutomationPanel
 
 
 def _format_preflight(pf: role_automation.PreflightResult) -> str:
@@ -33,7 +34,7 @@ def _format_preflight(pf: role_automation.PreflightResult) -> str:
     return "⚠️ " + "; ".join(problems)
 
 
-class DiagnosticsPanel(BaseView):
+class DiagnosticsPanel(RoleAutomationPanel):
     """Role system diagnostics — counts, exemptions, member cache status."""
 
     def __init__(self, ctx: commands.Context, parent: BaseView | None = None) -> None:

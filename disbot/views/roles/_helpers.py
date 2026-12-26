@@ -26,12 +26,15 @@ import discord
 
 from core.runtime.permission_checks import member_has_perms_or_owner
 from utils import role_packs
+from views.base import BaseView
 from views.selectors._resource_helpers import _find_role_normalized
 
 __all__ = [
     "_COLOR_OPTIONS",
     "ROLE_PRESETS",
     "RolePreset",
+    "RoleAutomationPanel",
+    "require_role_access",
     "_find_role_normalized",
     "_parse_color",
 ]
@@ -116,3 +119,12 @@ async def require_role_access(
         ephemeral=True,
     )
     return False
+
+
+class RoleAutomationPanel(BaseView):
+    """The hub's administrator check follows each automation page."""
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if not await super().interaction_check(interaction):
+            return False
+        return await require_role_access(interaction, automation=True)

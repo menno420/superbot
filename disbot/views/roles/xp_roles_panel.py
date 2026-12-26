@@ -14,7 +14,7 @@ from utils.ui_constants import ECONOMY_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button, back_to
 from views.paginated_select import PaginatedSelectView
-from views.roles._helpers import require_role_access
+from views.roles._helpers import RoleAutomationPanel, require_role_access
 from views.roles.time_roles_panel import (
     _never_given,
     _row_is_stale,
@@ -33,7 +33,7 @@ def _or_after_days(row: dict) -> str:
     return f" — or after {days} day{'' if days == 1 else 's'} in the server"
 
 
-class XpRolesPanel(BaseView):
+class XpRolesPanel(RoleAutomationPanel):
     """XP level-based role automation panel."""
 
     def __init__(self, ctx: commands.Context, parent: BaseView | None = None) -> None:
@@ -49,11 +49,6 @@ class XpRolesPanel(BaseView):
                 parent_builder=back_to(parent),
                 row=1,
             )
-
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        return await super().interaction_check(
-            interaction
-        ) and await require_role_access(interaction, automation=True)
 
     async def build_embed(self) -> discord.Embed:
         all_rows = await db.get_role_thresholds(self.ctx.guild.id)

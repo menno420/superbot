@@ -18,7 +18,7 @@ The hub filtered automation, but both creation paths offered it and child forms 
 
 ## 📤 Run report
 
-- **Did:** Rechecked permission at submission, restricted automation and tested hierarchy changes · **Outcome:** automated verification, live tests pending
+- **Did:** Rechecked permission at submission, restricted automation and tested hierarchy changes on both written and panel grants · **Outcome:** automated verification, live tests pending
 - **Shipped:** #2678 submitted for CI
 - **Run type:** manual
 - **⚑ Owner decisions needed:** none for these fixes
@@ -29,6 +29,6 @@ The hub filtered automation, but both creation paths offered it and child forms 
 
 | Metric | Value |
 |---|---|
-| Focused passes | 217 |
+| Focused passes | 223 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |

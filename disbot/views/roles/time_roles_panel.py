@@ -19,7 +19,7 @@ from utils.ui_constants import ROLE_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button, back_to
 from views.paginated_select import PaginatedSelectView
-from views.roles._helpers import require_role_access
+from views.roles._helpers import RoleAutomationPanel, require_role_access
 from views.selectors import attach_role_select
 
 
@@ -87,7 +87,7 @@ def _time_rule(row: dict) -> str:
     return f"{days} (its level {row['level_required']} reward is paused)"
 
 
-class TimeRolesPanel(BaseView):
+class TimeRolesPanel(RoleAutomationPanel):
     """Days-in-server threshold management panel."""
 
     def __init__(self, ctx: commands.Context, parent: BaseView | None = None) -> None:
@@ -108,11 +108,6 @@ class TimeRolesPanel(BaseView):
         """The rows given for days in the server (XP-only rewards left out)."""
         rows = await db.get_role_thresholds(self.ctx.guild.id)
         return [row for row in rows if role_automation.is_time_tier(row)]
-
-    async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        return await super().interaction_check(
-            interaction
-        ) and await require_role_access(interaction, automation=True)
 
     async def build_embed(self) -> discord.Embed:
         thresholds = await self._time_rows()
