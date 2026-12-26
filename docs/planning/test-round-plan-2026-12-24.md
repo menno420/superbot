@@ -192,3 +192,5 @@ These are synthetic checks and a local retest queue. Historical Discord observat
 - Compare channel info against the category and bot-member overwrite. Inspect only. With AI still off, use a stub for AI suggestions in automated tests. Check a fresh Search again form and an expired one across a naturally occurring restart. Expect one private reopen hint for expired marked forms. Older unmarked modals may still require a fresh /help.
 
 **Returning owners · 26 December.** Compare private channel reports by name and ID, check the other account's refusal, then compare effective access with the Help shortcuts. [Evidence and fixture limits](../audits/discovery-2026-12-26.md#cloud-follow-up--report-identity-and-delivery).
+
+**26 December showcase.** [Observed journeys, ratings and outstanding checks](../audits/showcase-2026-12-26.md). Preserve this server. Retry setup with mixed channel access and compare retained settings, duplicate counts and permission coverage. Use only disposable resources for recovery tests.
