@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 import discord
 from discord.ext import commands
@@ -98,6 +98,47 @@ class HelpRoute:
     target: str | None = None
 
 
+def reply_restriction(
+    guild: discord.Guild | None,
+    channel: Any,
+    app_permissions: discord.Permissions | None,
+    *,
+    thread: bool,
+) -> str | None:
+    """Use the actual reply destination even when private Help ignores routing scope."""
+    from services.setup_permission_guide import PERMISSIONS
+
+    if not guild:
+        return None
+    flag = "send_messages_in_threads" if thread else "send_messages"
+    denied = getattr(app_permissions, flag, None) is False
+    if (
+        not denied
+        and channel is not None
+        and guild.me
+        and hasattr(channel, "permissions_for")
+    ):
+        try:
+            denied = getattr(channel.permissions_for(guild.me), flag, None) is False
+        except discord.ClientException:  # Thread parent missing from cache.
+            pass
+    if not denied:
+        return None
+    return (
+        f"SuperBot needs **{PERMISSIONS[flag].name}** to reply to text commands here. "
+        "Open `/help` → **Find something** privately or try another channel."
+    )
+
+
+def restricted_description(cmd: commands.Command) -> str:
+    """Keep the short explanation, omitting sentences with typed examples."""
+    text = command_text(cmd, "!")
+    return (
+        ". ".join(part for part in text.split(". ") if "!" not in part)
+        or "Open Help to find available options."
+    )
+
+
 @dataclass(frozen=True)
 class HelpOpener:
     """Metadata-only adapter passed to ``build_help_menu_view`` hooks.
@@ -118,10 +159,17 @@ class HelpOpener:
     guild_id: int | None
     client: commands.Bot
     channel: discord.abc.Messageable | None
+    restriction: str | None = None
 
     @classmethod
     def from_interaction(cls, interaction: discord.Interaction) -> HelpOpener:
         return cls(
+            restriction=reply_restriction(
+                interaction.guild,
+                interaction.channel,
+                getattr(interaction, "app_permissions", None),
+                thread=isinstance(interaction.channel, discord.Thread),
+            ),
             user=interaction.user,
             guild=interaction.guild,
             guild_id=interaction.guild_id,
@@ -167,8 +215,16 @@ def discovery_label(cmd: commands.Command) -> str:
 def build_single_command_embed(
     cmd: commands.Command,
     prefix: str,
+    *,
+    restriction: str | None = None,
 ) -> discord.Embed:
     """Render the single-command help embed used by ``!help <command>``."""
+    if restriction:
+        return discord.Embed(
+            title=cmd.qualified_name,
+            description=f"{restricted_description(cmd)}\n\n{restriction}",
+            color=UTILITY_COLOR,
+        )
     label = discovery_label(cmd)
     title_suffix = f"  ·  {label}" if label else ""
     embed = discord.Embed(
@@ -329,7 +385,13 @@ async def open_route(
                     exc,
                     exc_info=True,
                 )
-        return build_cog_embed(cog, prefix, route.target, projection=projection), None
+        return build_cog_embed(
+            cog,
+            prefix,
+            route.target,
+            projection=projection,
+            restriction=getattr(opener, "restriction", None),
+        ), None
 
     if route.kind == "command":
         if route.target is None:
@@ -344,6 +406,8 @@ async def open_route(
         public = cmd.enabled and has_text(cmd.qualified_name)
         if not public and not is_command_displayable(cmd):
             return build_not_found_embed(route.key), None
-        return build_single_command_embed(cmd, prefix), None
+        return build_single_command_embed(
+            cmd, prefix, restriction=getattr(opener, "restriction", None)
+        ), None
 
     return build_not_found_embed(route.key), None

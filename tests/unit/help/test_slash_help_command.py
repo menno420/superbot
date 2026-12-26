@@ -281,3 +281,44 @@ async def test_slash_and_prefix_call_resolve_route_with_same_args():
     assert prefix_resolve.call_args.args == ("games",)
     assert "bot" in slash_resolve.call_args.kwargs
     assert "bot" in prefix_resolve.call_args.kwargs
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("thread", [True, False])
+@pytest.mark.parametrize("denial", ["interaction", "cache", "none"])
+async def test_named_help_adapts_usage_to_the_actual_place(thread, denial):
+    from discord.ext import commands
+
+    bot = commands.Bot(
+        command_prefix="!", intents=discord.Intents.none(), help_command=None
+    )
+
+    @bot.command(aliases=["purchase"])
+    async def buy(ctx, *, item):
+        pass
+
+    interaction = _mock_interaction()
+    interaction.client = bot
+    interaction.extras = {"works_everywhere": True}
+    if thread:
+        interaction.channel = MagicMock(spec=discord.Thread)
+    flag = "send_messages_in_threads" if thread else "send_messages"
+    interaction.app_permissions = discord.Permissions(**{flag: denial != "interaction"})
+    interaction.channel.permissions_for.return_value = discord.Permissions(
+        **{flag: denial != "cache"}
+    )
+    cog = help_cog.HelpCog(bot)
+    with _patch_governance():
+        await cog.help_slash.callback(cog, interaction, name="purchase")
+    sent = interaction.response.send_message.await_args.kwargs
+    assert sent["ephemeral"]
+    embed = sent["embed"]
+    assert "mining gear" in embed.description
+    if denial == "none":
+        assert "Usage" in {f.name for f in embed.fields}
+        assert "!buy" in embed.title
+    else:
+        rendered = str(embed.to_dict())
+        assert "!buy" not in rendered and "Usage" not in rendered
+        assert "/help" in rendered and "Find something" in rendered
+        assert ("Send Messages in Threads" if thread else "Send Messages") in rendered

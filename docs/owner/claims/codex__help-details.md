@@ -1,1 +1,0 @@
-- `codex/help-details` · **Restricted Help** — detail cards and recovery · `disbot/cogs/help/route.py` `disbot/cogs/help_cog.py` · 2026-12-26 · active
