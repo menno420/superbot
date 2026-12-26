@@ -596,6 +596,43 @@ class HelpCog(commands.Cog):
             **help_nav_send_kwargs(view),
         )
 
+    @commands.cooldown(rate=3, per=10, type=commands.BucketType.user)
+    @commands.command(name="guide", aliases=["guides", "cheatsheet"])
+    @commands.guild_only()
+    async def guide(self, ctx: commands.Context) -> None:
+        """How the bot works, from start to finish, and handy commands."""
+        from services import guides
+        from views.guide import build_guide
+
+        which = guides.HANDY if ctx.invoked_with == "cheatsheet" else guides.MEMBER
+
+        async def build(
+            interaction: discord.Interaction,
+        ) -> tuple[discord.Embed, discord.ui.View]:
+            return await build_guide(interaction, which)
+
+        await launch_private(ctx, build, permission=None)
+
+    @app_commands.command(
+        name="guide",
+        description="Shows how the bot works, step by step, and handy commands.",
+    )
+    @app_commands.describe(part="Which guide? Without one, you get the one for members")
+    @app_commands.choices(
+        part=[
+            app_commands.Choice(name="For members", value="member"),
+            app_commands.Choice(name="For owners and staff", value="staff"),
+            app_commands.Choice(name="Handy commands", value="handy"),
+        ]
+    )
+    async def guide_slash(
+        self, interaction: discord.Interaction, part: str = "member"
+    ) -> None:
+        """A private page; what it shows follows the reader's rights."""
+        from views.guide import open_guide
+
+        await open_guide(interaction, part)
+
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(HelpCog(bot))

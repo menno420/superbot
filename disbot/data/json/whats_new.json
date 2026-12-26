@@ -2,6 +2,13 @@
   "news": [
     {
       "date": "2026-12-26",
+      "title": "A guide and handy commands",
+      "kind": "feature",
+      "summary": "Type /guide to read how the bot works, one page at a time: levels, coins, games and getting help. It also has a list of handy commands that Help does not show. Staff get a guide of their own, from the first set-up to when something does not work. Asking Help \"how does the bot work\" finds it too.",
+      "audience": "everyone"
+    },
+    {
+      "date": "2026-12-26",
       "title": "See what is new in SuperBot",
       "kind": "feature",
       "summary": "Type /whatsnew to read what changed. Server admins can also have it posted in a channel, for everyone or for staff only.",
@@ -411,13 +418,6 @@
       "title": "Owner review inbox on the dashboard",
       "kind": "improvement",
       "summary": "The developer dashboard now surfaces an owner review inbox, so feedback and review notes have a durable home instead of getting lost in chat.",
-      "audience": "staff"
-    },
-    {
-      "date": "2026-06-08",
-      "title": "Command-alias suggestions",
-      "kind": "feature",
-      "summary": "You can now suggest a friendly alias for any command from the dashboard's Aliases page, with a live check that the alias doesn't collide with an existing command or synonym.",
       "audience": "staff"
     }
   ]

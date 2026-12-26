@@ -1,0 +1,184 @@
+{
+ "_about": "The guides and the cheat sheet of /guide. A line that names a command (in `code`) is only shown to people who may use every command in it, so write one idea per line. \"needs\" names one more command the reader must be allowed to use. \"open\" is a button to a page (views/settings/destinations.py). \"handy\" lists commands with an example; what each does comes from command_texts.json. A test checks that every command here exists.",
+ "guides": {
+  "member": {
+   "title": "Guide for members",
+   "pages": [
+    {
+     "title": "Start here", "emoji": "👋",
+     "lines": [
+      "**Looking for something?** Type `/help` and say what you want, such as *see my level*. Dutch works too.",
+      "**Private or not?** An answer with *Only you can see this* is just for you. Everybody sees the rest.",
+      "**No answer to a command with `!`?** Commands may be off in that channel. Try `/help` there, or use another channel.",
+      "**Your choices:** `/myprofile` shows what you take part in and what you can switch off.",
+      "**What changed:** `/whatsnew` shows the latest news."
+     ],
+     "open": {"label": "My SuperBot", "destination": "member:preferences"}
+    },
+    {
+     "title": "Levels and leaderboards", "emoji": "⭐",
+     "lines": [
+      "Chatting gives you XP, and XP gives you levels.",
+      "`!rank` shows your level and place. `!rank @member` shows someone else's.",
+      "`!profile` shows your member card.",
+      "`!leaderboard` shows who is on top. Under it, **Hide me** takes you off.",
+      "Did someone help you? `!thanks @member` gives them a karma point."
+     ],
+     "open": {"label": "My level", "destination": "panel:xp"}
+    },
+    {
+     "title": "Coins", "emoji": "💰",
+     "lines": [
+      "`!daily` gives you a reward every day. Come back every day for better chances.",
+      "`!work` lets you pick a job and earn coins, once an hour.",
+      "`!farm` is your chicken farm. Hens lay eggs, also while you are away.",
+      "`!balance` shows your coins and `!shop` is where you spend them.",
+      "`!pay @member 50` gives some of yours away."
+     ],
+     "open": {"label": "Open the coin menu", "destination": "panel:economy"}
+    },
+    {
+     "title": "Games", "emoji": "🎮",
+     "lines": [
+      "`!games` shows every game.",
+      "`!quiz` is a quiz: alone, against someone, or with everybody.",
+      "`!adventure` is a story with choices, dice and fights, for one to four people.",
+      "`!rps` is Rock Paper Scissors and `!blackjack` is the card game, with or without a bet.",
+      "`!dm_challenge @member` starts a duel.",
+      "`!btd6` helps you with Bloons TD 6."
+     ],
+     "open": {"label": "Open the games", "destination": "panel:games"}
+    },
+    {
+     "title": "Your character and the world", "emoji": "⛏️",
+     "lines": [
+      "**1.** `!characters` lets you choose who you are. The first choice is free.",
+      "**2.** `!world` is the map: go mining, fishing or catching creatures.",
+      "**3.** `!sellall` sells everything you mined and all your fish. Your gear stays.",
+      "**4.** `!gear` shows what you wear, how worn it is and what it does.",
+      "**5.** `!skills` is where you spend your points.",
+      "`!character` shows it all on one card."
+     ],
+     "open": {"label": "Open my things", "destination": "panel:inventory"}
+    },
+    {
+     "title": "Ask for help", "emoji": "🎫",
+     "lines": [
+      "`!ticket` opens a private talk with the staff of this server.",
+      "Is the AI on here? Then mention SuperBot in a message and ask your question.",
+      "`!remind 60 dinner` reminds you in 60 minutes.",
+      "`!poll \"Pizza?\" \"Yes\" \"No\"` lets everybody vote."
+     ]
+    }
+   ]
+  },
+  "staff": {
+   "title": "Guide for owners and staff",
+   "pages": [
+    {
+     "title": "First steps", "emoji": "🚀",
+     "lines": [
+      "**1.** `/setup` takes you through it. Every step is saved straight away, and you can stop at any time.",
+      "**2.** On that page, **Check my setup** shows what really works and names the first thing to fix.",
+      "**3.** Do I have to give roles, or time out or ban people? In Discord, open **Server Settings → Roles** and drag my role above theirs.",
+      "I never need Administrator. Give me only the permissions for what you use."
+     ]
+    },
+    {
+     "title": "Keep the server safe", "emoji": "🛡️",
+     "lines": [
+      "`!automod` shows the spam filters.",
+      "`!wordmenu` is the list of blocked words.",
+      "`!security` protects against raids and new accounts.",
+      "`!imagemod` checks pictures.",
+      "`!logging` decides what is written down, and in which channel. Use a channel members cannot read."
+     ],
+     "open": {"label": "Spam filters", "destination": "settings:automod"}
+    },
+    {
+     "title": "Warn, time out or ban", "emoji": "🔨",
+     "lines": [
+      "`!modmenu` has everything on buttons.",
+      "`!warn @member reason` gives a warning. After a few, a timeout follows by itself.",
+      "`!timeout @member 10` stops someone from writing for 10 minutes.",
+      "`!modlogs @member` shows what happened with someone before.",
+      "`!clear 20` deletes the last 20 messages here."
+     ],
+     "open": {"label": "Moderation menu", "destination": "panel:moderation"}
+    },
+    {
+     "title": "New members, roles and tickets", "emoji": "👥",
+     "lines": [
+      "`!welcome` shows how new members are greeted.",
+      "`!roles` makes, changes and gives roles.",
+      "`!rolemenu` makes a menu where members pick their own roles.",
+      "`!ticketsetup` sets up tickets, and `!ticketpanel` posts the button that opens one."
+     ],
+     "open": {"label": "Greetings", "destination": "settings:welcome"}
+    },
+    {
+     "title": "Bring it to life", "emoji": "🎉",
+     "lines": [
+      "`!quizadmin` starts or plans a quiz for everybody.",
+      "`!giveaway`, then **Start a giveaway**. You see a preview first.",
+      "`!signup` asks who is coming to an event.",
+      "`!starboard #channel 5` shows messages with 5 stars in a channel of their own.",
+      {"text": "`/whatsnew` can also post news about SuperBot in a channel.", "needs": "!settings"}
+     ]
+    },
+    {
+     "title": "What works where", "emoji": "📍",
+     "lines": [
+      "`!settings` has every setting of the bot.",
+      "`!settings access` shows who can use what, and where. It changes nothing.",
+      "`!channelmenu` makes, changes and locks channels.",
+      "Staff commands work in every channel, also where commands are off for members."
+     ],
+     "open": {"label": "Where commands work", "destination": "hub:command_access"}
+    },
+    {
+     "title": "The AI", "emoji": "🤖",
+     "lines": [
+      "`!ai` switches the AI on or off, for one channel or the whole server.",
+      "`/ai readiness` checks everything the AI needs to be able to answer.",
+      "`!ai why-no-response` shows why it did not answer.",
+      "`!ai forget` makes it forget the conversation in this channel."
+     ],
+     "open": {"label": "AI in this channel", "destination": "hub:ai_here"}
+    },
+    {
+     "title": "Something does not work", "emoji": "🔧",
+     "lines": [
+      "**In general:** `/setup`, then **Check my setup**.",
+      "**In one channel:** `!channelinfo #channel` shows what I may do there.",
+      "**A command stays silent:** `!settings access` shows whether it is off there.",
+      "**The AI stays silent:** `!ai why-no-response` gives the reason.",
+      "**I cannot act on a member:** my role must be above theirs in **Server Settings → Roles**."
+     ]
+    }
+   ]
+  }
+ },
+ "handy": [
+  {
+   "title": "Everyday", "emoji": "⚡", "staff": false,
+   "commands": ["!remind 60 dinner", "!pick pizza, soup, salad", "!teams 2 Ann, Bo, Cas, Dee", "!roll 2d6+3", "!userinfo @member", "!leaderboard quiz week"]
+  },
+  {
+   "title": "Games and gear", "emoji": "🎒", "staff": false,
+   "commands": ["!sellall", "!loadout save fishing", "!quickcraft", "!fastmine", "!stash diamond 5", "!forecast", "!titles", "!worldcard"]
+  },
+  {
+   "title": "Look before you act", "emoji": "🔎", "staff": true,
+   "commands": ["!channelinfo #channel", "!modlogs @member", "!roleinfo Moderator", "!listreactroles", "!settings access", "/ai readiness", "!logging test"]
+  },
+  {
+   "title": "Quick fixes", "emoji": "🧹", "staff": true,
+   "commands": ["!lock #channel", "!unlock #channel", "!slowmode #channel 10", "!rename #channel new-name", "!topic #channel Be kind", "!cleanuphistory 100 links", "!temprole @member 7d @role", "!unban <user ID>"]
+  },
+  {
+   "title": "Good to know", "emoji": "💡", "staff": true,
+   "commands": ["/setup-advanced", "/setup-describe", "!xpimport mee6 #level-ups", "!giveaway reroll <number>", "!timedprize @winner 10", "!starboard ignore #channel"]
+  }
+ ]
+}

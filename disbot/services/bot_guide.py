@@ -55,7 +55,7 @@ them. Tomorrow at this time is !remind 1440 <text>
 - Bloons TD 6: !btd6, or just ask you
 - Giveaways, sign-ups for events and warnings are made by staff: ask them with !ticket
 - You can open menus for them: they just ask you, "open the shop"
-- Everything else: !help, or !help with what they want in plain words"""
+- Everything else: !help with what they want. Step by step: !guide"""
 
 _STAFF = """\
 For staff:

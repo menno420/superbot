@@ -187,6 +187,7 @@
   "pm status": "Explains a status effect, such as Burn, Bleed or Sinking. Without a name, you see them all.",
   "poker": "Opens a Texas Hold'em table in this channel, for several players.",
   "poll": "Starts a poll with 2 to 10 answers. Members vote by reacting.",
+  "guide": "Shows how the bot works, step by step, and handy commands.",
   "whatsnew": "Shows what is new in SuperBot. Admins can also have it posted in a channel.",
   "posts": "Plan messages that SuperBot sends at the time you choose, such as every morning.",
   "prizemenu": "Opens the menu for prize channels.",

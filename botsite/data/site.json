@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T14:22:52Z",
+    "generated_at": "2026-12-26T14:54:22Z",
     "build": {
-      "commit": "f33fdc7c4",
-      "subject": "Explain a missing permission instead of opening settings that cannot solve it",
-      "committed_at": "2026-12-26T14:22:52Z"
+      "commit": "dfdf7168",
+      "subject": "Merge pull request #2703 from menno420/claude/whats-new",
+      "committed_at": "2026-12-26T14:54:22Z"
     }
   },
   "counts": {
-    "commands": 549,
+    "commands": 551,
     "features": 48,
     "games": 12
   },
@@ -16739,6 +16739,45 @@
       "notes": null
     },
     {
+      "name": "guide",
+      "parent": "",
+      "type": "prefix",
+      "feature": "help",
+      "aliases": [
+        "guides",
+        "cheatsheet"
+      ],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Shows how the bot works, step by step, and handy commands.",
+      "usage": "How the bot works, from start to finish, and handy commands.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "guide",
+      "parent": "",
+      "type": "slash",
+      "feature": "help",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Shows how the bot works, step by step, and handy commands.",
+      "usage": "Shows how the bot works, step by step, and handy commands.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
       "name": "help",
       "parent": "",
       "type": "prefix",
@@ -17507,6 +17546,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "A guide and handy commands",
+      "kind": "feature",
+      "summary": "Type /guide to read how the bot works, one page at a time: levels, coins, games and getting help. It also has a list of handy commands that Help does not show. Staff get a guide of their own, from the first set-up to when something does not work. Asking Help \"how does the bot work\" finds it too."
+    },
     {
       "date": "2026-12-26",
       "title": "See what is new in SuperBot",
