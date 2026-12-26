@@ -149,3 +149,9 @@ Still open for separate testing are persistent controls across real releases, in
 Synthetic tests only. #2677 checks current guild authority after loading a gated report and between pages. It cannot retract earlier deliveries. Four more regressions reproduced on the integrated branch. A duplicate name picked the first channel, and an open launcher could follow a replacement by name, numeric name or mention fallback. The report now pins IDs, reloads the same channel on open and offers private exact-ID choices for ambiguous names. No channel mutation route changed.
 
 On Acceptance, compare the owner's private `!channelinfo general` and `!channelinfo 1586133694912135333` reports. Check ID, category sync, explicit SuperBot overwrite and effective access. The ordinary account should see only a launcher and cannot open it. Keep deletion, duplicate names and revocation during loading in fixtures unless separately approved.
+
+### Cloud follow-up · destructive role previews
+
+Automated only. Both `!deleterole` and Manage → Delete now review current names, exact IDs and cached counts before confirmation. The count is incomplete evidence. An unchanged count cannot prove membership is unchanged. Oversized previews require a smaller selection. Each target is independent. A changed name or count skips that role until a fresh review. Loss of actor access stops the remaining batch. Completed deletions cannot be rolled back.
+
+In Acceptance, only with separately approved disposable roles and permissions, compare the written and picker previews, then cancel. Test revocation before confirmation in fixtures unless an actual deletion is also authorized. Do not infer safety from a zero count.
