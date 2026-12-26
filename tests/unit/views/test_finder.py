@@ -112,18 +112,18 @@ async def test_help_home_and_settings_home_both_offer_the_search():
 
 @pytest.mark.asyncio
 async def test_help_with_plain_words_answers_with_results():
-    """``!help block a word`` said "No command or category found"."""
+    """Public activities still open without an intermediate launcher."""
     ctx = MagicMock(send=AsyncMock(), prefix="!")
     bot = MagicMock(get_command=MagicMock(return_value=None))
     with (
         patch("cogs.help_cog._resolve_projection", new=AsyncMock()),
         patch("cogs.help_cog.GovernanceContext.from_ctx"),
-        patch.object(finder, "find_for", AsyncMock(return_value=[ADMIN_THING])),
+        patch.object(finder, "find_for", AsyncMock(return_value=[MEMBER_THING])),
     ):
-        await HelpCog.help_command.callback(HelpCog(bot), ctx, category="block a word")
+        await HelpCog.help_command.callback(HelpCog(bot), ctx, category="let us play")
     sent = ctx.send.await_args.kwargs
-    assert "Block words" in sent["embed"].description
-    assert _button(sent["view"], "Block words")
+    assert "Play a game" in sent["embed"].description
+    assert _button(sent["view"], "Play a game")
 
 
 # --- choose my roles ---------------------------------------------------------
@@ -163,3 +163,346 @@ async def test_unavailable_tasks_do_not_suggest_unrelated_games(tier, query):
         assert await finder.find_for(_interaction(), query) == []
     message = finder.build_results_embed(query, []).description
     assert "Search again" in message and "/help" in message
+
+
+@pytest.fixture
+def role_search(monkeypatch):
+    from discord.ext import commands
+
+    from cogs.role_cog import RoleCog
+    from services.help_overlay import GuildHelpOverlay
+
+    bot = commands.Bot(
+        command_prefix="!", intents=discord.Intents.none(), help_command=None
+    )
+
+    @bot.command()
+    async def rename(ctx):
+        pass
+
+    cog = RoleCog.__new__(RoleCog)
+    cog.bot = bot
+    monkeypatch.setattr(type(bot), "cogs", property(lambda _: {"RoleCog": cog}))
+    monkeypatch.setattr(bot, "is_owner", AsyncMock(return_value=False))
+    i = _interaction()
+    i.client = bot
+    i.guild.owner_id = 11
+    i.user = MagicMock(
+        spec=discord.Member,
+        id=5,
+        roles=[],
+        guild=i.guild,
+        guild_permissions=discord.Permissions(manage_roles=True),
+    )
+    i.channel = SimpleNamespace(id=77, category_id=88)
+    i.message.flags.ephemeral = True
+    i.extras = {"works_everywhere": True}
+    i.command = None
+    monkeypatch.setattr(
+        "governance.resolver._fetch_all_visibility", AsyncMock(return_value={})
+    )
+    monkeypatch.setattr(
+        "services.command_routing.rules_or_empty", AsyncMock(return_value={})
+    )
+    monkeypatch.setattr(
+        "services.help_overlay.get_guild_help_overlay",
+        AsyncMock(return_value=GuildHelpOverlay(1)),
+    )
+    monkeypatch.setattr(
+        "utils.guild_config_accessors.get_command_access_policy",
+        AsyncMock(return_value=SimpleNamespace(mode=None)),
+    )
+    return i
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "query",
+    [
+        "delete a role",
+        "rename a role",
+        "manage roles",
+        "rol verwijderen",
+        "rol hernoemen",
+    ],
+)
+async def test_delegated_slash_to_private_role_hub(role_search, query):
+    i = role_search
+    await HelpCog.help_slash.callback(HelpCog(i.client), i, name=query)
+    reply = i.response.send_message.await_args.kwargs
+    assert reply["ephemeral"]
+    button = _button(reply["view"], "Rename or delete a role")
+    await button.callback(i)
+    opened = i.followup.send.await_args.kwargs
+    assert opened["ephemeral"]
+    ids = {c.custom_id for c in opened["view"].children}
+    assert "role:manage" in ids and "role:xp" not in ids
+
+
+@pytest.mark.asyncio
+async def test_role_search_does_not_cache_authority(role_search, monkeypatch):
+    i = role_search
+    projected = HelpProjection.registry_defaults("user")
+
+    async def search():
+        return await finder.find_for(i, "manage roles", projected)
+
+    results = await search()
+    assert results and not projected.is_subsystem_advertised("role")
+    assert not any(
+        e.destination == "panel:role"
+        for e in await finder.find_for(i, "level role reward")
+    )
+    view = finder.FindResultsView(i.user, "manage roles", results)
+    for perms in ({}, {"moderate_members": True}, {"manage_messages": True}):
+        i.user.guild_permissions = discord.Permissions(**perms)
+        assert not await search()
+    await view.children[0].callback(i)
+    assert i.followup.send.await_args.kwargs["ephemeral"]
+    assert "view" not in i.followup.send.await_args.kwargs
+    monkeypatch.setattr(
+        "core.runtime.permission_checks.is_platform_owner", lambda uid: uid == 5
+    )
+    assert await search()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "block", ["guild", "channel", "category", "overlay", "internal", "command"]
+)
+async def test_task_obeys_policy_even_from_ephemeral_help(
+    role_search, monkeypatch, block
+):
+    from services.help_overlay import GuildHelpOverlay, HelpOverlayRow
+    from utils.subsystem_registry import SUBSYSTEMS
+
+    i = role_search
+    if block == "guild":
+        monkeypatch.setattr(
+            "governance.resolver._fetch_all_visibility",
+            AsyncMock(return_value={("guild", 1): {"role": False}}),
+        )
+    elif block in ("channel", "category"):
+        monkeypatch.setattr(
+            "services.command_routing.rules_or_empty",
+            AsyncMock(
+                return_value={
+                    (block, 77 if block == "channel" else 88): {"role": False}
+                }
+            ),
+        )
+    elif block == "overlay":
+        overlay = GuildHelpOverlay(1, (HelpOverlayRow("subsystem", "role", True),))
+        monkeypatch.setattr(
+            "services.help_overlay.get_guild_help_overlay",
+            AsyncMock(return_value=overlay),
+        )
+    elif block == "internal":
+        monkeypatch.setattr(
+            "governance.resolver.SUBSYSTEMS",
+            {
+                **SUBSYSTEMS,
+                "role": {**SUBSYSTEMS["role"], "visibility_mode": "internal"},
+            },
+        )
+    else:
+        monkeypatch.setattr(
+            "utils.guild_config_accessors.get_command_access_policy",
+            AsyncMock(return_value=SimpleNamespace(mode="disabled_except_bootstrap")),
+        )
+    assert not await finder.find_for(i, "rol verwijderen")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("tier", ["user", "moderator", "administrator", "owner"])
+async def test_prefix_and_direct_hub_agree(role_search, tier):
+    from views.roles.hub_panel import RoleHubPanelView
+
+    i = role_search
+    if tier in ("administrator", "owner"):
+        i.user.guild_permissions = discord.Permissions.all()
+    if tier == "owner":
+        i.guild.owner_id = i.user.id
+    if tier == "moderator":
+        i.user.guild_permissions = discord.Permissions.none()
+    ctx = SimpleNamespace(
+        author=i.user,
+        guild=i.guild,
+        channel=i.channel,
+        bot=i.client,
+        prefix="!",
+        send=AsyncMock(),
+    )
+    with patch(
+        "cogs.help_cog._resolve_projection",
+        AsyncMock(return_value=HelpProjection.registry_defaults(tier)),
+    ):
+        await HelpCog.help_command.callback(
+            HelpCog(i.client), ctx, category="rename a role"
+        )
+    direct = RoleHubPanelView.for_actor(i.user)
+    from views.private_panel import PrivateLauncher
+
+    offered = ctx.send.await_args.kwargs["view"]
+    if isinstance(offered, PrivateLauncher):
+        assert "embed" not in ctx.send.await_args.kwargs
+        _, offered = await offered.build(i)
+    assert any(
+        getattr(item, "label", None) == "Rename or delete a role"
+        for item in offered.children
+    ) == any(item.custom_id == "role:manage" for item in direct.children)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("query", "subsystem", "button"),
+    [
+        ("run a giveaway", "proof_channel", "Start a giveaway"),
+        ("see who is joining an event", "event_signup", "Another event"),
+    ],
+)
+async def test_manage_channels_action_parity(
+    role_search, monkeypatch, query, subsystem, button
+):
+    from cogs.event_signup_cog import EventSignupCog
+    from cogs.proof_channel_cog import ProofChannelCog
+
+    i = role_search
+    signup = EventSignupCog.__new__(EventSignupCog)
+    prize = ProofChannelCog.__new__(ProofChannelCog)
+    prize.get_proof_channel = AsyncMock(return_value=None)
+    monkeypatch.setattr(
+        "services.event_signup_service.open_for_guild", AsyncMock(return_value=[])
+    )
+    monkeypatch.setattr(
+        type(i.client),
+        "cogs",
+        property(lambda _: {"EventSignupCog": signup, "ProofChannelCog": prize}),
+    )
+    i.user.guild_permissions = discord.Permissions(manage_channels=True)
+    results = await finder.find_for(i, query, HelpProjection.registry_defaults("user"))
+    assert results and results[0].subsystem == subsystem
+    view = finder.FindResultsView(i.user, query, results)
+    await view.children[0].callback(i)
+    opened = i.followup.send.await_args.kwargs
+    assert opened["ephemeral"]
+    assert _button(opened["view"], button)
+    i.user.guild_permissions = discord.Permissions(manage_guild=True)
+    assert not await finder.find_for(
+        i, query, HelpProjection.registry_defaults("staff")
+    )
+    await view.children[0].callback(i)
+    assert "view" not in i.followup.send.await_args.kwargs
+    refresh = next(
+        item
+        for item in opened["view"].children
+        if "Refresh" in (getattr(item, "label", None) or "")
+    )
+    denied = _interaction()
+    await refresh.callback(denied)
+    assert denied.response.send_message.await_args.kwargs["ephemeral"]
+    denied.response.edit_message.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_real_thread_keeps_its_category_and_parent_when_private(
+    role_search, monkeypatch
+):
+    i = role_search
+    i.channel = MagicMock(
+        spec=discord.Thread,
+        id=123,
+        parent_id=77,
+    )
+    i.channel.parent = SimpleNamespace(category_id=88)
+    fetch = AsyncMock(return_value={("thread", 123): {"role": False}})
+    monkeypatch.setattr("governance.resolver._fetch_all_visibility", fetch)
+    assert not await finder.find_for(
+        i, "delete a role", HelpProjection.registry_defaults("user")
+    )
+    assert fetch.await_args.args[1] == [
+        ("thread", 123),
+        ("channel", 77),
+        ("category", 88),
+        ("guild", 1),
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "sensitive", [ADMIN_THING, Entry("My data", "member:preferences", "profile")]
+)
+async def test_prefix_mixed_results_stay_with_the_original_requester(
+    monkeypatch, sensitive
+):
+    from tests.unit.views.test_private_panel import click
+    from views.private_panel import PrivateLauncher
+
+    it = click()
+    ctx = SimpleNamespace(prefix="!", guild=it.guild, author=it.user, send=AsyncMock())
+    ctx.bot, ctx.channel = MagicMock(), it.channel
+    search = AsyncMock(side_effect=[[sensitive, MEMBER_THING], [MEMBER_THING]])
+    monkeypatch.setattr(finder, "find_for", search)
+    bot = MagicMock(get_command=MagicMock(return_value=None))
+    with (
+        patch("cogs.help_cog._resolve_projection", new=AsyncMock()),
+        patch("cogs.help_cog.GovernanceContext.from_ctx"),
+    ):
+        await HelpCog.help_command.callback(
+            HelpCog(bot), ctx, category="sensitive words"
+        )
+    launcher = ctx.send.await_args.kwargs["view"]
+    assert isinstance(launcher, PrivateLauncher)
+    assert "embed" not in ctx.send.await_args.kwargs
+    await launcher.open_panel.callback(click(actor=31))
+    await launcher.open_panel.callback(click(guild=8))
+    assert search.await_count == 1
+    await launcher.open_panel.callback(it)
+    assert search.await_count == 2
+    it.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
+    embed = it.edit_original_response.await_args.kwargs["embed"]
+    assert (
+        sensitive.title not in embed.description
+        and MEMBER_THING.title in embed.description
+    )
+    ctx.send.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_back_to_results_cannot_echo_a_private_query_on_a_public_panel(
+    monkeypatch,
+):
+    first = _interaction()
+    page = (discord.Embed(title="Games"), discord.ui.View())
+    monkeypatch.setattr(finder, "open_destination", AsyncMock(return_value=page))
+    view = finder.FindResultsView(first.user, "private query", [MEMBER_THING])
+    await _button(view, MEMBER_THING.title).callback(first)
+    back = _button(page[1], "◀ Back to results")
+    search = AsyncMock(return_value=[ADMIN_THING])
+    monkeypatch.setattr(finder, "find_for", search)
+    it = _interaction()
+    it.message.flags.ephemeral = False
+    await back.callback(it)
+    it.followup.edit_message.assert_not_awaited()
+    assert it.followup.send.await_args.kwargs["ephemeral"]
+    assert "private query" in it.followup.send.await_args.kwargs["embed"].title
+
+
+@pytest.mark.asyncio
+async def test_back_on_shared_child_never_reveals_another_actors_search(monkeypatch):
+    first = _interaction()
+    page = (discord.Embed(title="Games"), discord.ui.View())
+    monkeypatch.setattr(finder, "open_destination", AsyncMock(return_value=page))
+    view = finder.FindResultsView(first.user, "private query", [MEMBER_THING])
+    await _button(view, MEMBER_THING.title).callback(first)
+    search = AsyncMock(return_value=[MEMBER_THING])
+    monkeypatch.setattr(finder, "find_for", search)
+    other = _interaction(admin=True)
+    other.user.id = 99
+    other.message.flags.ephemeral = False
+    await _button(page[1], "◀ Back to results").callback(other)
+    search.assert_not_awaited()
+    other.followup.edit_message.assert_not_awaited()
+    assert other.followup.send.await_args.kwargs["ephemeral"]
+    embed = other.followup.send.await_args.kwargs["embed"]
+    assert "private query" not in str(embed.to_dict())

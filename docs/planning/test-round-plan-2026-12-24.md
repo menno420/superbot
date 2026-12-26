@@ -152,7 +152,7 @@ Use the [continuation](../../.sessions/2026-12-25-global-acceptance.md) for the 
 
 ### Community discovery round
 
-**26 December, second pass.** [Cleanup, authority and Help results](../audits/discovery-2026-12-26.md#role-cleanup-delegation-and-recovery--26-december). No QA roles remain. Reproduce delegation only with an isolated, temporary Manage Roles grant. Test the task result and an already-open Edit control after revocation. Keep the role subsystem administrator-only until a scoped, action-specific projection has coverage for disabled channels, overlay hides and fresh click checks.
+**26 December, second pass.** [Cleanup, authority and Help results](../audits/discovery-2026-12-26.md#role-cleanup-delegation-and-recovery--26-december). No QA roles remain. Reproduce delegation only with an isolated, temporary Manage Roles grant. Test the task result and an already-open Edit control after revocation. The catalogue remains administrator-only. Compare #2675 scoped search against !roles, including a disabled channel, Help hide and stale click.
 
 **26 December follow-up.** [Discord evidence, separate tool checks and remaining cases](../audits/discovery-2026-12-26.md). D1–D5 passed on the indicated releases. Preserve the two catches. Repeat the filtered searches when changing Help, governance or the task registry.
 
@@ -182,3 +182,11 @@ These are private message identifiers for correlation. Each search retry added a
 4. Across all three, check phone layouts, Guided and Compact, and a route to layout from Customize. Compare names and visibility with actual outcomes. Keep quiet XP transitions, weekly privacy, invitation and interrupted-activity checks from the first round open.
 
 **Regression process.** Diff existing registry keys after each release. Mark changed routes and their consuming panels for retest. Retain the last verified SHA. Record role, channel rights, route, expected and actual outcome, evidence, completion versus open, and blocked reason. Run cheap permission, navigation and language fixtures first, then smoke-test changed paths after worker verification. Rotate a subsystem each time. Use seven complete UTC days of the existing meter, separating people from jobs. Compare opens, completions where instrumented, retries, denials, provider failures and repeat participation. Mark missing signals unknown. Keep private questions out of telemetry. Low use alone is no reason to remove anything.
+
+### Cloud regression follow-up, 26 December 2026
+
+These are synthetic checks and a local retest queue. Historical Discord observations above remain unchanged.
+
+- Compare a member, the owner and Manage Roles alone on all five role searches. Test an old result, an open edit form and a confirmation after revocation. Check role hierarchy and the bot's own permissions separately. Only admins should see automation setup after creation. With Manage Channels alone, check discovery and refresh of giveaway and event signup panels without publishing.
+- Open private Help in Guided and Compact. Compare a named command and alias with Send Messages denied, then repeat in a thread with Send Messages in Threads denied. Expect the appropriate permission name and a private search route. Check the banner disappears without Attach Files and normal examples return after restoration.
+- Compare channel info against the category and bot-member overwrite. Inspect only. With AI still off, use a stub for AI suggestions in automated tests. Check a fresh Search again form and an expired one across a naturally occurring restart. Expect one private reopen hint for expired marked forms. Older unmarked modals may still require a fresh /help.

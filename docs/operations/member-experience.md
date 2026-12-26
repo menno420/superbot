@@ -169,3 +169,7 @@ account, purpose, version or modified ciphertext failed authentication. This tes
 the design only. Before a migration, specify canonical associated-data encoding,
 a key identifier distinct from format version and an atomic replacement condition.
 Still rehearse concurrent forget, interrupted batches and backup restoration.
+
+### Delegated task search
+
+Help can list a specific task inside a staff panel when the actor holds its native permission. The role editing and self-role menu tasks use Manage Roles. The automation task remains under administrator visibility. The giveaway and event sign-up tasks follow their Manage Channels commands. A task checks the actual channel even from private Help. Opening it rechecks the action and returns a private actor-filtered panel. Discoverability never guarantees that SuperBot can edit a particular role. Check both hierarchies and bot permissions again when the target is known.

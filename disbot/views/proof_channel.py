@@ -185,6 +185,8 @@ class PrizeManagerView(HubView):
         row=1,
     )
     async def btn_refresh(self, interaction: discord.Interaction, _: discord.ui.Button):
+        if not await reject_without_manage_channels(interaction):
+            return
         await interaction.response.edit_message(
             embed=await self.build_embed(),
             view=self,

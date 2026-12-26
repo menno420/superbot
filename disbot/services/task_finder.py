@@ -38,6 +38,7 @@ class Entry:
     words: str = ""  # other ways to say it
     detail: str = ""  # one plain line shown under the title
     emoji: str = ""
+    panel_permission: str = ""  # specific action inside a broader staff panel
 
 
 def _task(
@@ -47,8 +48,10 @@ def _task(
     words: str,
     detail: str = "",
     emoji: str = "",
+    *,
+    panel_permission: str = "",
 ) -> Entry:
-    return Entry(title, destination, subsystem, words, detail, emoji)
+    return Entry(title, destination, subsystem, words, detail, emoji, panel_permission)
 
 
 #: Jobs by the words people use. One destination each; keep titles as "do this".
@@ -135,6 +138,7 @@ TASKS: tuple[Entry, ...] = (
         "manage roles rename edit recolour delete role rol verwijderen hernoemen",
         "Open Manage to review the role. Deletion requires confirmation and cannot be undone.",
         "🗂️",
+        panel_permission="manage_roles",
     ),
     _task(
         "Give a role when someone joins",
@@ -159,6 +163,7 @@ TASKS: tuple[Entry, ...] = (
         "self roles reaction roles role menu colour color buttons dropdown make create choose",
         "Make a menu members click.",
         "🎭",
+        panel_permission="manage_roles",
     ),
     _task(
         "Give a role for a level or for time in the server",
@@ -193,6 +198,7 @@ TASKS: tuple[Entry, ...] = (
         "start giveaway raffle prize draw winner contest requirements chances tickets",
         "Press Start a giveaway. You see it first, and choose who can enter.",
         "🎉",
+        panel_permission="manage_channels",
     ),
     _task(
         "Change how giveaways work",
@@ -210,6 +216,7 @@ TASKS: tuple[Entry, ...] = (
         "event sign up signup rsvp attendance who plays bloons social season team percent",
         "Press Bloons Social Season or Another event.",
         "📋",
+        panel_permission="manage_channels",
     ),
     # --- xp, economy, games
     _task(

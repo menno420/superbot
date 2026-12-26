@@ -124,3 +124,22 @@ Local Windows partial copy. Verified edited sources against GitHub and used full
 #2673 a40e3684 reached Railway SUCCESS (bf5a44d7). At 02:42–43 O opened Manage (1586197586967138346), saw no roles, and Edit pointed to Create. The new revoked-actor check is covered by tests, not another live grant. The list now uses singular “member” for one assignment.
 
 M’s !inventory showed only a public launcher (1586197528204935252). Even O received a private refusal (1586197552951468143). M opened the inventory privately. !balance also used a generic launcher (1586197680248463441) and the wallet appeared privately. !profile posted the expected public card (1586197748871331861) under the current visibility choice. My SuperBot opened privately from it. Image contents were not audited. No account preferences were changed.
+
+## Cloud regression evidence · delegated tasks · #2675
+
+All five phrases above failed through the slash callback before the change. With simulated Manage Roles, each now opens a private Role Hub with Manage and without XP automation. Prefix Help and direct panel controls agree in the synthetic matrix. A configured moderator tier alone does not grant Manage Roles. Tests also cover policy restrictions, hidden presentation and loss of permission before opening. Management still checks the bot and target hierarchy at preview and confirmation. No Discord acceptance or server changes in this run.
+
+Recheck all five on both accounts and on a separately approved temporary grant. Revoke with both a result and nested Edit open. Verify private refusals before bot diagnostics and repeat Search again after a normal release.
+
+The same mismatch reproduced for Manage Channels alone. “Run a giveaway” now reaches Start a giveaway and “See who is joining an event” reaches Another event using the same projected gate. Both tests revoke before reopening and refreshing. Verify privately without posting an event or starting a giveaway. Moderation is different. Its configured moderator grants and per-action policy need separate coverage before changing that task.
+
+## Cloud regression evidence · access, recovery and privacy
+
+No Discord account or server was used. These checks complement the historical acceptance observations above.
+
+- #2678 rechecks role forms, temporary grants and administrator-only automation. Losing permission after opening a form must prevent a write. Railway reported success for worker d0df3c01. Retest with a temporary delegation only if approved.
+- #2676 adds read-only channel sync and effective permission diagnosis, plus private recovery for expired marked searches. An unmarked form from an older release may need a fresh /help. AI menu fixtures use no provider. Unmatched text no longer implies a staff-only menu.
+- #2679 covers private command details and aliases under channel and thread reply restrictions. Check both Help layouts and denied attachments separately. The four changes together passed 18,005 tests locally, with 230 skipped and two expected failures.
+- #2680 reproduced public personal or staff result labels and query exposure on Back. For a sensitive or mixed result set, check the prefix reply shows a generic launcher and refuses a different account. Revoke before opening and expect fresh results. Open a public activity and return to results privately. Typed prefix requests themselves remain visible in the channel. Use /help for a private question.
+
+Still open for separate testing are persistent controls across real releases, interrupted activities, quiet XP and invitation preferences, weekly winner retries under preference changes, and recovery of older server configurations. Do not exercise recovery with real OAK material. No overwrite mutation, AI enablement or migration was added.
