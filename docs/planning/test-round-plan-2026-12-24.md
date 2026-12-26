@@ -152,6 +152,8 @@ Use the [continuation](../../.sessions/2026-12-25-global-acceptance.md) for the 
 
 ### Community discovery round
 
+**26 December follow-up.** [Discord evidence, separate tool checks and remaining cases](../audits/discovery-2026-12-26.md). D1–D5 passed on the indicated releases. Preserve the two catches. Repeat the filtered searches when changing Help, governance or the task registry.
+
 Follow the [owner directive](../operations/member-experience.md#community-experience-directive). Keep the [first matrix](../audits/acceptance-2026-12-25.csv) as dated evidence. Use the same keys for future rounds.
 
 **25 December, 23:35–23:37 CET.** Worker `053efaac`, MennoTest420 in Chrome, SuperBot Acceptance 2026-12-25 #general, ordinary member, inherited permissions. Opened private /help (1586150421049905433) → Find something. Expect a private route to the saved catches without starting another cast.
