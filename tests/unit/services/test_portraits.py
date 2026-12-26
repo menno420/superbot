@@ -168,6 +168,29 @@ async def test_only_a_clear_yes_is_a_yes(monkeypatch, values, yes):
     assert ai.execute.await_args.kwargs["model_override"] == image_people.MODEL
 
 
+@pytest.mark.parametrize(
+    ("words", "plainly"),
+    [
+        ("Teken mij als piraat", True),
+        ("Draw me as a knight", True),
+        ("Ikzelf als ridder", True),
+        ("Me, but as an elf", True),
+        ("Zelfportret als viking", True),
+        ("Draw me a fox with a hat", False),
+        ("Een egel met een sjaal", False),
+        ("A robot as tall as a tree", False),
+        ("Een kikker als koning", False),
+    ],
+)
+async def test_yourself_is_refused_without_asking_anybody(words, plainly):
+    assert image_people.is_plainly_self(words) is plainly
+    if plainly:
+        ai = AIGateway()
+        ai.execute = AsyncMock()
+        assert not await ai.is_invented_character(words, 1)
+        ai.execute.assert_not_awaited()
+
+
 def test_a_refusal_says_what_is_possible():
     text = denial(ImageResult("blocked", refused="person"))
     assert "made up" in text and "count" in text

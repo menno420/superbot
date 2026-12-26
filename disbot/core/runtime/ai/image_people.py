@@ -8,6 +8,7 @@ refusal: every other check still runs.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from core.runtime.ai.contracts import (
@@ -84,6 +85,20 @@ _SCHEMA: dict[str, Any] = {
         "additionalProperties": False,
     },
 }
+
+
+# The model let "Teken mij als piraat" through once in three times. This part needs no
+# model: "draw me a fox" is fine, "me as a pirate" is not.
+_SELF = re.compile(
+    r"\b(?:myself|mezelf|mijzelf|ikzelf|self[- ]?portrait|selfie|zelfportret)\b"
+    r"|\b(?:me|i|mij|ik)\s*,?\s+(?:but\s+|maar\s+(?:dan\s+)?)?(?:as|als)\b",
+    re.IGNORECASE,
+)
+
+
+def is_plainly_self(description: str) -> bool:
+    """Whether somebody asks for a portrait of themselves in so many words."""
+    return _SELF.search(description) is not None
 
 
 def question(description: str, guild_id: int) -> AIRequest:

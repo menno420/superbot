@@ -250,6 +250,8 @@ class AIGateway:
 
     async def is_invented_character(self, description: str, guild_id: int) -> bool:
         """Whether a portrait is of a clearly made-up character; no answer is no."""
+        if image_people.is_plainly_self(description):
+            return False
         provider = self._providers.get(image_people.PROVIDER)
         if provider is None or not task_enabled(AITask.PORTRAIT_CHECK):
             return False
