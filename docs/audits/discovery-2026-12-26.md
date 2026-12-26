@@ -55,3 +55,11 @@ The additional 59-module pass (803 passed, one skipped after restoring missing s
 2. Moderation shows unavailable buttons. Explain eligibility before selection while keeping shared panels safe across actors. Test configured-role grants separately. Compare the live permission label Timeout Members with the panel's Moderate Members wording.
 3. On a populated fixture compare advisor and manual moves, hierarchy, cancellation, repeat and partial repair. Do not equate fixture coverage with a Discord apply. Check narrow phone rendering and keyboard recovery.
 4. Keep quiet XP transitions, filtered weekly retries, invitation changes, missing adventure threads and interrupted progress open for live verification. Preserve both catches and the existing [privacy cases](../operations/member-experience.md). Rehearse OAK with synthetic data only.
+
+## Bot-first role cleanup · 26 December
+
+Menno420 on Desktop, same Acceptance #general. On worker 697be4ef the written `!ai` question 1586179495654723668 opened AI Platform status privately (1586179524780105738). No answer to the direct mention 1586179613820854427 was visible before the role command. Neither proves an AI tool ran. Left AI settings unchanged.
+
+`!roles` (1586179653272469607) → Manage showed QA26 message moderator with zero members privately (1586179687703511263). Delete Role correctly refused without Manage Roles and pointed to Discord settings (1586179711271444611). `!roleinfo` confirmed ID 1586164353026101359, zero members and Timeout Members (1586180581899763713). This lookup was public. The written deletion shortcut in source skipped the panel's confirmation. See #2665.
+
+Discord alone can bootstrap the bot's own access. The only existing custom role was the target. A temporary Manage Roles grant must sit above it. The owner needs both requirements before leaving the bot. Avoid asking for Administrator.
