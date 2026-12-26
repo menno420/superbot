@@ -248,7 +248,13 @@ class StaffPortraitView(BaseView):
     async def _done(self, interaction: discord.Interaction, words: str) -> None:
         await safe_edit(
             interaction,
-            embed=_embed(words, self.member.mention, picture=False, done=True),
+            embed=_embed(
+                words,
+                f"{self.member.mention}\n-# Cards posted earlier are pictures and do not "
+                "change. Delete such a message if it has to go.",
+                picture=False,
+                done=True,
+            ),
             view=discord.ui.View(),
             attachments=[],
         )
@@ -289,11 +295,21 @@ async def _log(member: discord.Member, actor: int, action: str) -> bool:
 
 async def report(interaction: discord.Interaction, member: discord.Member) -> None:
     """Hide it at once and tell staff; the reporter is only named to staff."""
-    if not await safe_defer(interaction, ephemeral=True, thinking=True):
+    from views.members.card import build_card
+
+    # The card itself is answered, so it can be drawn again without the portrait.
+    if not await safe_defer(interaction):
         return
     told = True
     if await portraits.report(member.guild.id, member.id, interaction.user.id):
         told = await _log(member, interaction.user.id, "Portrait reported")
+    embed, file, view = await build_card(member, interaction.user, interaction.channel)
+    await safe_edit(
+        interaction,
+        embed=embed,
+        view=view or discord.ui.View(),
+        attachments=[file] if file is not None else [],
+    )
     await safe_followup(
         interaction,
         "Thank you. The portrait is hidden until staff have looked at it."

@@ -299,6 +299,31 @@ async def test_it_says_beforehand_when_the_ai_is_off(table, on):
     assert ("The AI is off in this server" in text) is not on
 
 
+async def test_reporting_draws_that_card_again_without_it(table):
+    table[(HERE, 5)] = {"image": b"x", "reported_by": None}
+    member = MagicMock(id=5)
+    member.guild.id = HERE
+    drawn = []
+
+    async def card(*_args):
+        # Drawn after the report, so the portrait is no longer on it.
+        drawn.append(await portraits.for_card(HERE, 5))
+        return discord.Embed(), None, None
+
+    with (
+        patch("views.members.card.build_card", card),
+        patch.object(page, "_log", AsyncMock(return_value=False)),
+        patch.object(page, "safe_edit", AsyncMock()) as edit,
+        patch.object(page, "safe_followup", AsyncMock()) as said,
+    ):
+        await page.report(_press(9), member)
+    assert drawn == [None]
+    edit.assert_awaited_once()
+    assert edit.await_args.kwargs["attachments"] == []
+    assert said.await_args.kwargs["ephemeral"] is True
+    assert "tell a moderator" in said.await_args.args[1]
+
+
 async def test_staff_rights_are_read_at_the_press(table):
     table[(HERE, 5)] = {"image": b"x", "reported_by": 9}
     member = MagicMock(id=5)
