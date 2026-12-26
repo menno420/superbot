@@ -325,8 +325,8 @@ class SetupLauncherView(discord.ui.View):
             logger.exception("setup launcher: advisor flow failed")
             await self._deny(
                 interaction,
-                "Smart Suggestions failed. Run **Run Readiness Scan** for "
-                "a deterministic baseline.",
+                "Smart Suggestions didn't work. **Run Readiness Scan** shows what "
+                "is set up now.",
             )
             return
 
@@ -415,8 +415,8 @@ class SetupLauncherView(discord.ui.View):
             logger.exception("setup launcher: summary snapshot build failed")
             await self._deny(
                 interaction,
-                "Could not build the summary. Try **Run Readiness Scan** "
-                "for a deterministic baseline.",
+                "I could not make the summary. **Run Readiness Scan** shows what "
+                "is set up now.",
             )
             return
 

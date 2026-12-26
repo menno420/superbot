@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING, Any
 
 import discord
 
+from services.setup_change_text import slot_words
 from services.setup_plan import SetupPlanDraft, SetupRecommendation
 from views.base import BaseView
 
@@ -46,49 +47,30 @@ def build_per_recommendation_embed(
     accepted: AcceptedSet,
 ) -> discord.Embed:
     """Render a single recommendation."""
+    from views.setup.ai_review.main_panel import NOTHING_YET, SURE, target_words
+
     total = len(draft.recommendations)
     if total == 0:
         return discord.Embed(
-            title="🤖 Smart suggestions",
-            description="No recommendations to review.",
+            title="No suggestions",
+            description="There is nothing to go through.",
             color=discord.Color.dark_grey(),
         )
     safe_index = max(0, min(index, total - 1))
     rec = draft.recommendations[safe_index]
-    color = _CONFIDENCE_COLOR[rec.confidence]
-    is_accepted = accepted.contains(rec)
-    state_label = "✅ accepted" if is_accepted else "⬜ pending"
-    # A "create" rec has no existing id — it proposes making the resource and
-    # binding it; a "bind" rec wires an existing one (shown with its id).
-    if getattr(rec, "mode", "bind") == "create":
-        target_line = (
-            f"**Create & bind:** ➕ `{rec.target_name}` (new `{rec.target_kind}`)\n"
-        )
-    else:
-        target_line = f"**Target:** `{rec.target_name}` (id `{rec.target_id}`)\n"
+    group, what = slot_words(rec)
+    sign, sure = SURE[rec.confidence]
+    state = "✅ accepted" if accepted.contains(rec) else "not accepted yet"
     embed = discord.Embed(
-        title=(f"🤖 Suggestion {safe_index + 1} / {total} · {state_label}"),
+        title=f"💡 Suggestion {safe_index + 1} of {total} · {state}",
         description=(
-            f"**Subsystem:** `{rec.subsystem}`\n"
-            f"**Binding:** `{rec.binding_name}` (`{rec.target_kind}`)\n"
-            f"{target_line}"
-            f"**Confidence:** `{rec.confidence}`\n"
-            f"**Source:** `{rec.source}`\n\n"
-            f"_{rec.reason}_"
+            f"**{group} · {what}** → {target_words(rec)}\n"
+            f"{sign} {sure.capitalize()}. {rec.reason}"
         ),
-        color=color,
+        color=_CONFIDENCE_COLOR[rec.confidence],
     )
-    edit_hint = (
-        " · Edit to rename before accepting"
-        if getattr(rec, "mode", "bind") == "create"
-        else ""
-    )
-    embed.set_footer(
-        text=(
-            f"Accepted set: {accepted.count} · Accept / Deny / Edit"
-            f"{edit_hint} · Skip to defer, Back to return."
-        ),
-    )
+    hint = " Edit changes the name." if rec.mode == "create" else ""
+    embed.set_footer(text=f"{accepted.count} accepted so far.{hint} {NOTHING_YET}")
     return embed
 
 
@@ -149,14 +131,14 @@ class PerRecommendationView(BaseView):
     ) -> None:
         if self.parent_view is None:
             await interaction.response.send_message(
-                "Review complete. The accepted set is ready to apply.",
+                "That was the last one. What you accepted is ready to check.",
                 ephemeral=True,
             )
             return
         from views.setup.ai_review.main_panel import build_ai_review_embed
 
         self.parent_view.last_status = (
-            f"Per-recommendation review finished; accepted set: {self.accepted.count}."
+            f"{self.accepted.count} accepted. Next: Check changes."
         )
         self.parent_view.draft = self.draft
         await interaction.response.edit_message(
@@ -264,8 +246,8 @@ class PerRecommendationView(BaseView):
         # offer a picker, so tell them to Deny + rebind.
         if rec.target_kind not in _REPICKABLE_KINDS:
             await interaction.response.send_message(
-                f"**Edit** can't re-pick a `{rec.target_kind}` here — **Deny** this "
-                "suggestion and bind a different one if it isn't right.",
+                f"I can't show a list of {rec.target_kind}s here. If this one isn't "
+                "right, press **Deny** and choose another in the settings.",
                 ephemeral=True,
             )
             return
@@ -284,7 +266,7 @@ class PerRecommendationView(BaseView):
         await self._advance_or_return(interaction)
 
     @discord.ui.button(
-        label="Back to overview",
+        label="All suggestions",
         style=discord.ButtonStyle.secondary,
         row=1,
     )
@@ -349,12 +331,11 @@ _CHANNEL_TYPES_FOR_KIND: dict[str, list[discord.ChannelType]] = {
 def _build_repick_embed(rec: SetupRecommendation) -> discord.Embed:
     """Prompt embed for the Edit → re-pick target sub-view."""
     return discord.Embed(
-        title="✏️ Re-pick target",
+        title="✏️ Choose another",
         description=(
-            f"Choose a different `{rec.target_kind}` to bind to "
-            f"`{rec.subsystem}.{rec.binding_name}`.\n"
-            f"The AI proposed **{rec.target_name}**. Your pick is accepted "
-            "immediately — it still applies only through Check changes."
+            f"Which {rec.target_kind} do you want for **{' · '.join(slot_words(rec))}**? "
+            f"The suggestion was **{rec.target_name}**.\n"
+            "What you pick is accepted, and only applied after Check changes."
         ),
         color=_CONFIDENCE_COLOR.get(rec.confidence, discord.Color.blurple()),
     )
@@ -386,14 +367,14 @@ class _RepickTargetView(BaseView):
         self._select: Any
         if rec.target_kind == "role":
             self._select = discord.ui.RoleSelect(
-                placeholder=f"Pick a role for {rec.binding_name}…",
+                placeholder="Pick a role",
                 min_values=1,
                 max_values=1,
             )
         else:
             self._select = discord.ui.ChannelSelect(
                 channel_types=_CHANNEL_TYPES_FOR_KIND.get(rec.target_kind, []),
-                placeholder=f"Pick a {rec.target_kind} for {rec.binding_name}…",
+                placeholder=f"Pick a {rec.target_kind}",
                 min_values=1,
                 max_values=1,
             )
