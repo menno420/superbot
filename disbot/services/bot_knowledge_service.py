@@ -140,7 +140,7 @@ def looks_like_audit_question(text: str) -> bool:
 
 
 def resolve_user_tier(member: object) -> str:
-    """Map a discord.Member to one of {user, moderator, administrator, server_owner}.
+    """Map a discord.Member to a descriptive standing, including delegated access.
 
     Checks guild ownership first so a server owner who also has the
     ``administrator`` permission is surfaced as ``server_owner`` (the
@@ -160,14 +160,21 @@ def resolve_user_tier(member: object) -> str:
         return "administrator"
     if getattr(perms, "manage_guild", False):
         return "moderator"
+    if any(
+        getattr(perms, p, False)
+        for p in ("manage_roles", "ban_members", "kick_members", "moderate_members")
+    ):
+        return "delegated"
     return "user"
 
 
 _STANDING_TEXT: dict[str, str] = {
     "server_owner": (
-        "The person asking is the OWNER of this Discord server and the operator "
-        "of this bot. They have full administrative access and may ask about bot "
-        "internals, configuration, or data."
+        "The person asking is the OWNER of this Discord server. "
+        "This grants no global bot authority."
+    ),
+    "delegated": (
+        "The person has delegated Discord permissions. Check each action separately."
     ),
     "administrator": (
         "The person asking is an ADMINISTRATOR of this Discord server (they hold "
@@ -244,6 +251,9 @@ async def gather(
     user_text: str,
     user_tier: str,
     accessible_channel_ids: frozenset[int],
+    bot: Any = None,
+    member: Any = None,
+    channel: Any = None,
 ) -> tuple[BotKnowledgeBlock, ...]:
     """Compose every applicable bot-knowledge block for one mention.
 
@@ -256,7 +266,14 @@ async def gather(
     """
     blocks: list[BotKnowledgeBlock] = []
     if looks_like_command_question(user_text):
-        block = _command_catalog_block(user_tier, user_text)
+        actions = {}
+        if (
+            getattr(member, "id", None) == user_id
+            and getattr(channel, "id", None) == channel_id
+            and getattr(getattr(channel, "guild", None), "id", None) == guild_id
+        ):
+            actions = await bot_guide.action_guidance(bot, member, channel)
+        block = _command_catalog_block(user_tier, user_text, actions=actions)
         if block is not None:
             blocks.append(block)
     if looks_like_audit_question(user_text):
@@ -292,12 +309,17 @@ def _guide_block(guild_id: int, user_tier: str) -> BotKnowledgeBlock:
     from services.ai_gateway import image_guild_admitted
 
     text = bot_guide.guide(user_tier, pictures=image_guild_admitted(guild_id))
+    # Static examples cannot establish action access in this channel.
+    text = text.replace(", fishing !fish", "").replace(", roles !roles", "")
+    text = "\n".join(line for line in text.splitlines() if "!modmenu" not in line)
     return BotKnowledgeBlock(kind="bot_guide", text=text)
 
 
 def _command_catalog_block(
     user_tier: str,
     user_text: str = "",
+    *,
+    actions: dict[str, str] | None = None,
 ) -> BotKnowledgeBlock | None:
     catalog = command_descriptions.get_cached_catalog()
     if catalog is None or not catalog.entries:
@@ -312,7 +334,10 @@ def _command_catalog_block(
         required_rank = _TIER_RANK.get(entry.visibility_tier)
         if required_rank is None:
             continue
-        if required_rank > caller_rank:
+        if bot_guide.projected(entry):
+            if entry.display_name not in (actions or {}):
+                continue
+        elif required_rank > caller_rank:
             continue
         visible.append(entry)
 
@@ -330,7 +355,9 @@ def _command_catalog_block(
 
     # The commands that fit the question. The whole list only for a question about
     # commands in general: its first forty say nothing about anything else.
-    fitting = bot_guide.search(user_text, user_tier, limit=_MAX_CATALOG_ENTRIES // 2)
+    fitting = bot_guide.search(
+        user_text, user_tier, limit=_MAX_CATALOG_ENTRIES // 2, actions=actions
+    )
     if fitting:
         visible = fitting
     elif not _ASKS_FOR_THE_LIST.search(user_text):
@@ -352,6 +379,10 @@ def _command_catalog_block(
     for entry in visible:
         sig = f" {entry.signature}" if entry.signature else ""
         desc = entry.description or "(no description)"
+        condition = (actions or {}).get(entry.display_name)
+        if condition:
+            sig = ""
+            desc = f"{desc} {condition}"
         line = f"- [{entry.subsystem}] {entry.display_name}{sig} — {desc}"
         if total_chars + len(line) + 1 > _MAX_CATALOG_CHARS:
             truncated = True
