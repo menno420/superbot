@@ -19,7 +19,7 @@ The role retest covered private written previews. The picker still showed names 
 ## 📤 Run report
 
 - **Did:** Reproduced four stale confirmations and added shared review, fresh checks, a bounded preview and partial-result coverage. Isolated role info fixtures from the background role loop.
-- **Shipped:** codex/role-review-identity submitted for CI
+- **Shipped:** #2682 merged and deployed on worker 3e61a403
 - **Run type:** manual
 - **⚑ Owner decisions needed:** none for the checks
 - **⚑ Owner manual steps:** none taken
