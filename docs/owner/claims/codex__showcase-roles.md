@@ -1,1 +1,0 @@
-- `codex/showcase-roles` · **roles** — correct role dropdown guidance · `disbot/views/roles/role_menu_view.py` · 2026-12-26 · in progress
