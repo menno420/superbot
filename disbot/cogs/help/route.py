@@ -236,8 +236,12 @@ def resolve_route(name: str, *, bot: commands.Bot) -> HelpRoute:
         if n == sname.lower() or n == meta.get("display_name", "").lower():
             return HelpRoute(key=name, kind="subsystem", target=sname)
 
-    cmd = bot.get_command(" ".join(name.split()))
-    if cmd is not None:
+    words = name.split()
+    cmd = bot.get_command(" ".join(words))
+    # discord.py returns a non-group command even with trailing words.
+    # Let phrases like "rename a role" reach the filtered finder instead
+    # of showing channel rename. Aliases preserve command depth.
+    if cmd is not None and (len(words) == 1 or cmd.parent is not None):
         # The *qualified* name: ``ticket add`` must stay ``ticket add`` — the
         # bare ``add`` re-resolved to nothing, so "Use !help ticket add" (the
         # missing-argument hint) dead-ended in "No command … found".

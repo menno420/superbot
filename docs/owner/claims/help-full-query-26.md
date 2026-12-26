@@ -1,1 +1,0 @@
-- help-full-query-26 · Full task phrases in Help · cogs/help/route.py and resolver tests · 2026-12-26
