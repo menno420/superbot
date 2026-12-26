@@ -94,6 +94,7 @@ def test_from_menu_as_copy_drops_id_marks_title_and_keeps_config() -> None:
 
     # No id → the builder's Post creates a NEW menu; original is untouched.
     assert builder.menu_id is None
+    assert builder.post_btn.label == "🚀 Post"
     assert builder.title == "Colour Roles (copy)"
     assert builder.role_ids == [10, 20]
     assert builder.mode == "unique"
@@ -122,6 +123,7 @@ def test_from_menu_edit_keeps_id() -> None:
         channel=SimpleNamespace(id=9),
     )
     assert builder.menu_id == 5
+    assert builder.post_btn.label == "💾 Save"
     assert builder.title == "Game Roles"
 
 
