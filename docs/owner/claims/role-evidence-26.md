@@ -1,0 +1,1 @@
+- role-evidence-26 · Acceptance record, test-round plan and handoff · docs, session card and telemetry · 2026-12-26
