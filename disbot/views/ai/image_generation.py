@@ -21,6 +21,7 @@ _STATUS_MESSAGES = {
     "guild_restricted": "Image generation is not available in this server.",
     "invalid_request": "This image request is not valid.",
     "guild_ai_off": "AI is switched off in this server.",
+    "low_level": "Portraits are for members from level 5 in this server.",
     "invalid_prompt": "Please describe an image in 1–2048 characters.",
     "duplicate": "This request was already received. No second image was generated.",
     "busy": "The image queue is full or busy. Please try again in a moment.",

@@ -2908,6 +2908,19 @@
    },
    {
     "allowed_values": [],
+    "capability_required": "utility.portraits.configure",
+    "default": true,
+    "hint": "Whether members from level 5 can have the AI draw a made-up character for their SuperBot card. A trial; it needs the AI to be on. Off hides the portraits that were made.",
+    "input_hint": "",
+    "name": "portraits",
+    "provenance": "default",
+    "settings_key": "portraits_enabled",
+    "valid": true,
+    "value": true,
+    "value_type": "bool"
+   },
+   {
+    "allowed_values": [],
     "capability_required": "utility.news.configure",
     "default": "",
     "hint": "Where I post what is new in SuperBot, at most once a day.",

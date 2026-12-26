@@ -169,7 +169,7 @@ class UtilityCog(commands.Cog):
         """A portrait does not outlive its member's stay."""
         from services import portrait_service
 
-        if member.guild.id not in portrait_service.TRIAL_SERVERS:
+        if member.bot:
             return
         try:
             await portrait_service.remove(member.guild.id, member.id)

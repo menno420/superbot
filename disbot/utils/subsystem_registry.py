@@ -1140,6 +1140,7 @@ SUBSYSTEMS: dict[str, dict] = {
             "utility.info.user",
             "utility.tool.ping",
             "utility.news.configure",
+            "utility.portraits.configure",
         ],
     },
     "general": {

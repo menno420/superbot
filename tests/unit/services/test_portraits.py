@@ -1,4 +1,4 @@
-"""Portraits: one server, invented characters only, private first, and removable."""
+"""Portraits: from level 5, invented characters only, private first, and removable."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from views.members import portrait as page
 from views.members.card import MemberCardView
 
 CLEAR = dict.fromkeys(image_people.POINTS, False)
-HERE = next(iter(portraits.TRIAL_SERVERS))
+HERE = 1586312931606269964
 
 
 def _jpeg(side=1024):
@@ -43,6 +43,10 @@ def _on(monkeypatch):
     monkeypatch.setenv("AI_IMAGE_GENERATION_ENABLED", "true")
     monkeypatch.delenv("AI_PORTRAITS_ENABLED", raising=False)
     monkeypatch.delenv("AI_IMAGE_GENERATION_TEST_GUILD_ID", raising=False)
+    monkeypatch.setattr(
+        "services.settings_resolution.resolve_value", AsyncMock(return_value=True)
+    )
+    monkeypatch.setattr(portraits, "level_of", AsyncMock(return_value=5))
     yield
     portraits._known.clear()
 
@@ -84,25 +88,86 @@ def table(monkeypatch):
 # ---------------------------------------------------------------- where and when
 
 
-async def test_only_in_the_trial_server_and_with_the_switch(table, monkeypatch):
-    other = HERE + 1
-    table[(other, 5)] = {"image": b"x", "reported_by": None}
+async def test_off_for_a_server_or_for_all_makes_and_shows_nothing(table, monkeypatch):
     ask = AsyncMock()
     monkeypatch.setattr(portraits.ai_gateway, "execute_image", ask)
-    assert not portraits.is_on(other)
-    assert await portraits.for_card(other, 5) is None
-    assert not await portraits.keep(other, 5, b"x")
-    made = await portraits.make(
-        request_id=1, guild_id=other, user_id=5, description="a fox"
-    )
-    assert made.status == "guild_restricted"
-    ask.assert_not_awaited()
-
-    assert portraits.is_on(HERE)
-    monkeypatch.setenv("AI_PORTRAITS_ENABLED", "false")
     table[(HERE, 5)] = {"image": b"x", "reported_by": None}
+    assert await portraits.for_card(HERE, 5) == b"x"
+    setting = "services.settings_resolution.resolve_value"
+    for answer in (False, RuntimeError):
+        read = AsyncMock(side_effect=[answer] * 3)
+        monkeypatch.setattr(setting, read)
+        assert await portraits.for_card(HERE, 5) is None
+        assert not await portraits.keep(HERE, 5, b"y")
+        made = await portraits.make(
+            request_id=1, guild_id=HERE, user_id=5, description="a fox"
+        )
+        assert made.status == "guild_restricted"
+        assert read.await_args.args == (HERE, "utility", "portraits")
+    monkeypatch.setattr(setting, AsyncMock(return_value=True))
+    monkeypatch.setenv("AI_PORTRAITS_ENABLED", "false")
     assert await portraits.for_card(HERE, 5) is None
+    ask.assert_not_awaited()
     assert await portraits.remove(HERE, 5)  # removing always works
+
+
+@pytest.mark.parametrize(("level", "asked"), [(1, 0), (4, 0), (5, 1), (30, 1)])
+async def test_the_level_is_checked_right_before_making(monkeypatch, level, asked):
+    monkeypatch.setattr(portraits, "level_of", AsyncMock(return_value=level))
+    ask = AsyncMock(return_value=ImageResult("busy"))
+    monkeypatch.setattr(portraits.ai_gateway, "execute_image", ask)
+    made = await portraits.make(
+        request_id=1, guild_id=HERE, user_id=5, description="a fox"
+    )
+    assert ask.await_count == asked
+    if not asked:
+        assert made.status == "low_level"
+        assert f"level {portraits.MIN_LEVEL}" in denial(made)
+
+
+async def test_the_page_says_from_which_level(table, monkeypatch):
+    monkeypatch.setattr(portraits, "level_of", AsyncMock(return_value=2))
+    with (
+        patch("utils.db.ai.get_guild_policy", AsyncMock(return_value={"enabled": 1})),
+        patch.object(page, "safe_followup", AsyncMock()) as said,
+    ):
+        await page.open_portrait(_press())
+    text = said.await_args.kwargs["embed"].description
+    assert "From level 5" in text and "You are level 2" in text
+    labels = [item.label for item in said.await_args.kwargs["view"].children]
+    assert "Make one" not in labels
+
+
+async def test_the_level_comes_from_this_servers_xp(monkeypatch):
+    monkeypatch.undo()
+    from utils import db as bot_db
+
+    read = AsyncMock(return_value={"xp": 0})
+    monkeypatch.setattr(bot_db, "get_xp", read)
+    assert await portraits.level_of(HERE, 5) < portraits.MIN_LEVEL
+    read.assert_awaited_once_with(5, HERE)
+    read.return_value = {"xp": 10**9}
+    assert await portraits.level_of(HERE, 5) >= portraits.MIN_LEVEL
+
+
+@pytest.mark.parametrize(
+    ("viewer", "ai", "kept", "offered"),
+    [
+        (5, True, False, True),
+        (5, False, False, False),  # nothing to do there
+        (5, False, True, True),  # there is one to remove
+        (6, True, True, False),  # somebody else's card
+    ],
+)
+async def test_the_button_is_no_dead_end(table, viewer, ai, kept, offered):
+    from views.members.card import _offers_portrait
+
+    if kept:
+        table[(HERE, 5)] = {"image": b"x", "reported_by": None}
+    member = MagicMock(id=5)
+    member.guild.id = HERE
+    with patch("utils.db.ai.get_guild_policy", AsyncMock(return_value={"enabled": ai})):
+        assert await _offers_portrait(member, MagicMock(id=viewer)) is offered
 
 
 # ---------------------------------------------------------------- the check
@@ -246,7 +311,7 @@ async def test_it_goes_when_the_member_leaves(table):
     from cogs.utility_cog import UtilityCog
 
     await portraits.keep(HERE, 5, b"one")
-    member = MagicMock(id=5)
+    member = MagicMock(id=5, bot=False)
     member.guild.id = HERE
     await UtilityCog.on_member_remove(MagicMock(), member)
     assert table == {}

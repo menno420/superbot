@@ -49,7 +49,7 @@ class DescribeModal(discord.ui.Modal, title="A portrait for your card"):  # type
 async def make(interaction: discord.Interaction, description: str) -> None:
     """Have it made and show it to the member alone."""
     guild_id, user_id = interaction.guild_id or 0, interaction.user.id
-    if not portraits.is_on(guild_id):
+    if not await portraits.is_on(guild_id):
         await safe_followup(interaction, _OFF, ephemeral=True)
         return
     now = await portraits.of(guild_id, user_id)
@@ -185,7 +185,7 @@ async def open_portrait(interaction: discord.Interaction) -> None:
     if not await safe_defer(interaction, ephemeral=True, thinking=True):
         return
     guild_id = interaction.guild_id or 0
-    if not portraits.is_on(guild_id):
+    if not await portraits.is_on(guild_id):
         await safe_followup(interaction, _OFF, ephemeral=True)
         return
     now = await portraits.of(guild_id, interaction.user.id)
@@ -201,12 +201,19 @@ async def open_portrait(interaction: discord.Interaction) -> None:
     )
     if now is not None and now.reported:
         text = f"⚠️ {_WAITS}\n\n{text}"
-    can_make = await portraits.ai_is_on(guild_id)
-    if not can_make:
+    level = await portraits.level_of(guild_id, interaction.user.id)
+    ai_on = await portraits.ai_is_on(guild_id)
+    if not ai_on:
         text = (
             "⛔ The AI is off in this server, so no portrait can be made now. An admin "
             f"can turn it on with `!ai`.\n\n{text}"
         )
+    if level < portraits.MIN_LEVEL:
+        text = (
+            f"🔒 **From level {portraits.MIN_LEVEL}.** You are level {level} here. "
+            f"Chatting gives you levels.\n\n{text}"
+        )
+    can_make = ai_on and level >= portraits.MIN_LEVEL
     view = PortraitView(interaction.user, now, can_make=can_make)
     more = {"file": _file(now.image)} if now is not None else {}
     view.message = await safe_followup(
