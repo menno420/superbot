@@ -284,7 +284,7 @@ a second menu, health or graph system; an image service for charts; converting e
 - **My SuperBot:** `services/my_superbot.py` reads, `views/profile/home.py` draws. The picture is the member card; all
   it says is in the text too. Fish and creatures use `utils/progress.py`. Settings moved behind **My choices**.
 - **Portraits:** [how it works](../operations/ai-image-generation.md#portraits-for-member-cards-trial). `!profile`
-  shows it in place of the Discord picture. The check is measured there. Still to do: look at real pictures, decide.
+  shows it in place of the Discord picture. Measured and seen live there. The owner decides whether it opens to other servers.
 - **Left in the server check:** a way to say "I want it this way" needs storage; today a channel can only be left out
   in the spam filter's own settings. Server Management still shows its own list.
 - **Left:** the texts inside the single setup sections still use builder words (82 of 133 left, see

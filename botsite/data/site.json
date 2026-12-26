@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T16:23:01Z",
+    "generated_at": "2026-12-26T16:35:36Z",
     "build": {
-      "commit": "ccc7c6ac",
-      "subject": "Merge pull request #2706 from menno420/claude/portrait-trial",
-      "committed_at": "2026-12-26T16:23:01Z"
+      "commit": "0eb93674",
+      "subject": "Merge pull request #2707 from menno420/claude/portrait-ai-off",
+      "committed_at": "2026-12-26T16:35:36Z"
     }
   },
   "counts": {
