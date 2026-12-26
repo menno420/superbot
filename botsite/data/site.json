@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T13:44:35Z",
+    "generated_at": "2026-12-26T14:16:38Z",
     "build": {
-      "commit": "ffa9ac548",
-      "subject": "Show what each setup change does, now and after, in plain words",
-      "committed_at": "2026-12-26T13:44:35Z"
+      "commit": "6f44be833",
+      "subject": "Merge pull request #2701 from menno420/claude/server-check",
+      "committed_at": "2026-12-26T14:16:38Z"
     }
   },
   "counts": {

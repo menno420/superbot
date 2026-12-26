@@ -18,6 +18,7 @@ WIDTH = 860
 _LEFT, _RIGHT = 56, WIDTH - 56
 _TRACK: RGB = (70, 74, 92)
 _INSIDE: RGB = (18, 20, 30)
+_MOST_PLACES = 9
 _HOLLOW = frozenset({State.BLOCKED, State.UNKNOWN, State.OFF})
 
 
@@ -96,7 +97,15 @@ def render_places_card(
     title: str, places: Sequence[tuple[str, int, int]], scene: str
 ) -> bytes | None:
     """``(name, works, blocked)`` per category, a block for each channel."""
-    places = places[:8]
+    if len(places) > _MOST_PLACES:
+        # Never drop a row in silence: the last one adds up the rest.
+        rest = places[_MOST_PLACES - 1 :]
+        more = (
+            f"{len(rest)} more",
+            sum(works for _, works, _ in rest),
+            sum(blocked for _, _, blocked in rest),
+        )
+        places = [*places[: _MOST_PLACES - 1], more]
     height = 196 + 58 * len(places)
     canvas = open_canvas(scene, WIDTH, height)
     if canvas is None:

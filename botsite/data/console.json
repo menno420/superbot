@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T13:44:35Z",
+    "generated_at": "2026-12-26T14:16:38Z",
     "build": {
-      "commit": "ffa9ac548",
-      "subject": "Show what each setup change does, now and after, in plain words",
-      "committed_at": "2026-12-26T13:44:35Z"
+      "commit": "6f44be833",
+      "subject": "Merge pull request #2701 from menno420/claude/server-check",
+      "committed_at": "2026-12-26T14:16:38Z"
     },
     "schema_version": 1
   },
@@ -37,6 +37,14 @@
       "file": "2026-12-26-setup-applies-exactly.md",
       "date": "2026-12-26",
       "title": "2026-12-26 — setup applies exactly what was checked",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-server-check-live.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — the new setup screens, seen live",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-ai-opens-menus.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — the AI opens menus and proposes settings",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -882,20 +882,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-18-triggers-ender-eap",
-      "date": "2026-07-18",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-19-reconcile",
       "date": "2026-07-19",
@@ -3674,6 +3660,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-server-check-live",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
