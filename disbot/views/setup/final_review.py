@@ -1,64 +1,65 @@
-"""Final-review view — the wizard's sole apply gate.
+"""Check changes — the only place where prepared setup changes are applied.
 
-The operator sees every staged operation in one place; clicking
-**Apply** routes each through :mod:`services.setup_operations`
-(the canonical setup/preset/repair operation dispatcher).
+The person sees what each change does, now and after; **Apply** sends each row
+of the draft through :mod:`services.setup_operations` in phase order:
 
-Two construction modes:
+1. new channels, roles and categories
+2. bindings
+3. settings
+4. cleanup, features per channel, role tiers
+5. automatic posts (added switched off), then switched on or off
 
-* ``FinalReviewView(author, accepted=...)`` — legacy
-  recommendation-driven path used by the AI / suggestions panel.
-  Recommendations are adapted via
-  ``operations_from_recommendations`` and applied.
-* ``FinalReviewView(author, rows=...)`` — draft-driven path used
-  by the setup wizard's hub Final review section.  Operations come
-  from :mod:`services.setup_draft` and apply in canonical phase order:
+What holds:
 
-      1. ``create_*``      (resource provisioning)
-      2. ``bind_*`` / ``clear_binding``  (binding mutation)
-      3. ``set_setting``   (settings mutation)
-      4. ``set_cleanup_policy`` / ``set_cog_routing`` /
-         ``set_role_threshold``  (per-feature dispatcher arms — all
-         wired through :mod:`services.setup_operations`)
-      5. ``add_automation_rule``  (created disabled)
-      6. ``enable_automation_rule`` / ``disable_automation_rule``
-
-Failures are isolated per operation; one bad op does not abort the
-rest.  Unsupported kinds appear in ``skipped`` /
-``not_yet_implemented`` partitions rather than raising.
-
-Safety invariants (Phase 0):
-
-* ``_apply`` runs under a per-guild
-  :func:`services.setup_operations.acquire_setup_apply_lock` so
-  double-clicks and concurrent presses cannot run two apply batches.
 * The view applies exactly the draft rows it showed.  If one of them was
   edited or removed since, nothing runs and the current draft is shown.
 * A row leaves the draft as soon as it has been applied, so a retry or a
   second open review cannot run it again (BUG-0038).  Rows staged later
   stay and are mentioned (BUG-0037).
-* The session is marked complete only when every row succeeded and the
-  draft is empty.  Any ``failed`` / ``skipped`` / ``not_yet_implemented``
-  row stays, and the recovery view offers to retry just those.
+* One change that fails does not stop the others.
+* One apply at a time per server
+  (:func:`services.setup_operations.acquire_setup_apply_lock`).
+* The setup is marked complete only when every row succeeded and the draft
+  is empty.  What did not work stays, and the recovery view retries only that.
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 import discord
 
-from services import setup_access, setup_session
-from services.setup_plan import SetupRecommendation
+from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
+from services import setup_access, setup_draft, setup_session
+from services.setup_change_text import ChangeText, describe_all
+from services.setup_operations import (
+    SetupApplyInProgressError,
+    acquire_setup_apply_lock,
+    apply_operations,
+)
+from utils.ux_patterns.states import State
 from views.base import BaseView
+from views.setup.changes import (
+    busy_embed,
+    check_embed,
+    one_embed,
+    plural,
+    result_embed,
+)
 
 if TYPE_CHECKING:
     from services.setup_draft import DraftOperationRow
 
 logger = logging.getLogger("bot.views.setup.final_review")
+
+#: Discord limits edits; a long list still moves often enough.
+_SECONDS_BETWEEN_EDITS = 2.0
+
+Reopen = Callable[[discord.Interaction], Awaitable[None]]
 
 
 async def _gate_apply(interaction: discord.Interaction) -> bool:
@@ -89,9 +90,8 @@ async def _gate_apply(interaction: discord.Interaction) -> bool:
             session = None
     if not setup_access.can_apply_setup(member, session):
         await interaction.response.send_message(
-            "Only the server owner or a delegated setup admin can apply "
-            "staged setup operations. Ask the server owner to grant you "
-            "`/setup-delegate`.",
+            "Only the server owner, or an admin the owner chose with "
+            "`/setup-delegate`, can change this server's setup.",
             ephemeral=True,
         )
         return False
@@ -100,274 +100,210 @@ async def _gate_apply(interaction: discord.Interaction) -> bool:
 
 @dataclass
 class ApplySummary:
-    """Outcome of :meth:`FinalReviewView._apply` — surfaced in the
-    follow-up embed and the audit log.
-    """
+    """What happened to the rows on screen, in the words of the screen."""
 
     applied: list[str] = field(default_factory=list)
     failed: list[str] = field(default_factory=list)
-    skipped: list[str] = field(default_factory=list)
     #: Shown draft rows that did not succeed: what a retry runs.
     unfinished: list[DraftOperationRow] = field(default_factory=list)
     #: Changes staged after the review was opened; still in the draft.
     waiting: int = 0
 
 
-def _waiting_note(count: int) -> str:
-    """Tell about changes nobody has reviewed yet."""
-    was = "newer change was" if count == 1 else "newer changes were"
-    return (
-        f"\n\n📝 **{count}** {was} added after you opened this and "
-        "not applied. Open **Final Review** again to check."
-    )
-
-
-def _is_setup_operation(item: Any) -> bool:
-    """Return True if ``item`` looks like a :class:`SetupOperation`."""
-    return hasattr(item, "kind") and hasattr(item, "metadata")
-
-
-def _render_pending_line(item: Any) -> str:
-    """Single-line summary of one item — handles both SetupRecommendation
-    and SetupOperation shapes.
-    """
-    if _is_setup_operation(item):
-        # Defer to the canonical renderer in views.setup.draft_render so
-        # the styling matches everywhere drafts appear.
-        from views.setup.draft_render import render_op_line
-
-        return render_op_line(item, getattr(item, "metadata", None) or {})
-    # SetupRecommendation
-    return (
-        f"`{item.subsystem}.{item.binding_name}` → "
-        f"`{item.target_name}` ({item.confidence})"
-    )
-
-
-# Op kinds that *create* a Discord resource (vs. binding an existing one).
-# Mirrors the resource-provisioning phase of :data:`_PHASE_ORDER`.
-_CREATE_OP_KINDS: frozenset[str] = frozenset(
-    {"create_channel", "create_role", "create_category"},
-)
-
-
-def _created_resource_names(accepted: list[Any] | tuple[Any, ...]) -> list[str]:
-    """Names of resources a staged plan would CREATE (not just bind).
-
-    Handles both staged shapes: a :class:`SetupOperation` (``kind`` in the
-    create set → ``resource_name``) and a :class:`SetupRecommendation`
-    (``mode == "create"`` → ``target_name``). Returns the display names so the
-    apply screen can call out exactly what will be made before the operator
-    commits — creating channels/roles is higher-impact than binding, so it
-    should never be rubber-stamped.
-    """
-    names: list[str] = []
-    seen: set[tuple[str, str]] = set()
-    for item in accepted:
-        if getattr(item, "kind", None) in _CREATE_OP_KINDS:
-            if item.resource_mode == "use_existing" or (
-                not item.resource_mode and item.existing_id is not None
-            ):
-                continue
-            kind, name = item.kind.removeprefix("create_"), item.resource_name
-        elif getattr(item, "mode", "bind") == "create":
-            kind, name = item.target_kind, item.target_name
-        else:
-            continue
-        if name:
-            if (kind, name) in seen:
-                continue
-            seen.add((kind, name))
-        names.append(str(name or "?"))
-    return names
-
-
-def build_final_review_embed(
-    accepted: list[Any] | tuple[Any, ...],
+async def load_final_review(
+    author: discord.Member | discord.User,
+    guild: discord.Guild,
     *,
-    summary: ApplySummary | None = None,
-) -> discord.Embed:
-    """Render the final-review embed.
-
-    Three states: pre-apply (lists what will happen), post-apply
-    (shows ``summary`` with applied / failed / skipped counts), or
-    "nothing to apply" when ``accepted`` is empty.
-
-    Post-apply branch surfaces a distinct **partial-apply** state when
-    ``summary.failed`` or ``summary.skipped`` is non-empty: title and
-    description make clear that setup is NOT complete and the
-    operator's draft has been preserved.
-
-    ``accepted`` may be a list of :class:`SetupRecommendation` (legacy
-    AI / suggestions flow) or a list of :class:`SetupOperation` (the
-    draft-driven flow from the setup wizard hub).  Both render with
-    one line per item.
-    """
-    if not accepted:
-        return discord.Embed(
-            title="🛰 Final review",
-            description=(
-                "No staged work yet. Visit a wizard section to stage "
-                "the first change, then come back here to apply."
-            ),
-            color=discord.Color.dark_grey(),
-        )
-
-    if summary is None:
-        is_ops = bool(accepted) and _is_setup_operation(accepted[0])
-        noun = "operation" if is_ops else "recommendation"
+    on_back: Reopen | None = None,
+) -> tuple[discord.Embed, FinalReviewView]:
+    """The check screen of the server's draft, for every place that opens it."""
+    try:
+        rows = await setup_draft.list_rows(guild.id)
+        texts = await describe_all([row.op for row in rows], guild)
+    except Exception:
+        logger.exception("load_final_review: could not read the draft")
         embed = discord.Embed(
-            title="🛰 Final review",
-            description=(
-                "Final review — **nothing has changed yet**.  "
-                f"**{len(accepted)}** {noun}(s) are staged and ready to "
-                "apply.  Click **Apply staged setup** to route each "
-                "through the audit pipelines."
-            ),
-            color=discord.Color.blurple(),
+            title=State.UNKNOWN.says("I could not read your prepared changes"),
+            description="Nothing was applied or lost. Open this again in a moment.",
+            color=State.UNKNOWN.color,
         )
-        lines = [f"• {_render_pending_line(item)}" for item in accepted[:10]]
-        if len(accepted) > 10:
-            lines.append(f"_+{len(accepted) - 10} more_")
-        value = "\n".join(lines)
-        if len(value) > 1000:
-            value = value[:997] + "..."
-        embed.add_field(name="Pending", value=value, inline=False)
-        # Call out resource CREATION distinctly: creating channels/roles is
-        # higher-impact + harder to undo than binding existing ones, so the
-        # operator should see the count + names before committing.
-        created = _created_resource_names(accepted)
-        if created:
-            shown = ", ".join(f"`{n}`" for n in created[:10])
-            if len(created) > 10:
-                shown += f" _+{len(created) - 10} more_"
-            embed.add_field(
-                name=f"➕ {len(created)} resource target(s) · create or reuse",
-                value=(
-                    f"Shared targets are listed once. Setup may **create** missing resources or reuse matching ones: {shown[:740]}. "
-                    "Binding an existing resource is reversible; a created "
-                    "channel/role/category is new and must be deleted to undo."
-                ),
-                inline=False,
-            )
-        # No-rollback caveat (plan §D3): apply has no automatic undo.
-        # Operations run through idempotent pipelines in phase order; if
-        # one fails midway, the ones already applied stay applied.
-        embed.add_field(
-            name="⚠️ Heads-up",
-            value=(
-                "Apply has **no automatic rollback**. Each operation commits "
-                "through its pipeline in order; if one fails partway, earlier "
-                "ones stay applied and you'll be able to retry the rest."
-            ),
-            inline=False,
-        )
-        embed.set_footer(text="Owner-gated. Nothing has applied yet.")
-        return embed
-
-    partial = bool(summary.failed) or bool(summary.skipped)
-    if partial:
-        color = discord.Color.gold()
-        title = "🛰 Final review · partially applied"
-        description = (
-            "**Setup partially applied.**  Some changes succeeded, but "
-            "setup is **not** complete.  Your remaining draft has been "
-            "preserved so you can retry or cancel.\n\n"
-            f"Applied **{len(summary.applied)}**, "
-            f"failed **{len(summary.failed)}**, "
-            f"skipped **{len(summary.skipped)}**."
-        )
-    else:
-        color = discord.Color.green()
-        title = "🛰 Setup complete"
-        description = (
-            f"**Setup complete.**  Applied **{len(summary.applied)}** "
-            "operation(s); nothing failed or was skipped."
-        )
-        if summary.waiting:
-            title = "🛰 Your reviewed changes are applied"
-            description = f"Applied **{len(summary.applied)}** operation(s)."
-    if summary.waiting:
-        description += _waiting_note(summary.waiting)
-    embed = discord.Embed(title=title, description=description, color=color)
-    if summary.applied:
-        embed.add_field(
-            name="Applied",
-            value="\n".join(f"• {x}" for x in summary.applied[:10])
-            + (
-                f"\n_+{len(summary.applied) - 10} more_"
-                if len(summary.applied) > 10
-                else ""
-            ),
-            inline=False,
-        )
-    if summary.failed:
-        embed.add_field(
-            name="Failed",
-            value="\n".join(f"• {x}" for x in summary.failed[:10]),
-            inline=False,
-        )
-    if summary.skipped:
-        embed.add_field(
-            name="Skipped",
-            value="\n".join(f"• {x}" for x in summary.skipped[:10]),
-            inline=False,
-        )
-    if partial:
-        embed.set_footer(
-            text=(
-                "Draft preserved. Retry re-runs the failed/skipped operations; "
-                "Cancel leaves the draft for later. Note: Cancel does NOT undo "
-                "operations that already applied."
-            ),
-        )
-    return embed
+        return embed, FinalReviewView(author, on_back=on_back)
+    view = FinalReviewView(author, rows=rows, texts=texts, on_back=on_back)
+    return check_embed(texts), view
 
 
-class FinalReviewView(BaseView):
-    """Final-review panel: apply or cancel.
-
-    Construct in one of two modes:
-
-    * ``accepted=<list[SetupRecommendation]>`` — recommendation-driven
-      apply path (existing AI / Smart suggestions flow).
-    * ``rows=<list[DraftOperationRow]>`` — draft-driven apply path.
-      Open it with :func:`load_final_review`.
-    """
+class _DraftView(BaseView):
+    """What the check, one-by-one and recovery screens share."""
 
     def __init__(
         self,
         author: discord.Member | discord.User,
         *,
-        accepted: (
-            list[SetupRecommendation] | tuple[SetupRecommendation, ...] | None
-        ) = None,
         rows: list[DraftOperationRow] | None = None,
-        public: bool = False,
+        texts: list[ChangeText] | None = None,
+        on_back: Reopen | None = None,
         timeout: int = 300,
     ) -> None:
-        super().__init__(author, public=public, timeout=timeout)
-        self.accepted: list[SetupRecommendation] = list(accepted or ())
+        super().__init__(author, public=False, timeout=timeout)
         self.rows: list[DraftOperationRow] = list(rows or ())
+        self.texts: list[ChangeText] = list(texts or ())
+        self.on_back = on_back
         self.summary: ApplySummary | None = None
-        if not self.accepted and not self.ops:
-            for child in self.children:
-                # Disable the primary Apply button when there's nothing
-                # to apply.  Match by custom_id so renaming the label
-                # in copy passes (Phase 7) doesn't decouple this.
-                if (
-                    isinstance(child, discord.ui.Button)
-                    and getattr(child, "custom_id", None) == "setup_final_review:apply"
-                ):
-                    child.disabled = True
 
     @property
     def ops(self) -> list[Any]:
-        """The operations on screen, in draft order."""
+        """The changes on screen, in draft order."""
         return [row.op for row in self.rows]
 
+    async def _apply_rows(self, interaction: discord.Interaction) -> None:
+        """Gate, lock and apply what is on screen."""
+        guild = interaction.guild
+        if guild is None:
+            await interaction.response.send_message(
+                "This can only be used in a server.", ephemeral=True
+            )
+            return
+        if not await _gate_apply(interaction):
+            return
+        try:
+            async with acquire_setup_apply_lock(guild.id):
+                if not await safe_defer(interaction):
+                    return
+                await self._run_apply(interaction, guild=guild)
+        except SetupApplyInProgressError:
+            await interaction.response.send_message(
+                "Changes are already being applied here. Wait for the result.",
+                ephemeral=True,
+            )
+
+    async def _run_apply(
+        self,
+        interaction: discord.Interaction,
+        *,
+        guild: discord.Guild,
+    ) -> None:
+        """Runs under the lock, after the press was answered."""
+        if not await self._still_as_shown(interaction, guild):
+            return
+        shown = 0.0
+
+        async def progress(done: int, total: int) -> None:
+            nonlocal shown
+            if total > 1 and time.monotonic() - shown >= _SECONDS_BETWEEN_EDITS:
+                shown = time.monotonic()
+                await safe_edit(
+                    interaction, embed=busy_embed(done, total), view=discord.ui.View()
+                )
+
+        summary = await _apply_rows_in_order(
+            self.rows,
+            guild=guild,
+            actor=interaction.user,
+            texts=self.texts,
+            progress=progress,
+        )
+        summary.waiting = await _newer_rows(guild.id, self.rows)
+        self.summary = summary
+        view: discord.ui.View
+        if summary.failed:
+            view = PartialApplyRecoveryView(
+                self._author,
+                rows=summary.unfinished,
+                on_back=self.on_back,
+            )
+        elif summary.waiting:
+            # Not finished: the note on screen says where to go on.
+            view = _CheckAgainView(self._author, on_back=self.on_back)
+        else:
+            try:
+                await setup_session.mark_complete(guild.id)
+            except Exception:
+                logger.exception("final_review: mark_complete failed")
+            view = SetupCompleteView(self._author)
+        await safe_edit(
+            interaction,
+            embed=result_embed(
+                summary.applied, summary.failed, waiting=summary.waiting
+            ),
+            view=view,
+        )
+
+    async def _still_as_shown(
+        self,
+        interaction: discord.Interaction,
+        guild: discord.Guild,
+    ) -> bool:
+        """Every row on screen is still in the draft, unchanged.
+
+        Otherwise show the draft as it is now, so nobody applies a change
+        another admin edited, removed or already applied.
+        """
+        try:
+            now = await setup_draft.list_rows(guild.id)
+        except Exception:
+            logger.exception("final_review: draft read failed before apply")
+            await safe_followup(
+                interaction,
+                "I could not read your prepared changes. Nothing was applied. "
+                "Try again in a moment.",
+                ephemeral=True,
+            )
+            return False
+        if _versions(self.rows) <= _versions(now):
+            return True
+        embed, fresh = await load_final_review(
+            self._author, guild, on_back=self.on_back
+        )
+        embed.description = (
+            "**This changed since you opened it.** Nothing was applied. Here is "
+            f"what is prepared now.\n\n{embed.description or ''}"
+        )
+        await safe_edit(interaction, embed=embed, view=fresh)
+        return False
+
+    async def _go_back(self, interaction: discord.Interaction) -> None:
+        """To the setup step this was opened from, or close it."""
+        self.stop()
+        if self.on_back is not None:
+            await self.on_back(interaction)
+            return
+        for child in self.children:
+            child.disabled = True  # type: ignore[attr-defined]
+        await interaction.response.edit_message(
+            content="Closed. Nothing was applied, and your changes are still prepared.",
+            view=self,
+        )
+
+    async def _show_check(self, interaction: discord.Interaction) -> None:
+        if interaction.guild is None or not await safe_defer(interaction):
+            return
+        embed, view = await load_final_review(
+            self._author, interaction.guild, on_back=self.on_back
+        )
+        await safe_edit(interaction, embed=embed, view=view)
+        self.stop()
+
+
+class FinalReviewView(_DraftView):
+    """Apply everything on screen, or look at the changes one by one."""
+
+    def __init__(
+        self,
+        author: discord.Member | discord.User,
+        *,
+        rows: list[DraftOperationRow] | None = None,
+        texts: list[ChangeText] | None = None,
+        on_back: Reopen | None = None,
+    ) -> None:
+        super().__init__(author, rows=rows, texts=texts, on_back=on_back)
+        self._apply.disabled = not self.rows
+        self._each.disabled = not self.rows
+        count = sum(text.changes for text in self.texts)
+        if self.rows and self.texts:
+            self._apply.label = f"Apply {plural(count)}" if count else "Clear the list"
+
     @discord.ui.button(
-        label="Apply staged setup",
+        label="Apply",
         style=discord.ButtonStyle.success,
         custom_id="setup_final_review:apply",
     )
@@ -377,163 +313,24 @@ class FinalReviewView(BaseView):
         button: discord.ui.Button,
     ) -> None:
         del button
-        if not self.accepted and not self.ops:
-            await interaction.response.send_message(
-                "Nothing to apply.",
-                ephemeral=True,
-            )
-            return
-        guild = interaction.guild
-        if guild is None:
-            await interaction.response.send_message(
-                "This can only be used in a server.",
-                ephemeral=True,
-            )
-            return
-        if not await _gate_apply(interaction):
-            return
-        from core.runtime.interaction_helpers import safe_defer
-        from services.setup_operations import (
-            SetupApplyInProgressError,
-            acquire_setup_apply_lock,
-        )
+        await self._apply_rows(interaction)
 
-        # Single-flight gate.  The check + add inside
-        # acquire_setup_apply_lock is atomic under asyncio, so the
-        # losing interaction (second click / second user) never even
-        # enters the apply block.
-        try:
-            async with acquire_setup_apply_lock(guild.id):
-                await safe_defer(interaction, ephemeral=True)
-                await self._run_apply(interaction, guild=guild)
-        except SetupApplyInProgressError:
-            await interaction.response.send_message(
-                "Setup apply is already in progress — wait for the result "
-                "message before retrying.",
-                ephemeral=True,
-            )
-            return
-
-    async def _run_apply(
+    @discord.ui.button(
+        label="One by one",
+        style=discord.ButtonStyle.secondary,
+        custom_id="setup_final_review:each",
+    )
+    async def _each(
         self,
         interaction: discord.Interaction,
-        *,
-        guild: Any,
+        button: discord.ui.Button,
     ) -> None:
-        """Run the apply batch under the held single-flight lock.
-
-        Splits out of :meth:`_apply` so the lock acquire/release is
-        readable as one ``async with`` block.  Caller is responsible
-        for having already deferred the interaction.
-        """
-        if self.rows:
-            if not await self._still_as_shown(interaction, guild.id):
-                return
-            summary = await _apply_rows_in_order(
-                self.rows,
-                guild=guild,
-                actor=interaction.user,
-            )
-            summary.waiting = await _newer_rows(guild.id, self.rows)
-        else:
-            summary = await _apply_accepted(
-                self.accepted,
-                guild=guild,
-                actor=interaction.user,
-            )
-        self.summary = summary
-
-        full_success = not summary.failed and not summary.skipped
-        if full_success and not summary.waiting:
-            try:
-                await setup_session.mark_complete(guild.id)
-            except Exception:
-                logger.exception("FinalReviewView: mark_complete failed")
-
-        embed = build_final_review_embed(
-            self.accepted if self.accepted else self.ops,
-            summary=summary,
+        del button
+        view = OneByOneView(
+            self._author, rows=self.rows, texts=self.texts, on_back=self.on_back
         )
-        view: discord.ui.View | None
-        if full_success and summary.waiting:
-            # Not finished: the note on screen says where to go on.
-            view = None
-        elif full_success and self.ops:
-            # Phase 8: full-success draft-driven branch mounts the
-            # SetupCompleteView so the operator can either delete
-            # the now-empty setup channel or keep it.  The legacy
-            # recommendation-driven full-success path (``self.ops``
-            # empty) just disables the original buttons — there's
-            # no per-guild setup channel to clean up in that flow.
-            view = SetupCompleteView(
-                interaction.user,
-                summary=summary,
-            )
-        elif full_success or not self.ops:
-            for child in self.children:
-                child.disabled = True  # type: ignore[attr-defined]
-            view = self
-        else:
-            # Partial-failure draft-driven branch: replace the view
-            # with the recovery surface so the operator can retry
-            # or cancel.  The original Apply / Cancel buttons go
-            # away — they are no longer the right next actions.
-            # Partial-recovery flows NEVER offer the cleanup buttons
-            # (the plan explicitly forbids that).
-            view = PartialApplyRecoveryView(
-                interaction.user,
-                rows=summary.unfinished,
-                accepted=self.accepted,
-                summary=summary,
-            )
-        try:
-            await interaction.followup.edit_message(
-                message_id=interaction.message.id,
-                embed=embed,
-                view=view,
-            )
-        except discord.HTTPException:
-            logger.warning("FinalReviewView: followup edit failed")
-
-    async def _still_as_shown(
-        self,
-        interaction: discord.Interaction,
-        guild_id: int,
-    ) -> bool:
-        """Every row on screen is still in the draft, unchanged.
-
-        Otherwise show the draft as it is now, so nobody applies a change
-        another admin edited, removed or already applied.
-        """
-        from services import setup_draft
-
-        try:
-            now = await setup_draft.list_rows(guild_id)
-        except Exception:
-            logger.exception("FinalReviewView: draft read failed before apply")
-            await interaction.followup.send(
-                "I could not read your prepared changes. Nothing was applied. "
-                "Try again in a moment.",
-                ephemeral=True,
-            )
-            return False
-        if _versions(self.rows) <= _versions(now):
-            return True
-        fresh = FinalReviewView(self._author, rows=now)
-        embed = build_final_review_embed(fresh.ops)
-        embed.description = (
-            "**This changed since you opened it.** Nothing was applied. "
-            f"Here is what is prepared now.\n\n{embed.description or ''}"
-        )
-        try:
-            await interaction.followup.edit_message(
-                message_id=interaction.message.id,  # type: ignore[union-attr]
-                embed=embed,
-                view=fresh,
-            )
-        except discord.HTTPException:
-            logger.warning("FinalReviewView: refresh edit failed")
-        return False
+        await interaction.response.edit_message(embed=view.render(), view=view)
+        self.stop()
 
     @discord.ui.button(
         label="🧠 Ask AI to review",
@@ -545,26 +342,18 @@ class FinalReviewView(BaseView):
         interaction: discord.Interaction,
         button: discord.ui.Button,
     ) -> None:
-        """Optional, advisory-only AI review of the current setup (plan §D3).
-
-        Reads a guild snapshot and asks the configured advisor (deterministic
-        by default) for suggestions, then shows them as an **ephemeral**
-        message.  It never stages, applies, or mutates anything — the staged
-        draft is untouched — and it never blocks: any failure degrades to a
-        friendly "couldn't run" notice via :func:`review_draft`.
-        """
+        """Optional advice about the server as it is; changes nothing."""
         del button
         guild = interaction.guild
         if guild is None:
             await interaction.response.send_message(
-                "This can only be used in a server.",
-                ephemeral=True,
+                "This can only be used in a server.", ephemeral=True
             )
             return
-        from core.runtime.interaction_helpers import safe_defer
         from services.setup_advisor_review import review_draft
 
-        await safe_defer(interaction, ephemeral=True)
+        if not await safe_defer(interaction, ephemeral=True, thinking=True):
+            return
         review = await review_draft(guild)
         embed = discord.Embed(
             title="🧠 AI setup review",
@@ -576,46 +365,8 @@ class FinalReviewView(BaseView):
         if review.lines:
             value = "\n".join(f"• {line}" for line in review.lines)
             embed.add_field(name="Suggestions", value=value[:1000], inline=False)
-        embed.set_footer(
-            text=(
-                f"Advisory only ({review.provider}) — nothing has been staged "
-                "or applied. Use the wizard to make any changes yourself."
-            ),
-        )
-        try:
-            await interaction.followup.send(embed=embed, ephemeral=True)
-        except discord.HTTPException:
-            logger.warning("FinalReviewView: AI review followup failed")
-
-    @discord.ui.button(
-        label="Edit setup",
-        style=discord.ButtonStyle.secondary,
-        custom_id="setup_final_review:edit",
-    )
-    async def _edit(
-        self,
-        interaction: discord.Interaction,
-        button: discord.ui.Button,
-    ) -> None:
-        """Close the ephemeral so the operator can return to the wizard
-        anchor (or hub) and re-stage / edit before applying.
-
-        Final Review is opened as an ephemeral follow-up; the wizard /
-        hub anchor message stays visible underneath.  This button just
-        signals "I want to keep editing" — closing the ephemeral
-        returns the operator to the anchor without any side effect.
-        """
-        del button
-        for child in self.children:
-            child.disabled = True  # type: ignore[attr-defined]
-        await interaction.response.edit_message(
-            content=(
-                "Closed Final review — open the wizard or hub above to "
-                "edit your staged operations.  Nothing has been applied."
-            ),
-            view=self,
-        )
-        self.stop()
+        embed.set_footer(text="Advice only. Nothing was changed.")
+        await safe_followup(interaction, embed=embed, ephemeral=True)
 
     @discord.ui.button(
         label="Back",
@@ -627,42 +378,97 @@ class FinalReviewView(BaseView):
         interaction: discord.Interaction,
         button: discord.ui.Button,
     ) -> None:
-        """Navigation alias for :meth:`_edit`.
-
-        ``Back`` reads more naturally from the wizard's flow ("go back
-        to the wizard") while ``Edit setup`` reads more naturally from
-        the hub.  Both close the ephemeral with the same side-effect.
-        """
         del button
-        for child in self.children:
-            child.disabled = True  # type: ignore[attr-defined]
-        await interaction.response.edit_message(
-            content=(
-                "Closed Final review — your wizard / hub anchor is "
-                "still open above.  Nothing has been applied."
-            ),
-            view=self,
-        )
-        self.stop()
+        await self._go_back(interaction)
 
-    @discord.ui.button(
-        label="Cancel",
-        style=discord.ButtonStyle.danger,
-        custom_id="setup_final_review:cancel",
-    )
-    async def _cancel(
+
+class OneByOneView(_DraftView):
+    """Page through the changes; leave one out."""
+
+    def __init__(
         self,
-        interaction: discord.Interaction,
-        button: discord.ui.Button,
+        author: discord.Member | discord.User,
+        *,
+        rows: list[DraftOperationRow],
+        texts: list[ChangeText],
+        on_back: Reopen | None = None,
+        at: int = 0,
     ) -> None:
-        del button
-        for child in self.children:
-            child.disabled = True  # type: ignore[attr-defined]
-        await interaction.response.edit_message(
-            content="Final review cancelled — nothing was applied.",
-            view=self,
+        super().__init__(author, rows=rows, texts=texts, on_back=on_back)
+        self.at = min(at, len(self.texts) - 1)
+        self._previous.disabled = self.at <= 0
+        self._next.disabled = self.at >= len(self.texts) - 1
+
+    def render(self) -> discord.Embed:
+        return one_embed(self.texts[self.at], self.at + 1, len(self.texts))
+
+    async def _turn(self, interaction: discord.Interaction, at: int) -> None:
+        view = OneByOneView(
+            self._author,
+            rows=self.rows,
+            texts=self.texts,
+            on_back=self.on_back,
+            at=at,
         )
+        await interaction.response.edit_message(embed=view.render(), view=view)
         self.stop()
+
+    @discord.ui.button(label="◀ Previous", style=discord.ButtonStyle.secondary)
+    async def _previous(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await self._turn(interaction, self.at - 1)
+
+    @discord.ui.button(label="Next ▶", style=discord.ButtonStyle.secondary)
+    async def _next(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await self._turn(interaction, self.at + 1)
+
+    @discord.ui.button(label="Leave this out", style=discord.ButtonStyle.secondary)
+    async def _leave_out(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        if interaction.guild is None or not await _gate_apply(interaction):
+            return
+        if not await safe_defer(interaction):
+            return
+        try:
+            await setup_draft.discard(interaction.guild.id, [self.rows[self.at]])
+        except Exception:
+            logger.exception("final_review: leaving a change out failed")
+            await safe_followup(
+                interaction,
+                "I could not leave this out. Nothing changed. Try again in a moment.",
+                ephemeral=True,
+            )
+            return
+        rows = self.rows[: self.at] + self.rows[self.at + 1 :]
+        texts = self.texts[: self.at] + self.texts[self.at + 1 :]
+        if not rows:
+            await self._show_check(interaction)
+            return
+        view = OneByOneView(
+            self._author, rows=rows, texts=texts, on_back=self.on_back, at=self.at
+        )
+        await safe_edit(interaction, embed=view.render(), view=view)
+        self.stop()
+
+    @discord.ui.button(label="All changes", style=discord.ButtonStyle.primary, row=1)
+    async def _all(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await self._show_check(interaction)
+
+
+class _CheckAgainView(_DraftView):
+    """After applying, when somebody added something in the meantime."""
+
+    @discord.ui.button(label="Check changes", style=discord.ButtonStyle.primary)
+    async def _check(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        await self._show_check(interaction)
 
 
 # Canonical apply order (matches the wizard's per-feature contract).
@@ -731,8 +537,6 @@ def _versions(rows: list[DraftOperationRow]) -> set[tuple[int, int]]:
 
 async def _newer_rows(guild_id: int, known: list[DraftOperationRow]) -> int:
     """How many staged rows the person has not reviewed."""
-    from services import setup_draft
-
     try:
         return len(_versions(await setup_draft.list_rows(guild_id)) - _versions(known))
     except Exception:
@@ -740,28 +544,14 @@ async def _newer_rows(guild_id: int, known: list[DraftOperationRow]) -> int:
         return 0
 
 
-async def load_final_review(
-    author: discord.Member | discord.User,
-    guild_id: int,
-) -> tuple[discord.Embed, FinalReviewView]:
-    """Final Review of the guild's draft, for every place that opens it."""
-    from services import setup_draft
-
+async def _why_not(row: DraftOperationRow, guild: Any) -> str:
+    """Look again after a failure: often a permission says why."""
     try:
-        rows = await setup_draft.list_rows(guild_id)
-    except Exception:
-        logger.exception("load_final_review: list_rows failed")
-        embed = discord.Embed(
-            title="🛰 Final review",
-            description=(
-                "I could not read your prepared changes. Nothing was applied "
-                "or lost. Open this again in a moment."
-            ),
-            color=discord.Color.orange(),
-        )
-        return embed, FinalReviewView(author)
-    view = FinalReviewView(author, rows=rows)
-    return build_final_review_embed(view.ops), view
+        text = (await describe_all([row.op], guild))[0]
+    except Exception:  # noqa: BLE001 — the reason is extra
+        logger.exception("final_review: no reason for a failed change")
+        return ""
+    return text.blocked
 
 
 async def _apply_rows_in_order(
@@ -769,39 +559,36 @@ async def _apply_rows_in_order(
     *,
     guild: Any,
     actor: Any,
+    texts: list[ChangeText] | None = None,
+    progress: Callable[[int, int], Awaitable[None]] | None = None,
 ) -> ApplySummary:
     """Apply draft rows in canonical phase order, one at a time.
 
     A row leaves the draft right after it succeeded, before the next one
     starts: a crash, a retry or a second review can then never repeat it.
-    Per-op isolation is delegated to
-    :func:`services.setup_operations.apply_operations`.
     """
-    from services import setup_draft
-    from services.setup_operations import apply_operations
-
+    named = dict(zip([row.id for row in rows], texts or (), strict=False))
     summary = ApplySummary()
-    for row in _sort_ops_for_apply(rows, op_of=lambda r: r.op):
+    for number, row in enumerate(_sort_ops_for_apply(rows, op_of=lambda r: r.op)):
+        if progress is not None:
+            await progress(number, len(rows))
+        text = named.get(row.id)
         batch = await apply_operations([row.op], guild=guild, actor=actor)
-        for r in batch.applied:
-            summary.applied.append(r.label)
-        for r in batch.failed:
-            summary.failed.append(
-                f"{r.label}: {r.error}" if r.error else r.label,
-            )
-        for r in batch.skipped:
-            summary.skipped.append(r.label)
-        for r in batch.not_yet_implemented:
-            summary.skipped.append(
-                (
-                    f"{r.label} (not yet implemented)"
-                    if not r.error
-                    else f"{r.label}: {r.error}"
-                ),
-            )
+        name = text.line() if text else batch.results[0].label
         if not batch.applied:
+            logger.warning(
+                "setup change failed (guild=%s): %s: %s",
+                guild.id,
+                batch.results[0].label,
+                batch.results[0].error,
+            )
+            why = await _why_not(row, guild)
+            title = text.title if text else name
+            summary.failed.append(f"{title}: {why or 'something went wrong here'}")
             summary.unfinished.append(row)
             continue
+        if text is None or text.changes:
+            summary.applied.append(name)
         try:
             await setup_draft.discard(guild.id, [row])
         except Exception:
@@ -813,157 +600,45 @@ async def _apply_rows_in_order(
     return summary
 
 
-async def _apply_accepted(
-    recs: list[SetupRecommendation],
-    *,
-    guild: Any,
-    actor: Any,
-) -> ApplySummary:
-    """Route each recommendation through :mod:`services.setup_operations`.
+class PartialApplyRecoveryView(_DraftView):
+    """After a partly failed apply: only what did not work is left.
 
-    Converts recommendations to :class:`~services.setup_operations.SetupOperation`
-    objects, delegates to :func:`~services.setup_operations.apply_operations`,
-    then maps the :class:`~services.setup_operations.SetupOperationBatchResult`
-    back to :class:`ApplySummary` for rendering.
-
-    Failures are isolated per recommendation.  Unsupported or unrecognised
-    operation kinds appear in ``skipped`` rather than raising.
-    """
-    from services.setup_operations import (
-        apply_operations,
-        operations_from_recommendations,
-    )
-
-    ops = operations_from_recommendations(recs)
-    batch = await apply_operations(ops, guild=guild, actor=actor)
-
-    summary = ApplySummary()
-    for result in batch.applied:
-        summary.applied.append(result.label)
-    for result in batch.failed:
-        summary.failed.append(
-            f"{result.label}: {result.error}" if result.error else result.label,
-        )
-    for result in batch.skipped:
-        summary.skipped.append(result.label)
-    for result in batch.not_yet_implemented:
-        summary.skipped.append(
-            (
-                f"{result.label} (not yet implemented)"
-                if not result.error
-                else f"{result.label}: {result.error}"
-            ),
-        )
-    return summary
-
-
-class PartialApplyRecoveryView(BaseView):
-    """View shown after a partial Final Review apply.
-
-    The draft is preserved (Phase 0 safety guarantee).  The operator
-    chooses between:
-
-    * **Retry** — apply the rows that did not succeed, and only those.
-      Goes through the same single-flight lock and renders a fresh
-      summary embed (which may itself be partial or full success).
-    * **Cancel** — close the recovery view without changes; the
-      operator can re-open Final review later to retry or edit the
-      draft.
-
-    * **Finish anyway** — drop the remaining staged ops (including the
-      failed / skipped ones) and mark setup complete.  This is the
-      escape hatch for the partial-apply stickiness trap: an op that
-      can never apply (unsupported kind, permanently missing
-      permission) would otherwise keep the wizard on "partially
-      applied" forever, because the draft is only cleared on a fully
-      successful apply.  The already-applied ops stay applied; the
-      operator can re-run ``/setup`` to revisit what was dropped.
+    * **Try again** applies those rows, and nothing else.
+    * **Leave them** drops them and finishes. Without this, a change that can
+      never work would keep the setup unfinished forever.
+    * **Not now** keeps them prepared.
     """
 
-    def __init__(
-        self,
-        author: discord.Member | discord.User,
-        *,
-        rows: list[DraftOperationRow],
-        accepted: list[SetupRecommendation] | tuple[SetupRecommendation, ...],
-        summary: ApplySummary,
-        public: bool = False,
-        timeout: int = 300,
-    ) -> None:
-        super().__init__(author, public=public, timeout=timeout)
-        self.rows: list[DraftOperationRow] = list(rows)
-        self.accepted: list[SetupRecommendation] = list(accepted or ())
-        self.summary = summary
-
-    @discord.ui.button(label="Retry", style=discord.ButtonStyle.primary)
+    @discord.ui.button(label="Try again", style=discord.ButtonStyle.primary)
     async def _retry(
         self,
         interaction: discord.Interaction,
         button: discord.ui.Button,
     ) -> None:
         del button
-        guild = interaction.guild
-        if guild is None:
-            await interaction.response.send_message(
-                "This can only be used in a server.",
-                ephemeral=True,
-            )
-            return
-        if not await _gate_apply(interaction):
-            return
-        from core.runtime.interaction_helpers import safe_defer
-        from services.setup_operations import (
-            SetupApplyInProgressError,
-            acquire_setup_apply_lock,
-        )
+        if interaction.guild is not None:
+            try:
+                self.texts = await describe_all(self.ops, interaction.guild)
+            except Exception:
+                logger.exception("final_review: could not describe a retry")
+        await self._apply_rows(interaction)
 
-        try:
-            async with acquire_setup_apply_lock(guild.id):
-                await safe_defer(interaction, ephemeral=True)
-                # Rebuild a FinalReviewView so the canonical apply
-                # flow runs — same lock acquisition, same draft
-                # clear / mark_complete guarding, same partial
-                # recovery branch on second failure.
-                retry = FinalReviewView(
-                    interaction.user,
-                    rows=self.rows,
-                    accepted=self.accepted,
-                )
-                await retry._run_apply(interaction, guild=guild)
-                self.summary = retry.summary
-        except SetupApplyInProgressError:
-            await interaction.response.send_message(
-                "Setup apply is already in progress — wait for the result "
-                "message before retrying.",
-                ephemeral=True,
-            )
-            return
-
-    @discord.ui.button(label="Finish anyway", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="Leave them", style=discord.ButtonStyle.secondary)
     async def _finish_anyway(
         self,
         interaction: discord.Interaction,
         button: discord.ui.Button,
     ) -> None:
-        """Drop the remaining staged ops and mark setup complete.
-
-        Escape hatch for the partial-apply stickiness trap.  The
-        already-applied ops stay applied; the failed / skipped ones are
-        dropped from the draft so a single un-appliable op cannot keep
-        the wizard stuck on "partially applied" forever.
-        """
+        """Drop what did not work and finish."""
         del button
         guild = interaction.guild
         if guild is None:
             await interaction.response.send_message(
-                "This can only be used in a server.",
-                ephemeral=True,
+                "This can only be used in a server.", ephemeral=True
             )
             return
         if not await _gate_apply(interaction):
             return
-        from services import setup_draft
-
         try:
             await setup_draft.discard(guild.id, self.rows)
         except Exception:
@@ -980,40 +655,28 @@ class PartialApplyRecoveryView(BaseView):
                 await setup_session.mark_complete(guild.id)
             except Exception:
                 logger.exception("PartialApplyRecoveryView: mark_complete failed")
-        for child in self.children:
-            child.disabled = True  # type: ignore[attr-defined]
-        dropped = len(self.summary.failed) + len(self.summary.skipped)
-        noun = "operation" if dropped == 1 else "operations"
-        embed = discord.Embed(
-            title="🛰 Setup finished (with skips)",
-            description=(
-                f"Applied **{len(self.summary.applied)}** operation(s). "
-                f"Dropped **{dropped}** un-appliable {noun} from the draft. "
-                "Re-run `/setup` any time to revisit them."
-                + (_waiting_note(waiting) if waiting else "")
+        embed = result_embed([], [], waiting=waiting)
+        embed.title = State.OFF.says(f"{plural(len(self.rows))} left out")
+        embed.description = "What worked stays. Use `/setup` any time to look again."
+        embed.color = State.OFF.color
+        await interaction.response.edit_message(
+            embed=embed,
+            view=(
+                _CheckAgainView(self._author, on_back=self.on_back)
+                if waiting
+                else discord.ui.View()
             ),
-            color=discord.Color.gold(),
         )
-        await interaction.response.edit_message(embed=embed, view=self)
         self.stop()
 
-    @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="Not now", style=discord.ButtonStyle.secondary)
     async def _cancel(
         self,
         interaction: discord.Interaction,
         button: discord.ui.Button,
     ) -> None:
         del button
-        for child in self.children:
-            child.disabled = True  # type: ignore[attr-defined]
-        await interaction.response.edit_message(
-            content=(
-                "Recovery cancelled — your draft is preserved. Re-open "
-                "Final review when you're ready to retry."
-            ),
-            view=self,
-        )
-        self.stop()
+        await self._go_back(interaction)
 
 
 class SetupCompleteView(BaseView):
@@ -1040,16 +703,14 @@ class SetupCompleteView(BaseView):
         self,
         author: discord.Member | discord.User,
         *,
-        summary: ApplySummary,
         timeout: int = 300,
     ) -> None:
         super().__init__(author, public=False, timeout=timeout)
-        self.summary = summary
         self._populate_buttons()
 
     def _populate_buttons(self) -> None:
         delete_btn: discord.ui.Button = discord.ui.Button(  # type: ignore[var-annotated]
-            label="Delete now",
+            label="Delete the setup channel",
             style=discord.ButtonStyle.danger,
             custom_id="setup_complete:delete",
             row=0,
@@ -1058,7 +719,7 @@ class SetupCompleteView(BaseView):
         self.add_item(delete_btn)
 
         keep_btn: discord.ui.Button = discord.ui.Button(  # type: ignore[var-annotated]
-            label="Keep setup channel",
+            label="Keep it",
             style=discord.ButtonStyle.secondary,
             custom_id="setup_complete:keep",
             row=0,
@@ -1087,8 +748,6 @@ class SetupCompleteView(BaseView):
         # still live keeps the followup webhook alive for the
         # confirmation message.  (Regression: clicking "Delete now"
         # crashed with NotFound 404 Unknown Webhook.)
-        from core.runtime.interaction_helpers import safe_defer
-
         if not await safe_defer(interaction, ephemeral=True):
             return
 
@@ -1100,7 +759,7 @@ class SetupCompleteView(BaseView):
         except Exception:
             logger.exception("SetupCompleteView._on_delete: resume failed")
             await interaction.followup.send(
-                "Couldn't read the setup session — see logs.",
+                "I could not read the setup just now. Try again in a moment.",
                 ephemeral=True,
             )
             return
@@ -1127,9 +786,7 @@ class SetupCompleteView(BaseView):
             child.disabled = True  # type: ignore[attr-defined]
         try:
             await interaction.followup.send(
-                "✅ Setup channel deleted.  "
-                f"Applied **{len(self.summary.applied)}** operation(s); "
-                "re-run `/setup` later to recreate it.",
+                "✅ Setup channel deleted. `/setup` makes a new one when you need it.",
                 ephemeral=True,
             )
         except discord.HTTPException:
@@ -1145,7 +802,7 @@ class SetupCompleteView(BaseView):
             child.disabled = True  # type: ignore[attr-defined]
         await interaction.response.edit_message(view=self)
         await interaction.followup.send(
-            "✅ Setup channel kept.  Re-run `/setup` any time to revisit the wizard.",
+            "Kept. Use `/setup` any time to change something.",
             ephemeral=True,
         )
         self.stop()
@@ -1154,10 +811,10 @@ class SetupCompleteView(BaseView):
 __all__ = [
     "ApplySummary",
     "FinalReviewView",
+    "OneByOneView",
     "PartialApplyRecoveryView",
     "SetupCompleteView",
     "_apply_rows_in_order",
     "_sort_ops_for_apply",
-    "build_final_review_embed",
     "load_final_review",
 ]

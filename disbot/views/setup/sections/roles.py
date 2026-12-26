@@ -66,7 +66,7 @@ def build_roles_embed(*, current_summary: str | None = None) -> discord.Embed:
             "Automatically grant a role when a member has been in the server "
             "long enough (**time tier**) or reaches an **XP level** (XP tier). "
             "Pick a role below, then enter the threshold — each submission "
-            "stages a `set_role_threshold` operation that **Final review** "
+            "stages a `set_role_threshold` operation that **Check changes** "
             "applies through the audited role-automation seam."
         ),
         color=discord.Color.blurple(),
@@ -88,7 +88,7 @@ def build_roles_embed(*, current_summary: str | None = None) -> discord.Embed:
             inline=False,
         )
     embed.set_footer(
-        text="Final Review applies all staged tiers · clear/edit tiers in !roles.",
+        text="Check changes applies all staged tiers · clear/edit tiers in !roles.",
     )
     return embed
 
@@ -339,7 +339,7 @@ async def _stage_threshold(
         pending = 0
 
     await interaction.response.send_message(
-        f"✅ Staged for Final review: `{label}`.  Pending operations: **{pending}**.",
+        f"✅ Staged for Check changes: `{label}`.  Pending operations: **{pending}**.",
         ephemeral=True,
     )
 

@@ -69,6 +69,8 @@ from services import (
 )
 from services.setup_sections import REGISTRY, SetupSection
 from services.setup_session import SetupSession
+from utils.progress import count_bar
+from utils.ux_patterns.states import State
 from views.base import BaseView
 from views.setup._anchor import push_setup_notice
 from views.setup.section_card import call_recommended_ops_builder
@@ -79,8 +81,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger("bot.views.setup.wizard")
 
 
-_WIZARD_TITLE = "🛰 SuperBot setup wizard"
-_FOOTER_HINT = "Nothing changes until Final Review applies the staged operations."
+_WIZARD_TITLE = "🛰 SuperBot setup"
+_FOOTER_HINT = "Nothing changes until you press Apply in Check changes."
 
 
 def _resolve_sections(session: SetupSession | None) -> list[SetupSection]:
@@ -125,8 +127,7 @@ def _short_state_for(
     """Return a one-line summary of the section's current staged state.
 
     Reads provenance-matched rows from ``draft_rows`` (the typed
-    wrapper) and returns ``"N op(s) staged"`` plus a hint when the
-    rows are recommended-staged.  Empty for sections with no matching
+    wrapper) and returns how many changes are ready, and who chose them.  Empty for sections with no matching
     rows so the embed stays compact.
     """
     matching = [
@@ -138,12 +139,12 @@ def _short_state_for(
     if not matching:
         return ""
     count = len(matching)
-    noun = "operation" if count == 1 else "operations"
+    ready = f"{count} change{'' if count == 1 else 's'} ready, not applied yet"
     if all(row.staging_kind == "recommended" for row in matching):
-        return f"{count} recommended {noun} staged"
+        return State.PREPARED.says(f"{ready} (suggested by SuperBot)")
     if all((row.staging_kind or "manual") != "recommended" for row in matching):
-        return f"{count} customised {noun} staged"
-    return f"{count} {noun} staged ({count} mixed)"
+        return State.PREPARED.says(f"{ready} (your choice)")
+    return State.PREPARED.says(ready)
 
 
 def build_wizard_step_embed(
@@ -158,78 +159,54 @@ def build_wizard_step_embed(
 
     Fields:
 
-    * **Detected** — one-line summary of the section's current staged
-      state, derived from ``draft_rows``.
-    * **Recommended action** — copy that describes what
-      ``Apply Recommended`` will do for this section.  Empty when the
-      section has no ``recommended_ops_builder``.
+    * **Now** — what is prepared for this step, from ``draft_rows``.
+    * **Suggestion** — whether SuperBot has one for this step.
     * **If you skip this** — pulled from
       :attr:`SetupSection.description_if_skipped`.  Empty when the
       section author hasn't supplied skip-impact text yet.
     """
-    glyph_status = setup_progress.compute_section_status(
+    status = setup_progress.compute_section_status(
         section,
         session=session,
         draft_ops=draft_rows,
-    )
-    glyph = setup_progress.badge_for(glyph_status.status)
-    skipped = session is not None and section.slug in session.skipped_sections
-    completed = session is not None and section.slug in session.acknowledged_sections
-
-    title = f"{_WIZARD_TITLE} · Step {step_index + 1}/{total_steps}"
-    if skipped:
-        accent = discord.Color.dark_grey()
-    elif completed or glyph_status.status.value == "recommended":
-        accent = discord.Color.green()
-    elif glyph_status.status.value == "customized":
-        accent = discord.Color.gold()
-    else:
-        accent = discord.Color.blurple()
+    ).status
+    skipped = status is setup_progress.SectionStatus.SKIPPED
     embed = discord.Embed(
-        title=title,
+        title=_WIZARD_TITLE,
         description=(
-            f"{glyph} **{section.label}** "
-            f"({glyph_status.status.value.replace('_', ' ')})"
+            f"{count_bar(step_index + 1, total_steps).partition(' ')[0]} "
+            f"Step {step_index + 1} of {total_steps}\n\n"
+            f"{setup_progress.badge_for(status)} **{section.label}**"
+            f"{' · skipped' if skipped else ''}"
         ),
-        color=accent,
+        color=State.OFF.color if skipped else State.PREPARED.color,
     )
 
     final = section.slug == "final_review"
+    ready = len(draft_rows)
     detected = (
-        f"{len(draft_rows)} draft changes"
+        f"{ready} change{'' if ready == 1 else 's'} ready, not applied yet"
         if final
         else _short_state_for(section, draft_rows)
     )
     embed.add_field(
-        name="Current state",
-        value=detected or "_(nothing staged for this step yet)_",
+        name="Prepared",
+        value=detected or "Nothing for this step yet.",
         inline=False,
     )
-
     if final:
-        embed.add_field(
-            name="Recommended action",
-            value="Open **Final Review** to inspect the draft before applying. Return to earlier steps to make changes.",
-            inline=False,
+        suggestion = (
+            "Press **Check changes** to see what each one does before you apply. "
+            "You can still go back to earlier steps."
         )
     elif section.recommended_ops_builder is not None:
-        embed.add_field(
-            name="Recommended action",
-            value=(
-                "Click **Apply Recommended** to stage this section's safe "
-                "defaults.  Nothing applies until **Final Review** confirms."
-            ),
-            inline=False,
+        suggestion = (
+            "Press **Use suggestion** and I prepare safe choices for this step. "
+            "You check them before anything changes."
         )
     else:
-        embed.add_field(
-            name="Recommended action",
-            value=(
-                "_(no recommended defaults — use Customize to open the "
-                "section's detail view.)_"
-            ),
-            inline=False,
-        )
+        suggestion = "None for this step. Press **Customize** to choose yourself."
+    embed.add_field(name="Suggestion", value=suggestion, inline=False)
 
     if section.description_if_skipped:
         embed.add_field(
@@ -301,7 +278,7 @@ class LinearWizardView(BaseView):
         self.add_item(back)
 
         apply_recommended: discord.ui.Button = discord.ui.Button(  # type: ignore[var-annotated]
-            label="Apply Recommended",
+            label="Use suggestion",
             style=discord.ButtonStyle.success,
             custom_id="setup_wizard:apply_recommended",
             disabled=(section is None or section.recommended_ops_builder is None),
@@ -339,7 +316,7 @@ class LinearWizardView(BaseView):
 
         is_last_step = self.step_index >= len(self.sections) - 1
         continue_btn: discord.ui.Button = discord.ui.Button(  # type: ignore[var-annotated]
-            label="Continue ▶" if not is_last_step else "Final Review",
+            label="Continue ▶" if not is_last_step else "Check changes",
             style=(
                 discord.ButtonStyle.primary
                 if is_last_step
@@ -380,7 +357,7 @@ class LinearWizardView(BaseView):
         if not any(s.recommended_ops_builder is not None for s in self.sections):
             return None
         button: discord.ui.Button = discord.ui.Button(  # type: ignore[var-annotated]
-            label="Apply all recommended",
+            label="Use all suggestions",
             style=discord.ButtonStyle.success,
             custom_id="setup_wizard:apply_all_recommended",
             row=3,
@@ -419,9 +396,8 @@ class LinearWizardView(BaseView):
                 session = None
         if not setup_access.can_apply_setup(member, session):
             await interaction.response.send_message(
-                "Only the server owner or a delegated setup admin can stage "
-                "or skip setup operations. Ask the server owner to grant "
-                "you `/setup-delegate`.",
+                "Only the server owner, or an admin the owner chose with "
+                "`/setup-delegate`, can change this server's setup.",
                 ephemeral=True,
             )
             return False
@@ -533,8 +509,8 @@ class LinearWizardView(BaseView):
         embed = discord.Embed(
             title=_WIZARD_TITLE,
             description=(
-                "Wizard closed.  Re-open with `/setup` or `!setup`; your "
-                "draft is preserved."
+                "Closed. Your prepared changes are kept. Open this again with "
+                "`/setup-advanced`."
             ),
             color=discord.Color.dark_grey(),
         )
@@ -564,8 +540,8 @@ class LinearWizardView(BaseView):
         builder = section.recommended_ops_builder
         if builder is None:
             await interaction.response.send_message(
-                "This step has no recommended defaults — use Customize "
-                "to open the detail view.",
+                "There is no suggestion for this step. Press **Customize** to "
+                "choose yourself.",
                 ephemeral=True,
             )
             return
@@ -599,7 +575,7 @@ class LinearWizardView(BaseView):
             return
         if not ops:
             await interaction.response.send_message(
-                "No recommended operations were generated for this step.",
+                "I have nothing to suggest here. This may already be set up.",
                 ephemeral=True,
             )
             return
@@ -628,31 +604,11 @@ class LinearWizardView(BaseView):
         except Exception:
             logger.exception("wizard._on_apply_recommended: unmark skip failed")
 
-        count = len(result.inserted_seqs)
-        noun = "operation" if count == 1 else "operations"
-        conflict_text = ""
-        if result.conflicts:
-            cn = len(result.conflicts)
-            conflict_word = "row" if cn == 1 else "rows"
-            conflict_text = (
-                f"\n\n⚠️ Preserved **{cn} custom / preset {conflict_word}** "
-                "at conflicting slot(s); no overwrite."
-            )
-        # Aggressive ephemeral policy: post the apply-recommended record
-        # as a durable workspace notice (event log) and let the anchor
-        # refresh reflect the new state. defer() is the interaction ack.
-        await safe_defer(interaction)
-        notice_embed = discord.Embed(
-            title=f"✅ Recommended staged · {section.label}",
-            description=f"Staged **{count} {noun}**.{conflict_text}",
-            color=discord.Color.green(),
+        if not await safe_defer(interaction):
+            return
+        await self._show_ready(
+            interaction, guild, {section.slug}, len(result.conflicts)
         )
-        try:
-            await push_setup_notice(guild, embed=notice_embed)
-        except Exception:
-            logger.exception(
-                "wizard._on_apply_recommended: push_setup_notice failed",
-            )
         # Refresh the anchor to show the updated section status badge.
         try:
             await self._refresh_and_edit(interaction)
@@ -696,8 +652,8 @@ class LinearWizardView(BaseView):
         ]
         if not sections:
             await interaction.response.send_message(
-                "No section in the current depth has a recommended default — "
-                "use **Customize** on individual steps instead.",
+                "I have no suggestions for these steps. Press **Customize** in a "
+                "step to choose yourself.",
                 ephemeral=True,
             )
             return
@@ -717,65 +673,66 @@ class LinearWizardView(BaseView):
         except Exception:
             logger.exception("wizard._on_apply_all_recommended: staging failed")
             await interaction.followup.send(
-                "Could not stage recommended operations — see logs.",
+                "I could not prepare the suggestions. Nothing changed. Try again "
+                "in a moment.",
                 ephemeral=True,
             )
             return
 
-        total = sum(section_totals.values())
-        word = "operation" if total == 1 else "operations"
-        if not total and not conflicts_total:
+        if not section_totals and not conflicts_total:
             await interaction.followup.send(
-                "No recommended operations were generated — the server may "
-                "already cover these, or no channels matched the rules.",
+                "I have nothing to suggest. This may already be set up, or no "
+                "channel here has a name I recognise.",
                 ephemeral=True,
             )
             return
-
-        lines = "\n".join(
-            f"• `{slug}`: **{count}** op(s)" for slug, count in section_totals.items()
-        )
-        description = (
-            f"Staged **{total} {word}** across {len(section_totals)} "
-            "section(s). Continue to **Final Review** to apply."
-        )
-        if lines:
-            description += f"\n\n{lines}"
-        if conflicts_total:
-            conflict_word = "row" if conflicts_total == 1 else "rows"
-            description += (
-                f"\n\n⚠️ Preserved **{conflicts_total} custom / preset "
-                f"{conflict_word}** at conflicting slot(s); no overwrite."
-            )
-        notice_embed = discord.Embed(
-            title=f"✅ Apply all recommended — {total} {word}",
-            description=description,
-            color=discord.Color.green(),
-        )
-        try:
-            await push_setup_notice(guild, embed=notice_embed)
-        except Exception:
-            logger.exception(
-                "wizard._on_apply_all_recommended: push_setup_notice failed",
-            )
-        # Immediate click-level feedback so the operator does not have to
-        # hunt the workspace channel to confirm the press did something.
-        try:
-            await interaction.followup.send(
-                f"✅ Staged **{total} {word}** across "
-                f"{len(section_totals)} section(s).",
-                ephemeral=True,
-            )
-        except Exception:
-            logger.exception(
-                "wizard._on_apply_all_recommended: followup confirm failed",
-            )
+        await self._show_ready(interaction, guild, set(section_totals), conflicts_total)
         try:
             await self._refresh_and_edit(interaction)
         except Exception:
             logger.exception(
                 "wizard._on_apply_all_recommended: anchor refresh failed",
             )
+
+    async def _show_ready(
+        self,
+        interaction: discord.Interaction,
+        guild: discord.Guild,
+        slugs: set[str],
+        kept: int,
+    ) -> None:
+        """Say in words what was prepared, privately, with the way on.
+
+        The same text stays in the setup channel as a record.
+        """
+        from services.setup_change_text import describe_all
+        from views.setup.changes import ready_embed
+
+        try:
+            rows = await setup_draft.list_rows(guild.id)
+            texts = await describe_all(
+                [
+                    row.op
+                    for row in rows
+                    if row.section_slug in slugs and row.staging_kind == "recommended"
+                ],
+                guild,
+            )
+            embed = ready_embed(texts, kept=kept)
+        except Exception:
+            logger.exception("wizard._show_ready: describing failed")
+            embed = discord.Embed(
+                title=State.PREPARED.says("Suggestions prepared"),
+                description=(
+                    "**Nothing has changed yet.** I could not list them here. "
+                    "Press **Check changes** to see them."
+                ),
+                color=State.PREPARED.color,
+            )
+        await push_setup_notice(guild, embed=embed)
+        await interaction.followup.send(
+            embed=embed, view=_ReadyView(interaction.user), ephemeral=True
+        )
 
     async def _on_skip(self, interaction: discord.Interaction) -> None:
         if not await self._gate_apply(interaction):
@@ -798,7 +755,7 @@ class LinearWizardView(BaseView):
                 section.slug,
             )
             await interaction.response.send_message(
-                "Could not record the skip — see logs.",
+                "I could not skip this step. Try again in a moment.",
                 ephemeral=True,
             )
             return
@@ -827,13 +784,13 @@ class LinearWizardView(BaseView):
             self.step_index += 1
 
         followup = (
-            f"\n\nRemoved {deleted_count} staged op(s) for this section."
+            f" {deleted_count} prepared change(s) for this step were dropped."
             if deleted_count
             else ""
         )
         # Ephemeral reply first; then refresh the anchor in a follow-up.
         await interaction.response.send_message(
-            f"⏭ Skipped **{section.label}**.{followup}",
+            f"➖ Skipped **{section.label}**. What is set there now stays.{followup}",
             ephemeral=True,
         )
         # Refresh the anchor message in place.
@@ -985,8 +942,29 @@ class LinearWizardView(BaseView):
 
         if not await safe_defer(interaction):
             return
-        embed, final = await load_final_review(interaction.user, guild.id)
+        embed, final = await load_final_review(
+            interaction.user, guild, on_back=self._refresh_and_edit
+        )
         await safe_edit(interaction, embed=embed, view=final)
+
+
+class _ReadyView(BaseView):
+    """Under "changes ready": the next step, right there."""
+
+    def __init__(self, author: discord.Member | discord.User) -> None:
+        super().__init__(author, public=False, timeout=600)
+
+    @discord.ui.button(label="Check changes", style=discord.ButtonStyle.primary)
+    async def _check(
+        self, interaction: discord.Interaction, _: discord.ui.Button
+    ) -> None:
+        if interaction.guild is None or not await safe_defer(interaction):
+            return
+        from views.setup.final_review import load_final_review
+
+        embed, view = await load_final_review(interaction.user, interaction.guild)
+        await safe_edit(interaction, embed=embed, view=view)
+        self.stop()
 
 
 class _JumpToSectionSelect(discord.ui.Select):
@@ -1117,8 +1095,8 @@ async def open_setup_workspace(
         embed = discord.Embed(
             title=_WIZARD_TITLE,
             description=(
-                "No setup sections are available for this depth. "
-                "Pick a depth via `/setup-depth` to populate the wizard."
+                "There are no steps for this choice. Pick another one with "
+                "`/setup-depth`."
             ),
             color=discord.Color.dark_grey(),
         )

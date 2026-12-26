@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer, safe_followup
 from services.setup_sections import REGISTRY, SetupSection
 
 if TYPE_CHECKING:
@@ -33,14 +34,16 @@ async def run(interaction: discord.Interaction, hub: SetupHubView) -> None:
             "This can only be used in a server.", ephemeral=True
         )
         return
-    embed, final = await load_final_review(interaction.user, interaction.guild.id)
-    await interaction.response.send_message(embed=embed, view=final, ephemeral=True)
+    if not await safe_defer(interaction, ephemeral=True, thinking=True):
+        return
+    embed, final = await load_final_review(interaction.user, interaction.guild)
+    await safe_followup(interaction, embed=embed, view=final, ephemeral=True)
 
 
 REGISTRY.register(
     SetupSection(
         slug=SLUG,
-        label="Final review",
+        label="Check changes",
         style=discord.ButtonStyle.secondary,
         run=run,
         order=90,

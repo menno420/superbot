@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-26 — See what setup will change before it does (improvement)
+
+The advanced setup now shows every change in plain words: how it is now, how it will be and why. Look at them one by one, leave some out, and only then apply.
+
 ## 2026-12-26 — Setup applies exactly what you checked (fix)
 
 A change someone adds while you are checking your setup is no longer lost, and trying again repeats only what failed.

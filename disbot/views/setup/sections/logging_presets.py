@@ -45,6 +45,7 @@ import discord
 
 from services import setup_access, setup_draft, setup_session
 from services.setup_operations import SetupOperation
+from services.setup_progress import RECOMMENDED
 from services.setup_sections import REGISTRY, SetupSection
 from views.base import BaseView
 
@@ -179,6 +180,10 @@ def _build_create_op(
         resource_name=resource_name,
         resource_mode="create",
         target_kind="channel",
+        metadata={
+            "source": RECOMMENDED,
+            "reason": "Staff can look back at what happened. Members cannot read it.",
+        },
     )
 
 
@@ -339,7 +344,7 @@ def build_logging_presets_embed(
 
     embed.set_footer(
         text=(
-            "Nothing applies until Final Review.  Switching presets "
+            "Nothing applies until Check changes.  Switching presets "
             "replaces the prior pick — your staged custom bindings "
             "stay intact."
         ),
@@ -572,7 +577,7 @@ class LoggingPresetsView(BaseView):
                 )
             await interaction.followup.send(
                 f"✅ Staged **{staged} {noun}** for the **{preset_key}** "
-                f"preset.  Open Final Review to apply.{extra}",
+                f"preset.  Open Check changes to apply.{extra}",
                 ephemeral=True,
             )
 
@@ -650,8 +655,8 @@ async def run(interaction: discord.Interaction, hub: SetupHubView) -> None:
     from views.setup.section_card import show
 
     detected = (
-        "Logging presets stage create_channel ops only; Final Review "
-        "confirms before any channel is touched.  Apply Recommended "
+        "Logging presets stage create_channel ops only; Check changes "
+        "confirms before any channel is touched.  Use suggestion "
         "stages the **Balanced** preset (one general log channel + "
         "one mod log channel).  Customize opens the picker so you "
         "can choose Single / Balanced / Detailed / Custom."

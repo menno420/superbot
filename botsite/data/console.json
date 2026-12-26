@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T13:26:07Z",
+    "generated_at": "2026-12-26T13:33:44Z",
     "build": {
-      "commit": "3ff4caa0d",
-      "subject": "Satisfy the linter in the mock-up chart script",
-      "committed_at": "2026-12-26T13:26:07Z"
+      "commit": "916af86f9",
+      "subject": "Apply exactly the setup changes that were shown, once",
+      "committed_at": "2026-12-26T13:33:44Z"
     },
     "schema_version": 1
   },
@@ -31,6 +31,14 @@
       "title": "2026-12-26 — Community Showcase follow-up",
       "status": "ready",
       "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-setup-applies-exactly.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — setup applies exactly what was checked",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -480,14 +488,6 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-24-usage-meter.md",
-      "date": "2026-12-24",
-      "title": "2026-12-24 - Persistent usage meter",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "ideas": {
@@ -499,10 +499,10 @@
     }
   },
   "bugs": {
-    "total": 38,
+    "total": 39,
     "by_status": {
       "expected": 1,
-      "fixed": 34,
+      "fixed": 35,
       "open": 1,
       "partially fixed": 2
     },
@@ -526,6 +526,12 @@
     ]
   },
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "See what setup will change before it does",
+      "kind": "improvement",
+      "summary": "The advanced setup now shows every change in plain words: how it is now, how it will be and why. Look at them one by one, leave some out, and only then apply."
+    },
     {
       "date": "2026-12-26",
       "title": "Setup applies exactly what you checked",
@@ -870,20 +876,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-15-decline-owner-review-scrub",
-      "date": "2026-07-15",
-      "model": "sonnet-5",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": null,
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-17-reconcile-band2130",
       "date": "2026-07-17",
@@ -3662,6 +3654,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "docs-only",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-setup-applies-exactly",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "bug fix",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,

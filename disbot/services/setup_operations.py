@@ -384,7 +384,6 @@ async def preflight_operations(
     raising.
     """
     from services.setup_change_plan import (
-        ABSENT,
         UNKNOWN,
         ChangePlanEntry,
         ChangeValue,
@@ -405,6 +404,8 @@ async def preflight_operations(
         would_change = True
         read_error: str | None = None
         skipped_reason: str | None = None
+        creates = False
+        blocked = ""
 
         kind = op.kind
         if kind not in _KNOWN_KINDS:
@@ -464,12 +465,27 @@ async def preflight_operations(
                 op,
                 guild,
             )
+            creates = True
+        elif kind in _TARGET_KIND_TO_CREATE_OP_KIND.values():
+            (
+                current,
+                proposed,
+                would_change,
+                read_error,
+                creates,
+                blocked,
+            ) = await _preflight_create_resource(op, guild)
+        elif kind == "set_cleanup_policy":
+            (
+                current,
+                proposed,
+                would_change,
+                read_error,
+            ) = await _preflight_set_cleanup_policy(op, guild)
         else:
-            # Known kind without a v1 read adapter (create_*, automation,
-            # cleanup_policy).  Render proposed value where available;
+            # Known kind without a v1 read adapter (automation).  Render proposed value where available;
             # signal that the diff is not computed.
             skipped_reason = "no_adapter"
-            current = ABSENT if kind.startswith("create_") else UNKNOWN
             proposed_val = (
                 op.value if op.value is not None else op.target_id or op.target_name
             )
@@ -486,6 +502,8 @@ async def preflight_operations(
                 rollback_note=rollback,
                 read_error=read_error,
                 preflight_skipped_reason=skipped_reason,
+                creates=creates,
+                blocked=blocked,
             ),
         )
     return entries
@@ -650,6 +668,137 @@ async def _preflight_set_cog_routing(
     current = ChangeValue(kind="value", value=bool(current_val))
     would_change = bool(current_val) != proposed_val
     return current, proposed, would_change, None
+
+
+async def _reusable_log(op: SetupOperation, guild: Any) -> int | None:
+    """A channel with the wanted name that is already private to staff.
+
+    Several log slots can share one new channel: the first creates it, the
+    rest find it here, also on a later try. A channel others can read is
+    never picked up by its name; provisioning then refuses with the reason.
+    """
+    from services.resource_health import is_staff_log
+
+    if (
+        op.kind != "create_channel"
+        or op.existing_id is not None
+        or op.resource_mode == "use_existing"
+        or not op.resource_name
+        or not is_staff_log(op.subsystem, op.binding_name or "")
+    ):
+        return None
+    from core.runtime import guild_resources
+    from services.server_logging import log_staff_roles
+    from services.setup_capabilities import Action, assess
+
+    channel = guild_resources.resolve_channel(guild, name=op.resource_name)
+    if channel is None:
+        return None
+    check = assess(
+        Action.PRIVATE_LOG,
+        guild,
+        channel=channel,
+        staff_roles=await log_staff_roles(guild),
+    )
+    return channel.id if check.available else None
+
+
+def _provisioning_request(op: SetupOperation, reuse: int | None) -> Any:
+    """The one request both the preview and the apply path use."""
+    from services.resource_provisioning import ProvisioningRequest
+
+    existing = op.existing_id if op.existing_id is not None else reuse
+    mode = op.resource_mode or ("use_existing" if existing is not None else "create")
+    return ProvisioningRequest(
+        subsystem=op.subsystem,
+        binding_name=op.binding_name or "",
+        mode="use_existing" if reuse is not None else mode,  # type: ignore[arg-type]
+        existing_id=existing,
+        custom_name=op.resource_name,
+    )
+
+
+async def _preflight_create_resource(
+    op: SetupOperation,
+    guild: Any,
+) -> tuple[ChangeValue, ChangeValue, bool, str | None, bool, str]:
+    """What the slot points at now, and whether applying makes or reuses."""
+    from core.runtime import guild_resources
+    from services.resource_provisioning import ResourceProvisioningPipeline
+    from services.setup_change_plan import ABSENT, UNKNOWN, ChangeValue
+
+    named = ChangeValue(kind="value", value=op.resource_name)
+    try:
+        from utils.db import bindings as bindings_db
+
+        row = await bindings_db.get_one(guild.id, op.subsystem, op.binding_name or "")
+        request = _provisioning_request(op, await _reusable_log(op, guild))
+        preview = await ResourceProvisioningPipeline().preview(guild, request)
+    except Exception as exc:  # noqa: BLE001 — preflight is fail-safe
+        return UNKNOWN, named, True, f"{type(exc).__name__}: {exc}", False, ""
+    bound = row.get("target_id") if row else None
+    current = ABSENT if bound is None else ChangeValue(kind="value", value=bound)
+    if not preview.target_name:
+        # Provisioning itself is not ready or does not know this slot.
+        return current, named, True, preview.warnings[0], False, ""
+    if not preview.allowed:
+        return current, named, True, None, False, preview.warnings[0]
+    target = request.existing_id
+    if target is None:
+        find = {
+            "create_channel": guild_resources.resolve_channel,
+            "create_role": guild_resources.resolve_role,
+            "create_category": guild_resources.resolve_category,
+        }[op.kind]
+        found = find(guild, name=preview.target_name)  # type: ignore[operator]
+        target = found.id if found is not None else None
+    if target is None:
+        made = ChangeValue(kind="value", value=preview.target_name)
+        return current, made, True, None, True, ""
+    return (
+        current,
+        ChangeValue(kind="value", value=target),
+        bound != target,
+        None,
+        False,
+        "",
+    )
+
+
+async def _preflight_set_cleanup_policy(
+    op: SetupOperation,
+    guild: Any,
+) -> tuple[ChangeValue, ChangeValue, bool, str | None]:
+    """What happens to mistyped commands there now, and after.
+
+    Values are ``cleanup_policies`` columns. Without a rule of its own the
+    place follows the one above it, down to the built-in default, so the
+    runtime resolver answers.
+    """
+    from services.cleanup_levels import LEVELS, cleanup_scope_id
+    from services.setup_change_plan import UNKNOWN, ChangeValue
+
+    level = str(op.value)
+    if level not in LEVELS:
+        return UNKNOWN, UNKNOWN, True, f"no such cleanup level: {level!r}"
+    proposed = ChangeValue(kind="value", value=dict(LEVELS[level]))
+    scope = (op.target_kind or "").strip().lower()
+    try:
+        from services.cleanup_diagnostics import preview_cleanup_change
+
+        preview = await preview_cleanup_change(
+            guild,
+            scope,
+            cleanup_scope_id(scope, guild.id, op.target_id),
+            level,
+        )
+    except Exception as exc:  # noqa: BLE001 — preflight is fail-safe
+        return UNKNOWN, proposed, True, f"{type(exc).__name__}: {exc}"
+    now = {
+        "delete_invalid_commands": preview.current.delete_message,
+        "delete_after_seconds": preview.current.delete_after_seconds,
+    }
+    return ChangeValue(kind="value", value=now), proposed, preview.will_change, None
 
 
 async def _preflight_set_role_threshold(
@@ -1354,21 +1503,9 @@ async def _apply_resource_create(
     :class:`~views.setup.final_review.ApplySummary`, every renderer,
     and every existing test.
     """
-    from services.resource_provisioning import (
-        ProvisioningRequest,
-        ResourceProvisioningPipeline,
-    )
+    from services.resource_provisioning import ResourceProvisioningPipeline
 
-    mode = op.resource_mode or (
-        "use_existing" if op.existing_id is not None else "create"
-    )
-    request = ProvisioningRequest(
-        subsystem=op.subsystem,
-        binding_name=op.binding_name or "",
-        mode=mode,
-        existing_id=op.existing_id,
-        custom_name=op.resource_name,
-    )
+    request = _provisioning_request(op, await _reusable_log(op, guild))
     result = await ResourceProvisioningPipeline().provision(
         guild,
         request,

@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import discord
 import pytest
 
+from services.setup_change_text import ChangeText
 from services.setup_operations import (
     SetupOperation,
     SetupOperationBatchResult,
@@ -21,6 +22,7 @@ from services.setup_operations import (
 from tests.support.draft_store import DraftStore
 from views.setup.final_review import (
     FinalReviewView,
+    OneByOneView,
     PartialApplyRecoveryView,
     load_final_review,
 )
@@ -57,7 +59,12 @@ def _press():
     interaction.response.is_done = MagicMock(return_value=False)
     interaction.followup.edit_message = AsyncMock()
     interaction.followup.send = AsyncMock()
+    interaction.original_response = AsyncMock()
     return interaction
+
+
+async def _describe(ops, _guild):
+    return [ChangeText("Setup", op.kind, "off", "on") for op in ops]
 
 
 class Bench:
@@ -87,17 +94,18 @@ class Bench:
 
     def patches(self):
         return (
-            patch("services.setup_operations.apply_operations", self.apply),
+            patch("views.setup.final_review.apply_operations", self.apply),
             patch("services.setup_draft.list_rows", self.store.list_rows),
             patch("services.setup_draft.discard", self.store.discard),
             patch("services.setup_session.mark_complete", self.complete),
             patch("services.setup_session.resume_session", AsyncMock(return_value=None)),
+            patch("views.setup.final_review.describe_all", _describe),
         )
 
     async def press(self, view, button="_apply"):
         interaction = _press()
-        one, two, three, four, five = self.patches()
-        with one, two, three, four, five:
+        one, two, three, four, five, six = self.patches()
+        with one, two, three, four, five, six:
             await getattr(view, button).callback(interaction)
         return interaction
 
@@ -124,7 +132,7 @@ async def test_a_change_staged_after_opening_stays_and_is_mentioned():
     assert bench.ran == ["set_setting"]
     assert bench.left() == [LATE]
     assert "1 newer change" in text
-    assert "setup complete" not in text.lower()
+    assert "All set" not in text
     bench.complete.assert_not_awaited()
 
 
@@ -187,6 +195,28 @@ async def test_retry_runs_only_what_did_not_work():
 
 
 @pytest.mark.asyncio
+async def test_leaving_one_out_drops_only_that_one():
+    bench = Bench(SETTING, RULE)
+    texts = await _describe([SETTING, RULE], None)
+    view = OneByOneView(_owner(), rows=bench.store.rows, texts=texts, at=1)
+    await bench.press(view, "_leave_out")
+    assert bench.left() == [SETTING]
+    assert bench.ran == []
+
+
+@pytest.mark.asyncio
+async def test_a_change_that_was_already_so_is_not_called_live():
+    bench = Bench(SETTING, RULE)
+    same = ChangeText("Setup", "same", "on", "on", changes=False)
+    new = ChangeText("Setup", "new", "off", "on")
+    view = FinalReviewView(_owner(), rows=bench.store.rows, texts=[same, new])
+    assert view._apply.label == "Apply 1 change"
+    await bench.press(view)
+    assert view.summary.applied == ["new"]
+    assert bench.left() == []
+
+
+@pytest.mark.asyncio
 async def test_finish_anyway_drops_only_the_failed_ones():
     bench = Bench(SETTING)
     bench.broken = {"set_setting"}
@@ -205,13 +235,13 @@ async def test_nothing_runs_when_the_draft_cannot_be_read():
     bench.store.list_rows = AsyncMock(side_effect=RuntimeError("down"))
     interaction = await bench.press(view)
     assert bench.ran == []
-    assert "Nothing was applied" in interaction.followup.send.await_args.args[0]
+    assert "Nothing was applied" in str(interaction.response.send_message.await_args)
 
 
 @pytest.mark.asyncio
 async def test_opening_without_the_draft_says_so_instead_of_empty():
     with patch("services.setup_draft.list_rows", AsyncMock(side_effect=RuntimeError("down"))):
-        embed, view = await load_final_review(_owner(), 1)
-    assert "could not read" in (embed.description or "").lower()
+        embed, view = await load_final_review(_owner(), MagicMock(id=1))
+    assert "could not read" in embed.title
     apply = next(c for c in view.children if c.custom_id == "setup_final_review:apply")
     assert apply.disabled
