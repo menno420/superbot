@@ -317,6 +317,14 @@ TASKS: tuple[Entry, ...] = (
         "👤",
     ),
     _task(
+        "See what is new",
+        "member:news",
+        "utility",
+        "whats new news changelog updates improvements release notes nieuws wat is er nieuw verbeteringen",
+        "Read it privately, or use `/whatsnew`. Admins choose a channel for it there.",
+        "🆕",
+    ),
+    _task(
         "Make Help shorter for me",
         "member:help.home_look",
         "help",

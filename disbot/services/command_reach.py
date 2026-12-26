@@ -47,6 +47,7 @@ PRIVATE = frozenset(
         "pm",
         "posts",
         "quiz",
+        "whatsnew",
     },
 )
 

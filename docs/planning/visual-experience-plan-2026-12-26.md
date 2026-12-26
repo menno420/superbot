@@ -1,6 +1,6 @@
 # A SuperBot that shows what it does
 
-> **Status:** `plan` — written 2026-12-26 from the owner's direction (Q-0285). Rows 1 to 4 are built, the rest is not.
+> **Status:** `plan` — written 2026-12-26 from the owner's direction (Q-0285). Rows 1 to 5 are built, the rest is not.
 > He chose the [Decisions](#decisions) the same day.
 > Source code and merged PRs win. Order of work: [`NEXT-TASKS.md`](../NEXT-TASKS.md).
 
@@ -225,7 +225,7 @@ Each row is one or two PRs, useful alone. Rows 5 to 8 do not depend on each othe
 | 2 ✔ | **Readable changes.** Signs, one progress bar, and the short, detailed and Final Review screens for all seven real recommendations | M | none of the banned words on these screens; every change shows now → after or "can't tell"; unchanged ones are left out; ✅ appears only after applying |
 | 3 ✔ | **Server check.** Compose the essentials, `assess`, `resource_health` and repairs; every problem has a button to its fix and a way to say "I want it this way" | M | 6 of 6 saved with 1 of 28 permitted reads as "one thing needs you"; optional and off features never look broken |
 | 4 ✔ | **Coverage chart** and shared delivery | M | same numbers in text; hidden channel names never reach the renderer; 95% ready within a second on Railway |
-| 5 | **What's new** | M | off by default; a restart or second deploy never repeats a post |
+| 5 ✔ | **What's new** | M | off by default; a restart or second deploy never repeats a post |
 | 6 | **Guides and cheat sheet** | M | same page from Help and from a Dutch or English question; a member sees no staff command |
 | 7 | **My SuperBot and one collection** with the shared bar | S | nothing new is public; hidden features stay hidden |
 | 8 | **Portrait trial** in one test server | M | the safeguards above, then the owner decides |
@@ -273,6 +273,10 @@ a second menu, health or graph system; an image service for charts; converting e
   "channels: 1 op(s)" of that morning was level-up messages in #general. The check also found that SuperBot may not time
   out, kick or ban there; its button led to settings that cannot solve that, so it explains the Discord permission now.
   Not seen live: applying, a partial failure, a phone.
+- **What's new:** `/whatsnew`, `!whatsnew` and Help. The exporter writes `disbot/data/json/whats_new.json` from
+  `docs/bot-changelog.md`; an entry is for staff unless it says `> For everyone`. Admins choose everyone, staff or
+  nowhere, and a channel. Posts come once a day after 17:00 on the server's clock (UTC without one), from the Utility
+  cog, not from the switched-off posts clock. A test makes every new entry say who it is for.
 - **Left in the server check:** a way to say "I want it this way" needs storage; today a channel can only be left out
   in the spam filter's own settings. Server Management still shows its own list.
 - **Left:** the texts inside the single setup sections still use builder words (82 of 133 left, see
@@ -280,7 +284,7 @@ a second menu, health or graph system; an image service for charts; converting e
 
 ## First session
 
-This was rows 1 and 2. Rows 3 and 4 followed the same day; the next session starts at row 5.
+This was rows 1 and 2. Rows 3 and 4 followed the same day; row 5 too; the next session starts at row 6.
 
 > Work on `menno420/superbot`. Read `.claude/CLAUDE.md`, `docs/planning/visual-experience-plan-2026-12-26.md` and
 > BUG-0037 and BUG-0038 in `docs/health/bug-book.md`. Check open PRs and claims. Build row 1 of "Order of work" in one

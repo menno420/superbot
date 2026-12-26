@@ -13,7 +13,12 @@ from discord.ext import tasks as loops
 from core.runtime import participation_schema
 from core.runtime.interaction_helpers import help_ctx_shim, safe_defer, safe_followup
 from core.runtime.permission_checks import perms_or_owner
-from services import command_reach, member_card_service, reminder_service
+from services import (
+    command_reach,
+    member_card_service,
+    reminder_service,
+    whats_new_service,
+)
 from utils import embeds as em
 from utils.ui_constants import INFO_COLOR, UTILITY_COLOR
 from views.base import HubView, send_panel
@@ -137,11 +142,16 @@ class UtilityCog(commands.Cog):
         self.bot = bot
 
     async def cog_load(self) -> None:
+        from cogs.utility.schemas import register_schemas
+
+        register_schemas()
         participation_schema.register(member_card_service.PARTICIPATION_SCHEMA)
         self._reminder_loop.start()
+        self._news_loop.start()
 
     def cog_unload(self) -> None:
         self._reminder_loop.cancel()
+        self._news_loop.cancel()
 
     @loops.loop(seconds=15)
     async def _reminder_loop(self) -> None:
@@ -153,6 +163,39 @@ class UtilityCog(commands.Cog):
     @_reminder_loop.before_loop
     async def _before_reminders(self) -> None:
         await self.bot.wait_until_ready()
+
+    @loops.loop(minutes=10)
+    async def _news_loop(self) -> None:
+        try:
+            await whats_new_service.send_due(self.bot)
+        except Exception:  # noqa: BLE001 — news can wait for the next round
+            logger.exception("utility: posting news failed")
+
+    @_news_loop.before_loop
+    async def _before_news(self) -> None:
+        await self.bot.wait_until_ready()
+
+    @commands.cooldown(rate=3, per=15, type=commands.BucketType.user)
+    @commands.command(name="whatsnew", aliases=["changelog"])
+    async def whatsnew(self, ctx: commands.Context) -> None:
+        """Show what is new in SuperBot."""
+        from utils.whats_new import news
+
+        items = news(staff=False)[:3]
+        embed = whats_new_service.news_embed(items, title="What's new in SuperBot")
+        embed.set_footer(text="Use /whatsnew for older news.")
+        await ctx.send(embed=embed)
+
+    @app_commands.command(
+        name="whatsnew",
+        description="See what is new in SuperBot.",
+    )
+    async def whatsnew_slash(self, interaction: discord.Interaction) -> None:
+        """A private page; admins also choose a channel for the news there."""
+        from views.whats_new import open_whats_new
+
+        if await safe_defer(interaction, ephemeral=True):
+            await open_whats_new(interaction)
 
     @commands.cooldown(rate=3, per=10, type=commands.BucketType.user)
     @commands.command(name="utilitymenu", aliases=["utility"])

@@ -2888,6 +2888,38 @@
     "value_type": "bool"
    }
   ],
+  "utility": [
+   {
+    "allowed_values": [
+     "off",
+     "staff",
+     "everyone"
+    ],
+    "capability_required": "utility.news.configure",
+    "default": "off",
+    "hint": "Who the news about SuperBot is for: off, staff (also setup and moderation), or everyone (only what members can use). Choose the channel with /whatsnew.",
+    "input_hint": "",
+    "name": "news_for",
+    "provenance": "default",
+    "settings_key": "whats_new_for",
+    "valid": true,
+    "value": "off",
+    "value_type": "str"
+   },
+   {
+    "allowed_values": [],
+    "capability_required": "utility.news.configure",
+    "default": "",
+    "hint": "Where I post what is new in SuperBot, at most once a day.",
+    "input_hint": "channel",
+    "name": "news_channel",
+    "provenance": "default",
+    "slot": true,
+    "valid": true,
+    "value": "",
+    "value_type": "str"
+   }
+  ],
   "uwulock": [
    {
     "allowed_values": [],
