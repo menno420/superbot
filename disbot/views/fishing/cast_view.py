@@ -167,6 +167,7 @@ class FishingCastView(discord.ui.View):
         #: direct ``!fish``/test path falls back to the rod's own knob.
         self._bite_speed = self.rod.bite_speed if bite_speed is None else bite_speed
         self.message: discord.Message | None = None
+        self._private_anchor: discord.Interaction | None = None
 
         self._phase = _PHASE_BITE
         self._armed = False  # a window is currently open
@@ -179,8 +180,12 @@ class FishingCastView(discord.ui.View):
 
     # ------------------------------------------------------------------ lifecycle
 
-    def start(self) -> None:
-        """Spawn the managed bite task. Called by the cog once ``message`` is set."""
+    def start(self, interaction: discord.Interaction | None = None) -> None:
+        """Keep the component token for timed updates to a private panel."""
+        if interaction is not None:
+            self.message = interaction.message
+            if self.message is not None and self.message.flags.ephemeral:
+                self._private_anchor = interaction
         active_casts.add((self.user_id, self.guild_id))
         tasks.spawn(f"fishing:bite:{self.user_id}", self._run_bite())
 
@@ -461,12 +466,29 @@ class FishingCastView(discord.ui.View):
     def _embed(self, text: str, color: discord.Color) -> discord.Embed:
         return discord.Embed(description=text, color=color)
 
+    async def _update_anchor(
+        self, view: discord.ui.View, embed: discord.Embed | None = None
+    ) -> None:
+        # A component message is a regular Message even on a private panel.
+        # Channel edits cannot address it. Never fall back to a public send.
+        if self.message is None:
+            return
+        edit = (
+            self._private_anchor.edit_original_response
+            if self._private_anchor is not None
+            else self.message.edit
+        )
+        if embed is None:
+            await edit(view=view)
+        else:
+            await edit(embed=embed, view=view)
+
     async def _edit_message(self, text: str, color: discord.Color) -> None:
         """Edit the anchor message from a background task (no interaction)."""
         if self.message is None:
             return
         try:
-            await self.message.edit(embed=self._embed(text, color), view=self)
+            await self._update_anchor(self, self._embed(text, color))
         except discord.HTTPException:
             logger.debug("fishing: window edit failed (message gone)", exc_info=True)
 
@@ -481,7 +503,7 @@ class FishingCastView(discord.ui.View):
         done = _FishingDoneView(discord.Object(self.user_id), self.guild_id)
         done.message = self.message
         try:
-            await self.message.edit(embed=self._embed(text, ERROR_COLOR), view=done)
+            await self._update_anchor(done, self._embed(text, ERROR_COLOR))
         except discord.HTTPException:
             logger.debug("fishing: last edit failed (message gone)", exc_info=True)
 
@@ -534,7 +556,7 @@ class FishingCastView(discord.ui.View):
         self._disable()
         if self.message is not None:
             try:
-                await self.message.edit(view=self)
+                await self._update_anchor(self)
             except discord.HTTPException:
                 pass
 
@@ -583,8 +605,7 @@ class _FishingDoneView(HubView):
             return
         embed, view = prepared
         await interaction.response.edit_message(embed=embed, view=view)
-        view.message = interaction.message
-        view.start()
+        view.start(interaction)
         self.stop()
 
     @discord.ui.button(
