@@ -1,0 +1,1 @@
+- `codex/delegated-finder` · **Task discovery** — role permissions and stale results · `disbot/views/finder.py` `disbot/services/help_projection.py` · 2026-12-26 · active
