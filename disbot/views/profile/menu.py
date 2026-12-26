@@ -190,12 +190,10 @@ class MenuPage(PersonalPage):
     async def all_features(
         self, interaction: discord.Interaction, _: discord.ui.Button
     ) -> None:
-        from cogs.help_cog import build_help_home
+        from cogs.help_cog import resolve_help_panel_state
 
         if await safe_defer(interaction):
-            embed, view = await build_help_home(
-                GovernanceContext.from_interaction(interaction)
-            )
+            embed, view = await resolve_help_panel_state(interaction)
             await interaction.edit_original_response(
                 embed=embed, view=view, attachments=help_nav_attachments(view)
             )

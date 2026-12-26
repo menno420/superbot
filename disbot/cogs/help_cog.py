@@ -174,7 +174,7 @@ def _attach_back_to_help_button(view: discord.ui.View) -> None:
     async def _build_help_parent(
         interaction: discord.Interaction,
     ) -> tuple[discord.Embed, discord.ui.View]:
-        return await build_help_home(GovernanceContext.from_interaction(interaction))
+        return await resolve_help_panel_state(interaction)
 
     attach_back_button(
         view,
@@ -263,8 +263,13 @@ def build_categories_overview_embed(
     return embed
 
 
-def _can_reply_here(gctx: GovernanceContext) -> bool:
-    """Only suppress shortcuts on an observed channel denial."""
+def _can_reply_here(
+    gctx: GovernanceContext, app_permissions: discord.Permissions | None = None
+) -> bool:
+    """Hide shortcuts on a Discord interaction or cached channel denial."""
+    flag = "send_messages_in_threads" if gctx.thread_id else "send_messages"
+    if gctx.guild_id and getattr(app_permissions, flag, None) is False:
+        return False
     guild = getattr(gctx.member, "guild", None)
     if not guild or not guild.me:
         return True
@@ -275,7 +280,6 @@ def _can_reply_here(gctx: GovernanceContext) -> bool:
         permissions = channel.permissions_for(guild.me)
     except discord.ClientException:  # Thread parent missing from cache.
         return True
-    flag = "send_messages_in_threads" if gctx.thread_id else "send_messages"
     return getattr(permissions, flag, None) is not False
 
 
@@ -284,6 +288,7 @@ async def build_help_home(
     projection: HelpProjection | None = None,
     *,
     shared: bool = False,
+    app_permissions: discord.Permissions | None = None,
 ) -> tuple[discord.Embed, HelpCategoryView]:
     """The Help home for one person: what they may see, the way they like it."""
     from cogs.help.schemas import HELP_LOOK
@@ -297,7 +302,7 @@ async def build_help_home(
     embed = build_categories_overview_embed(
         projection=projection,
         compact=look == "compact",
-        show_prefix=_can_reply_here(gctx),
+        show_prefix=_can_reply_here(gctx, app_permissions),
     )
     view = HelpCategoryView(projection=projection)
     if look != "compact":
@@ -340,7 +345,10 @@ async def resolve_help_panel_state(
     callers are responsible for catching to fall back to an in-place
     error embed.
     """
-    return await build_help_home(GovernanceContext.from_interaction(interaction))
+    return await build_help_home(
+        GovernanceContext.from_interaction(interaction),
+        app_permissions=getattr(interaction, "app_permissions", None),
+    )
 
 
 class HelpCog(commands.Cog):
