@@ -71,15 +71,29 @@ def test_pre_apply_embed_flags_resource_creation():
     embed = build_final_review_embed([_create_op("mod-logs"), _op()])
     field_names = " ".join(f.name for f in embed.fields).lower()
     text = _all_text(embed)
-    assert "new resource(s) will be created" in field_names
-    assert "1 new resource" in field_names
+    assert "create or reuse" in field_names
+    assert "1 resource target" in field_names
     assert "mod-logs" in text
+
+
+def test_shared_log_channel_keeps_all_bindings_but_only_one_target():
+    from dataclasses import replace
+
+    ops = [replace(_create_op("bot-logs"), binding_name=name) for name in ("audit", "cleanup", "economy")]
+    assert _created_resource_names(ops) == ["bot-logs"]
+    embed = build_final_review_embed(ops)
+    for name in ("audit", "cleanup", "economy"):
+        assert f"logging.{name}" in embed.fields[0].value
+    assert _created_resource_names([*ops, _create_op("bot-logs", "create_role")]) == ["bot-logs", "bot-logs"]
+    existing = replace(ops[0], resource_mode="use_existing", existing_id=123)
+    assert not _created_resource_names([existing])
+    assert "use existing channel 123" in _all_text(build_final_review_embed([existing]))
 
 
 def test_bind_only_plan_has_no_create_field():
     embed = build_final_review_embed([_op(), _op("rules_channel")])
     field_names = " ".join(f.name for f in embed.fields).lower()
-    assert "will be created" not in field_names
+    assert "create or reuse" not in field_names
 
 
 def test_create_recommendation_also_flagged():
@@ -94,7 +108,7 @@ def test_create_recommendation_also_flagged():
         mode="create",
     )
     embed = build_final_review_embed([rec])
-    assert "will be created" in " ".join(f.name for f in embed.fields).lower()
+    assert "create or reuse" in " ".join(f.name for f in embed.fields).lower()
 
 
 def test_created_resource_names_handles_both_shapes():
