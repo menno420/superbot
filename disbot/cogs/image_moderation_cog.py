@@ -123,13 +123,13 @@ class ImageModeration(commands.Cog):
             )
 
         embed = discord.Embed(
-            title="🖼️ Image moderation",
+            title="🖼️ Picture filter",
             description="\n".join(lines),
             color=MOD_COLOR,
         )
         embed.set_footer(
             text=settings_footer(
-                "Image moderation",
+                "Picture filter",
                 "When on, flagged images are scanned via OpenAI; actions route "
                 "through moderation.",
             ),

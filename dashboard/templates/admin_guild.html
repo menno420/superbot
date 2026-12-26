@@ -73,7 +73,7 @@
   <p class="mb-3 text-sm text-slate-300">A change works at once. A switch saves itself.</p>
   {% for g in groups %}
     <details class="group setting-group mb-2 rounded-xl border border-slate-800 bg-slate-900/70" data-words="{{ (g.title ~ ' ' ~ g.words)|lower }}">
-      <summary class="flex cursor-pointer select-none items-center gap-3 px-4 py-3.5 font-medium">{{ g.title }}
+      <summary class="flex cursor-pointer select-none items-center gap-3 px-4 py-3.5 font-medium">{{ g.title }}{% if g.trial %} <span class="rounded-full border border-amber-900/60 px-2 py-0.5 text-xs text-amber-300" title="It works, but it is not proven yet">Trial</span>{% endif %}
         {% if g.on is not none %}<span class="group-state ml-auto text-xs {{ 'text-sky-300' if g.on else 'text-slate-400' }}">{{ 'On' if g.on else 'Off' }}</span>{% endif %}
         <span class="{{ 'ml-auto' if g.on is none }} text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true">›</span></summary>
       <div class="divide-y divide-slate-800 border-t border-slate-800 px-4">
@@ -116,7 +116,7 @@
         {{ csrf() }}
         <input type="hidden" name="cog_name" value="{{ f.key }}" />
         <div class="min-w-0 flex-1">
-          <div class="text-sm font-medium">{{ f.emoji }} {{ f.name }}</div>
+          <div class="text-sm font-medium">{{ f.emoji }} {{ f.name }}{% if f.trial %} <span class="rounded-full border border-amber-900/60 px-2 py-0.5 text-xs text-amber-300" title="It works, but it is not proven yet">Trial</span>{% endif %}</div>
           {% if f.is_group %}<div class="text-xs text-slate-400">and everything under it</div>
           {% elif f.off_through %}<div class="text-xs text-amber-300">off because {{ f.off_through }} is off</div>{% endif %}
           <div class="said text-xs" role="status"></div>

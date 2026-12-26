@@ -1317,7 +1317,7 @@ class BlockSpamStep(_StepView):
             description=(
                 "Cleanup requires View Channel and Manage Messages in each channel. "
                 + (
-                    "Automod is already on. These are your current rules."
+                    "The automatic filters are already on. These are your current rules."
                     if self.already_on
                     else "Everything is on by default — untick anything you want to "
                     "allow, then press **Save & continue**."
@@ -2939,7 +2939,7 @@ _EXTRAS: tuple[_Extra, ...] = (
     ),
     _Extra(
         "🙏",
-        "Thanks & Karma",
+        "Thank-you points",
         "let members thank each other and build up reputation",
         "!karma",
         "settings:karma",

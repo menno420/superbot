@@ -548,7 +548,7 @@ class Deathmatch(commands.Cog):
     async def dm_help(self, ctx: commands.Context):
         """Display help information for Deathmatch commands."""
         embed = discord.Embed(
-            title="Deathmatch Help",
+            title="How duels work",
             description=(
                 "**Commands:**\n"
                 "`!deathmatch @User` — Challenge a user to a duel.\n"

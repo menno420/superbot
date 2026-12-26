@@ -203,7 +203,13 @@ def test_feature_fields_and_area_cross_refs(proto):
             "description",
             "tags",
             "is_game",
+            "words",
+            "stage",
+            "why_trial",
+            "parts",
         }
+        assert f["stage"] in ("", "ready", "trial")
+        assert bool(f["why_trial"]) is (f["stage"] == "trial")
         assert f["key"] and f["name"]
         assert f["area"] in area_ids, f"feature {f['key']} → unknown area {f['area']}"
         assert isinstance(f["tags"], list)
@@ -296,9 +302,8 @@ def test_the_games_page_lists_only_what_you_play_in_discord(proto):
 
 def test_the_plain_texts_belong_to_something(proto):
     names = {c["name"] for c in proto["commands"]}
-    keys = {f["key"] for f in proto["features"]}
     guide = proto["guide"]
-    assert set(guide["features"]) <= keys
+    assert "features" not in guide  # their names and texts are on the feature cards
     for helper in guide["helpers"].values():
         assert helper["command"] in names
 

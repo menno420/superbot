@@ -76,14 +76,14 @@
     "purpose": "Game flows and tournaments."
    },
    {
-    "display_name": "BTD6 Assistant",
+    "display_name": "Bloons TD 6",
     "host_subsystem": "btd6",
     "key": "btd6",
     "minimum_tier": "user",
     "purpose": "Bloons Tower Defense 6 assistant — lookups, strategy guidance, and round breakdowns."
    },
    {
-    "display_name": "Project Moon",
+    "display_name": "Limbus Company",
     "host_subsystem": "project_moon",
     "key": "project_moon",
     "minimum_tier": "user",
@@ -127,7 +127,7 @@
   ],
   "subsystems": [
    {
-    "description": "Interactive help menu and command discovery",
+    "description": "Finds the right command when you say what you want to do.",
     "display_name": "Help",
     "emoji": "📚",
     "key": "help",
@@ -136,7 +136,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Facts, jokes, quotes, trivia, dice and 420",
+    "description": "Small extras, such as trivia and information about the bot.",
     "display_name": "Fun",
     "emoji": "🎲",
     "key": "general",
@@ -145,7 +145,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "A leafy little easter-egg panel — wisdom and number trivia",
+    "description": "A small joke page with 420 wisdom and number facts.",
     "display_name": "420",
     "emoji": "🍃",
     "key": "four_twenty",
@@ -154,7 +154,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "General utility commands",
+    "description": "Polls, reminders and information about the server.",
     "display_name": "Utility",
     "emoji": "🔧",
     "key": "utility",
@@ -163,7 +163,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Daily coins, work, shop, balance",
+    "description": "Members earn coins every day or by working, and spend them in the shop.",
     "display_name": "Economy",
     "emoji": "💰",
     "key": "economy",
@@ -172,7 +172,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Item management and crafting",
+    "description": "Everything you own in one place. Combine items into new ones.",
     "display_name": "Inventory",
     "emoji": "🎒",
     "key": "inventory",
@@ -181,7 +181,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Server-owned coin pool — contribute coins; managers disburse",
+    "description": "A shared pot of coins for the server. Everyone gives, managers hand out.",
     "display_name": "Treasury",
     "emoji": "🏛️",
     "key": "treasury",
@@ -190,8 +190,8 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Private support tickets — open by command, panel, or the AI",
-    "display_name": "Support Tickets",
+    "description": "Members open a private channel with your staff, with a button.",
+    "display_name": "Tickets",
     "emoji": "🎫",
     "key": "ticket",
     "parent_hub": "community",
@@ -199,7 +199,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Mining minigame and resource collection",
+    "description": "Walk through a mine, dig for ore and use what you find.",
     "display_name": "Mining",
     "emoji": "⛏️",
     "key": "mining",
@@ -208,7 +208,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Interface gallery — browse UI patterns, all fake & safe",
+    "description": "For the people who build the bot: examples of screens.",
     "display_name": "UX Lab",
     "emoji": "🧪",
     "key": "ux_lab",
@@ -217,7 +217,7 @@
     "visibility_tier": "administrator"
    },
    {
-    "description": "Fishing minigame — cast a line, build your collection",
+    "description": "Cast a line, react when it bites, and collect every fish.",
     "display_name": "Fishing",
     "emoji": "🎣",
     "key": "fishing",
@@ -226,7 +226,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Catch original creatures and build your collection dex",
+    "description": "Go looking for creatures, catch them and fill your collection. · Trial",
     "display_name": "Creatures",
     "emoji": "🐾",
     "key": "creature",
@@ -235,8 +235,8 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Idle egg farm — hens lay eggs over time; collect, sell, grow",
-    "display_name": "Chicken Farm",
+    "description": "Hens lay eggs while you are away. Sell them and buy more hens.",
+    "display_name": "Chicken farm",
     "emoji": "🐔",
     "key": "farm",
     "parent_hub": "games",
@@ -244,8 +244,8 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Experience points, levels, and leaderboards",
-    "display_name": "XP & Levels",
+    "description": "Members earn XP by taking part, and go up in level.",
+    "display_name": "Levels",
     "emoji": "⭐",
     "key": "xp",
     "parent_hub": "community",
@@ -253,8 +253,8 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Peer reputation — thank helpful members with !thanks",
-    "display_name": "Karma",
+    "description": "Thank somebody who helped you. Everyone can see the total. · Trial",
+    "display_name": "Thank-you points",
     "emoji": "✨",
     "key": "karma",
     "parent_hub": "community",
@@ -262,7 +262,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Competitive games and channel activities",
+    "description": "One menu for every game in the server.",
     "display_name": "Games",
     "emoji": "🎮",
     "key": "games",
@@ -271,7 +271,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Starboard, progression, roles and community activities",
+    "description": "One menu for levels, roles, the starboard and other member activities.",
     "display_name": "Community",
     "emoji": "🌱",
     "key": "community",
@@ -280,7 +280,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Live server activity dashboard — leaders, level-ups, game stats",
+    "description": "Shows who is active, who levelled up and who plays the most. · Trial",
     "display_name": "Community Spotlight",
     "emoji": "🌟",
     "key": "community_spotlight",
@@ -289,7 +289,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Blackjack card game",
+    "description": "Beat the bot or another member to 21, for coins.",
     "display_name": "Blackjack",
     "emoji": "🃏",
     "key": "blackjack",
@@ -298,7 +298,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Member greetings, farewells, and an optional entry role",
+    "description": "Greets new members, says goodbye, and can give a first role.",
     "display_name": "Welcome",
     "emoji": "👋",
     "key": "welcome",
@@ -307,7 +307,7 @@
     "visibility_tier": "administrator"
    },
    {
-    "description": "Blackjack, and poker with the whole table",
+    "description": "A Texas Hold'em table in the channel, for several players. · Trial",
     "display_name": "Card games",
     "emoji": "🃏",
     "key": "casino",
@@ -316,17 +316,17 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Live member-count channels (total · humans · bots)",
-    "display_name": "Server Counters",
-    "emoji": "📊",
+    "description": "Shows how many members, people and bots you have, in the channel list. · Trial",
+    "display_name": "Member counts",
+    "emoji": "🔢",
     "key": "counters",
     "parent_hub": "community",
     "top_level": false,
     "visibility_tier": "administrator"
    },
    {
-    "description": "Deterministic Bloons Tower Defense 6 assistant — tower/hero/map lookups, round threat summaries, and CHIMPS-mode guidance. Built on validated fixtures; consumes the AI gateway only when explicitly enabled (Module 5).",
-    "display_name": "BTD6 Assistant",
+    "description": "Ask about towers, heroes, rounds, paragons and live events, or look at your own stats.",
+    "display_name": "Bloons TD 6",
     "emoji": "🐵",
     "key": "btd6",
     "parent_hub": null,
@@ -334,8 +334,8 @@
     "visibility_tier": "user"
    },
    {
-    "description": "1v1 duel battles",
-    "display_name": "Deathmatch",
+    "description": "Challenge a member and take turns until one of you is out.",
+    "display_name": "Duels",
     "emoji": "⚔️",
     "key": "deathmatch",
     "parent_hub": "games",
@@ -343,17 +343,17 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Raid detection + account-age screening on member join",
-    "display_name": "Server Security",
-    "emoji": "🛡️",
+    "description": "Notices raids and brand-new accounts when people join. · Trial",
+    "display_name": "Raid protection",
+    "emoji": "🚨",
     "key": "security",
     "parent_hub": "moderation",
     "top_level": false,
     "visibility_tier": "administrator"
    },
    {
-    "description": "Browsable Limbus Company knowledge — the 12 Sinners, the 7 Sins, status keywords, damage types, and E.G.O grades. Read-only, deterministic reference built on committed structural facts.",
-    "display_name": "Project Moon",
+    "description": "Look up Sinners, Sins, status effects, damage types and E.G.O grades. · Trial",
+    "display_name": "Limbus Company",
     "emoji": "🌑",
     "key": "project_moon",
     "parent_hub": null,
@@ -361,7 +361,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Rock Paper Scissors: quick play, PvP, bot matches, tournaments",
+    "description": "Against the bot, a member, or the whole server in a tournament.",
     "display_name": "Rock Paper Scissors",
     "emoji": "✂️",
     "key": "rps_tournament",
@@ -370,7 +370,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Quizzes on many topics: alone, as a duel or with everybody",
+    "description": "Trivia, mythology, Bloons and Limbus questions. Play alone, against a member, or with the whole channel.",
     "display_name": "Quiz",
     "emoji": "🧠",
     "key": "quiz",
@@ -379,7 +379,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Stories to play together: choices, dice, fights and endings",
+    "description": "Stories to play together: choices, dice, fights and endings. · Trial",
     "display_name": "Adventures",
     "emoji": "🏰",
     "key": "adventure",
@@ -388,7 +388,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Collaborative counting game",
+    "description": "Count up together in one channel, from simple counting to number puzzles.",
     "display_name": "Counting",
     "emoji": "🔢",
     "key": "counting",
@@ -397,8 +397,8 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Word-chaining game",
-    "display_name": "Word Chain",
+    "description": "A channel where only one word is allowed. Keep the chain going.",
+    "display_name": "Word chain",
     "emoji": "🔗",
     "key": "chain",
     "parent_hub": "games",
@@ -406,8 +406,8 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Server leaderboards for XP, coins, and games",
-    "display_name": "Leaderboard",
+    "description": "Who is on top in XP, coins and games.",
+    "display_name": "Leaderboards",
     "emoji": "🏆",
     "key": "leaderboard",
     "parent_hub": "community",
@@ -415,16 +415,16 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Proof submission, exclusive access sessions and giveaways",
-    "display_name": "Giveaways & Prizes",
-    "emoji": "📋",
+    "description": "Run giveaways, collect proof and give winners a private channel.",
+    "display_name": "Giveaways",
+    "emoji": "🎉",
     "key": "proof_channel",
     "parent_hub": "moderation",
     "top_level": false,
     "visibility_tier": "staff"
    },
    {
-    "description": "Time-based and XP-based automatic role assignment",
+    "description": "Gives roles automatically, by level or by time in the server.",
     "display_name": "Roles",
     "emoji": "🎭",
     "key": "role",
@@ -433,7 +433,7 @@
     "visibility_tier": "administrator"
    },
    {
-    "description": "Talk like a pirate, a gangster or in uwu (uwulock)",
+    "description": "Talk like a pirate, a gangster or in uwu.",
     "display_name": "Speech styles",
     "emoji": "🗣️",
     "key": "uwulock",
@@ -442,7 +442,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Count the server's swearing, per member",
+    "description": "Counts how often members swear.",
     "display_name": "Swear jar",
     "emoji": "🫙",
     "key": "swearjar",
@@ -451,7 +451,7 @@
     "visibility_tier": "user"
    },
    {
-    "description": "Prohibited words, command deletion, channel hygiene",
+    "description": "Blocks words you choose and tidies up old commands and messages.",
     "display_name": "Cleanup",
     "emoji": "🧹",
     "key": "cleanup",
@@ -460,8 +460,8 @@
     "visibility_tier": "administrator"
    },
    {
-    "description": "Spam, invite links, excessive caps, and mass-mention filtering",
-    "display_name": "Automod",
+    "description": "Removes spam, invite links, shouting in capitals and mass pings.",
+    "display_name": "Automatic filters",
     "emoji": "🛡️",
     "key": "automod",
     "parent_hub": "moderation",
@@ -469,7 +469,7 @@
     "visibility_tier": "administrator"
    },
    {
-    "description": "Ask who joins an event, with a live count per answer",
+    "description": "Ask who joins an event. Everyone sees the count for each answer.",
     "display_name": "Event sign-ups",
     "emoji": "📋",
     "key": "event_signup",
@@ -478,8 +478,8 @@
     "visibility_tier": "staff"
    },
    {
-    "description": "Scan uploaded images for sexual, violent, harassment, or hate content",
-    "display_name": "Image moderation",
+    "description": "Checks uploaded pictures for sexual, violent or hateful content. · Trial",
+    "display_name": "Picture filter",
     "emoji": "🖼️",
     "key": "image_moderation",
     "parent_hub": "moderation",
@@ -487,7 +487,7 @@
     "visibility_tier": "administrator"
    },
    {
-    "description": "Channel and category creation, deletion, and restrictions",
+    "description": "Make, copy, lock and delete channels and categories.",
     "display_name": "Channels",
     "emoji": "📐",
     "key": "channel",
@@ -496,7 +496,7 @@
     "visibility_tier": "administrator"
    },
    {
-    "description": "Warnings, timeouts, bans, mod logs",
+    "description": "Warnings, timeouts, kicks and bans, with a record for every member.",
     "display_name": "Moderation",
     "emoji": "🔨",
     "key": "moderation",
@@ -505,8 +505,8 @@
     "visibility_tier": "moderator"
    },
    {
-    "description": "Where SuperBot posts moderation, cleanup and server-event logs. Keep these channels staff-only.",
-    "display_name": "Server Logging",
+    "description": "Writes down what happens in the server, in a channel for staff.",
+    "display_name": "Server log",
     "emoji": "📝",
     "key": "logging",
     "parent_hub": "moderation",
@@ -514,8 +514,8 @@
     "visibility_tier": "administrator"
    },
    {
-    "description": "Unified hub for moderation, channels, roles, cleanup, setup",
-    "display_name": "Server Management",
+    "description": "One menu for moderation, channels, roles, cleaning up and setup.",
+    "display_name": "Server management",
     "emoji": "🧭",
     "key": "server_management",
     "parent_hub": "admin",
@@ -523,8 +523,8 @@
     "visibility_tier": "administrator"
    },
    {
-    "description": "Turn AI replies on or off for this server and see which provider answers and whether it is working.",
-    "display_name": "AI Platform",
+    "description": "Optional AI answers: choose where the bot may answer, and check that it works.",
+    "display_name": "AI answers",
     "emoji": "🤖",
     "key": "ai",
     "parent_hub": "admin",
@@ -532,7 +532,7 @@
     "visibility_tier": "administrator"
    },
    {
-    "description": "Bot modules, server stats, diagnostics",
+    "description": "For the people who run the bot: its modules and how it is doing.",
     "display_name": "Administration",
     "emoji": "⚙️",
     "key": "admin",
@@ -541,8 +541,8 @@
     "visibility_tier": "administrator"
    },
    {
-    "description": "Change any setting, channel or role SuperBot uses, and see who changed what",
-    "display_name": "Settings Manager",
+    "description": "Change every setting of the bot, and see who changed what.",
+    "display_name": "Settings",
     "emoji": "⚙️",
     "key": "settings",
     "parent_hub": "admin",
@@ -550,7 +550,7 @@
     "visibility_tier": "administrator"
    },
    {
-    "description": "Bot health, latency, and system diagnostics",
+    "description": "For the people who run the bot: health, speed and errors.",
     "display_name": "Diagnostics",
     "emoji": "🩺",
     "key": "diagnostic",
@@ -634,7 +634,7 @@
     "emoji": "🧭",
     "group": "admin",
     "key": "server_management",
-    "name": "Server Management",
+    "name": "Server management",
     "needs": []
    },
    {
@@ -676,7 +676,7 @@
     "emoji": "🎫",
     "group": "community",
     "key": "ticket",
-    "name": "Support Tickets",
+    "name": "Tickets",
     "needs": []
    },
    {
@@ -710,7 +710,7 @@
     "emoji": "🐔",
     "group": "games",
     "key": "farm",
-    "name": "Chicken Farm",
+    "name": "Chicken farm",
     "needs": []
    },
    {
@@ -718,7 +718,7 @@
     "emoji": "⭐",
     "group": "community",
     "key": "xp",
-    "name": "XP & Levels",
+    "name": "Levels",
     "needs": []
    },
    {
@@ -726,7 +726,7 @@
     "emoji": "✨",
     "group": "community",
     "key": "karma",
-    "name": "Karma",
+    "name": "Thank-you points",
     "needs": []
    },
    {
@@ -782,7 +782,7 @@
     "emoji": "🛡️",
     "group": "moderation",
     "key": "automod",
-    "name": "Automod",
+    "name": "Automatic filters",
     "needs": []
    },
    {
@@ -790,7 +790,7 @@
     "emoji": "🖼️",
     "group": "moderation",
     "key": "image_moderation",
-    "name": "Image moderation",
+    "name": "Picture filter",
     "needs": []
    },
    {
@@ -827,18 +827,18 @@
    },
    {
     "choose": false,
-    "emoji": "📊",
+    "emoji": "🔢",
     "group": "community",
     "key": "counters",
-    "name": "Server Counters",
+    "name": "Member counts",
     "needs": []
    },
    {
     "choose": false,
-    "emoji": "🛡️",
+    "emoji": "🚨",
     "group": "moderation",
     "key": "security",
-    "name": "Server Security",
+    "name": "Raid protection",
     "needs": []
    },
    {
@@ -854,7 +854,7 @@
     "emoji": "🃏",
     "group": "games",
     "key": "casino",
-    "name": "Card games",
+    "name": "Poker",
     "needs": []
    },
    {
@@ -862,7 +862,7 @@
     "emoji": "🐵",
     "group": null,
     "key": "btd6",
-    "name": "BTD6 Assistant",
+    "name": "Bloons TD 6",
     "needs": []
    },
    {
@@ -870,7 +870,7 @@
     "emoji": "🌑",
     "group": null,
     "key": "project_moon",
-    "name": "Project Moon",
+    "name": "Limbus Company",
     "needs": []
    },
    {
@@ -878,7 +878,7 @@
     "emoji": "⚔️",
     "group": "games",
     "key": "deathmatch",
-    "name": "Deathmatch",
+    "name": "Duels",
     "needs": []
    },
    {
@@ -918,7 +918,7 @@
     "emoji": "🔗",
     "group": "games",
     "key": "chain",
-    "name": "Word Chain",
+    "name": "Word chain",
     "needs": []
    },
    {
@@ -926,15 +926,15 @@
     "emoji": "🏆",
     "group": "community",
     "key": "leaderboard",
-    "name": "Leaderboard",
+    "name": "Leaderboards",
     "needs": []
    },
    {
     "choose": true,
-    "emoji": "📋",
+    "emoji": "🎉",
     "group": "moderation",
     "key": "proof_channel",
-    "name": "Giveaways & Prizes",
+    "name": "Giveaways",
     "needs": []
    },
    {
@@ -990,7 +990,7 @@
     "emoji": "🤖",
     "group": "admin",
     "key": "ai",
-    "name": "AI Platform",
+    "name": "AI answers",
     "needs": []
    },
    {
@@ -998,7 +998,7 @@
     "emoji": "⚙️",
     "group": "admin",
     "key": "settings",
-    "name": "Settings Manager",
+    "name": "Settings",
     "needs": []
    },
    {
@@ -1006,7 +1006,7 @@
     "emoji": "📝",
     "group": "moderation",
     "key": "logging",
-    "name": "Server Logging",
+    "name": "Server log",
     "needs": []
    }
   ],

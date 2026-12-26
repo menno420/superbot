@@ -109,13 +109,13 @@ class Automod(commands.Cog):
             )
 
         embed = discord.Embed(
-            title="🛡️ Automod",
+            title="🛡️ Automatic filters",
             description="\n".join(lines),
             color=MOD_COLOR,
         )
         embed.set_footer(
             text=settings_footer(
-                "Automod",
+                "Automatic filters",
                 "Actions route through moderation (warn → escalation).",
             ),
         )
