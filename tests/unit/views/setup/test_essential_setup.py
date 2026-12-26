@@ -13,6 +13,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import discord
 import pytest
 
 from core.runtime.subsystem_schema import BindingKind
@@ -1095,9 +1096,25 @@ async def test_check_setup_embed_all_configured_celebrates():
     report = _readiness_report({key for key, _ in es._CHECK_ESSENTIALS})
     with patch("services.setup_readiness.collect", new=AsyncMock(return_value=report)):
         embed = await es.build_check_setup_embed(_guild())
-    assert "Everything essential is set up" in (embed.description or "")
+    assert "All 6 essentials have settings" in (embed.description or "")
     # Nothing left → no "want to finish the rest?" prompt.
     assert not any("finish the rest" in f.name.lower() for f in embed.fields)
+
+
+@pytest.mark.asyncio
+async def test_check_setup_rechecks_revoked_access():
+    summary = es.EssentialSummaryView(es.EssentialFlow(_member(), _guild()))
+    interaction = _interaction()
+    interaction.guild = _guild()
+    interaction.user = MagicMock(spec=discord.Member, guild=interaction.guild, id=232)
+    interaction.user.guild_permissions = discord.Permissions.none()
+    with (
+        patch("services.setup_session.resume_session", return_value=None),
+        patch.object(es, "build_check_setup_embed") as build,
+    ):
+        await _find(summary, es._CheckSetupButton).callback(interaction)
+    build.assert_not_called()
+    assert interaction.followup.send.await_args.kwargs["ephemeral"]
 
 
 @pytest.mark.asyncio
@@ -1108,9 +1125,14 @@ async def test_check_setup_button_sends_ephemeral_health_embed():
     interaction = _interaction()
     interaction.guild = _guild()
     report = _readiness_report(set())
-
-    with patch("services.setup_readiness.collect", new=AsyncMock(return_value=report)):
+    interaction.user = MagicMock(spec=discord.Member, guild=interaction.guild)
+    interaction.user.guild_permissions = discord.Permissions(administrator=True)
+    with (
+        patch("services.setup_session.resume_session", return_value=None),
+        patch("services.setup_readiness.collect", new=AsyncMock(return_value=report)),
+    ):
         await button.callback(interaction)
+    assert "Automod" in interaction.followup.send.await_args.kwargs["embed"].fields[1].name
 
     interaction.response.defer.assert_awaited_once()
     interaction.followup.send.assert_awaited_once()

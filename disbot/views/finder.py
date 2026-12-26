@@ -80,6 +80,17 @@ def build_results_embed(query: str, results: list[Entry]) -> discord.Embed:
     """The answer, in the person's own words, or a plain "nothing found"."""
     asked = discord.utils.escape_markdown(" ".join(query.split())[:80])
     if not results:
+        if " ".join(query.casefold().split()) in {
+            "suggestions",
+            "set up suggestions",
+            "suggesties",
+            "suggesties instellen",
+        }:
+            return discord.Embed(
+                title="Community suggestions",
+                description="There is no structured suggestion inbox here. Use a discussion channel for ideas or a poll to vote.",
+                color=INFO_COLOR,
+            )
         return discord.Embed(
             title="🔎 Nothing found",
             description=(
