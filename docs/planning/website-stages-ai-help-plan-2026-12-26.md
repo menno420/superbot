@@ -138,7 +138,7 @@ Each step can go live alone. S is part of a session, M one session, L several.
 
 | # | Step | What the owner sees | Size | Needs | Done when |
 |---|---|---|---|---|---|
-| 1 ✅ | **Setup is honest and private** (built in #2715; still to be pressed in Discord) | "Looks good" only after a real check; otherwise it says what could not be checked | M | – | A fake outside AI receives nothing without a preview, and only allowed fields after it. A draft with a known mistake is never praised. All ten name rules work or are gone |
+| 1 ✅ | **Setup is honest and private** (#2715, checked live) | "Looks good" only after a real check; otherwise it says what could not be checked | M | – | A fake outside AI receives nothing without a preview, and only allowed fields after it. A draft with a known mistake is never praised. All ten name rules work or are gone |
 | 2 | **Command advice** | The bot names only commands you may use here | M | review of #2711, then #2712 | Both land after his review, with their checks green |
 | 3 | **Feature cards, first version** | The same 14 names, sections and stages on the site, in Help and in the panel | M | – | One file feeds all three, and the two tests above exist |
 | 4 | **Changelog** | Filter for bot and website, staff mark, whole text, link to the feature | S | 3 | December entries have labels; older ones still show |
