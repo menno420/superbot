@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 # Importing the bot's settings asks for these; nothing here logs in or uses a database.
-os.environ.setdefault("DISCORD_BOT_TOKEN", "not-a-token")
+os.environ.setdefault("DISCORD_BOT_TOKEN_PRODUCTION", "not-a-token")
 os.environ.setdefault("AI_ENABLED", "true")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "disbot"))
 
