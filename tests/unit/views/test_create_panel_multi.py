@@ -166,6 +166,7 @@ async def test_create_partitions_partial_failures():
     view.selected_presets = ["ok", "denied", "boom"]
 
     interaction = MagicMock()
+    interaction.followup.send = AsyncMock()
     chans = {1: _made_channel("ok")}
     interaction.guild = MagicMock()
     interaction.guild.get_channel.side_effect = lambda cid: chans.get(cid)
@@ -217,13 +218,81 @@ async def test_custom_modal_appends_without_duplicates():
     view.manager_message = None
 
     modal = _CustomNameModal(view)
+    assert modal.channel_name.default == "existing"
     modal.channel_name = MagicMock()
-    modal.channel_name.value = "My Channel"
+    modal.channel_name.value = "existing\nMy Channel\nMY CHANNEL\ngame night"
+    modal.category = MagicMock(value="Activities")
     interaction = MagicMock()
 
-    with patch("views.channels.create_panel.safe_defer", AsyncMock(return_value=True)):
+    with (
+        patch("views.channels.create_panel.safe_defer", AsyncMock(return_value=True)),
+        patch("views.channels.create_panel.restore_parent_or_send_fresh", AsyncMock()),
+    ):
         await modal.on_submit(interaction)
+    assert view.custom_names == ["existing", "my-channel", "game-night"]
+    assert view.chosen_cat == "Activities"
+    assert "no privacy lock" in view.build_embed().fields[1].value
 
     # normalised + appended
     assert "my-channel" in view.custom_names
     assert view.custom_names.count("existing") == 1
+
+
+@pytest.mark.asyncio
+async def test_batch_refuses_stale_category_then_skips_existing_and_blocks_replay():
+    view = _build_view()
+    view._categories = {"Staff": 55}
+    view.chosen_cat = "Staff"
+    view.custom_names = ["alpha", "beta"]
+    i = MagicMock()
+    i.response.send_message = AsyncMock()
+    i.guild.categories = []
+    i.guild.get_channel.return_value = _made_channel("beta")
+    with patch("views.channels.create_panel.ChannelLifecycleService") as service:
+        await _click(view, "Create Channel", i)
+        service.assert_not_called()
+        cat = MagicMock(id=55)
+        cat.name = "Staff"
+        i.guild.categories = [cat]
+        existing = MagicMock(category_id=55)
+        existing.name = "alpha"
+        i.guild.text_channels = [existing]
+        i.guild.channels = [cat, existing]
+        i.user.guild_permissions = discord.Permissions.none()
+        await _click(view, "Create Channel", i)
+        service.assert_not_called()
+        i.user.guild_permissions = discord.Permissions(administrator=True)
+        create = AsyncMock(
+            return_value=_lifecycle_result([StepResult(2, "beta", True)], SUCCESS)
+        )
+        service.return_value.create_channels = create
+        with (
+            patch(
+                "views.channels.create_panel.safe_defer", AsyncMock(return_value=True)
+            ),
+            patch(
+                "views.channels.create_panel.restore_parent_or_send_fresh", AsyncMock()
+            ),
+            patch("views.channels.create_panel.asyncio.sleep", AsyncMock()),
+        ):
+            await _click(view, "Create Channel", i)
+            await _click(view, "Create Channel", i)
+        create.assert_awaited_once()
+        assert create.await_args.args[1] == ["beta"]
+        assert create.await_args.kwargs["category_id"] == 55
+        assert create.await_args.kwargs["category_name"] is None
+
+
+@pytest.mark.asyncio
+async def test_batch_rejects_long_name_before_mutating_preview():
+    from views.channels.create_panel import _CustomNameModal
+
+    view = _build_view()
+    view.custom_names = ["preserved"]
+    modal = _CustomNameModal(view)
+    modal.channel_name = MagicMock(value="alpha\n" + "x" * 101)
+    i = MagicMock()
+    i.response.send_message = AsyncMock()
+    await modal.on_submit(i)
+    assert view.custom_names == ["preserved"]
+    assert i.response.send_message.await_args.kwargs["ephemeral"]
