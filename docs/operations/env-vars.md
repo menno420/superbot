@@ -66,12 +66,12 @@ only — never a value**; the values live in Railway service variables
 | `HEALTH_PORT` | healthserver | `disbot/healthserver.py:64` *(default)* |
 | `IDENTITY_CONTRACT_STRICT` | bot1 | `disbot/bot1.py:244` *(default)* |
 | `LOG_LEVEL` | config | `disbot/config.py:187` *(default)* |
-| `OPENAI_API_KEY` | config, core, services | `disbot/config.py:223` *(default)*<br>`disbot/core/runtime/ai/providers/openai_moderation.py:82` *(default)*<br>`disbot/core/runtime/ai/providers/openai_provider.py:78` *(default)*<br>`disbot/services/setup_ai_advisor.py:206` *(default)*<br>`disbot/services/setup_ai_advisor.py:490` *(default)* |
+| `OPENAI_API_KEY` | config, core, services | `disbot/config.py:223` *(default)*<br>`disbot/core/runtime/ai/providers/openai_moderation.py:82` *(default)*<br>`disbot/core/runtime/ai/providers/openai_provider.py:78` *(default)*<br>`disbot/services/setup_ai_advisor.py:201` *(default)*<br>`disbot/services/setup_ai_advisor.py:407` *(default)* |
 | `PARAGON_API_BASE_URL` | config, services | `disbot/config.py:250` *(default)*<br>`disbot/services/paragon_service.py:50` *(default)* |
 | `PARAGON_API_KEY` | config, services | `disbot/config.py:254` *(default)*<br>`disbot/services/paragon_service.py:51` *(default)* |
 | `RAILWAY_GIT_COMMIT_SHA` | core | `disbot/core/runtime/command_manifest.py:243` *(default)* |
-| `SETUP_ADVISOR_OPENAI_MODEL` | config, services | `disbot/config.py:222` *(default)*<br>`disbot/services/setup_ai_advisor.py:204` *(default)* |
-| `SETUP_ADVISOR_PROVIDER` | config, core, services | `disbot/config.py:221` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:159` *(default)*<br>`disbot/services/setup_ai_advisor.py:477` *(default)* |
+| `SETUP_ADVISOR_OPENAI_MODEL` | config, services | `disbot/config.py:222` *(default)*<br>`disbot/services/setup_ai_advisor.py:199` *(default)* |
+| `SETUP_ADVISOR_PROVIDER` | config, core, services | `disbot/config.py:221` *(default)*<br>`disbot/core/runtime/ai/feature_flags.py:159` *(default)*<br>`disbot/services/setup_ai_advisor.py:394` *(default)* |
 | `STRICT_DISABLED` | bot1 | `disbot/bot1.py:241` *(default)* |
 
 <!-- END GENERATED — everything below is hand-maintained (web-tier env vars the disbot scanner can't see); the scanner preserves it across --write-doc. -->
