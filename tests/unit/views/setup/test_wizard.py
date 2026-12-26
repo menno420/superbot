@@ -671,7 +671,7 @@ async def test_continue_on_last_step_opens_final_review():
     interaction = _interaction(_owner_member())
 
     with patch(
-        "views.setup.wizard.setup_draft.list_ops",
+        "views.setup.wizard.setup_draft.list_rows",
         new_callable=AsyncMock,
         return_value=[],
     ):
@@ -926,6 +926,8 @@ async def test_open_workspace_edits_existing_anchor_in_place():
 
     assert reason == "ok"
     existing_msg.edit.assert_awaited_once()
+    # An old access hint above the card goes away with the same edit.
+    assert existing_msg.edit.await_args.kwargs["content"] is None
     # No new id persisted — the message was edited in place.
     set_id_mock.assert_not_awaited()
     channel.send.assert_not_awaited()

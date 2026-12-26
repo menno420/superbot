@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-25T21:21:46Z",
+    "generated_at": "2026-12-26T13:26:07Z",
     "build": {
-      "commit": "46ac07a2",
-      "subject": "Take in the branch update",
-      "committed_at": "2026-12-25T21:21:46Z"
+      "commit": "3ff4caa0d",
+      "subject": "Satisfy the linter in the mock-up chart script",
+      "committed_at": "2026-12-26T13:26:07Z"
     }
   },
   "counts": {
@@ -17469,6 +17469,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "Setup applies exactly what you checked",
+      "kind": "fix",
+      "summary": "A change someone adds while you are checking your setup is no longer lost, and trying again repeats only what failed."
+    },
     {
       "date": "2026-12-25",
       "title": "Plan your posts with /posts",

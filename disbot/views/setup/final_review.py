@@ -10,7 +10,7 @@ Two construction modes:
   recommendation-driven path used by the AI / suggestions panel.
   Recommendations are adapted via
   ``operations_from_recommendations`` and applied.
-* ``FinalReviewView(author, ops=...)`` — draft-driven path used
+* ``FinalReviewView(author, rows=...)`` — draft-driven path used
   by the setup wizard's hub Final review section.  Operations come
   from :mod:`services.setup_draft` and apply in canonical phase order:
 
@@ -32,16 +32,20 @@ Safety invariants (Phase 0):
 * ``_apply`` runs under a per-guild
   :func:`services.setup_operations.acquire_setup_apply_lock` so
   double-clicks and concurrent presses cannot run two apply batches.
-* The draft is cleared and the session marked complete **only when
-  every operation succeeded**.  Any ``failed`` / ``skipped`` /
-  ``not_yet_implemented`` (the last folded into ``skipped`` by
-  :func:`_apply_ops_in_order`) preserves the draft and mounts the
-  partial-apply recovery view so the operator can retry or cancel.
+* The view applies exactly the draft rows it showed.  If one of them was
+  edited or removed since, nothing runs and the current draft is shown.
+* A row leaves the draft as soon as it has been applied, so a retry or a
+  second open review cannot run it again (BUG-0038).  Rows staged later
+  stay and are mentioned (BUG-0037).
+* The session is marked complete only when every row succeeded and the
+  draft is empty.  Any ``failed`` / ``skipped`` / ``not_yet_implemented``
+  row stays, and the recovery view offers to retry just those.
 """
 
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -52,7 +56,7 @@ from services.setup_plan import SetupRecommendation
 from views.base import BaseView
 
 if TYPE_CHECKING:
-    pass
+    from services.setup_draft import DraftOperationRow
 
 logger = logging.getLogger("bot.views.setup.final_review")
 
@@ -103,6 +107,19 @@ class ApplySummary:
     applied: list[str] = field(default_factory=list)
     failed: list[str] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
+    #: Shown draft rows that did not succeed: what a retry runs.
+    unfinished: list[DraftOperationRow] = field(default_factory=list)
+    #: Changes staged after the review was opened; still in the draft.
+    waiting: int = 0
+
+
+def _waiting_note(count: int) -> str:
+    """Tell about changes nobody has reviewed yet."""
+    was = "newer change was" if count == 1 else "newer changes were"
+    return (
+        f"\n\n📝 **{count}** {was} added after you opened this and "
+        "not applied. Open **Final Review** again to check."
+    )
 
 
 def _is_setup_operation(item: Any) -> bool:
@@ -267,6 +284,11 @@ def build_final_review_embed(
             f"**Setup complete.**  Applied **{len(summary.applied)}** "
             "operation(s); nothing failed or was skipped."
         )
+        if summary.waiting:
+            title = "🛰 Your reviewed changes are applied"
+            description = f"Applied **{len(summary.applied)}** operation(s)."
+    if summary.waiting:
+        description += _waiting_note(summary.waiting)
     embed = discord.Embed(title=title, description=description, color=color)
     if summary.applied:
         embed.add_field(
@@ -309,9 +331,8 @@ class FinalReviewView(BaseView):
 
     * ``accepted=<list[SetupRecommendation]>`` — recommendation-driven
       apply path (existing AI / Smart suggestions flow).
-    * ``ops=<list[SetupOperation]>`` — draft-driven apply path (the
-      wizard's hub Final review section reads
-      :mod:`services.setup_draft` and passes the list here).
+    * ``rows=<list[DraftOperationRow]>`` — draft-driven apply path.
+      Open it with :func:`load_final_review`.
     """
 
     def __init__(
@@ -321,13 +342,13 @@ class FinalReviewView(BaseView):
         accepted: (
             list[SetupRecommendation] | tuple[SetupRecommendation, ...] | None
         ) = None,
-        ops: list[Any] | None = None,
+        rows: list[DraftOperationRow] | None = None,
         public: bool = False,
         timeout: int = 300,
     ) -> None:
         super().__init__(author, public=public, timeout=timeout)
         self.accepted: list[SetupRecommendation] = list(accepted or ())
-        self.ops: list[Any] = list(ops or ())
+        self.rows: list[DraftOperationRow] = list(rows or ())
         self.summary: ApplySummary | None = None
         if not self.accepted and not self.ops:
             for child in self.children:
@@ -339,6 +360,11 @@ class FinalReviewView(BaseView):
                     and getattr(child, "custom_id", None) == "setup_final_review:apply"
                 ):
                     child.disabled = True
+
+    @property
+    def ops(self) -> list[Any]:
+        """The operations on screen, in draft order."""
+        return [row.op for row in self.rows]
 
     @discord.ui.button(
         label="Apply staged setup",
@@ -400,12 +426,15 @@ class FinalReviewView(BaseView):
         readable as one ``async with`` block.  Caller is responsible
         for having already deferred the interaction.
         """
-        if self.ops:
-            summary = await _apply_ops_in_order(
-                self.ops,
+        if self.rows:
+            if not await self._still_as_shown(interaction, guild.id):
+                return
+            summary = await _apply_rows_in_order(
+                self.rows,
                 guild=guild,
                 actor=interaction.user,
             )
+            summary.waiting = await _newer_rows(guild.id, self.rows)
         else:
             summary = await _apply_accepted(
                 self.accepted,
@@ -414,30 +443,9 @@ class FinalReviewView(BaseView):
             )
         self.summary = summary
 
-        # Full success only: clear draft + mark complete.  Any
-        # failed / skipped (not_yet_implemented folds into skipped
-        # via :func:`_apply_ops_in_order`) preserves the draft and
-        # mounts the recovery view.
         full_success = not summary.failed and not summary.skipped
-        if full_success and self.ops:
+        if full_success and not summary.waiting:
             try:
-                from services import setup_draft as _draft
-
-                await _draft.clear(guild.id)
-            except Exception:
-                logger.exception("FinalReviewView: setup_draft.clear failed")
-            try:
-                from services import setup_session
-
-                await setup_session.mark_complete(guild.id)
-            except Exception:
-                logger.exception("FinalReviewView: mark_complete failed")
-        elif full_success and self.accepted:
-            # Legacy recommendation-driven path: no draft to clear,
-            # but still mark the session complete on full success.
-            try:
-                from services import setup_session
-
                 await setup_session.mark_complete(guild.id)
             except Exception:
                 logger.exception("FinalReviewView: mark_complete failed")
@@ -446,14 +454,18 @@ class FinalReviewView(BaseView):
             self.accepted if self.accepted else self.ops,
             summary=summary,
         )
-        if full_success and self.ops:
+        view: discord.ui.View | None
+        if full_success and summary.waiting:
+            # Not finished: the note on screen says where to go on.
+            view = None
+        elif full_success and self.ops:
             # Phase 8: full-success draft-driven branch mounts the
             # SetupCompleteView so the operator can either delete
             # the now-empty setup channel or keep it.  The legacy
             # recommendation-driven full-success path (``self.ops``
             # empty) just disables the original buttons — there's
             # no per-guild setup channel to clean up in that flow.
-            view: discord.ui.View | None = SetupCompleteView(
+            view = SetupCompleteView(
                 interaction.user,
                 summary=summary,
             )
@@ -470,7 +482,7 @@ class FinalReviewView(BaseView):
             # (the plan explicitly forbids that).
             view = PartialApplyRecoveryView(
                 interaction.user,
-                ops=self.ops,
+                rows=summary.unfinished,
                 accepted=self.accepted,
                 summary=summary,
             )
@@ -482,6 +494,46 @@ class FinalReviewView(BaseView):
             )
         except discord.HTTPException:
             logger.warning("FinalReviewView: followup edit failed")
+
+    async def _still_as_shown(
+        self,
+        interaction: discord.Interaction,
+        guild_id: int,
+    ) -> bool:
+        """Every row on screen is still in the draft, unchanged.
+
+        Otherwise show the draft as it is now, so nobody applies a change
+        another admin edited, removed or already applied.
+        """
+        from services import setup_draft
+
+        try:
+            now = await setup_draft.list_rows(guild_id)
+        except Exception:
+            logger.exception("FinalReviewView: draft read failed before apply")
+            await interaction.followup.send(
+                "I could not read your prepared changes. Nothing was applied. "
+                "Try again in a moment.",
+                ephemeral=True,
+            )
+            return False
+        if _versions(self.rows) <= _versions(now):
+            return True
+        fresh = FinalReviewView(self._author, rows=now)
+        embed = build_final_review_embed(fresh.ops)
+        embed.description = (
+            "**This changed since you opened it.** Nothing was applied. "
+            f"Here is what is prepared now.\n\n{embed.description or ''}"
+        )
+        try:
+            await interaction.followup.edit_message(
+                message_id=interaction.message.id,  # type: ignore[union-attr]
+                embed=embed,
+                view=fresh,
+            )
+        except discord.HTTPException:
+            logger.warning("FinalReviewView: refresh edit failed")
+        return False
 
     @discord.ui.button(
         label="🧠 Ask AI to review",
@@ -646,7 +698,11 @@ _PHASE_ORDER: tuple[tuple[str, frozenset[str]], ...] = (
 )
 
 
-def _sort_ops_for_apply(ops: list[Any]) -> list[Any]:
+def _sort_ops_for_apply(
+    ops: list[Any],
+    *,
+    op_of: Callable[[Any], Any] = lambda op: op,
+) -> list[Any]:
     """Return ``ops`` partitioned by the canonical phase order.
 
     The dispatcher is happy to take any order, but Final Review applies
@@ -656,7 +712,7 @@ def _sort_ops_for_apply(ops: list[Any]) -> list[Any]:
     """
     buckets: dict[int, list[Any]] = {i: [] for i in range(len(_PHASE_ORDER) + 1)}
     for op in ops:
-        kind = getattr(op, "kind", "")
+        kind = getattr(op_of(op), "kind", "")
         placed = False
         for idx, (_, kinds) in enumerate(_PHASE_ORDER):
             if kind in kinds:
@@ -668,32 +724,65 @@ def _sort_ops_for_apply(ops: list[Any]) -> list[Any]:
     return [op for idx in sorted(buckets) for op in buckets[idx]]
 
 
-async def _apply_ops_in_order(
-    ops: list[Any],
+def _versions(rows: list[DraftOperationRow]) -> set[tuple[int, int]]:
+    """``id`` names the slot, ``seq`` this version of it."""
+    return {(row.id, row.seq) for row in rows}
+
+
+async def _newer_rows(guild_id: int, known: list[DraftOperationRow]) -> int:
+    """How many staged rows the person has not reviewed."""
+    from services import setup_draft
+
+    try:
+        return len(_versions(await setup_draft.list_rows(guild_id)) - _versions(known))
+    except Exception:
+        logger.exception("final_review: draft read failed after apply")
+        return 0
+
+
+async def load_final_review(
+    author: discord.Member | discord.User,
+    guild_id: int,
+) -> tuple[discord.Embed, FinalReviewView]:
+    """Final Review of the guild's draft, for every place that opens it."""
+    from services import setup_draft
+
+    try:
+        rows = await setup_draft.list_rows(guild_id)
+    except Exception:
+        logger.exception("load_final_review: list_rows failed")
+        embed = discord.Embed(
+            title="🛰 Final review",
+            description=(
+                "I could not read your prepared changes. Nothing was applied "
+                "or lost. Open this again in a moment."
+            ),
+            color=discord.Color.orange(),
+        )
+        return embed, FinalReviewView(author)
+    view = FinalReviewView(author, rows=rows)
+    return build_final_review_embed(view.ops), view
+
+
+async def _apply_rows_in_order(
+    rows: list[DraftOperationRow],
     *,
     guild: Any,
     actor: Any,
 ) -> ApplySummary:
-    """Apply a draft of :class:`SetupOperation` records in canonical
-    phase order.  Returns an :class:`ApplySummary` partitioned the
-    same way :func:`_apply_accepted` does.
+    """Apply draft rows in canonical phase order, one at a time.
 
+    A row leaves the draft right after it succeeded, before the next one
+    starts: a crash, a retry or a second review can then never repeat it.
     Per-op isolation is delegated to
-    :func:`services.setup_operations.apply_operations`; per-phase
-    isolation comes from applying each phase as its own batch so an
-    upstream failure does not abort downstream phases (the operator
-    can re-run with the same draft to retry the failed phase only).
+    :func:`services.setup_operations.apply_operations`.
     """
+    from services import setup_draft
     from services.setup_operations import apply_operations
 
-    ordered = _sort_ops_for_apply(ops)
-
     summary = ApplySummary()
-    for op in ordered:
-        # Single-op batch keeps each phase boundary visible in the
-        # audit + event streams; the dispatcher's per-op isolation
-        # logic still applies.
-        batch = await apply_operations([op], guild=guild, actor=actor)
+    for row in _sort_ops_for_apply(rows, op_of=lambda r: r.op):
+        batch = await apply_operations([row.op], guild=guild, actor=actor)
         for r in batch.applied:
             summary.applied.append(r.label)
         for r in batch.failed:
@@ -709,6 +798,17 @@ async def _apply_ops_in_order(
                     if not r.error
                     else f"{r.label}: {r.error}"
                 ),
+            )
+        if not batch.applied:
+            summary.unfinished.append(row)
+            continue
+        try:
+            await setup_draft.discard(guild.id, [row])
+        except Exception:
+            logger.exception(
+                "final_review: applied row %s stays in the draft (guild=%s)",
+                row.id,
+                guild.id,
             )
     return summary
 
@@ -763,12 +863,9 @@ class PartialApplyRecoveryView(BaseView):
     The draft is preserved (Phase 0 safety guarantee).  The operator
     chooses between:
 
-    * **Retry** — re-run the apply path.  Goes through the same
-      single-flight lock and renders a fresh summary embed (which
-      may itself be partial or full success).  The dispatcher's
-      idempotency guarantees and the resource pipeline's reuse
-      semantics (mode=use_existing on retry, where appropriate)
-      ensure successful rows don't double-apply.
+    * **Retry** — apply the rows that did not succeed, and only those.
+      Goes through the same single-flight lock and renders a fresh
+      summary embed (which may itself be partial or full success).
     * **Cancel** — close the recovery view without changes; the
       operator can re-open Final review later to retry or edit the
       draft.
@@ -787,14 +884,14 @@ class PartialApplyRecoveryView(BaseView):
         self,
         author: discord.Member | discord.User,
         *,
-        ops: list[Any],
+        rows: list[DraftOperationRow],
         accepted: list[SetupRecommendation] | tuple[SetupRecommendation, ...],
         summary: ApplySummary,
         public: bool = False,
         timeout: int = 300,
     ) -> None:
         super().__init__(author, public=public, timeout=timeout)
-        self.ops: list[Any] = list(ops or ())
+        self.rows: list[DraftOperationRow] = list(rows)
         self.accepted: list[SetupRecommendation] = list(accepted or ())
         self.summary = summary
 
@@ -829,7 +926,7 @@ class PartialApplyRecoveryView(BaseView):
                 # recovery branch on second failure.
                 retry = FinalReviewView(
                     interaction.user,
-                    ops=self.ops,
+                    rows=self.rows,
                     accepted=self.accepted,
                 )
                 await retry._run_apply(interaction, guild=guild)
@@ -865,22 +962,24 @@ class PartialApplyRecoveryView(BaseView):
             return
         if not await _gate_apply(interaction):
             return
-        try:
-            from services import setup_draft as _draft
+        from services import setup_draft
 
-            await _draft.clear(guild.id)
-        except Exception:
-            logger.exception(
-                "PartialApplyRecoveryView._finish_anyway: clear failed",
-            )
         try:
-            from services import setup_session as _session
-
-            await _session.mark_complete(guild.id)
+            await setup_draft.discard(guild.id, self.rows)
         except Exception:
-            logger.exception(
-                "PartialApplyRecoveryView._finish_anyway: mark_complete failed",
+            logger.exception("PartialApplyRecoveryView: discard failed")
+            await interaction.response.send_message(
+                "I could not drop these changes. They are still prepared, "
+                "not applied. Try again in a moment.",
+                ephemeral=True,
             )
+            return
+        waiting = await _newer_rows(guild.id, [])
+        if not waiting:
+            try:
+                await setup_session.mark_complete(guild.id)
+            except Exception:
+                logger.exception("PartialApplyRecoveryView: mark_complete failed")
         for child in self.children:
             child.disabled = True  # type: ignore[attr-defined]
         dropped = len(self.summary.failed) + len(self.summary.skipped)
@@ -891,6 +990,7 @@ class PartialApplyRecoveryView(BaseView):
                 f"Applied **{len(self.summary.applied)}** operation(s). "
                 f"Dropped **{dropped}** un-appliable {noun} from the draft. "
                 "Re-run `/setup` any time to revisit them."
+                + (_waiting_note(waiting) if waiting else "")
             ),
             color=discord.Color.gold(),
         )
@@ -1056,7 +1156,8 @@ __all__ = [
     "FinalReviewView",
     "PartialApplyRecoveryView",
     "SetupCompleteView",
-    "_apply_ops_in_order",
+    "_apply_rows_in_order",
     "_sort_ops_for_apply",
     "build_final_review_embed",
+    "load_final_review",
 ]

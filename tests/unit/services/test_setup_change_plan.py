@@ -59,6 +59,42 @@ class TestPreflightFlag:
             assert is_preflight_enabled() is True
 
 
+def _now(value):
+    """The settings resolver, answering that the setting has *value* now."""
+    return AsyncMock(return_value=SimpleNamespace(value=value))
+
+
+@pytest.mark.asyncio
+async def test_the_current_value_is_read_under_the_key_it_is_stored_with():
+    """``moderation.dm_on_action`` is stored as ``moderation_dm_on_action``."""
+    spec = SimpleNamespace(
+        name="dm_on_action",
+        settings_key="moderation_dm_on_action",
+        value_type=bool,
+        default=False,
+        validator=None,
+        allowed_values=(),
+    )
+    stored = AsyncMock(return_value="true")
+    with (
+        patch("services.settings_resolution._find_spec", return_value=spec),
+        patch("utils.guild_config_accessors.get_setting_value", stored),
+    ):
+        op = SetupOperation("set_setting", "moderation", setting_name="dm_on_action", value="true")
+        entry = (await preflight_operations([op], guild=_guild()))[0]
+    assert stored.await_args.args[1] == "moderation_dm_on_action"
+    assert entry.current.value is True
+    assert entry.would_change is False
+
+
+@pytest.mark.asyncio
+async def test_an_unknown_setting_is_not_called_empty():
+    op = SetupOperation("set_setting", "nowhere", setting_name="nothing", value="1")
+    with patch("services.settings_resolution._find_spec", return_value=None):
+        entry = (await preflight_operations([op], guild=_guild()))[0]
+    assert entry.current.kind == "unknown"
+
+
 # ---------------------------------------------------------------------------
 # preflight_operations — per-op-kind diff coverage
 # ---------------------------------------------------------------------------
@@ -205,8 +241,8 @@ async def test_preflight_set_setting_equal_value_is_noop():
         value="100",
     )
     with patch(
-        "utils.db.get_setting",
-        new=AsyncMock(return_value="100"),
+        "services.settings_resolution.resolve_setting",
+        new=_now("100"),
     ):
         entries = await preflight_operations([op], guild=_guild())
     assert entries[0].current.value == "100"
@@ -222,8 +258,8 @@ async def test_preflight_set_setting_different_value_changes():
         value="200",
     )
     with patch(
-        "utils.db.get_setting",
-        new=AsyncMock(return_value="100"),
+        "services.settings_resolution.resolve_setting",
+        new=_now("100"),
     ):
         entries = await preflight_operations([op], guild=_guild())
     assert entries[0].would_change is True
@@ -279,7 +315,7 @@ async def test_preflight_propagates_risk_and_rollback_metadata():
             "rollback_note": "revert to legacy default",
         },
     )
-    with patch("utils.db.get_setting", new=AsyncMock(return_value="100")):
+    with patch("services.settings_resolution.resolve_setting", new=_now("100")):
         entries = await preflight_operations([op], guild=_guild())
     assert entries[0].risk == "high"
     assert entries[0].rollback_note == "revert to legacy default"
@@ -441,7 +477,7 @@ class TestPreflightSetSettingNormalized:
             setting_name="enabled",
             value=True,
         )
-        with patch("utils.db.get_setting", new=AsyncMock(return_value="true")):
+        with patch("services.settings_resolution.resolve_setting", new=_now("true")):
             entries = await preflight_operations([op], guild=_guild())
         assert entries[0].would_change is False
 
@@ -453,7 +489,7 @@ class TestPreflightSetSettingNormalized:
             setting_name="threshold",
             value=100,
         )
-        with patch("utils.db.get_setting", new=AsyncMock(return_value="100")):
+        with patch("services.settings_resolution.resolve_setting", new=_now("100")):
             entries = await preflight_operations([op], guild=_guild())
         assert entries[0].would_change is False
 
@@ -465,7 +501,7 @@ class TestPreflightSetSettingNormalized:
             setting_name="channel",
             value=None,
         )
-        with patch("utils.db.get_setting", new=AsyncMock(return_value="")):
+        with patch("services.settings_resolution.resolve_setting", new=_now("")):
             entries = await preflight_operations([op], guild=_guild())
         assert entries[0].would_change is False
 
@@ -478,7 +514,7 @@ class TestPreflightSetSettingNormalized:
             setting_name="enabled",
             value=False,
         )
-        with patch("utils.db.get_setting", new=AsyncMock(return_value="true")):
+        with patch("services.settings_resolution.resolve_setting", new=_now("true")):
             entries = await preflight_operations([op], guild=_guild())
         assert entries[0].would_change is True
 
@@ -490,7 +526,7 @@ class TestPreflightSetSettingNormalized:
             setting_name="threshold",
             value=200,
         )
-        with patch("utils.db.get_setting", new=AsyncMock(return_value="100")):
+        with patch("services.settings_resolution.resolve_setting", new=_now("100")):
             entries = await preflight_operations([op], guild=_guild())
         assert entries[0].would_change is True
 
@@ -502,7 +538,7 @@ class TestPreflightSetSettingNormalized:
             setting_name="prefix",
             value="warn",
         )
-        with patch("utils.db.get_setting", new=AsyncMock(return_value="info")):
+        with patch("services.settings_resolution.resolve_setting", new=_now("info")):
             entries = await preflight_operations([op], guild=_guild())
         assert entries[0].would_change is True
 
@@ -515,7 +551,7 @@ class TestPreflightSetSettingNormalized:
             setting_name="channel",
             value="123456",
         )
-        with patch("utils.db.get_setting", new=AsyncMock(return_value=None)):
+        with patch("services.settings_resolution.resolve_setting", new=_now(None)):
             entries = await preflight_operations([op], guild=_guild())
         assert entries[0].would_change is True
 
@@ -537,14 +573,11 @@ class TestPreflightSetSettingNormalized:
         )
 
         # Distinct return values for distinct settings; the side_effect
-        # is invoked once per get_setting call.
-        async def fake_get_setting(_gid, key):
-            return {
-                "xp.threshold": "100",
-                "logging.enabled": "true",
-            }[key]
+        # is invoked once per setting.
+        async def resolve(_gid, subsystem, _name):
+            return SimpleNamespace(value={"xp": 100, "logging": True}[subsystem])
 
-        with patch("utils.db.get_setting", side_effect=fake_get_setting):
+        with patch("services.settings_resolution.resolve_setting", resolve):
             entries = await preflight_operations([noop, change], guild=_guild())
         assert entries[0].would_change is False
         assert entries[1].would_change is True

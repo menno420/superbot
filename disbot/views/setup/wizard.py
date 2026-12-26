@@ -981,25 +981,12 @@ class LinearWizardView(BaseView):
                 ephemeral=True,
             )
             return
-        from views.setup.final_review import (
-            FinalReviewView,
-            build_final_review_embed,
-        )
+        from views.setup.final_review import load_final_review
 
         if not await safe_defer(interaction):
             return
-
-        try:
-            ops = await setup_draft.list_ops(guild.id)
-        except Exception:
-            logger.exception("wizard._open_final_review: list_ops failed")
-            ops = []
-        final = FinalReviewView(interaction.user, ops=ops)
-        await safe_edit(
-            interaction,
-            embed=build_final_review_embed(final.ops),
-            view=final,
-        )
+        embed, final = await load_final_review(interaction.user, guild.id)
+        await safe_edit(interaction, embed=embed, view=final)
 
 
 class _JumpToSectionSelect(discord.ui.Select):
@@ -1151,7 +1138,8 @@ async def open_setup_workspace(
         # through to the post path.
         try:
             existing_msg = await channel.fetch_message(existing_id)
-            message = await existing_msg.edit(embed=embed, view=view)
+            # An earlier access hint or cancel line must not stay above it.
+            message = await existing_msg.edit(content=None, embed=embed, view=view)
         except (discord.NotFound, discord.Forbidden, discord.HTTPException):
             logger.info(
                 "open_setup_workspace: anchor %s no longer fetchable; "

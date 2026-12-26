@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-26 — Setup applies exactly what you checked (fix)
+
+A change someone adds while you are checking your setup is no longer lost, and trying again repeats only what failed.
+
 ## 2026-12-25 — Plan your posts with /posts (feature)
 
 Administrators can prepare messages that SuperBot sends at a time they choose: every day, on chosen days, once on a date, or every few hours. Posts do not go out yet; the page says so until this is switched on for SuperBot.

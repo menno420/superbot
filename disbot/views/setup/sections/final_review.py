@@ -3,9 +3,8 @@ to :class:`views.setup.final_review.FinalReviewView` for apply.
 
 The section is the sole apply gate for the wizard's draft-first
 flow.  It reads :mod:`services.setup_draft` for the staged
-SetupOperations and constructs the view in ``ops=`` mode; the view
-applies in canonical phase order on click and clears the draft on
-success.
+rows and constructs the view; the view applies them in canonical phase
+order on click and removes each one that succeeded.
 """
 
 from __future__ import annotations
@@ -27,24 +26,15 @@ SLUG = "final_review"
 
 async def run(interaction: discord.Interaction, hub: SetupHubView) -> None:
     del hub
-    from services import setup_draft
-    from views.setup.final_review import FinalReviewView, build_final_review_embed
+    from views.setup.final_review import load_final_review
 
-    guild = interaction.guild
-    ops: list = []
-    if guild is not None:
-        try:
-            ops = await setup_draft.list_ops(guild.id)
-        except Exception:
-            logger.exception("final_review: setup_draft.list_ops failed")
-            ops = []
-
-    final = FinalReviewView(interaction.user, ops=ops)
-    await interaction.response.send_message(
-        embed=build_final_review_embed(final.ops),
-        view=final,
-        ephemeral=True,
-    )
+    if interaction.guild is None:
+        await interaction.response.send_message(
+            "This can only be used in a server.", ephemeral=True
+        )
+        return
+    embed, final = await load_final_review(interaction.user, interaction.guild.id)
+    await interaction.response.send_message(embed=embed, view=final, ephemeral=True)
 
 
 REGISTRY.register(
