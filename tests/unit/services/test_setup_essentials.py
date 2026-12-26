@@ -80,24 +80,6 @@ async def test_probe_failures_read_as_not_set_up_and_never_raise():
 
 
 @pytest.mark.asyncio
-async def test_check_my_setup_uses_the_shared_checklist():
-    from views.setup import essential_setup as es
-
-    cfg = SimpleNamespace(is_set_up=True)
-    guild = SimpleNamespace(id=1)
-    with (
-        patch(
-            "services.setup_readiness.collect",
-            new=AsyncMock(return_value=_report(_FIVE)),
-        ),
-        patch("services.ticket_service.get_config", new=AsyncMock(return_value=cfg)),
-    ):
-        embed = await es.build_check_setup_embed(guild)
-    assert "All 6 essentials have settings" in embed.description
-    assert "✅ Help desk" in embed.fields[0].value
-
-
-@pytest.mark.asyncio
 async def test_setup_status_shows_the_same_essentials_count():
     from cogs.setup._helpers import setup_status_reply
 

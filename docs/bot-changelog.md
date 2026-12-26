@@ -32,6 +32,10 @@ kind, and the first description line; everything else is for humans.
 
 ---
 
+## 2026-12-26 — Check your server at a glance (feature)
+
+Check my setup is now a card: what you set up, what really works, and in which channels SuperBot can remove spam. It names the first thing to fix and has a button that takes you there.
+
 ## 2026-12-26 — See what setup will change before it does (improvement)
 
 The advanced setup now shows every change in plain words: how it is now, how it will be and why. Look at them one by one, leave some out, and only then apply.

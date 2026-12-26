@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T13:33:44Z",
+    "generated_at": "2026-12-26T13:44:35Z",
     "build": {
-      "commit": "916af86f9",
-      "subject": "Apply exactly the setup changes that were shown, once",
-      "committed_at": "2026-12-26T13:33:44Z"
+      "commit": "ffa9ac548",
+      "subject": "Show what each setup change does, now and after, in plain words",
+      "committed_at": "2026-12-26T13:44:35Z"
     }
   },
   "counts": {
@@ -17469,6 +17469,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "Check your server at a glance",
+      "kind": "feature",
+      "summary": "Check my setup is now a card: what you set up, what really works, and in which channels SuperBot can remove spam. It names the first thing to fix and has a button that takes you there."
+    },
     {
       "date": "2026-12-26",
       "title": "See what setup will change before it does",
