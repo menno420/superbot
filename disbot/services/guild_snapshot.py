@@ -65,6 +65,10 @@ class ChannelMeta:
     bot_can_view: bool
     bot_can_send: bool
     bot_can_embed: bool
+    #: Every member can see it. Only these may be named to an outside AI.
+    public: bool = False
+    #: Only staff can read it, and SuperBot can post there.
+    private_log: bool = False
 
 
 @dataclass(frozen=True)
@@ -75,6 +79,7 @@ class CategoryMeta:
     name: str
     position: int
     bot_can_manage: bool
+    public: bool = False
 
 
 @dataclass(frozen=True)
@@ -143,7 +148,15 @@ async def collect(guild: discord.Guild) -> GuildSnapshot:
 
     me = guild.me
 
-    channels = _collect_channels(guild, me)
+    staff_roles: list[Any] = []
+    try:
+        from services.server_logging import log_staff_roles
+
+        staff_roles = await log_staff_roles(guild)
+    except Exception:
+        logger.exception("guild_snapshot.collect: staff roles unavailable")
+
+    channels = _collect_channels(guild, me, staff_roles)
     categories = _collect_categories(guild, me)
     roles = _collect_roles(guild, me)
     settings_snapshot = _collect_settings_snapshot()
@@ -179,8 +192,12 @@ async def collect(guild: discord.Guild) -> GuildSnapshot:
 # ---------------------------------------------------------------------------
 
 
-def _collect_channels(guild: Any, me: Any) -> tuple[ChannelMeta, ...]:
+def _collect_channels(
+    guild: Any, me: Any, staff_roles: list[Any]
+) -> tuple[ChannelMeta, ...]:
     import discord  # local — keep the module importable without discord
+
+    from services.setup_capabilities import Action, assess, public_channel
 
     out: list[ChannelMeta] = []
     text_channels = list(getattr(guild, "text_channels", ()) or ())
@@ -214,6 +231,11 @@ def _collect_channels(guild: Any, me: Any) -> tuple[ChannelMeta, ...]:
                         if perms is not None
                         else False
                     ),
+                    public=public_channel(guild, ch),
+                    private_log=kind_label == "text"
+                    and assess(
+                        Action.PRIVATE_LOG, guild, channel=ch, staff_roles=staff_roles
+                    ).available,
                 ),
             )
 
@@ -226,6 +248,7 @@ def _collect_channels(guild: Any, me: Any) -> tuple[ChannelMeta, ...]:
 
 
 def _collect_categories(guild: Any, me: Any) -> tuple[CategoryMeta, ...]:
+    everyone = getattr(guild, "default_role", None)
     out: list[CategoryMeta] = []
     for cat in getattr(guild, "categories", ()) or ():
         perms = cat.permissions_for(me) if me is not None else None
@@ -238,6 +261,11 @@ def _collect_categories(guild: Any, me: Any) -> tuple[CategoryMeta, ...]:
                     bool(getattr(perms, "manage_channels", False))
                     if perms is not None
                     else False
+                ),
+                public=(
+                    everyone is not None
+                    and getattr(cat.permissions_for(everyone), "view_channel", None)
+                    is True
                 ),
             ),
         )

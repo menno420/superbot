@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T17:08:54Z",
+    "generated_at": "2026-12-26T19:58:12Z",
     "build": {
-      "commit": "6f9211f9",
-      "subject": "Merge pull request #2709 from menno420/claude/portrait-report-card",
-      "committed_at": "2026-12-26T17:08:54Z"
+      "commit": "71ee38cf",
+      "subject": "Merge main into setup work",
+      "committed_at": "2026-12-26T19:58:12Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 125,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 63
+      "bot_changelog": 64
     }
   },
   "catalogue": [
@@ -3716,6 +3716,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-26-website-stages-plan.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Plan: website, changelog, feature stages and trustworthy AI help",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-26-visual-experience-plan.md",
       "date": "2026-12-26",
       "title": "2026-12-26 — review of #2690–#2697 and a plan for clearer screens",
@@ -3737,6 +3745,14 @@
       "title": "2026-12-26 — Community Showcase follow-up",
       "status": "ready",
       "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-setup-honest-private.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Setup that is honest and private",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -3914,6 +3930,14 @@
       "status": "final",
       "run_type": "manual",
       "self_initiated": true
+    },
+    {
+      "file": "2026-12-26-awareness-plan.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — SuperBot Awareness",
+      "status": "complete",
+      "run_type": "manual",
+      "self_initiated": false
     },
     {
       "file": "2026-12-25-wishes-plan.md",
@@ -4162,33 +4186,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-fresh-race-menu.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Fresh QA and Bloons event menus",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-farm-worth-playing.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — a chicken farm that is worth playing",
-      "status": "complete",
-      "run_type": "manual",
-      "self_initiated": true
-    },
-    {
-      "file": "2026-12-25-creature-invitations.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 - Creature invitations and adventure recovery",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "Setup tells you what it checked, and what the AI sees",
+      "kind": "improvement",
+      "summary": "In the advanced setup, Can this work? now checks every change you prepared: is the channel still there, may SuperBot post in it, can only staff read the log. It says what will not work and what it could not check, and only calls it fine when everything was checked. With /setup-describe you first see exactly what would go to the AI. Channels are only named when you pick them, and hidden channels never are. Suggestions by channel name now find your welcome channel, and leave out channels SuperBot can't use."
+    },
     {
       "date": "2026-12-26",
       "title": "A portrait for your card, from level 5",
@@ -4569,48 +4575,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-08-10-reconcile",
-      "date": "2026-08-10",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": 2395,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-08-13-substrate-kit-v1-21-0",
-      "date": "2026-08-13",
-      "model": "opus-5",
-      "effort": "high",
-      "task_class": "mechanical refactor",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate born-red hold + telemetry-row (fixed in-PR); kit check --strict 16 findings -> 2 (14 false-wall dispositioned; orientation-budget + enforcement-unwired flagged out-of-scope under the oracle freeze)",
-        "merged_pr": 2436,
-        "reverted_within_window": null
-      }
-    },
-    {
-      "session": "2026-12-16-btd6-data-v58-1",
-      "date": "2026-12-16",
-      "model": "opus-5",
-      "effort": "medium",
-      "task_class": "feature build",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": null,
-        "checker_findings": "born-red hold only; Codex clean at 1a0ac4f9",
-        "merged_pr": 2470,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-12-16-btd6-prices-routing",
       "date": "2026-12-16",
@@ -7368,6 +7332,48 @@
         "merged_pr": null,
         "reverted_within_window": null
       }
+    },
+    {
+      "session": "2026-12-26-awareness-plan",
+      "date": "2026-12-26",
+      "model": "gpt-6",
+      "effort": null,
+      "task_class": "kernel/architecture design",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": false,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-website-stages-plan",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "kernel/architecture design",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-setup-honest-private",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
     }
   ],
   "env_usage": [
@@ -8105,13 +8111,13 @@
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 206,
+          "line": 201,
           "layer": "services",
           "has_default": true
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 490,
+          "line": 407,
           "layer": "services",
           "has_default": true
         }
@@ -8196,7 +8202,7 @@
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 204,
+          "line": 199,
           "layer": "services",
           "has_default": true
         }
@@ -8226,7 +8232,7 @@
         },
         {
           "file": "disbot/services/setup_ai_advisor.py",
-          "line": 477,
+          "line": 394,
           "layer": "services",
           "has_default": true
         }

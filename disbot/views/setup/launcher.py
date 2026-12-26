@@ -309,7 +309,7 @@ class SetupLauncherView(discord.ui.View):
             return
 
         from services.guild_snapshot import collect as collect_snapshot
-        from services.setup_ai_advisor import build_advisor
+        from services.setup_plan import DeterministicAdvisor
         from views.setup.ai_review.main_panel import (
             AIReviewPanelView,
             build_ai_review_embed,
@@ -319,8 +319,8 @@ class SetupLauncherView(discord.ui.View):
             return
         try:
             snapshot = await collect_snapshot(guild)
-            advisor = build_advisor()
-            draft = await advisor.suggest(snapshot)
+            # The name rules: nothing about the server leaves the bot here.
+            draft = await DeterministicAdvisor().suggest(snapshot)
         except Exception:
             logger.exception("setup launcher: advisor flow failed")
             await self._deny(
