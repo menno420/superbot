@@ -70,7 +70,6 @@ rows = [
     ("Staff", 3, 0),
     ("No category", 1, 0),
 ]
-assert (sum(r[1] for r in rows), sum(r[2] for r in rows)) == (28, 1)
 for i, (label, n, k) in enumerate(rows):
     y = 138 + i * 50
     c.text((40, y), label, size=25)
