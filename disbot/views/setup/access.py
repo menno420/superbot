@@ -9,7 +9,7 @@ import discord
 from core.runtime import usage
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import setup_access, setup_channel, setup_session
-from services.setup_capabilities import Action, assess
+from services.setup_capabilities import Action, assess, can_clean_up_anywhere
 from services.setup_permission_guide import PERMISSIONS
 from services.setup_review import DEFAULTS, FEATURES, Review, review
 from views.base import BaseView
@@ -173,10 +173,15 @@ class AccessView(BaseView):
             else _READ_ONLY
         )
         if self.first_setup and self.writable:
-            note = (
-                "New here? **All steps** asks everything, starting with what kind "
-                "of server you run.\n" + note
+            starter = (
+                "Start by choosing what kind of server you run. Spam cleanup only "
+                "works where SuperBot can manage messages."
+                if can_clean_up_anywhere(self.member.guild)
+                else "You can continue without starter sets or spam cleanup. To include "
+                "them, allow Manage Messages for SuperBot in a text channel it can "
+                "read and write in, then press **Check again**."
             )
+            note = f"New here? **All steps** walks through the available sections. {starter}\n{note}"
         if "workspace" in self.selected and self.writable:
             note += " The separate workspace button posts setup for the owner, admins and delegates."
         if any(
