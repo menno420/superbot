@@ -147,6 +147,10 @@ async def _open_member(
         from views.roles.role_places import build_role_places
 
         return await build_role_places(interaction)
+    if name.partition(".")[0] == "guide":
+        from views.guide import build_guide
+
+        return await build_guide(interaction, name.partition(".")[2] or "member")
     if name == "news":
         from views.whats_new import WhatsNewView
 

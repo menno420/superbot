@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T14:22:52Z",
+    "generated_at": "2026-12-26T14:54:22Z",
     "build": {
-      "commit": "f33fdc7c4",
-      "subject": "Explain a missing permission instead of opening settings that cannot solve it",
-      "committed_at": "2026-12-26T14:22:52Z"
+      "commit": "dfdf7168",
+      "subject": "Merge pull request #2703 from menno420/claude/whats-new",
+      "committed_at": "2026-12-26T14:54:22Z"
     },
     "schema_version": 1,
     "counts": {
@@ -16,13 +16,13 @@
       "updates": 60,
       "env_vars": 49,
       "cogs": 60,
-      "commands": 549,
+      "commands": 551,
       "setting_keys": 146,
       "setting_domains": 25,
       "typed_settings": 124,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 60
+      "bot_changelog": 61
     }
   },
   "catalogue": [
@@ -1222,7 +1222,8 @@
         "discovery"
       ],
       "entry_points": [
-        "help"
+        "help",
+        "guide"
       ],
       "related_subsystems": [],
       "capabilities": [
@@ -3826,6 +3827,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-26-guides.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Guides and handy commands",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-26-discovery-parity.md",
       "date": "2026-12-26",
       "title": "2026-12-26 — Keep Help and delegated controls in agreement",
@@ -4176,17 +4185,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-bet-and-inventory-fixes.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Lost bets, the full inventory and old buttons",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "A guide and handy commands",
+      "kind": "feature",
+      "summary": "Type /guide to read how the bot works, one page at a time: levels, coins, games and getting help. It also has a list of handy commands that Help does not show. Staff get a guide of their own, from the first set-up to when something does not work. Asking Help \"how does the bot work\" finds it too."
+    },
     {
       "date": "2026-12-26",
       "title": "See what is new in SuperBot",
@@ -4549,20 +4556,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-21-reconcile",
-      "date": "2026-07-21",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-25-reconcile",
       "date": "2026-07-25",
@@ -7337,6 +7330,20 @@
     },
     {
       "session": "2026-12-26-whats-new",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-guides",
       "date": "2026-12-26",
       "model": "opus-5.6",
       "effort": "low",
@@ -12403,6 +12410,33 @@
       "subsystem": "help",
       "is_cog": true,
       "commands": [
+        {
+          "name": "guide",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [
+            "guides",
+            "cheatsheet"
+          ],
+          "brief": "How the bot works, from start to finish, and handy commands.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "guide",
+          "type": "slash",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [],
+          "brief": "Shows how the bot works, step by step, and handy commands.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
         {
           "name": "help",
           "type": "prefix",

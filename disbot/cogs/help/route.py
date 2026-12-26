@@ -273,6 +273,10 @@ def resolve_route(name: str, *, bot: commands.Bot) -> HelpRoute:
     """
     n = name.strip().lower()
 
+    if n in {"guide", "guides", "cheatsheet"}:
+        # Somebody looking for the guide wants to open it, not read about it.
+        return HelpRoute(key=name, kind="unknown")
+
     if n in SUBSYSTEM_ALIAS_OVERRIDES:
         return HelpRoute(
             key=name,

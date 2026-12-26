@@ -35,6 +35,12 @@ Right under the heading, say who can use it: `> For everyone` or `> For staff`. 
 
 ---
 
+## 2026-12-26 — A guide and handy commands (feature)
+
+> For everyone
+
+Type /guide to read how the bot works, one page at a time: levels, coins, games and getting help. It also has a list of handy commands that Help does not show. Staff get a guide of their own, from the first set-up to when something does not work. Asking Help "how does the bot work" finds it too.
+
 ## 2026-12-26 — See what is new in SuperBot (feature)
 
 > For everyone

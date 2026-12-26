@@ -57,6 +57,30 @@ def _task(
 #: Jobs by the words people use. One destination each; keep titles as "do this".
 TASKS: tuple[Entry, ...] = (
     _task(
+        "Guide: how the bot works",
+        "member:guide",
+        "help",
+        "guide manual tutorial beginner getting started explain basics learn members handleiding uitleg gids beginnen hoe werkt",
+        "How the bot works, step by step. Or use `/guide`.",
+        "📖",
+    ),
+    _task(
+        "Read the guide for owners and staff",
+        "member:guide.staff",
+        "moderation",
+        "guide manual tutorial admin administrator moderator owner server beheerder eigenaar handleiding uitleg gids",
+        "From the first set-up to when something does not work.",
+        "🛡️",
+    ),
+    _task(
+        "See handy commands",
+        "member:guide.handy",
+        "help",
+        "cheat sheet cheatsheet useful commands list of commands shortcuts tips tricks hidden commands spiekbriefje handige commando commandos lijst",
+        "Useful commands that Help does not list, with an example of each.",
+        "⚡",
+    ),
+    _task(
         "Look something up in Bloons TD 6",
         "panel:btd6",
         "btd6",
