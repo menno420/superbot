@@ -44,8 +44,11 @@ def _guild(permissions=None):
     guild = SimpleNamespace(id=1, owner_id=99, unavailable=False, text_channels=[])
     guild.me = SimpleNamespace(
         id=2,
-        guild_permissions=permissions
-        or discord.Permissions(moderate_members=True, kick_members=True, ban_members=True),
+        guild_permissions=discord.Permissions(
+            moderate_members=True, kick_members=True, ban_members=True
+        )
+        if permissions is None
+        else permissions,
     )
     return guild
 
@@ -123,7 +126,7 @@ async def test_saved_but_broken_says_why_and_comes_first():
     check = await _collect(guild, limits={"logging": "Choose a private staff channel."})
     assert [item.key for item in check.attention][0] == "moderation"
     text = _text(check_embed(check))
-    assert "not allowed to time out or ban" in text
+    assert "not allowed to time out or ban members" in text
     assert "Choose a private staff channel." in text
 
 
@@ -246,3 +249,51 @@ def test_cards_draw_on_every_size():
     many = [(f"Category {n}", n, 60 - n) for n in range(12)]
     assert render_places_card("Where?", many, "plain")
     assert render_places_card("Where?", [], "plain")
+
+
+@pytest.mark.asyncio
+async def test_a_missing_permission_explains_discord_instead_of_opening_settings():
+    """Seen live: the button opened settings that could not solve it."""
+    guild = _guild(discord.Permissions.none())
+    check = await _collect(guild, done={"moderation"})
+    first = check.attention[0]
+    assert first.note == (
+        "I am not allowed to time out, kick or ban members in this server."
+    )
+    view = ServerCheckView(_viewer(guild), check)
+    interaction = MagicMock()
+    interaction.response.send_message = AsyncMock()
+    with patch("views.settings.destinations.open_destination", AsyncMock()) as opened:
+        await view._fix.callback(interaction)
+    opened.assert_not_awaited()
+    text = _text(interaction.response.send_message.await_args.kwargs["embed"])
+    for name in ("Timeout Members", "Kick Members", "Ban Members"):
+        assert name in text
+    assert interaction.response.send_message.await_args.kwargs["ephemeral"]
+
+
+def test_every_category_is_in_the_picture():
+    from utils import check_card
+
+    drawn = []
+
+    class Canvas:
+        draw = MagicMock(textlength=lambda *_a, **_k: 10)
+
+        def text(self, _xy, words, **_):
+            drawn.append(words)
+
+        def panel(self, *_a, **_k): ...
+        def font(self, *_a, **_k): ...
+        def to_jpeg(self, **_):
+            return b"x"
+
+    places = [(f"C{n}", 1, 2) for n in range(12)]
+    with (
+        patch.object(check_card, "open_canvas", return_value=Canvas()),
+        patch.object(check_card, "shade"),
+    ):
+        check_card.render_places_card("Where?", places, "plain")
+    assert "4 more" in drawn
+    totals = [int(t.split(" of ")[1]) for t in drawn if " of " in t]
+    assert sum(totals) == 36

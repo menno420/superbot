@@ -268,6 +268,11 @@ a second menu, health or graph system; an image service for charts; converting e
   `utils/check_card.py` draws it like the character and member card, `views/setup/server_check.py` has the buttons. It
   uses the background the server chose. Drawing goes through `score_picture_service.draw`, the shared way, so the usage
   graph kept its own delivery.
+- **Seen live on 26 December** on the Showcase server, as owner: the setup steps, Check changes, one by one, back, the
+  server check, its channels and the text version. Nothing was applied. A member is not offered `/setup-advanced`. The
+  "channels: 1 op(s)" of that morning was level-up messages in #general. The check also found that SuperBot may not time
+  out, kick or ban there; its button led to settings that cannot solve that, so it explains the Discord permission now.
+  Not seen live: applying, a partial failure, a phone.
 - **Left in the server check:** a way to say "I want it this way" needs storage; today a channel can only be left out
   in the spam filter's own settings. Server Management still shows its own list.
 - **Left:** the texts inside the single setup sections still use builder words (82 of 133 left, see
