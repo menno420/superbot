@@ -518,11 +518,41 @@ class ChannelCog(commands.Cog):
     )
     @is_admin_or_owner()
     async def channel_info(self, ctx, channel_name: str):
+        # Bind the request now, but read current permissions only on private open.
+        if channel_name.startswith("<#") and channel_name.endswith(">"):
+            value = channel_name[2:-1]
+            ids = [int(value)] if value.isdecimal() else []
+        elif (
+            channel_name.isdecimal()
+            and resources.resolve_channel(ctx.guild, channel_id=channel_name)
+            is not None
+        ):
+            ids = [int(channel_name)]
+        else:
+            ids = [ch.id for ch in ctx.guild.channels if ch.name == channel_name]
+
         async def build(interaction: discord.Interaction) -> tuple[discord.Embed, None]:
-            channel = self._resolve_channel(interaction.guild, channel_name)
-            if channel:
-                return channel_details(channel, interaction.guild.me), None
-            return discord.Embed(description="Channel not found."), None
+            if len(ids) > 1:
+                examples = "\n".join(
+                    f"<#{cid}> · `!channelinfo {cid}`" for cid in ids[:10]
+                )
+                return discord.Embed(
+                    title="Choose a channel",
+                    description=(
+                        f"{len(ids)} channels matched. Use a channel mention or ID. "
+                        f"Showing {min(10, len(ids))} matches.\n{examples}"
+                    ),
+                ), None
+            if ids:
+                channel = resources.resolve_channel(
+                    interaction.guild, channel_id=ids[0]
+                )
+                if channel is not None:
+                    return channel_details(channel, interaction.guild.me), None
+            target = f"Channel {ids[0]}" if ids else "Channel"
+            return discord.Embed(
+                description=f"{target} not found. Check the channel and retry with `!channelinfo <ID>`."
+            ), None
 
         await launch_private(ctx, build)
 

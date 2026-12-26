@@ -143,3 +143,9 @@ No Discord account or server was used. These checks complement the historical ac
 - #2680 reproduced public personal or staff result labels and query exposure on Back. For a sensitive or mixed result set, check the prefix reply shows a generic launcher and refuses a different account. Revoke before opening and expect fresh results. Open a public activity and return to results privately. Typed prefix requests themselves remain visible in the channel. Use /help for a private question.
 
 Still open for separate testing are persistent controls across real releases, interrupted activities, quiet XP and invitation preferences, weekly winner retries under preference changes, and recovery of older server configurations. Do not exercise recovery with real OAK material. No overwrite mutation, AI enablement or migration was added.
+
+### Cloud follow-up · report identity and delivery
+
+Synthetic tests only. #2677 checks current guild authority after loading a gated report and between pages. It cannot retract earlier deliveries. Four more regressions reproduced on the integrated branch. A duplicate name picked the first channel, and an open launcher could follow a replacement by name, numeric name or mention fallback. The report now pins IDs, reloads the same channel on open and offers private exact-ID choices for ambiguous names. No channel mutation route changed.
+
+On Acceptance, compare the owner's private `!channelinfo general` and `!channelinfo 1586133694912135333` reports. Check ID, category sync, explicit SuperBot overwrite and effective access. The ordinary account should see only a launcher and cannot open it. Keep deletion, duplicate names and revocation during loading in fixtures unless separately approved.
