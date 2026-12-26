@@ -246,6 +246,7 @@ async def test_written_delete_previews_privately_and_cancel_prevents_replay():
         refusal, controls = await build(interaction)
         assert controls is None
         assert "Manage Roles" in refusal.description
+        assert "above the target role" in refusal.description
         interaction.guild.me.guild_permissions.manage_roles = True
         preview, controls = await build(interaction)
         assert "ID 42" in preview.description
