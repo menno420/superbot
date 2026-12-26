@@ -11,7 +11,7 @@ import discord
 from discord.ext import commands
 
 from config import is_platform_owner
-from core.runtime import usage
+from core.runtime import guild_resources, usage
 from core.runtime.interaction_helpers import safe_defer
 from core.runtime.permission_checks import member_has_perms_or_owner
 from utils.hub_registry import get_hub
@@ -88,6 +88,18 @@ class PrivateLauncher(BaseView):
             interaction.user, **{self.permission: True}
         )
 
+    def _can_deliver(self, interaction: discord.Interaction) -> bool:
+        """The click's member snapshot can outlive a role change during a query."""
+        if self.permission in (None, "member", "platform_owner"):
+            return self._authorized(interaction)
+        guild = interaction.guild
+        if guild is None or guild.id != self.guild_id:
+            return False
+        member = guild_resources.resolve_member(guild, self.actor_id)
+        return member is not None and member_has_perms_or_owner(
+            member, **{self.permission: True}
+        )
+
     @discord.ui.button(label="Open privately", style=discord.ButtonStyle.primary)
     async def open_panel(
         self, interaction: discord.Interaction, _: discord.ui.Button
@@ -121,6 +133,12 @@ class PrivateLauncher(BaseView):
                 return
             try:
                 result = await self.build(interaction)
+                if not self._can_deliver(interaction):
+                    observed.outcome = "denied"
+                    await interaction.edit_original_response(
+                        content="Could not verify access. Run the command again."
+                    )
+                    return
                 if isinstance(result, PrivateExport):
                     # Every click gets its own file handle. Never reuse a closed upload.
                     await interaction.edit_original_response(
@@ -135,6 +153,10 @@ class PrivateLauncher(BaseView):
                     return
                 panels = result if isinstance(result, list) else [result]
                 embed, view = panels[0]
+                files = help_nav_attachments(view) if view is not None else []
+                message = await interaction.edit_original_response(
+                    embed=embed, view=view, attachments=files
+                )
             except Exception:
                 # The standard error handler logs the failure, but cannot reply
                 # after defer. Resolve the private thinking state before re-raising.
@@ -142,13 +164,16 @@ class PrivateLauncher(BaseView):
                     content="Could not open this panel. Please try again."
                 )
                 raise
-            files = help_nav_attachments(view) if view is not None else []
-            message = await interaction.edit_original_response(
-                embed=embed, view=view, attachments=files
-            )
             if view is not None and hasattr(view, "message"):
                 view.message = message  # type: ignore[attr-defined]
             for extra, controls in panels[1:]:
+                if not self._can_deliver(interaction):
+                    observed.outcome = "denied"
+                    await interaction.followup.send(
+                        "Could not verify access to more pages. Run the command again.",
+                        ephemeral=True,
+                    )
+                    return
                 followup = await interaction.followup.send(
                     embed=extra,
                     view=controls,
