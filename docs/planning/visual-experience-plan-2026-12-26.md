@@ -1,6 +1,6 @@
 # A SuperBot that shows what it does
 
-> **Status:** `plan` — written 2026-12-26 from the owner's direction (Q-0285). Rows 1 to 6 are built, the rest is not.
+> **Status:** `plan` — written 2026-12-26 from the owner's direction (Q-0285). Rows 1 to 7 are built, the rest is not.
 > He chose the [Decisions](#decisions) the same day.
 > Source code and merged PRs win. Order of work: [`NEXT-TASKS.md`](../NEXT-TASKS.md).
 
@@ -227,7 +227,7 @@ Each row is one or two PRs, useful alone. Rows 5 to 8 do not depend on each othe
 | 4 ✔ | **Coverage chart** and shared delivery | M | same numbers in text; hidden channel names never reach the renderer; 95% ready within a second on Railway |
 | 5 ✔ | **What's new** | M | off by default; a restart or second deploy never repeats a post |
 | 6 ✔ | **Guides and cheat sheet** | M | same page from Help and from a Dutch or English question; a member sees no staff command |
-| 7 | **My SuperBot and one collection** with the shared bar | S | nothing new is public; hidden features stay hidden |
+| 7 ✔ | **My SuperBot and one collection** with the shared bar | S | nothing new is public; hidden features stay hidden |
 | 8 | **Portrait trial** in one test server | M | the safeguards above, then the owner decides |
 
 **Checks for every row:** unit tests, a stored text snapshot of each screen in short and detailed form, limits of an
@@ -281,6 +281,8 @@ a second menu, health or graph system; an image service for charts; converting e
   `disbot/data/json/guides.json`; `services/guides.py` leaves out each line whose command the reader may not use, with
   rights read again at every press. The cheat sheet is a hand-picked list there, not a mark on commands. A test types
   every example against the real bot. The website does not show the guides yet.
+- **My SuperBot:** `services/my_superbot.py` reads, `views/profile/home.py` draws. The picture is the member card; all
+  it says is in the text too. Fish and creatures use `utils/progress.py`. Settings moved behind **My choices**.
 - **Left in the server check:** a way to say "I want it this way" needs storage; today a channel can only be left out
   in the spam filter's own settings. Server Management still shows its own list.
 - **Left:** the texts inside the single setup sections still use builder words (82 of 133 left, see
@@ -288,7 +290,7 @@ a second menu, health or graph system; an image service for charts; converting e
 
 ## First session
 
-This was rows 1 and 2. Rows 3 and 4 followed the same day; row 5 too; row 6 as well; the next session starts at row 7.
+This was rows 1 and 2. Rows 3 and 4 followed the same day; row 5 too; rows 6 and 7 as well; the next session starts at row 8.
 
 > Work on `menno420/superbot`. Read `.claude/CLAUDE.md`, `docs/planning/visual-experience-plan-2026-12-26.md` and
 > BUG-0037 and BUG-0038 in `docs/health/bug-book.md`. Check open PRs and claims. Build row 1 of "Order of work" in one

@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T14:54:22Z",
+    "generated_at": "2026-12-26T15:23:47Z",
     "build": {
-      "commit": "dfdf7168",
-      "subject": "Merge pull request #2703 from menno420/claude/whats-new",
-      "committed_at": "2026-12-26T14:54:22Z"
+      "commit": "7eac7f1c",
+      "subject": "Answer /guide privately from the start and list it as opened from Help",
+      "committed_at": "2026-12-26T15:23:47Z"
     },
     "schema_version": 1,
     "counts": {
@@ -22,7 +22,7 @@
       "typed_settings": 124,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 61
+      "bot_changelog": 62
     }
   },
   "catalogue": [
@@ -3819,6 +3819,14 @@
       "self_initiated": false
     },
     {
+      "file": "2026-12-26-my-superbot.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — My SuperBot is about you",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-26-help-details.md",
       "date": "2026-12-26",
       "title": "2026-12-26 — Restricted Help details",
@@ -4177,17 +4185,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-bloons-fixes.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Bloons: texts that work, answers you can read",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "My SuperBot is about you",
+      "kind": "improvement",
+      "summary": "/myprofile now opens with your level, the adventures you can continue, coins that are ready, your fish and creatures, and your favorites. Your settings are one press further, under My choices. Only you see this page, and what you hide from your menus stays away here too."
+    },
     {
       "date": "2026-12-26",
       "title": "A guide and handy commands",
@@ -4556,20 +4562,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-25-reconcile",
-      "date": "2026-07-25",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-27-reconcile",
       "date": "2026-07-27",
@@ -7344,6 +7336,20 @@
     },
     {
       "session": "2026-12-26-guides",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-my-superbot",
       "date": "2026-12-26",
       "model": "opus-5.6",
       "effort": "low",

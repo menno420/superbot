@@ -29,6 +29,7 @@ from utils.fishing.fish import (
     max_size_rank_for_level,
     species_for_venue,
 )
+from utils.progress import bar, count_bar
 from utils.ui_constants import GAME_COLOR
 from views.base import HubView
 from views.fishing.bait_shop import BaitShopView, build_bait_embed
@@ -123,7 +124,8 @@ def build_fishlog_embed(
         color=_FISHING_COLOR,
     )
     embed.description = (
-        f"**{caught}/{len(known)}** kinds · **{total}** caught · "
+        f"{bar(caught, len(known))} **{caught}/{len(known)}** kinds · "
+        f"**{total}** caught · "
         f"level **{level}/{MAX_LEVEL}**"
     )
     for venue, label in (
@@ -132,9 +134,11 @@ def build_fishlog_embed(
     ):
         cap = max_size_rank_for_level(level, venue)
         lines = _venue_log_lines(log, venue, cap, records)
+        kinds = species_for_venue(venue)
+        here = sum(1 for kind in kinds if log.get(kind.name))
         if lines:
             embed.add_field(
-                name=label,
+                name=f"{label} · {count_bar(here, len(kinds))}",
                 value="\n".join(lines),
                 inline=False,
             )

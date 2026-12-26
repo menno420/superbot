@@ -494,19 +494,23 @@ def _link(game: Game) -> str:
     return f"[{label}](https://discord.com/channels/{game.guild_id}/{place}/{message})"
 
 
+def in_progress(game: Game) -> str:
+    """One adventure in a line: where it is, and the way back to it."""
+    title = game.story.title if game.story else "A story that is gone"
+    state = {service.LOBBY: "gathering players", service.PAUSED: "paused"}.get(
+        game.status,
+        f"turn {game.state.turn}" if game.state else "",
+    )
+    return f"{game.level.emoji} {title} · {state} · {_link(game)}"
+
+
 def mine_embed(
     games: list[Game],
     found: dict[str, dict[str, int]],
     invented: Sequence[Story] = (),
 ) -> discord.Embed:
     lines = ["**In progress**"]
-    for game in games:
-        title = game.story.title if game.story else "A story that is gone"
-        state = {service.LOBBY: "gathering players", service.PAUSED: "paused"}.get(
-            game.status,
-            f"turn {game.state.turn}" if game.state else "",
-        )
-        lines.append(f"{game.level.emoji} {title} · {state} · {_link(game)}")
+    lines += [in_progress(game) for game in games]
     if not games:
         lines.append("No active games here. Choose Adventures below to start one.")
     # Of the AI's stories only the ones this member finished, or it is a long list.
@@ -539,6 +543,7 @@ __all__ = [
     "MineView",
     "SetupView",
     "home_embed",
+    "in_progress",
     "is_staff",
     "mine_embed",
     "post_lobby",

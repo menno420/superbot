@@ -35,6 +35,12 @@ Right under the heading, say who can use it: `> For everyone` or `> For staff`. 
 
 ---
 
+## 2026-12-26 — My SuperBot is about you (improvement)
+
+> For everyone
+
+/myprofile now opens with your level, the adventures you can continue, coins that are ready, your fish and creatures, and your favorites. Your settings are one press further, under My choices. Only you see this page, and what you hide from your menus stays away here too.
+
 ## 2026-12-26 — A guide and handy commands (feature)
 
 > For everyone
