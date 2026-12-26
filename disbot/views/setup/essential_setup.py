@@ -36,7 +36,7 @@ import discord
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.persistent_views import PersistentView
 from services import setup_access, setup_essentials, setup_session
-from services.setup_capabilities import Action, assess
+from services.setup_capabilities import Action, assess, can_clean_up_anywhere
 from views.base import BaseView
 
 if TYPE_CHECKING:
@@ -196,10 +196,7 @@ class EssentialFlow:
             self.index += 1
 
     def can_clean_up(self) -> bool:
-        return any(
-            assess(Action.CLEANUP, self.guild, channel=c).available
-            for c in self.guild.text_channels
-        )
+        return can_clean_up_anywhere(self.guild)
 
     @property
     def everything_answered(self) -> bool:

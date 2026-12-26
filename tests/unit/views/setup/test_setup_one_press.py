@@ -216,6 +216,9 @@ def test_a_new_server_sees_all_steps_highlighted(session, highlighted):
 
 @pytest.mark.parametrize("selected", [DEFAULTS, frozenset(FEATURES)])
 def test_a_first_setup_asks_the_kind_of_server(selected):
+    guidance = _access(None, _guild()).text()
+    assert "what kind of server" in guidance
+    assert "only works where" in guidance
     flow = es.EssentialFlow(_member(), _guild())
     flow.configure(selected, manual=False, resume=None, first_setup=True)
     assert isinstance(flow.current_view(), es.ServerTypeStep)
@@ -226,6 +229,9 @@ def test_a_first_setup_asks_the_kind_of_server(selected):
     for channel in guild.text_channels:
         channel.permissions_for.side_effect = None
         channel.permissions_for.return_value = guild.me.guild_permissions
+    guidance = _access(None, guild).text()
+    assert "what kind of server" not in guidance
+    assert "Manage Messages" in guidance and "Check again" in guidance
     flow = es.EssentialFlow(_member(), guild)
     flow.configure(selected, manual=False, resume=None, first_setup=True)
     assert not isinstance(flow.current_view(), es.ServerTypeStep)
