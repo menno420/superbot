@@ -12,8 +12,7 @@ The category picker stays single-select on purpose: a batch of channels
 shares one category.  It is the shared windowed
 ``views.paginated_select.attach_windowed_select`` (◀/▶ nav over a long
 category list — no front-truncation, the #1040 class).  ``_CustomNameModal``
-appends to the chosen set rather than replacing it, so custom and preset
-names compose.
+edits the custom list without disturbing the preset selection.
 """
 
 from __future__ import annotations
@@ -29,7 +28,7 @@ from core.runtime.panel_recovery import restore_parent_or_send_fresh
 from services.channel_lifecycle_service import ChannelLifecycleService
 from services.lifecycle import BLOCKED
 from utils.ui_constants import ERROR_COLOR, SUCCESS_COLOR, WARNING_COLOR
-from views.base import BaseView
+from views.base import BaseView, interaction_is_admin
 from views.channels._helpers import _CATEGORY_PRESETS, _NAME_PRESETS
 from views.navigation import attach_back_button
 from views.paginated_select import attach_windowed_select
@@ -55,11 +54,13 @@ class _CreateSubView(BaseView):
         self.selected_presets: list[str] = []
         self.custom_names: list[str] = []
         self.chosen_cat: str | None = None
+        self._applying = False
+        self._categories = {c.name: c.id for c in ctx.guild.categories}
 
         # Category options: existing guild categories first, then presets.
         # Windowed below (◀/▶) — no front-truncation, so a guild with many
         # categories keeps every one selectable (the #1040 class).
-        existing_cats = [c.name for c in ctx.guild.categories]
+        existing_cats = list(self._categories)
         cat_options = [
             discord.SelectOption(label=c, description="Existing category")
             for c in existing_cats
@@ -168,7 +169,7 @@ class _CreateSubView(BaseView):
             description=(
                 "Pick one or more names and a category, then press "
                 "**Create Channel**.\n"
-                "Click **Custom Name** to add your own name to the set."
+                "Use **Custom names** to paste or edit a list, one per line. Existing text channels in the same category stay unchanged."
             ),
             color=SUCCESS_COLOR,
         )
@@ -180,13 +181,19 @@ class _CreateSubView(BaseView):
         )
         embed.add_field(
             name="Selected category",
-            value=f"`{self.chosen_cat}`" if self.chosen_cat else "*(none)*",
+            value=(
+                f"`{self.chosen_cat}` · inherits category permissions"
+                if self.chosen_cat in self._categories
+                else f"New · `{self.chosen_cat}` · server defaults, no privacy lock"
+                if self.chosen_cat
+                else "No category · server defaults, no privacy lock"
+            ),
             inline=True,
         )
         return embed
 
     @discord.ui.button(
-        label="Custom Name",
+        label="Custom names",
         style=discord.ButtonStyle.grey,
         emoji="✏️",
         row=2,
@@ -213,22 +220,80 @@ class _CreateSubView(BaseView):
             )
             return
 
-        if not await safe_defer(interaction, ephemeral=True):
+        if not interaction_is_admin(interaction) or not interaction.guild:
+            await interaction.response.send_message(
+                "Channel setup access is required.", ephemeral=True
+            )
             return
-
+        if self._applying or self.is_finished():
+            await interaction.response.send_message(
+                "Already submitted. Check the channel list.", ephemeral=True
+            )
+            return
         guild = interaction.guild
+        category_name = self.chosen_cat
+        category_id = self._categories.get(category_name) if category_name else None
+        if category_name:
+            matches = [
+                c.id
+                for c in guild.categories
+                if c.name.casefold() == category_name.casefold()
+            ]
+            if matches != ([category_id] if category_id is not None else []):
+                await interaction.response.send_message(
+                    "Category changed or ambiguous. Reopen Channels and check access before creating.",
+                    ephemeral=True,
+                )
+                return
+        existing = (
+            {
+                c.name.casefold()
+                for c in guild.text_channels
+                if c.category_id == category_id
+            }
+            if category_id or not category_name
+            else set()
+        )
+        pending = [name for name in names if name.casefold() not in existing]
+        if not pending:
+            await interaction.response.send_message(
+                "All selected text channels already exist here. Nothing changed.",
+                ephemeral=True,
+            )
+            return
+        taken = {c.name.casefold() for c in guild.channels}
+        conflicts = [
+            n
+            for n in pending
+            if n.casefold() in taken
+            or (category_name and category_name.casefold() == n.casefold())
+        ]
+        if conflicts:
+            await interaction.response.send_message(
+                "Already used outside this selection. Change these names before creating: "
+                + ", ".join(conflicts),
+                ephemeral=True,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+            return
+        self._applying = True
+        if not await safe_defer(interaction, ephemeral=True):
+            self._applying = False
+            return
 
         # Channel + category creation route through the audited lifecycle seam
         # (P0-4 PR 2, Q-0100). A category failure blocks the whole batch — every
         # channel would otherwise land in the wrong place.
         result = await ChannelLifecycleService().create_channels(
             guild,
-            names,
+            pending,
             interaction.user,
-            category_name=self.chosen_cat or None,
+            category_id=category_id,
+            category_name=None if category_id else category_name,
             actor_type="admin",
         )
         if result.outcome == BLOCKED:
+            self._applying = False
             await interaction.followup.send(f"❌ {result.first_error}", ephemeral=True)
             return
 
@@ -260,6 +325,12 @@ class _CreateSubView(BaseView):
             failed=failed,
         )
 
+        if len(pending) != len(names):
+            result_embed.add_field(
+                name="Already present", value=f"{len(names) - len(pending)} unchanged"
+            )
+        if forbidden or failed:
+            await interaction.followup.send(embed=result_embed, ephemeral=True)
         for item in self.children:
             item.disabled = True
 
@@ -320,7 +391,7 @@ class _CreateSubView(BaseView):
         if renamed:
             embed.add_field(
                 name="✏️ Renamed (name was taken / sanitised)",
-                value="\n".join(renamed),
+                value="\n".join(renamed)[:1024],
                 inline=False,
             )
         if forbidden:
@@ -351,32 +422,71 @@ class _CreateSubView(BaseView):
         self.stop()
 
 
-class _CustomNameModal(discord.ui.Modal, title="Custom Channel Name"):  # type: ignore[call-arg]
+class _CustomNameModal(discord.ui.Modal, title="Custom text channels"):  # type: ignore[call-arg]
     channel_name = discord.ui.TextInput(  # type: ignore[var-annotated]
-        label="Channel name",
-        placeholder="e.g. my-channel",
+        label="Names, one per line (up to 20)",
+        style=discord.TextStyle.paragraph,
+        placeholder="general-chat\ngame-night\nscreenshots",
+        max_length=440,
+    )
+    category = discord.ui.TextInput(  # type: ignore[var-annotated]
+        label="New category (server defaults, not private)",
+        required=False,
         max_length=100,
     )
 
     def __init__(self, view: _CreateSubView):
         super().__init__()
         self._view = view
+        self.channel_name.default = "\n".join(view.custom_names)
+        if view.chosen_cat and view.chosen_cat not in view._categories:
+            self.category.default = view.chosen_cat
 
     async def on_submit(self, interaction: discord.Interaction):
-        name = self.channel_name.value.strip().lower().replace(" ", "-")
-        # Append to the set (compose with presets) rather than replace, and
-        # avoid duplicates if the same custom name is entered twice.
-        if name and name not in self._view.custom_names:
-            self._view.custom_names.append(name)
+        names = list(
+            dict.fromkeys(
+                "-".join(line.lower().split())
+                for line in self.channel_name.value.splitlines()
+                if line.strip()
+            )
+        )
+        category = self.category.value.strip()
+        if not names or len(names) > 20 or any(len(n) > 100 or "`" in n for n in names):
+            await interaction.response.send_message(
+                "Enter 1–20 names, each up to 100 characters without backticks.",
+                ephemeral=True,
+            )
+            return
+        if category and (
+            "`" in category
+            or any(
+                c.name.casefold() == category.casefold()
+                for c in self._view.ctx.guild.categories
+            )
+        ):
+            await interaction.response.send_message(
+                "Use a new name without backticks or choose an existing category in the picker.",
+                ephemeral=True,
+            )
+            return
+        if (
+            self._view.is_finished()
+            or self._view._applying
+            or not interaction_is_admin(interaction)
+        ):
+            await interaction.response.send_message(
+                "Reopen Channels with setup access.", ephemeral=True
+            )
+            return
         if not await safe_defer(interaction):
             return
-        if self._view.manager_message:
-            # Use the recovery helper so a deleted parent doesn't leave
-            # the user with an updated name set they can't see.
-            await restore_parent_or_send_fresh(
-                interaction=interaction,
-                parent_message=self._view.manager_message,
-                channel=interaction.channel,
-                embed=self._view.build_embed(),
-                view=self._view,
-            )
+        self._view.custom_names = names
+        if category:
+            self._view.chosen_cat = category
+        await restore_parent_or_send_fresh(
+            interaction=interaction,
+            parent_message=self._view.manager_message or interaction.message,
+            channel=interaction.channel,
+            embed=self._view.build_embed(),
+            view=self._view,
+        )
