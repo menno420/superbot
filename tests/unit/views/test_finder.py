@@ -10,7 +10,7 @@ import pytest
 
 from cogs.help_cog import HelpCategoryView, HelpCog
 from services.help_projection import HelpProjection
-from services.task_finder import Entry
+from services.task_finder import TASKS, Entry
 from views import finder
 from views.roles import role_places
 from views.settings import destinations
@@ -215,17 +215,17 @@ def role_search(monkeypatch):
     return i
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "query",
-    [
-        "delete a role",
-        "rename a role",
-        "manage roles",
-        "rol verwijderen",
-        "rol hernoemen",
-    ],
+ROLE_QUERIES = (
+    "delete a role",
+    "rename a role",
+    "manage roles",
+    "rol verwijderen",
+    "rol hernoemen",
 )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("query", ROLE_QUERIES)
 async def test_delegated_slash_to_private_role_hub(role_search, query):
     i = role_search
     await HelpCog.help_slash.callback(HelpCog(i.client), i, name=query)
@@ -506,3 +506,104 @@ async def test_back_on_shared_child_never_reveals_another_actors_search(monkeypa
     assert other.followup.send.await_args.kwargs["ephemeral"]
     embed = other.followup.send.await_args.kwargs["embed"]
     assert "private query" not in str(embed.to_dict())
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "access",
+    [
+        "none",
+        "manage_roles",
+        "moderate_members",
+        "manage_messages",
+        "administrator",
+        "guild_owner",
+        "configured_moderator",
+        "configured_with_roles",
+        "platform_owner",
+    ],
+)
+@pytest.mark.parametrize("phrase", ROLE_QUERIES)
+async def test_real_help_matches_role_hub_for_each_actor(
+    role_search, monkeypatch, phrase, access
+):
+    from governance import GovernanceContext
+    from governance.resolver import resolve_member_tier
+    from views.roles.hub_panel import RoleHubPanelView
+
+    i = role_search
+    if access == "guild_owner":
+        i.guild.owner_id = i.user.id
+    if access == "platform_owner":
+        for path in (
+            "core.runtime.permission_checks.is_platform_owner",
+            "governance.resolver.is_platform_owner",
+        ):
+            monkeypatch.setattr(path, lambda uid: uid == 5)
+
+    if access in ("administrator", "guild_owner"):
+        i.user.guild_permissions = discord.Permissions.all()
+    elif access in ("manage_roles", "moderate_members", "manage_messages"):
+        i.user.guild_permissions = discord.Permissions(**{access: True})
+    else:
+        i.user.guild_permissions = discord.Permissions(
+            manage_roles=access == "configured_with_roles"
+        )
+
+    if access.startswith("configured"):
+        i.user.roles = [SimpleNamespace(id=222)]
+        monkeypatch.setattr(
+            "core.runtime.config_arbitration.get_moderator_tier_role",
+            AsyncMock(return_value=SimpleNamespace(value=222)),
+        )
+        assert (
+            await resolve_member_tier(GovernanceContext.from_interaction(i))
+            == "moderator"
+        )
+
+    await HelpCog.help_slash.callback(HelpCog(i.client), i, name=phrase)
+    reply = i.response.send_message.await_args.kwargs
+    assert reply["ephemeral"]
+    direct = any(
+        c.custom_id == "role:manage"
+        for c in RoleHubPanelView.for_actor(i.user).children
+    )
+    assert direct == (
+        access
+        in (
+            "administrator",
+            "guild_owner",
+            "manage_roles",
+            "configured_with_roles",
+            "platform_owner",
+        )
+    )
+    offered = any(
+        getattr(c, "label", "") == "Rename or delete a role"
+        for c in reply["view"].children
+    )
+    assert offered == direct
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "entry", [e for e in TASKS if e.panel_permission], ids=lambda e: e.title
+)
+@pytest.mark.parametrize(
+    "scope,sid", [("guild", None), ("category", 88), ("channel", 77)]
+)
+async def test_each_permission_gated_task_obeys_routing_after_search(
+    role_search, monkeypatch, entry, scope, sid
+):
+    """Cover new gated entries from the registry without another task list."""
+    i = role_search
+    i.user.guild_permissions = discord.Permissions(**{entry.panel_permission: True})
+    assert finder.private_result(entry)
+    assert entry in await finder.find_for(i, entry.title)
+    monkeypatch.setattr(
+        "services.command_routing.rules_or_empty",
+        AsyncMock(return_value={(scope, sid): {entry.subsystem: False}}),
+    )
+    assert entry not in await finder.find_for(i, entry.title)
+    with pytest.raises(destinations.DestinationError, match="no longer available"):
+        await destinations.open_task_action(i, entry)

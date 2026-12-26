@@ -155,3 +155,7 @@ On Acceptance, compare the owner's private `!channelinfo general` and `!channeli
 Automated only. Both `!deleterole` and Manage → Delete now review current names, exact IDs and cached counts before confirmation. The count is incomplete evidence. An unchanged count cannot prove membership is unchanged. Oversized previews require a smaller selection. Each target is independent. A changed name or count skips that role until a fresh review. Loss of actor access stops the remaining batch. Completed deletions cannot be rolled back.
 
 In Acceptance, only with separately approved disposable roles and permissions, compare the written and picker previews, then cancel. Test revocation before confirmation in fixtures unless an actual deletion is also authorized. Do not infer safety from a zero count.
+
+### Cloud regression matrix · no Discord account used
+
+Run `pytest tests/unit/views/test_finder.py`. The real slash Help handler and direct Role Hub agree on all five English and Dutch phrases for nine actor configurations. A configured moderator tier alone is insufficient for role management. The same moderator with Manage Roles can find it. Every task declaring a panel permission is also checked for private delivery and fresh guild, category and channel routing on search and open. This covers the task registry, not every command alias or persistent panel.
