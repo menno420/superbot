@@ -26,6 +26,7 @@ from views.ai.image_generation import denial
 from views.members import portrait as page
 from views.members.card import MemberCardView
 
+CLEAR = dict.fromkeys(image_people.POINTS, False)
 HERE = next(iter(portraits.TRIAL_SERVERS))
 
 
@@ -146,11 +147,12 @@ async def test_no_clear_yes_no_picture(monkeypatch, invented, expected, made):
 @pytest.mark.parametrize(
     ("values", "yes"),
     [
-        ({"data": {"kind": "invented"}}, True),
-        ({"data": {"kind": "other"}}, False),
+        ({"data": CLEAR}, True),
+        *(({"data": {**CLEAR, point: True}}, False) for point in CLEAR),
+        *(({"data": {**CLEAR, point: None}}, False) for point in CLEAR),
         ({"data": {}}, False),
-        ({"text": "invented"}, False),
-        ({"data": {"kind": "invented"}, "degraded": True}, False),
+        ({"text": "false"}, False),
+        ({"data": CLEAR, "degraded": True}, False),
     ],
 )
 async def test_only_a_clear_yes_is_a_yes(monkeypatch, values, yes):
