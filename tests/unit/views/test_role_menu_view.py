@@ -50,6 +50,31 @@ def _opts() -> list[dict]:
     ]
 
 
+@pytest.mark.parametrize("theme", ["default", "announcement", "game"])
+@pytest.mark.parametrize("limit", [0, 2])
+def test_dropdown_explains_replacement_across_themes(theme, limit):
+    menu = dict(_menu(max_roles=limit), theme=theme)
+    guild = FakeGuild([FakeRole(10), FakeRole(20)])
+    footer = rmv.build_menu_embed(menu, _opts(), guild).footer.text
+    assert "Unselected roles on this menu are removed" in footer
+    assert ("Choose up to 2" in footer) == bool(limit)
+    assert "tap again" not in footer
+
+
+@pytest.mark.parametrize(
+    "style,mode,expected",
+    [
+        ("button", "normal", "tap again"),
+        ("dropdown", "verify", "only ever adds"),
+        ("dropdown", "unique", "swaps"),
+    ],
+)
+def test_other_role_controls_retain_specific_guidance(style, mode, expected):
+    menu = dict(_menu(style, mode), theme="default")
+    guild = FakeGuild([FakeRole(10), FakeRole(20)])
+    assert expected in rmv.build_menu_embed(menu, _opts(), guild).footer.text
+
+
 def test_no_arg_construction_is_empty_and_safe():
     """The registry / manifest may instantiate the class with no args."""
     view = rmv.RoleMenuView()

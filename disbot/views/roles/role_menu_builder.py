@@ -457,6 +457,8 @@ class RoleMenuBuilder(BaseView):
         self.channel = channel
         self.parent = parent
         self.menu_id = menu_id
+        if menu_id is not None:
+            self.post_btn.label = "💾 Save"
         # The interaction that owns the (ephemeral) panel message. Ephemeral
         # messages can't be edited via Message.edit() — only through the
         # interaction/webhook token — so every live preview refresh routes
