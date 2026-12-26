@@ -154,6 +154,14 @@ def _private(
     return True
 
 
+def can_clean_up_anywhere(guild: discord.Guild) -> bool:
+    """Starter sets need one usable channel. This does not imply server-wide coverage."""
+    return any(
+        assess(Action.CLEANUP, guild, channel=channel).available
+        for channel in guild.text_channels
+    )
+
+
 def assess(
     action: Action,
     guild: discord.Guild,
