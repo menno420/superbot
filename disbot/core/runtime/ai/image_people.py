@@ -91,7 +91,8 @@ _SCHEMA: dict[str, Any] = {
 # model: "draw me a fox" is fine, "me as a pirate" is not.
 _SELF = re.compile(
     r"\b(?:myself|mezelf|mijzelf|ikzelf|self[- ]?portrait|selfie|zelfportret)\b"
-    r"|\b(?:me|i|mij|ik)\s*,?\s+(?:but\s+|maar\s+(?:dan\s+)?)?(?:as|als)\b",
+    r"|\b(?:me|i|mij|ik|us|we|ons|wij)\s*,?\s+(?:but\s+|maar\s+(?:dan\s+)?)?(?:as|als)\b"
+    r"|\b(?:of|van)\s+(?:me|us|mij|ons)\b",
     re.IGNORECASE,
 )
 

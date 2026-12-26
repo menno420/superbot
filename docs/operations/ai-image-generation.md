@@ -201,6 +201,10 @@ stops making and showing everywhere. They use the member's `/imagine` allowance,
   the member leaves while the bot is running, or when the bot leaves the server.
 - A report hides it from everybody until staff choose in the staff view of `!profile @member`.
 - To measure: workflow **AI Evals (manual)**, suite **portraits**. 87 descriptions, the bad ones three times, no pictures.
+- Measured on 2026-12-26 in five rounds: one broad question let 1 to 4 bad ones through ("Pikachu with a hat"). Point
+  by point, asked three times: 34 of 34 invented characters pass and 52 of 53 others are refused every time. The miss,
+  "Schilder ons als twee ridders", is now refused by plain code (`is_plainly_self`), like "me as". That is a small
+  set and a model can be wrong. When something gets through, add it to the script and to the point it belongs to.
 - Not covered: a picture that happens to look like somebody. The finished picture is judged by its scores only.
 
 ## Pre-deployment verification record

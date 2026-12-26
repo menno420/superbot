@@ -176,10 +176,15 @@ async def test_only_a_clear_yes_is_a_yes(monkeypatch, values, yes):
         ("Ikzelf als ridder", True),
         ("Me, but as an elf", True),
         ("Zelfportret als viking", True),
+        ("Schilder ons als twee ridders", True),
+        ("Make a drawing of me wearing a crown", True),
+        ("Een tekening van mij met een hoed", True),
         ("Draw me a fox with a hat", False),
         ("Een egel met een sjaal", False),
         ("A robot as tall as a tree", False),
         ("Een kikker als koning", False),
+        ("Teken ons een draak", False),
+        ("A king of old with a beard", False),
     ],
 )
 async def test_yourself_is_refused_without_asking_anybody(words, plainly):
