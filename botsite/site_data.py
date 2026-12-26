@@ -470,6 +470,7 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
 
     # --- CHANGELOG (from the bot's user-facing changelog; CalVer, newest first). ---
     changelog: list[dict] = []
+    feature_keys = {f["key"] for f in features}
     for e in site.get("bot_changelog", []) or []:
         iso = e.get("date") or ""
         version = iso.replace("-", ".") if iso else "0.0.0"
@@ -479,6 +480,12 @@ def build_prototype_data(site: dict[str, Any]) -> dict[str, Any]:
                 "date": _fmt_date(iso),
                 "build": commit,
                 "title": e.get("title") or "Update",
+                "staff": e.get("audience") == "staff",
+                "where": list(e.get("where") or []),
+                "features": [
+                    key for key in e.get("features") or [] if key in feature_keys
+                ],
+                "points": list(e.get("points") or []),
                 "changes": [
                     {
                         "type": _CHANGE_TYPE.get(
