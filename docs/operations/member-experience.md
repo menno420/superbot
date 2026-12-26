@@ -8,6 +8,16 @@
 
 **The test of success is whether people can finish a task in Discord, in their own words or with controls they can find, seeing only what is useful and allowed for them.** Give owners, delegated moderators and ordinary members equal attention. Split the next workday roughly evenly between testing and implementation. Preserve familiar routes and existing installations. Fix privacy, permission and lost-progress failures before adding convenience.
 
+### Test through SuperBot first
+
+**Owner direction · 26 December 2026.** Make everyday server work easier and safer through SuperBot than through Discord's own settings. Treat every setup step, test and cleanup as a chance to find friction. A tester who knows a hidden command should also check how someone would discover it.
+
+1. Start with the person's goal in ordinary language. Use a read-only question or preview for a consequential action. Record whether AI actually answered, selected a tool, opened an unrelated panel or stayed quiet. Keep the current AI settings.
+2. Try a written slash or prefix command. Check deterministic Help search separately with the same wording. Then try the visible menu or buttons. Compare steps, clarity, privacy and where a refusal leaves the person. Once a change succeeds, verify its result instead of repeating it through another route.
+3. Use Discord's own controls only for a necessary step. Record the exact blocker as missing functionality, poor discovery, confusing instructions or an intentional permission boundary. For example, SuperBot cannot grant itself Manage Roles. Explain the minimum permission and role order, return to the same task and restore temporary grants. Never suggest Administrator as a shortcut.
+4. For irreversible actions, show the exact target, scope, known impact and limits of the information. Offer cancel, bind confirmation to the requester and recheck current authority and target before applying through the audited service. A role name alone may be ambiguous. A cached count of zero does not prove a role is unused.
+5. Record the actor, channel, deployed version, route, evidence and next step in the existing acceptance record. Check refusal as an ordinary member, loss of a delegated grant and recovery as a returning owner. Verify fixes in Discord, including what the other account can see. Preserve existing activity and preferences. Testing authority stays within the approved fixture and does not change automation defaults.
+
 ### What people should be able to do
 
 | Person | Start with a real task | How to tell it worked |
