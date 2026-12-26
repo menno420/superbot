@@ -5,11 +5,13 @@ from discord.ext import commands
 
 from core.runtime import resources
 from core.runtime.interaction_helpers import safe_defer
+from core.runtime.permission_checks import member_has_perms_or_owner
 from services.lifecycle import SUCCESS
 from services.role_lifecycle_service import RoleLifecycleRequest, RoleLifecycleService
 from utils.role_feasibility import (
     EVERYONE,
     RoleFeasibility,
+    evaluate_role,
     manageable_roles,
     remedy_for,
 )
@@ -81,6 +83,31 @@ class ManagementPanel(BaseView):
     def _nothing_to_pick(self, verb: str) -> str:
         """Why the picker is empty, and what to do about it."""
         return explain_no_roles(verb, self._last_excluded)
+
+    def review_delete(
+        self, interaction: discord.Interaction, role_id: int
+    ) -> tuple[discord.Embed, discord.ui.View | None]:
+        role = resources.resolve_role(interaction.guild, role_id=role_id)
+        if role is None:
+            return discord.Embed(description="That role no longer exists."), None
+        verdict = evaluate_role(
+            role, bot_member=interaction.guild.me, actor=interaction.user
+        )
+        if not verdict.ok:
+            return discord.Embed(
+                description=f"Cannot delete this role. {verdict.reason}. {remedy_for(verdict.code)}"
+            ), None
+        return (
+            discord.Embed(
+                title="Delete this role?",
+                description=(
+                    f"{discord.utils.escape_markdown(role.name)} · ID {role.id}\n"
+                    f"Members in cache: {len(role.members)}. All assignments will be lost. "
+                    "This cannot be undone."
+                ),
+            ),
+            _ConfirmDeleteView(self, [role.id]),
+        )
 
     @discord.ui.button(label="📝 Create", style=discord.ButtonStyle.green, row=0)
     async def create_btn(
@@ -320,6 +347,7 @@ class _ConfirmDeleteView(BaseView):
         super().__init__(parent._author, timeout=60)
         self.parent = parent
         self.role_ids = role_ids
+        self._spent = False
 
     @discord.ui.button(
         label="✅ Confirm delete",
@@ -331,13 +359,31 @@ class _ConfirmDeleteView(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if self._spent:
+            await interaction.response.send_message("Already handled.", ephemeral=True)
+            return
+        self._spent = True
         if not await safe_defer(interaction, ephemeral=True):
             return
         deleted: list[str] = []
         failed: list[str] = []
         for rid in self.role_ids:
+            if not member_has_perms_or_owner(interaction.user, manage_roles=True):
+                failed.append(
+                    "You need Manage Roles. Reopen !roles after access is restored."
+                )
+                break
             role = resources.resolve_role(interaction.guild, role_id=rid)
             if role is None:
+                failed.append(f"Role {rid} no longer exists")
+                continue
+            verdict = evaluate_role(
+                role, bot_member=interaction.guild.me, actor=interaction.user
+            )
+            if not verdict.ok:
+                failed.append(
+                    f"{role.name} ({verdict.reason}. {remedy_for(verdict.code)})"
+                )
                 continue
             name = role.name
             result = await RoleLifecycleService().apply(
@@ -361,6 +407,7 @@ class _ConfirmDeleteView(BaseView):
         try:
             await interaction.edit_original_response(
                 content=" ".join(parts) or "Nothing deleted.",
+                embed=None,
                 view=None,
             )
         except discord.HTTPException:
@@ -377,8 +424,13 @@ class _ConfirmDeleteView(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if self._spent:
+            await interaction.response.send_message("Already handled.", ephemeral=True)
+            return
+        self._spent = True
         await interaction.response.edit_message(
             content="Cancelled — no roles deleted.",
+            embed=None,
             view=None,
         )
         self.stop()
