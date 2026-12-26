@@ -152,7 +152,7 @@ Use the [continuation](../../.sessions/2026-12-25-global-acceptance.md) for the 
 
 ### Community discovery round
 
-**26 December, second pass.** [Cleanup, authority and Help results](../audits/discovery-2026-12-26.md#role-cleanup-delegation-and-recovery--26-december). No QA roles remain. Reproduce delegation only with an isolated, temporary Manage Roles grant. Test the task result and an already-open Edit control after revocation. Keep the role subsystem administrator-only until a scoped, action-specific projection has coverage for disabled channels, overlay hides and fresh click checks.
+**26 December, second pass.** [Cleanup, authority and Help results](../audits/discovery-2026-12-26.md#role-cleanup-delegation-and-recovery--26-december). No QA roles remain. Reproduce delegation only with an isolated, temporary Manage Roles grant. Test the task result and an already-open Edit control after revocation. The catalogue remains administrator-only. Compare #2675 scoped search against !roles, including a disabled channel, Help hide and stale click.
 
 **26 December follow-up.** [Discord evidence, separate tool checks and remaining cases](../audits/discovery-2026-12-26.md). D1–D5 passed on the indicated releases. Preserve the two catches. Repeat the filtered searches when changing Help, governance or the task registry.
 
