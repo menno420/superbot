@@ -40,17 +40,29 @@ class ManagementPanel(BaseView):
                 row=1,
             )
 
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if not await super().interaction_check(interaction):
+            return False
+        if member_has_perms_or_owner(interaction.user, manage_roles=True):
+            return True
+        await interaction.response.send_message(
+            "You need **Manage Roles**. Reopen `!roles` for your current options.",
+            ephemeral=True,
+        )
+        return False
+
     async def build_embed(self) -> discord.Embed:
         guild = self.ctx.guild
         # Render each role as a mention so Discord shows it in the role's own
         # colour (matching the reaction-role panel) — mentions in an embed never
         # ping. Falls back to the plain name for the rare role that can't mention.
-        lines = [
-            f"{getattr(role, 'mention', None) or f'**{role.name}**'} — "
-            f"{sum(1 for m in guild.members if role in m.roles)} members"
-            for role in reversed(guild.roles)
-            if role != guild.default_role
-        ]
+        lines = []
+        for role in reversed(guild.roles):
+            if role == guild.default_role:
+                continue
+            label = getattr(role, "mention", None) or f"**{role.name}**"
+            count = sum(1 for member in guild.members if role in member.roles)
+            lines.append(f"{label} — {count} {'member' if count == 1 else 'members'}")
         description = "\n".join(lines) or "No roles found."
         if len(description) > 3800:
             description = description[:3790] + "\n…"

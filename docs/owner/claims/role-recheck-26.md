@@ -1,1 +1,0 @@
-- role-recheck-26 · Revoked Role Management panel access · management_panel.py and focused tests · 2026-12-26
