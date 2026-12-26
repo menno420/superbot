@@ -1,0 +1,1 @@
+- codex/showcase-preset-targets · Prevent empty preset channel staging and dead Customize hints · preset_select, channels, wizard and tests · 2026-12-26
