@@ -101,6 +101,10 @@ def test_ai_panel_embed_renders_without_provider_call():
     embed = build_ai_panel_embed()
     assert isinstance(embed, discord.Embed)
     assert "AI Platform" in (embed.title or "")
+    guidance = embed.description or ""
+    assert "opens settings" in guidance
+    assert "/help → Find something" in guidance
+    assert "ai readiness" in guidance
 
 
 def test_persistent_view_registered_under_ai_subsystem():
