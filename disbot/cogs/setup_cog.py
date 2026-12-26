@@ -133,9 +133,9 @@ class SetupCog(commands.Cog):
         *,
         description: str = "",
     ) -> None:
-        """Describe your server in words; propose how to wire it to the bot.
+        """Open the private setup suggestions command.
 
-        Use /setup-describe to submit the description and review the plan privately.
+        Use /setup-describe without posting server details.
         """
         from cogs.setup._describe_entry import open_describe_from_prefix
 

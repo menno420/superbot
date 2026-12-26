@@ -13,6 +13,7 @@ import secrets
 
 import discord
 
+from core.runtime import guild_resources as resources
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from services import guild_snapshot
 from services.setup_advisor_payload import (
@@ -161,7 +162,7 @@ class AskAIPreviewView(BaseView):
             or interaction.user.id != self.preview.actor_id
         ):
             return False
-        member = guild.get_member(interaction.user.id)
+        member = resources.resolve_member(guild, interaction.user.id)
         return member is not None and (
             member.guild_permissions.administrator is True
             or member.id == guild.owner_id
@@ -179,7 +180,7 @@ class AskAIPreviewView(BaseView):
         ):
             return False
         for row in shown.named:
-            channel = guild.get_channel(row.id)
+            channel = resources.resolve_channel(guild, channel_id=row.id)
             if (
                 not public_channel(guild, channel)
                 or getattr(channel, "name", None) != row.name
