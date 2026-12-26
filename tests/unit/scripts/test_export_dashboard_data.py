@@ -255,7 +255,9 @@ def test_build_data_includes_bot_changelog(mod):
     assert "bot_changelog" in data
     assert data["meta"]["counts"]["bot_changelog"] == len(data["bot_changelog"])
     for entry in data["bot_changelog"]:
-        assert set(entry) == {"date", "title", "kind", "summary"}
+        assert set(entry) == {
+            "date", "title", "kind", "summary", "points", "audience", "where", "features",
+        }
         assert entry["kind"] in {"", "feature", "fix", "improvement"}
 
 

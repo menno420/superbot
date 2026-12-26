@@ -20,13 +20,27 @@
 
 ## Format (parsed — keep it stable)
 
-Each entry is a level-2 heading `## YYYY-MM-DD — <title>`, optionally tagged with a
-**kind** in parentheses — `(feature)`, `(fix)`, or `(improvement)` — followed by a
-short user-facing description. Newest first. The parser reads the date, the title, the
-kind, and the first description line; everything else is for humans.
+One list for the bot and the website (Q-0286). Newest first. An entry looks like this:
 
-Right under the heading, say who can use it: `> For everyone` or `> For staff`. SuperBot shows the news in Discord
-(`/whatsnew`, and in a channel a server chooses); members only get what is for everyone. Without a mark it is for staff.
+```text
+## YYYY-MM-DD — A title in plain words (feature)
+
+> For everyone · bot, website · quiz, leaderboard
+
+What a person notices, in one paragraph.
+
+- More, when there is more to say.
+```
+
+- **Kind**, behind the title: `(feature)`, `(improvement)` or `(fix)`.
+- **Who**, first on the line under it: `For everyone` or `For staff`. Without it an entry is for staff.
+- **Where**: `bot`, `website` or both. The control panel is `website`.
+- **Which features**: their keys in `disbot/data/json/feature_cards.json`. The name and the Trial label come from there,
+  so do not type a stage here. A test checks the line of every entry since December 2026; older ones may lack it.
+
+The website shows everything, with a mark on what is for staff. `/whatsnew` and the news in a channel show the same list;
+members only get what is for everyone, and news about only the website goes to staff when it is for staff.
+After a change run `scripts/export_dashboard_data.py`.
 
 > **Seeding note (2026-06-19).** This file is **seeded** as part of the website
 > two-site split foundation (plan §5, unit S1). The entries below are an initial,
@@ -35,69 +49,78 @@ Right under the heading, say who can use it: `> For everyone` or `> For staff`. 
 
 ---
 
+## 2026-12-26 — News you can filter, and read in full (improvement)
+
+> For everyone · bot, website · utility
+
+What's new is one list for the bot and the website. On the website you can choose which of the two you want to see, news for staff is marked, and every item leads to the feature it is about.
+
+- Longer news used to stop after the first paragraph, here and in /whatsnew. Now you get all of it.
+- The page of a feature shows its latest news.
+
 ## 2026-12-26 — One name for every feature, and honest about trials (improvement)
 
-> For everyone
+> For everyone · bot, website · help, settings
 
 Every feature now has the same name in Discord, on the website and in the control panel. Karma is called Thank-you points, Deathmatch is Duels, and Automod is Automatic filters. All commands still work, and searching for the old name still finds it. A feature that works but is not proven yet says Trial, and the website tells you why. Nothing was switched on or off.
 
 ## 2026-12-26 — Setup tells you what it checked, and what the AI sees (improvement)
 
-> For staff
+> For staff · bot · settings, ai
 
 In the advanced setup, Can this work? now checks every change you prepared: is the channel still there, may SuperBot post in it, can only staff read the log. It says what will not work and what it could not check, and only calls it fine when everything was checked. With /setup-describe you first see exactly what would go to the AI. Channels are only named when you pick them, and hidden channels never are. Suggestions by channel name now find your welcome channel, and leave out channels SuperBot can't use. When it has no suggestion it says so, and what you can do next.
 
 ## 2026-12-26 — A portrait for your card, from level 5 (feature)
 
-> For everyone
+> For everyone · bot · utility
 
 From level 5 the AI can draw a character you made up for your SuperBot card. Press Portrait under your own /profile, describe someone, and only you see it until you use it. No real people and no characters from films or games. It is a trial, works where the server has the AI on, and server admins can switch it off.
 
 ## 2026-12-26 — My SuperBot is about you (improvement)
 
-> For everyone
+> For everyone · bot · utility
 
 /myprofile now opens with your level, the adventures you can continue, coins that are ready, your fish and creatures, and your favorites. Your settings are one press further, under My choices. Only you see this page, and what you hide from your menus stays away here too.
 
 ## 2026-12-26 — A guide and handy commands (feature)
 
-> For everyone
+> For everyone · bot · help
 
 Type /guide to read how the bot works, one page at a time: levels, coins, games and getting help. It also has a list of handy commands that Help does not show. Staff get a guide of their own, from the first set-up to when something does not work. Asking Help "how does the bot work" finds it too.
 
 ## 2026-12-26 — See what is new in SuperBot (feature)
 
-> For everyone
+> For everyone · bot · utility
 
 Type /whatsnew to read what changed. Server admins can also have it posted in a channel, for everyone or for staff only.
 
 ## 2026-12-26 — Check your server at a glance (feature)
 
-> For staff
+> For staff · bot · settings
 
 Check my setup is now a card: what you set up, what really works, and in which channels SuperBot can remove spam. It names the first thing to fix and has a button that takes you there.
 
 ## 2026-12-26 — See what setup will change before it does (improvement)
 
-> For staff
+> For staff · bot · settings
 
 The advanced setup now shows every change in plain words: how it is now, how it will be and why. Look at them one by one, leave some out, and only then apply.
 
 ## 2026-12-26 — Setup applies exactly what you checked (fix)
 
-> For staff
+> For staff · bot · settings
 
 A change someone adds while you are checking your setup is no longer lost, and trying again repeats only what failed.
 
 ## 2026-12-25 — Plan your posts with /posts (feature)
 
-> For staff
+> For staff · bot · utility
 
 Administrators can prepare messages that SuperBot sends at a time they choose: every day, on chosen days, once on a date, or every few hours. Posts do not go out yet; the page says so until this is switched on for SuperBot.
 
 ## 2026-12-25 — Setup, the AI and the control panel stop surprising you (fix)
 
-> For staff
+> For staff · bot, website · settings, ai, xp
 
 Pressing a setup button twice no longer makes channels or roles twice, and a setup with every question answered now counts as finished.
 
@@ -110,307 +133,307 @@ Pressing a setup button twice no longer makes channels or roles twice, and a set
 
 ## 2026-12-25 — Bloons: clearer answers, readable leaderboards (fix)
 
-> For everyone
+> For everyone · bot · btd6
 
 Bloons answers no longer end in a block of code-like text, race leaderboards show times and boss leaderboards show tier, cash and time. You can send in and read strategies from the !btd6 menu, rejected strategies are gone from the lists, and every command named on a Bloons screen now works.
 
 ## 2026-12-25 — Moderation, tickets and logs you can trust (fix)
 
-> For staff
+> For staff · bot · moderation, cleanup, ticket, logging
 
 A banned word can no longer slip through behind a `!` or a command, and adding `*` as a banned word is refused. The server owner can always moderate, also without a role. SuperBot now only says it deleted, kicked, timed out or slowed something down when that really happened. Pressing twice no longer opens two tickets, long tickets keep their end, and a ticket channel stays when its conversation could not be saved. `!logging` is written in plain words, has a button to turn logging on, and no longer offers logs that stay empty.
 
 ## 2026-12-25 — Safer bets and a full inventory (fix)
 
-> For everyone
+> For everyone · bot · blackjack, rps_tournament, inventory
 
 Two blackjack or Rock Paper Scissors bets in the same channel can no longer make coins disappear. The inventory opens again when you own every kind of item, the buttons of a finished game leave your next game alone, and the vault shows what an upgrade costs before you press.
 
 ## 2026-12-25 — Check your stats anywhere, moderate anywhere (improvement)
 
-> For everyone
+> For everyone · bot · help
 
 Slash commands that only you can see, such as /games, /quiz, /economy and /karma, now also work in channels where commands are off. Staff commands work in every channel.
 
 ## 2026-12-25 — Set up your server on the website (feature)
 
-> For staff
+> For staff · website · settings, logging
 
 The control panel now walks you through welcome, staff, spam and a log, one step at a time. You can also choose there where the log, level-ups and prizes go.
 
 ## 2026-12-25 — Give every channel its own purpose (feature)
 
-> For staff
+> For staff · website · channel
 
 Server administrators can choose on the website what works in each channel, with ready-made types such as Mine, Arena and Chat only.
 
 ## 2026-12-25 — Giveaways with requirements and tickets (feature)
 
-> For everyone
+> For everyone · bot · proof_channel
 
 Staff can now choose who may enter a giveaway (roles, level, days in the server, a score such as creature battles won) and give loyal members more tickets. **Start a giveaway** in `!giveaway` shows a preview first. Members press **My chances** to see what they still need, how many tickets they have and why. Without changes, everybody has the same chance, as before.
 
 ## 2026-12-24 — The AI tells your adventure (feature)
 
-> For everyone
+> For everyone · bot · adventure, ai
 
 In a server where AI is on, the AI tells every turn of `!adventure` in its own words. Press **Say what you do** to type your action, and **Invent a story** to have a new story written, about anything you like. The dice, the damage and the rules stay the game's own. Staff can turn it off under `!settings`, Adventures.
 
 ## 2026-12-24 — A new story for mixed teams (feature)
 
-> For everyone
+> For everyone · bot · adventure
 
 The Sleeping Mountain is a second adventure. In some scenes everybody does a different task at the same time, so a team with different heroes gets much further than four of the same. Some enemies heal or have hard scales until you find the right way to hit them. For who has learned many skills there is a new level: Legend.
 
 ## 2026-12-24 — Skill trees (feature)
 
-> For everyone
+> For everyone · bot · adventure, deathmatch
 
 There is now a skill tree for each of your six stats, with 36 skills to learn. Every skill helps you in a small game and in fights. Learn twelve new special moves, like Drain, Poison blade and Coin toss, and take three of them into adventures and duels with your own gear. You get points by levelling up your stats and your game level. The points you spent before came back, so start with `!skills`.
 
 ## 2026-12-24 — Duels and adventures fight by the same rules (feature)
 
-> For everyone
+> For everyone · bot · deathmatch, adventure
 
 In a duel you both choose a move in secret, and then you see what happens. Attack beats Trick, Trick gets past Defend, and Defend holds an Attack and hits back. Every character also has a special move. In an equal duel everybody is just as strong, and only those count for the leaderboard. You can also fight with your own gear: better gear helps, but you can now win against it. Enemies in adventures have weak spots, and show when they raise their guard.
 
 ## 2026-12-24 — Choose your character (feature)
 
-> For everyone
+> For everyone · bot · adventure
 
 You can now be a Warrior, Scout, Mage, Healer or Wanderer, each with its own look. Six stats grow with what you play: mining trains Strength, fishing Agility, quizzes Wits. What you trained helps you in adventures and duels. Start with `!characters`; the first choice is free.
 
 ## 2026-12-24 — A new card for your character and gear (improvement)
 
-> For everyone
+> For everyone · bot · adventure
 
 `!character` and `!gear` now show your character, stats and unspent skill points in one picture.
 
 ## 2026-12-24 — All skill points count (fix)
 
-> For everyone
+> For everyone · bot · mining
 
 Points in Mining, Fortune and Crafting now really give you more ore, rarer finds and more loot.
 
 ## 2026-12-24 — Fair dice for everything (feature)
 
-> For everyone
+> For everyone · bot · general
 
 You can now roll any dice with `!roll d20`, `!roll 2d6+3` or `!roll 10-20`, flip a coin with `!flip`, choose with `!pick` and make random teams with `!teams`. Ask the AI for a roll and it uses the same dice.
 
 ## 2026-12-24 — Combat points count in duels (fix)
 
-> For everyone
+> For everyone · bot · deathmatch
 
 Skill points in Combat now really give you extra damage and health in a Deathmatch.
 
 ## 2026-12-24 — Adventures (feature)
 
-> For everyone
+> For everyone · bot · adventure
 
 Type `!adventure` or `/adventure` and play a story with up to four people, or alone. You pick a hero, choose together what happens, and the dice decide whether it works. What you do early changes what you can do later. In a fight, look at what the enemy is doing: attacking is not always best. Play it together in one evening, or choose **Take your time** and give everybody a day per turn. The first story is **The Lost City of Aethermoor**, with four endings.
 
 ## 2026-12-23 — Old menus stay away (fix)
 
-> For everyone
+> For everyone · bot · games
 
 When you opened a game from a menu, the greyed-out buttons of that menu could come back a few minutes later, in the middle of your game. That no longer happens, in any menu of the bot. In endless duels the big hit now comes at least every fourth turn, so Defend always matters.
 
 ## 2026-12-23 — Trivia for everybody, and endless duels (feature)
 
-> For everyone
+> For everyone · bot · quiz, deathmatch
 
 `!trivia` now asks the whole channel a question with four answers. Everybody has one try, and the first right answer gets quiz points. You can pick a topic too, like `!trivia norse`. And in `!deathmatch` there is a new **Endless run**: beat the bot again and again until your lives are gone. Watch out when the bot winds up for a big hit, because Defend blocks it. Choose Easy, Normal or Hard; your record goes on a new leaderboard.
 
 ## 2026-12-23 — Endless runs in the quiz (feature)
 
-> For everyone
+> For everyone · bot · quiz
 
 How far do you get? In an **Endless run** you answer every question of a topic, and then go on with a random other one, until your lives are gone. Easy gives you three lives, Normal and Hard two. On Hard the next question comes after five seconds, ready or not. Finish a whole topic and you get a life and your helps back. The bot keeps your record per level, and there is a new leaderboard for it. Endless run replaces the old Survival mode.
 
 ## 2026-12-23 — Easy, Normal and Hard in the quiz (feature)
 
-> For everyone
+> For everyone · bot · quiz
 
 Pick your level when you start a quiz. **Easy** gives more time and help on every question, **Normal** gives three helps per quiz, and **Hard** is fast and has no help. Help means removing a wrong answer, or seeing the English names. A right answer is worth 1, 2 or 3 points on the leaderboard, and the bot remembers your level. Did you do well? Then you can go straight to the next level. Made mistakes? Press **Practise my mistakes**. There are 25 new easy questions about Norse mythology too.
 
 ## 2026-12-23 — Original and English names in the Norse quiz (feature)
 
-> For everyone
+> For everyone · bot · quiz
 
 The Norse questions now write all names the original way, such as Óðinn and Víðarr. Do you only know the English ones? Press **English names** under the question. Alone, the names change on the spot; in a quiz with others you get your own private copy. After each answer you see both names.
 
 ## 2026-12-23 — Winners of the week, and /leaderboard (feature)
 
-> For everyone
+> For everyone · bot · leaderboard
 
 SuperBot can now post the winners of the week every Monday: who was first in messages, fishing, the quiz and all other rankings, and who did best overall. Server admins turn it on by choosing a channel with **Weekly winners** under a leaderboard, and can look at an example first. Leaderboards also open with `/leaderboard` now, where you pick the ranking and the period from a list.
 
 ## 2026-12-23 — Backgrounds for quizzes and rankings (feature)
 
-> For everyone
+> For everyone · bot · quiz, leaderboard
 
 Every quiz topic now has its own background, such as northern lights for Norse mythology and balloons for Bloons TD 6. The picture shows how far you are and your score, and you get a result picture at the end. Leaderboards show a podium with profile pictures and your own row. Server admins can pick one look for the whole server, or turn pictures off, with the **Style** button under `!leaderboard`.
 
 ## 2026-12-23 — New leaderboards (feature)
 
-> For everyone
+> For everyone · bot · leaderboard
 
 `!leaderboard` now shows who leads this week, this month and of all time. There are new boards for messages, jobs, the quiz and creature battles, and you can pick one fish, one ore, one job or one quiz topic. You always see your own place and how far the next one is. Mining now ranks the ore you dug up, so selling no longer costs you your place. Weeks and months start counting today.
 
 ## 2026-12-23 — Hide me works (fix)
 
-> For everyone
+> For everyone · bot · leaderboard
 
 Hiding yourself from the leaderboards did nothing. Now it does, on every board and in `!rank`, and there is a **Hide me** button under the leaderboard. Your scores keep counting.
 
 ## 2026-12-23 — Plan a quiz, and knockout (feature)
 
-> For staff
+> For staff · bot · quiz
 
 Staff can plan a quiz for the whole channel in `!quizadmin`: it starts after the time you choose, once or again and again, for example every day. There is also a new way to play together: Knockout, where one wrong answer puts you out and the last one left wins.
 
 ## 2026-12-23 — Play a quiz (feature)
 
-> For everyone
+> For everyone · bot · quiz
 
 Type `!quiz` or `/quiz` and pick a topic: general knowledge, Norse mythology, Bloons TD 6 or Limbus Company. Play alone, challenge a friend, or play with the whole channel. There are six ways to play, from a quiet practice round to a race to five points, and a leaderboard. The Bloons questions come from the current game data. Staff choose the topics with `!quizadmin`.
 
 ## 2026-12-23 — Help in plain words (improvement)
 
-> For everyone
+> For everyone · bot, website · help
 
 `!help` now says in plain words what a command does, the same as this website. `!help` with the name of a command also shows its options and an example where that helps. The menu you get when you type `/` uses the same texts, and tells what to fill in. `!help ban` and 47 other commands used to answer that the command does not exist; that is fixed.
 
 ## 2026-12-23 — Many more Bloons answers (feature)
 
-> For everyone
+> For everyone · bot · btd6
 
 Ask what a Banana Farm earns, how much money you get from one round to another, which rounds have a certain Bloon, what a paragon costs, or how many pops and how much cash a degree takes. The bot now answers these straight from the game data. It used to refuse some of them, and got a few wrong.
 
 ## 2026-12-23 — The bot knows what you reply to (fix)
 
-> For everyone
+> For everyone · bot · ai
 
 Press Reply on an answer and ask further, like "and for the ninja?". The bot now sees which message you mean, and remembers its own ready-made answers too.
 
 ## 2026-12-23 — More is ready from the start (improvement)
 
-> For staff
+> For staff · bot · welcome, proof_channel, counters, logging
 
 Greetings, giveaways and member counts no longer have to be switched on first. In a server the bot joins from now on, goodbyes and logs are ready too. Nothing is posted until you have picked a channel. Spam filters and AI answers stay off until you switch them on.
 
 ## 2026-12-23 — Sign-ups for events (feature)
 
-> For everyone
+> For everyone · bot · event_signup
 
 Staff can now post a message with buttons to see who joins an event, with `/signup` or `!signup`. Everybody sees how many people gave each answer; only the organiser and staff see the names. For a Bloons TD 6 Social Season the answers are ready-made, and the message shows how much of the event your team can expect to finish. For any other event you write your own answers.
 
 ## 2026-12-22 — The AI remembers 10 messages (fix)
 
-> For everyone
+> For everyone · bot · ai
 
 In a longer conversation the AI could think that you had said what it had said itself. That happens less now: it keeps its own answers and yours apart, and remembers the last 10 messages of a channel instead of 3, so you can come back to something from a few questions ago. It can still mix up who said something.
 
 ## 2026-12-22 — The AI can look at pictures and GIFs (feature)
 
-> For everyone
+> For everyone · bot · ai
 
 `!ai` → **Turn on or off** → **Pictures**. When an admin turns it on, the bot can answer about a picture in your message or in the message you reply to. Of a GIF it sees a few moments; of one from Discord's GIF picker, one. Pictures are sent to the AI company the bot uses, the bot keeps no copy, and there is a daily limit per member and per server.
 
 ## 2026-12-22 — One answer when a feature is off (fix)
 
-> For staff
+> For staff · bot · settings
 
 Using a command whose feature is turned off in a channel gave two messages saying the same. Now there is one.
 
 ## 2026-12-22 — Readable text in every picture (fix)
 
-> For everyone
+> For everyone · bot · xp, welcome
 
 The live bot had no font, so rank, welcome and other pictures had tiny text and names with accents could turn into boxes. The bot now brings its own font.
 
 ## 2026-12-22 — Turning a feature off in a channel now works (fix)
 
-> For staff
+> For staff · bot · settings
 
 `!setupadvanced` → **Features per channel** saved your choice, but commands kept working. Now a feature that is off somewhere says so, names the channels where it does work, and disappears from Help there. Help, Settings and automatic protection always keep working.
 
 ## 2026-12-22 — The AI everywhere, but only when mentioned (feature)
 
-> For staff
+> For staff · bot · ai
 
 `!ai` → **Turn on or off** has a new choice: the bot answers in every channel, but only when someone mentions it.
 
 ## 2026-12-22 — Old buttons tell you they expired (fix)
 
-> For everyone
+> For everyone · bot · help
 
 Private pages stop working after a few minutes but kept their buttons, and pressing one only gave "interaction failed". The bot now says the page has expired and removes the dead buttons. Game hubs, the starboard page and duels also answer a press sooner.
 
 ## 2026-12-22 — A rank picture you can read (improvement)
 
-> For everyone
+> For everyone · bot · xp
 
 `!rank` now shows large numbers in the picture, and no longer repeats all of them above it.
 
 ## 2026-12-22 — Light speech styles show too (improvement)
 
-> For everyone
+> For everyone · bot · uwulock
 
 At **Light**, Pirate, Gangster and UwU left most sentences as typed. They now add a fitting opening or closing line and leave your own words easy to read.
 
 ## 2026-12-22 — Setup names your new Staff role (fix)
 
-> For everyone
+> For everyone · bot · settings, role
 
 The last page of `/setup` could say "Give your helpers the <@&None> role". It now shows the Staff role that was made for you.
 
 ## 2026-12-22 — A speech lock always shows (fix)
 
-> For everyone
+> For everyone · bot · uwulock
 
 Under a Pirate, Gangster or UwU lock many ordinary messages came out exactly as typed. At normal strength they now get a fitting opening or closing line when there is no word to change.
 
 ## 2026-12-22 — Back works on the self-roles page (fix)
 
-> For everyone
+> For everyone · bot · role
 
 **Back** on the self-roles page of the Role Hub always failed. It now returns to the Role Hub, like the other role pages. Settings also say "AI", "XP" and "DM" properly, and "This feature is now on" instead of "Enabled is now on".
 
 ## 2026-12-22 — Start a giveaway from `!giveaway` (improvement)
 
-> For everyone
+> For everyone · bot · proof_channel
 
 The list of running giveaways now has a **Start a giveaway** button. If giveaways are still off in your server, admins can turn them on right there.
 
 ## 2026-12-22 — One switch for the AI, and an answer for the owner (fix)
 
-> For everyone
+> For everyone · bot · ai
 
 `!ai` now has **Turn on or off**: off, only in channels you choose, or everywhere. Server admins get an answer right away, without reaching a level first.
 
 ## 2026-12-22 — Speech styles that sound like someone (improvement)
 
-> For everyone
+> For everyone · bot · uwulock
 
 Pirate, Gangster and UwU now change whole phrases and keep your meaning, names and numbers. Type `!speech` and press **Try a style** to see how you would sound; only you see it.
 
 ## 2026-12-22 — Find anything in your own words (feature)
 
-> For everyone
+> For everyone · bot · help
 
 Type `!help` followed by what you want, like `!help block a word`, or press 🔎 in Help or Settings, and go straight to the right page.
 
 ## 2026-12-22 — See which setting counts where you are (feature)
 
-> For everyone
+> For everyone · bot · settings
 
 Settings that differ per channel or per person now say what applies here, why, and offer an undo.
 
 ## 2026-12-22 — Setup without dead ends (fix)
 
-> For everyone
+> For everyone · bot · settings
 
 Start Setup answers right away, asks each thing once and no longer makes a channel you did not ask for.
 
