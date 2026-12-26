@@ -100,7 +100,7 @@ def test_ai_panel_embed_renders_without_provider_call():
     """Building the panel must not trigger a gateway request."""
     embed = build_ai_panel_embed()
     assert isinstance(embed, discord.Embed)
-    assert "AI Platform" in (embed.title or "")
+    assert "AI answers" in (embed.title or "")
     guidance = embed.description or ""
     assert "opens settings" in guidance
     assert "/help → Find something" in guidance

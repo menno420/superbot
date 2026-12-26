@@ -63,7 +63,7 @@ def build_farm_embed(
         f"{farm_mod.coop_hours(state.coop_level)} hours of eggs",
     ]
     embed = discord.Embed(
-        title="🐔 Chicken Farm",
+        title="🐔 Chicken farm",
         description="\n".join(lines),
         color=GAME_COLOR,
     )

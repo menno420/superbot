@@ -35,6 +35,12 @@ Right under the heading, say who can use it: `> For everyone` or `> For staff`. 
 
 ---
 
+## 2026-12-26 — One name for every feature, and honest about trials (improvement)
+
+> For everyone
+
+Every feature now has the same name in Discord, on the website and in the control panel. Karma is called Thank-you points, Deathmatch is Duels, and Automod is Automatic filters. All commands still work, and searching for the old name still finds it. A feature that works but is not proven yet says Trial, and the website tells you why. Nothing was switched on or off.
+
 ## 2026-12-26 — Setup tells you what it checked, and what the AI sees (improvement)
 
 > For staff

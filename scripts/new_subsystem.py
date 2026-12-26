@@ -107,9 +107,6 @@ def _find_cog_file(cog_class: str) -> Path | None:
 def _registry_snippet(key: str, panel_command: str, parent_hub: str | None) -> str:
     parent = f'\n        "parent_hub": "{parent_hub}",' if parent_hub else ""
     return f"""    "{key}": {{
-        "display_name": "<Display Name>",
-        "description": "<one line>",
-        "emoji": "🌟",
         "color": GENERAL_COLOR.value,
         "visibility_tier": "user",
         "visibility_mode": "normal",

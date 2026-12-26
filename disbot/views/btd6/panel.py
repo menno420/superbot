@@ -36,7 +36,7 @@ _PANEL_COLOR = discord.Color.green()
 # ---------------------------------------------------------------------------
 
 
-class BTD6AskModal(discord.ui.Modal, title="Ask BTD6 Assistant"):
+class BTD6AskModal(discord.ui.Modal, title="Ask about Bloons TD 6"):
     """Modal that takes a free-form BTD6 question and renders a deterministic answer."""
 
     question: discord.ui.TextInput = discord.ui.TextInput(
@@ -112,7 +112,7 @@ async def build_btd6_panel_embed() -> discord.Embed:
     vm = await build_hub_view_model()
 
     embed = discord.Embed(
-        title="🐵 BTD6 Assistant",
+        title="🐵 Bloons TD 6",
         description=(
             "Ask BTD6 questions or browse tower / hero / round / event "
             "info by category. **👤 My Stats** shows your own game progress."
@@ -153,7 +153,7 @@ async def build_btd6_panel_embed() -> discord.Embed:
 
 @register
 class BTD6PanelView(PersistentView):
-    """BTD6 Assistant panel — Layout B (category hub).
+    """Bloons TD 6 panel — Layout B (category hub).
 
     Nine subdivision buttons; **Ask** opens a modal, the rest open an
     ephemeral :class:`views.btd6.hub_panels.BTD6CategoryView` sub-panel via

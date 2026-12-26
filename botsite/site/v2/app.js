@@ -83,12 +83,17 @@
   const typed = (c) => (/^[+-]/.test(c.name) ? c.name : (c.usage[0] === "/" ? "/" : "!") + c.name);
   const shortWho = (c) => (/^Admin/.test(c.permissions) ? "Admins" : "Staff");
 
+  /* A trial works, but something about it is not proven yet. */
+  const trialBadge = (f) => (f.stage === "trial" ? ' <span class="sb-badge sb-badge-warn">Trial</span>' : "");
+  /* The areas before the sections of December 2026; old links still work. */
+  const OLD_AREAS = { moderation: "server", admin: "server", management: "server", economy: "members", community: "members", progression: "members", utility: "members" };
+
   const featCard = (f) => {
     const a = D.byArea(f.area);
     const color = a ? a.color : "var(--sb-brand)";
     return `<a class="sb-card sb-card-hover sb-feat v2-feature-card" href="#/feature/${encodeURIComponent(f.key)}" style="--c:${color}">
       <span class="corner" aria-hidden="true"></span>
-      <div class="sb-feat-top"><span class="sb-tile"><span class="emoji" aria-hidden="true">${esc(f.emoji || "✨")}</span></span><span class="sb-feat-cat">${esc(a ? a.name : f.area)}</span></div>
+      <div class="sb-feat-top"><span class="sb-tile"><span class="emoji" aria-hidden="true">${esc(f.emoji || "✨")}</span></span><span class="sb-feat-cat">${esc(a ? a.name : f.area)}</span>${trialBadge(f)}</div>
       <h3>${esc(f.name)}</h3>
       <p>${esc(clip(f.description, 110))}</p>
       <div class="meta"><span class="go">Open →</span></div>
@@ -259,7 +264,7 @@
     return FEATURES.filter((f) => {
       if (fstate.area && f.area !== fstate.area) return false;
       if (!q) return true;
-      return `${f.name} ${f.key} ${f.description} ${f.tags.join(" ")}`.toLowerCase().includes(q);
+      return `${f.name} ${f.key} ${f.description} ${f.tags.join(" ")} ${f.words || ""}`.toLowerCase().includes(q);
     });
   }
   function featureCount() {
@@ -322,7 +327,7 @@
     const f = byFeature(key);
     if (!f) {
       /* back-compat: v1-style #/feature/<areaId> links land on the area hub */
-      if (D.byArea(key)) return viewArea(key);
+      if (D.byArea(key) || OLD_AREAS[key]) return viewArea(key);
       return notFound("That feature doesn't exist.");
     }
     const a = D.byArea(f.area);
@@ -336,9 +341,11 @@
       ${crumb([{ label: "Home", href: "#/" }, { label: "What it does", href: "#/features" }, { label: f.name }])}
       <div class="sb-card sb-detail-head" style="--c:${color}">
         <div class="sb-glow glow" aria-hidden="true"></div>
-        <div class="row"><span class="sb-tile sb-tile-lg"><span class="emoji" style="font-size:26px" aria-hidden="true">${esc(f.emoji || "✨")}</span></span><h1>${esc(f.name)}</h1></div>
+        <div class="row"><span class="sb-tile sb-tile-lg"><span class="emoji" style="font-size:26px" aria-hidden="true">${esc(f.emoji || "✨")}</span></span><h1>${esc(f.name)}</h1>${trialBadge(f)}</div>
         <p class="tagline">${esc(f.description)}</p>
       </div>
+      ${f.stage === "trial" ? `<div class="sb-panel"><h2>This is a trial</h2><p>It works, but it is not proven yet. ${esc(f.why_trial || "")}</p></div>` : ""}
+      ${(f.parts || []).length ? `<div class="sb-panel"><h2>Still a trial</h2><ul class="sb-bullets">${f.parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
       ${game ? `<div class="sb-panel"><h2>How to play</h2><ol class="sb-bullets">${game.howTo.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
       ${helper ? `<div class="sb-panel"><h2>How it works</h2><ol class="sb-bullets">${helper.how_to.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>` : ""}
       ${list.length ? `<div class="sb-panel"><h2>Commands</h2><div class="sb-cmdlist">${list.map(cmdRow).join("")}</div></div>` : ""}
@@ -349,6 +356,7 @@
 
   /* ── area hub ────────────────────────────────────────────── */
   function viewArea(id) {
+    id = OLD_AREAS[id] || id;
     const a = D.byArea(id);
     if (!a) return notFound("That area doesn't exist.");
     const cmds = D.commandsInArea(id);
@@ -592,7 +600,7 @@
      ["Manage my server", "#/manage"], ["What's new", "#/changelog"], ["Is it online?", "#/status"], ["Report a problem", "/submit"]]
       .forEach(([label, href]) => items.push({ group: "Pages", label, href, sub: "page" }));
     GUIDE.goals.forEach((g) => items.push({ group: "I want to", label: g.title, sub: "", href: "#/do/" + g.id, keywords: g.commands.map((c) => c.words || "").join(" ") }));
-    FEATURES.forEach((f) => items.push({ group: "Features", label: f.name, sub: f.area, href: "#/feature/" + encodeURIComponent(f.key), keywords: f.tags.join(" ") }));
+    FEATURES.forEach((f) => items.push({ group: "Features", label: f.name, sub: f.area, href: "#/feature/" + encodeURIComponent(f.key), keywords: `${f.tags.join(" ")} ${f.words || ""}` }));
     D.GAMES.forEach((g) => items.push({ group: "Games", label: g.name, sub: "!" + g.command, href: "#/game/" + encodeURIComponent(g.id) }));
     D.COMMANDS.forEach((c) => items.push({ group: "Commands", code: typed(c), label: clip((guided.get(c.name) || {}).does || c.summary, 60), sub: "", href: "#/command/" + encodeURIComponent(c.name), keywords: `${c.aliases.join(" ")} ${(guided.get(c.name) || {}).words || ""}` }));
     S.palette.register(items);

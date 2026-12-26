@@ -342,7 +342,7 @@ class PrivacyPage(PersonalPage):
     ) -> None:
         await feature(interaction, "leaderboard")
 
-    @discord.ui.button(label="XP & Levels - alerts")
+    @discord.ui.button(label="Levels - alerts")
     async def levels(
         self, interaction: discord.Interaction, _: discord.ui.Button
     ) -> None:

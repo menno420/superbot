@@ -113,7 +113,7 @@ def build_ai_panel_embed() -> discord.Embed:
     status_emoji = "✅" if enabled and not degraded else ("⚠️" if degraded else "💤")
 
     embed = discord.Embed(
-        title=f"{status_emoji} AI Platform",
+        title=f"{status_emoji} AI answers",
         description=(
             f"`{config.PREFIX}ai` opens settings. Questions typed after it won’t be answered.\n"
             "Use **/help → Find something** to search privately, even when AI is off.\n"

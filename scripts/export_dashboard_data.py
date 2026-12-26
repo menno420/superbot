@@ -235,6 +235,12 @@ SITE_CATALOGUE_ENTRY_FIELDS: tuple[str, ...] = (
     "emoji",
     "category",
     "tags",
+    # From the feature's card (``feature_cards.json``).
+    "section",
+    "stage",
+    "why_trial",
+    "words",
+    "parts",
 )
 SITE_CATALOGUE_FIELDS: tuple[str, ...] = SITE_CATALOGUE_ENTRY_FIELDS + (
     "badges",
@@ -541,6 +547,57 @@ def parse_catalogue(source: str) -> list[dict]:
     return entries
 
 
+#: What a visitor may know about a stage. "Waiting for the owner's signature" and
+#: "being built" stay inside.
+_PUBLIC_STAGES: frozenset[str] = frozenset({"ready", "trial"})
+
+
+def load_feature_cards(repo_root: Path) -> dict:
+    """The feature cards the bot reads too, or ``{}`` where there are none."""
+    path = repo_root / "disbot" / "data" / "json" / "feature_cards.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def add_cards(catalogue: list[dict], cards: dict[str, dict]) -> list[dict]:
+    """Give each feature the name, section, stage and text of its card."""
+    out = []
+    for entry in catalogue:
+        card = cards.get(entry["key"])
+        if card is not None:
+            entry = {
+                **entry,
+                "display_name": card["name"],
+                "emoji": card["emoji"],
+                "description": card["text"],
+                "section": card["section"],
+                "stage": card["stage"] or "",
+                "why_trial": card.get("why_trial", ""),
+                "words": card["words"],
+                "parts": card.get("parts", []),
+            }
+        out.append(entry)
+    out.sort(
+        key=lambda e: (
+            e.get("section") or e.get("category") or "",
+            e.get("display_name") or e["key"],
+        ),
+    )
+    return out
+
+
+def panel_cards(repo_root: Path) -> dict:
+    """What the control panel needs of the cards, in a file of its own."""
+    loaded = load_feature_cards(repo_root)
+    keep = ("name", "emoji", "section", "stage", "words")
+    return {
+        "_about": "Made by scripts/export_dashboard_data.py from feature_cards.json.",
+        "cards": {
+            key: {field: card[field] for field in keep}
+            for key, card in loaded.get("cards", {}).items()
+        },
+    }
+
+
 def parse_ideas(ideas_dir: Path) -> list[dict]:
     """Parse ``docs/ideas/*.md`` into title/status/date/summary records."""
     ideas: list[dict] = []
@@ -787,6 +844,9 @@ def parse_bot_changelog(text: str) -> list[dict]:
 #: Read by the bot itself (``utils/whats_new.py``).
 NEWS_OUTPUT = REPO_ROOT / "disbot" / "data" / "json" / "whats_new.json"
 
+#: Read by the control panel (``dashboard/plain.py``), which never imports the bot.
+PANEL_CARDS_OUTPUT = REPO_ROOT / "dashboard" / "data" / "feature_cards.json"
+
 
 def parse_bot_news(text: str) -> list[dict]:
     """The changelog for the bot itself, with who each entry is for.
@@ -883,6 +943,7 @@ def build_data(repo_root: Path = REPO_ROOT) -> dict:
         if registry.exists()
         else []
     )
+    catalogue = add_cards(catalogue, load_feature_cards(repo_root).get("cards", {}))
     ideas = parse_ideas(ideas_dir) if ideas_dir.is_dir() else []
     bugs = parse_bugs(bug_book.read_text(encoding="utf-8")) if bug_book.exists() else []
     reviews = (
@@ -1035,6 +1096,12 @@ def _site_catalogue(catalogue: list[dict]) -> list[dict]:
     out: list[dict] = []
     for entry in catalogue:
         projected = {f: entry.get(f) for f in SITE_CATALOGUE_ENTRY_FIELDS if f in entry}
+        if projected.get("stage", "") not in _PUBLIC_STAGES:
+            projected["stage"] = ""
+        if "parts" in projected:
+            projected["parts"] = [
+                part for part in projected["parts"] if part["stage"] in _PUBLIC_STAGES
+            ]
         category = entry.get("category")
         projected["badges"] = [category] if category else []
         key = entry.get("key")
@@ -1600,6 +1667,7 @@ def main(argv: list[str] | None = None) -> int:
         # Only on a normal run: tests send every output somewhere else.
         text = (REPO_ROOT / "docs" / "bot-changelog.md").read_text(encoding="utf-8")
         news = {"news": parse_bot_news(text)}
+        _write_json(PANEL_CARDS_OUTPUT, panel_cards(REPO_ROOT))
         rel = _write_json(NEWS_OUTPUT, news)
         print(f"wrote {rel} — news for the bot ({len(news['news'])})")
     return 0

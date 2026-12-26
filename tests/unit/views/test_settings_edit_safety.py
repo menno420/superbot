@@ -261,7 +261,7 @@ async def test_settings_cog_blocks_edit_flow_when_flag_off(monkeypatch):
     embed, _ = await _Ctx.channel.launcher.build(
         SimpleNamespace(user=_Ctx.author, guild_id=_Ctx.guild.id)
     )
-    assert "disabled" in embed.title.lower()
+    assert "switched off" in embed.title.lower()
 
 
 # ---------------------------------------------------------------------------

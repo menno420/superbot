@@ -144,7 +144,7 @@ def test_no_internal_jargon_in_feature_descriptions():
         desc = SUBSYSTEMS[key]["description"]
         for term in ("S7", "S5", "Per-guild", "Read-only", "core/runtime", "Cog "):
             assert term not in desc, (key, term)
-    assert "Starboard" in SUBSYSTEMS["community"]["description"]
+    assert "starboard" in SUBSYSTEMS["community"]["description"]
 
 
 def test_prohibited_words_shortcut_in_cleanup():

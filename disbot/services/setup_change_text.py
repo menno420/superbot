@@ -51,10 +51,9 @@ def _named(name: str | None) -> str:
 
 
 def _feature(subsystem: str) -> str:
-    from utils.subsystem_registry import SUBSYSTEMS
+    from utils.feature_cards import feature_name
 
-    meta = SUBSYSTEMS.get(subsystem)
-    return str(meta["display_name"]) if meta else _named(subsystem)
+    return feature_name(subsystem)
 
 
 def _spec(op: SetupOperation) -> Any:
