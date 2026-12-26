@@ -103,8 +103,10 @@ async def test_nothing_to_show_is_said(world):
 async def test_outside_a_server_it_says_where_to_go(world):
     press = _press()
     press.guild = None
-    await page.open_guide(press)
-    assert press.response.send_message.await_args.kwargs["ephemeral"] is True
+    with patch.object(page, "safe_followup", AsyncMock()) as said:
+        await page.open_guide(press)
+    assert "inside a server" in said.await_args.args[1]
+    assert said.await_args.kwargs["ephemeral"] is True
 
 
 async def test_a_feature_that_is_off_is_not_in_the_guide():

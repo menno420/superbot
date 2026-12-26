@@ -19,6 +19,7 @@ from cogs.help.route import (
 from cogs.help.route import discovery_label as _discovery_label
 from cogs.help.route import open_route as _open_route
 from cogs.help.route import resolve_route as _resolve_route
+from core.runtime.interaction_helpers import safe_defer
 from services import governance_service, help_overlay
 from services.governance_service import GovernanceContext
 from services.help_projection import HelpProjection, is_command_displayable
@@ -631,7 +632,8 @@ class HelpCog(commands.Cog):
         """A private page; what it shows follows the reader's rights."""
         from views.guide import open_guide
 
-        await open_guide(interaction, part)
+        if await safe_defer(interaction, ephemeral=True, thinking=True):
+            await open_guide(interaction, part)
 
 
 async def setup(bot: commands.Bot):

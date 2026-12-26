@@ -156,7 +156,8 @@ async def open_guide(
 ) -> None:
     """Answer ``/guide`` and the button on Help privately."""
     if interaction.guild is None:
-        await interaction.response.send_message(
+        await safe_followup(
+            interaction,
             "Open the guide inside a server: it shows what you can do there.",
             ephemeral=True,
         )
