@@ -85,7 +85,7 @@ TASKS: tuple[Entry, ...] = (
         "panel:channel",
         "channel",
         "create channel channels categories category make add categorie maken aanmaken kanalen",
-        "Create Channel → pick a new preset category with your channels. For custom categories, use Discord first.",
+        "Create Channel → Custom names. Add a new category or pick an existing one. New categories use server defaults.",
         panel_permission="administrator",
     ),
     # --- keeping the server tidy

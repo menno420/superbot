@@ -131,7 +131,7 @@ def test_private_preferences(phrase):
 @pytest.mark.parametrize("phrase, hint", [
     ("channel info", "!channelinfo"), ("check channel permissions", "!channelinfo"),
     ("kanaalrechten controleren", "!channelinfo"), ("rename a channel", "!rename"),
-    ("kanaal hernoemen", "!rename"), ("create a category", "preset"), ("categorie maken", "preset"),
+    ("kanaal hernoemen", "!rename"), ("create a category", "Custom names"), ("categorie maken", "Custom names"),
 ])
 def test_channel_discovery(phrase, hint):
     top = tf.find(phrase)[0]

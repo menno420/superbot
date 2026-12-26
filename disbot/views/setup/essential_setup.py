@@ -1315,9 +1315,9 @@ class BlockSpamStep(_StepView):
         embed = discord.Embed(
             title=f"🧹 {self.title}",
             description=(
-                "Automatically clean up the noise so you don't have to. "
+                "Cleanup requires View Channel and Manage Messages in each channel. "
                 + (
-                    "Spam protection is already on. Below is how it is set up now."
+                    "Automod is already on. These are your current rules."
                     if self.already_on
                     else "Everything is on by default — untick anything you want to "
                     "allow, then press **Save & continue**."
@@ -3341,12 +3341,12 @@ class EssentialSummaryView(BaseView):
             )
         else:
             embed.description = (
-                "You skipped every step — nothing was changed. "
+                "No settings changed. Existing choices still apply. "
                 "Run setup again any time."
             )
         if self.flow.skipped:
             embed.add_field(
-                name="Skipped (you can do these later)",
+                name="Left unchanged · existing settings still apply",
                 value="\n".join(f"• {line}" for line in self.flow.skipped),
                 inline=False,
             )

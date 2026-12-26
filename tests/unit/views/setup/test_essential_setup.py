@@ -212,6 +212,7 @@ async def test_skip_records_step_for_summary():
     summary = es.EssentialSummaryView(flow).render()
     blob = (summary.description or "") + " ".join(f.value for f in summary.fields)
     assert "Greet new members" in blob
+    assert any("Left unchanged" in field.name for field in summary.fields)
 
 
 # ---------------------------------------------------------------------------

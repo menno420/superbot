@@ -231,7 +231,7 @@ def test_a_first_setup_asks_the_kind_of_server(selected):
         channel.permissions_for.return_value = guild.me.guild_permissions
     guidance = _access(None, guild).text()
     assert "what kind of server" not in guidance
-    assert "Manage Messages" in guidance and "Check again" in guidance
+    assert "Manage Messages" in guidance and "Recheck access" in guidance
     flow = es.EssentialFlow(_member(), guild)
     flow.configure(selected, manual=False, resume=None, first_setup=True)
     assert not isinstance(flow.current_view(), es.ServerTypeStep)
