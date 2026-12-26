@@ -346,3 +346,78 @@ async def test_prefix_and_direct_hub_agree(role_search, tier):
         getattr(item, "label", None) == "Rename or delete a role"
         for item in offered.children
     ) == any(item.custom_id == "role:manage" for item in direct.children)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("query", "subsystem", "button"),
+    [
+        ("run a giveaway", "proof_channel", "Start a giveaway"),
+        ("see who is joining an event", "event_signup", "Another event"),
+    ],
+)
+async def test_manage_channels_action_parity(
+    role_search, monkeypatch, query, subsystem, button
+):
+    from cogs.event_signup_cog import EventSignupCog
+    from cogs.proof_channel_cog import ProofChannelCog
+
+    i = role_search
+    signup = EventSignupCog.__new__(EventSignupCog)
+    prize = ProofChannelCog.__new__(ProofChannelCog)
+    prize.get_proof_channel = AsyncMock(return_value=None)
+    monkeypatch.setattr(
+        "services.event_signup_service.open_for_guild", AsyncMock(return_value=[])
+    )
+    monkeypatch.setattr(
+        type(i.client),
+        "cogs",
+        property(lambda _: {"EventSignupCog": signup, "ProofChannelCog": prize}),
+    )
+    i.user.guild_permissions = discord.Permissions(manage_channels=True)
+    results = await finder.find_for(i, query, HelpProjection.registry_defaults("user"))
+    assert results and results[0].subsystem == subsystem
+    view = finder.FindResultsView(i.user, query, results)
+    await view.children[0].callback(i)
+    opened = i.followup.send.await_args.kwargs
+    assert opened["ephemeral"]
+    assert _button(opened["view"], button)
+    i.user.guild_permissions = discord.Permissions(manage_guild=True)
+    assert not await finder.find_for(
+        i, query, HelpProjection.registry_defaults("staff")
+    )
+    await view.children[0].callback(i)
+    assert "view" not in i.followup.send.await_args.kwargs
+    refresh = next(
+        item
+        for item in opened["view"].children
+        if "Refresh" in (getattr(item, "label", None) or "")
+    )
+    denied = _interaction()
+    await refresh.callback(denied)
+    assert denied.response.send_message.await_args.kwargs["ephemeral"]
+    denied.response.edit_message.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_real_thread_keeps_its_category_and_parent_when_private(
+    role_search, monkeypatch
+):
+    i = role_search
+    i.channel = MagicMock(
+        spec=discord.Thread,
+        id=123,
+        parent_id=77,
+    )
+    i.channel.parent = SimpleNamespace(category_id=88)
+    fetch = AsyncMock(return_value={("thread", 123): {"role": False}})
+    monkeypatch.setattr("governance.resolver._fetch_all_visibility", fetch)
+    assert not await finder.find_for(
+        i, "delete a role", HelpProjection.registry_defaults("user")
+    )
+    assert fetch.await_args.args[1] == [
+        ("thread", 123),
+        ("channel", 77),
+        ("category", 88),
+        ("guild", 1),
+    ]

@@ -557,7 +557,10 @@ async def advertises_action(source: Any, subsystem: str, permission: str) -> boo
         if row and row.display_hidden:
             return False
     # Evaluate the target, never Help's bootstrap exemption.
-    command = meta["entry_points"][0]
+    commands = meta.get("entry_points")
+    if not commands:
+        return False
+    command = commands[0]
     if interaction:
         access = replace(
             await command_access.from_interaction(source), command_name=command

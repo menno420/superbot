@@ -18,7 +18,7 @@
 
 ## 📤 Run report
 
-- **Did:** Added action projection and fresh click checks · **Outcome:** automated coverage, Discord pending
+- **Did:** Added role, giveaway and event action projection and fresh click checks · **Outcome:** automated coverage, Discord pending
 - **Shipped:** #2675 submitted for CI
 - **Run type:** manual
 - **⚑ Owner decisions needed:** none for implementation
@@ -29,7 +29,7 @@
 
 | Metric | Value |
 |---|---|
-| Focused passes | 398 |
+| Focused passes | 593 |
 | Expected failures | 2 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |

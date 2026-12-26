@@ -198,6 +198,7 @@ TASKS: tuple[Entry, ...] = (
         "start giveaway raffle prize draw winner contest requirements chances tickets",
         "Press Start a giveaway. You see it first, and choose who can enter.",
         "🎉",
+        panel_permission="manage_channels",
     ),
     _task(
         "Change how giveaways work",
@@ -215,6 +216,7 @@ TASKS: tuple[Entry, ...] = (
         "event sign up signup rsvp attendance who plays bloons social season team percent",
         "Press Bloons Social Season or Another event.",
         "📋",
+        panel_permission="manage_channels",
     ),
     # --- xp, economy, games
     _task(
