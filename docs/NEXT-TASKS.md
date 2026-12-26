@@ -1,7 +1,5 @@
 # SuperBot — next tasks
 
-**Owner direction · 26 December.** [SuperBot Awareness](planning/superbot-awareness-2026-12-26.md) starts with command guidance and safe channel links, then setup. Limit optional external setup advice to previewed public structure and selected names. Exclude private areas.
-
 **Next workday · owner direction, 25 December.** Follow the [community experience directive](operations/member-experience.md#community-experience-directive). [Test through SuperBot first](operations/member-experience.md#test-through-superbot-first), including setup and cleanup. Record every necessary handoff to Discord settings. Focus on the five existing communities, including older setups and servers with many channels. Give owners, moderators and members equal attention. Split testing and fixes about 50/50. The [26 December retest](audits/discovery-2026-12-26.md) verified the original catch searches, layout shortcut and moderator revocation. The [role cleanup and recovery retest](audits/discovery-2026-12-26.md#role-cleanup-delegation-and-recovery--26-december) removed every temporary role. Next verify #2675 delegated role search and stale result refusal in Acceptance, then compare staff diagnosis and interrupted recovery against the remaining [discovery cases](planning/test-round-plan-2026-12-24.md#community-discovery-round). Keep privacy and recovery work urgent. Apply this direction across the backlog below.
 Read-only owner check · [Compare channel reports and verify private delivery](audits/discovery-2026-12-26.md#cloud-follow-up--report-identity-and-delivery) before considering any overwrite changes.
 
@@ -14,6 +12,8 @@ Check wallet and inventory disclosures across games, expired panels, mobile layo
 > **Status:** `living-ledger` — **the one ranked list** for the live bot. Set on **2026-12-24** from the owner's
 > answers (Q-0282) and the [stock-take](audits/stock-take-2026-12-24.md). Source code and merged PRs win.
 > What is true now: [`current-state.md`](current-state.md).
+
+**Owner direction · 26 December.** [SuperBot Awareness](planning/superbot-awareness-2026-12-26.md) starts with command guidance and safe channel links, then setup. Limit optional external setup advice to previewed public structure and selected names. Exclude private areas.
 
 **Direction (owner, 2026-12-24).** The bot is first for his own servers. It is used in about 5 servers now and he
 expects slow growth, "not beyond 10-20. so plan around that for now". So a new server and an ordinary member come
