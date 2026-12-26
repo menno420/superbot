@@ -88,7 +88,7 @@ async def fish(member: int, guild: int) -> Collection:
         )
         cap = max_size_rank_for_level(level, place)
         reach += [
-            kind.name.title()
+            kind.name.title() + (" (deep water)" if place == venue.DEEPWATER else "")
             for kind in kinds
             if not log.get(kind.name) and kind.size_rank <= cap
         ]
