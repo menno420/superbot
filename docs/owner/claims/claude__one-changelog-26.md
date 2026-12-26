@@ -1,0 +1,1 @@
+- `claude/one-changelog-26` · **one changelog for bot and website** — step 4 of the website, stages and AI help plan · `docs/bot-changelog.md` `scripts/export_dashboard_data.py` `botsite/` `disbot/utils/whats_new.py` `disbot/services/whats_new_service.py` · 2026-12-26 · building, owner said yes
