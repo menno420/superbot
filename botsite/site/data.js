@@ -2970,8 +2970,8 @@ const COMMANDS = [
     "area": "utility",
     "feature": "utility",
     "status": "finished",
-    "summary": "Shows your profile in this server: what you take part in and your preferences.",
-    "description": "Shows your profile in this server: what you take part in and your preferences.",
+    "summary": "Opens My SuperBot: where you left off, your collections, favorites and choices.",
+    "description": "Opens My SuperBot: where you left off, your collections, favorites and choices.",
     "words": "View your per-server profile card.",
     "usage": "!myprofile",
     "aliases": [],
@@ -5715,7 +5715,19 @@ const CHANGELOG = [
   {
     "version": "2026.12.26",
     "date": "Dec 26, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
+    "title": "My SuperBot is about you",
+    "changes": [
+      {
+        "type": "improved",
+        "text": "/myprofile now opens with your level, the adventures you can continue, coins that are ready, your fish and creatures, and your favorites. Your settings are one press further, under My choices. Only you see this page, and what you hide from your menus stays away here too."
+      }
+    ]
+  },
+  {
+    "version": "2026.12.26",
+    "date": "Dec 26, 2026",
+    "build": "7eac7f1c",
     "title": "A guide and handy commands",
     "changes": [
       {
@@ -5727,7 +5739,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.26",
     "date": "Dec 26, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "See what is new in SuperBot",
     "changes": [
       {
@@ -5739,7 +5751,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.26",
     "date": "Dec 26, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Check your server at a glance",
     "changes": [
       {
@@ -5751,7 +5763,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.26",
     "date": "Dec 26, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "See what setup will change before it does",
     "changes": [
       {
@@ -5763,7 +5775,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.26",
     "date": "Dec 26, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Setup applies exactly what you checked",
     "changes": [
       {
@@ -5775,7 +5787,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Plan your posts with /posts",
     "changes": [
       {
@@ -5787,7 +5799,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Setup, the AI and the control panel stop surprising you",
     "changes": [
       {
@@ -5799,7 +5811,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Bloons: clearer answers, readable leaderboards",
     "changes": [
       {
@@ -5811,7 +5823,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Moderation, tickets and logs you can trust",
     "changes": [
       {
@@ -5823,7 +5835,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Safer bets and a full inventory",
     "changes": [
       {
@@ -5835,7 +5847,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Check your stats anywhere, moderate anywhere",
     "changes": [
       {
@@ -5847,7 +5859,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Set up your server on the website",
     "changes": [
       {
@@ -5859,7 +5871,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Give every channel its own purpose",
     "changes": [
       {
@@ -5871,7 +5883,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.25",
     "date": "Dec 25, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Giveaways with requirements and tickets",
     "changes": [
       {
@@ -5883,7 +5895,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "The AI tells your adventure",
     "changes": [
       {
@@ -5895,7 +5907,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "A new story for mixed teams",
     "changes": [
       {
@@ -5907,7 +5919,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Skill trees",
     "changes": [
       {
@@ -5919,7 +5931,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Duels and adventures fight by the same rules",
     "changes": [
       {
@@ -5931,7 +5943,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Choose your character",
     "changes": [
       {
@@ -5943,7 +5955,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "A new card for your character and gear",
     "changes": [
       {
@@ -5955,7 +5967,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "All skill points count",
     "changes": [
       {
@@ -5967,7 +5979,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Fair dice for everything",
     "changes": [
       {
@@ -5979,7 +5991,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Combat points count in duels",
     "changes": [
       {
@@ -5991,7 +6003,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.24",
     "date": "Dec 24, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Adventures",
     "changes": [
       {
@@ -6003,7 +6015,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Old menus stay away",
     "changes": [
       {
@@ -6015,7 +6027,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Trivia for everybody, and endless duels",
     "changes": [
       {
@@ -6027,7 +6039,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Endless runs in the quiz",
     "changes": [
       {
@@ -6039,7 +6051,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Easy, Normal and Hard in the quiz",
     "changes": [
       {
@@ -6051,7 +6063,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Original and English names in the Norse quiz",
     "changes": [
       {
@@ -6063,7 +6075,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Winners of the week, and /leaderboard",
     "changes": [
       {
@@ -6075,7 +6087,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Backgrounds for quizzes and rankings",
     "changes": [
       {
@@ -6087,7 +6099,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "New leaderboards",
     "changes": [
       {
@@ -6099,7 +6111,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Hide me works",
     "changes": [
       {
@@ -6111,7 +6123,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Plan a quiz, and knockout",
     "changes": [
       {
@@ -6123,7 +6135,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Play a quiz",
     "changes": [
       {
@@ -6135,7 +6147,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Help in plain words",
     "changes": [
       {
@@ -6147,7 +6159,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Many more Bloons answers",
     "changes": [
       {
@@ -6159,7 +6171,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "The bot knows what you reply to",
     "changes": [
       {
@@ -6171,7 +6183,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "More is ready from the start",
     "changes": [
       {
@@ -6183,7 +6195,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.23",
     "date": "Dec 23, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Sign-ups for events",
     "changes": [
       {
@@ -6195,7 +6207,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "The AI remembers 10 messages",
     "changes": [
       {
@@ -6207,7 +6219,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "The AI can look at pictures and GIFs",
     "changes": [
       {
@@ -6219,7 +6231,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "One answer when a feature is off",
     "changes": [
       {
@@ -6231,7 +6243,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Readable text in every picture",
     "changes": [
       {
@@ -6243,7 +6255,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Turning a feature off in a channel now works",
     "changes": [
       {
@@ -6255,7 +6267,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "The AI everywhere, but only when mentioned",
     "changes": [
       {
@@ -6267,7 +6279,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Old buttons tell you they expired",
     "changes": [
       {
@@ -6279,7 +6291,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "A rank picture you can read",
     "changes": [
       {
@@ -6291,7 +6303,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Light speech styles show too",
     "changes": [
       {
@@ -6303,7 +6315,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Setup names your new Staff role",
     "changes": [
       {
@@ -6315,7 +6327,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "A speech lock always shows",
     "changes": [
       {
@@ -6327,7 +6339,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Back works on the self-roles page",
     "changes": [
       {
@@ -6339,7 +6351,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Start a giveaway from !giveaway",
     "changes": [
       {
@@ -6351,7 +6363,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "One switch for the AI, and an answer for the owner",
     "changes": [
       {
@@ -6363,7 +6375,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Speech styles that sound like someone",
     "changes": [
       {
@@ -6375,7 +6387,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Find anything in your own words",
     "changes": [
       {
@@ -6387,7 +6399,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "See which setting counts where you are",
     "changes": [
       {
@@ -6399,7 +6411,7 @@ const CHANGELOG = [
   {
     "version": "2026.12.22",
     "date": "Dec 22, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Setup without dead ends",
     "changes": [
       {
@@ -6411,7 +6423,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.19",
     "date": "Jun 19, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "New public bot website",
     "changes": [
       {
@@ -6423,7 +6435,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.12",
     "date": "Jun 12, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Owner review inbox on the dashboard",
     "changes": [
       {
@@ -6435,7 +6447,7 @@ const CHANGELOG = [
   {
     "version": "2026.06.08",
     "date": "Jun 08, 2026",
-    "build": "dfdf7168",
+    "build": "7eac7f1c",
     "title": "Command-alias suggestions",
     "changes": [
       {
@@ -7898,9 +7910,9 @@ const FEATURES = [
 ];
 
 const BUILD = {
-  "commit": "dfdf7168",
-  "subject": "Merge pull request #2703 from menno420/claude/whats-new",
-  "committed_at": "2026-12-26T14:54:22Z"
+  "commit": "7eac7f1c",
+  "subject": "Answer /guide privately from the start and list it as opened from Help",
+  "committed_at": "2026-12-26T15:23:47Z"
 };
 
 const COUNTS = {

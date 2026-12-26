@@ -10,7 +10,8 @@
       "**Looking for something?** Type `/help` and say what you want, such as *see my level*. Dutch works too.",
       "**Private or not?** An answer with *Only you can see this* is just for you. Everybody sees the rest.",
       "**No answer to a command with `!`?** Commands may be off in that channel. Try `/help` there, or use another channel.",
-      "**Your choices:** `/myprofile` shows what you take part in and what you can switch off.",
+      "**Your own page:** `/myprofile` shows where you left off, your collections and your favorites. Only you see it.",
+      "**Make it yours:** there, **Customize** pins up to five favorites and hides what you never use. **Privacy & Data** decides what others see.",
       "**What changed:** `/whatsnew` shows the latest news."
      ],
      "open": {"label": "My SuperBot", "destination": "member:preferences"}

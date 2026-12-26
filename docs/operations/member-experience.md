@@ -56,7 +56,7 @@ See [the next test sequence](../planning/test-round-plan-2026-12-24.md#community
 - My menu and customized /help show favorites, categories and games. All features and Find something
   ignore personal hiding while retaining current access checks. Direct commands remain available.
   Use Customize to hide, restore, pin, unpin or reset pins and hidden items. Hiding removes a pin.
-  Customize → Help layout opens Guided or Short list (compact) privately. Manage settings → Help still has layout and RPS invitations.
+  Customize → Help layout opens Guided or Short list (compact) privately. My choices → Change something → Help still has layout and RPS invitations.
 - BTD6 account opens a private form without first fetching a stored key. Viewing instructions and
   disconnecting require no provider lookup. Ninja Kiwi receives the key for a lookup. Remembering
   is optional. Migration 112 stores one text value per Discord account across servers with no
@@ -108,7 +108,9 @@ these controls.
 - !inventory (including !mineinv) is self-only. Test launcher reuse, another account,
   expired interactions, old Economy messages, Character and Help. A separate private message owns each private
   panel and its timeout. !treasury, !farm, !fishing, !minemenu and !character start privately.
-- My SuperBot has a replayable Quick tour and My adventures. Check the original links
+- My SuperBot opens with level, running adventures, coins to collect, collections and favorites (views/profile/home.py).
+  Settings are behind My choices. The Guide replaced the Quick tour. What a member hides is not mentioned there.
+  My adventures is offered while one is running. Check the original links
   without entering a lobby, resuming play, or taking a turn. Check the current channel
   permits Adventures. No new history store. Check both invitation choices independently.
 - Public actions can still identify players, prizes, purchases, item names and achievements.

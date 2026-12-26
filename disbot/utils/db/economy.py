@@ -221,6 +221,18 @@ async def set_coins(user_id: int, guild_id: int, amount: int) -> None:
 # ---------------------------------------------------------------------------
 
 
+async def last_claims(user_id: int, guild_id: int) -> tuple[int, int]:
+    """When this member last took the daily reward and worked; 0 is never.
+
+    A pure read: looking does not make a row.
+    """
+    row = await pool.fetchone(
+        "SELECT last_daily, last_worked FROM economy WHERE user_id=$1 AND guild_id=$2",
+        (user_id, guild_id),
+    )
+    return (int(row["last_daily"]), int(row["last_worked"])) if row else (0, 0)
+
+
 async def ensure_and_get_economy(user_id: int, guild_id: int) -> dict:
     """Ensure the ``economy`` row exists, then return it.
 

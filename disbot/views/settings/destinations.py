@@ -157,12 +157,9 @@ async def _open_member(
         news = WhatsNewView(interaction.user, staff=interaction_is_admin(interaction))
         return news.embed(), news
     if name == "preferences":
-        from views.profile import ProfileHomeView
+        from views.profile.home import build_home
 
-        if interaction.guild is None:
-            raise DestinationError("This only works inside a server.")
-        view = ProfileHomeView(interaction.user, interaction.guild.id)
-        return await view.render_embed(), view
+        return await build_home(interaction)
     feature, _, preference = name.partition(".")
     schema = participation_schema.get_schema(feature)
     for spec in schema.preference_specs if schema is not None else ():
