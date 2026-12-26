@@ -566,3 +566,42 @@ def test_recommendation_for_unknown_binding_returns_none():
 
 def test_recommendation_for_returns_none_without_snapshot():
     assert channels._recommendation_for(None, "mod_channel") is None
+
+
+@pytest.mark.asyncio
+async def test_preset_filters_out_unknown_and_unrelated_bindings():
+    bindings = [("logging", SimpleNamespace(name=name, hint="")) for name in ("mod_channel", "other")]
+    with patch.object(channels, "_all_channel_bindings", return_value=bindings):
+        view, count = channels.preset_channel_picker(
+            SimpleNamespace(id=42), {("logging", "mod_channel"), ("logging", "unknown")}
+        )
+    assert count == 1
+    assert [o.value for o in view.children[0].options] == ["logging::mod_channel"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("case", ["revoked", "missing", "hidden", "public", "private"])
+async def test_recheck_channel_choice_at_staging(case):
+    import discord
+
+    i = MagicMock()
+    i.response.send_message = AsyncMock()
+    i.guild.owner_id = 1
+    i.user = MagicMock(spec=discord.Member, id=2 if case == "revoked" else 1, guild=i.guild)
+    target = MagicMock(spec=discord.TextChannel, id=42)
+    target.permissions_for.return_value.view_channel = case != "hidden"
+    i.guild.get_channel.return_value = None if case == "missing" else target
+    select = SimpleNamespace(values=[SimpleNamespace(id=42)], subsystem="logging",
+                             binding_name="mod_channel", scan_match_id=None)
+    with (
+        patch("services.setup_session.resume_session", return_value=None),
+        patch("services.server_logging.log_staff_roles", return_value=[]),
+        patch.object(channels, "assess", return_value=SimpleNamespace(available=case=="private")),
+        patch.object(channels, "_stage_channel_binding") as stage,
+    ):
+        await channels._ChannelPickSelect.callback(select, i)
+    if case == "private":
+        assert stage.await_args.kwargs["target_id"] == 42
+    else:
+        stage.assert_not_called()
+        assert i.response.send_message.await_args.kwargs["ephemeral"]

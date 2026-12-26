@@ -194,14 +194,25 @@ def build_wizard_step_embed(
         color=accent,
     )
 
-    detected = _short_state_for(section, draft_rows)
+    final = section.slug == "final_review"
+    detected = (
+        f"{len(draft_rows)} draft changes"
+        if final
+        else _short_state_for(section, draft_rows)
+    )
     embed.add_field(
         name="Current state",
         value=detected or "_(nothing staged for this step yet)_",
         inline=False,
     )
 
-    if section.recommended_ops_builder is not None:
+    if final:
+        embed.add_field(
+            name="Recommended action",
+            value="Open **Final Review** to inspect the draft before applying. Return to earlier steps to make changes.",
+            inline=False,
+        )
+    elif section.recommended_ops_builder is not None:
         embed.add_field(
             name="Recommended action",
             value=(
