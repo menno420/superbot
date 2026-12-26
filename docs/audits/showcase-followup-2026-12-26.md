@@ -1,5 +1,7 @@
 # Community Showcase follow-up · 26 December 2026
 
+> **Status:** `reference` · Partial live acceptance and rollout guidance.
+
 [Original acceptance and scope](showcase-2026-12-26.md) · [Session](../../.sessions/2026-12-26-showcase-followup.md)
 
 ## Start here
