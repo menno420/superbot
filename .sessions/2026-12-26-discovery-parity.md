@@ -19,7 +19,7 @@
 ## 📤 Run report
 
 - **Did:** Added 45 actor and phrase comparisons plus 12 routing cases across the four current guarded entries.
-- **Shipped:** codex/discovery-parity submitted for CI
+- **Shipped:** #2683 merged at ffcae1a5. Tests and records only. Railway skipped deployment.
 - **Run type:** manual
 - **⚑ Owner decisions needed:** none
 - **⚑ Owner manual steps:** none taken
