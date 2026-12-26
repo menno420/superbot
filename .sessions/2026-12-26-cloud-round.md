@@ -19,7 +19,7 @@ The role retest left five Help misses. Reviewed #2675, #2676, #2679 and #2680 to
 ## 📤 Run report
 
 - **Did:** Reproduced four wrong-target cases. Bound the report to IDs and resolve current channel data privately.
-- **Shipped:** #2677 merged. Channel follow-up on codex/cloud-round for CI.
+- **Shipped:** #2677 merged. #2681 merged with #2682 and deployed on worker 3e61a403.
 - **Run type:** manual
 - **⚑ Owner decisions needed:** none for read-only inspection
 - **⚑ Owner manual steps:** none taken

@@ -137,7 +137,7 @@ The same mismatch reproduced for Manage Channels alone. “Run a giveaway” now
 
 No Discord account or server was used. These checks complement the historical acceptance observations above.
 
-**Release check, 26 December.** #2678, #2675, #2676, #2679 and #2680 merged after Code Quality, CodeQL and conflict checks passed. The combined tree including #2677 matched GitHub main `ce39ddb2aeb6bc048090ae4de616c98e9d938be0`. Railway reported SUCCESS for that worker, deployment `1b76597c-3b1d-4831-8a24-350ca88c49dd`. The two earlier intermediate builds for #2675 and #2679 were superseded. Use the combined release as the acceptance baseline.
+**Release check, 26 December.** #2678, #2675, #2676, #2679 and #2680 merged after Code Quality, CodeQL and conflict checks passed. The combined tree including #2677 matched GitHub main `ce39ddb2aeb6bc048090ae4de616c98e9d938be0`. Railway reported SUCCESS for that worker, deployment `1b76597c-3b1d-4831-8a24-350ca88c49dd`. The two earlier intermediate builds for #2675 and #2679 were superseded. See the later channel and role follow-up for the current acceptance baseline.
 
 The clean Python 3.12 run on this tree had 18,014 passes, 230 skips and two expected failures. Ruff, mypy, docs, consistency, audit seam and deferred recovery checks passed. Architecture reported 35 warnings and no errors. GitHub also ran the scheduled-posts PostgreSQL job. No provider calls, user account actions or live configuration changes were part of the checks.
 
@@ -163,3 +163,9 @@ In Acceptance, only with separately approved disposable roles and permissions, c
 ### Cloud regression matrix · no Discord account used
 
 Run `pytest tests/unit/views/test_finder.py`. The real slash Help handler and direct Role Hub agree on all five English and Dutch phrases for nine actor configurations. A configured moderator tier alone is insufficient for role management. The same moderator with Manage Roles can find it. Every task declaring a panel permission is also checked for private delivery and fresh guild, category and channel routing on search and open. This covers the task registry, not every command alias or persistent panel.
+
+### Acceptance baseline after the channel and role follow-up
+
+On 26 December, #2681 and #2682 landed together after their checks passed. Railway reported **SUCCESS** for production worker `3e61a4037a5a6cee9a79badb83ec790861438792`, deployment `a4aeb444-7220-4771-b9a6-8580427bff2d`. Use this worker or a verified successor for the checks above. The previous release is retained here as history.
+
+#2683 added the permanent discovery matrix. GitHub main `ffcae1a525f919cb035612bf3b09da87489a98a4` had the same runtime files. Railway skipped it as expected. The final local suite passed 18,081 tests with 230 skipped and two expected failures. Code Quality, CodeQL and conflict checks passed for all three PRs. Local strict architecture reported 35 warnings and zero errors. No Discord acceptance or provider routing was performed. Check the five phrases and cross-account privacy first. Obtain separate permission for temporary grants and live changes.
