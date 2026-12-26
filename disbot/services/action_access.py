@@ -92,7 +92,7 @@ async def _resolve(
     reach = await command_reach.reach_of(command, member, slash=False)
     ctx.works_everywhere = reach is not None
     admission = await command_access.from_message(ctx, name, bot=bot, reach=reach)
-    if not (await command_access.resolve_command_access(admission)).allowed:
+    if not (await command_access.preview_command_access(admission)).allowed:
         return ActionAccess(True, False, "admission")
     rules = await command_routing.get_rules(guild.id)
     place, category = (None, None) if reach else command_routing.place_of(channel)
