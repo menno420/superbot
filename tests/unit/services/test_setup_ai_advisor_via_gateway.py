@@ -4,7 +4,7 @@ Two checks:
 
 * AST scan — ``setup_ai_advisor`` must not import the ``openai`` SDK
   directly anymore. The provider chokepoint owns that import.
-* Behavioural — when ``OpenAISetupAdvisor.suggest`` runs, the
+* Behavioural — when ``OpenAISetupAdvisor.ask`` runs, the
   gateway's ``execute`` path is invoked (proven by an injected
   duck-typed client appearing as the provider override).
 """
@@ -18,6 +18,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from services.guild_snapshot import GuildSnapshot
+from services.setup_advisor_payload import approve, build
 from services.setup_ai_advisor import OpenAISetupAdvisor
 
 
@@ -57,7 +58,7 @@ async def test_setup_advisor_routes_through_gateway():
     advisor = OpenAISetupAdvisor(client=fake_client, api_key="sk-test")
     snap = GuildSnapshot(guild_id=1, guild_name="X", owner_id=9)
 
-    draft = await advisor.suggest(snap)
+    draft = await advisor.ask(approve(build(snap, (), "x"), snap, 9))
 
     # The fake client's chat.completions.create was awaited exactly once —
     # proving the gateway → OpenAIProvider → client.chat.completions
@@ -82,7 +83,8 @@ async def test_a_server_with_ai_off_gets_the_built_in_suggestions(monkeypatch):
     )
 
     advisor = OpenAISetupAdvisor(api_key="sk-test")
-    draft = await advisor.suggest(GuildSnapshot(guild_id=1, guild_name="X", owner_id=9))
+    snap = GuildSnapshot(guild_id=1, guild_name="X", owner_id=9)
+    draft = await advisor.ask(approve(build(snap, (), "x"), snap, 9))
 
     provider.execute.assert_not_awaited()
     assert draft.source == "deterministic"

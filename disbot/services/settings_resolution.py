@@ -155,6 +155,21 @@ _BOOL_TRUTHY = frozenset({"true", "yes", "on", "1"})
 _BOOL_FALSY = frozenset({"false", "no", "off", "0", ""})
 
 
+def value_problem(spec: Any, value: Any) -> str | None:
+    """Why this setting can not hold ``value``, or ``None``. Saves nothing."""
+    coerced, ok, why = _coerce(str(value), spec.value_type)
+    if not ok:
+        return why or "That is not a value this setting takes."
+    if spec.allowed_values and coerced not in spec.allowed_values:
+        return f"Choose one of: {', '.join(map(str, spec.allowed_values))}."
+    if spec.validator is not None:
+        try:
+            spec.validator(coerced)
+        except (TypeError, ValueError) as exc:
+            return str(exc)[:200] or "That value is not allowed."
+    return None
+
+
 def _coerce(raw: str, value_type: type) -> tuple[Any, bool, str]:
     """Coerce ``raw`` to ``value_type``.
 

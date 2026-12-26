@@ -2,6 +2,13 @@
   "news": [
     {
       "date": "2026-12-26",
+      "title": "Setup tells you what it checked, and what the AI sees",
+      "kind": "improvement",
+      "summary": "In the advanced setup, Can this work? now checks every change you prepared: is the channel still there, may SuperBot post in it, can only staff read the log. It says what will not work and what it could not check, and only calls it fine when everything was checked. With /setup-describe you first see exactly what would go to the AI. Channels are only named when you pick them, and hidden channels never are. Suggestions by channel name now find your welcome channel, and leave out channels SuperBot can't use.",
+      "audience": "staff"
+    },
+    {
+      "date": "2026-12-26",
       "title": "A portrait for your card, from level 5",
       "kind": "feature",
       "summary": "From level 5 the AI can draw a character you made up for your SuperBot card. Press Portrait under your own /profile, describe someone, and only you see it until you use it. No real people and no characters from films or games. It is a trial, works where the server has the AI on, and server admins can switch it off.",
@@ -411,13 +418,6 @@
       "title": "See which setting counts where you are",
       "kind": "feature",
       "summary": "Settings that differ per channel or per person now say what applies here, why, and offer an undo.",
-      "audience": "everyone"
-    },
-    {
-      "date": "2026-12-22",
-      "title": "Setup without dead ends",
-      "kind": "fix",
-      "summary": "Start Setup answers right away, asks each thing once and no longer makes a channel you did not ask for.",
       "audience": "everyone"
     }
   ]
