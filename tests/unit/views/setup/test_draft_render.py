@@ -100,7 +100,7 @@ def test_render_op_line_create_resource_label_includes_kind():
         resource_name="bot-log",
     )
     line = render_op_line(op, {})
-    assert "create channel" in line
+    assert "create or reuse channel" in line
     assert "bot-log" in line
 
 

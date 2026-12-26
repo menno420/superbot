@@ -106,6 +106,13 @@ def _short_label(op: SetupOperation, fallback: str | None = None) -> str:
     if op.kind.startswith("create_"):
         kind_label = op.kind[len("create_") :]
         name = op.resource_name or op.target_name or "?"
+        if kind_label in ("channel", "role", "category"):
+            slot = f"{op.subsystem}.{op.binding_name} → " if op.binding_name else ""
+            if op.resource_mode == "use_existing" or (
+                not op.resource_mode and op.existing_id is not None
+            ):
+                return f"{slot}use existing {kind_label} {op.existing_id or name}"
+            return f"{slot}create or reuse {kind_label} {name!r}"
         return f"create {kind_label} {name!r}"
     if op.kind.endswith("_automation_rule"):
         action = op.kind.replace("_automation_rule", "")
