@@ -1,0 +1,1 @@
+- ai-guidance-26 · AI admin question recovery · views/ai/panel.py and test_ai_cog · 2026-12-26
