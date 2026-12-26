@@ -123,6 +123,23 @@ def test_every_task_goes_somewhere_real():
             assert schema and (schema.settings or schema.bindings), task
 
 
+@pytest.mark.parametrize("phrase", ["personal settings", "my superbot", "mijn superbot", "persoonlijke instellingen"])
+def test_private_preferences(phrase):
+    assert _first(phrase) == "member:preferences"
+
+
+@pytest.mark.parametrize("phrase, hint", [
+    ("channel info", "!channelinfo"), ("check channel permissions", "!channelinfo"),
+    ("kanaalrechten controleren", "!channelinfo"), ("rename a channel", "!rename"),
+    ("kanaal hernoemen", "!rename"), ("create a category", "preset"), ("categorie maken", "preset"),
+])
+def test_channel_discovery(phrase, hint):
+    top = tf.find(phrase)[0]
+    assert top.destination == "panel:channel" and hint in top.detail
+    assert top.panel_permission == "administrator"
+    assert not tf.find(phrase, allowed=lambda e: not e.panel_permission)
+
+
 def test_task_titles_are_plain():
     for task in tf.TASKS:
         shown = f"{task.title} {task.detail}"

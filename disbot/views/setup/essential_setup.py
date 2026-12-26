@@ -35,7 +35,7 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_edit, safe_followup
 from core.runtime.persistent_views import PersistentView
-from services import setup_access, setup_essentials, setup_session
+from services import setup_access, setup_essentials, setup_review, setup_session
 from services.setup_capabilities import Action, assess, can_clean_up_anywhere
 from views.base import BaseView
 
@@ -3011,7 +3011,9 @@ def build_extras_embed() -> discord.Embed:
 _CHECK_ESSENTIALS = setup_essentials.ESSENTIALS
 
 
-async def build_check_setup_embed(guild: discord.Guild) -> discord.Embed:
+async def build_check_setup_embed(
+    guild: discord.Guild, viewer: discord.Member | None = None
+) -> discord.Embed:
     """Render the "Check my setup" health embed (plain language, no jargon)."""
     status = await setup_essentials.collect(guild.id)
     lines = [f"{'✅' if item.done else '➖'} {item.label}" for item in status.items]
@@ -3019,8 +3021,8 @@ async def build_check_setup_embed(guild: discord.Guild) -> discord.Embed:
 
     total = len(_CHECK_ESSENTIALS)
     if done == total:
-        headline = "🎉 Everything essential is set up — nice work!"
-        color = discord.Color.green()
+        headline = f"All {total} essentials have settings. Check access below."
+        color = discord.Color.blurple()
     elif done == 0:
         headline = "Nothing essential is set up yet — run setup to get started."
         color = discord.Color.orange()
@@ -3034,6 +3036,11 @@ async def build_check_setup_embed(guild: discord.Guild) -> discord.Embed:
         color=color,
     )
     embed.add_field(name="Essentials", value="\n".join(lines), inline=False)
+    embed.add_field(
+        name="Automod · text channel permissions",
+        value=await setup_review.cleanup_summary(guild, viewer),
+        inline=False,
+    )
     if done < total:
         embed.add_field(
             name="Want to finish the rest?",
@@ -3077,7 +3084,21 @@ class _CheckSetupButton(discord.ui.Button):  # type: ignore[type-arg]
             return
         if not await safe_defer(interaction, ephemeral=True, thinking=True):
             return
-        embed = await build_check_setup_embed(guild)
+        member = interaction.user
+        if not (
+            isinstance(member, discord.Member)
+            and member.guild.id == guild.id
+            and setup_access.can_run_readiness(
+                member, await setup_session.resume_session(guild.id)
+            )
+        ):
+            await safe_followup(
+                interaction,
+                "Setup access is required to check this server.",
+                ephemeral=True,
+            )
+            return
+        embed = await build_check_setup_embed(guild, member)
         await safe_followup(interaction, embed=embed, ephemeral=True)
 
 
