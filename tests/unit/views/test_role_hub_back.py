@@ -71,3 +71,40 @@ async def test_back_returns_to_the_hub(custom_id, monkeypatch):
 async def test_back_to_takes_either_kind_of_parent(build):
     parent = MagicMock(build_embed=build(return_value="page"))
     assert await back_to(parent)(MagicMock()) == ("page", parent)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("manage", "admin", "expected"),
+    [(False, False, 0), (True, False, 5), (True, True, 9)],
+)
+async def test_hub_matches_current_access(manage, admin, expected):
+    i = _press()
+    i.user.guild_permissions.manage_roles = manage
+    i.user.guild_permissions.administrator = admin
+    view = RoleHubPanelView.for_actor(i.user)
+    embed = view.build_embed()
+    assert len(embed.fields) == expected
+    assert {field.name for field in embed.fields} == {
+        item.label for item in view.children if item.custom_id in _pages()
+    }
+    assert len(view.children) > expected  # Standard navigation survives.
+    if not manage:
+        assert "!roleinfo" in embed.description
+        assert "delete" not in str(embed.to_dict()).lower()
+    elif not admin:
+        assert "role:manage" in {item.custom_id for item in view.children}
+        assert "role:xp" not in {item.custom_id for item in view.children}
+    assert len(_pages()) == 9
+
+
+@pytest.mark.asyncio
+async def test_management_rechecks_after_access_is_removed():
+    i = _press()
+    view = RoleHubPanelView.for_actor(i.user)
+    i.user.guild_permissions.manage_roles = False
+    i.user.guild_permissions.administrator = False
+    await view.manage_btn.callback(i)
+    refusal = i.response.send_message.await_args
+    assert refusal.kwargs["ephemeral"]
+    assert "!roles" in refusal.args[0]
