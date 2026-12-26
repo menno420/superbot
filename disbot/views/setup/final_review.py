@@ -145,11 +145,23 @@ def _created_resource_names(accepted: list[Any] | tuple[Any, ...]) -> list[str]:
     should never be rubber-stamped.
     """
     names: list[str] = []
+    seen: set[tuple[str, str]] = set()
     for item in accepted:
         if getattr(item, "kind", None) in _CREATE_OP_KINDS:
-            names.append(str(getattr(item, "resource_name", None) or "?"))
+            if item.resource_mode == "use_existing" or (
+                not item.resource_mode and item.existing_id is not None
+            ):
+                continue
+            kind, name = item.kind.removeprefix("create_"), item.resource_name
         elif getattr(item, "mode", "bind") == "create":
-            names.append(str(getattr(item, "target_name", None) or "?"))
+            kind, name = item.target_kind, item.target_name
+        else:
+            continue
+        if name:
+            if (kind, name) in seen:
+                continue
+            seen.add((kind, name))
+        names.append(str(name or "?"))
     return names
 
 
@@ -213,9 +225,9 @@ def build_final_review_embed(
             if len(created) > 10:
                 shown += f" _+{len(created) - 10} more_"
             embed.add_field(
-                name=f"➕ {len(created)} new resource(s) will be created",
+                name=f"➕ {len(created)} resource target(s) · create or reuse",
                 value=(
-                    f"Applying this plan **creates** these and binds them: {shown}. "
+                    f"Shared targets are listed once. Setup may **create** missing resources or reuse matching ones: {shown[:740]}. "
                     "Binding an existing resource is reversible; a created "
                     "channel/role/category is new and must be deleted to undo."
                 ),
