@@ -24,6 +24,7 @@ from dataclasses import dataclass
 
 import discord
 
+from core.runtime.permission_checks import member_has_perms_or_owner
 from utils import role_packs
 from views.selectors._resource_helpers import _find_role_normalized
 
@@ -94,3 +95,24 @@ def _parse_color(value: str) -> discord.Color:
     """Parse '#ff0000' or 'ff0000' into a discord.Color."""
     value = value.strip().lstrip("#")
     return discord.Color(int(value, 16))
+
+
+async def require_role_access(
+    interaction: discord.Interaction, *, automation: bool = False
+) -> bool:
+    """Recheck the Role Hub's native gate on a child control or submitted form."""
+    permission = "administrator" if automation else "manage_roles"
+    if interaction.guild is not None and member_has_perms_or_owner(
+        interaction.user, **{permission: True}
+    ):
+        return True
+    reason = (
+        "Only server admins can configure role automation."
+        if automation
+        else "You need **Manage Roles**."
+    )
+    await interaction.response.send_message(
+        f"{reason} Reopen `!roles` for your current options.",
+        ephemeral=True,
+    )
+    return False

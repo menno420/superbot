@@ -18,7 +18,7 @@ from utils.role_feasibility import (
 from utils.ui_constants import ROLE_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button, back_to
-from views.roles._helpers import _parse_color
+from views.roles._helpers import _parse_color, require_role_access
 from views.selectors import attach_multi_role_select, attach_role_select
 
 
@@ -43,13 +43,7 @@ class ManagementPanel(BaseView):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if not await super().interaction_check(interaction):
             return False
-        if member_has_perms_or_owner(interaction.user, manage_roles=True):
-            return True
-        await interaction.response.send_message(
-            "You need **Manage Roles**. Reopen `!roles` for your current options.",
-            ephemeral=True,
-        )
-        return False
+        return await require_role_access(interaction)
 
     async def build_embed(self) -> discord.Embed:
         guild = self.ctx.guild
@@ -204,6 +198,8 @@ class _EditRolePickView(BaseView):
         interaction: discord.Interaction,
         role_id: int,
     ) -> None:
+        if not await require_role_access(interaction):
+            return
         role = resources.resolve_role(interaction.guild, role_id=role_id)
         if role is None:
             await interaction.response.send_message(
@@ -237,6 +233,8 @@ class EditRoleModal(discord.ui.Modal, title="Edit Role"):  # type: ignore[call-a
         self.new_color.placeholder = str(role.color)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
+        if not await require_role_access(interaction):
+            return
         # Resolve id-first so a rename between picking and submitting is caught.
         role = resources.resolve_role(interaction.guild, role_id=self.role.id)
         if role is None:
@@ -265,7 +263,16 @@ class EditRoleModal(discord.ui.Modal, title="Edit Role"):  # type: ignore[call-a
             )
             return
 
-        # Manageability (bot perms + hierarchy) is enforced by the service.
+        # The target can move above the actor while this form is open.
+        verdict = evaluate_role(
+            role, bot_member=interaction.guild.me, actor=interaction.user
+        )
+        if not verdict.ok:
+            await interaction.response.send_message(
+                f"{verdict.reason}. {remedy_for(verdict.code)} Reopen `!roles` to choose again.",
+                ephemeral=True,
+            )
+            return
         result = await RoleLifecycleService().apply(
             interaction.guild,
             RoleLifecycleRequest(
@@ -331,6 +338,8 @@ class _DeleteRolesView(BaseView):
         interaction: discord.Interaction,
         _: discord.ui.Button,
     ) -> None:
+        if not await require_role_access(interaction):
+            return
         names = [
             self._roles_by_id[i].name
             for i in self.selected_ids

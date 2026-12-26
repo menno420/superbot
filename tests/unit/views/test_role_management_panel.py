@@ -300,3 +300,33 @@ async def test_management_panel_checks_ownership_then_live_access():
     interaction.user.id = 8
     assert not await panel.interaction_check(interaction)
     assert "isn't yours" in interaction.response.send_message.await_args.args[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("blocked", ["revoked", "higher", "bot", "deleted"])
+async def test_stale_edit_checks_actor_and_both_hierarchies_before_write(blocked):
+    from views.roles.management_panel import EditRoleModal
+
+    i = _interaction()
+    i.user.guild_permissions.manage_roles = blocked != "revoked"
+    i.user.top_role.position = 2
+    i.guild.me.top_role.position = 4
+    i.guild.me.guild_permissions.manage_roles = blocked != "bot"
+    role = SimpleNamespace(
+        id=555, name="Old", color="#112233", position=3 if blocked == "higher" else 1
+    )
+    modal = EditRoleModal(_parent(), role)
+    modal.new_name = MagicMock(value="New")
+    modal.new_color = MagicMock(value="")
+    with (
+        patch(
+            "views.roles.management_panel.resources.resolve_role",
+            return_value=None if blocked == "deleted" else role,
+        ) as resolve,
+        patch("views.roles.management_panel.RoleLifecycleService") as service,
+    ):
+        await modal.on_submit(i)
+    service.assert_not_called()
+    if blocked == "revoked":
+        resolve.assert_not_called()
+    assert i.response.send_message.await_args.kwargs["ephemeral"]
