@@ -41,6 +41,7 @@ PRIVATE = frozenset(
         "btd6menu",
         "economy",
         "games",
+        "guide",
         "help",
         "karma",
         "myprofile",

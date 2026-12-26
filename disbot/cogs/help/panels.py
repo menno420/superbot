@@ -103,6 +103,16 @@ class HelpCategoryView(PersistentView):
         )  # type: ignore[var-annotated]
         personal.callback = open_personal  # type: ignore[method-assign]
         self.add_item(personal)
+        from views.guide import open_guide
+
+        async def _guides(interaction: discord.Interaction) -> None:
+            await open_guide(interaction)
+
+        guide = discord.ui.Button(
+            label="Guides", emoji="📖", custom_id="help_categories:guides", row=1
+        )  # type: ignore[var-annotated]
+        guide.callback = _guides  # type: ignore[method-assign]
+        self.add_item(guide)
 
     async def _on_select(self, interaction: discord.Interaction) -> None:
         # Late-bound to cogs.help_cog (the canonical patch seam for tests).

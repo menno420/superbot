@@ -34,6 +34,9 @@ exceptions:
   # a registered subsystem, so the static guard can't see the panel path — verified
   # against source 2026-06-23. The typed command is a power-user shortcut; the
   # action itself is discoverable in the hub panel.
+  - cog_file: cogs/help_cog.py
+    command: guide
+    reason: "The 'Guides' button on the first page of Help opens it (cogs/help/panels.py HelpCategoryView, added 2026-12-26). The typed !guide is a shortcut."
   - cog_file: cogs/btd6_events_cog.py
     command: btd6events
     reason: "Surfaced via the BTD6 hub panel 'Live Events' button (views/btd6/panel.py BTD6PanelView). Reachable through !btd6; the typed !btd6events is a shortcut."

@@ -1197,7 +1197,7 @@ SUBSYSTEMS: dict[str, dict] = {
         "visibility_mode": "normal",
         "category": "utility",
         "tags": ["help", "commands", "discovery"],
-        "entry_points": ["help"],
+        "entry_points": ["help", "guide"],
         "default_channels": ["bot-commands", "general"],
         "related_subsystems": [],
         "dependencies": [],
