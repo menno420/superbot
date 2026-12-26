@@ -514,7 +514,7 @@ class ChannelCog(commands.Cog):
 
     @commands.command(
         name="channelinfo",
-        help="Privately inspect category sync, overwrites and SuperBot access. Usage: !channelinfo <name|id>",
+        help="Channel details. Usage: !channelinfo <name|id>",
     )
     @is_admin_or_owner()
     async def channel_info(self, ctx, channel_name: str):
@@ -631,7 +631,7 @@ class ChannelCog(commands.Cog):
 
     @commands.command(
         name="permissions",
-        help="Allow or deny Send Messages for a role. Usage: !permissions <name|id> <@role> <allow/deny>",
+        help="Modify channel permissions. Usage: !permissions <name|id> <@role> <allow/deny>",
     )
     @is_admin_or_owner()
     async def modify_permissions(
