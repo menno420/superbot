@@ -1693,18 +1693,20 @@ deliberately absent — no external calls, no PII stored.
 1. **cog_module**: `disbot/cogs/utility_cog.py`
 2. **subsystem**: `utility`
 3. **current_commands**: `!utilitymenu`, `!clear`/`!purge`, `!info`,
-   `!serverinfo`, `!userinfo`, `!avatar`, `!remind`, `!invite`, `!poll`.
+   `!serverinfo`, `!userinfo`, `!avatar`, `!remind`, `!invite`, `!poll`,
+   `!whatsnew`/`!changelog`, `/whatsnew`.
 4. **current_command_groups**: none.
 5. **current_command_panel_or_menu**: `utilitymenu`.
 6. **help_menu_discoverable**: Yes.
 7. **dedicated_panel_command**: `none`.
 8. **help_menu_direct_navigation_hook**: `none`.
-9. **existing_SettingSpec_declarations**: none.
-10. **existing_settings_keys**: none.
-11. **existing_BindingSpec_entries**: none.
+9. **existing_SettingSpec_declarations**: `news_for` (`disbot/cogs/utility/schemas.py`).
+10. **existing_settings_keys**: `WHATS_NEW_FOR` (`whats_new_for`: off, staff or everyone).
+11. **existing_BindingSpec_entries**: `news_channel` (channel; news about SuperBot).
 12. **existing_ResourceRequirement_entries**: none.
 13. **current_access_policy_behavior**: `visibility_tier=user`; capabilities
-    `utility.info.server`, `utility.info.user`, `utility.tool.ping`.
+    `utility.info.server`, `utility.info.user`, `utility.tool.ping`,
+    `utility.news.configure`.
 14. **hardcoded_or_env_only_behavior**: reminder limits, poll constraints.
 15. **missing_customization_commands**: reminder-limit / poll-constraint
     editor.
@@ -1712,7 +1714,7 @@ deliberately absent — no external calls, no PII stored.
 17. **missing_menu_buttons_selects_modals**: scalar editors for limits.
 18. **setting_class_per_value**: reminder_limit → scalar; poll_options → list.
 19. **target_Settings_Manager_page**: `!settings subsystem utility` (P2).
-20. **target_mutation_path**: `SettingsMutationPipeline`.
+20. **target_mutation_path**: `SettingsMutationPipeline`; `BindingMutationPipeline` for `news_channel`.
 21. **target_help_or_menu_route**: Help direct-nav.
 22. **provisionable_resources**: none.
 23. **priority**: `P2`.

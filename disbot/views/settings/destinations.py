@@ -147,6 +147,11 @@ async def _open_member(
         from views.roles.role_places import build_role_places
 
         return await build_role_places(interaction)
+    if name == "news":
+        from views.whats_new import WhatsNewView
+
+        news = WhatsNewView(interaction.user, staff=interaction_is_admin(interaction))
+        return news.embed(), news
     if name == "preferences":
         from views.profile import ProfileHomeView
 

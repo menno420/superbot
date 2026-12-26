@@ -1139,6 +1139,7 @@ SUBSYSTEMS: dict[str, dict] = {
             "utility.info.server",
             "utility.info.user",
             "utility.tool.ping",
+            "utility.news.configure",
         ],
     },
     "general": {

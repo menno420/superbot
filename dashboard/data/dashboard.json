@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T14:16:38Z",
+    "generated_at": "2026-12-26T14:22:52Z",
     "build": {
-      "commit": "6f44be833",
-      "subject": "Merge pull request #2701 from menno420/claude/server-check",
-      "committed_at": "2026-12-26T14:16:38Z"
+      "commit": "f33fdc7c4",
+      "subject": "Explain a missing permission instead of opening settings that cannot solve it",
+      "committed_at": "2026-12-26T14:22:52Z"
     },
     "schema_version": 1,
     "counts": {
@@ -16,13 +16,13 @@
       "updates": 60,
       "env_vars": 49,
       "cogs": 60,
-      "commands": 547,
-      "setting_keys": 145,
-      "setting_domains": 24,
-      "typed_settings": 123,
+      "commands": 549,
+      "setting_keys": 146,
+      "setting_domains": 25,
+      "typed_settings": 124,
       "visible_subsystems": 48,
       "synonyms": 90,
-      "bot_changelog": 59
+      "bot_changelog": 60
     }
   },
   "catalogue": [
@@ -1313,7 +1313,8 @@
       "capabilities": [
         "utility.info.server",
         "utility.info.user",
-        "utility.tool.ping"
+        "utility.tool.ping",
+        "utility.news.configure"
       ]
     }
   ],
@@ -3705,6 +3706,14 @@
   "reviews": [],
   "updates": [
     {
+      "file": "2026-12-26-whats-new.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — What's new in Discord",
+      "status": "complete",
+      "run_type": "",
+      "self_initiated": false
+    },
+    {
       "file": "2026-12-26-visual-experience-plan.md",
       "date": "2026-12-26",
       "title": "2026-12-26 — review of #2690–#2697 and a plan for clearer screens",
@@ -4175,17 +4184,15 @@
       "status": "complete",
       "run_type": "",
       "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-back-to-the-right-menu.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — Back to the right menu",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "See what is new in SuperBot",
+      "kind": "feature",
+      "summary": "Type /whatsnew to read what changed. Server admins can also have it posted in a channel, for everyone or for staff only."
+    },
     {
       "date": "2026-12-26",
       "title": "Check your server at a glance",
@@ -4542,20 +4549,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-19-reconcile",
-      "date": "2026-07-19",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-21-reconcile",
       "date": "2026-07-21",
@@ -7334,6 +7327,20 @@
       "model": "opus-5.6",
       "effort": "low",
       "task_class": "bug fix",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-whats-new",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
       "tokens_out": null,
       "outcome": {
         "ci_green_first_push": null,
@@ -15299,6 +15306,32 @@
           "classification": "",
           "has_panel": true,
           "button_backed": true
+        },
+        {
+          "name": "whatsnew",
+          "type": "prefix",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [
+            "changelog"
+          ],
+          "brief": "Show what is new in SuperBot.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
+        },
+        {
+          "name": "whatsnew",
+          "type": "slash",
+          "is_group": false,
+          "parent": null,
+          "access": "",
+          "aliases": [],
+          "brief": "See what is new in SuperBot.",
+          "classification": "",
+          "has_panel": false,
+          "button_backed": false
         }
       ]
     },
@@ -16725,6 +16758,20 @@
           "hint": "Ping-then-delete: auto-delete the channel greeting/farewell this many seconds after it posts, to keep a busy channel tidy.  0 keeps the message.  The DM greeting is never deleted.",
           "allowed_values": [],
           "default": 0
+        }
+      ]
+    },
+    {
+      "domain": "whats_new",
+      "purpose": "Settings key owned by news about SuperBot (services.whats_new_service).",
+      "keys": [
+        {
+          "constant": "WHATS_NEW_FOR",
+          "key": "whats_new_for",
+          "type": "str",
+          "hint": "Who the news about SuperBot is for: off, staff (also setup and moderation), or everyone (only what members can use). Choose the channel with /whatsnew.",
+          "allowed_values": [],
+          "default": "off"
         }
       ]
     },

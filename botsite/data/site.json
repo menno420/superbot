@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T14:16:38Z",
+    "generated_at": "2026-12-26T14:22:52Z",
     "build": {
-      "commit": "6f44be833",
-      "subject": "Merge pull request #2701 from menno420/claude/server-check",
-      "committed_at": "2026-12-26T14:16:38Z"
+      "commit": "f33fdc7c4",
+      "subject": "Explain a missing permission instead of opening settings that cannot solve it",
+      "committed_at": "2026-12-26T14:22:52Z"
     }
   },
   "counts": {
-    "commands": 547,
+    "commands": 549,
     "features": 48,
     "games": 12
   },
@@ -17466,9 +17466,53 @@
       "status": "finished",
       "linked_ideas": [],
       "notes": null
+    },
+    {
+      "name": "whatsnew",
+      "parent": "",
+      "type": "prefix",
+      "feature": "utility",
+      "aliases": [
+        "changelog"
+      ],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Shows what is new in SuperBot. Admins can also have it posted in a channel.",
+      "usage": "Show what is new in SuperBot.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
+    },
+    {
+      "name": "whatsnew",
+      "parent": "",
+      "type": "slash",
+      "feature": "utility",
+      "aliases": [],
+      "category": "utility",
+      "cooldown": null,
+      "permissions": "user",
+      "text": "Shows what is new in SuperBot. Admins can also have it posted in a channel.",
+      "usage": "See what is new in SuperBot.",
+      "description": null,
+      "use_cases": null,
+      "examples": [],
+      "status": "finished",
+      "linked_ideas": [],
+      "notes": null
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "See what is new in SuperBot",
+      "kind": "feature",
+      "summary": "Type /whatsnew to read what changed. Server admins can also have it posted in a channel, for everyone or for staff only."
+    },
     {
       "date": "2026-12-26",
       "title": "Check your server at a glance",

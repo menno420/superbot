@@ -30,6 +30,7 @@ SLOTS: tuple[tuple[str, str], ...] = (
     ("logging", "member_channel"),
     ("logging", "role_channel"),
     ("proof_channel", "proof_channel"),
+    ("utility", "news_channel"),
     ("xp", "announce_channel"),
 )
 
