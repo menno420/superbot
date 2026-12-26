@@ -14,6 +14,7 @@ from utils.ui_constants import ECONOMY_COLOR
 from views.base import BaseView
 from views.navigation import attach_back_button, back_to
 from views.paginated_select import PaginatedSelectView
+from views.roles._helpers import RoleAutomationPanel, require_role_access
 from views.roles.time_roles_panel import (
     _never_given,
     _row_is_stale,
@@ -32,7 +33,7 @@ def _or_after_days(row: dict) -> str:
     return f" — or after {days} day{'' if days == 1 else 's'} in the server"
 
 
-class XpRolesPanel(BaseView):
+class XpRolesPanel(RoleAutomationPanel):
     """XP level-based role automation panel."""
 
     def __init__(self, ctx: commands.Context, parent: BaseView | None = None) -> None:
@@ -144,6 +145,8 @@ class XpRolesPanel(BaseView):
         interaction: discord.Interaction,
         values: list[str],
     ) -> None:
+        if not await require_role_access(interaction, automation=True):
+            return
         role_name = values[0]
         if not await safe_defer(interaction, ephemeral=True):
             return
@@ -178,6 +181,8 @@ class _XpRolePickView(BaseView):
         interaction: discord.Interaction,
         role_id: int,
     ) -> None:
+        if not await require_role_access(interaction, automation=True):
+            return
         role = resources.resolve_role(interaction.guild, role_id=role_id)
         if role is None:
             await interaction.response.send_message(
@@ -217,6 +222,8 @@ class XpLevelModal(discord.ui.Modal, title="Set XP Threshold"):  # type: ignore[
             self.auto_assign.default = "yes" if stored["xp_auto_assign"] else "no"
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
+        if not await require_role_access(interaction, automation=True):
+            return
         try:
             lvl = int(self.level.value.strip())
             if lvl < 0:

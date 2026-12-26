@@ -300,3 +300,101 @@ async def test_management_panel_checks_ownership_then_live_access():
     interaction.user.id = 8
     assert not await panel.interaction_check(interaction)
     assert "isn't yours" in interaction.response.send_message.await_args.args[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("blocked", ["revoked", "higher", "bot", "deleted"])
+async def test_stale_edit_checks_actor_and_both_hierarchies_before_write(blocked):
+    from views.roles.management_panel import EditRoleModal
+
+    i = _interaction()
+    i.user.guild_permissions.manage_roles = blocked != "revoked"
+    i.user.top_role.position = 2
+    i.guild.me.top_role.position = 4
+    i.guild.me.guild_permissions.manage_roles = blocked != "bot"
+    role = SimpleNamespace(
+        id=555, name="Old", color="#112233", position=3 if blocked == "higher" else 1
+    )
+    modal = EditRoleModal(_parent(), role)
+    modal.new_name = MagicMock(value="New")
+    modal.new_color = MagicMock(value="")
+    with (
+        patch(
+            "views.roles.management_panel.resources.resolve_role",
+            return_value=None if blocked == "deleted" else role,
+        ) as resolve,
+        patch("views.roles.management_panel.RoleLifecycleService") as service,
+    ):
+        await modal.on_submit(i)
+    service.assert_not_called()
+    if blocked == "revoked":
+        resolve.assert_not_called()
+    assert i.response.send_message.await_args.kwargs["ephemeral"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reason", ["revoked", "higher", "deleted", "bot"])
+async def test_temp_role_revalidates_current_target_and_actor(reason):
+    from views.roles.temp_role_grant import TempRoleGrantView
+
+    i = _interaction()
+    i.user.guild_permissions.manage_roles = reason != "revoked"
+    i.guild.me.guild_permissions.manage_roles = reason != "bot"
+    i.user.top_role.position = 2
+    i.guild.me.top_role.position = 5
+    i.guild.roles = []
+    view = TempRoleGrantView(i.user, i.guild)
+    view.role = SimpleNamespace(id=22, name="QA", position=1)
+    view.member = SimpleNamespace(id=24, mention="member")
+    view.seconds = 900
+    fresh = SimpleNamespace(id=22, name="QA", position=3 if reason == "higher" else 1)
+    i.guild.get_role.return_value = None if reason == "deleted" else fresh
+    with patch(
+        "services.role_grants_service.grant_temp_role", new_callable=AsyncMock
+    ) as grant:
+        await view.give_btn.callback(i)
+    grant.assert_not_awaited()
+    assert i.response.send_message.await_args.kwargs["ephemeral"]
+
+
+@pytest.mark.asyncio
+async def test_all_automation_panels_recheck_author_and_admin():
+    from views.roles.diagnostics_panel import DiagnosticsPanel
+    from views.roles.exemptions_panel import RoleExemptionsPanel
+    from views.roles.time_roles_panel import TimeRolesPanel
+    from views.roles.xp_roles_panel import XpRolesPanel
+
+    i = _interaction()
+    i.guild.roles = []
+    for panel_type in (
+        DiagnosticsPanel,
+        RoleExemptionsPanel,
+        TimeRolesPanel,
+        XpRolesPanel,
+    ):
+        panel = panel_type(SimpleNamespace(author=SimpleNamespace(id=7), guild=i.guild))
+        i.user.guild_permissions.administrator = True
+        i.user.id = 7
+        assert await panel.interaction_check(i)
+        i.user.id = 8
+        assert not await panel.interaction_check(i)
+        i.user.id = 7
+        i.user.guild_permissions.administrator = False
+        assert not await panel.interaction_check(i)
+
+
+@pytest.mark.asyncio
+async def test_written_temp_grant_respects_actor_hierarchy():
+    from cogs.role_grants_cog import RoleGrantsCog
+
+    i = _interaction()
+    i.user.top_role.position = 2
+    i.guild.me.top_role.position = 5
+    role = SimpleNamespace(id=22, name="QA", position=3)
+    ctx = SimpleNamespace(guild=i.guild, author=i.user, send=AsyncMock())
+    with patch(
+        "services.role_grants_service.grant_temp_role", new_callable=AsyncMock
+    ) as grant:
+        await RoleGrantsCog.temprole.callback(None, ctx, MagicMock(), "1h", role=role)
+    grant.assert_not_awaited()
+    ctx.send.assert_awaited_once()
