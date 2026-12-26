@@ -44,6 +44,12 @@ _WHY_REFUSED = {
         "like violence between real people. A fantasy fight without blood is fine: "
         "say who fights, like a knight and a dragon."
     ),
+    "person": (
+        "I only draw characters that are clearly made up, so no picture was made. Not "
+        "real people (also not you or a friend), not characters from films, games or "
+        "books, and no children. Describe someone of your own, like a fox with a "
+        "green cape."
+    ),
     "picture": (
         "The picture was made, but it did not pass the safety check, so nobody gets "
         "to see it. Your description was fine: try again, or say it a little "

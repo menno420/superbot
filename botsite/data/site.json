@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T15:23:47Z",
+    "generated_at": "2026-12-26T15:39:47Z",
     "build": {
-      "commit": "7eac7f1c",
-      "subject": "Answer /guide privately from the start and list it as opened from Help",
-      "committed_at": "2026-12-26T15:23:47Z"
+      "commit": "16c63785",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/my-superbot",
+      "committed_at": "2026-12-26T15:39:47Z"
     }
   },
   "counts": {

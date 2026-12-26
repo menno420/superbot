@@ -324,4 +324,4 @@ jobs:
           pip install pytest==9.2.0 pytest-asyncio==1.4.1
           pip install -r requirements.txt
       - name: Run the tests that need a real Postgres
-        run: pytest tests/unit/services/test_scheduled_posts_integration.py tests/unit/db/test_setup_draft_database.py tests/unit/db/test_whats_new_database.py -v --tb=short
+        run: pytest tests/unit/services/test_scheduled_posts_integration.py tests/unit/db/test_setup_draft_database.py tests/unit/db/test_whats_new_database.py tests/unit/db/test_member_portraits_database.py -v --tb=short

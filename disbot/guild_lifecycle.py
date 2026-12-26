@@ -175,6 +175,7 @@ async def teardown(guild_id: int) -> None:
     # 25b. Reminders members set in the departed guild.
     await _teardown_reminders(guild_id)
     await _teardown_server_backgrounds(guild_id)
+    await _teardown_member_portraits(guild_id)
 
     # 26. Role-pickup analytics (overhaul PR 5) — aggregate (guild, role)
     #     pickup counters for the departed guild.
@@ -810,6 +811,20 @@ async def _teardown_server_backgrounds(guild_id: int) -> None:
     except Exception as exc:
         logger.warning(
             "guild_lifecycle: background teardown failed for guild=%d: %s",
+            guild_id,
+            exc,
+        )
+
+
+async def _teardown_member_portraits(guild_id: int) -> None:
+    """Delete the portraits members of the departed guild had made."""
+    try:
+        from services.portrait_service import forget_guild
+
+        await forget_guild(guild_id)
+    except Exception as exc:
+        logger.warning(
+            "guild_lifecycle: portrait teardown failed for guild=%d: %s",
             guild_id,
             exc,
         )

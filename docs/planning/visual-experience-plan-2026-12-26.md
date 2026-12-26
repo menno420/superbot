@@ -1,6 +1,6 @@
 # A SuperBot that shows what it does
 
-> **Status:** `plan` — written 2026-12-26 from the owner's direction (Q-0285). Rows 1 to 7 are built, the rest is not.
+> **Status:** `plan` — written 2026-12-26 from the owner's direction (Q-0285). Rows 1 to 7 are built. Row 8 is a trial in the Showcase server.
 > He chose the [Decisions](#decisions) the same day.
 > Source code and merged PRs win. Order of work: [`NEXT-TASKS.md`](../NEXT-TASKS.md).
 
@@ -283,6 +283,8 @@ a second menu, health or graph system; an image service for charts; converting e
   every example against the real bot. The website does not show the guides yet.
 - **My SuperBot:** `services/my_superbot.py` reads, `views/profile/home.py` draws. The picture is the member card; all
   it says is in the text too. Fish and creatures use `utils/progress.py`. Settings moved behind **My choices**.
+- **Portraits:** [how it works](../operations/ai-image-generation.md#portraits-for-member-cards-trial). `!profile`
+  shows it in place of the Discord picture. The check is measured there. Still to do: look at real pictures, decide.
 - **Left in the server check:** a way to say "I want it this way" needs storage; today a channel can only be left out
   in the spam filter's own settings. Server Management still shows its own list.
 - **Left:** the texts inside the single setup sections still use builder words (82 of 133 left, see
@@ -290,7 +292,7 @@ a second menu, health or graph system; an image service for charts; converting e
 
 ## First session
 
-This was rows 1 and 2. Rows 3 and 4 followed the same day; row 5 too; rows 6 and 7 as well; the next session starts at row 8.
+This was rows 1 and 2. Rows 3 and 4 followed the same day; row 5 too; rows 6 and 7 as well. Row 8 is built and waits for its measurement and the owner.
 
 > Work on `menno420/superbot`. Read `.claude/CLAUDE.md`, `docs/planning/visual-experience-plan-2026-12-26.md` and
 > BUG-0037 and BUG-0038 in `docs/health/bug-book.md`. Check open PRs and claims. Build row 1 of "Order of work" in one
