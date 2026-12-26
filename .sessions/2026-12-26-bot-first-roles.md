@@ -1,12 +1,14 @@
 # 2026-12-26 — Bot-first role cleanup and Help
 
-> **Status:** `partial`
+> **Status:** `final`
 > **Run type:** owner-directed
 
 - **📊 Model:** GPT-6 · Codex
 - **📍 Venue:** Windows, Chrome and Discord Desktop
 
 [Acceptance evidence and remaining live checks](../docs/audits/discovery-2026-12-26.md#bot-first-role-cleanup--26-december)
+
+The record is final for this run. Live verification is partial. Desktop control could not restart because the Windows workspace received incompatible paths. No bot grant was active at the owner’s last check. Both roles still need cleanup.
 
 ## ⟲ Previous-session review
 
@@ -34,6 +36,6 @@ The temporary moderator grant had been removed. The empty role remained. Testing
 |---|---|
 | PRs merged this session before this record | 3 |
 | CI-red rounds on runtime PRs | 1 |
-| Repo-rule trips | 0 |
+| Repo-rule trips | 1 |
 | New ideas contributed | 0 |
 | Ideas groomed | 0 |
