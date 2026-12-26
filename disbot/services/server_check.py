@@ -41,6 +41,8 @@ class Item:
     label: str
     state: State
     note: str = ""
+    #: Discord permissions that would solve it; no setting can.
+    missing: tuple[str, ...] = ()
 
     @property
     def destination(self) -> str:
@@ -165,15 +167,21 @@ async def _spam(
     return Item(SPAM, label, State.PARTLY, f"It is on, but works in {where}."), found
 
 
+def _or(words: list[str]) -> str:
+    """``time out, kick or ban``."""
+    return " or ".join(filter(None, [", ".join(words[:-1]), words[-1]]))
+
+
 def _moderation(guild: discord.Guild, label: str) -> Item:
     checks = {
         "time out": Action.TIMEOUT,
         "kick": Action.KICK,
         "ban": Action.BAN,
     }
-    cannot = [
-        word for word, action in checks.items() if not assess(action, guild).available
-    ]
+    results = {word: assess(action, guild) for word, action in checks.items()}
+    if any(check.status is Status.UNKNOWN for check in results.values()):
+        return Item("moderation", label, State.UNKNOWN, "I could not check it now.")
+    cannot = [word for word, check in results.items() if not check.available]
     if not cannot:
         return Item("moderation", label, State.WORKING)
     state = State.PARTLY if len(cannot) < len(checks) else State.BLOCKED
@@ -181,7 +189,8 @@ def _moderation(guild: discord.Guild, label: str) -> Item:
         "moderation",
         label,
         state,
-        f"I am not allowed to {' or '.join(cannot)} members in this server.",
+        f"I am not allowed to {_or(cannot)} members in this server.",
+        tuple(dict.fromkeys(p for check in results.values() for p in check.missing)),
     )
 
 

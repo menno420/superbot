@@ -61,11 +61,11 @@ XP_BINDINGS: tuple[BindingSpec, ...] = (
         kind=BindingKind.CHANNEL,
         required=False,
         hint=(
-            "Channel where level-up messages post.  Leave it unset to post "
-            "them in the economy log channel (or, if that isn't set either, "
-            "in the channel where the member was talking)."
+            "Where I post that a member reached a new level. Without a channel "
+            "this goes to the coins log, or else where the member was talking."
         ),
         capability_required="xp.settings.configure",
+        label="Level-up messages",
     ),
 )
 

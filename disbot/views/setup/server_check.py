@@ -98,10 +98,10 @@ def check_embed(check: ServerCheck) -> discord.Embed:
     return embed
 
 
-def _permission_names(places: Coverage) -> str:
+def _permission_names(missing: tuple[str, ...]) -> str:
     names = [
         PERMISSIONS[key].name if key in PERMISSIONS else key.replace("_", " ").title()
-        for key in places.missing
+        for key in missing
     ]
     return " and ".join(f"**{name}**" for name in names) or "**Manage Messages**"
 
@@ -133,7 +133,7 @@ def places_embed(places: Coverage) -> discord.Embed:
             name="How to fix",
             value=(
                 f"In Discord, open the settings of a category or channel → "
-                f"Permissions → my role, and allow {_permission_names(places)}. "
+                f"Permissions → my role, and allow {_permission_names(places.missing)}. "
                 "Do it only where you want me to remove spam. I never need "
                 "Administrator for this."
             ),
@@ -148,6 +148,35 @@ def places_embed(places: Coverage) -> discord.Embed:
         small.append(f"{places.hidden} counted that you cannot see.")
     small.append("Threads, forums and voice chats are not counted.")
     embed.set_footer(text=" ".join(small))
+    return embed
+
+
+def permission_embed(item: Item) -> discord.Embed:
+    """What to allow in Discord, for a problem no setting of mine can solve."""
+    embed = discord.Embed(
+        title=State.NEEDS_YOU.says(f"Fix {item.label}"),
+        description=item.note,
+        color=State.NEEDS_YOU.color,
+    )
+    embed.add_field(
+        name="In Discord",
+        value=(
+            "1. Open Server Settings → Roles\n"
+            "2. Choose my role\n"
+            f"3. Under Permissions, allow {_permission_names(item.missing)}\n"
+            "4. Drag my role above the members I should be able to act on"
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name="Only if you want it",
+        value=(
+            "Leave out what you never want me to do. Your staff can still do it "
+            "in Discord itself. I never need Administrator."
+        ),
+        inline=False,
+    )
+    embed.set_footer(text="Then press Check again on the server check.")
     return embed
 
 
@@ -307,6 +336,11 @@ class ServerCheckView(BaseView):
         if first.key == SPAM and covered is not None and covered.blocked:
             await self._again(interaction, places=True)
             return
+        if first.missing:
+            await interaction.response.send_message(
+                embed=permission_embed(first), ephemeral=True
+            )
+            return
         from views.settings.destinations import DestinationError, open_destination
 
         if not await safe_defer(interaction, ephemeral=True, thinking=True):
@@ -367,6 +401,7 @@ async def send_server_check(interaction: discord.Interaction) -> bool:
 __all__ = [
     "ServerCheckView",
     "check_embed",
+    "permission_embed",
     "places_embed",
     "rows_of",
     "send_server_check",
