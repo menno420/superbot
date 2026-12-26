@@ -4,6 +4,8 @@
 > He chose the [Decisions](#decisions) the same day.
 > Source code and merged PRs win. Order of work: [`NEXT-TASKS.md`](../NEXT-TASKS.md).
 
+**Follow-up.** [SuperBot Awareness](superbot-awareness-2026-12-26.md) connects Guides, My SuperBot, setup previews and health cards to shared action and destination checks.
+
 **See it first:** [the mock-ups](assets/visual-experience-2026-12-26/index.html) (download and open in a browser). They
 show today's screens beside the proposals. The charts in them come from the bot's own card engine
 ([script](assets/visual-experience-2026-12-26/charts.py)); the numbers are examples.

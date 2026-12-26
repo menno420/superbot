@@ -1,1 +1,0 @@
-- `codex/awareness-plan-26` · **Awareness planning** — owner-directed source review · `docs/planning/superbot-awareness-2026-12-26.md` `.sessions/2026-12-26-awareness-plan.md` · 2026-12-26 · in progress
