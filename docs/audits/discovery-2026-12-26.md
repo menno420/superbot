@@ -137,6 +137,10 @@ The same mismatch reproduced for Manage Channels alone. “Run a giveaway” now
 
 No Discord account or server was used. These checks complement the historical acceptance observations above.
 
+**Release check, 26 December.** #2678, #2675, #2676, #2679 and #2680 merged after Code Quality, CodeQL and conflict checks passed. The combined tree including #2677 matched GitHub main `ce39ddb2aeb6bc048090ae4de616c98e9d938be0`. Railway reported SUCCESS for that worker, deployment `1b76597c-3b1d-4831-8a24-350ca88c49dd`. The two earlier intermediate builds for #2675 and #2679 were superseded. Use the combined release as the acceptance baseline.
+
+The clean Python 3.12 run on this tree had 18,014 passes, 230 skips and two expected failures. Ruff, mypy, docs, consistency, audit seam and deferred recovery checks passed. Architecture reported 35 warnings and no errors. GitHub also ran the scheduled-posts PostgreSQL job. No provider calls, user account actions or live configuration changes were part of the checks.
+
 - #2678 rechecks role forms, temporary grants and administrator-only automation. Losing permission after opening a form must prevent a write. Railway reported success for worker d0df3c01. Retest with a temporary delegation only if approved.
 - #2676 adds read-only channel sync and effective permission diagnosis, plus private recovery for expired marked searches. An unmarked form from an older release may need a fresh /help. AI menu fixtures use no provider. Unmatched text no longer implies a staff-only menu.
 - #2679 covers private command details and aliases under channel and thread reply restrictions. Check both Help layouts and denied attachments separately. The four changes together passed 18,005 tests locally, with 230 skipped and two expected failures.

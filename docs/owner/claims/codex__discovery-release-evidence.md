@@ -1,1 +1,0 @@
-- `codex/discovery-release-evidence` · **Cloud verification** — include the combined worker SHA and synthetic totals under the #2680 evidence · `docs/audits/discovery-2026-12-26.md` · 2026-12-26 · active
