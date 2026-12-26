@@ -175,3 +175,9 @@ Still rehearse concurrent forget, interrupted batches and backup restoration.
 Help can list a specific task inside a staff panel when the actor holds its native permission. The role editing and self-role menu tasks use Manage Roles. The automation task remains under administrator visibility. The giveaway and event sign-up tasks follow their Manage Channels commands. A task checks the actual channel even from private Help. Opening it rechecks the action and returns a private actor-filtered panel. Discoverability never guarantees that SuperBot can edit a particular role. Check both hierarchies and bot permissions again when the target is known.
 
 For a returning owner diagnosing channel access, start with the private report behind `!channelinfo <channel ID>`. A name may match several channels. Use the exact ID before comparing category sync, individual overrides and effective access. The request itself is public. Reopen after changes. The report never edits permissions.
+
+## Showcase checks · 26 December 2026
+
+Normal dropdowns replace the selected set on that menu. Select every interest you want to keep. Buttons and verification have different behavior. Refresh an older menu through Role Hub → Self-Roles → Edit → Save. Verify the original post as a member.
+
+For mixed permissions compare the exact channel reports before relying on spam cleanup. A configured filter alone does not establish access. [Observed role changes, private fishing, signup privacy and channel checks](../audits/showcase-2026-12-26.md).

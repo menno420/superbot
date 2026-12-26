@@ -1,1 +1,0 @@
-- `codex/showcase-cast` · **Showcase acceptance** — private timed fishing updates and live evidence · `disbot/views/fishing/cast_view.py` `disbot/views/fishing/menu.py` `tests/unit/views/test_fishing_cast_view.py` · 2026-12-26 · in progress
