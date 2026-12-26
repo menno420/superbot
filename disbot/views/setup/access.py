@@ -128,7 +128,8 @@ class AccessView(BaseView):
         else:
             self.add_item(_Button("Use as is", "close", 1))
             self.add_item(_Button("Review permissions", "guide", 1))
-            self.add_item(_Button("Check again", "refresh", 1))
+            self.add_item(_Button("Recheck access", "refresh", 1))
+            self.add_item(_Button("Check my setup", "health", 3))
             if self.writable:
                 # The default ticks open one question. A server that never
                 # finished setup needs all of them, so those come first there.
@@ -179,7 +180,7 @@ class AccessView(BaseView):
                 if can_clean_up_anywhere(self.member.guild)
                 else "You can continue without starter sets or spam cleanup. To include "
                 "them, allow Manage Messages for SuperBot in a text channel it can "
-                "read and write in, then press **Check again**."
+                "read and write in, then press **Recheck access**."
             )
             note = f"New here? **All steps** walks through the available sections. {starter}\n{note}"
         if "workspace" in self.selected and self.writable:
@@ -230,6 +231,16 @@ class AccessView(BaseView):
             if not setup_access.can_view_setup(member, session):
                 observation.outcome = "denied"
                 await safe_followup(interaction, _DENIED, ephemeral=True)
+                return
+            if action == "health":
+                from views.setup.essential_setup import build_check_setup_embed
+
+                if not setup_access.can_run_readiness(member, session):
+                    observation.outcome = "denied"
+                    await safe_followup(interaction, _DENIED, ephemeral=True)
+                    return
+                embed = await build_check_setup_embed(guild, member)
+                await safe_followup(interaction, embed=embed, ephemeral=True)
                 return
             if action in ("close", "cancel"):
                 await interaction.edit_original_response(

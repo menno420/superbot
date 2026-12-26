@@ -1,1 +1,0 @@
-- codex/showcase-quick-check · Direct read-only setup check, recap and category hint · setup/access, essential_setup, task_finder and tests · 2026-12-26

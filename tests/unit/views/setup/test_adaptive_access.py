@@ -185,6 +185,31 @@ async def test_read_only_off_and_unknown_never_claim_complete(policy):
 
 
 @pytest.mark.asyncio
+async def test_direct_check_is_private_read_only_and_rechecks_revoked_access():
+    guild, channel, user = environment()
+    user.id = 40
+    user.guild_permissions.administrator = True
+    report = await review(guild, channel, None, DEFAULTS)
+    panel = AccessView(user, None, report, DEFAULTS)
+    button = next(b for b in panel.children if getattr(b, "label", "") == "Check my setup")
+    with (
+        patch.object(setup_session, "resume_session", return_value=None),
+        patch("views.setup.essential_setup.build_check_setup_embed") as build,
+        patch.object(panel, "_begin") as begin,
+    ):
+        first = click(user, channel)
+        await button.callback(first)
+        assert first.followup.send.await_args.kwargs["ephemeral"]
+        assert not panel.used
+        user.guild_permissions.administrator = False
+        stale = click(user, channel, 9001)
+        await button.callback(stale)
+        assert "embed" not in stale.followup.send.await_args.kwargs
+        build.assert_awaited_once_with(guild, user)
+        begin.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_open_then_revoke_admin_and_storage_unavailable():
     guild, channel, user = environment()
     user.id = 40
