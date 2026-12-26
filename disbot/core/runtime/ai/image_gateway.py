@@ -92,6 +92,7 @@ class _ImageJob:
     source: ImageSource
     profile: ImageProfile
     prompt: str = field(repr=False)
+    character: str = field(default="", repr=False)
 
 
 class ImageGateway:
@@ -100,9 +101,14 @@ class ImageGateway:
     def __init__(
         self,
         make_believe: Callable[[str, int], Awaitable[bool]] | None = None,
+        invented: Callable[[str, int], Awaitable[bool]] | None = None,
     ) -> None:
-        """``make_believe`` says whether a description is a fantasy fight (Q-0281)."""
+        """``make_believe`` says whether a description is a fantasy fight (Q-0281).
+
+        ``invented`` says whether a portrait is of a clearly made-up character.
+        """
         self._make_believe = make_believe
+        self._invented = invented
         self._provider = CloudflareImageProvider()
         self._slots = asyncio.Semaphore(usage.MAX_CONCURRENT)
         self._queued = 0
@@ -122,6 +128,7 @@ class ImageGateway:
                 ImageSource.MANUAL,
                 request.profile,
                 request.prompt,
+                request.character,
             ),
         )
 
@@ -271,6 +278,11 @@ class ImageGateway:
             if not await self._passes(before, prompt, job.guild_id):
                 status = "blocked"
                 refused = "fight" if before is PictureVerdict.FIGHT else "description"
+            elif job.character and not (
+                self._invented is not None
+                and await self._invented(job.character, job.guild_id)
+            ):
+                status, refused = "blocked", "person"
             else:
                 candidate = await asyncio.wait_for(
                     self._provider.generate(job.profile, prompt),

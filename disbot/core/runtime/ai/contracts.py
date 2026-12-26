@@ -48,6 +48,8 @@ class AITask(str, Enum):
     ADVENTURE_INVENT = "adventure.invent"
     # Is the violence in a picture somebody asks for a make-believe fight (Q-0281)?
     IMAGE_FIGHT_CHECK = "image.fight_check"
+    # Is a portrait somebody asks for of a clearly invented character?
+    PORTRAIT_CHECK = "image.portrait_check"
 
 
 class PolicyDenialReason(str, Enum):

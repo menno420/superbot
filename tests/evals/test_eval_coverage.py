@@ -81,6 +81,8 @@ _ACK_UNCOVERED_TASKS = frozenset(
         "MODERATION_ASSIST",
         "PLATFORM_EXPLAIN_CONSISTENCY",
         "PLATFORM_EXPLAIN_STATUS",
+        # Measured by scripts/measure_portrait_check.py.
+        "PORTRAIT_CHECK",
         # Project Moon (Limbus) grounding path (PR 2, 2026-06-26): the grounding
         # FACT-building is covered by tests/unit/services/projmoon/ + the router /
         # _gather_feature_facts unit pins. The live model-eval case is deferred to

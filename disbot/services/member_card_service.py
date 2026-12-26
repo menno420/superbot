@@ -162,7 +162,11 @@ async def picture(
     own = background if background is not None else await background_of(member)
     if own in SCENES or await server_background_service.load(member.guild.id, own):
         scene = own
-    face = await pictures.avatar(member)
+    from services import portrait_service
+
+    face = await portrait_service.for_card(
+        member.guild.id, member.id
+    ) or await pictures.avatar(member)
     return await pictures.draw(lambda: render_member_card(about, scene, face))
 
 

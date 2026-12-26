@@ -164,6 +164,18 @@ class UtilityCog(commands.Cog):
     async def _before_reminders(self) -> None:
         await self.bot.wait_until_ready()
 
+    @commands.Cog.listener()
+    async def on_member_remove(self, member: discord.Member) -> None:
+        """A portrait does not outlive its member's stay."""
+        from services import portrait_service
+
+        if member.guild.id not in portrait_service.TRIAL_SERVERS:
+            return
+        try:
+            await portrait_service.remove(member.guild.id, member.id)
+        except Exception:  # noqa: BLE001
+            logger.exception("utility: portrait of a member who left was kept")
+
     @loops.loop(minutes=10)
     async def _news_loop(self) -> None:
         try:

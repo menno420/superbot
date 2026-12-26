@@ -129,6 +129,9 @@ async def test_fish_count_only_what_exists_and_say_what_can_be_caught(world):
     assert sum(group.total for group in found.groups) == 32
     assert found.best == "Minnow, 0.18 kg"
     assert found.within_reach and "Minnow" not in found.within_reach
+    # Those need the boat, so it says so.
+    assert found.within_reach[-1].endswith(" (deep water)")
+    assert not found.within_reach[0].endswith(" (deep water)")
 
 
 async def test_looking_never_makes_a_wallet():
