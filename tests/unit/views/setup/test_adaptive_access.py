@@ -18,6 +18,35 @@ from views.setup.essential_setup import (
 )
 
 
+@pytest.mark.asyncio
+async def test_cleanup_rechecks_overrides_exemptions_and_viewer_privacy():
+    from services.automod_config import AutomodPolicy
+    from services.setup_review import cleanup_summary
+
+    guild, private, viewer = environment(manage_messages=True)
+    private.mention = "<#8>"
+    public = MagicMock(spec=discord.TextChannel, id=12, guild=guild, mention="<#12>")
+    public.permissions_for.return_value = discord.Permissions(view_channel=True)
+    hidden = MagicMock(spec=discord.TextChannel, id=13, guild=guild, mention="<#13>")
+    hidden.permissions_for.return_value = discord.Permissions.none()
+    exempt = MagicMock(spec=discord.TextChannel, id=14, guild=guild)
+    guild.text_channels.extend([public, hidden, exempt])
+    policy = AutomodPolicy(enabled=True, spam_enabled=True, exempt_channel_ids=frozenset({14}))
+    with patch("services.automod_config.load_policy", return_value=policy) as read:
+        result = await cleanup_summary(guild, viewer)
+        assert "1 of 3" in result and "1 exempt" in result
+        assert "<#8>" in result and "<#12>" in result and "<#13>" not in result
+        exempt.permissions_for.assert_not_called()
+        private.permissions_for.return_value = discord.Permissions.none()
+        assert "0 of 3" in await cleanup_summary(guild)
+        public.permissions_for.side_effect = ValueError
+        assert "Could not verify 1" in await cleanup_summary(guild)
+        read.return_value = AutomodPolicy(enabled=False)
+        assert "off" in await cleanup_summary(guild)
+        read.side_effect = RuntimeError
+        assert "Could not verify" in await cleanup_summary(guild)
+
+
 def environment(**flags):
     perms = discord.Permissions(view_channel=True, send_messages=True, **flags)
     guild = SimpleNamespace(id=1, name="Test", owner_id=20, unavailable=False)

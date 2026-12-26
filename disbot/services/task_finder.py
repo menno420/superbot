@@ -64,6 +64,30 @@ TASKS: tuple[Entry, ...] = (
         "Towers, heroes, rounds, live events and your own stats.",
         "🐵",
     ),
+    _task(
+        "Check channel permissions",
+        "panel:channel",
+        "channel",
+        "channel info details check permissions access kanaal info rechten controleren kanaalrechten",
+        "For a private report, type `!channelinfo #channel` with the channel mention or ID.",
+        panel_permission="administrator",
+    ),
+    _task(
+        "Rename a channel",
+        "panel:channel",
+        "channel",
+        "rename channel change name kanaal hernoemen naam wijzigen",
+        "Use `!rename <channel ID> <new-name>`. Check the ID first. This changes the name immediately.",
+        panel_permission="administrator",
+    ),
+    _task(
+        "Create a category",
+        "panel:channel",
+        "channel",
+        "create channel channels categories category make add categorie maken aanmaken kanalen",
+        "Create Channel → pick a new preset category with your channels. For custom categories, use Discord first.",
+        panel_permission="administrator",
+    ),
     # --- keeping the server tidy
     _task(
         "Block words",
@@ -288,8 +312,8 @@ TASKS: tuple[Entry, ...] = (
         "Change my preferences",
         "member:preferences",
         "utility",
-        "my settings preferences opt out hide me leaderboard notifications profile privacy compact help",
-        "Only for you, only in this server.",
+        "my superbot personal settings mijn persoonlijke instellingen voorkeuren privacy preferences opt out hide me leaderboard notifications profile privacy compact help",
+        "Open My SuperBot privately, or use `/myprofile`.",
         "👤",
     ),
     _task(

@@ -19,6 +19,14 @@ ADMIN_THING = Entry("Block words", "config:blocked_words", "cleanup")
 MEMBER_THING = Entry("Play a game", "panel:games", "games")
 
 
+@pytest.mark.parametrize("query", ["suggestions", "set up suggestions", "suggesties"])
+def test_suggestions_explain_limits(query):
+    from services.task_finder import find
+
+    assert not find(query)
+    assert "no structured" in finder.build_results_embed(query, []).description
+
+
 def _interaction(*, admin: bool = False) -> MagicMock:
     i = MagicMock(spec=discord.Interaction)
     i.user = SimpleNamespace(

@@ -93,7 +93,7 @@ async def test_check_my_setup_uses_the_shared_checklist():
         patch("services.ticket_service.get_config", new=AsyncMock(return_value=cfg)),
     ):
         embed = await es.build_check_setup_embed(guild)
-    assert "Everything essential is set up" in embed.description
+    assert "All 6 essentials have settings" in embed.description
     assert "✅ Help desk" in embed.fields[0].value
 
 

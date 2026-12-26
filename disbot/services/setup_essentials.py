@@ -30,7 +30,7 @@ logger = logging.getLogger("bot.services.setup_essentials")
 ESSENTIALS: tuple[tuple[str, str], ...] = (
     ("welcome", "Greeting new members"),
     ("moderation", "Moderator tools"),
-    ("automod", "Spam & bad-link protection"),
+    ("automod", "Automod settings"),
     ("logging", "Activity logging"),
     ("xp", "Member rewards"),
     ("ticket", "Help desk"),
