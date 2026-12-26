@@ -117,7 +117,7 @@ TASKS: tuple[Entry, ...] = (
         "Block words",
         "config:blocked_words",
         "cleanup",
-        "block ban forbid stop a word bad words blacklist profanity filter slur prohibited list",
+        "block ban forbid stop a word bad words blacklist profanity swear filter slur prohibited list",
         "Messages with these words are removed.",
         "🚫",
     ),
@@ -658,13 +658,18 @@ def only_filler(text: str) -> bool:
 def _declared_entries() -> list[Entry]:
     """Features and settings as the bot itself declares them."""
     from core.runtime.subsystem_schema import all_schemas
+    from utils.feature_cards import cards
     from utils.subsystem_registry import SUBSYSTEMS
 
     entries = []
     for key, meta in SUBSYSTEMS.items():
         display = str(meta.get("display_name") or key)
         commands = " ".join(
-            [*(meta.get("entry_points") or ()), *(meta.get("tags") or ())],
+            [
+                *(meta.get("entry_points") or ()),
+                *(meta.get("tags") or ()),
+                cards()[key].words if key in cards() else "",
+            ],
         )
         entries.append(
             Entry(

@@ -37,7 +37,7 @@ INVITES = PreferenceSpec(
 )
 DUELS = PreferenceSpec(
     name="duel_invites",
-    description="Allow Deathmatch challenges and rematches",
+    description="Allow duel challenges and rematches",
     value_type=PreferenceValueType.ENUM,
     default="allow",
     allowed_values=("allow", "stop"),

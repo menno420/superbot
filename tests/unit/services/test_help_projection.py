@@ -374,7 +374,7 @@ def test_presentations_apply_renames_and_carry_defaults():
     """Q-0056 (Help-only names) + Q-0058 (custom + default + key)."""
     overlay = _overlay(
         _row("hub", "games", display_name="Arcade", description="Play stuff"),
-        _row("subsystem", "xp", display_name="Levels"),
+        _row("subsystem", "xp", display_name="Ranks"),
     )
     projection = HelpProjection.from_visibility(_vis(_ALL, "user"), overlay=overlay)
 
@@ -386,7 +386,7 @@ def test_presentations_apply_renames_and_carry_defaults():
     assert hub.entry_command == "!games"  # not overridable
 
     sub = projection.subsystem_presentation("xp")
-    assert sub.display_name == "Levels"
+    assert sub.display_name == "Ranks"
     assert sub.default_display_name == SUBSYSTEMS["xp"]["display_name"]
     assert sub.description == SUBSYSTEMS["xp"]["description"]  # inherited
     assert sub.renamed

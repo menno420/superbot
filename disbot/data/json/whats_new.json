@@ -2,6 +2,13 @@
   "news": [
     {
       "date": "2026-12-26",
+      "title": "One name for every feature, and honest about trials",
+      "kind": "improvement",
+      "summary": "Every feature now has the same name in Discord, on the website and in the control panel. Karma is called Thank-you points, Deathmatch is Duels, and Automod is Automatic filters. All commands still work, and searching for the old name still finds it. A feature that works but is not proven yet says Trial, and the website tells you why. Nothing was switched on or off.",
+      "audience": "everyone"
+    },
+    {
+      "date": "2026-12-26",
       "title": "Setup tells you what it checked, and what the AI sees",
       "kind": "improvement",
       "summary": "In the advanced setup, Can this work? now checks every change you prepared: is the channel still there, may SuperBot post in it, can only staff read the log. It says what will not work and what it could not check, and only calls it fine when everything was checked. With /setup-describe you first see exactly what would go to the AI. Channels are only named when you pick them, and hidden channels never are. Suggestions by channel name now find your welcome channel, and leave out channels SuperBot can't use. When it has no suggestion it says so, and what you can do next.",
@@ -411,13 +418,6 @@
       "title": "Find anything in your own words",
       "kind": "feature",
       "summary": "Type !help followed by what you want, like !help block a word, or press 🔎 in Help or Settings, and go straight to the right page.",
-      "audience": "everyone"
-    },
-    {
-      "date": "2026-12-22",
-      "title": "See which setting counts where you are",
-      "kind": "feature",
-      "summary": "Settings that differ per channel or per person now say what applies here, why, and offer an undo.",
       "audience": "everyone"
     }
   ]

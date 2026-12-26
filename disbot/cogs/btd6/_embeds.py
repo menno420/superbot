@@ -126,7 +126,7 @@ async def build_status_embed(*, staff: bool = False) -> discord.Embed:
     health stays in ``!btd6 events source-health``.
     """
     embed = discord.Embed(
-        title="🐵 BTD6 Assistant — Status",
+        title="🐵 Bloons TD 6 — Status",
         description="What I know about the game, and how fresh the live events are.",
         color=discord.Color.green(),
     )
@@ -193,7 +193,7 @@ async def build_status_embed(*, staff: bool = False) -> discord.Embed:
 def build_diagnostics_embed() -> discord.Embed:
     """Detailed diagnostics: source labels and entry catalogues."""
     embed = discord.Embed(
-        title="🐵 BTD6 Assistant — Diagnostics",
+        title="🐵 Bloons TD 6 — Diagnostics",
         color=discord.Color.green(),
     )
     embed.add_field(

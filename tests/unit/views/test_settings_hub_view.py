@@ -424,7 +424,7 @@ async def test_create_without_guild_renders_plain_hub():
 
 def test_hub_embed_has_title_and_inventory_field():
     embed = SettingsHubView.build_embed()
-    assert "Settings Manager" in (embed.title or "")
+    assert "⚙️ Settings" == embed.title
     field_names = [f.name for f in embed.fields]
     assert "What's here" in field_names
     # 2026-12-20 fresh-server test: no internal catalogue jargon for owners.
