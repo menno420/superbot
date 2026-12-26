@@ -54,7 +54,7 @@ async def test_management_list_renders_role_mentions_for_colour():
     embed = await ManagementPanel(ctx).build_embed()
     desc = embed.description
 
-    assert "<@&10> — 1 members" in desc
+    assert "<@&10> — 1 member" in desc
     assert "<@&20> — 0 members" in desc
     assert "**Red**" not in desc  # no longer plain bold names
     assert "@everyone" not in desc  # default role excluded
@@ -282,3 +282,21 @@ async def test_confirm_rechecks_current_access_and_target(blocked):
         assert (
             "Failed" in interaction.edit_original_response.await_args.kwargs["content"]
         )
+
+
+@pytest.mark.asyncio
+async def test_management_panel_checks_ownership_then_live_access():
+    from views.roles.management_panel import ManagementPanel
+
+    panel = ManagementPanel(SimpleNamespace(author=SimpleNamespace(id=7)))
+    interaction = _interaction()
+    interaction.user.guild_permissions.manage_roles = True
+    assert await panel.interaction_check(interaction)
+    interaction.user.guild_permissions.manage_roles = False
+    assert not await panel.interaction_check(interaction)
+    refusal = interaction.response.send_message.await_args
+    assert refusal.kwargs["ephemeral"]
+    assert "!roles" in refusal.args[0]
+    interaction.user.id = 8
+    assert not await panel.interaction_check(interaction)
+    assert "isn't yours" in interaction.response.send_message.await_args.args[0]
