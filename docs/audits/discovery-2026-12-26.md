@@ -124,3 +124,9 @@ Local Windows partial copy. Verified edited sources against GitHub and used full
 #2673 a40e3684 reached Railway SUCCESS (bf5a44d7). At 02:42–43 O opened Manage (1586197586967138346), saw no roles, and Edit pointed to Create. The new revoked-actor check is covered by tests, not another live grant. The list now uses singular “member” for one assignment.
 
 M’s !inventory showed only a public launcher (1586197528204935252). Even O received a private refusal (1586197552951468143). M opened the inventory privately. !balance also used a generic launcher (1586197680248463441) and the wallet appeared privately. !profile posted the expected public card (1586197748871331861) under the current visibility choice. My SuperBot opened privately from it. Image contents were not audited. No account preferences were changed.
+
+## Cloud regression evidence · delegated tasks · #2675
+
+All five phrases above failed through the slash callback before the change. With simulated Manage Roles, each now opens a private Role Hub with Manage and without XP automation. Prefix Help and direct panel controls agree in the synthetic matrix. A configured moderator tier alone does not grant Manage Roles. Tests also cover policy restrictions, hidden presentation and loss of permission before opening. Management still checks the bot and target hierarchy at preview and confirmation. No Discord acceptance or server changes in this run.
+
+Recheck all five on both accounts and on a separately approved temporary grant. Revoke with both a result and nested Edit open. Verify private refusals before bot diagnostics and repeat Search again after a normal release.

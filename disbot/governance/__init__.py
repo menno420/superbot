@@ -56,6 +56,7 @@ from governance.models import (  # noqa: F401
 )
 from governance.resolver import (  # noqa: F401
     _resolve_member_tier,
+    action_in_scope,
     get_visible_subsystems,
     resolve_member_tier,
     resolve_visibility,
@@ -268,6 +269,7 @@ __all__ = [
     "register_failed_subsystems",
     # resolver
     "get_visible_subsystems",
+    "action_in_scope",
     "resolve_visibility",
     # cleanup
     "resolve_cleanup_policy",

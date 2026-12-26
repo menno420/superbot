@@ -163,3 +163,186 @@ async def test_unavailable_tasks_do_not_suggest_unrelated_games(tier, query):
         assert await finder.find_for(_interaction(), query) == []
     message = finder.build_results_embed(query, []).description
     assert "Search again" in message and "/help" in message
+
+
+@pytest.fixture
+def role_search(monkeypatch):
+    from discord.ext import commands
+
+    from cogs.role_cog import RoleCog
+    from services.help_overlay import GuildHelpOverlay
+
+    bot = commands.Bot(
+        command_prefix="!", intents=discord.Intents.none(), help_command=None
+    )
+
+    @bot.command()
+    async def rename(ctx):
+        pass
+
+    cog = RoleCog.__new__(RoleCog)
+    cog.bot = bot
+    monkeypatch.setattr(type(bot), "cogs", property(lambda _: {"RoleCog": cog}))
+    monkeypatch.setattr(bot, "is_owner", AsyncMock(return_value=False))
+    i = _interaction()
+    i.client = bot
+    i.guild.owner_id = 11
+    i.user = MagicMock(
+        spec=discord.Member,
+        id=5,
+        roles=[],
+        guild=i.guild,
+        guild_permissions=discord.Permissions(manage_roles=True),
+    )
+    i.channel = SimpleNamespace(id=77, category_id=88)
+    i.message.flags.ephemeral = True
+    i.extras = {"works_everywhere": True}
+    i.command = None
+    monkeypatch.setattr(
+        "governance.resolver._fetch_all_visibility", AsyncMock(return_value={})
+    )
+    monkeypatch.setattr(
+        "services.command_routing.rules_or_empty", AsyncMock(return_value={})
+    )
+    monkeypatch.setattr(
+        "services.help_overlay.get_guild_help_overlay",
+        AsyncMock(return_value=GuildHelpOverlay(1)),
+    )
+    monkeypatch.setattr(
+        "utils.guild_config_accessors.get_command_access_policy",
+        AsyncMock(return_value=SimpleNamespace(mode=None)),
+    )
+    return i
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "query",
+    [
+        "delete a role",
+        "rename a role",
+        "manage roles",
+        "rol verwijderen",
+        "rol hernoemen",
+    ],
+)
+async def test_delegated_slash_to_private_role_hub(role_search, query):
+    i = role_search
+    await HelpCog.help_slash.callback(HelpCog(i.client), i, name=query)
+    reply = i.response.send_message.await_args.kwargs
+    assert reply["ephemeral"]
+    button = _button(reply["view"], "Rename or delete a role")
+    await button.callback(i)
+    opened = i.followup.send.await_args.kwargs
+    assert opened["ephemeral"]
+    ids = {c.custom_id for c in opened["view"].children}
+    assert "role:manage" in ids and "role:xp" not in ids
+
+
+@pytest.mark.asyncio
+async def test_role_search_does_not_cache_authority(role_search, monkeypatch):
+    i = role_search
+    projected = HelpProjection.registry_defaults("user")
+
+    async def search():
+        return await finder.find_for(i, "manage roles", projected)
+
+    results = await search()
+    assert results and not projected.is_subsystem_advertised("role")
+    assert not any(
+        e.destination == "panel:role"
+        for e in await finder.find_for(i, "level role reward")
+    )
+    view = finder.FindResultsView(i.user, "manage roles", results)
+    for perms in ({}, {"moderate_members": True}, {"manage_messages": True}):
+        i.user.guild_permissions = discord.Permissions(**perms)
+        assert not await search()
+    await view.children[0].callback(i)
+    assert i.followup.send.await_args.kwargs["ephemeral"]
+    assert "view" not in i.followup.send.await_args.kwargs
+    monkeypatch.setattr(
+        "core.runtime.permission_checks.is_platform_owner", lambda uid: uid == 5
+    )
+    assert await search()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "block", ["guild", "channel", "category", "overlay", "internal", "command"]
+)
+async def test_task_obeys_policy_even_from_ephemeral_help(
+    role_search, monkeypatch, block
+):
+    from services.help_overlay import GuildHelpOverlay, HelpOverlayRow
+    from utils.subsystem_registry import SUBSYSTEMS
+
+    i = role_search
+    if block == "guild":
+        monkeypatch.setattr(
+            "governance.resolver._fetch_all_visibility",
+            AsyncMock(return_value={("guild", 1): {"role": False}}),
+        )
+    elif block in ("channel", "category"):
+        monkeypatch.setattr(
+            "services.command_routing.rules_or_empty",
+            AsyncMock(
+                return_value={
+                    (block, 77 if block == "channel" else 88): {"role": False}
+                }
+            ),
+        )
+    elif block == "overlay":
+        overlay = GuildHelpOverlay(1, (HelpOverlayRow("subsystem", "role", True),))
+        monkeypatch.setattr(
+            "services.help_overlay.get_guild_help_overlay",
+            AsyncMock(return_value=overlay),
+        )
+    elif block == "internal":
+        monkeypatch.setattr(
+            "governance.resolver.SUBSYSTEMS",
+            {
+                **SUBSYSTEMS,
+                "role": {**SUBSYSTEMS["role"], "visibility_mode": "internal"},
+            },
+        )
+    else:
+        monkeypatch.setattr(
+            "utils.guild_config_accessors.get_command_access_policy",
+            AsyncMock(return_value=SimpleNamespace(mode="disabled_except_bootstrap")),
+        )
+    assert not await finder.find_for(i, "rol verwijderen")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("tier", ["user", "moderator", "administrator", "owner"])
+async def test_prefix_and_direct_hub_agree(role_search, tier):
+    from views.roles.hub_panel import RoleHubPanelView
+
+    i = role_search
+    if tier in ("administrator", "owner"):
+        i.user.guild_permissions = discord.Permissions.all()
+    if tier == "owner":
+        i.guild.owner_id = i.user.id
+    if tier == "moderator":
+        i.user.guild_permissions = discord.Permissions.none()
+    ctx = SimpleNamespace(
+        author=i.user,
+        guild=i.guild,
+        channel=i.channel,
+        bot=i.client,
+        prefix="!",
+        send=AsyncMock(),
+    )
+    with patch(
+        "cogs.help_cog._resolve_projection",
+        AsyncMock(return_value=HelpProjection.registry_defaults(tier)),
+    ):
+        await HelpCog.help_command.callback(
+            HelpCog(i.client), ctx, category="rename a role"
+        )
+    direct = RoleHubPanelView.for_actor(i.user)
+    offered = ctx.send.await_args.kwargs["view"]
+    assert any(
+        getattr(item, "label", None) == "Rename or delete a role"
+        for item in offered.children
+    ) == any(item.custom_id == "role:manage" for item in direct.children)

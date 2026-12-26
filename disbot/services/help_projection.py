@@ -529,6 +529,46 @@ def is_command_displayable(cmd: Any) -> bool:
 # ---------------------------------------------------------------------------
 
 
+async def advertises_action(source: Any, subsystem: str, permission: str) -> bool:
+    """Project a named panel action at search and click, never grant execution."""
+    from dataclasses import replace
+
+    import discord
+
+    from core.runtime import command_access
+    from governance import GovernanceContext, action_in_scope
+    from services.help_overlay import get_guild_help_overlay
+    from utils.subsystem_registry import SUBSYSTEMS
+
+    if not source.guild:
+        return False
+    interaction = isinstance(source, discord.Interaction)
+    ctx = (
+        GovernanceContext.from_interaction(source, respect_channel=True)
+        if interaction
+        else GovernanceContext.from_message(source)
+    )
+    if not await action_in_scope(ctx, subsystem, permission):
+        return False
+    meta = SUBSYSTEMS[subsystem]
+    overlay = await get_guild_help_overlay(ctx.guild_id)
+    for kind, key in (("subsystem", subsystem), ("hub", meta.get("parent_hub"))):
+        row = overlay.get(kind, key) if key else None
+        if row and row.display_hidden:
+            return False
+    # Evaluate the target, never Help's bootstrap exemption.
+    command = meta["entry_points"][0]
+    if interaction:
+        access = replace(
+            await command_access.from_interaction(source), command_name=command
+        )
+    else:
+        access = await command_access.from_message(
+            source, command, bot=getattr(source, "bot", None)
+        )
+    return (await command_access.resolve_command_access(access)).allowed
+
+
 async def project_help(gctx: GovernanceContext) -> HelpProjection:
     """The one-call render entry: governance + guild overlay → projection.
 
