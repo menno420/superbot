@@ -74,7 +74,7 @@ def build_summary_embed(snapshot: SummarySnapshot) -> discord.Embed:
             title="🛰 Setup summary",
             description=(
                 "Setup finished without recording any applied changes. "
-                "Run **Smart suggestions** → **Final review** to apply "
+                "Run **Smart suggestions** → **Check changes** to apply "
                 "recommendations."
             ),
             color=color,

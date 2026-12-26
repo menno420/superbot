@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T13:26:07Z",
+    "generated_at": "2026-12-26T13:33:44Z",
     "build": {
-      "commit": "3ff4caa0d",
-      "subject": "Satisfy the linter in the mock-up chart script",
-      "committed_at": "2026-12-26T13:26:07Z"
+      "commit": "916af86f9",
+      "subject": "Apply exactly the setup changes that were shown, once",
+      "committed_at": "2026-12-26T13:33:44Z"
     }
   },
   "counts": {
@@ -17469,6 +17469,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "See what setup will change before it does",
+      "kind": "improvement",
+      "summary": "The advanced setup now shows every change in plain words: how it is now, how it will be and why. Look at them one by one, leave some out, and only then apply."
+    },
     {
       "date": "2026-12-26",
       "title": "Setup applies exactly what you checked",

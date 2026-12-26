@@ -70,7 +70,7 @@ def build_preset_embed() -> discord.Embed:
         description=(
             "Choose a server preset to preview its changes. Adding it to your "
             "draft can replace draft choices for the same settings. "
-            "Nothing changes on the server until you confirm in Final Review."
+            "Nothing changes on the server until you confirm in Check changes."
         ),
         color=discord.Color.blurple(),
     )
@@ -135,7 +135,7 @@ def build_preview_embed(preset_slug: str) -> discord.Embed:
             value="\n".join(f"• {w}" for w in preview.warnings),
             inline=False,
         )
-    embed.set_footer(text="Nothing applies until you confirm in Final Review.")
+    embed.set_footer(text="Nothing applies until you confirm in Check changes.")
     return embed
 
 

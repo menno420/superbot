@@ -1,6 +1,6 @@
 # A SuperBot that shows what it does
 
-> **Status:** `plan` — written 2026-12-26 from the owner's direction (Q-0285). Row 1 is built, the rest is not.
+> **Status:** `plan` — written 2026-12-26 from the owner's direction (Q-0285). Rows 1 and 2 are built, the rest is not.
 > He chose the [Decisions](#decisions) the same day.
 > Source code and merged PRs win. Order of work: [`NEXT-TASKS.md`](../NEXT-TASKS.md).
 
@@ -10,7 +10,8 @@ show today's screens beside the proposals. The charts in them come from the bot'
 
 ## In short
 
-1. Most of what is needed exists. A tested before/after comparison for setup changes has **no caller in the bot**.
+1. Most of what is needed exists. A tested before/after comparison for setup changes had **no caller in the bot**; row 2
+   connected it.
 2. Two proven bugs in applying a setup draft come first: [BUG-0037 and BUG-0038](../health/bug-book.md).
 3. The design needs one small shared list of signs, one correct progress bar and the existing pattern library. It does
    not need a framework.
@@ -32,7 +33,7 @@ those counts. The operations themselves are already in the draft.
 | Permissions | `setup_capabilities.assess` | not joined to the operation |
 | Who can read a log | `log_channel_overwrites` (staff roles) | not shown |
 
-**The words misled everybody.** `cleanup` here removes mistyped commands after ten seconds. It has nothing to do with
+**The words misled everybody.** `cleanup` here removes mistyped commands after ten seconds; without it they go after five. It has nothing to do with
 spam. `moderation` here is a DM with the reason and a required reason, no protection. "Cleanup access in 1 of 28" in
 Check my setup is a third thing: whether Automod may delete messages. Use "Mistyped commands" and "Spam filter".
 
@@ -220,8 +221,8 @@ Each row is one or two PRs, useful alone. Rows 5 to 8 do not depend on each othe
 
 | # | Work | Size | Done when |
 |---|---|---|---|
-| 1 | **Repair applying.** Apply and clear by row ID; retry only what did not succeed; right key in the before-reader; clear old text above the setup card | M | both bug tests fail before and pass after; a late row survives and is named |
-| 2 | **Readable changes.** Signs, one progress bar, and the short, detailed and Final Review screens for all seven real recommendations | M | none of the banned words on these screens; every change shows now → after or "can't tell"; unchanged ones are left out; ✅ appears only after applying |
+| 1 ✔ | **Repair applying.** Apply and clear by row ID; retry only what did not succeed; right key in the before-reader; clear old text above the setup card | M | both bug tests fail before and pass after; a late row survives and is named |
+| 2 ✔ | **Readable changes.** Signs, one progress bar, and the short, detailed and Final Review screens for all seven real recommendations | M | none of the banned words on these screens; every change shows now → after or "can't tell"; unchanged ones are left out; ✅ appears only after applying |
 | 3 | **Server check.** Compose the essentials, `assess`, `resource_health` and repairs; every problem has a button to its fix and a way to say "I want it this way" | M | 6 of 6 saved with 1 of 28 permitted reads as "one thing needs you"; optional and off features never look broken |
 | 4 | **Coverage chart** and shared delivery | M | same numbers in text; hidden channel names never reach the renderer; 95% ready within a second on Railway |
 | 5 | **What's new** | M | off by default; a restart or second deploy never repeats a post |
@@ -255,7 +256,20 @@ wide for a phone); history of the server check.
 **Rejected:** one overall health score; achievements for doing setup; tracking members to draw graphs; animated bars;
 a second menu, health or graph system; an image service for charts; converting every embed at once.
 
+## As built (rows 1 and 2)
+
+- **Words:** `services/setup_change_text.py`, from the comparison, the `label` and `hint` on the specs, and the
+  suggestion's own reason. **Screens:** `views/setup/changes.py`. **Signs:** `utils/ux_patterns/states.py`.
+  **Bars:** `utils/progress.py`. Use these for the next screens.
+- "Final Review" is called **Check changes** on screen. Changes can be looked at one by one and left out.
+- Found on the way: BUG-0039, the suggested plan could never finish. Results in the setup channel were edited through
+  a route that does not reach ordinary messages; they use `safe_edit` now.
+- **Left:** the texts inside the single setup sections still use builder words (82 of 133 left, see
+  `test_setup_copy_jargon`). About eight game bars keep their own rounding.
+
 ## First session
+
+This was rows 1 and 2. The next session starts at row 3.
 
 > Work on `menno420/superbot`. Read `.claude/CLAUDE.md`, `docs/planning/visual-experience-plan-2026-12-26.md` and
 > BUG-0037 and BUG-0038 in `docs/health/bug-book.md`. Check open PRs and claims. Build row 1 of "Order of work" in one

@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING
 
 import discord
 
+from core.runtime.interaction_helpers import safe_defer, safe_edit
 from services.guild_snapshot import GuildSnapshot
 from services.setup_plan import (
     DeterministicAdvisor,
@@ -323,7 +324,7 @@ class AIReviewPanelView(BaseView):
         await self._rerender(interaction)
 
     @discord.ui.button(
-        label="Stage & open Final review",
+        label="Stage & open Check changes",
         style=discord.ButtonStyle.success,
         row=1,
     )
@@ -399,8 +400,10 @@ class AIReviewPanelView(BaseView):
 
         from views.setup.final_review import load_final_review
 
-        embed, final = await load_final_review(member, guild_id)
-        await interaction.response.edit_message(embed=embed, view=final)
+        if interaction.guild is None or not await safe_defer(interaction):
+            return
+        embed, final = await load_final_review(member, interaction.guild)
+        await safe_edit(interaction, embed=embed, view=final)
 
 
 __all__ = [

@@ -354,7 +354,7 @@ def _build_repick_embed(rec: SetupRecommendation) -> discord.Embed:
             f"Choose a different `{rec.target_kind}` to bind to "
             f"`{rec.subsystem}.{rec.binding_name}`.\n"
             f"The AI proposed **{rec.target_name}**. Your pick is accepted "
-            "immediately — it still applies only through Final Review."
+            "immediately — it still applies only through Check changes."
         ),
         color=_CONFIDENCE_COLOR.get(rec.confidence, discord.Color.blurple()),
     )

@@ -10,7 +10,6 @@ with the historical naming so the diff stays small):
 
     _STAT_TYPES         — vocabulary accepted by !rank / !leaderboard
     _guild_xp_settings  — tuple shim around get_xp_config (cache-aware)
-    _progress_bar       — ascii bar renderer
     _build_rank_embed   — rank card embed builder
 """
 
@@ -23,6 +22,7 @@ import discord
 
 from utils import db
 from utils.guild_config_accessors import get_xp_config
+from utils.progress import bar as progress_cells
 from utils.rank_render import render_rank_card
 from utils.ui_constants import UTILITY_COLOR
 
@@ -58,11 +58,6 @@ async def _guild_xp_settings(guild_id: int) -> tuple[int, int, int]:
     """
     cfg = await get_xp_config(guild_id)
     return cfg.xp_min, cfg.xp_max, cfg.cooldown
-
-
-def _progress_bar(current: int, needed: int, width: int = 10) -> str:
-    filled = int((current / needed) * width) if needed else width
-    return "█" * filled + "░" * (width - filled)
 
 
 @dataclass(frozen=True)
@@ -133,7 +128,7 @@ def _rank_embed_from_data(data: RankCardData, stat: str) -> discord.Embed:
     embed.set_thumbnail(url=data.avatar_url)
 
     if stat in ("both", "xp"):
-        bar = _progress_bar(data.current, data.needed)
+        bar = progress_cells(data.current, data.needed)
         embed.add_field(name="XP Rank", value=f"#{data.xp_rank}", inline=True)
         embed.add_field(name="Level", value=str(data.level), inline=True)
         embed.add_field(name="Total XP", value=str(data.total_xp), inline=True)

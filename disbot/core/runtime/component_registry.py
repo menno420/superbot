@@ -21,6 +21,8 @@ from typing import Any
 
 import discord
 
+from utils import progress
+
 
 @dataclass
 class ActionDef:
@@ -78,12 +80,8 @@ def progress_bar(
     empty: str = "░",
 ) -> str:
     """Return a Unicode block progress bar, e.g. ``█████░░░░░ 50%``."""
-    if maximum <= 0:
-        return empty * width + " 0%"
-    ratio = min(1.0, current / maximum)
-    filled = round(ratio * width)
-    bar = fill * filled + empty * (width - filled)
-    return f"{bar} {ratio:.0%}"
+    cells = progress.bar(current, maximum, width, fill=fill, empty=empty)
+    return f"{cells} {progress.percent(current, maximum)}"
 
 
 def paginated_list(

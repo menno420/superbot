@@ -29,11 +29,7 @@ import pytest
 
 from services.setup_plan import SetupRecommendation
 from services.setup_session import SetupSession
-from views.setup.final_review import (
-    ApplySummary,
-    FinalReviewView,
-    build_final_review_embed,
-)
+from views.setup.final_review import FinalReviewView
 from views.setup.hub import SetupHubView, build_hub_embed
 
 
@@ -80,6 +76,10 @@ def _interaction(user, guild=None):
     interaction.response.defer = AsyncMock()
     interaction.followup = MagicMock()
     interaction.followup.edit_message = AsyncMock()
+    interaction.followup.send = AsyncMock()
+    interaction.original_response = AsyncMock()
+    # Discord answers "done" once the press was deferred.
+    interaction.response.is_done = lambda: bool(interaction.response.defer.await_count)
     return interaction
 
 
@@ -115,13 +115,13 @@ def test_build_hub_embed_surfaces_session_status():
 def test_build_hub_embed_surfaces_pending_ops_count():
     embed = build_hub_embed(None, pending_ops=4)
     description = (embed.description or "").lower()
-    assert "pending operations" in description
+    assert "not applied yet" in description
     assert "4" in description
 
 
 def test_build_hub_embed_omits_pending_count_when_none():
     embed = build_hub_embed(None)
-    assert "pending operations" not in (embed.description or "").lower()
+    assert "not applied yet" not in (embed.description or "").lower()
 
 
 def test_build_hub_embed_shows_zero_pending_when_drafts_empty():
@@ -130,7 +130,7 @@ def test_build_hub_embed_shows_zero_pending_when_drafts_empty():
     """
     embed = build_hub_embed(None, pending_ops=0)
     description = (embed.description or "").lower()
-    assert "pending operations" in description
+    assert "not applied yet" in description
     assert "0" in description
 
 
@@ -152,10 +152,11 @@ def test_build_hub_embed_renders_section_status_badges_when_draft_ops_provided()
         f for f in embed.fields if (f.name or "").lower() == "sections"
     )
     value = sections_field.value or ""
-    # Cleanup row shows the recommended badge and a pending-op hint.
+    # Prepared, so never a check mark.
+    assert "📝" in value
+    assert "✅" not in value
     assert "Cleanup" in value
-    assert "✅" in value
-    assert "pending" in value
+    assert "ready" in value
 
 
 def test_build_hub_embed_without_draft_ops_falls_back_to_legacy_layout():
@@ -174,7 +175,7 @@ def test_build_hub_embed_without_draft_ops_falls_back_to_legacy_layout():
     assert "✅" not in value
 
 
-def test_build_hub_embed_marks_skipped_sections_with_warning_badge():
+def test_build_hub_embed_does_not_warn_about_skipped_sections():
     """A section slug in ``session.skipped_sections`` renders as SKIPPED
     even when no draft ops match its op_kinds.
     """
@@ -195,7 +196,7 @@ def test_build_hub_embed_marks_skipped_sections_with_warning_badge():
         f for f in embed.fields if (f.name or "").lower() == "sections"
     )
     value = sections_field.value or ""
-    assert "⚠️" in value
+    assert "➖" in value
 
 
 # ---------------------------------------------------------------------------
@@ -246,8 +247,8 @@ async def test_hub_section_button_accepts_delegated_admin():
     interaction = _interaction(delegated)
     await _section_button(view, "final_review").callback(interaction)
     # Section ran (its view was sent) — not the access-denied message.
-    interaction.response.send_message.assert_awaited_once()
-    sent_view = interaction.response.send_message.await_args.kwargs.get("view")
+    interaction.followup.send.assert_awaited_once()
+    sent_view = interaction.followup.send.await_args.kwargs.get("view")
     assert isinstance(sent_view, FinalReviewView)
 
 
@@ -294,8 +295,8 @@ async def test_hub_final_review_button_opens_panel_even_when_empty():
     view = SetupHubView(_owner_member())
     interaction = _interaction(_owner_member())
     await _section_button(view, "final_review").callback(interaction)
-    interaction.response.send_message.assert_awaited_once()
-    sent_view = interaction.response.send_message.await_args.kwargs["view"]
+    interaction.followup.send.assert_awaited_once()
+    sent_view = interaction.followup.send.await_args.kwargs["view"]
     assert isinstance(sent_view, FinalReviewView)
 
 
@@ -367,241 +368,6 @@ def _rec(target_id: int = 100, target_kind: str = "channel"):
     )
 
 
-def test_build_final_review_embed_empty_state():
-    embed = build_final_review_embed([])
-    description = (embed.description or "").lower()
-    # The embed used to refer to "recommendations" specifically; the
-    # draft-first model means it now refers to staged work generically.
-    assert "no staged" in description or "nothing" in description
-
-
-def test_build_final_review_embed_pre_apply_lists_pending():
-    embed = build_final_review_embed([_rec()])
-    assert "1" in (embed.description or "")
-    assert any(f.name == "Pending" for f in embed.fields)
-
-
-def test_build_final_review_embed_post_apply_shows_summary():
-    summary = ApplySummary(applied=["a"], failed=["b"], skipped=["c"])
-    embed = build_final_review_embed([_rec()], summary=summary)
-    desc = embed.description or ""
-    assert "Applied **1**" in desc
-    assert "failed **1**" in desc
-    assert "skipped **1**" in desc
-
-
-def test_final_review_view_disables_apply_when_empty():
-    import discord
-
-    view = FinalReviewView(_owner_member(), accepted=[])
-    apply_btn = next(
-        c
-        for c in view.children
-        if isinstance(c, discord.ui.Button) and c.label == "Apply staged setup"
-    )
-    assert apply_btn.disabled is True
-
-
-@pytest.mark.asyncio
-async def test_final_review_apply_calls_setup_operations_dispatcher():
-    """FinalReviewView.Apply routes through setup_operations.apply_operations,
-    not directly through BindingMutationPipeline.
-    """
-    from services.setup_operations import (
-        SetupOperationBatchResult,
-        SetupOperationResult,
-    )
-
-    fake_op = MagicMock()
-    fake_result = SetupOperationResult(
-        status="applied",
-        operation=fake_op,
-        label="logging.mod_channel → mod-log",
-        mutation_id="m1",
-    )
-    fake_batch = SetupOperationBatchResult(results=[fake_result])
-
-    view = FinalReviewView(_owner_member(), accepted=[_rec()])
-    interaction = _interaction(_owner_member())
-    with (
-        patch(
-            "services.setup_operations.apply_operations",
-            new_callable=AsyncMock,
-            return_value=fake_batch,
-        ) as apply_mock,
-        patch(
-            "services.setup_session.mark_complete",
-            new_callable=AsyncMock,
-        ),
-    ):
-        await view._apply.callback(interaction)
-    apply_mock.assert_awaited_once()
-    assert view.summary is not None
-    assert len(view.summary.applied) == 1
-    assert view.summary.failed == []
-
-
-@pytest.mark.asyncio
-async def test_final_review_apply_does_not_call_binding_pipeline_directly():
-    """After the dispatcher migration, BindingMutationPipeline must NOT be
-    instantiated directly by FinalReviewView._apply.
-    """
-    from services.setup_operations import (
-        SetupOperationBatchResult,
-        SetupOperationResult,
-    )
-
-    fake_batch = SetupOperationBatchResult(
-        results=[
-            SetupOperationResult(
-                status="applied",
-                operation=MagicMock(),
-                label="x",
-                mutation_id="m1",
-            ),
-        ],
-    )
-
-    view = FinalReviewView(_owner_member(), accepted=[_rec()])
-    interaction = _interaction(_owner_member())
-    binding_ctor = MagicMock()
-    with (
-        patch(
-            "services.setup_operations.apply_operations",
-            new_callable=AsyncMock,
-            return_value=fake_batch,
-        ),
-        patch("services.binding_mutation.BindingMutationPipeline", binding_ctor),
-        patch("services.setup_session.mark_complete", new_callable=AsyncMock),
-    ):
-        await view._apply.callback(interaction)
-    # The view must not have constructed BindingMutationPipeline itself.
-    binding_ctor.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_final_review_apply_isolates_per_rec_failures():
-    """One failed operation in the batch does not abort later ones; the
-    summary receives correct applied/failed counts.
-    """
-    from services.setup_operations import (
-        SetupOperationBatchResult,
-        SetupOperationResult,
-    )
-
-    op = MagicMock()
-    fake_batch = SetupOperationBatchResult(
-        results=[
-            SetupOperationResult(
-                status="applied", operation=op, label="a", mutation_id="m1",
-            ),
-            SetupOperationResult(
-                status="failed", operation=op, label="b", error="boom",
-            ),
-        ],
-    )
-    view = FinalReviewView(
-        _owner_member(),
-        accepted=[_rec(target_id=100), _rec(target_id=101)],
-    )
-    interaction = _interaction(_owner_member())
-    with (
-        patch(
-            "services.setup_operations.apply_operations",
-            new_callable=AsyncMock,
-            return_value=fake_batch,
-        ),
-        patch("services.setup_session.mark_complete", new_callable=AsyncMock),
-    ):
-        await view._apply.callback(interaction)
-    assert view.summary is not None
-    assert len(view.summary.applied) == 1
-    assert len(view.summary.failed) == 1
-    assert "boom" in view.summary.failed[0]
-
-
-@pytest.mark.asyncio
-async def test_final_review_apply_skips_unsupported_target_kind():
-    """Unsupported/not_yet_implemented operations land in summary.skipped,
-    not in failed, and do not crash the apply.
-    """
-    from services.setup_operations import (
-        SetupOperationBatchResult,
-        SetupOperationResult,
-    )
-
-    op = MagicMock()
-    fake_batch = SetupOperationBatchResult(
-        results=[
-            SetupOperationResult(
-                status="not_yet_implemented",
-                operation=op,
-                label="logging.mod_channel → ?",
-                error="operation kind 'bind_totally_made_up_kind' is not a known OperationKind",
-            ),
-        ],
-    )
-    view = FinalReviewView(
-        _owner_member(),
-        accepted=[_rec(target_kind="totally_made_up_kind")],
-    )
-    interaction = _interaction(_owner_member())
-    with (
-        patch(
-            "services.setup_operations.apply_operations",
-            new_callable=AsyncMock,
-            return_value=fake_batch,
-        ),
-        patch("services.setup_session.mark_complete", new_callable=AsyncMock),
-    ):
-        await view._apply.callback(interaction)
-    assert view.summary is not None
-    assert len(view.summary.skipped) == 1
-    assert view.summary.applied == []
-    assert view.summary.failed == []
-
-
-@pytest.mark.asyncio
-async def test_final_review_apply_partial_success_renders_applied_failed_skipped():
-    """build_final_review_embed renders correct counts from a mixed-status batch."""
-    from services.setup_operations import (
-        SetupOperationBatchResult,
-        SetupOperationResult,
-    )
-
-    op = MagicMock()
-    fake_batch = SetupOperationBatchResult(
-        results=[
-            SetupOperationResult(
-                status="applied", operation=op, label="a", mutation_id="x",
-            ),
-            SetupOperationResult(status="failed", operation=op, label="b", error="err"),
-            SetupOperationResult(
-                status="not_yet_implemented", operation=op, label="c", error="nyi",
-            ),
-        ],
-    )
-    view = FinalReviewView(
-        _owner_member(),
-        accepted=[_rec(), _rec(target_id=2), _rec(target_id=3)],
-    )
-    interaction = _interaction(_owner_member())
-    with (
-        patch(
-            "services.setup_operations.apply_operations",
-            new_callable=AsyncMock,
-            return_value=fake_batch,
-        ),
-        patch("services.setup_session.mark_complete", new_callable=AsyncMock),
-    ):
-        await view._apply.callback(interaction)
-    embed = build_final_review_embed(view.accepted, summary=view.summary)
-    desc = embed.description or ""
-    assert "Applied **1**" in desc
-    assert "failed **1**" in desc
-    assert "skipped **1**" in desc
-
-
 # ---------------------------------------------------------------------------
 # Next-step hint
 # ---------------------------------------------------------------------------
@@ -646,7 +412,7 @@ def test_hub_embed_next_step_hint_suggests_apply_all_when_nothing_staged():
     value = (hint.value or "").lower()
     # Cleanup + channels have recommended_ops_builder so the hint
     # should mention Apply all recommended.
-    assert "apply all" in value
+    assert "use all suggestions" in value
 
 
 def test_hub_embed_next_step_hint_routes_to_final_review_when_ops_staged():
@@ -677,8 +443,8 @@ def test_hub_embed_next_step_hint_routes_to_final_review_when_ops_staged():
     hint = next((f for f in embed.fields if f.name == "Next step"), None)
     assert hint is not None
     value = (hint.value or "").lower()
-    assert "final review" in value
-    assert "staged" in value
+    assert "check changes" in value
+    assert "not applied yet" in value
 
 
 def test_hub_embed_omits_next_step_hint_without_draft_ops():
