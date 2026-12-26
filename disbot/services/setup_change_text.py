@@ -71,6 +71,19 @@ def _spec(op: SetupOperation) -> Any:
     return next((spec for spec in specs if spec.name == name), None)
 
 
+def slot_words(rec: Any) -> tuple[str, str]:
+    """``("Logs", "Moderation log")`` for a suggestion, as the check screen says it."""
+    from services.resource_health import is_staff_log
+    from services.setup_operations import operations_from_recommendations
+
+    spec = _spec(operations_from_recommendations([rec])[0])
+    staff = is_staff_log(rec.subsystem, rec.binding_name)
+    return (
+        "Logs" if staff else _feature(rec.subsystem),
+        getattr(spec, "label", "") or _named(rec.binding_name),
+    )
+
+
 def _place(guild: Any, target: Any, kind: str) -> str:
     """A channel, category or role the reader can recognise."""
     if target in (None, "", 0, "0"):
@@ -226,4 +239,11 @@ async def describe_all(ops: list[SetupOperation], guild: Any) -> list[ChangeText
     return texts
 
 
-__all__ = ["CANT_TELL", "NOT_SET", "ChangeText", "describe", "describe_all"]
+__all__ = [
+    "CANT_TELL",
+    "NOT_SET",
+    "ChangeText",
+    "describe",
+    "describe_all",
+    "slot_words",
+]

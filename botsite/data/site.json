@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T19:58:12Z",
+    "generated_at": "2026-12-26T20:14:49Z",
     "build": {
-      "commit": "71ee38cf",
-      "subject": "Merge main into setup work",
-      "committed_at": "2026-12-26T19:58:12Z"
+      "commit": "93bd8d9",
+      "subject": "Merge pull request #2715 from menno420/claude/setup-honest-private-26",
+      "committed_at": "2026-12-26T20:14:49Z"
     }
   },
   "counts": {
@@ -17550,7 +17550,7 @@
       "date": "2026-12-26",
       "title": "Setup tells you what it checked, and what the AI sees",
       "kind": "improvement",
-      "summary": "In the advanced setup, Can this work? now checks every change you prepared: is the channel still there, may SuperBot post in it, can only staff read the log. It says what will not work and what it could not check, and only calls it fine when everything was checked. With /setup-describe you first see exactly what would go to the AI. Channels are only named when you pick them, and hidden channels never are. Suggestions by channel name now find your welcome channel, and leave out channels SuperBot can't use."
+      "summary": "In the advanced setup, Can this work? now checks every change you prepared: is the channel still there, may SuperBot post in it, can only staff read the log. It says what will not work and what it could not check, and only calls it fine when everything was checked. With /setup-describe you first see exactly what would go to the AI. Channels are only named when you pick them, and hidden channels never are. Suggestions by channel name now find your welcome channel, and leave out channels SuperBot can't use. When it has no suggestion it says so, and what you can do next."
     },
     {
       "date": "2026-12-26",

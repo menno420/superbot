@@ -39,7 +39,7 @@ Right under the heading, say who can use it: `> For everyone` or `> For staff`. 
 
 > For staff
 
-In the advanced setup, Can this work? now checks every change you prepared: is the channel still there, may SuperBot post in it, can only staff read the log. It says what will not work and what it could not check, and only calls it fine when everything was checked. With /setup-describe you first see exactly what would go to the AI. Channels are only named when you pick them, and hidden channels never are. Suggestions by channel name now find your welcome channel, and leave out channels SuperBot can't use.
+In the advanced setup, Can this work? now checks every change you prepared: is the channel still there, may SuperBot post in it, can only staff read the log. It says what will not work and what it could not check, and only calls it fine when everything was checked. With /setup-describe you first see exactly what would go to the AI. Channels are only named when you pick them, and hidden channels never are. Suggestions by channel name now find your welcome channel, and leave out channels SuperBot can't use. When it has no suggestion it says so, and what you can do next.
 
 ## 2026-12-26 — A portrait for your card, from level 5 (feature)
 
