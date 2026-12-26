@@ -227,7 +227,9 @@ def test_role_presets_are_creation_only_and_drop_old_tier_names():
     names = {p.name for p in ROLE_PRESETS}
     assert names, "expected a few creation presets"
     # The old hardcoded tier names must not reappear as presets.
-    assert not (names & {"Neu", "Normal", "Iron", "Gold", "Diamand", "Netherite", "Beacon"})
+    assert not (
+        names & {"Neu", "Normal", "Iron", "Gold", "Diamand", "Netherite", "Beacon"}
+    )
 
 
 @pytest.mark.asyncio
@@ -284,3 +286,76 @@ async def test_role_create_panel_create_requires_a_name():
         await RoleCreatePanel.create_btn(panel, interaction, MagicMock())
     svc.assert_not_called()
     interaction.response.send_message.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("custom", [True, False])
+@pytest.mark.parametrize("manage", [True, False])
+async def test_create_rechecks_and_limits_followup(custom, manage):
+    from services.lifecycle import SUCCESS
+    from views.roles.creation_panel import RoleCreateModal, RoleCreatePanel
+
+    i = _interaction()
+    i.user.guild_permissions.manage_roles = manage
+    i.user.guild_permissions.administrator = False
+    i.response.edit_message = AsyncMock()
+    i.original_response = AsyncMock()
+    ctx = SimpleNamespace(guild=i.guild, author=i.user)
+    with patch(
+        "views.roles.creation_panel.RoleLifecycleService.apply", new_callable=AsyncMock
+    ) as apply:
+        apply.return_value = SimpleNamespace(
+            outcome=SUCCESS, steps=[SimpleNamespace(target_name="Green", target_id=77)]
+        )
+        if custom:
+            modal = RoleCreateModal(ctx)
+            modal.name = MagicMock(value="Green")
+            await modal.on_submit(i)
+        else:
+            panel = RoleCreatePanel(ctx)
+            panel.pending_name = "Green"
+            await panel.create_btn.callback(i)
+    if manage:
+        apply.assert_awaited_once()
+        sent = i.response.send_message if custom else i.response.edit_message
+        assert sent.await_args.kwargs.get("view") is None
+        assert "Green" in str(sent.await_args)
+    else:
+        apply.assert_not_awaited()
+        assert i.response.send_message.await_args.kwargs["ephemeral"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["after_create", "xp", "time"])
+async def test_narrower_grant_cannot_submit_old_automation_form(kind):
+    from views.roles.creation_panel import RoleAutomationModal
+    from views.roles.time_roles_panel import TimeDaysModal
+    from views.roles.xp_roles_panel import XpLevelModal
+
+    i = _interaction()
+    i.user.guild_permissions.administrator = False
+    i.user.guild_permissions.manage_roles = True
+    parent = MagicMock()
+    parent._rerender = AsyncMock()
+    role = SimpleNamespace(id=12, name="Green")
+    if kind == "after_create":
+        modal = RoleAutomationModal(MagicMock(), "Green", parent, role_id=12)
+        modal.level_threshold = MagicMock(value="4")
+    elif kind == "xp":
+        modal = XpLevelModal(parent, role)
+        modal.level = MagicMock(value="4")
+    else:
+        modal = TimeDaysModal(parent, role)
+        modal.days = MagicMock(value="4")
+    with (
+        patch(
+            "services.role_automation.set_xp_threshold", new_callable=AsyncMock
+        ) as xp,
+        patch(
+            "services.role_automation.set_time_threshold", new_callable=AsyncMock
+        ) as time,
+    ):
+        await modal.on_submit(i)
+    xp.assert_not_awaited()
+    time.assert_not_awaited()
+    assert i.response.send_message.await_args.kwargs["ephemeral"]
