@@ -2,6 +2,13 @@
   "news": [
     {
       "date": "2026-12-26",
+      "title": "My SuperBot is about you",
+      "kind": "improvement",
+      "summary": "/myprofile now opens with your level, the adventures you can continue, coins that are ready, your fish and creatures, and your favorites. Your settings are one press further, under My choices. Only you see this page, and what you hide from your menus stays away here too.",
+      "audience": "everyone"
+    },
+    {
+      "date": "2026-12-26",
       "title": "A guide and handy commands",
       "kind": "feature",
       "summary": "Type /guide to read how the bot works, one page at a time: levels, coins, games and getting help. It also has a list of handy commands that Help does not show. Staff get a guide of their own, from the first set-up to when something does not work. Asking Help \"how does the bot work\" finds it too.",
@@ -411,13 +418,6 @@
       "title": "New public bot website",
       "kind": "improvement",
       "summary": "A brand-new public website for the bot is taking shape — a marketing + reference site (features, command reference, changelog, status) separate from the developer dashboard, plus a public form to send in bugs and suggestions. More to come as it rolls out.",
-      "audience": "staff"
-    },
-    {
-      "date": "2026-06-12",
-      "title": "Owner review inbox on the dashboard",
-      "kind": "improvement",
-      "summary": "The developer dashboard now surfaces an owner review inbox, so feedback and review notes have a durable home instead of getting lost in chat.",
       "audience": "staff"
     }
   ]

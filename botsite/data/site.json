@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T14:54:22Z",
+    "generated_at": "2026-12-26T15:23:47Z",
     "build": {
-      "commit": "dfdf7168",
-      "subject": "Merge pull request #2703 from menno420/claude/whats-new",
-      "committed_at": "2026-12-26T14:54:22Z"
+      "commit": "7eac7f1c",
+      "subject": "Answer /guide privately from the start and list it as opened from Help",
+      "committed_at": "2026-12-26T15:23:47Z"
     }
   },
   "counts": {
@@ -16934,7 +16934,7 @@
       "category": "utility",
       "cooldown": null,
       "permissions": "user",
-      "text": "Shows your profile in this server: what you take part in and your preferences.",
+      "text": "Opens My SuperBot: where you left off, your collections, favorites and choices.",
       "usage": "View your per-server profile card.",
       "description": null,
       "use_cases": null,
@@ -16952,7 +16952,7 @@
       "category": "utility",
       "cooldown": null,
       "permissions": "user",
-      "text": "Shows your profile in this server: what you take part in and your preferences.",
+      "text": "Opens My SuperBot: where you left off, your collections, favorites and choices.",
       "usage": "View your profile: participation, subscriptions, preferences, visibility.",
       "description": null,
       "use_cases": null,
@@ -17546,6 +17546,12 @@
     }
   ],
   "bot_changelog": [
+    {
+      "date": "2026-12-26",
+      "title": "My SuperBot is about you",
+      "kind": "improvement",
+      "summary": "/myprofile now opens with your level, the adventures you can continue, coins that are ready, your fish and creatures, and your favorites. Your settings are one press further, under My choices. Only you see this page, and what you hide from your menus stays away here too."
+    },
     {
       "date": "2026-12-26",
       "title": "A guide and handy commands",

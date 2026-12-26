@@ -36,13 +36,18 @@ async def test_admin_panels_read_the_permission_at_the_click(dest):
 
 @pytest.mark.asyncio
 async def test_preferences_land_on_the_clickers_private_home():
-    from views.profile import ProfileHomeView
+    from services.my_superbot import Home
+    from views.profile import MyHomeView
 
     i = _interaction(admin=False)
-    with patch("views.profile.profile_view.build_profile_embed", return_value=discord.Embed()) as render:
+    i.user = MagicMock(spec=discord.Member, id=5, display_name="Ada", guild=i.guild)
+    with (
+        patch("services.my_superbot.gather", AsyncMock(return_value=Home())) as read,
+        patch("views.profile.home.catalog", AsyncMock(return_value={})),
+    ):
         _, view = await d.open_destination(i, "member:preferences")
-    render.assert_awaited_once_with(i.user, i.guild.id)
-    assert isinstance(view, ProfileHomeView)
+    read.assert_awaited_once_with(i.user, {})
+    assert isinstance(view, MyHomeView)
     labels = {getattr(child, "label", None) for child in view.children}
     assert {"Privacy & Data", "Customize", "My menu"} <= labels
     i.guild = None

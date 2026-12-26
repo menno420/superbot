@@ -20,13 +20,9 @@ async def catalog(interaction: discord.Interaction) -> dict[str, str]:
 
 
 async def home(interaction: discord.Interaction) -> None:
-    from views.profile.profile_view import ProfileHomeView
+    from views.profile.home import show_home
 
-    view = ProfileHomeView(interaction.user, interaction.guild_id or 0)
-    embed, file = await view.render_card()
-    await interaction.response.edit_message(
-        embed=embed, view=view, attachments=[file] if file else []
-    )
+    await show_home(interaction)
 
 
 class PersonalPage(BaseView):
@@ -305,6 +301,38 @@ async def display(
 async def show_menu(interaction: discord.Interaction, *, editing: bool = False) -> None:
     if await safe_defer(interaction):
         await display(interaction, editing=editing)
+
+
+def privacy_embed() -> discord.Embed:
+    return discord.Embed(
+        title="Privacy & Data · this server",
+        description=(
+            "**Public** · Your member card can show your name, join time, account year, title, level and rank. "
+            "Hide on Leaderboard to omit your title, level and rank from public cards. "
+            "Wallet lookups are private unless you allow others to check your total. Old posts, rankings and other game results may still show amounts.\n\n"
+            "**Your choices** · Hiding a menu only changes shortcuts. Visibility controls who sees scores. "
+            "Participation and subscriptions affect individual features. Changes are recorded for audit.\n\n"
+            "**Records** · The bot keeps progress, transactions and settings by server. Leaving or opting out "
+            "does not guarantee deletion. Ask server staff about access or removal. Moderation records and backups may remain.\n\n"
+            "**External services** · AI requests may include recent messages. Keep private details out of chat. "
+            "Manage your cross-server game key under BTD6 account."
+        ),
+    )
+
+
+def account_embed() -> discord.Embed:
+    return discord.Embed(
+        title="Connected accounts · BTD6",
+        description=(
+            "An Open Access Key lets SuperBot request your game stats from Ninja Kiwi. "
+            "In BTD6 open **Settings → Account → Open Data API** and generate a key.\n\n"
+            "Enter it only in the private form. Choose **Remember my key** on the result to store it "
+            "in the bot database for your Discord account across servers. Remembering another key replaces it. "
+            "Disconnect removes the saved copy, not backups or the key at Ninja Kiwi.\n\n"
+            "Shared it by mistake? Remove the post and replace the key in BTD6. "
+            "Use BTD6 → My Stats to look up a saved account."
+        ),
+    )
 
 
 class PrivacyPage(PersonalPage):
