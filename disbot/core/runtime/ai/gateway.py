@@ -34,7 +34,7 @@ from dataclasses import replace
 from typing import Any
 
 from core.runtime import usage
-from core.runtime.ai import image_fights, redaction
+from core.runtime.ai import image_fights, image_people, redaction
 from core.runtime.ai.contracts import AIRequest, AIResponse, AIResponseMode, AITask
 from core.runtime.ai.diagnostics import DiagnosticsCollector, get_default_collector
 from core.runtime.ai.feature_flags import ai_tools_enabled, task_enabled
@@ -222,7 +222,9 @@ class AIGateway:
             "deterministic": DeterministicProvider(),
         }
         self._collector = collector or get_default_collector()
-        self._image_gateway = ImageGateway(self.is_make_believe_fight)
+        self._image_gateway = ImageGateway(
+            self.is_make_believe_fight, self.is_invented_character
+        )
 
     async def execute_image(self, request: ImageRequest) -> ImageResult:
         """Route binary media through the same provider gateway entry point."""
@@ -245,6 +247,18 @@ class AIGateway:
             model_override=image_fights.MODEL,
         )
         return image_fights.is_yes(answer)
+
+    async def is_invented_character(self, description: str, guild_id: int) -> bool:
+        """Whether a portrait is of a clearly made-up character; no answer is no."""
+        provider = self._providers.get(image_people.PROVIDER)
+        if provider is None or not task_enabled(AITask.PORTRAIT_CHECK):
+            return False
+        answer = await self.execute(
+            image_people.question(description, guild_id),
+            provider_override=provider,
+            model_override=image_people.MODEL,
+        )
+        return image_people.is_yes(answer)
 
     async def story_text_allowed(self, text: str) -> bool:
         """Whether text an AI wrote for an adventure may be shown; no answer is no."""

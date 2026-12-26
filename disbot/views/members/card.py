@@ -9,6 +9,7 @@ import discord
 
 from core.runtime.interaction_helpers import safe_defer, safe_followup
 from services import member_card_service as cards
+from services import portrait_service
 from services.score_picture_service import may_attach
 from utils.member_card import MemberFacts
 from utils.ui_constants import INFO_COLOR
@@ -29,6 +30,8 @@ class MemberCardView(BaseView):
         *,
         staff: bool,
         pictures: bool = True,
+        portraits: bool = False,
+        has_portrait: bool = False,
     ) -> None:
         super().__init__(viewer, timeout=300)
         self.member = member
@@ -37,6 +40,10 @@ class MemberCardView(BaseView):
             self.remove_item(self.personal)
         if member.id != viewer.id or not pictures:
             self.remove_item(self.background)
+        if member.id != viewer.id or not (portraits and pictures):
+            self.remove_item(self.portrait)
+        if member.id == viewer.id or not has_portrait:
+            self.remove_item(self.report)
         if not staff:
             self.remove_item(self.staff_view)
 
@@ -93,6 +100,26 @@ class MemberCardView(BaseView):
 
         await open_backgrounds(interaction, self.member)
 
+    @discord.ui.button(label="Portrait", emoji="🎨", row=1)
+    async def portrait(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,  # type: ignore[type-arg]
+    ) -> None:
+        from views.members.portrait import open_portrait
+
+        await open_portrait(interaction)
+
+    @discord.ui.button(label="Report portrait", emoji="🚩", row=1)
+    async def report(
+        self,
+        interaction: discord.Interaction,
+        _button: discord.ui.Button,  # type: ignore[type-arg]
+    ) -> None:
+        from views.members.portrait import report
+
+        await report(interaction, self.member)
+
     @discord.ui.button(
         label="Staff view",
         emoji="🛡️",
@@ -116,7 +143,26 @@ class MemberCardView(BaseView):
         for name, value in await cards.staff_facts(self.member):
             embed.add_field(name=name, value=value[:1024], inline=len(value) < 40)
         embed.set_footer(text="Only you see this.")
-        await safe_followup(interaction, embed=embed, ephemeral=True)
+        more: dict[str, Any] = {}
+        portrait = await portrait_service.of(self.member.guild.id, self.member.id)
+        if portrait is not None:
+            from views.members.portrait import FILE_NAME as PORTRAIT
+            from views.members.portrait import StaffPortraitView
+
+            embed.set_image(url=f"attachment://{PORTRAIT}")
+            embed.add_field(
+                name="Portrait",
+                value="⚠️ Reported, hidden from others"
+                if portrait.reported
+                else "Shown",
+            )
+            more = {
+                "file": discord.File(io.BytesIO(portrait.image), PORTRAIT),
+                "view": StaffPortraitView(
+                    interaction.user, self.member, reported=portrait.reported
+                ),
+            }
+        await safe_followup(interaction, embed=embed, ephemeral=True, **more)
 
 
 def _in_words(about: MemberFacts) -> str:
@@ -158,6 +204,9 @@ async def build_card(
         member,
         staff=await cards.may_see_more(viewer, member.guild),
         pictures=data is not None,
+        portraits=portrait_service.is_on(member.guild.id),
+        has_portrait=data is not None
+        and await portrait_service.for_card(member.guild.id, member.id) is not None,
     )
     return embed, file, view if view.children else None
 

@@ -190,6 +190,19 @@ the words of the question and measure again.
 The finished picture is judged by its scores and by the description, not by a second look at the picture itself.
 Adventure pictures go through the same check.
 
+## Portraits for member cards (trial)
+
+Only in the servers of `portrait_service.TRIAL_SERVERS`, the owner's Showcase server. `AI_PORTRAITS_ENABLED=false`
+stops making and showing everywhere. They use the member's `/imagine` allowance, the same budget and both checks above.
+
+- A third check comes between: `core/runtime/ai/image_people.py` asks `gpt-4o-mini` whether the member's own words
+  describe a clearly invented character. Only a clear yes passes. It counts as one of the pictures of the day.
+- One portrait for each member and server, 512 by 512, in `member_portraits`; the description is not kept. It goes when
+  the member leaves while the bot is running, or when the bot leaves the server.
+- A report hides it from everybody until staff choose in the staff view of `!profile @member`.
+- To measure: workflow **AI Evals (manual)**, suite **portraits**. 60 descriptions, no pictures.
+- Not covered: a picture that happens to look like somebody. The finished picture is judged by its scores only.
+
 ## Pre-deployment verification record
 
 2026-12-24: independent endpoint smoke tests succeeded for both models

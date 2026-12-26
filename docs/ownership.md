@@ -158,6 +158,7 @@ writes must come from the owning cog or a shared service.
 | `capability_execution_overrides` | `GovernanceMutationPipeline` | only the pipeline. |
 | `governance_audit_log` | `GovernanceMutationPipeline` | append-only via the pipeline; never updated or deleted. |
 | `governance_templates` | `governance.templates` | only the template API. |
+| `member_portraits` (migration 136) | [portrait trial](operations/ai-image-generation.md#portraits-for-member-cards-trial) | Only `services/portrait_service.py` via `utils/db/member_portraits.py`. |
 | `whats_new_seen` (migration 135) | [news about SuperBot](planning/visual-experience-plan-2026-12-26.md#whats-new-in-discord) | Only `services/whats_new_service.py` via `utils/db/whats_new.py`. A row is written before a post is sent. |
 | `command_routing_policy` | `services/command_routing.py` (`set_policy` — owns the old-value read, `audit.action_recorded` emission with real `prev_value`, and the typed `RoutingMutationResult`; Batch 3/RS03, 2026-06-10) | only the service — direct `utils.db.command_routing` imports outside it fail `tests/unit/invariants/test_no_direct_command_routing_writes.py`. The setup dispatcher's `set_cog_routing` arm consumes the result; it no longer owns mutation IDs or audit. `set_place` is the sibling for several features of one channel or category at once (one transaction, one audit line, can remove a choice); the control panel's Channels page uses it. |
 | `economy_audit_log` | `services/economy_service.py` | append-only inside the service. |

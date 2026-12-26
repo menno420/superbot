@@ -29,6 +29,7 @@ Recognised env vars:
   ``AI_IMAGE_GENERATION_TEST_GUILD_ID`` optionally restricts it to one guild.
 * ``AI_ADVENTURE_IMAGE_GENERATION_ENABLED`` - a falsey value turns the
   pictures in adventures off; they follow the image generation switch.
+* ``AI_PORTRAITS_ENABLED`` — ``false`` turns making and showing portraits off.
 * ``AI_SERVER_MEMBER_LOOKUP_ENABLED`` — ``"1"``/``"true"`` to let the
   server-introspection tools expose member-level data (member lookup
   and aggregate member count). Layers under :func:`ai_tools_enabled`;
@@ -118,6 +119,17 @@ def adventure_image_generation_enabled() -> bool:
     """Pictures in adventures: on with image generation, with a switch of their own."""
     return image_generation_enabled() and _bool_env(
         "AI_ADVENTURE_IMAGE_GENERATION_ENABLED",
+        default=True,
+    )
+
+
+def portrait_generation_enabled() -> bool:
+    """Portraits for member cards: on with image generation, with their own switch.
+
+    They also work in the servers of the trial only (``services.portrait_service``).
+    """
+    return image_generation_enabled() and _bool_env(
+        "AI_PORTRAITS_ENABLED",
         default=True,
     )
 

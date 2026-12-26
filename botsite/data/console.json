@@ -1,10 +1,10 @@
 {
   "meta": {
-    "generated_at": "2026-12-26T15:23:47Z",
+    "generated_at": "2026-12-26T15:39:47Z",
     "build": {
-      "commit": "7eac7f1c",
-      "subject": "Answer /guide privately from the start and list it as opened from Help",
-      "committed_at": "2026-12-26T15:23:47Z"
+      "commit": "16c63785",
+      "subject": "Merge remote-tracking branch 'origin/main' into claude/my-superbot",
+      "committed_at": "2026-12-26T15:39:47Z"
     },
     "schema_version": 1
   },
@@ -119,6 +119,14 @@
       "title": "2026-12-26 — Private delivery checks",
       "status": "final",
       "run_type": "manual",
+      "self_initiated": false
+    },
+    {
+      "file": "2026-12-26-portrait-trial.md",
+      "date": "2026-12-26",
+      "title": "2026-12-26 — Portrait trial",
+      "status": "complete",
+      "run_type": "",
       "self_initiated": false
     },
     {
@@ -477,14 +485,6 @@
       "file": "2026-12-25-channels-page.md",
       "date": "2026-12-25",
       "title": "2026-12-25 — A Channels page in the control panel",
-      "status": "complete",
-      "run_type": "",
-      "self_initiated": false
-    },
-    {
-      "file": "2026-12-25-card-backgrounds.md",
-      "date": "2026-12-25",
-      "title": "2026-12-25 — your own background on the member card",
       "status": "complete",
       "run_type": "",
       "self_initiated": false
@@ -900,20 +900,6 @@
     }
   ],
   "telemetry": [
-    {
-      "session": "2026-07-27-reconcile",
-      "date": "2026-07-27",
-      "model": "opus-4.8",
-      "effort": "high",
-      "task_class": "docs-only",
-      "tokens_out": null,
-      "outcome": {
-        "ci_green_first_push": false,
-        "checker_findings": "check_session_gate telemetry-row (fixed in-PR)",
-        "merged_pr": null,
-        "reverted_within_window": null
-      }
-    },
     {
       "session": "2026-07-31-reconcile",
       "date": "2026-07-31",
@@ -3688,6 +3674,20 @@
     },
     {
       "session": "2026-12-26-my-superbot",
+      "date": "2026-12-26",
+      "model": "opus-5.6",
+      "effort": "low",
+      "task_class": "feature build",
+      "tokens_out": null,
+      "outcome": {
+        "ci_green_first_push": null,
+        "checker_findings": null,
+        "merged_pr": null,
+        "reverted_within_window": null
+      }
+    },
+    {
+      "session": "2026-12-26-portrait-trial",
       "date": "2026-12-26",
       "model": "opus-5.6",
       "effort": "low",

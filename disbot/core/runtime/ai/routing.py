@@ -42,6 +42,7 @@ _DEFAULT_MODELS: dict[AITask, str] = {
     AITask.ADVENTURE_TELL: "gpt-4o-mini",
     AITask.ADVENTURE_UNDERSTAND: "gpt-4o-mini",
     AITask.IMAGE_FIGHT_CHECK: "gpt-4o-mini",
+    AITask.PORTRAIT_CHECK: "gpt-4o-mini",
     # Three times a day at most, and gpt-4o-mini writes dull stories.
     AITask.ADVENTURE_INVENT: "gpt-5.4-mini",
 }
@@ -108,6 +109,7 @@ _ANTHROPIC_DEFAULT_MODELS: dict[AITask, str] = {
     AITask.ADVENTURE_TELL: "claude-haiku-4-5",
     AITask.ADVENTURE_UNDERSTAND: "claude-haiku-4-5",
     AITask.IMAGE_FIGHT_CHECK: "claude-haiku-4-5",
+    AITask.PORTRAIT_CHECK: "claude-haiku-4-5",
     AITask.ADVENTURE_INVENT: "claude-haiku-4-5",
 }
 
