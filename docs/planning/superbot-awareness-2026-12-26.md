@@ -1,6 +1,7 @@
 # SuperBot Awareness
 
 > **Status:** `plan` · Owner direction recorded. Implementation is separate.
+> Extended by the [website, feature stages and AI help plan](website-stages-ai-help-plan-2026-12-26.md) (Q-0286).
 
 ## How to give the right help in the right server
 
