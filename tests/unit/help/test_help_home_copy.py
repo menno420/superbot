@@ -13,9 +13,9 @@ from cogs.help_cog import build_categories_overview_embed
 def test_no_includes_line_in_any_row():
     embed = build_categories_overview_embed(member_tier="owner")
     for field in embed.fields:
-        assert (
-            "Includes:" not in field.value
-        ), f"row {field.name!r} contains an Includes: line"
+        assert "Includes:" not in field.value, (
+            f"row {field.name!r} contains an Includes: line"
+        )
 
 
 def test_no_internal_metadata_terms():
@@ -43,9 +43,9 @@ def test_no_advanced_row_at_any_tier():
     for tier in ("user", "moderator", "administrator", "owner"):
         embed = build_categories_overview_embed(member_tier=tier)
         names = [f.name for f in embed.fields]
-        assert not any(
-            "Advanced" in n or "All Commands" in n for n in names
-        ), f"Advanced row still present at tier={tier}"
+        assert not any("Advanced" in n or "All Commands" in n for n in names), (
+            f"Advanced row still present at tier={tier}"
+        )
 
 
 def test_admin_tier_sees_all_hubs():
@@ -69,6 +69,36 @@ def test_user_tier_hides_admin_only_hubs():
     embed = build_categories_overview_embed(member_tier="user")
     names = [f.name for f in embed.fields]
     for label in ("Admin", "Settings", "Platform"):
-        assert not any(
-            label in n for n in names
-        ), f"admin-only hub {label} leaked into user-tier Help Home"
+        assert not any(label in n for n in names), (
+            f"admin-only hub {label} leaked into user-tier Help Home"
+        )
+
+
+def test_restricted_help_uses_controls_in_both_layouts():
+    from unittest.mock import MagicMock
+
+    from cogs.help_cog import _can_reply_here
+    from governance.models import GovernanceContext
+
+    member = MagicMock()
+    ctx = GovernanceContext(guild_id=1, member=member, channel_id=2)
+    channel = member.guild.get_channel_or_thread.return_value
+    permissions = channel.permissions_for.return_value
+    permissions.send_messages = False
+    permissions.send_messages_in_threads = True
+    assert not _can_reply_here(ctx)
+    for compact in (True, False):
+        embed = build_categories_overview_embed(
+            member_tier="user", compact=compact, show_prefix=_can_reply_here(ctx)
+        )
+        text = str(embed.to_dict())
+        assert "!games" not in text
+        assert "Find something" in text
+        assert "Games" in text
+        assert "Server & Admin" not in text
+    permissions.send_messages = True
+    assert _can_reply_here(ctx)
+    thread = GovernanceContext(guild_id=1, member=member, channel_id=2, thread_id=3)
+    permissions.send_messages_in_threads = False
+    assert not _can_reply_here(thread)
+    member.guild.get_channel_or_thread.assert_called_with(3)

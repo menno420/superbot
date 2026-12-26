@@ -129,6 +129,14 @@ TASKS: tuple[Entry, ...] = (
     ),
     # --- people arriving, roles
     _task(
+        "Rename or delete a role",
+        "panel:role",
+        "role",
+        "manage roles rename edit recolour delete role rol verwijderen hernoemen",
+        "Open Manage to review the role. Deletion requires confirmation and cannot be undone.",
+        "🗂️",
+    ),
+    _task(
         "Give a role when someone joins",
         "settings:welcome",
         "welcome",
